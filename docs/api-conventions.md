@@ -122,4 +122,3 @@ Content-Type: application/json
 | 헤더 | 필수 | 설명 |
 | --- | --- | --- |
 | `Authorization` | Y | Access Token |
-| `Idempotency-Key` | N | 중복 요청 방지 키(멱등 upsert용) |
