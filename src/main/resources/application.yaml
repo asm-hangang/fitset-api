@@ -2,15 +2,10 @@ spring:
   application:
     name: fitset-api
 
-  datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/fitset?serverTimezone=UTC&characterEncoding=UTF-8}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
 
   jpa:
-    hibernate:
-      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:

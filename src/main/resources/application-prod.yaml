@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    # 접속 정보는 환경변수로만 주입한다 (파일에 비밀정보 없음)
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
