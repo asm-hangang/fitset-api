@@ -8,8 +8,8 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.dto.ExerciseListResponse;
-import com.fitset.exercise.dto.ExerciseSummary;
-import com.fitset.exercise.dto.MuscleRef;
+import com.fitset.exercise.dto.ExerciseListResponse.InnerExerciseResponse;
+import com.fitset.exercise.dto.ExerciseListResponse.InnerMuscleResponse;
 import com.fitset.exercise.repository.ExerciseRepository;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
@@ -43,11 +43,11 @@ class ExerciseQueryServiceTest {
             ExerciseListResponse response = exerciseQueryService.getExercises();
 
             assertThat(response.exercises()).hasSize(1);
-            ExerciseSummary summary = response.exercises().get(0);
+            InnerExerciseResponse summary = response.exercises().get(0);
             assertThat(summary.name()).isEqualTo("바벨 벤치프레스");
             assertThat(summary.difficulty()).isEqualTo(Difficulty.INTERMEDIATE);
-            assertThat(summary.primaryMuscles()).extracting(MuscleRef::name).containsExactly("가슴");
-            assertThat(summary.secondaryMuscles()).extracting(MuscleRef::name).containsExactly("삼두");
+            assertThat(summary.primaryMuscles()).extracting(InnerMuscleResponse::name).containsExactly("가슴");
+            assertThat(summary.secondaryMuscles()).extracting(InnerMuscleResponse::name).containsExactly("삼두");
         }
     }
 }
