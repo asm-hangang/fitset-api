@@ -26,11 +26,20 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // 요청 검증 (Bean Validation · @Valid)
     implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // 보일러플레이트 축소 (생성자·getter 등)
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
     // MySQL JDBC 드라이버 (런타임)
     runtimeOnly 'com.mysql:mysql-connector-j'
-    // 테스트 (JUnit 5 · AssertJ · Mockito · MockMvc)
+    // 테스트 (JUnit 5 · AssertJ · Mockito)
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // MockMvc 슬라이스 (Boot 4에서 기술별 모듈로 분리)
+    testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // 통합 테스트용 임베디드 DB
+    testRuntimeOnly 'com.h2database:h2'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
 tasks.named('test') {
