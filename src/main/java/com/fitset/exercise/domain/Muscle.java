@@ -20,9 +20,9 @@ public class Muscle {
     @UuidGenerator(style = UuidGenerator.Style.TIME)
     private UUID id;
 
+    @Column(nullable = false, unique = true)
+    private String slug;
+
     @Column(nullable = false)
     private String name;
-
-    @Column(name = "thumbnail_url", nullable = false)
-    private String thumbnailUrl;
 }

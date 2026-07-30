@@ -1,6 +1,6 @@
 package com.fitset.exercise.dto;
 
-import com.fitset.exercise.ExerciseMediaUrlFactory;
+import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.Muscle;
@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public record ExerciseListResponse(List<InnerExerciseResponse> exercises) {
 
-    public static ExerciseListResponse from(List<Exercise> exercises, ExerciseMediaUrlFactory mediaUrlFactory) {
+    public static ExerciseListResponse from(List<Exercise> exercises, MediaUrlFactory mediaUrlFactory) {
         return new ExerciseListResponse(
                 exercises.stream().map(exercise -> InnerExerciseResponse.from(exercise, mediaUrlFactory)).toList());
     }
@@ -25,7 +25,7 @@ public record ExerciseListResponse(List<InnerExerciseResponse> exercises) {
             String thumbnailUrl,
             String videoUrl) {
 
-        public static InnerExerciseResponse from(Exercise exercise, ExerciseMediaUrlFactory mediaUrlFactory) {
+        public static InnerExerciseResponse from(Exercise exercise, MediaUrlFactory mediaUrlFactory) {
             return new InnerExerciseResponse(
                     exercise.getId(),
                     exercise.getName(),
@@ -33,8 +33,8 @@ public record ExerciseListResponse(List<InnerExerciseResponse> exercises) {
                     exercise.getDifficulty(),
                     toMuscleRefs(exercise, MuscleRole.PRIMARY),
                     toMuscleRefs(exercise, MuscleRole.SECONDARY),
-                    mediaUrlFactory.thumbnailUrl(exercise.getSlug()),
-                    mediaUrlFactory.videoUrl(exercise.getSlug()));
+                    mediaUrlFactory.exerciseThumbnailUrl(exercise.getSlug()),
+                    mediaUrlFactory.exerciseVideoUrl(exercise.getSlug()));
         }
 
         private static List<InnerMuscleResponse> toMuscleRefs(Exercise exercise, MuscleRole role) {
