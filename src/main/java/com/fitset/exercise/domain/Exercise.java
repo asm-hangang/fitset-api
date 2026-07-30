@@ -37,12 +37,6 @@ public class Exercise {
     @Column(nullable = false)
     private Difficulty difficulty;
 
-    @Column(name = "thumbnail_url", nullable = false)
-    private String thumbnailUrl;
-
-    @Column(name = "video_url")
-    private String videoUrl;
-
     @OneToMany(mappedBy = "exercise", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ExerciseMuscle> exerciseMuscles = new ArrayList<>();
 

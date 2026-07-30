@@ -10,3 +10,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+fitset:
+  media:
+    base-url: https://dtcevtkuvdwt9.cloudfront.net
