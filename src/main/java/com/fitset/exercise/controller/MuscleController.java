@@ -10,13 +10,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/muscles")
+@RequestMapping("/muscles")
 @RequiredArgsConstructor
 public class MuscleController {
 
     private final MuscleQueryService muscleQueryService;
 
-    @GetMapping
+    @GetMapping(version = "1")
     public ResponseEntity<ApiResponse<MuscleListResponse>> getMuscles() {
         return ResponseEntity.ok(ApiResponse.ok(muscleQueryService.getMuscles()));
     }

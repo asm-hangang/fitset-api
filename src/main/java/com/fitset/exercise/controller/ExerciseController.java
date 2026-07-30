@@ -10,13 +10,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/exercises")
+@RequestMapping("/exercises")
 @RequiredArgsConstructor
 public class ExerciseController {
 
     private final ExerciseQueryService exerciseQueryService;
 
-    @GetMapping
+    @GetMapping(version = "1")
     public ResponseEntity<ApiResponse<ExerciseListResponse>> getExercises() {
         return ResponseEntity.ok(ApiResponse.ok(exerciseQueryService.getExercises()));
     }
