@@ -1,7 +1,5 @@
 package com.fitset.exercise.domain;
 
-import com.fitset.common.exception.BusinessException;
-import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -27,16 +25,4 @@ public class Equipment {
 
     @Column(name = "thumbnail_url", nullable = false)
     private String thumbnailUrl;
-
-    private Equipment(String name, String thumbnailUrl) {
-        this.name = name;
-        this.thumbnailUrl = thumbnailUrl;
-    }
-
-    public static Equipment create(String name, String thumbnailUrl) {
-        if (name == null || name.isBlank() || thumbnailUrl == null || thumbnailUrl.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        return new Equipment(name, thumbnailUrl);
-    }
 }

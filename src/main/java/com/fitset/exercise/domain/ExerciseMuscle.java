@@ -36,14 +36,4 @@ public class ExerciseMuscle {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MuscleRole role;
-
-    private ExerciseMuscle(Exercise exercise, Muscle muscle, MuscleRole role) {
-        this.exercise = exercise;
-        this.muscle = muscle;
-        this.role = role;
-    }
-
-    static ExerciseMuscle of(Exercise exercise, Muscle muscle, MuscleRole role) {
-        return new ExerciseMuscle(exercise, muscle, role);
-    }
 }

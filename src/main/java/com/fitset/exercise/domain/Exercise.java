@@ -1,7 +1,5 @@
 package com.fitset.exercise.domain;
 
-import com.fitset.common.exception.BusinessException;
-import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -47,29 +45,6 @@ public class Exercise {
 
     @OneToMany(mappedBy = "exercise", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ExerciseMuscle> exerciseMuscles = new ArrayList<>();
-
-    private Exercise(String name, String slug, Difficulty difficulty, String thumbnailUrl, String videoUrl) {
-        this.name = name;
-        this.slug = slug;
-        this.difficulty = difficulty;
-        this.thumbnailUrl = thumbnailUrl;
-        this.videoUrl = videoUrl;
-    }
-
-    public static Exercise create(
-            String name, String slug, Difficulty difficulty, String thumbnailUrl, String videoUrl) {
-        if (name == null || name.isBlank()
-                || slug == null || slug.isBlank()
-                || difficulty == null
-                || thumbnailUrl == null || thumbnailUrl.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        return new Exercise(name, slug, difficulty, thumbnailUrl, videoUrl);
-    }
-
-    public void addMuscle(Muscle muscle, MuscleRole role) {
-        exerciseMuscles.add(ExerciseMuscle.of(this, muscle, role));
-    }
 
     public List<Muscle> musclesOf(MuscleRole role) {
         return exerciseMuscles.stream()
