@@ -14,6 +14,6 @@ public class ExerciseQueryService {
     private final ExerciseRepository exerciseRepository;
 
     public ExerciseListResponse getExercises() {
-        return ExerciseListResponse.from(exerciseRepository.findAllWithMuscles());
+        return ExerciseListResponse.from(exerciseRepository.findAll());
     }
 }
