@@ -9,10 +9,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/**
- * 예외 → 규약 오류 응답({@code error}) 변환을 한곳에서 전담한다.
- * 각 계층은 예외를 던지기만 하고 try-catch로 응답을 만들지 않는다.
- */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {

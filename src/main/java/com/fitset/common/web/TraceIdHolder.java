@@ -2,10 +2,6 @@ package com.fitset.common.web;
 
 import java.util.UUID;
 
-/**
- * 요청 단위 traceId를 담는 ThreadLocal 홀더.
- * {@link TraceIdFilter}가 요청 시작 시 채우고 종료 시 비운다.
- */
 public final class TraceIdHolder {
 
     private static final ThreadLocal<String> HOLDER = new ThreadLocal<>();

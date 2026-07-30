@@ -4,10 +4,6 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
-/**
- * 에러의 단일 원천. code(enum 이름)·HTTP 상태·기본 메시지를 한곳에 정의한다.
- * 신규 코드는 Confluence 명세와 동기화한다.
- */
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {

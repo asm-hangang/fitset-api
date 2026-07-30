@@ -12,9 +12,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
-/**
- * 장비 마스터. 필터·종목 장비 참조에 쓰인다.
- */
 @Entity
 @Table(name = "equipment")
 @Getter

@@ -11,10 +11,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * 요청마다 traceId를 생성해 {@link TraceIdHolder}에 넣고, 응답 후 비운다.
- * 개별 Controller/Service는 traceId를 직접 다루지 않는다.
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class TraceIdFilter extends OncePerRequestFilter {

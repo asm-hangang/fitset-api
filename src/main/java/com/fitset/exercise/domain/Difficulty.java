@@ -2,9 +2,6 @@ package com.fitset.exercise.domain;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 
-/**
- * 종목 난이도. JSON·DB 표기는 소문자 key({@code beginner}·{@code intermediate}·{@code advanced}).
- */
 public enum Difficulty {
 
     BEGINNER("beginner"),

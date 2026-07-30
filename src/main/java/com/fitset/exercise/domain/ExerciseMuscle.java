@@ -15,9 +15,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
-/**
- * 종목-근육 연결. 역할(주요/보조)을 함께 가진다.
- */
 @Entity
 @Table(name = "exercise_muscle")
 @Getter

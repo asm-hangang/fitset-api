@@ -17,9 +17,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
-/**
- * 운동 종목. 이름·slug·난이도·미디어와 주요/보조 근육 구성을 가진다.
- */
 @Entity
 @Table(name = "exercise")
 @Getter

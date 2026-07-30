@@ -6,9 +6,6 @@ import com.fitset.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * 종목 목록 항목. 주요/보조 근육을 역할별로 나눠 담는다.
- */
 public record ExerciseSummary(
         UUID id,
         String name,
