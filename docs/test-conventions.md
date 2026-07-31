@@ -88,7 +88,11 @@ class ExerciseApiIntegrationTest {
 
 ## 3. 네이밍 · 구조
 
-- 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`. 위치는 `src/test/java`의 **대상 프로덕션 패키지를 그대로** 따른다(도메인 테스트는 `domain`, 서비스 테스트는 `service`).
+- 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`.
+- **패키지는 `테스트종류 → 도메인 → 계층` 순으로 나눈다.** 최상위를 `unit`·`integration`·`fixture`로 가르고, 그 아래 도메인(`exercise` 등), 단위는 다시 계층(`domain`·`service`)으로 둔다. 프로덕션 패키지를 그대로 미러링하지 않는다.
+  - 단위: `com.fitset.unit.<도메인>.domain` / `com.fitset.unit.<도메인>.service`
+  - 통합: `com.fitset.integration.<도메인>`
+  - 픽스처: `com.fitset.fixture.<도메인>` (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
 - 테스트 메서드명은 **조건과 기대결과**가 드러나게: `존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외`.
@@ -125,20 +129,25 @@ class RoutineCommandServiceTest {
 
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다.
 
-- **위치**: 대상 도메인 하위 `domain/fixture` 패키지에 `XxxFixture`로 둔다.
+- **위치**: `com.fitset.fixture.<도메인>` 패키지에 `XxxFixture`로 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
 - **생성은 도메인 팩토리로.** 엔티티는 `Xxx.create(...)` 정적 팩토리로 만든다. private 필드를 리플렉션으로 직접 채우지 않는다(도메인 불변식을 우회하지 않는다).
 - **인메모리와 영속화를 구분한다.** 순수 객체가 필요하면 엔티티를 그대로 반환하고, DB가 필요하면 `persistXxx(EntityManager)`처럼 연관까지 영속화한 뒤 반환한다.
 - **통합 테스트의 시드는 픽스처로.** 테스트 본문에서 `em.persist(...)`를 나열하지 말고 픽스처 메서드를 호출한다.
 
 ```
-src/test/java/com/fitset/exercise/
-├── ExerciseApiIntegrationTest.java     // 통합
-├── domain/
-│   ├── ExerciseTest.java               // 도메인 단위(불변식·팩토리)
-│   └── fixture/
-│       └── ExerciseFixture.java        // 공용 픽스처
-└── service/
-    └── ExerciseQueryServiceTest.java   // 서비스 단위
+src/test/java/com/fitset/
+├── unit/
+│   └── exercise/
+│       ├── domain/
+│       │   └── ExerciseTest.java            // 도메인 단위(불변식·팩토리)
+│       └── service/
+│           └── ExerciseQueryServiceTest.java // 서비스 단위
+├── integration/
+│   └── exercise/
+│       └── ExerciseApiIntegrationTest.java  // 통합
+└── fixture/
+    └── exercise/
+        └── ExerciseFixture.java             // 공용 픽스처
 ```
 
 ```java

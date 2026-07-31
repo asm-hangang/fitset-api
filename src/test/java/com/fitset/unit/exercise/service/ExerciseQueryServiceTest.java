@@ -1,4 +1,4 @@
-package com.fitset.exercise.service;
+package com.fitset.unit.exercise.service;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,6 +8,7 @@ import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.exercise.service.ExerciseQueryService;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

@@ -1,4 +1,4 @@
-package com.fitset.exercise.domain.fixture;
+package com.fitset.fixture.exercise;
 
 import com.fitset.exercise.domain.Equipment;
 import jakarta.persistence.EntityManager;

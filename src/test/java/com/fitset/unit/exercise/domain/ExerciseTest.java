@@ -1,10 +1,14 @@
-package com.fitset.exercise.domain;
+package com.fitset.unit.exercise.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import com.fitset.exercise.domain.Difficulty;
+import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.Instruction;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
