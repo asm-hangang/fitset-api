@@ -67,4 +67,27 @@ class ExerciseApiIntegrationTest {
                     .andExpect(jsonPath("$.error.code").value("EXERCISE_NOT_FOUND"));
         }
     }
+
+    @Nested
+    class 사용자는_종목_목록을_조회할_수_있다 {
+
+        @Test
+        void 조회에_성공하면_200과_목록_응답() throws Exception {
+            // given
+            ExerciseFixture.persistBenchPress(em);
+
+            // when & then
+            mockMvc.perform(get("/v1/exercises"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.traceId").exists())
+                    .andExpect(jsonPath("$.data.items").isArray())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].name").value("바벨 벤치프레스"))
+                    .andExpect(jsonPath("$.data.items[0].difficulty").value("INTERMEDIATE"))
+                    .andExpect(jsonPath("$.data.items[0].primaryMuscles[0].name").value("가슴"))
+                    .andExpect(jsonPath("$.data.items[0].secondaryMuscles[0].name").value("삼두"))
+                    .andExpect(jsonPath("$.data.items[0].thumbnailUrl")
+                            .value("https://cdn.test/thumbnails/barbell-bench-press.webp"));
+        }
+    }
 }
