@@ -1,7 +1,7 @@
 -- FitSet 운동 라이브러리 스키마 (MySQL 8+)
--- Hibernate 엔티티 매핑과 정합. 앱이 자동 실행하지 않는 수동 스크립트다.
---   - local: ddl-auto=update 가 스키마를 생성하므로 실행 불필요.
---   - prod : ddl-auto=validate 는 스키마를 만들지 않으므로 배포 전 이 DDL 을 먼저 적용한다. (mysql < schema.sql)
+-- Hibernate 엔티티 매핑과 정합.
+--   - local: ddl-auto=update 가 스키마를 생성하므로 이 스크립트는 실행되지 않는다.
+--   - prod : spring.sql.init 이 부팅 시 이 DDL 을 실행(validate 이전)하여 스키마를 생성한다.
 -- 식별자: UUID(BINARY(16)) / 문자열: utf8mb4 (한글) / enum 은 네이티브 ENUM (Hibernate 매핑과 동일).
 -- 중복 실행 안전: CREATE TABLE IF NOT EXISTS (이미 있으면 건너뜀).
 

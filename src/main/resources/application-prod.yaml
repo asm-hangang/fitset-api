@@ -9,14 +9,16 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    # seed.sql 을 Hibernate 검증(validate) 이후 실행하도록 SQL init 을 지연시킨다.
-    # validate 는 스키마를 만들지 않으므로 배포 전 db/schema.sql 을 먼저 적용해야 한다.
-    defer-datasource-initialization: true
+    # schema.sql·seed.sql 을 Hibernate 검증(validate) '이전'에 실행하도록 지연하지 않는다.
+    # → 부팅 시 스키마 생성 후 validate 가 통과하므로 배포 전 수동 DDL 적용이 불필요하다.
+    defer-datasource-initialization: false
     show-sql: false
 
-  # 부팅 시 운동 라이브러리 시드 자동 삽입 (INSERT IGNORE 라 매 부팅 안전).
+  # 부팅 시 스키마·시드 자동 실행
+  # (schema: CREATE TABLE IF NOT EXISTS / seed: INSERT IGNORE → 매 부팅 안전).
   sql:
     init:
       mode: always
+      schema-locations: classpath:db/schema.sql
       data-locations: classpath:db/seed.sql
       encoding: UTF-8
