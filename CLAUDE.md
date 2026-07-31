@@ -5,7 +5,7 @@
 
 ## 규약 문서
 
-작업 전 해당 규약을 따른다. 상충 시 각 문서 상단의 정본(Confluence)을 우선한다.
+작업 전 해당 규약을 따른다.
 
 - [API 기본 규약](docs/api-conventions.md) — 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답
 - [코드 컨벤션](docs/code-conventions.md) — Controller/Service/Domain/Repository 계층별 규칙, 예외·에러코드, DTO, 공통 응답 래퍼
