@@ -1,8 +1,9 @@
 package com.fitset.exercise.controller;
 
 import com.fitset.common.response.ApiResponse;
+import com.fitset.common.response.ListResponse;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
-import com.fitset.exercise.dto.ExerciseListResponse;
+import com.fitset.exercise.dto.ExerciseResponse;
 import com.fitset.exercise.service.ExerciseQueryService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ public class ExerciseController {
     private final ExerciseQueryService exerciseQueryService;
 
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<ExerciseListResponse>> getExercises() {
+    public ResponseEntity<ApiResponse<ListResponse<ExerciseResponse>>> getExercises() {
         return ResponseEntity.ok(ApiResponse.ok(exerciseQueryService.getExercises()));
     }
 

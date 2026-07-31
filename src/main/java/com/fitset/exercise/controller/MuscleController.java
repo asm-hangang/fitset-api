@@ -1,7 +1,8 @@
 package com.fitset.exercise.controller;
 
 import com.fitset.common.response.ApiResponse;
-import com.fitset.exercise.dto.MuscleListResponse;
+import com.fitset.common.response.ListResponse;
+import com.fitset.exercise.dto.MuscleResponse;
 import com.fitset.exercise.service.MuscleQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ public class MuscleController {
     private final MuscleQueryService muscleQueryService;
 
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<MuscleListResponse>> getMuscles() {
+    public ResponseEntity<ApiResponse<ListResponse<MuscleResponse>>> getMuscles() {
         return ResponseEntity.ok(ApiResponse.ok(muscleQueryService.getMuscles()));
     }
 }
