@@ -12,7 +12,16 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    # seed.sql 을 Hibernate 스키마 생성 이후 실행하도록 SQL init 을 지연시킨다.
+    defer-datasource-initialization: true
     show-sql: true
+
+  # 부팅 시 운동 라이브러리 시드 자동 삽입 (INSERT IGNORE 라 매 부팅 안전).
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:db/seed.sql
+      encoding: UTF-8
 
 logging:
   level:
