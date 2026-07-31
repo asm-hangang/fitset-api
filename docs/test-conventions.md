@@ -88,7 +88,7 @@ class ExerciseApiIntegrationTest {
 
 ## 3. 네이밍 · 구조
 
-- 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`. 위치는 `src/test/java`의 대상 패키지.
+- 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`. 위치는 `src/test/java`의 **대상 프로덕션 패키지를 그대로** 따른다(도메인 테스트는 `domain`, 서비스 테스트는 `service`).
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
 - 테스트 메서드명은 **조건과 기대결과**가 드러나게: `존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외`.
@@ -117,6 +117,50 @@ class RoutineCommandServiceTest {
 
 - 테스트는 **서로 독립**이어야 한다. 실행 순서·공유 상태에 의존하지 않는다(통합 테스트는 `@Transactional` 롤백 등으로 격리).
 - 하나의 테스트는 **하나의 행위**를 검증한다. 여러 입력은 `@ParameterizedTest`로.
-- 테스트 데이터는 팩토리 메서드/픽스처로 만들고, 매직값 대신 의도가 드러나는 값을 쓴다.
+- 테스트 데이터는 팩토리 메서드/**픽스처**(§5)로 만들고, 매직값 대신 의도가 드러나는 값을 쓴다.
 - 검증은 결과(상태·반환·예외) 중심. 구현 세부(호출 횟수 등)에 대한 과한 `verify`는 지양한다.
 - **버그 수정 시 재현 테스트를 먼저** 추가하고 통과시키는 순서를 따른다.
+
+## 5. 픽스처(Fixture)
+
+반복되는 테스트 데이터는 픽스처로 모아 재사용한다.
+
+- **위치**: 대상 도메인 하위 `domain/fixture` 패키지에 `XxxFixture`로 둔다.
+- **생성은 도메인 팩토리로.** 엔티티는 `Xxx.create(...)` 정적 팩토리로 만든다. private 필드를 리플렉션으로 직접 채우지 않는다(도메인 불변식을 우회하지 않는다).
+- **인메모리와 영속화를 구분한다.** 순수 객체가 필요하면 엔티티를 그대로 반환하고, DB가 필요하면 `persistXxx(EntityManager)`처럼 연관까지 영속화한 뒤 반환한다.
+- **통합 테스트의 시드는 픽스처로.** 테스트 본문에서 `em.persist(...)`를 나열하지 말고 픽스처 메서드를 호출한다.
+
+```
+src/test/java/com/fitset/exercise/
+├── ExerciseApiIntegrationTest.java     // 통합
+├── domain/
+│   ├── ExerciseTest.java               // 도메인 단위(불변식·팩토리)
+│   └── fixture/
+│       └── ExerciseFixture.java        // 공용 픽스처
+└── service/
+    └── ExerciseQueryServiceTest.java   // 서비스 단위
+```
+
+```java
+public final class ExerciseFixture {
+
+    private ExerciseFixture() {}
+
+    // 연관(장비·근육)까지 영속화하고 clear 후 반환
+    public static Exercise persistBenchPress(EntityManager em) {
+        Equipment barbell = Equipment.create("barbell", "바벨");
+        Muscle chest = Muscle.create("chest", "가슴");
+        em.persist(barbell);
+        em.persist(chest);
+
+        Exercise exercise = Exercise.create("바벨 벤치프레스", "barbell-bench-press",
+                Difficulty.INTERMEDIATE, barbell, List.of(new Instruction(1, "...")));
+        em.persist(exercise);
+        em.persist(ExerciseMuscle.create(exercise, chest, MuscleRole.PRIMARY));
+
+        em.flush();
+        em.clear();
+        return exercise;
+    }
+}
+```

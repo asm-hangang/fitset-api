@@ -19,7 +19,7 @@ com.fitset
 ├── routine
 │   └── ...
 └── common              // 공통 응답·예외·설정
-    ├── response        // ApiResponse, PageResponse
+    ├── response        // ApiResponse, ListResponse, PageResponse
     ├── exception       // BusinessException, ErrorCode, 핸들러
     └── config
 ```
@@ -56,7 +56,7 @@ public class ExerciseController {
     private final ExerciseQueryService exerciseQueryService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResponse<ExerciseSummary>>> getExercises(
+    public ResponseEntity<ApiResponse<PageResponse<ExerciseResponse>>> getExercises(
             @Valid ExerciseSearchRequest request) {
         return ResponseEntity.ok(ApiResponse.ok(exerciseQueryService.search(request)));
     }
@@ -294,7 +294,7 @@ public class GlobalExceptionHandler {
 **책임**: 계층 경계를 넘나드는 데이터 전달. 엔티티를 대신해 외부와 주고받는다.
 
 - **네이밍**
-  - 요청 `XxxRequest`, 응답 `XxxResponse`, 목록 항목 `XxxSummary`(요약)/`XxxItem`.
+  - 요청 `XxxRequest`, 응답 `XxxResponse`. 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).
@@ -318,7 +318,7 @@ public record RoutineResponse(UUID id, String name) {
 ## 7. 공통 응답 래퍼
 
 - 모든 응답은 `common.response`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
-- 목록은 **`PageResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 `data`에 담는다.
+- 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListResponse<T>`**(`items`), 커서 페이지네이션 목록은 **`PageResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
 - 생성 편의는 정적 팩토리로: `ApiResponse.ok(data)`, `ApiResponse.error(code, message[, details])`.
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 
@@ -328,7 +328,8 @@ public record ApiResponse<T>(String traceId, T data, ApiError error) {
     public static <T> ApiResponse<T> error(String code, String message) { /* ... */ }
 }
 
-public record PageResponse<T>(List<T> items, PageInfo page) {}
+public record ListResponse<T>(List<T> items) {}                // 전건 목록(페이지네이션 없음)
+public record PageResponse<T>(List<T> items, PageInfo page) {}  // 커서 페이지네이션 목록
 public record PageInfo(boolean hasNext, String lastCursor) {}
 ```
 

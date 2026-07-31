@@ -1,5 +1,7 @@
 package com.fitset.exercise.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,4 +38,17 @@ public class ExerciseMuscle {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MuscleRole role;
+
+    private ExerciseMuscle(Exercise exercise, Muscle muscle, MuscleRole role) {
+        this.exercise = exercise;
+        this.muscle = muscle;
+        this.role = role;
+    }
+
+    public static ExerciseMuscle create(Exercise exercise, Muscle muscle, MuscleRole role) {
+        if (exercise == null || muscle == null || role == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        return new ExerciseMuscle(exercise, muscle, role);
+    }
 }

@@ -1,7 +1,7 @@
 # FitSet API 기본 규약
 
-> 정본: Confluence [01. API 설계 규약](https://asmhangang.atlassian.net/wiki/spaces/FIT/pages/11141148)
-> 이 문서는 개발 시 참조용 요약본이다. 상충 시 Confluence 정본을 따른다.
+> 참고: Confluence [01. API 설계 규약](https://asmhangang.atlassian.net/wiki/spaces/FIT/pages/11141148)
+> 이 문서는 개발 시 참조용 요약본이다.
 
 | 항목 | 내용 |
 | --- | --- |

@@ -1,5 +1,7 @@
 package com.fitset.exercise.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -25,4 +27,16 @@ public class Equipment {
 
     @Column(nullable = false)
     private String name;
+
+    private Equipment(String slug, String name) {
+        this.slug = slug;
+        this.name = name;
+    }
+
+    public static Equipment create(String slug, String name) {
+        if (slug == null || slug.isBlank() || name == null || name.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        return new Equipment(slug, name);
+    }
 }
