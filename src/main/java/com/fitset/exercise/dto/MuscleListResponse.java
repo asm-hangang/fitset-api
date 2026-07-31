@@ -5,7 +5,7 @@ import com.fitset.exercise.domain.Muscle;
 import java.util.List;
 import java.util.UUID;
 
-public record MuscleListResponse(List<InnerMuscleResponse> muscles) {
+public record MuscleListResponse(List<InnerMuscleResponse> items) {
 
     public static MuscleListResponse from(List<Muscle> muscles, MediaUrlFactory mediaUrlFactory) {
         return new MuscleListResponse(

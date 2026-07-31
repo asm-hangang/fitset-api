@@ -5,7 +5,7 @@ import com.fitset.exercise.domain.Equipment;
 import java.util.List;
 import java.util.UUID;
 
-public record EquipmentListResponse(List<InnerEquipmentResponse> equipments) {
+public record EquipmentListResponse(List<InnerEquipmentResponse> items) {
 
     public static EquipmentListResponse from(List<Equipment> equipments, MediaUrlFactory mediaUrlFactory) {
         return new EquipmentListResponse(

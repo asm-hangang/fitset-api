@@ -8,7 +8,7 @@ import com.fitset.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.UUID;
 
-public record ExerciseListResponse(List<InnerExerciseResponse> exercises) {
+public record ExerciseListResponse(List<InnerExerciseResponse> items) {
 
     public static ExerciseListResponse from(List<Exercise> exercises, MediaUrlFactory mediaUrlFactory) {
         return new ExerciseListResponse(
