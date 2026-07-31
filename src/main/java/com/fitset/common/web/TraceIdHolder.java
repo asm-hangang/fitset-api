@@ -15,7 +15,11 @@ public final class TraceIdHolder {
 
     public static String get() {
         String traceId = HOLDER.get();
-        return traceId != null ? traceId : UUID.randomUUID().toString();
+        if (traceId == null) {
+            traceId = UUID.randomUUID().toString();
+            HOLDER.set(traceId);
+        }
+        return traceId;
     }
 
     public static void clear() {
