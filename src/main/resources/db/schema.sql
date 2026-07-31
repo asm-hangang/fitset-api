@@ -1,0 +1,51 @@
+-- FitSet 운동 라이브러리 스키마 (MySQL 8+)
+-- Hibernate 엔티티 매핑과 정합. 앱이 자동 실행하지 않는 수동 스크립트다.
+--   - local: ddl-auto=update 가 스키마를 생성하므로 실행 불필요.
+--   - prod : ddl-auto=validate 는 스키마를 만들지 않으므로 배포 전 이 DDL 을 먼저 적용한다. (mysql < schema.sql)
+-- 식별자: UUID(BINARY(16)) / 문자열: utf8mb4 (한글) / enum 은 네이티브 ENUM (Hibernate 매핑과 동일).
+-- 중복 실행 안전: CREATE TABLE IF NOT EXISTS (이미 있으면 건너뜀).
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS equipment (
+    id    BINARY(16)   NOT NULL,
+    slug  VARCHAR(255) NOT NULL,
+    name  VARCHAR(255) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_equipment_slug (slug)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS muscle (
+    id    BINARY(16)   NOT NULL,
+    slug  VARCHAR(255) NOT NULL,
+    name  VARCHAR(255) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_muscle_slug (slug)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS exercise (
+    id           BINARY(16) NOT NULL,
+    name         VARCHAR(255) NOT NULL,
+    slug         VARCHAR(255) NOT NULL,
+    difficulty   ENUM('ADVANCED', 'BEGINNER', 'INTERMEDIATE') NOT NULL,
+    equipment_id BINARY(16) NOT NULL,
+    instructions JSON NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_exercise_slug (slug),
+    KEY idx_exercise_equipment (equipment_id),
+    CONSTRAINT fk_exercise_equipment FOREIGN KEY (equipment_id) REFERENCES equipment (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- uk_exercise_muscle: (운동, 근육, 역할) 유일 제약. INSERT IGNORE 로 시드를 멱등하게 재실행하기 위한 자연키.
+-- Hibernate validate 는 추가 인덱스/유니크 제약을 검사하지 않으므로 엔티티 매핑과 무관하게 안전하다.
+CREATE TABLE IF NOT EXISTS exercise_muscle (
+    id          BINARY(16) NOT NULL,
+    exercise_id BINARY(16) NOT NULL,
+    muscle_id   BINARY(16) NOT NULL,
+    role        ENUM('PRIMARY', 'SECONDARY') NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_exercise_muscle (exercise_id, muscle_id, role),
+    KEY idx_exercise_muscle_muscle (muscle_id),
+    CONSTRAINT fk_exercise_muscle_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id),
+    CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

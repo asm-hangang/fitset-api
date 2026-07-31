@@ -1,21 +1,22 @@
-package com.fitset.exercise.domain;
+package com.fitset.unit.exercise.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import com.fitset.exercise.domain.Equipment;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class MuscleTest {
+class EquipmentTest {
 
     @Nested
-    class 사용자는_근육을_생성할_수_있다 {
+    class 사용자는_장비를_생성할_수_있다 {
 
         @Test
         void slug가_비면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> Muscle.create(" ", "가슴"))
+            assertThatThrownBy(() -> Equipment.create(" ", "바벨"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -23,7 +24,7 @@ class MuscleTest {
 
         @Test
         void 이름이_비면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> Muscle.create("chest", " "))
+            assertThatThrownBy(() -> Equipment.create("barbell", " "))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -31,10 +32,10 @@ class MuscleTest {
 
         @Test
         void 유효한_값이면_생성된다() {
-            Muscle muscle = Muscle.create("chest", "가슴");
+            Equipment equipment = Equipment.create("barbell", "바벨");
 
-            assertThat(muscle.getSlug()).isEqualTo("chest");
-            assertThat(muscle.getName()).isEqualTo("가슴");
+            assertThat(equipment.getSlug()).isEqualTo("barbell");
+            assertThat(equipment.getName()).isEqualTo("바벨");
         }
     }
 }
