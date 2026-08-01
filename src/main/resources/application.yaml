@@ -14,3 +14,10 @@ spring:
 fitset:
   media:
     base-url: https://dtcevtkuvdwt9.cloudfront.net
+
+# API 문서 경로에 /api 프리픽스 부여 (Swagger UI · OpenAPI JSON)
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  swagger-ui:
+    path: /api/swagger-ui.html
