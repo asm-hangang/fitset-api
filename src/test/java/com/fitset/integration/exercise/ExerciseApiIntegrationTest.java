@@ -44,7 +44,7 @@ class ExerciseApiIntegrationTest {
             Exercise exercise = ExerciseFixture.persistBenchPress(em);
 
             // when & then
-            mockMvc.perform(get("/v1/exercises/{exerciseId}", exercise.getId()))
+            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.id").value(exercise.getId().toString()))
@@ -62,7 +62,7 @@ class ExerciseApiIntegrationTest {
 
         @Test
         void 존재하지_않는_종목이면_404_EXERCISE_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/v1/exercises/{exerciseId}", UUID.randomUUID()))
+            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", UUID.randomUUID()))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("EXERCISE_NOT_FOUND"));
         }
@@ -77,7 +77,7 @@ class ExerciseApiIntegrationTest {
             ExerciseFixture.persistBenchPress(em);
 
             // when & then
-            mockMvc.perform(get("/v1/exercises"))
+            mockMvc.perform(get("/api/v1/exercises"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.items").isArray())

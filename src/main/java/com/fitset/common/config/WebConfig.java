@@ -12,22 +12,28 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+    private static final String API_PREFIX = "/api";
+    private static final int VERSION_SEGMENT_INDEX = 1;
     private static final Pattern VERSION_SEGMENT = Pattern.compile("v?\\d+(\\.\\d+)*");
 
     @Override
     public void configureApiVersioning(ApiVersionConfigurer configurer) {
-        configurer.usePathSegment(0, this::isVersionedPath).addSupportedVersions("1");
+        configurer.usePathSegment(VERSION_SEGMENT_INDEX, this::isVersionedPath).addSupportedVersions("1");
     }
 
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
-        configurer.addPathPrefix("/{version}", HandlerTypePredicate.forBasePackage("com.fitset"));
+        configurer.addPathPrefix(API_PREFIX + "/{version}", HandlerTypePredicate.forBasePackage("com.fitset"));
     }
 
     private boolean isVersionedPath(RequestPath path) {
+        int segmentIndex = 0;
         for (PathContainer.Element element : path.pathWithinApplication().elements()) {
             if (element instanceof PathContainer.PathSegment segment) {
-                return VERSION_SEGMENT.matcher(segment.value()).matches();
+                if (segmentIndex == VERSION_SEGMENT_INDEX) {
+                    return VERSION_SEGMENT.matcher(segment.value()).matches();
+                }
+                segmentIndex++;
             }
         }
         return false;

@@ -44,7 +44,7 @@ class EquipmentApiIntegrationTest {
             EquipmentFixture.persistDefaults(em);
 
             // when & then
-            mockMvc.perform(get("/v1/equipments"))
+            mockMvc.perform(get("/api/v1/equipments"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.items.length()").value(2))

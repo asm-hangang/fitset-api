@@ -22,6 +22,8 @@ repositories {
 dependencies {
     // REST API (Spring MVC · 내장 Tomcat · Jackson)
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    // API 문서 (OpenAPI 3 · Swagger UI) — Spring Boot 4 지원 라인
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
     // 헬스체크·모니터링 (/actuator/health — ALB 헬스체크용)
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     // JPA · Hibernate 영속성
