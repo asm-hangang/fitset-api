@@ -44,7 +44,7 @@ class MuscleApiIntegrationTest {
             MuscleFixture.persistDefaults(em);
 
             // when & then
-            mockMvc.perform(get("/v1/muscles"))
+            mockMvc.perform(get("/api/v1/muscles"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.items.length()").value(2))
