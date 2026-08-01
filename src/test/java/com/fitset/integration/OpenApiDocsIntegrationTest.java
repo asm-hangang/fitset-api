@@ -35,7 +35,10 @@ class OpenApiDocsIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.info.title").value("FitSet API"))
                     .andExpect(jsonPath("$.paths['/api/v1/exercises']").exists())
-                    .andExpect(jsonPath("$.paths['/api/1/exercises']").doesNotExist());
+                    .andExpect(jsonPath("$.paths['/api/1/exercises']").doesNotExist())
+                    .andExpect(jsonPath("$.paths['/api/v1/exercises'].get.summary").value("운동 종목 목록 조회"))
+                    .andExpect(jsonPath("$.paths['/api/v1/exercises/{exerciseId}'].get.responses.404").exists())
+                    .andExpect(jsonPath("$.tags[*].name", org.hamcrest.Matchers.hasItem("운동 종목")));
         }
 
         @Test

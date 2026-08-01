@@ -14,7 +14,7 @@ public class OpenApiConfig {
     public OpenAPI fitsetOpenAPI() {
         return new OpenAPI().info(new Info()
                 .title("FitSet API")
-                .description("갤럭시·애플 워치 IMU 센서 기반 AI 운동 코칭 앱 백엔드 API")
+                .description("갤럭시, 애플 워치 IMU 센서 기반 AI 운동 코칭 앱 백엔드 API")
                 .version("v1"));
     }
 
