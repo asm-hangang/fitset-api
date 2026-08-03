@@ -7,7 +7,6 @@ import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.dto.UserSummaryResponse;
 import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.token.JwtProvider;
@@ -51,7 +50,7 @@ public class AuthService {
         saveOrRotateRefreshToken(user.id(), refreshToken);
 
         return new LoginResponse(TOKEN_TYPE, accessToken, refreshToken,
-                jwtProvider.getAccessTokenTtlSeconds(), user.isNewUser(), UserSummaryResponse.from(user));
+                jwtProvider.getAccessTokenTtlSeconds(), user.isNewUser(), LoginResponse.InnerUserResponse.from(user));
     }
 
     @Transactional
