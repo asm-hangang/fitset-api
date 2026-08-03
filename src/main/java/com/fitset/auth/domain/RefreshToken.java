@@ -26,7 +26,7 @@ public class RefreshToken {
     @Column(name = "user_id", nullable = false, unique = true)
     private UUID userId;
 
-    @Column(name = "token_value", nullable = false)
+    @Column(name = "token_value", nullable = false, length = 1024)
     private String tokenValue;
 
     @Column(name = "expires_at", nullable = false)

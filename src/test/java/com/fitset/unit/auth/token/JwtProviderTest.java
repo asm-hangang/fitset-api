@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.auth.token.JwtProperties;
 import com.fitset.auth.token.JwtProvider;
+import com.fitset.auth.token.RsaKeyProvider;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import java.time.Duration;
@@ -15,11 +16,9 @@ import org.junit.jupiter.api.Test;
 class JwtProviderTest {
 
     private static final JwtProperties PROPERTIES = new JwtProperties(
-            "test-secret-key-for-fitset-auth-0123456789abcdef",
-            Duration.ofMinutes(15),
-            Duration.ofDays(30));
+            null, null, Duration.ofMinutes(15), Duration.ofDays(30));
 
-    private final JwtProvider jwtProvider = new JwtProvider(PROPERTIES);
+    private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES), PROPERTIES);
 
     @Nested
     class 토큰을_발급하고_사용자_식별자를_복원할_수_있다 {

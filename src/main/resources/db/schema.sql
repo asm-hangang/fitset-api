@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS refresh_token (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
-    token_value VARCHAR(512) NOT NULL,
+    token_value VARCHAR(1024) NOT NULL,
     expires_at  DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_refresh_token_user (user_id),

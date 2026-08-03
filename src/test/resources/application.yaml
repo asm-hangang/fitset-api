@@ -20,7 +20,6 @@ fitset:
   media:
     base-url: https://cdn.test
   jwt:
-    secret: test-secret-key-for-fitset-auth-0123456789abcdef
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
   oauth:
