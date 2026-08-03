@@ -15,6 +15,7 @@ import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.service.AuthService;
 import com.fitset.auth.token.JwtProvider;
+import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.dto.UserSummary;
@@ -45,12 +46,16 @@ class AuthServiceTest {
     JwtProvider jwtProvider;
 
     @Mock
+    RefreshTokenGenerator refreshTokenGenerator;
+
+    @Mock
     RefreshTokenRepository refreshTokenRepository;
 
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(List.of(kakaoVerifier), userService, jwtProvider, refreshTokenRepository);
+        return new AuthService(
+                List.of(kakaoVerifier), userService, jwtProvider, refreshTokenGenerator, refreshTokenRepository);
     }
 
     @Nested
@@ -92,17 +97,16 @@ class AuthServiceTest {
             given(userService.findOrCreate("kakao", "kakao-123", "user@example.com"))
                     .willReturn(new UserSummary(userId, "kakao", "user@example.com", true));
             given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
-            given(jwtProvider.createRefreshToken(userId)).willReturn("refresh-jwt");
             given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
-            given(jwtProvider.getRefreshTokenExpiresAt())
-                    .willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+            given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
+            given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
 
             // when
             LoginResponse response = authService.login(new LoginRequest("kakao", "token", true));
 
             // then
             assertThat(response.accessToken()).isEqualTo("access-jwt");
-            assertThat(response.refreshToken()).isEqualTo("refresh-jwt");
+            assertThat(response.refreshToken()).isEqualTo("refresh-opaque");
             assertThat(response.tokenType()).isEqualTo("Bearer");
             assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
             assertThat(response.isNewUser()).isTrue();

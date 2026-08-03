@@ -36,18 +36,6 @@ class JwtProviderTest {
         }
 
         @Test
-        void refresh_토큰을_파싱하면_원래_사용자_식별자가_나온다() {
-            // given
-            UUID userId = UUID.randomUUID();
-
-            // when
-            String refreshToken = jwtProvider.createRefreshToken(userId);
-
-            // then
-            assertThat(jwtProvider.parseUserId(refreshToken)).isEqualTo(userId);
-        }
-
-        @Test
         void 위조된_토큰이면_AUTH_TOKEN_INVALID_예외() {
             // when & then
             assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))

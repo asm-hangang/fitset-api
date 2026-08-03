@@ -10,6 +10,7 @@ import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.token.JwtProvider;
+import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.dto.UserSummary;
@@ -32,6 +33,7 @@ public class AuthService {
     private final List<OAuthTokenVerifier> tokenVerifiers;
     private final UserService userService;
     private final JwtProvider jwtProvider;
+    private final RefreshTokenGenerator refreshTokenGenerator;
     private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
@@ -46,7 +48,7 @@ public class AuthService {
                 provider.name().toLowerCase(Locale.ROOT), social.providerUserId(), social.email());
 
         String accessToken = jwtProvider.createAccessToken(user.id());
-        String refreshToken = jwtProvider.createRefreshToken(user.id());
+        String refreshToken = refreshTokenGenerator.generate();
         saveOrRotateRefreshToken(user.id(), refreshToken);
 
         return LoginResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds(), user);
@@ -60,8 +62,8 @@ public class AuthService {
 
         UUID userId = stored.getUserId();
         String accessToken = jwtProvider.createAccessToken(userId);
-        String refreshToken = jwtProvider.createRefreshToken(userId);
-        stored.rotate(refreshToken, jwtProvider.getRefreshTokenExpiresAt());
+        String refreshToken = refreshTokenGenerator.generate();
+        stored.rotate(refreshToken, refreshTokenGenerator.expiresAt());
 
         return TokenResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds());
     }
@@ -79,7 +81,7 @@ public class AuthService {
     }
 
     private void saveOrRotateRefreshToken(UUID userId, String tokenValue) {
-        Instant expiresAt = jwtProvider.getRefreshTokenExpiresAt();
+        Instant expiresAt = refreshTokenGenerator.expiresAt();
         refreshTokenRepository.findByUserId(userId).ifPresentOrElse(
                 token -> token.rotate(tokenValue, expiresAt),
                 () -> refreshTokenRepository.save(RefreshToken.issue(userId, tokenValue, expiresAt)));
