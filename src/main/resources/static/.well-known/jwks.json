@@ -4,8 +4,8 @@
       "kty": "RSA",
       "use": "sig",
       "alg": "RS256",
-      "kid": "fitset-key-2026-01",
-      "n": "u0_5fNCFeRy3mCJQTn1r8kWHd-iZqf8oyQ4K0S_Ia8aGL3b7fb4EQ6Vr8eKnURpaJEFQilmszNgsML6qTv17otT7x1dt8QHdC8zfrQJNTaYB8CUPa4F3XZnjzU005ygMGR391Zz0_oU74-L892IVrS1kDrfzGLWG92TPmbYLnlC-199MZwuLVBS5zs6tAin64SSsHgUwU8KoDrpsaAn2cfcg6H8mY8osNHu5nRhkg2MRo7BGrrPZBuYoEMBVwH-m2fKAOGW828z0TsDeqDIocLRK2AVZ9S79BX7qJgoIfozOggHVogbW1QyZlL7llftrqifWp49a9N3HLZ70V_oBMw",
+      "kid": "fitset-key-2026-08",
+      "n": "sCOzvtM4_t5AUo4nAz06s4gCp27VZs4CnO1p5oEdbSbw1Yf9DuAPRy-Mv0Ioki6HeUuRFWtmrrRLK-8xB2pLOjkK6-wFPWrdCjQ91MRtj_HxvPEC5NZKEbQh3gmkefZDLcXd5OTF8xUKqL-OAkPdqJ1Rh9jZQMw49cfCOxUW7B1HjEZ5hP9o3vcD95QZc9tC4Lp2CpFd7GuPQadb7AKIaIrKntyzg7JA2TT4CL-I2lz9viQBu9FOf2nJRqcX1b3MjQEYE43SHH4l7Ldn7elCs2GAGnB4wIXqJiKx9-zCewqfWGSTzNv_ziO1mPor52HBXT1l56ER68u7SYu_NNucFQ",
       "e": "AQAB"
     }
   ]
