@@ -1,0 +1,15 @@
+package com.fitset.user.repository;
+
+import com.fitset.user.domain.User;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.repository.Repository;
+
+public interface UserRepository extends Repository<User, UUID> {
+
+    Optional<User> findById(UUID id);
+
+    Optional<User> findByProviderAndProviderUserId(String provider, String providerUserId);
+
+    User save(User user);
+}
