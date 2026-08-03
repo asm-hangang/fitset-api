@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "fitset-key-2026-01",
+      "n": "u0_5fNCFeRy3mCJQTn1r8kWHd-iZqf8oyQ4K0S_Ia8aGL3b7fb4EQ6Vr8eKnURpaJEFQilmszNgsML6qTv17otT7x1dt8QHdC8zfrQJNTaYB8CUPa4F3XZnjzU005ygMGR391Zz0_oU74-L892IVrS1kDrfzGLWG92TPmbYLnlC-199MZwuLVBS5zs6tAin64SSsHgUwU8KoDrpsaAn2cfcg6H8mY8osNHu5nRhkg2MRo7BGrrPZBuYoEMBVwH-m2fKAOGW828z0TsDeqDIocLRK2AVZ9S79BX7qJgoIfozOggHVogbW1QyZlL7llftrqifWp49a9N3HLZ70V_oBMw",
+      "e": "AQAB"
+    }
+  ]
+}
