@@ -27,10 +27,10 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     private final String clientId;
     private final RestClient restClient;
 
-    public GoogleTokenVerifier(OAuthProperties properties, RestClient.Builder restClientBuilder) {
+    public GoogleTokenVerifier(OAuthProperties properties, RestClient restClient) {
         this.certsUri = properties.google().certsUri();
         this.clientId = properties.google().clientId();
-        this.restClient = restClientBuilder.build();
+        this.restClient = restClient;
     }
 
     @Override

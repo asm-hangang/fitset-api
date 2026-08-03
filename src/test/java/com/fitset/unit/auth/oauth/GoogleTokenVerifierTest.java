@@ -35,20 +35,21 @@ class GoogleTokenVerifierTest {
 
     private static final KeyPair KEY_PAIR = generateKeyPair();
 
-    private RestClient.Builder restClientBuilder;
+    private RestClient restClient;
     private MockRestServiceServer server;
 
     @BeforeEach
     void setUp() {
-        restClientBuilder = RestClient.builder();
-        server = MockRestServiceServer.bindTo(restClientBuilder).build();
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo(CERTS_URI))
                 .andRespond(withSuccess(jwksJson(), MediaType.APPLICATION_JSON));
+        restClient = builder.build();
     }
 
     private GoogleTokenVerifier verifier() {
         OAuthProperties properties = new OAuthProperties(null, new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
-        return new GoogleTokenVerifier(properties, restClientBuilder);
+        return new GoogleTokenVerifier(properties, restClient);
     }
 
     @Nested

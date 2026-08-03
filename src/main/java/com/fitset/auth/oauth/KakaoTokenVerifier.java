@@ -16,9 +16,9 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
     private final String userInfoUri;
     private final RestClient restClient;
 
-    public KakaoTokenVerifier(OAuthProperties properties, RestClient.Builder restClientBuilder) {
+    public KakaoTokenVerifier(OAuthProperties properties, RestClient restClient) {
         this.userInfoUri = properties.kakao().userInfoUri();
-        this.restClient = restClientBuilder.build();
+        this.restClient = restClient;
     }
 
     @Override
