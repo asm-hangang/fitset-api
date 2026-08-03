@@ -13,7 +13,7 @@ import java.util.Base64;
 import org.springframework.stereotype.Component;
 
 @Component
-public class RsaKeyProvider implements SigningKeyProvider {
+public class RsaKeyProvider {
 
     private static final int EPHEMERAL_KEY_SIZE = 2048;
     private static final String EPHEMERAL_KEY_ID = "ephemeral";
@@ -37,17 +37,14 @@ public class RsaKeyProvider implements SigningKeyProvider {
         }
     }
 
-    @Override
     public RSAPrivateKey privateKey() {
         return privateKey;
     }
 
-    @Override
     public RSAPublicKey publicKey() {
         return publicKey;
     }
 
-    @Override
     public String keyId() {
         return keyId;
     }

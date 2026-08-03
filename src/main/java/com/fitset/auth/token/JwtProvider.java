@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class JwtProvider {
 
-    private final SigningKeyProvider keyProvider;
+    private final RsaKeyProvider keyProvider;
     private final Duration accessTokenTtl;
 
-    public JwtProvider(SigningKeyProvider keyProvider, JwtProperties properties) {
+    public JwtProvider(RsaKeyProvider keyProvider, JwtProperties properties) {
         this.keyProvider = keyProvider;
         this.accessTokenTtl = properties.accessTokenTtl();
     }
