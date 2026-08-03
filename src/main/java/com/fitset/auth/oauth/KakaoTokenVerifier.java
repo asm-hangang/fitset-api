@@ -6,9 +6,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-/**
- * 카카오 access token을 카카오 사용자 정보 API로 검증한다(client secret 불필요 — 토큰 자체가 인가).
- */
 @Component
 @RequiredArgsConstructor
 public class KakaoTokenVerifier implements OAuthTokenVerifier {

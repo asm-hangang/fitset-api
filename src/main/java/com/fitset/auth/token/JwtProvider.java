@@ -4,10 +4,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * 자체 JWT 발급·검증. access/refresh 토큰을 발급하고, 토큰에서 사용자 식별자를 복원한다.
- * 검증 실패(위조·만료)는 {@code BusinessException}으로 던진다.
- */
 @Component
 @RequiredArgsConstructor
 public class JwtProvider {

@@ -100,7 +100,7 @@ class AuthApiIntegrationTest {
 
         @Test
         void 유효한_refresh_토큰이면_200과_새_토큰() throws Exception {
-            // given: 로그인으로 발급받은 refresh 토큰
+            // given
             String refreshToken = JsonPath.read(login(), "$.data.refreshToken");
 
             // when & then
@@ -118,7 +118,7 @@ class AuthApiIntegrationTest {
 
         @Test
         void 유효한_access_토큰이면_204() throws Exception {
-            // given: 로그인으로 발급받은 access 토큰
+            // given
             String accessToken = JsonPath.read(login(), "$.data.accessToken");
 
             // when & then

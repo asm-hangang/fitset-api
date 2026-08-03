@@ -10,10 +10,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
-/**
- * 사용자 식별 애그리거트. 소셜 (provider, providerUserId) 복합 유니크로 식별하며,
- * 최초 로그인 시 자동 가입된다.
- */
 @Entity
 @Table(name = "users")
 @Getter

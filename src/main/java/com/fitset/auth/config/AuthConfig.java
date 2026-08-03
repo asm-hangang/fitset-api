@@ -13,10 +13,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * 인증 설정: 설정 프로퍼티 활성화, RestClient 빌더 빈 제공(Boot 4는 자동 등록하지 않음),
- * {@code @LoginUser} 리졸버 등록.
- */
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, OAuthProperties.class})
 @RequiredArgsConstructor
@@ -24,6 +20,7 @@ public class AuthConfig implements WebMvcConfigurer {
 
     private final LoginUserArgumentResolver loginUserArgumentResolver;
 
+    // Spring Boot 4는 RestClient.Builder 빈을 자동 등록하지 않아 직접 제공한다.
     @Bean
     @Scope("prototype")
     public RestClient.Builder restClientBuilder() {

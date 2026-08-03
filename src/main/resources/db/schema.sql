@@ -7,7 +7,6 @@
 
 SET NAMES utf8mb4;
 
--- 사용자 식별. 소셜 (provider, provider_user_id) 복합 유니크 — 최초 로그인 시 자동 가입.
 CREATE TABLE IF NOT EXISTS users (
     id               BINARY(16)   NOT NULL,
     provider         VARCHAR(20)  NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE IF NOT EXISTS users (
     UNIQUE KEY uk_users_provider_identity (provider, provider_user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 리프레시 토큰. 사용자당 1개(단일 기기) — 새 로그인/재발급 시 회전(교체), 로그아웃 시 삭제.
 CREATE TABLE IF NOT EXISTS refresh_token (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,

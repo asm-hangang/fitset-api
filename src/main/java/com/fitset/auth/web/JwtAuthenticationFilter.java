@@ -12,11 +12,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Authorization: Bearer 헤더의 access 토큰을 검증하고, 성공 시 사용자 식별자를
- * 요청 속성({@link #USER_ID_ATTRIBUTE})에 실어 {@link LoginUserArgumentResolver}가 꺼내 쓰게 한다.
- * TraceIdFilter 다음 순서로 동작한다.
- */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @RequiredArgsConstructor
@@ -30,7 +25,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        // TODO(#20): 미구현 - Bearer 토큰 추출·검증 후 USER_ID_ATTRIBUTE 세팅. 현재는 통과만.
+        // 미구현(#20): 인증 로직 없이 통과만. 구현 시 Bearer 토큰 검증 후 USER_ID_ATTRIBUTE 세팅.
         filterChain.doFilter(request, response);
     }
 }

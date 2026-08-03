@@ -6,9 +6,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-/**
- * 구글 id token을 구글 사용자 정보 API로 검증한다.
- */
 @Component
 @RequiredArgsConstructor
 public class GoogleTokenVerifier implements OAuthTokenVerifier {

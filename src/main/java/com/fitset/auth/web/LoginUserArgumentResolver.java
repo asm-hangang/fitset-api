@@ -8,9 +8,6 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
-/**
- * {@link LoginUser} + UUID 파라미터에 인증 컨텍스트의 사용자 식별자를 주입한다.
- */
 @Component
 public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver {
 

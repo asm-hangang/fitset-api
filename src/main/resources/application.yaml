@@ -15,10 +15,9 @@ fitset:
   media:
     base-url: https://dtcevtkuvdwt9.cloudfront.net
   jwt:
-    # 서명 시크릿은 환경변수로만 주입한다(파일에 비밀정보 없음). HS256 기준 32바이트 이상.
-    secret: ${JWT_SECRET:}
-    access-token-ttl: PT15M   # Access Token 만료 15분
-    refresh-token-ttl: P30D   # Refresh Token 만료 30일(단일 기기)
+    secret: ${JWT_SECRET:}   # HS256 서명용, 32바이트 이상 필요
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
   oauth:
     kakao:
       user-info-uri: https://kapi.kakao.com/v2/user/me

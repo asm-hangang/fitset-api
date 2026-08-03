@@ -14,9 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 인증 유스케이스 조율: 소셜 로그인/가입, 액세스 토큰 재발급(회전), 로그아웃(refresh 무효화).
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

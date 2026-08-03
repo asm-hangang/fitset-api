@@ -11,9 +11,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
-/**
- * 리프레시 토큰. 사용자당 1개(단일 기기)만 유효하며, 새 로그인·재발급 시 회전(교체)하고 로그아웃 시 삭제한다.
- */
 @Entity
 @Table(name = "refresh_token")
 @Getter
