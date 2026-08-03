@@ -19,3 +19,12 @@ spring:
 fitset:
   media:
     base-url: https://cdn.test
+  jwt:
+    secret: test-secret-key-for-fitset-auth-0123456789abcdef
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
+  oauth:
+    kakao:
+      user-info-uri: https://kapi.kakao.com/v2/user/me
+    google:
+      user-info-uri: https://www.googleapis.com/oauth2/v3/userinfo

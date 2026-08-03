@@ -30,6 +30,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // 요청 검증 (Bean Validation · @Valid)
     implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // JWT 발급·검증 (jjwt). 이 프로젝트는 Jackson 3(tools.jackson.databind)라 jjwt-jackson(Jackson2) 대신 jjwt-gson 사용.
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
     // 보일러플레이트 축소 (생성자·getter 등)
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
