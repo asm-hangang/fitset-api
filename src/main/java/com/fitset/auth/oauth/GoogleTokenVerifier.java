@@ -4,20 +4,32 @@ import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Header;
+import io.jsonwebtoken.Jwts;
+import java.math.BigInteger;
+import java.security.Key;
+import java.security.KeyFactory;
+import java.security.spec.RSAPublicKeySpec;
+import java.util.Base64;
+import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpHeaders;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 @Component
 public class GoogleTokenVerifier implements OAuthTokenVerifier {
 
-    private final String userInfoUri;
+    private static final Set<String> VALID_ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
+
+    private final String certsUri;
+    private final String clientId;
     private final RestClient restClient;
 
     public GoogleTokenVerifier(OAuthProperties properties, RestClient.Builder restClientBuilder) {
-        this.userInfoUri = properties.google().userInfoUri();
+        this.certsUri = properties.google().certsUri();
+        this.clientId = properties.google().clientId();
         this.restClient = restClientBuilder.build();
     }
 
@@ -27,28 +39,65 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     }
 
     @Override
-    public SocialUser verify(String providerToken) {
-        Map<?, ?> body = fetchUserInfo(providerToken);
-        Object sub = body.get("sub");
-        if (sub == null) {
+    public SocialUser verify(String idToken) {
+        try {
+            Claims claims = Jwts.parser()
+                    .keyLocator(this::locatePublicKey)
+                    .build()
+                    .parseSignedClaims(idToken)
+                    .getPayload();
+            validateIssuer(claims.getIssuer());
+            validateAudience(claims.getAudience());
+            return new SocialUser(claims.getSubject(), claims.get("email", String.class));
+        } catch (BusinessException e) {
+            throw e;
+        } catch (RuntimeException e) {
             throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
         }
-        Object email = body.get("email");
-        return new SocialUser(sub.toString(), email == null ? null : email.toString());
     }
 
-    private Map<?, ?> fetchUserInfo(String providerToken) {
+    private void validateIssuer(String issuer) {
+        if (!VALID_ISSUERS.contains(issuer)) {
+            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+        }
+    }
+
+    private void validateAudience(Set<String> audience) {
+        if (clientId != null && !clientId.isBlank() && (audience == null || !audience.contains(clientId))) {
+            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+        }
+    }
+
+    // 토큰 헤더의 kid에 해당하는 구글 공개키를 JWKS에서 찾아 RSA 공개키로 만든다. 없으면 null → 서명 검증 실패로 이어진다.
+    private Key locatePublicKey(Header header) {
+        String kid = (String) header.get("kid");
+        Object keys = fetchJwks().get("keys");
+        if (!(keys instanceof List<?> keyList)) {
+            return null;
+        }
+        return keyList.stream()
+                .filter(Map.class::isInstance)
+                .map(Map.class::cast)
+                .filter(jwk -> kid != null && kid.equals(jwk.get("kid")))
+                .findFirst()
+                .map(this::toRsaPublicKey)
+                .orElse(null);
+    }
+
+    private Map<?, ?> fetchJwks() {
+        Map<?, ?> jwks = restClient.get().uri(certsUri).retrieve().body(Map.class);
+        if (jwks == null) {
+            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+        }
+        return jwks;
+    }
+
+    private Key toRsaPublicKey(Map<?, ?> jwk) {
         try {
-            Map<?, ?> body = restClient.get()
-                    .uri(userInfoUri)
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + providerToken)
-                    .retrieve()
-                    .body(Map.class);
-            if (body == null) {
-                throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
-            }
-            return body;
-        } catch (RestClientException e) {
+            BigInteger modulus = new BigInteger(1, Base64.getUrlDecoder().decode((String) jwk.get("n")));
+            BigInteger exponent = new BigInteger(1, Base64.getUrlDecoder().decode((String) jwk.get("e")));
+            return KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(modulus, exponent));
+        } catch (Exception e) {
             throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
         }
     }
