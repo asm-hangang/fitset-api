@@ -53,7 +53,9 @@ public class RefreshToken {
         this.expiresAt = newExpiresAt;
     }
 
-    public boolean isExpired(Instant now) {
-        return expiresAt.isBefore(now);
+    public void validateNotExpired(Instant now) {
+        if (expiresAt.isBefore(now)) {
+            throw new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
+        }
     }
 }

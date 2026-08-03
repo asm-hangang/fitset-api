@@ -1,8 +1,12 @@
 package com.fitset.unit.auth.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.auth.domain.RefreshToken;
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -46,28 +50,31 @@ class RefreshTokenTest {
     }
 
     @Nested
-    class 만료_여부를_판정할_수_있다 {
+    class 만료를_검증한다 {
 
         @Test
-        void 만료시각이_지났으면_만료로_판정한다() {
+        void 만료시각이_지났으면_AUTH_REFRESH_TOKEN_EXPIRED_예외() {
             // given
             Instant now = Instant.now();
             RefreshToken token = RefreshToken.issue(
                     UUID.randomUUID(), "value", now.minus(1, ChronoUnit.SECONDS));
 
             // when & then
-            assertThat(token.isExpired(now)).isTrue();
+            assertThatThrownBy(() -> token.validateNotExpired(now))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
         }
 
         @Test
-        void 만료시각_이전이면_유효로_판정한다() {
+        void 만료시각_이전이면_예외없이_통과한다() {
             // given
             Instant now = Instant.now();
             RefreshToken token = RefreshToken.issue(
                     UUID.randomUUID(), "value", now.plus(1, ChronoUnit.DAYS));
 
             // when & then
-            assertThat(token.isExpired(now)).isFalse();
+            assertThatCode(() -> token.validateNotExpired(now)).doesNotThrowAnyException();
         }
     }
 }

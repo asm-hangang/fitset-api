@@ -56,9 +56,7 @@ public class AuthService {
     public TokenResponse refresh(TokenRefreshRequest request) {
         RefreshToken stored = refreshTokenRepository.findByTokenValue(request.refreshToken())
                 .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_INVALID));
-        if (stored.isExpired(Instant.now())) {
-            throw new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
-        }
+        stored.validateNotExpired(Instant.now());
 
         UUID userId = stored.getUserId();
         String accessToken = jwtProvider.createAccessToken(userId);
