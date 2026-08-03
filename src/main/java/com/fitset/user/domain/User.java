@@ -1,5 +1,7 @@
 package com.fitset.user.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -36,6 +38,9 @@ public class User {
     }
 
     public static User create(String provider, String providerUserId, String email) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - 소셜 사용자 생성 불변식");
+        if (provider == null || provider.isBlank() || providerUserId == null || providerUserId.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        return new User(provider, providerUserId, email);
     }
 }

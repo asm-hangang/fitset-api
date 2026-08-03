@@ -1,28 +1,64 @@
 package com.fitset.auth.token;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import javax.crypto.SecretKey;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class JwtProvider {
 
-    private final JwtProperties jwtProperties;
+    private final SecretKey key;
+    private final Duration accessTokenTtl;
+    private final Duration refreshTokenTtl;
+
+    public JwtProvider(JwtProperties properties) {
+        this.key = Keys.hmacShaKeyFor(properties.secret().getBytes(StandardCharsets.UTF_8));
+        this.accessTokenTtl = properties.accessTokenTtl();
+        this.refreshTokenTtl = properties.refreshTokenTtl();
+    }
 
     public String createAccessToken(UUID userId) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - access 토큰 발급");
+        return createToken(userId, accessTokenTtl);
     }
 
     public String createRefreshToken(UUID userId) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - refresh 토큰 발급");
+        return createToken(userId, refreshTokenTtl);
     }
 
     public UUID parseUserId(String token) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - 토큰 검증 및 사용자 식별자 복원");
+        try {
+            String subject = Jwts.parser().verifyWith(key).build()
+                    .parseSignedClaims(token).getPayload().getSubject();
+            return UUID.fromString(subject);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+        }
     }
 
     public long getAccessTokenTtlSeconds() {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - access 만료(초) 반환");
+        return accessTokenTtl.toSeconds();
+    }
+
+    public Instant getRefreshTokenExpiresAt() {
+        return Instant.now().plus(refreshTokenTtl);
+    }
+
+    private String createToken(UUID userId, Duration ttl) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(userId.toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(ttl)))
+                .signWith(key, Jwts.SIG.HS256)
+                .compact();
     }
 }

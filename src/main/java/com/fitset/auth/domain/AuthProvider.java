@@ -1,11 +1,21 @@
 package com.fitset.auth.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
+
 public enum AuthProvider {
 
     KAKAO,
     GOOGLE;
 
     public static AuthProvider from(String value) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - provider 파싱/미지원 검증");
+        if (value == null) {
+            throw new BusinessException(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+        }
+        try {
+            return AuthProvider.valueOf(value.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+        }
     }
 }

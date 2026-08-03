@@ -1,5 +1,7 @@
 package com.fitset.auth.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -37,14 +39,21 @@ public class RefreshToken {
     }
 
     public static RefreshToken issue(UUID userId, String tokenValue, Instant expiresAt) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - 리프레시 토큰 발급 불변식");
+        if (userId == null || tokenValue == null || tokenValue.isBlank() || expiresAt == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        return new RefreshToken(userId, tokenValue, expiresAt);
     }
 
     public void rotate(String newTokenValue, Instant newExpiresAt) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - 리프레시 토큰 회전");
+        if (newTokenValue == null || newTokenValue.isBlank() || newExpiresAt == null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        this.tokenValue = newTokenValue;
+        this.expiresAt = newExpiresAt;
     }
 
     public boolean isExpired(Instant now) {
-        throw new UnsupportedOperationException("TODO(#20): 미구현 - 만료 판정");
+        return expiresAt.isBefore(now);
     }
 }
