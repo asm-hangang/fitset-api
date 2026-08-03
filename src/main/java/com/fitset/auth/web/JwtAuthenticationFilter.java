@@ -1,14 +1,17 @@
 package com.fitset.auth.web;
 
 import com.fitset.auth.token.JwtProvider;
+import com.fitset.common.exception.BusinessException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -18,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String USER_ID_ATTRIBUTE = "fitset.auth.userId";
+    private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtProvider jwtProvider;
 
@@ -25,7 +29,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        // 미구현(#20): 인증 로직 없이 통과만. 구현 시 Bearer 토큰 검증 후 USER_ID_ATTRIBUTE 세팅.
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header != null && header.startsWith(BEARER_PREFIX)) {
+            try {
+                UUID userId = jwtProvider.parseUserId(header.substring(BEARER_PREFIX.length()));
+                request.setAttribute(USER_ID_ATTRIBUTE, userId);
+            } catch (BusinessException ignored) {
+                // 유효하지 않은 토큰이면 인증 컨텍스트를 세우지 않고, 리졸버가 401로 처리하게 둔다.
+            }
+        }
         filterChain.doFilter(request, response);
     }
 }

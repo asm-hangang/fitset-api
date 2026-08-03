@@ -19,6 +19,8 @@ import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.dto.UserSummary;
 import com.fitset.user.service.UserService;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -92,6 +94,8 @@ class AuthServiceTest {
             given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
             given(jwtProvider.createRefreshToken(userId)).willReturn("refresh-jwt");
             given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(jwtProvider.getRefreshTokenExpiresAt())
+                    .willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
 
             // when
             LoginResponse response = authService.login(new LoginRequest("kakao", "token", true));
