@@ -49,8 +49,7 @@ public class AuthService {
         String refreshToken = jwtProvider.createRefreshToken(user.id());
         saveOrRotateRefreshToken(user.id(), refreshToken);
 
-        return new LoginResponse(TOKEN_TYPE, accessToken, refreshToken,
-                jwtProvider.getAccessTokenTtlSeconds(), user.isNewUser(), LoginResponse.InnerUserResponse.from(user));
+        return LoginResponse.from(accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds(), user);
     }
 
     @Transactional

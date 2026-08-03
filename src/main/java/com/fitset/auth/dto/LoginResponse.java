@@ -11,6 +11,14 @@ public record LoginResponse(
         boolean isNewUser,
         InnerUserResponse user) {
 
+    private static final String TOKEN_TYPE = "Bearer";
+
+    public static LoginResponse from(
+            String accessToken, String refreshToken, long accessTokenExpiresIn, UserSummary user) {
+        return new LoginResponse(TOKEN_TYPE, accessToken, refreshToken, accessTokenExpiresIn,
+                user.isNewUser(), InnerUserResponse.from(user));
+    }
+
     public record InnerUserResponse(UUID id, String provider, String email) {
 
         public static InnerUserResponse from(UserSummary user) {
