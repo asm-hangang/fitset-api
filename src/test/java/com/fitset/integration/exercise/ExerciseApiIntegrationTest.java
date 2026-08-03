@@ -88,6 +88,9 @@ class ExerciseApiIntegrationTest {
                     .andExpect(jsonPath("$.data.items[0].exerciseType").value("WEIGHT_AND_REPS"))
                     .andExpect(jsonPath("$.data.items[0].primaryMuscles[0].name").value("가슴"))
                     .andExpect(jsonPath("$.data.items[0].secondaryMuscles[0].name").value("삼두"))
+                    .andExpect(jsonPath("$.data.items[0].equipment.name").value("바벨"))
+                    .andExpect(jsonPath("$.data.items[0].equipment.thumbnailUrl")
+                            .value("https://cdn.test/equipments/barbell.webp"))
                     .andExpect(jsonPath("$.data.items[0].thumbnailUrl")
                             .value("https://cdn.test/thumbnails/barbell-bench-press.webp"));
         }
