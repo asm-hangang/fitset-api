@@ -11,11 +11,9 @@ public record LoginResponse(
         boolean isNewUser,
         InnerUserResponse user) {
 
-    private static final String TOKEN_TYPE = "Bearer";
-
     public static LoginResponse from(
-            String accessToken, String refreshToken, long accessTokenExpiresIn, UserSummary user) {
-        return new LoginResponse(TOKEN_TYPE, accessToken, refreshToken, accessTokenExpiresIn,
+            String tokenType, String accessToken, String refreshToken, long accessTokenExpiresIn, UserSummary user) {
+        return new LoginResponse(tokenType, accessToken, refreshToken, accessTokenExpiresIn,
                 user.isNewUser(), InnerUserResponse.from(user));
     }
 
