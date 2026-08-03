@@ -14,6 +14,19 @@ spring:
 fitset:
   media:
     base-url: https://dtcevtkuvdwt9.cloudfront.net
+  jwt:
+    # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 ECS 태스크 정의가 SSM Parameter Store에서 주입.
+    # 미주입 시(로컬·테스트) 기동 시 키페어를 생성한다.
+    private-key: ${JWT_PRIVATE_KEY:}
+    key-id: ${JWT_KEY_ID:}
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
+  oauth:
+    kakao:
+      user-info-uri: https://kapi.kakao.com/v2/user/me
+    google:
+      certs-uri: https://www.googleapis.com/oauth2/v3/certs
+      client-id: ${GOOGLE_CLIENT_ID:}   # id token aud 검증용(공개 식별자). 미설정 시 aud 검증 생략.
 
 # API 문서 경로에 /api 프리픽스 부여 (Swagger UI · OpenAPI JSON)
 springdoc:

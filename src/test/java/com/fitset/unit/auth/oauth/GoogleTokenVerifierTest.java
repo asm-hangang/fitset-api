@@ -1,0 +1,120 @@
+package com.fitset.unit.auth.oauth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.oauth.GoogleTokenVerifier;
+import com.fitset.auth.oauth.OAuthProperties;
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
+import io.jsonwebtoken.Jwts;
+import java.math.BigInteger;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Date;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+class GoogleTokenVerifierTest {
+
+    private static final String CERTS_URI = "https://oauth2.test/certs";
+    private static final String CLIENT_ID = "fitset-client";
+    private static final String KID = "test-kid";
+
+    private static final KeyPair KEY_PAIR = generateKeyPair();
+
+    private RestClient restClient;
+    private MockRestServiceServer server;
+
+    @BeforeEach
+    void setUp() {
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(CERTS_URI))
+                .andRespond(withSuccess(jwksJson(), MediaType.APPLICATION_JSON));
+        restClient = builder.build();
+    }
+
+    private GoogleTokenVerifier verifier() {
+        OAuthProperties properties = new OAuthProperties(null, new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
+        return new GoogleTokenVerifier(properties, restClient);
+    }
+
+    @Nested
+    class 구글_id_token을_공개키로_검증한다 {
+
+        @Test
+        void 서명과_aud_iss가_유효하면_sub와_email을_반환한다() {
+            // given
+            String idToken = idToken("https://accounts.google.com", CLIENT_ID);
+
+            // when
+            SocialUser social = verifier().verify(idToken);
+
+            // then
+            assertThat(social.providerUserId()).isEqualTo("google-sub-1");
+            assertThat(social.email()).isEqualTo("user@gmail.com");
+        }
+
+        @Test
+        void aud가_클라이언트ID와_다르면_AUTH_TOKEN_INVALID_예외() {
+            // given
+            String idToken = idToken("https://accounts.google.com", "another-client");
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify(idToken))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_TOKEN_INVALID);
+        }
+    }
+
+    private static String idToken(String issuer, String audience) {
+        return Jwts.builder()
+                .header().keyId(KID).and()
+                .issuer(issuer)
+                .audience().add(audience).and()
+                .subject("google-sub-1")
+                .claim("email", "user@gmail.com")
+                .expiration(Date.from(Instant.now().plusSeconds(300)))
+                .signWith((PrivateKey) KEY_PAIR.getPrivate(), Jwts.SIG.RS256)
+                .compact();
+    }
+
+    private static String jwksJson() {
+        RSAPublicKey publicKey = (RSAPublicKey) KEY_PAIR.getPublic();
+        return """
+                {"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"%s","n":"%s","e":"%s"}]}"""
+                .formatted(KID, base64Url(publicKey.getModulus()), base64Url(publicKey.getPublicExponent()));
+    }
+
+    private static String base64Url(BigInteger value) {
+        byte[] bytes = value.toByteArray();
+        if (bytes.length > 1 && bytes[0] == 0) {
+            bytes = Arrays.copyOfRange(bytes, 1, bytes.length);
+        }
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static KeyPair generateKeyPair() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            return generator.generateKeyPair();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

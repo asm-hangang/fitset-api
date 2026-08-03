@@ -19,3 +19,4 @@
 - 계층 의존은 안쪽으로만. 엔티티를 응답에 노출하지 않고 DTO로 변환.
 - 예외는 `BusinessException(ErrorCode)`로 통일, 변환은 `@RestControllerAdvice`.
 - 커밋: `{영문 type}: {한글 설명} (FIT-xx)`. main 단일 브랜치 + Squash merge.
+- 주석은 코드로 설명이 안 되는 '왜'에만 단다. 코드가 드러내는 '무엇'을 반복하지 않는다.

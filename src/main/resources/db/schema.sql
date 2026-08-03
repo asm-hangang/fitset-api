@@ -7,6 +7,25 @@
 
 SET NAMES utf8mb4;
 
+CREATE TABLE IF NOT EXISTS users (
+    id               BINARY(16)   NOT NULL,
+    provider         VARCHAR(20)  NOT NULL,
+    provider_user_id VARCHAR(255) NOT NULL,
+    email            VARCHAR(255),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_users_provider_identity (provider, provider_user_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS refresh_token (
+    id          BINARY(16)   NOT NULL,
+    user_id     BINARY(16)   NOT NULL,
+    token_value VARCHAR(255) NOT NULL,
+    expires_at  DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_refresh_token_user (user_id),
+    CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS equipment (
     id    BINARY(16)   NOT NULL,
     slug  VARCHAR(255) NOT NULL,
