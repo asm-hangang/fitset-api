@@ -17,7 +17,6 @@ import com.fitset.user.dto.UserSummary;
 import com.fitset.user.service.UserService;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -45,7 +44,7 @@ public class AuthService {
 
         SocialUser social = verifierFor(provider).verify(request.providerToken());
         UserSummary user = userService.findOrCreate(
-                provider.name().toLowerCase(Locale.ROOT), social.providerUserId(), social.email());
+                provider.name(), social.providerUserId(), social.email());
 
         String accessToken = jwtProvider.createAccessToken(user.id());
         String refreshToken = refreshTokenGenerator.generate();

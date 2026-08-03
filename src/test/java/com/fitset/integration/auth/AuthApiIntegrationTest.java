@@ -70,7 +70,7 @@ class AuthApiIntegrationTest {
                     .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
                     .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
                     .andExpect(jsonPath("$.data.isNewUser").value(true))
-                    .andExpect(jsonPath("$.data.user.provider").value("kakao"))
+                    .andExpect(jsonPath("$.data.user.provider").value("KAKAO"))
                     .andExpect(jsonPath("$.data.user.email").value("user@example.com"));
         }
 

@@ -94,8 +94,8 @@ class AuthServiceTest {
             UUID userId = UUID.randomUUID();
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
             given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
-            given(userService.findOrCreate("kakao", "kakao-123", "user@example.com"))
-                    .willReturn(new UserSummary(userId, "kakao", "user@example.com", true));
+            given(userService.findOrCreate("KAKAO", "kakao-123", "user@example.com"))
+                    .willReturn(new UserSummary(userId, "KAKAO", "user@example.com", true));
             given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
             given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
             given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
