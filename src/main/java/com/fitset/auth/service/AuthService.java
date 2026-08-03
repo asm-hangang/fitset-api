@@ -65,7 +65,7 @@ public class AuthService {
         String refreshToken = jwtProvider.createRefreshToken(userId);
         stored.rotate(refreshToken, jwtProvider.getRefreshTokenExpiresAt());
 
-        return new TokenResponse(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds());
+        return TokenResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds());
     }
 
     @Transactional
