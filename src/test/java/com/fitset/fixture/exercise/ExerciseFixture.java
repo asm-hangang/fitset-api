@@ -4,6 +4,7 @@ import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
@@ -26,6 +27,7 @@ public final class ExerciseFixture {
                 "바벨 벤치프레스",
                 "barbell-bench-press",
                 Difficulty.INTERMEDIATE,
+                ExerciseType.WEIGHT_AND_REPS,
                 barbell,
                 List.of(
                         new Instruction(1, "벤치에 누워 바를 어깨너비보다 약간 넓게 잡는다."),

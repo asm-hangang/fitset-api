@@ -4,6 +4,7 @@ import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
@@ -16,6 +17,7 @@ public record ExerciseDetailResponse(
         String name,
         String slug,
         Difficulty difficulty,
+        ExerciseType exerciseType,
         List<InnerMuscleResponse> primaryMuscles,
         List<InnerMuscleResponse> secondaryMuscles,
         InnerEquipmentResponse equipment,
@@ -29,6 +31,7 @@ public record ExerciseDetailResponse(
                 exercise.getName(),
                 exercise.getSlug(),
                 exercise.getDifficulty(),
+                exercise.getExerciseType(),
                 toMuscleRefs(exercise, MuscleRole.PRIMARY),
                 toMuscleRefs(exercise, MuscleRole.SECONDARY),
                 InnerEquipmentResponse.from(exercise.getEquipment(), mediaUrlFactory),

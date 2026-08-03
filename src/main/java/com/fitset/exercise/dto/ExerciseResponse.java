@@ -2,7 +2,9 @@ package com.fitset.exercise.dto;
 
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.domain.Difficulty;
+import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
 import java.util.List;
@@ -13,8 +15,10 @@ public record ExerciseResponse(
         String name,
         String slug,
         Difficulty difficulty,
+        ExerciseType exerciseType,
         List<InnerMuscleResponse> primaryMuscles,
         List<InnerMuscleResponse> secondaryMuscles,
+        InnerEquipmentResponse equipment,
         String thumbnailUrl,
         String videoUrl) {
 
@@ -24,8 +28,10 @@ public record ExerciseResponse(
                 exercise.getName(),
                 exercise.getSlug(),
                 exercise.getDifficulty(),
+                exercise.getExerciseType(),
                 toMuscleRefs(exercise, MuscleRole.PRIMARY),
                 toMuscleRefs(exercise, MuscleRole.SECONDARY),
+                InnerEquipmentResponse.from(exercise.getEquipment(), mediaUrlFactory),
                 mediaUrlFactory.exerciseThumbnailUrl(exercise.getSlug()),
                 mediaUrlFactory.exerciseVideoUrl(exercise.getSlug()));
     }
@@ -38,6 +44,14 @@ public record ExerciseResponse(
 
         public static InnerMuscleResponse from(Muscle muscle) {
             return new InnerMuscleResponse(muscle.getId(), muscle.getName());
+        }
+    }
+
+    public record InnerEquipmentResponse(UUID id, String name, String thumbnailUrl) {
+
+        public static InnerEquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
+            return new InnerEquipmentResponse(
+                    equipment.getId(), equipment.getName(), mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
         }
     }
 }

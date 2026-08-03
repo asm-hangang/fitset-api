@@ -43,6 +43,10 @@ public class Exercise {
     @Column(nullable = false)
     private Difficulty difficulty;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ExerciseType exerciseType;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "equipment_id", nullable = false)
     private Equipment equipment;
@@ -55,24 +59,36 @@ public class Exercise {
     private List<ExerciseMuscle> exerciseMuscles = new ArrayList<>();
 
     private Exercise(
-            String name, String slug, Difficulty difficulty, Equipment equipment, List<Instruction> instructions) {
+            String name,
+            String slug,
+            Difficulty difficulty,
+            ExerciseType exerciseType,
+            Equipment equipment,
+            List<Instruction> instructions) {
         this.name = name;
         this.slug = slug;
         this.difficulty = difficulty;
+        this.exerciseType = exerciseType;
         this.equipment = equipment;
         this.instructions = new ArrayList<>(instructions);
     }
 
     public static Exercise create(
-            String name, String slug, Difficulty difficulty, Equipment equipment, List<Instruction> instructions) {
+            String name,
+            String slug,
+            Difficulty difficulty,
+            ExerciseType exerciseType,
+            Equipment equipment,
+            List<Instruction> instructions) {
         if (name == null || name.isBlank()
                 || slug == null || slug.isBlank()
                 || difficulty == null
+                || exerciseType == null
                 || equipment == null
                 || instructions == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new Exercise(name, slug, difficulty, equipment, instructions);
+        return new Exercise(name, slug, difficulty, exerciseType, equipment, instructions);
     }
 
     public List<Muscle> musclesOf(MuscleRole role) {

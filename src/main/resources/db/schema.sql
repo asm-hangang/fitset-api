@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS exercise (
     name         VARCHAR(255) NOT NULL,
     slug         VARCHAR(255) NOT NULL,
     difficulty   ENUM('ADVANCED', 'BEGINNER', 'INTERMEDIATE') NOT NULL,
+    exercise_type ENUM('DURATION', 'REPS_ONLY', 'WEIGHT_AND_REPS') NOT NULL,
     equipment_id BINARY(16) NOT NULL,
     instructions JSON NOT NULL,
     PRIMARY KEY (id),
