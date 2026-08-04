@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -16,11 +17,11 @@ import java.util.UUID;
 public record RoutineCommitRequest(
         @NotBlank String name,
         Boolean isAiGenerated,
-        @NotEmpty @Valid List<ExerciseRequest> exercises) {
+        @NotEmpty @Size(max = 100) @Valid List<ExerciseRequest> exercises) {
 
     public record ExerciseRequest(
             @NotNull UUID exerciseId,
-            @NotEmpty @Valid List<SetRequest> sets) {
+            @NotEmpty @Size(max = 100) @Valid List<SetRequest> sets) {
     }
 
     public record SetRequest(

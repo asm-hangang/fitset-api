@@ -43,7 +43,7 @@ public class RoutineService {
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
         Routine routine = Routine.create(loginUserId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
         applySnapshot(routine, request);
-        routineRepository.saveAndFlush(routine);
+        routineRepository.save(routine);
         return RoutineDetailResponse.from(routine);
     }
 

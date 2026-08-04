@@ -196,6 +196,22 @@ class RoutineApiIntegrationTest {
         }
 
         @Test
+        void WEIGHT_AND_REPS_종목에_무게가_없으면_400_INVALID_REQUEST() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            String body = commitBody(bench.getId()).replace("\"defaultWeight\": 60.0", "\"defaultWeight\": null");
+
+            // when & then
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
         void name이_비면_400_INVALID_REQUEST() throws Exception {
             String body = commitBody(UUID.randomUUID()).replace("\"새 루틴\"", "\"\"");
             mockMvc.perform(post("/api/v1/routines")

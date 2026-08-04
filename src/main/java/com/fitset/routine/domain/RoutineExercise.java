@@ -1,5 +1,7 @@
 package com.fitset.routine.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.domain.Exercise;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -53,8 +55,20 @@ public class RoutineExercise {
 
     public RoutineSet addSet(
             int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
+        requireFieldsForType(defaultWeight, targetReps, targetDurationSeconds);
         RoutineSet set = new RoutineSet(this, orderIndex, defaultWeight, targetReps, targetDurationSeconds);
         sets.add(set);
         return set;
+    }
+
+    private void requireFieldsForType(BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
+        boolean valid = switch (exercise.getExerciseType()) {
+            case WEIGHT_AND_REPS -> defaultWeight != null && targetReps != null;
+            case REPS_ONLY -> targetReps != null;
+            case DURATION -> targetDurationSeconds != null;
+        };
+        if (!valid) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }
