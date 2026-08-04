@@ -2,7 +2,6 @@ package com.fitset.routine.domain;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Exercise;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,6 +11,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -26,6 +26,8 @@ import org.hibernate.annotations.UuidGenerator;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Routine {
+
+    private static final int MAX_EXERCISES = 100;
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)
@@ -59,16 +61,45 @@ public class Routine {
     }
 
     public static Routine create(UUID userId, String name) {
+        return create(userId, name, false);
+    }
+
+    public static Routine create(UUID userId, String name, boolean aiGenerated) {
         if (userId == null || name == null || name.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new Routine(userId, name, false);
+        return new Routine(userId, name, aiGenerated);
     }
 
-    public RoutineExercise addExercise(Exercise exercise, int orderIndex) {
-        RoutineExercise routineExercise = new RoutineExercise(this, exercise, orderIndex);
-        exercises.add(routineExercise);
-        return routineExercise;
+    public static Routine create(UUID userId, String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
+        Routine routine = create(userId, name, aiGenerated);
+        routine.applyPlans(plans);
+        return routine;
+    }
+
+    /** 이름·AI 여부를 갱신하고 하위 트리를 계획대로 전량 교체한다(기존 종목·세트는 orphanRemoval 로 삭제). */
+    public void replaceSnapshot(String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
+        if (name == null || name.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        this.name = name;
+        this.aiGenerated = aiGenerated;
+        this.exercises.clear();
+        applyPlans(plans);
+    }
+
+    private void applyPlans(List<RoutineExercisePlan> plans) {
+        if (plans.isEmpty() || plans.size() > MAX_EXERCISES) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        for (int i = 0; i < plans.size(); i++) {
+            RoutineExercisePlan plan = plans.get(i);
+            exercises.add(RoutineExercise.create(this, plan.exercise(), i, plan.sets()));
+        }
+    }
+
+    public List<RoutineExercise> getExercises() {
+        return Collections.unmodifiableList(exercises);
     }
 
     public int exerciseCount() {

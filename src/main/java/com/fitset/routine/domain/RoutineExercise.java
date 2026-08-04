@@ -1,5 +1,7 @@
 package com.fitset.routine.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.domain.Exercise;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -13,6 +15,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -25,6 +28,8 @@ import org.hibernate.annotations.UuidGenerator;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RoutineExercise {
+
+    private static final int MAX_SETS = 100;
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)
@@ -45,16 +50,39 @@ public class RoutineExercise {
     @OrderBy("orderIndex ASC")
     private List<RoutineSet> sets = new ArrayList<>();
 
-    RoutineExercise(Routine routine, Exercise exercise, int orderIndex) {
+    private RoutineExercise(Routine routine, Exercise exercise, int orderIndex) {
         this.routine = routine;
         this.exercise = exercise;
         this.orderIndex = orderIndex;
     }
 
-    public RoutineSet addSet(
-            int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
-        RoutineSet set = new RoutineSet(this, orderIndex, defaultWeight, targetReps, targetDurationSeconds);
-        sets.add(set);
-        return set;
+    static RoutineExercise create(Routine routine, Exercise exercise, int orderIndex, List<RoutineSetPlan> setPlans) {
+        if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        RoutineExercise routineExercise = new RoutineExercise(routine, exercise, orderIndex);
+        for (int i = 0; i < setPlans.size(); i++) {
+            RoutineSetPlan setPlan = setPlans.get(i);
+            routineExercise.requireFieldsForType(
+                    setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds());
+            routineExercise.sets.add(RoutineSet.create(
+                    routineExercise, i, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds()));
+        }
+        return routineExercise;
+    }
+
+    public List<RoutineSet> getSets() {
+        return Collections.unmodifiableList(sets);
+    }
+
+    private void requireFieldsForType(BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
+        boolean valid = switch (exercise.getExerciseType()) {
+            case WEIGHT_AND_REPS -> defaultWeight != null && targetReps != null;
+            case REPS_ONLY -> targetReps != null;
+            case DURATION -> targetDurationSeconds != null;
+        };
+        if (!valid) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }

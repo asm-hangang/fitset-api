@@ -78,6 +78,7 @@ public class ExerciseController {
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
   - 엔티티를 반환하지 않는다 → 트랜잭션 밖으로 새지 않게 응답 DTO로 변환.
+  - **다른 도메인의 Repository를 직접 주입·호출하지 않는다.** 다른 도메인의 데이터는 그 도메인의 **Service를 통해** 가져온다. 서비스 간 내부 호출로 엔티티를 받는 것은 허용하되(연관 매핑 등), 그 엔티티를 응답으로 노출하지 않는다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
@@ -295,6 +296,7 @@ public class GlobalExceptionHandler {
 
 - **네이밍**
   - 요청 `XxxRequest`, 응답 `XxxResponse`. 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
+  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `RoutineDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `RoutineCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).
@@ -319,6 +321,7 @@ public record RoutineResponse(UUID id, String name) {
 
 - 모든 응답은 `common.response`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
 - 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListResponse<T>`**(`items`), 커서 페이지네이션 목록은 **`PageResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
+- **`ListResponse`/`PageResponse` 래핑은 Controller에서 한다.** Service는 목록을 **`List<T>`** 로 반환하고, Controller가 `ListResponse.of(...)`로 감싼 뒤 `ApiResponse.ok(...)`에 담는다. Service가 응답 래퍼 타입을 반환하지 않는다.
 - 생성 편의는 정적 팩토리로: `ApiResponse.ok(data)`, `ApiResponse.error(code, message[, details])`.
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 

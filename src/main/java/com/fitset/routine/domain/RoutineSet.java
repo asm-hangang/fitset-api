@@ -40,7 +40,7 @@ public class RoutineSet {
     @Column(name = "target_duration_seconds")
     private Integer targetDurationSeconds;
 
-    RoutineSet(
+    private RoutineSet(
             RoutineExercise routineExercise,
             int orderIndex,
             BigDecimal defaultWeight,
@@ -51,5 +51,14 @@ public class RoutineSet {
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;
         this.targetDurationSeconds = targetDurationSeconds;
+    }
+
+    static RoutineSet create(
+            RoutineExercise routineExercise,
+            int orderIndex,
+            BigDecimal defaultWeight,
+            Integer targetReps,
+            Integer targetDurationSeconds) {
+        return new RoutineSet(routineExercise, orderIndex, defaultWeight, targetReps, targetDurationSeconds);
     }
 }
