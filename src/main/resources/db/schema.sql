@@ -69,3 +69,40 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     CONSTRAINT fk_exercise_muscle_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id),
     CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 루틴(운동 템플릿) 계층: routine → routine_exercise → routine_set.
+-- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합. created_at/updated_at 은 엔티티 타임스탬프.
+CREATE TABLE IF NOT EXISTS routine (
+    id              BINARY(16)   NOT NULL,
+    user_id         BINARY(16)   NOT NULL,
+    name            VARCHAR(255) NOT NULL,
+    is_ai_generated BIT(1)       NOT NULL,
+    created_at      DATETIME(6)  NOT NULL,
+    updated_at      DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_routine_user (user_id),
+    CONSTRAINT fk_routine_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS routine_exercise (
+    id          BINARY(16) NOT NULL,
+    routine_id  BINARY(16) NOT NULL,
+    exercise_id BINARY(16) NOT NULL,
+    order_index INTEGER    NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_routine_exercise_routine (routine_id),
+    KEY idx_routine_exercise_exercise (exercise_id),
+    CONSTRAINT fk_routine_exercise_routine  FOREIGN KEY (routine_id)  REFERENCES routine (id),
+    CONSTRAINT fk_routine_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS routine_set (
+    id                  BINARY(16)   NOT NULL,
+    routine_exercise_id BINARY(16)   NOT NULL,
+    order_index         INTEGER      NOT NULL,
+    default_weight_kg   DECIMAL(6,2),
+    target_reps         INTEGER,
+    PRIMARY KEY (id),
+    KEY idx_routine_set_routine_exercise (routine_exercise_id),
+    CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
