@@ -51,8 +51,9 @@ public class RoutineExercise {
         this.orderIndex = orderIndex;
     }
 
-    public RoutineSet addSet(int orderIndex, BigDecimal defaultWeight, Integer targetReps) {
-        RoutineSet set = new RoutineSet(this, orderIndex, defaultWeight, targetReps);
+    public RoutineSet addSet(
+            int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
+        RoutineSet set = new RoutineSet(this, orderIndex, defaultWeight, targetReps, targetDurationSeconds);
         sets.add(set);
         return set;
     }

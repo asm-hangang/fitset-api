@@ -17,8 +17,8 @@ public final class RoutineFixture {
 
         Routine routine = Routine.create(userId, "가슴·삼두 루틴 A");
         RoutineExercise routineExercise = routine.addExercise(managed, 0);
-        routineExercise.addSet(0, new BigDecimal("60.00"), 10);
-        routineExercise.addSet(1, new BigDecimal("60.00"), 10);
+        routineExercise.addSet(0, new BigDecimal("60.00"), 10, null);
+        routineExercise.addSet(1, new BigDecimal("60.00"), 10, null);
         em.persist(routine);
 
         em.flush();

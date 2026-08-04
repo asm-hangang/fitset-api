@@ -97,11 +97,12 @@ CREATE TABLE IF NOT EXISTS routine_exercise (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS routine_set (
-    id                  BINARY(16)   NOT NULL,
-    routine_exercise_id BINARY(16)   NOT NULL,
-    order_index         INTEGER      NOT NULL,
-    default_weight_kg   DECIMAL(6,2),
-    target_reps         INTEGER,
+    id                      BINARY(16)   NOT NULL,
+    routine_exercise_id     BINARY(16)   NOT NULL,
+    order_index             INTEGER      NOT NULL,
+    default_weight_kg       DECIMAL(6,2),
+    target_reps             INTEGER,
+    target_duration_seconds INTEGER,
     PRIMARY KEY (id),
     KEY idx_routine_set_routine_exercise (routine_exercise_id),
     CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)

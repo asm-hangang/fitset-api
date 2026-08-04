@@ -38,10 +38,16 @@ public record RoutineDetailResponse(
         }
     }
 
-    public record SetResponse(UUID id, int orderIndex, BigDecimal defaultWeight, Integer targetReps) {
+    public record SetResponse(
+            UUID id, int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
 
         public static SetResponse from(RoutineSet set) {
-            return new SetResponse(set.getId(), set.getOrderIndex(), set.getDefaultWeight(), set.getTargetReps());
+            return new SetResponse(
+                    set.getId(),
+                    set.getOrderIndex(),
+                    set.getDefaultWeight(),
+                    set.getTargetReps(),
+                    set.getTargetDurationSeconds());
         }
     }
 }
