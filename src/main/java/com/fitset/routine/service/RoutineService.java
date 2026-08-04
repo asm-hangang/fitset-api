@@ -3,8 +3,7 @@ package com.fitset.routine.service;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.common.response.ListResponse;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
@@ -21,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoutineService {
 
     private final RoutineRepository routineRepository;
-    private final ExerciseRepository exerciseRepository;
+    private final ExerciseQueryService exerciseQueryService;
 
     public ListResponse<RoutineSummaryResponse> getRoutines(UUID loginUserId) {
         return ListResponse.of(routineRepository.findAllByUserIdOrderByUpdatedAtDesc(loginUserId).stream()
@@ -42,7 +41,7 @@ public class RoutineService {
                 loginUserId,
                 request.name(),
                 Boolean.TRUE.equals(request.isAiGenerated()),
-                request.toPlans(this::resolveExercise));
+                request.toPlans(exerciseQueryService::getExerciseEntity));
         routineRepository.save(routine);
         return RoutineDetailResponse.from(routine);
     }
@@ -53,7 +52,9 @@ public class RoutineService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
         routine.replaceSnapshot(
-                request.name(), Boolean.TRUE.equals(request.isAiGenerated()), request.toPlans(this::resolveExercise));
+                request.name(),
+                Boolean.TRUE.equals(request.isAiGenerated()),
+                request.toPlans(exerciseQueryService::getExerciseEntity));
         routineRepository.flush();
         return RoutineDetailResponse.from(routine);
     }
@@ -64,10 +65,5 @@ public class RoutineService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
         routineRepository.delete(routine);
-    }
-
-    private Exercise resolveExercise(UUID exerciseId) {
-        return exerciseRepository.findById(exerciseId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
     }
 }

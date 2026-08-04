@@ -7,7 +7,7 @@ import static org.mockito.BDDMockito.then;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineCommitRequest.InnerExerciseRequest;
@@ -32,7 +32,7 @@ class RoutineServiceTest {
     RoutineRepository routineRepository;
 
     @Mock
-    ExerciseRepository exerciseRepository;
+    ExerciseQueryService exerciseQueryService;
 
     @InjectMocks
     RoutineService service;
@@ -79,7 +79,8 @@ class RoutineServiceTest {
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.empty());
+            given(exerciseQueryService.getExerciseEntity(any()))
+                    .willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
 
             // when & then
             assertThatThrownBy(() -> service.createRoutine(UUID.randomUUID(), requestWith(UUID.randomUUID())))

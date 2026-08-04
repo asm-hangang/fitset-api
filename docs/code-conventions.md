@@ -78,6 +78,7 @@ public class ExerciseController {
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
   - 엔티티를 반환하지 않는다 → 트랜잭션 밖으로 새지 않게 응답 DTO로 변환.
+  - **다른 도메인의 Repository를 직접 주입·호출하지 않는다.** 다른 도메인의 데이터는 그 도메인의 **Service를 통해** 가져온다. 서비스 간 내부 호출로 엔티티를 받는 것은 허용하되(연관 매핑 등), 그 엔티티를 응답으로 노출하지 않는다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).

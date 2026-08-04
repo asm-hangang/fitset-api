@@ -32,4 +32,10 @@ public class ExerciseQueryService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
         return ExerciseDetailResponse.from(exercise, mediaUrlFactory);
     }
+
+    // 다른 도메인이 종목 엔티티(연관 매핑용)를 필요로 할 때 쓰는 내부 조회. 응답 DTO가 아닌 엔티티를 반환한다.
+    public Exercise getExerciseEntity(UUID exerciseId) {
+        return exerciseRepository.findById(exerciseId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
+    }
 }
