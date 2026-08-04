@@ -27,6 +27,8 @@ import org.hibernate.annotations.UuidGenerator;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Routine {
 
+    private static final int MAX_EXERCISES = 100;
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)
     private UUID id;
@@ -87,14 +89,13 @@ public class Routine {
     }
 
     private void applyPlans(List<RoutineExercisePlan> plans) {
+        if (plans.isEmpty() || plans.size() > MAX_EXERCISES) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
         for (int i = 0; i < plans.size(); i++) {
             RoutineExercisePlan plan = plans.get(i);
             RoutineExercise routineExercise = addExercise(plan.exercise(), i);
-            for (int j = 0; j < plan.sets().size(); j++) {
-                RoutineSetPlan setPlan = plan.sets().get(j);
-                routineExercise.addSet(
-                        j, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds());
-            }
+            routineExercise.addSets(plan.sets());
         }
     }
 

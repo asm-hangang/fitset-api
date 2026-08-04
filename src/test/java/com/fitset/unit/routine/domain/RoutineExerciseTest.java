@@ -12,7 +12,9 @@ import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercise;
+import com.fitset.routine.domain.RoutineSetPlan;
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -29,6 +31,31 @@ class RoutineExerciseTest {
                 Equipment.create("barbell", "바벨"),
                 List.of(new Instruction(1, "설명")));
         return Routine.create(UUID.randomUUID(), "루틴").addExercise(exercise, 0);
+    }
+
+    @Nested
+    class 종목은_세트를_1개_이상_100개_이하로_가진다 {
+
+        @Test
+        void 세트가_100개를_초과하면_INVALID_REQUEST() {
+            RoutineExercise routineExercise = routineExerciseOf(ExerciseType.WEIGHT_AND_REPS);
+            List<RoutineSetPlan> setPlans = Collections.nCopies(101, new RoutineSetPlan(new BigDecimal("60.00"), 10, null));
+
+            assertThatThrownBy(() -> routineExercise.addSets(setPlans))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 세트가_비면_INVALID_REQUEST() {
+            RoutineExercise routineExercise = routineExerciseOf(ExerciseType.WEIGHT_AND_REPS);
+
+            assertThatThrownBy(() -> routineExercise.addSets(List.of()))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
     }
 
     @Nested
