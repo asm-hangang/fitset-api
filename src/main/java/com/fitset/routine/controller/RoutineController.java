@@ -6,8 +6,7 @@ import com.fitset.common.response.ListResponse;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
-import com.fitset.routine.service.RoutineCommandService;
-import com.fitset.routine.service.RoutineQueryService;
+import com.fitset.routine.service.RoutineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,14 +30,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class RoutineController {
 
-    private final RoutineQueryService routineQueryService;
-    private final RoutineCommandService routineCommandService;
+    private final RoutineService routineService;
 
     @Operation(summary = "루틴 목록 조회", description = "본인 소유 루틴 전체를 최근 수정 순으로 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ApiResponse<ListResponse<RoutineSummaryResponse>>> getRoutines(
             @LoginUser UUID loginUserId) {
-        return ResponseEntity.ok(ApiResponse.ok(routineQueryService.getRoutines(loginUserId)));
+        return ResponseEntity.ok(ApiResponse.ok(routineService.getRoutines(loginUserId)));
     }
 
     @Operation(
@@ -55,14 +53,14 @@ public class RoutineController {
     public ResponseEntity<ApiResponse<RoutineDetailResponse>> getRoutine(
             @LoginUser UUID loginUserId,
             @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId) {
-        return ResponseEntity.ok(ApiResponse.ok(routineQueryService.getRoutine(loginUserId, routineId)));
+        return ResponseEntity.ok(ApiResponse.ok(routineService.getRoutine(loginUserId, routineId)));
     }
 
     @Operation(summary = "루틴 커밋", description = "이름·종목·세트 스냅샷으로 루틴을 신규 생성한다.")
     @PostMapping(version = "1")
     public ResponseEntity<ApiResponse<RoutineDetailResponse>> createRoutine(
             @LoginUser UUID loginUserId, @Valid @RequestBody RoutineCommitRequest request) {
-        RoutineDetailResponse data = routineCommandService.createRoutine(loginUserId, request);
+        RoutineDetailResponse data = routineService.createRoutine(loginUserId, request);
         return ResponseEntity.created(URI.create("/api/v1/routines/" + data.id())).body(ApiResponse.ok(data));
     }
 
@@ -72,7 +70,7 @@ public class RoutineController {
             @LoginUser UUID loginUserId,
             @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId,
             @Valid @RequestBody RoutineCommitRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(routineCommandService.replaceRoutine(loginUserId, routineId, request)));
+        return ResponseEntity.ok(ApiResponse.ok(routineService.replaceRoutine(loginUserId, routineId, request)));
     }
 
     @Operation(summary = "루틴 삭제", description = "루틴과 하위 종목·세트를 삭제한다. 본인 소유만.")
@@ -80,7 +78,7 @@ public class RoutineController {
     public ResponseEntity<Void> deleteRoutine(
             @LoginUser UUID loginUserId,
             @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId) {
-        routineCommandService.deleteRoutine(loginUserId, routineId);
+        routineService.deleteRoutine(loginUserId, routineId);
         return ResponseEntity.noContent().build();
     }
 }
