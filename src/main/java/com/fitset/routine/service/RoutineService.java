@@ -8,8 +8,8 @@ import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercise;
 import com.fitset.routine.dto.RoutineCommitRequest;
-import com.fitset.routine.dto.RoutineCommitRequest.ExerciseRequest;
-import com.fitset.routine.dto.RoutineCommitRequest.SetRequest;
+import com.fitset.routine.dto.RoutineCommitRequest.InnerExerciseRequest;
+import com.fitset.routine.dto.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
 import com.fitset.routine.repository.RoutineRepository;
@@ -69,12 +69,12 @@ public class RoutineService {
 
     private void applySnapshot(Routine routine, RoutineCommitRequest request) {
         for (int i = 0; i < request.exercises().size(); i++) {
-            ExerciseRequest exerciseRequest = request.exercises().get(i);
+            InnerExerciseRequest exerciseRequest = request.exercises().get(i);
             Exercise exercise = exerciseRepository.findById(exerciseRequest.exerciseId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
             RoutineExercise routineExercise = routine.addExercise(exercise, i);
             for (int j = 0; j < exerciseRequest.sets().size(); j++) {
-                SetRequest setRequest = exerciseRequest.sets().get(j);
+                InnerSetRequest setRequest = exerciseRequest.sets().get(j);
                 routineExercise.addSet(
                         j, setRequest.defaultWeight(), setRequest.targetReps(), setRequest.targetDurationSeconds());
             }

@@ -10,8 +10,8 @@ import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
-import com.fitset.routine.dto.RoutineCommitRequest.ExerciseRequest;
-import com.fitset.routine.dto.RoutineCommitRequest.SetRequest;
+import com.fitset.routine.dto.RoutineCommitRequest.InnerExerciseRequest;
+import com.fitset.routine.dto.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.routine.service.RoutineService;
 import java.math.BigDecimal;
@@ -41,7 +41,7 @@ class RoutineServiceTest {
         return new RoutineCommitRequest(
                 "가슴·삼두 루틴 A",
                 false,
-                List.of(new ExerciseRequest(exerciseId, List.of(new SetRequest(new BigDecimal("60.00"), 10, null)))));
+                List.of(new InnerExerciseRequest(exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
     }
 
     @Nested

@@ -17,14 +17,14 @@ import java.util.UUID;
 public record RoutineCommitRequest(
         @NotBlank String name,
         Boolean isAiGenerated,
-        @NotEmpty @Size(max = 100) @Valid List<ExerciseRequest> exercises) {
+        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises) {
 
-    public record ExerciseRequest(
+    public record InnerExerciseRequest(
             @NotNull UUID exerciseId,
-            @NotEmpty @Size(max = 100) @Valid List<SetRequest> sets) {
+            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets) {
     }
 
-    public record SetRequest(
+    public record InnerSetRequest(
             BigDecimal defaultWeight,
             Integer targetReps,
             Integer targetDurationSeconds) {

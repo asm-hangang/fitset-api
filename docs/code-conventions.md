@@ -295,6 +295,7 @@ public class GlobalExceptionHandler {
 
 - **네이밍**
   - 요청 `XxxRequest`, 응답 `XxxResponse`. 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
+  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `RoutineDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `RoutineCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).

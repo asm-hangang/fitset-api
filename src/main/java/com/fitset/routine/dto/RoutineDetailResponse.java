@@ -11,38 +11,38 @@ public record RoutineDetailResponse(
         UUID id,
         String name,
         boolean isAiGenerated,
-        List<ExerciseResponse> exercises) {
+        List<InnerExerciseResponse> exercises) {
 
     public static RoutineDetailResponse from(Routine routine) {
         return new RoutineDetailResponse(
                 routine.getId(),
                 routine.getName(),
                 routine.isAiGenerated(),
-                routine.getExercises().stream().map(ExerciseResponse::from).toList());
+                routine.getExercises().stream().map(InnerExerciseResponse::from).toList());
     }
 
-    public record ExerciseResponse(
+    public record InnerExerciseResponse(
             UUID id,
             UUID exerciseId,
             String exerciseName,
             int orderIndex,
-            List<SetResponse> sets) {
+            List<InnerSetResponse> sets) {
 
-        public static ExerciseResponse from(RoutineExercise routineExercise) {
-            return new ExerciseResponse(
+        public static InnerExerciseResponse from(RoutineExercise routineExercise) {
+            return new InnerExerciseResponse(
                     routineExercise.getId(),
                     routineExercise.getExercise().getId(),
                     routineExercise.getExercise().getName(),
                     routineExercise.getOrderIndex(),
-                    routineExercise.getSets().stream().map(SetResponse::from).toList());
+                    routineExercise.getSets().stream().map(InnerSetResponse::from).toList());
         }
     }
 
-    public record SetResponse(
+    public record InnerSetResponse(
             UUID id, int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
 
-        public static SetResponse from(RoutineSet set) {
-            return new SetResponse(
+        public static InnerSetResponse from(RoutineSet set) {
+            return new InnerSetResponse(
                     set.getId(),
                     set.getOrderIndex(),
                     set.getDefaultWeight(),
