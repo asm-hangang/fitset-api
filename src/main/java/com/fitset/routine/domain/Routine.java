@@ -59,10 +59,26 @@ public class Routine {
     }
 
     public static Routine create(UUID userId, String name) {
+        return create(userId, name, false);
+    }
+
+    public static Routine create(UUID userId, String name, boolean aiGenerated) {
         if (userId == null || name == null || name.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new Routine(userId, name, false);
+        return new Routine(userId, name, aiGenerated);
+    }
+
+    public void update(String name, boolean aiGenerated) {
+        if (name == null || name.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        this.name = name;
+        this.aiGenerated = aiGenerated;
+    }
+
+    public void clearExercises() {
+        this.exercises.clear();
     }
 
     public RoutineExercise addExercise(Exercise exercise, int orderIndex) {

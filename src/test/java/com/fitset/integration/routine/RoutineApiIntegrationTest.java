@@ -146,7 +146,6 @@ class RoutineApiIntegrationTest {
         }
     }
 
-    /** 종목 1개(1세트)로 구성된 커밋/수정 요청 바디. */
     private String commitBody(UUID exerciseId) {
         return """
                 {
@@ -234,7 +233,9 @@ class RoutineApiIntegrationTest {
                             .content(commitBody(bench.getId())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.id").value(routine.getId().toString()))
-                    .andExpect(jsonPath("$.data.name").value("새 루틴"));
+                    .andExpect(jsonPath("$.data.name").value("새 루틴"))
+                    .andExpect(jsonPath("$.data.exercises.length()").value(1))
+                    .andExpect(jsonPath("$.data.exercises[0].sets.length()").value(1));
         }
 
         @Test

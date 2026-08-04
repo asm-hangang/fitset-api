@@ -11,7 +11,6 @@ public final class RoutineFixture {
 
     private RoutineFixture() {}
 
-    /** 종목 1개(2세트)로 구성된 루틴을 지정 소유자로 영속화하고 clear 후 반환한다. */
     public static Routine persistChestRoutine(EntityManager em, UUID userId, Exercise exercise) {
         Exercise managed = em.find(Exercise.class, exercise.getId());
 
