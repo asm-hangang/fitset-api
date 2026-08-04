@@ -69,16 +69,33 @@ public class Routine {
         return new Routine(userId, name, aiGenerated);
     }
 
-    public void update(String name, boolean aiGenerated) {
+    public static Routine create(UUID userId, String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
+        Routine routine = create(userId, name, aiGenerated);
+        routine.applyPlans(plans);
+        return routine;
+    }
+
+    /** 이름·AI 여부를 갱신하고 하위 트리를 계획대로 전량 교체한다(기존 종목·세트는 orphanRemoval 로 삭제). */
+    public void replaceSnapshot(String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
         if (name == null || name.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
         this.name = name;
         this.aiGenerated = aiGenerated;
+        this.exercises.clear();
+        applyPlans(plans);
     }
 
-    public void clearExercises() {
-        this.exercises.clear();
+    private void applyPlans(List<RoutineExercisePlan> plans) {
+        for (int i = 0; i < plans.size(); i++) {
+            RoutineExercisePlan plan = plans.get(i);
+            RoutineExercise routineExercise = addExercise(plan.exercise(), i);
+            for (int j = 0; j < plan.sets().size(); j++) {
+                RoutineSetPlan setPlan = plan.sets().get(j);
+                routineExercise.addSet(
+                        j, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds());
+            }
+        }
     }
 
     public RoutineExercise addExercise(Exercise exercise, int orderIndex) {

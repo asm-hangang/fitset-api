@@ -6,13 +6,13 @@ import com.fitset.common.response.ListResponse;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
-import com.fitset.routine.domain.RoutineExercise;
+import com.fitset.routine.domain.RoutineExercisePlan;
+import com.fitset.routine.domain.RoutineSetPlan;
 import com.fitset.routine.dto.RoutineCommitRequest;
-import com.fitset.routine.dto.RoutineCommitRequest.InnerExerciseRequest;
-import com.fitset.routine.dto.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
 import com.fitset.routine.repository.RoutineRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,8 +41,8 @@ public class RoutineService {
 
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
-        Routine routine = Routine.create(loginUserId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
-        applySnapshot(routine, request);
+        Routine routine = Routine.create(
+                loginUserId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()), toPlans(request));
         routineRepository.save(routine);
         return RoutineDetailResponse.from(routine);
     }
@@ -52,9 +52,7 @@ public class RoutineService {
         Routine routine = routineRepository.findById(routineId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
-        routine.update(request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
-        routine.clearExercises();
-        applySnapshot(routine, request);
+        routine.replaceSnapshot(request.name(), Boolean.TRUE.equals(request.isAiGenerated()), toPlans(request));
         routineRepository.flush();
         return RoutineDetailResponse.from(routine);
     }
@@ -67,17 +65,19 @@ public class RoutineService {
         routineRepository.delete(routine);
     }
 
-    private void applySnapshot(Routine routine, RoutineCommitRequest request) {
-        for (int i = 0; i < request.exercises().size(); i++) {
-            InnerExerciseRequest exerciseRequest = request.exercises().get(i);
-            Exercise exercise = exerciseRepository.findById(exerciseRequest.exerciseId())
-                    .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
-            RoutineExercise routineExercise = routine.addExercise(exercise, i);
-            for (int j = 0; j < exerciseRequest.sets().size(); j++) {
-                InnerSetRequest setRequest = exerciseRequest.sets().get(j);
-                routineExercise.addSet(
-                        j, setRequest.defaultWeight(), setRequest.targetReps(), setRequest.targetDurationSeconds());
-            }
-        }
+    private List<RoutineExercisePlan> toPlans(RoutineCommitRequest request) {
+        return request.exercises().stream()
+                .map(exerciseRequest -> {
+                    Exercise exercise = exerciseRepository.findById(exerciseRequest.exerciseId())
+                            .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
+                    List<RoutineSetPlan> sets = exerciseRequest.sets().stream()
+                            .map(setRequest -> new RoutineSetPlan(
+                                    setRequest.defaultWeight(),
+                                    setRequest.targetReps(),
+                                    setRequest.targetDurationSeconds()))
+                            .toList();
+                    return new RoutineExercisePlan(exercise, sets);
+                })
+                .toList();
     }
 }
