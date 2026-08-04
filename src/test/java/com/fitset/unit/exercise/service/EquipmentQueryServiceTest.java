@@ -35,7 +35,7 @@ class EquipmentQueryServiceTest {
                     .willReturn(List.of(Equipment.create("barbell", "바벨"), Equipment.create("dumbbell", "덤벨")));
 
             // when
-            List<EquipmentResponse> items = service.getEquipments().items();
+            List<EquipmentResponse> items = service.getEquipments();
 
             // then
             assertThat(items)
@@ -52,7 +52,7 @@ class EquipmentQueryServiceTest {
             given(equipmentRepository.findAll()).willReturn(List.of());
 
             // when
-            List<EquipmentResponse> items = service.getEquipments().items();
+            List<EquipmentResponse> items = service.getEquipments();
 
             // then
             assertThat(items).isEmpty();

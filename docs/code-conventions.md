@@ -321,6 +321,7 @@ public record RoutineResponse(UUID id, String name) {
 
 - 모든 응답은 `common.response`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
 - 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListResponse<T>`**(`items`), 커서 페이지네이션 목록은 **`PageResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
+- **`ListResponse`/`PageResponse` 래핑은 Controller에서 한다.** Service는 목록을 **`List<T>`** 로 반환하고, Controller가 `ListResponse.of(...)`로 감싼 뒤 `ApiResponse.ok(...)`에 담는다. Service가 응답 래퍼 타입을 반환하지 않는다.
 - 생성 편의는 정적 팩토리로: `ApiResponse.ok(data)`, `ApiResponse.error(code, message[, details])`.
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 

@@ -27,7 +27,7 @@ public class ExerciseController {
     @Operation(summary = "운동 종목 목록 조회", description = "운동 종목 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ApiResponse<ListResponse<ExerciseResponse>>> getExercises() {
-        return ResponseEntity.ok(ApiResponse.ok(exerciseQueryService.getExercises()));
+        return ResponseEntity.ok(ApiResponse.ok(ListResponse.of(exerciseQueryService.getExercises())));
     }
 
     @Operation(

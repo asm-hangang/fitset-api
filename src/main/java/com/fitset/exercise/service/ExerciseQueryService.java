@@ -2,12 +2,12 @@ package com.fitset.exercise.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.common.response.ListResponse;
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
 import com.fitset.exercise.repository.ExerciseRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,10 +21,10 @@ public class ExerciseQueryService {
     private final ExerciseRepository exerciseRepository;
     private final MediaUrlFactory mediaUrlFactory;
 
-    public ListResponse<ExerciseResponse> getExercises() {
-        return ListResponse.of(exerciseRepository.findAll().stream()
+    public List<ExerciseResponse> getExercises() {
+        return exerciseRepository.findAll().stream()
                 .map(exercise -> ExerciseResponse.from(exercise, mediaUrlFactory))
-                .toList());
+                .toList();
     }
 
     public ExerciseDetailResponse getExercise(UUID exerciseId) {

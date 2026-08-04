@@ -36,7 +36,7 @@ public class RoutineController {
     @GetMapping(version = "1")
     public ResponseEntity<ApiResponse<ListResponse<RoutineSummaryResponse>>> getRoutines(
             @LoginUser UUID loginUserId) {
-        return ResponseEntity.ok(ApiResponse.ok(routineService.getRoutines(loginUserId)));
+        return ResponseEntity.ok(ApiResponse.ok(ListResponse.of(routineService.getRoutines(loginUserId))));
     }
 
     @Operation(

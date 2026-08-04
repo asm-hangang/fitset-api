@@ -35,7 +35,7 @@ class MuscleQueryServiceTest {
                     .willReturn(List.of(Muscle.create("chest", "가슴"), Muscle.create("back", "등")));
 
             // when
-            List<MuscleResponse> items = service.getMuscles().items();
+            List<MuscleResponse> items = service.getMuscles();
 
             // then
             assertThat(items)
@@ -52,7 +52,7 @@ class MuscleQueryServiceTest {
             given(muscleRepository.findAll()).willReturn(List.of());
 
             // when
-            List<MuscleResponse> items = service.getMuscles().items();
+            List<MuscleResponse> items = service.getMuscles();
 
             // then
             assertThat(items).isEmpty();

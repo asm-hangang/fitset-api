@@ -2,13 +2,13 @@ package com.fitset.routine.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.common.response.ListResponse;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
 import com.fitset.routine.repository.RoutineRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,10 +22,10 @@ public class RoutineService {
     private final RoutineRepository routineRepository;
     private final ExerciseQueryService exerciseQueryService;
 
-    public ListResponse<RoutineSummaryResponse> getRoutines(UUID loginUserId) {
-        return ListResponse.of(routineRepository.findAllByUserIdOrderByUpdatedAtDesc(loginUserId).stream()
+    public List<RoutineSummaryResponse> getRoutines(UUID loginUserId) {
+        return routineRepository.findAllByUserIdOrderByUpdatedAtDesc(loginUserId).stream()
                 .map(RoutineSummaryResponse::from)
-                .toList());
+                .toList();
     }
 
     public RoutineDetailResponse getRoutine(UUID loginUserId, UUID routineId) {
