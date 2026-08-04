@@ -15,6 +15,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -49,28 +50,29 @@ public class RoutineExercise {
     @OrderBy("orderIndex ASC")
     private List<RoutineSet> sets = new ArrayList<>();
 
-    RoutineExercise(Routine routine, Exercise exercise, int orderIndex) {
+    private RoutineExercise(Routine routine, Exercise exercise, int orderIndex) {
         this.routine = routine;
         this.exercise = exercise;
         this.orderIndex = orderIndex;
     }
 
-    public void addSets(List<RoutineSetPlan> setPlans) {
+    static RoutineExercise create(Routine routine, Exercise exercise, int orderIndex, List<RoutineSetPlan> setPlans) {
         if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
+        RoutineExercise routineExercise = new RoutineExercise(routine, exercise, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
             RoutineSetPlan setPlan = setPlans.get(i);
-            addSet(i, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds());
+            routineExercise.requireFieldsForType(
+                    setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds());
+            routineExercise.sets.add(RoutineSet.create(
+                    routineExercise, i, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds()));
         }
+        return routineExercise;
     }
 
-    public RoutineSet addSet(
-            int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
-        requireFieldsForType(defaultWeight, targetReps, targetDurationSeconds);
-        RoutineSet set = new RoutineSet(this, orderIndex, defaultWeight, targetReps, targetDurationSeconds);
-        sets.add(set);
-        return set;
+    public List<RoutineSet> getSets() {
+        return Collections.unmodifiableList(sets);
     }
 
     private void requireFieldsForType(BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {

@@ -2,7 +2,6 @@ package com.fitset.routine.domain;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Exercise;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,6 +11,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -94,15 +94,12 @@ public class Routine {
         }
         for (int i = 0; i < plans.size(); i++) {
             RoutineExercisePlan plan = plans.get(i);
-            RoutineExercise routineExercise = addExercise(plan.exercise(), i);
-            routineExercise.addSets(plan.sets());
+            exercises.add(RoutineExercise.create(this, plan.exercise(), i, plan.sets()));
         }
     }
 
-    public RoutineExercise addExercise(Exercise exercise, int orderIndex) {
-        RoutineExercise routineExercise = new RoutineExercise(this, exercise, orderIndex);
-        exercises.add(routineExercise);
-        return routineExercise;
+    public List<RoutineExercise> getExercises() {
+        return Collections.unmodifiableList(exercises);
     }
 
     public int exerciseCount() {
