@@ -1,7 +1,5 @@
 package com.fitset.workout.domain;
 
-import com.fitset.common.exception.BusinessException;
-import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -67,14 +65,11 @@ public class WorkoutSet {
             Integer reps,
             Integer durationSeconds,
             Integer restSeconds) {
-        if (weight == null || reps == null || reps < 1) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new WorkoutSet(
                 workoutExercise,
                 orderIndex,
-                weight,
-                reps,
+                weight == null ? BigDecimal.ZERO : weight,
+                reps == null ? 0 : reps,
                 durationSeconds == null ? 0 : durationSeconds,
                 restSeconds == null ? 0 : restSeconds);
     }

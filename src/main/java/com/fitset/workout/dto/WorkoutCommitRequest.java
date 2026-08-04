@@ -36,8 +36,8 @@ public record WorkoutCommitRequest(
     }
 
     public record InnerSetRequest(
-            @NotNull BigDecimal weight,
-            @NotNull Integer reps,
+            BigDecimal weight,
+            Integer reps,
             Integer durationSeconds,
             Integer restSeconds) {
     }
