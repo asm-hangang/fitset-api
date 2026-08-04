@@ -1,6 +1,10 @@
 package com.fitset.integration.routine;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -138,6 +143,160 @@ class RoutineApiIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items").isArray())
                     .andExpect(jsonPath("$.data.items.length()").value(0));
+        }
+    }
+
+    /** 종목 1개(1세트)로 구성된 커밋/수정 요청 바디. */
+    private String commitBody(UUID exerciseId) {
+        return """
+                {
+                  "name": "새 루틴",
+                  "isAiGenerated": false,
+                  "exercises": [
+                    {
+                      "exerciseId": "%s",
+                      "sets": [
+                        { "defaultWeight": 60.0, "targetReps": 10, "targetDurationSeconds": null }
+                      ]
+                    }
+                  ]
+                }""".formatted(exerciseId);
+    }
+
+    @Nested
+    class 사용자는_루틴을_커밋할_수_있다 {
+
+        @Test
+        void 유효한_요청이면_201과_상세_트리_응답() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+
+            // when & then
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isCreated())
+                    .andExpect(header().string(HttpHeaders.LOCATION, org.hamcrest.Matchers.containsString("/api/v1/routines/")))
+                    .andExpect(jsonPath("$.data.id").exists())
+                    .andExpect(jsonPath("$.data.name").value("새 루틴"))
+                    .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
+                    .andExpect(jsonPath("$.data.exercises[0].orderIndex").value(0))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetReps").value(10));
+        }
+
+        @Test
+        void 존재하지_않는_exerciseId면_404_EXERCISE_NOT_FOUND() throws Exception {
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(UUID.randomUUID())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("EXERCISE_NOT_FOUND"));
+        }
+
+        @Test
+        void name이_비면_400_INVALID_REQUEST() throws Exception {
+            String body = commitBody(UUID.randomUUID()).replace("\"새 루틴\"", "\"\"");
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
+            mockMvc.perform(post("/api/v1/routines")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(UUID.randomUUID())))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    @Nested
+    class 사용자는_루틴을_전체_수정할_수_있다 {
+
+        @Test
+        void 본인_루틴이면_200과_교체된_상세_응답() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+
+            // when & then
+            mockMvc.perform(put("/api/v1/routines/{routineId}", routine.getId())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.id").value(routine.getId().toString()))
+                    .andExpect(jsonPath("$.data.name").value("새 루틴"));
+        }
+
+        @Test
+        void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+
+            mockMvc.perform(put("/api/v1/routines/{routineId}", routine.getId())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
+        }
+
+        @Test
+        void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            mockMvc.perform(put("/api/v1/routines/{routineId}", UUID.randomUUID())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
+        }
+    }
+
+    @Nested
+    class 사용자는_루틴을_삭제할_수_있다 {
+
+        @Test
+        void 본인_루틴이면_204() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+
+            // when & then
+            mockMvc.perform(delete("/api/v1/routines/{routineId}", routine.getId())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isNoContent());
+        }
+
+        @Test
+        void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+
+            mockMvc.perform(delete("/api/v1/routines/{routineId}", routine.getId())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
+        }
+
+        @Test
+        void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
+            mockMvc.perform(delete("/api/v1/routines/{routineId}", UUID.randomUUID())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
         }
     }
 }
