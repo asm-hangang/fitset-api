@@ -107,3 +107,43 @@ CREATE TABLE IF NOT EXISTS routine_set (
     KEY idx_routine_set_routine_exercise (routine_exercise_id),
     CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 워크아웃(완료된 운동 세션) 계층: workout → workout_exercise → workout_set.
+-- 세트 weight·reps 는 항상 기록(NOT NULL), duration/rest 는 기본 0.
+CREATE TABLE IF NOT EXISTS workout (
+    id                      BINARY(16)  NOT NULL,
+    user_id                 BINARY(16)  NOT NULL,
+    started_at              DATETIME(6) NOT NULL,
+    ended_at                DATETIME(6) NOT NULL,
+    active_duration_seconds INTEGER     NOT NULL,
+    created_at              DATETIME(6) NOT NULL,
+    updated_at              DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_workout_user_started (user_id, started_at),
+    CONSTRAINT fk_workout_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workout_exercise (
+    id          BINARY(16) NOT NULL,
+    workout_id  BINARY(16) NOT NULL,
+    exercise_id BINARY(16) NOT NULL,
+    order_index INTEGER    NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_workout_exercise_workout (workout_id),
+    KEY idx_workout_exercise_exercise (exercise_id),
+    CONSTRAINT fk_workout_exercise_workout  FOREIGN KEY (workout_id)  REFERENCES workout (id),
+    CONSTRAINT fk_workout_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workout_set (
+    id                  BINARY(16)   NOT NULL,
+    workout_exercise_id BINARY(16)   NOT NULL,
+    order_index         INTEGER      NOT NULL,
+    weight_kg           DECIMAL(6,2) NOT NULL,
+    reps                INTEGER      NOT NULL,
+    duration_seconds    INTEGER      NOT NULL,
+    rest_seconds        INTEGER      NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_workout_set_workout_exercise (workout_exercise_id),
+    CONSTRAINT fk_workout_set_workout_exercise FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercise (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
