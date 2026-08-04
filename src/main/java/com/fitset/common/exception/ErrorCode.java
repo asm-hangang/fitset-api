@@ -20,6 +20,8 @@ public enum ErrorCode {
     EXERCISE_NOT_FOUND(HttpStatus.NOT_FOUND, "종목을 찾을 수 없습니다."),
     ROUTINE_NOT_FOUND(HttpStatus.NOT_FOUND, "루틴을 찾을 수 없습니다."),
     ROUTINE_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 루틴에 접근할 수 없습니다."),
+    WORKOUT_NOT_FOUND(HttpStatus.NOT_FOUND, "운동 기록을 찾을 수 없습니다."),
+    WORKOUT_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 운동 기록에 접근할 수 없습니다."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;
