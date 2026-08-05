@@ -8,4 +8,6 @@ import org.springframework.data.repository.Repository;
 public interface MuscleRepository extends Repository<Muscle, UUID> {
 
     List<Muscle> findAll();
+
+    List<Muscle> findAllByIdIn(List<UUID> ids);
 }
