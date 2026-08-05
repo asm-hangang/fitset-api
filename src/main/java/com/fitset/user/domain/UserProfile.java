@@ -87,7 +87,6 @@ public class UserProfile {
         return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
     }
 
-    /** 전체 교체 수정. 선택값(workoutGoal·level)을 생략하면 null 로 덮어쓴다. */
     public void replaceSnapshot(
             String nickname,
             String profileImageUrl,
