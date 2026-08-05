@@ -9,12 +9,18 @@ public record LoginResponse(
         String refreshToken,
         long accessTokenExpiresIn,
         boolean isNewUser,
+        boolean hasProfile,
         InnerUserResponse user) {
 
     public static LoginResponse from(
-            String tokenType, String accessToken, String refreshToken, long accessTokenExpiresIn, UserSummary user) {
+            String tokenType,
+            String accessToken,
+            String refreshToken,
+            long accessTokenExpiresIn,
+            UserSummary user,
+            boolean hasProfile) {
         return new LoginResponse(tokenType, accessToken, refreshToken, accessTokenExpiresIn,
-                user.isNewUser(), InnerUserResponse.from(user));
+                user.isNewUser(), hasProfile, InnerUserResponse.from(user));
     }
 
     public record InnerUserResponse(UUID id, String provider, String email) {

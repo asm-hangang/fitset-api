@@ -19,6 +19,7 @@ import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.dto.UserSummary;
+import com.fitset.user.service.UserProfileService;
 import com.fitset.user.service.UserService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -43,6 +44,9 @@ class AuthServiceTest {
     UserService userService;
 
     @Mock
+    UserProfileService userProfileService;
+
+    @Mock
     JwtProvider jwtProvider;
 
     @Mock
@@ -54,8 +58,8 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(
-                List.of(kakaoVerifier), userService, jwtProvider, refreshTokenGenerator, refreshTokenRepository);
+        return new AuthService(List.of(kakaoVerifier), userService, userProfileService, jwtProvider,
+                refreshTokenGenerator, refreshTokenRepository);
     }
 
     @Nested

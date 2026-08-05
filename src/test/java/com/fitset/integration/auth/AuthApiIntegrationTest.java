@@ -8,7 +8,10 @@ import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.oauth.KakaoTokenVerifier;
 import com.fitset.auth.web.JwtAuthenticationFilter;
+import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
+import jakarta.persistence.EntityManager;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -34,6 +37,9 @@ class AuthApiIntegrationTest {
 
     @MockitoBean
     KakaoTokenVerifier kakaoTokenVerifier;
+
+    @Autowired
+    EntityManager em;
 
     MockMvc mockMvc;
 
@@ -92,6 +98,48 @@ class AuthApiIntegrationTest {
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":false}"""))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.error.code").value("PRIVACY_CONSENT_REQUIRED"));
+        }
+    }
+
+    @Nested
+    class 클라이언트는_로그인_응답으로_온보딩_완료_여부를_알_수_있다 {
+
+        @Test
+        void 프로필이_없으면_hasProfile은_false() throws Exception {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                    .andExpect(jsonPath("$.data.hasProfile").value(false));
+        }
+
+        @Test
+        void 프로필이_있으면_hasProfile은_true() throws Exception {
+            // given — 가입만 시켜 둔 뒤 프로필을 만들고 다시 로그인한다
+            UUID userId = UUID.fromString(JsonPath.read(login(), "$.data.user.id"));
+            UserProfileFixture.persistProfile(em, userId);
+
+            // when & then
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                    .andExpect(jsonPath("$.data.isNewUser").value(false))
+                    .andExpect(jsonPath("$.data.hasProfile").value(true));
+        }
+
+        @Test
+        void 온보딩_중_이탈한_사용자는_isNewUser가_false여도_hasProfile은_false() throws Exception {
+            // given — 가입만 하고 프로필은 만들지 않은 상태
+            login();
+
+            // when & then
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                    .andExpect(jsonPath("$.data.isNewUser").value(false))
+                    .andExpect(jsonPath("$.data.hasProfile").value(false));
         }
     }
 
