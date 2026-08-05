@@ -22,6 +22,7 @@ public enum ErrorCode {
     BODY_WEIGHT_LOG_NOT_FOUND(HttpStatus.NOT_FOUND, "체중 기록을 찾을 수 없습니다."),
     BODY_WEIGHT_LOG_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 체중 기록에 접근할 수 없습니다."),
     EXERCISE_NOT_FOUND(HttpStatus.NOT_FOUND, "종목을 찾을 수 없습니다."),
+    MUSCLE_NOT_FOUND(HttpStatus.NOT_FOUND, "근육을 찾을 수 없습니다."),
     ROUTINE_NOT_FOUND(HttpStatus.NOT_FOUND, "루틴을 찾을 수 없습니다."),
     ROUTINE_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 루틴에 접근할 수 없습니다."),
     WORKOUT_NOT_FOUND(HttpStatus.NOT_FOUND, "운동 기록을 찾을 수 없습니다."),

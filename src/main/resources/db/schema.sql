@@ -67,6 +67,17 @@ CREATE TABLE IF NOT EXISTS muscle (
     UNIQUE KEY uk_muscle_slug (slug)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- muscle 을 참조하므로 muscle 생성 이후에 둔다.
+CREATE TABLE IF NOT EXISTS user_avoided_muscle (
+    id        BINARY(16) NOT NULL,
+    user_id   BINARY(16) NOT NULL,
+    muscle_id BINARY(16) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_avoided_muscle (user_id, muscle_id),
+    CONSTRAINT fk_user_avoided_muscle_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_user_avoided_muscle_muscle FOREIGN KEY (muscle_id) REFERENCES muscle (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS exercise (
     id           BINARY(16) NOT NULL,
     name         VARCHAR(255) NOT NULL,
