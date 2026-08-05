@@ -16,6 +16,21 @@ CREATE TABLE IF NOT EXISTS users (
     UNIQUE KEY uk_users_provider_identity (provider, provider_user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS user_profile (
+    id                BINARY(16)     NOT NULL,
+    user_id           BINARY(16)     NOT NULL,
+    nickname          VARCHAR(255)   NOT NULL,
+    profile_image_url VARCHAR(500)   NOT NULL,
+    gender            ENUM ('MALE', 'FEMALE') NOT NULL,
+    birth_date        DATE           NOT NULL,
+    height_cm         DECIMAL(5, 1)  NOT NULL,
+    workout_goal      ENUM ('HYPERTROPHY', 'STRENGTH', 'WEIGHT_LOSS', 'ENDURANCE'),
+    level             ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_profile_user (user_id),
+    CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS refresh_token (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,

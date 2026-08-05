@@ -14,6 +14,7 @@ import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.dto.UserSummary;
+import com.fitset.user.service.UserProfileService;
 import com.fitset.user.service.UserService;
 import java.time.Instant;
 import java.util.List;
@@ -31,6 +32,7 @@ public class AuthService {
 
     private final List<OAuthTokenVerifier> tokenVerifiers;
     private final UserService userService;
+    private final UserProfileService userProfileService;
     private final JwtProvider jwtProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -50,7 +52,8 @@ public class AuthService {
         String refreshToken = refreshTokenGenerator.generate();
         saveOrRotateRefreshToken(user.id(), refreshToken);
 
-        return LoginResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds(), user);
+        return LoginResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds(),
+                user, userProfileService.existsByUserId(user.id()));
     }
 
     @Transactional
