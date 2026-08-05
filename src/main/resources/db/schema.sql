@@ -31,6 +31,16 @@ CREATE TABLE IF NOT EXISTS user_profile (
     CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS body_weight_log (
+    id          BINARY(16)    NOT NULL,
+    user_id     BINARY(16)    NOT NULL,
+    weight_kg   DECIMAL(5, 2) NOT NULL,
+    measured_at DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_body_weight_log_user_measured (user_id, measured_at DESC),
+    CONSTRAINT fk_body_weight_log_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS refresh_token (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
