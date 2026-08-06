@@ -13,17 +13,25 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private static final String API_PREFIX = "/api";
+    // AI 서버가 호출하는 내부 API. 앱 API 와 달리 버저닝하지 않아 /api/{version} 프리픽스에서 제외한다.
+    private static final String INTERNAL_PACKAGE = "com.fitset.internal";
     private static final int VERSION_SEGMENT_INDEX = 1;
     private static final Pattern VERSION_SEGMENT = Pattern.compile("v?\\d+(\\.\\d+)*");
 
     @Override
     public void configureApiVersioning(ApiVersionConfigurer configurer) {
-        configurer.usePathSegment(VERSION_SEGMENT_INDEX, this::isVersionedPath).addSupportedVersions("1");
+        // 버전을 필수로 두면 버저닝하지 않는 /internal/** 이 MissingApiVersionException 으로 막힌다.
+        configurer.usePathSegment(VERSION_SEGMENT_INDEX, this::isVersionedPath)
+                .addSupportedVersions("1")
+                .setVersionRequired(false);
     }
 
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
-        configurer.addPathPrefix(API_PREFIX + "/{version}", HandlerTypePredicate.forBasePackage("com.fitset"));
+        configurer.addPathPrefix(
+                API_PREFIX + "/{version}",
+                HandlerTypePredicate.forBasePackage("com.fitset")
+                        .and(handlerType -> !handlerType.getPackageName().startsWith(INTERNAL_PACKAGE)));
     }
 
     private boolean isVersionedPath(RequestPath path) {

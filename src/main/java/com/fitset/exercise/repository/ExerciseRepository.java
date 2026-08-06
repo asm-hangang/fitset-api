@@ -11,4 +11,6 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
     List<Exercise> findAll();
 
     Optional<Exercise> findById(UUID id);
+
+    Optional<Exercise> findBySlug(String slug);
 }
