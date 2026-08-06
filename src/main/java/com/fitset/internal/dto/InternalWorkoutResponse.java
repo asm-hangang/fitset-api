@@ -8,10 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * 내부 API 최근 운동 기록 응답. 앱 응답과 달리 종목을 UUID 가 아닌 slug 로 참조하고,
- * 세트가 어떤 측정값을 담고 있는지 AI 서버가 판단할 수 있도록 종목의 기록 방식(exerciseType)을 함께 준다.
- */
+/** 세트 값이 NOT NULL 이라 미기록과 0 을 구분할 수 없어, 판단 기준으로 종목의 exerciseType 을 함께 내보낸다. */
 public record InternalWorkoutResponse(
         UUID id,
         UUID routineId,

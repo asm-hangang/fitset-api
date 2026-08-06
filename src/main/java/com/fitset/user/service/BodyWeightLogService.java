@@ -34,7 +34,6 @@ public class BodyWeightLogService {
                 .toList();
     }
 
-    // 다른 도메인이 체중 원본을 필요로 할 때 쓰는 내부 조회. 최신 1건은 프로필의 현재 체중으로 쓰인다.
     public Optional<BodyWeightLog> getLatestLogEntity(UUID userId) {
         return bodyWeightLogRepository.findFirstByUserIdOrderByMeasuredAtDesc(userId);
     }

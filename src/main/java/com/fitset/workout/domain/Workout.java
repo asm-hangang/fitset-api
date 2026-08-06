@@ -37,7 +37,6 @@ public class Workout {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    // 어떤 루틴으로 시작한 세션인지. 루틴 없이 한 빈 운동이면 null.
     @Column(name = "routine_id")
     private UUID routineId;
 

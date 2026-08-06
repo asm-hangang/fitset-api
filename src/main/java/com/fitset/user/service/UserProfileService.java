@@ -40,7 +40,6 @@ public class UserProfileService {
         return UserProfileResponse.from(profile);
     }
 
-    // 다른 도메인이 프로필 원본을 필요로 할 때 쓰는 내부 조회. 응답 DTO가 아닌 엔티티를 반환한다.
     public UserProfile getProfileEntity(UUID userId) {
         return findByUserId(userId);
     }

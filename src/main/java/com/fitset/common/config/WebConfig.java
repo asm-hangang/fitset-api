@@ -13,7 +13,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private static final String API_PREFIX = "/api";
-    // AI 서버가 호출하는 내부 API. 앱 API 와 달리 버저닝하지 않아 /api/{version} 프리픽스에서 제외한다.
+    // 내부 API 는 버저닝하지 않아 /api/{version} 프리픽스에서 제외한다.
     private static final String INTERNAL_PACKAGE = "com.fitset.internal";
     private static final int VERSION_SEGMENT_INDEX = 1;
     private static final Pattern VERSION_SEGMENT = Pattern.compile("v?\\d+(\\.\\d+)*");

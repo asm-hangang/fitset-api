@@ -50,7 +50,7 @@ public class InternalUserService {
         InternalPeriod period =
                 InternalPeriod.of(from, to, limit, BODY_WEIGHT_DEFAULT_LIMIT, BODY_WEIGHT_MAX_LIMIT);
 
-        // 조회는 최신순으로 잘라내고, 응답은 차트 x축과 같은 시각 오름차순으로 뒤집는다.
+        // limit 을 최신순으로 자른 뒤라, 차트 x축 순서에 맞춰 오름차순으로 되돌린다.
         return bodyWeightLogService
                 .getLogEntities(userId, period.fromInclusive(), period.toExclusive(), period.limit()).stream()
                 .sorted(Comparator.comparing(BodyWeightLog::getMeasuredAt))

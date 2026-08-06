@@ -81,7 +81,6 @@ public class WorkoutService {
         workoutRepository.delete(workout);
     }
 
-    // 아래 3개는 내부 API(AI 서버)가 쓰는 원본 조회. 집계는 하지 않고 기간·대상으로 자르기만 한다.
     public List<Workout> getRecentWorkoutEntities(UUID userId, Instant since) {
         return workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userId, since);
     }

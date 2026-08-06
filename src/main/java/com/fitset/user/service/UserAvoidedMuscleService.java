@@ -26,7 +26,6 @@ public class UserAvoidedMuscleService {
                 .toList();
     }
 
-    // 다른 도메인이 기피 근육 원본(slug 등)을 필요로 할 때 쓰는 내부 조회.
     public List<UserAvoidedMuscle> getAvoidedMuscleEntities(UUID userId) {
         return userAvoidedMuscleRepository.findAllByUserId(userId);
     }

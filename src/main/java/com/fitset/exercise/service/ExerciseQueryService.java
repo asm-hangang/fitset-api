@@ -39,7 +39,6 @@ public class ExerciseQueryService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
     }
 
-    // 내부 API 는 종목을 slug 로 식별한다.
     public Exercise getExerciseEntityBySlug(String slug) {
         return exerciseRepository.findBySlug(slug)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));

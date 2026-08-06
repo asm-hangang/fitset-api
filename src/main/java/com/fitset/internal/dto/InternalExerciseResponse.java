@@ -9,10 +9,6 @@ import com.fitset.exercise.domain.MuscleRole;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * 내부 API 종목 마스터 응답. 앱 API 와 달리 식별자는 UUID 가 아닌 slug 이고,
- * 근육·장비도 AI 서버가 룰에 바로 쓰도록 slug 문자열로 내보낸다.
- */
 public record InternalExerciseResponse(
         String slug,
         String name,
