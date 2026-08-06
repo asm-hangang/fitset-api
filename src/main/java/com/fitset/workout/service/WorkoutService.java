@@ -4,6 +4,7 @@ import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutDetailResponse;
@@ -22,6 +23,7 @@ public class WorkoutService {
 
     private final WorkoutRepository workoutRepository;
     private final ExerciseQueryService exerciseQueryService;
+    private final RoutineService routineService;
 
     public List<WorkoutSummaryResponse> getWorkouts(UUID loginUserId) {
         return workoutRepository.findAllByUserIdOrderByStartedAtDesc(loginUserId).stream()
@@ -38,8 +40,10 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
+        verifyRoutine(loginUserId, request.routineId());
         Workout workout = Workout.create(
                 loginUserId,
+                request.routineId(),
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
@@ -53,7 +57,9 @@ public class WorkoutService {
         Workout workout = workoutRepository.findById(workoutId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
+        verifyRoutine(loginUserId, request.routineId());
         workout.replaceSnapshot(
+                request.routineId(),
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
@@ -68,5 +74,11 @@ public class WorkoutService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         workoutRepository.delete(workout);
+    }
+
+    private void verifyRoutine(UUID loginUserId, UUID routineId) {
+        if (routineId != null) {
+            routineService.verifyOwnedRoutine(loginUserId, routineId);
+        }
     }
 }

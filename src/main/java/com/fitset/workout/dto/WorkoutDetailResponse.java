@@ -10,6 +10,7 @@ import java.util.UUID;
 
 public record WorkoutDetailResponse(
         UUID id,
+        UUID routineId,
         Instant startedAt,
         Instant endedAt,
         int activeDurationSeconds,
@@ -18,6 +19,7 @@ public record WorkoutDetailResponse(
     public static WorkoutDetailResponse from(Workout workout) {
         return new WorkoutDetailResponse(
                 workout.getId(),
+                workout.getRoutineId(),
                 workout.getStartedAt(),
                 workout.getEndedAt(),
                 workout.getActiveDurationSeconds(),

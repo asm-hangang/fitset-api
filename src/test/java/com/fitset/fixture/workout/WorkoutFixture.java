@@ -15,10 +15,15 @@ public final class WorkoutFixture {
     private WorkoutFixture() {}
 
     public static Workout persistBenchWorkout(EntityManager em, UUID userId, Exercise exercise) {
+        return persistBenchWorkout(em, userId, null, exercise);
+    }
+
+    public static Workout persistBenchWorkout(EntityManager em, UUID userId, UUID routineId, Exercise exercise) {
         Exercise managed = em.find(Exercise.class, exercise.getId());
 
         Workout workout = Workout.create(
                 userId,
+                routineId,
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
                 3600,

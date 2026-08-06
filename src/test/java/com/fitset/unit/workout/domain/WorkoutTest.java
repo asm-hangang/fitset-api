@@ -1,5 +1,6 @@
 package com.fitset.unit.workout.domain;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -49,7 +50,7 @@ class WorkoutTest {
     }
 
     private void create(Instant startedAt, Instant endedAt, int active, List<WorkoutExercisePlan> plans) {
-        Workout.create(UUID.randomUUID(), startedAt, endedAt, active, plans);
+        Workout.create(UUID.randomUUID(), null, startedAt, endedAt, active, plans);
     }
 
     @Nested
@@ -57,12 +58,45 @@ class WorkoutTest {
 
         @Test
         void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
-            Workout workout = Workout.create(UUID.randomUUID(), STARTED, ENDED, 3600);
+            Workout workout = Workout.create(UUID.randomUUID(), null, STARTED, ENDED, 3600);
 
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
+        }
+    }
+
+    @Nested
+    class 세션은_시작한_루틴을_참조한다 {
+
+        @Test
+        void 루틴_없이_커밋하면_routineId가_null() {
+            Workout workout = Workout.create(
+                    UUID.randomUUID(), null, STARTED, ENDED, 3600, List.of(plan(List.of(set()))));
+
+            assertThat(workout.getRoutineId()).isNull();
+        }
+
+        @Test
+        void 루틴으로_커밋하면_routineId가_보존된다() {
+            UUID routineId = UUID.randomUUID();
+
+            Workout workout = Workout.create(
+                    UUID.randomUUID(), routineId, STARTED, ENDED, 3600, List.of(plan(List.of(set()))));
+
+            assertThat(workout.getRoutineId()).isEqualTo(routineId);
+        }
+
+        @Test
+        void 스냅샷을_교체하면_routineId도_갱신된다() {
+            Workout workout = Workout.create(
+                    UUID.randomUUID(), UUID.randomUUID(), STARTED, ENDED, 3600, List.of(plan(List.of(set()))));
+            UUID changed = UUID.randomUUID();
+
+            workout.replaceSnapshot(changed, STARTED, ENDED, 3600, List.of(plan(List.of(set()))));
+
+            assertThat(workout.getRoutineId()).isEqualTo(changed);
         }
     }
 

@@ -35,6 +35,13 @@ public class RoutineService {
         return RoutineDetailResponse.from(routine);
     }
 
+    // 다른 도메인이 루틴 참조를 저장하기 전에 존재·소유를 확인할 때 쓰는 내부 검증.
+    public void verifyOwnedRoutine(UUID loginUserId, UUID routineId) {
+        Routine routine = routineRepository.findById(routineId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
+        routine.verifyOwner(loginUserId);
+    }
+
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
         Routine routine = Routine.create(

@@ -36,6 +36,10 @@ public class Workout {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    // 어떤 루틴으로 시작한 세션인지. 루틴 없이 한 빈 운동이면 null.
+    @Column(name = "routine_id")
+    private UUID routineId;
+
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
 
@@ -57,35 +61,43 @@ public class Workout {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    private Workout(UUID userId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
+    private Workout(UUID userId, UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
         this.userId = userId;
+        this.routineId = routineId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDurationSeconds = activeDurationSeconds;
     }
 
-    public static Workout create(UUID userId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
+    public static Workout create(
+            UUID userId, UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
         validateSession(startedAt, endedAt, activeDurationSeconds);
-        return new Workout(userId, startedAt, endedAt, activeDurationSeconds);
+        return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
     }
 
     public static Workout create(
             UUID userId,
+            UUID routineId,
             Instant startedAt,
             Instant endedAt,
             int activeDurationSeconds,
             List<WorkoutExercisePlan> plans) {
-        Workout workout = create(userId, startedAt, endedAt, activeDurationSeconds);
+        Workout workout = create(userId, routineId, startedAt, endedAt, activeDurationSeconds);
         workout.applyPlans(plans);
         return workout;
     }
 
     public void replaceSnapshot(
-            Instant startedAt, Instant endedAt, int activeDurationSeconds, List<WorkoutExercisePlan> plans) {
+            UUID routineId,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDurationSeconds,
+            List<WorkoutExercisePlan> plans) {
         validateSession(startedAt, endedAt, activeDurationSeconds);
+        this.routineId = routineId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDurationSeconds = activeDurationSeconds;
