@@ -20,6 +20,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
@@ -45,6 +46,7 @@ public class WorkoutExercise {
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
+    @BatchSize(size = 100)
     @OneToMany(mappedBy = "workoutExercise", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("orderIndex ASC")
     private List<WorkoutSet> sets = new ArrayList<>();

@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 public record WorkoutCommitRequest(
+        UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDurationSeconds,

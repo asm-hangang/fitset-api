@@ -26,6 +26,10 @@ public class UserAvoidedMuscleService {
                 .toList();
     }
 
+    public List<UserAvoidedMuscle> getAvoidedMuscleEntities(UUID userId) {
+        return userAvoidedMuscleRepository.findAllByUserId(userId);
+    }
+
     @Transactional
     public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();

@@ -35,6 +35,12 @@ public class RoutineService {
         return RoutineDetailResponse.from(routine);
     }
 
+    public void verifyOwnedRoutine(UUID loginUserId, UUID routineId) {
+        Routine routine = routineRepository.findById(routineId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
+        routine.verifyOwner(loginUserId);
+    }
+
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
         Routine routine = Routine.create(

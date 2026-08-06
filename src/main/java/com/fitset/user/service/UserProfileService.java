@@ -40,6 +40,10 @@ public class UserProfileService {
         return UserProfileResponse.from(profile);
     }
 
+    public UserProfile getProfileEntity(UUID userId) {
+        return findByUserId(userId);
+    }
+
     public boolean existsByUserId(UUID userId) {
         return userProfileRepository.existsByUserId(userId);
     }

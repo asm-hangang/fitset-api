@@ -1,8 +1,11 @@
 package com.fitset.user.service;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.domain.User;
 import com.fitset.user.dto.UserSummary;
 import com.fitset.user.repository.UserRepository;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final UserRepository userRepository;
+
+    public void verifyUserExists(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+    }
 
     @Transactional
     public UserSummary findOrCreate(String provider, String providerUserId, String email) {

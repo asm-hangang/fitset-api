@@ -146,9 +146,12 @@ CREATE TABLE IF NOT EXISTS routine_set (
 
 -- 워크아웃(완료된 운동 세션) 계층: workout → workout_exercise → workout_set.
 -- 세트 weight·reps 는 항상 기록(NOT NULL), duration/rest 는 기본 0.
+-- routine_id 는 어떤 루틴으로 시작한 세션인지의 참조. 빈 운동이면 NULL.
+-- 루틴이 삭제돼도 세션 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
 CREATE TABLE IF NOT EXISTS workout (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,
+    routine_id              BINARY(16),
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
     active_duration_seconds INTEGER     NOT NULL,
@@ -156,7 +159,9 @@ CREATE TABLE IF NOT EXISTS workout (
     updated_at              DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     KEY idx_workout_user_started (user_id, started_at),
-    CONSTRAINT fk_workout_user FOREIGN KEY (user_id) REFERENCES users (id)
+    KEY idx_workout_routine (routine_id),
+    CONSTRAINT fk_workout_user    FOREIGN KEY (user_id)    REFERENCES users (id),
+    CONSTRAINT fk_workout_routine FOREIGN KEY (routine_id) REFERENCES routine (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS workout_exercise (
@@ -183,3 +188,18 @@ CREATE TABLE IF NOT EXISTS workout_set (
     KEY idx_workout_set_workout_exercise (workout_exercise_id),
     CONSTRAINT fk_workout_set_workout_exercise FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 이미 배포된 DB 대상 컬럼 추가.
+-- 위 CREATE TABLE 은 IF NOT EXISTS 라 기존 테이블에는 적용되지 않는데, prod 는 ddl-auto=validate 라
+-- 컬럼이 없으면 부팅이 실패한다. MySQL 8 에는 ADD COLUMN IF NOT EXISTS 가 없어 information_schema 로 가드한다.
+SET @add_workout_routine_id := IF(
+    (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'workout' AND column_name = 'routine_id') = 0,
+    'ALTER TABLE workout
+       ADD COLUMN routine_id BINARY(16) AFTER user_id,
+       ADD KEY idx_workout_routine (routine_id),
+       ADD CONSTRAINT fk_workout_routine FOREIGN KEY (routine_id) REFERENCES routine (id) ON DELETE SET NULL',
+    'SELECT 1');
+PREPARE add_workout_routine_id FROM @add_workout_routine_id;
+EXECUTE add_workout_routine_id;
+DEALLOCATE PREPARE add_workout_routine_id;

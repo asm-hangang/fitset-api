@@ -4,10 +4,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import com.fitset.exercise.domain.Difficulty;
+import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
@@ -35,16 +42,34 @@ class WorkoutServiceTest {
     @Mock
     ExerciseQueryService exerciseQueryService;
 
+    @Mock
+    RoutineService routineService;
+
     @InjectMocks
     WorkoutService service;
 
     private WorkoutCommitRequest request(UUID exerciseId) {
+        return request(null, exerciseId);
+    }
+
+    private WorkoutCommitRequest request(UUID routineId, UUID exerciseId) {
         return new WorkoutCommitRequest(
+                routineId,
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
                 3600,
                 List.of(new InnerExerciseRequest(
                         exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90)))));
+    }
+
+    private Exercise benchPress() {
+        return Exercise.create(
+                "바벨 벤치프레스",
+                "barbell-bench-press",
+                Difficulty.INTERMEDIATE,
+                ExerciseType.WEIGHT_AND_REPS,
+                Equipment.create("barbell", "바벨"),
+                List.of(new Instruction(1, "벤치에 누워 바를 잡는다.")));
     }
 
     @Nested
@@ -59,6 +84,27 @@ class WorkoutServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.EXERCISE_NOT_FOUND);
+        }
+
+        @Test
+        void routineId가_없으면_루틴을_검증하지_않는다() {
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+
+            service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
+
+            then(routineService).shouldHaveNoInteractions();
+        }
+
+        @Test
+        void 존재하지_않는_routineId면_ROUTINE_NOT_FOUND_예외() {
+            willThrow(new BusinessException(ErrorCode.ROUTINE_NOT_FOUND))
+                    .given(routineService).verifyOwnedRoutine(any(), any());
+
+            assertThatThrownBy(() ->
+                            service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.ROUTINE_NOT_FOUND);
         }
     }
 
@@ -79,6 +125,7 @@ class WorkoutServiceTest {
         void 타인의_세션이면_WORKOUT_FORBIDDEN_예외() {
             Workout workout = Workout.create(
                     UUID.randomUUID(),
+                    null,
                     Instant.parse("2026-07-03T09:00:00Z"),
                     Instant.parse("2026-07-03T10:05:00Z"),
                     3600);
@@ -95,6 +142,7 @@ class WorkoutServiceTest {
             UUID ownerId = UUID.randomUUID();
             Workout workout = Workout.create(
                     ownerId,
+                    null,
                     Instant.parse("2026-07-03T09:00:00Z"),
                     Instant.parse("2026-07-03T10:05:00Z"),
                     3600);

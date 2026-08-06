@@ -12,7 +12,9 @@ import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.web.JwtAuthenticationFilter;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.routine.domain.Routine;
 import com.fitset.workout.domain.Workout;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -58,8 +60,13 @@ class WorkoutApiIntegrationTest {
     }
 
     private String commitBody(UUID exerciseId) {
+        return commitBody(null, exerciseId);
+    }
+
+    private String commitBody(UUID routineId, UUID exerciseId) {
         return """
                 {
+                  "routineId": %s,
                   "startedAt": "2026-07-03T09:00:00Z",
                   "endedAt": "2026-07-03T10:05:00Z",
                   "activeDurationSeconds": 3600,
@@ -71,7 +78,7 @@ class WorkoutApiIntegrationTest {
                       ]
                     }
                   ]
-                }""".formatted(exerciseId);
+                }""".formatted(routineId == null ? "null" : "\"" + routineId + "\"", exerciseId);
     }
 
     @Nested
@@ -95,6 +102,45 @@ class WorkoutApiIntegrationTest {
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].weight").value(62.5))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].reps").value(10))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].restSeconds").value(90));
+        }
+
+        @Test
+        void 루틴으로_시작한_세션이면_routineId가_응답에_담긴다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Routine routine = RoutineFixture.persistChestRoutine(em, userId, bench);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(routine.getId(), bench.getId())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.routineId").value(routine.getId().toString()));
+        }
+
+        @Test
+        void 존재하지_않는_routineId면_404_ROUTINE_NOT_FOUND() throws Exception {
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(UUID.randomUUID(), bench.getId())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
+        }
+
+        @Test
+        void 타인의_routineId면_403_ROUTINE_FORBIDDEN() throws Exception {
+            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Routine routine = RoutineFixture.persistChestRoutine(em, UUID.randomUUID(), bench);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(routine.getId(), bench.getId())))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
         }
 
         @Test

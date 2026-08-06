@@ -38,4 +38,9 @@ public class ExerciseQueryService {
         return exerciseRepository.findById(exerciseId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
     }
+
+    public Exercise getExerciseEntityBySlug(String slug) {
+        return exerciseRepository.findBySlug(slug)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
+    }
 }
