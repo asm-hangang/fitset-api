@@ -17,6 +17,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
@@ -49,6 +50,8 @@ public class Workout {
     @Column(name = "active_duration_seconds", nullable = false)
     private int activeDurationSeconds;
 
+    // 내부 API 가 여러 세션의 트리를 한 번에 읽으므로 세션 수만큼 쿼리가 나가지 않도록 묶어 로드한다.
+    @BatchSize(size = 100)
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
     private List<WorkoutExercise> exercises = new ArrayList<>();
