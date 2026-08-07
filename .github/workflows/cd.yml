@@ -64,3 +64,45 @@ jobs:
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
+
+      - name: 핏봇 배포 결과 알림
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # 웹훅 미설정 상태에서 배포 자체를 실패로 만들지 않는다
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL 미설정 — 알림 생략"
+            exit 0
+          fi
+
+          if [ "$JOB_STATUS" = "success" ]; then
+            HEADLINE=":white_check_mark: 배포 성공"
+          else
+            HEADLINE=":rotating_light: 배포 실패"
+          fi
+
+          jq -n \
+            --arg headline "$HEADLINE" \
+            --arg subject "$(git log -1 --pretty=%s)" \
+            --arg sha "${GITHUB_SHA:0:7}" \
+            --arg actor "$GITHUB_ACTOR" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{
+              text: ($headline + " — fitset-api"),
+              blocks: [
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: ($headline + "  *fitset-api*\n<" + $url + "|" + $sha + ">  " + $subject)
+                  }
+                },
+                {
+                  type: "context",
+                  elements: [{ type: "mrkdwn", text: ("by " + $actor) }]
+                }
+              ]
+            }' \
+            | curl -sS --fail-with-body -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
