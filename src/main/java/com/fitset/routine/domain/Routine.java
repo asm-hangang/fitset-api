@@ -77,7 +77,6 @@ public class Routine {
         return routine;
     }
 
-    /** 이름·AI 여부를 갱신하고 하위 트리를 계획대로 전량 교체한다(기존 종목·세트는 orphanRemoval 로 삭제). */
     public void replaceSnapshot(String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
         if (name == null || name.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);

@@ -26,7 +26,6 @@ public class MuscleQueryService {
                 .toList();
     }
 
-    /** 요청한 id 중 하나라도 없으면 전체를 거부한다(부분 반영 방지). */
     public List<Muscle> getMuscleEntities(List<UUID> muscleIds) {
         List<Muscle> muscles = muscleRepository.findAllByIdIn(muscleIds);
         if (muscles.size() != muscleIds.size()) {
