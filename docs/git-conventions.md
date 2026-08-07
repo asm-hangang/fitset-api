@@ -13,16 +13,18 @@ main            ← 항상 배포 가능 상태 유지, 직접 커밋 금지
 
 ### 브랜치 이름
 
-`{type}/{설명}` 형식. 설명은 영문 kebab-case. **type**은 커밋 타입(§2)과 동일한 어휘.
+`{type}/{이슈번호}-{설명}` 형식. 이슈 번호는 GitHub 이슈 번호, 설명은 영문 kebab-case. **type**은 커밋 타입(§2)과 동일한 어휘.
 
 ```
-feat/exercise-search-api
-fix/routine-delete-forbidden
-docs/project-conventions
+feat/29-exercise-search-api
+fix/55-routine-delete-forbidden
+chore/38-slack-deploy-notification
 ```
 
 - 기준·머지 대상은 항상 `main`. `main`에 직접 커밋하지 않는다.
-- Jira 이슈와 연결할 때는 설명에 키를 넣는다: `feat/FIT-48-exercise-list`.
+- 번호를 앞에 두면 브랜치 목록만 보고 어떤 이슈의 작업인지 바로 찾을 수 있다.
+- 연결할 이슈가 없는 작업은 번호를 생략한다: `docs/project-conventions`.
+- Jira 이슈와도 연결할 때는 설명에 키를 넣는다: `feat/29-FIT-48-exercise-list`.
 - 급한 운영 수정도 동일하게 `fix/...`를 `main`에서 파서 처리한다(별도 hotfix 브랜치 없음).
 
 ## 2. 커밋 메시지
