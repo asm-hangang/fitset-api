@@ -21,7 +21,6 @@ public class AuthConfig implements WebMvcConfigurer {
 
     private final LoginUserArgumentResolver loginUserArgumentResolver;
 
-    // 외부 소셜(OAuth) 공급자 호출용. 타임아웃을 둬 공급자 지연이 요청 스레드를 무한정 잡지 않게 한다.
     @Bean
     public RestClient oauthRestClient() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();

@@ -68,7 +68,6 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
         }
     }
 
-    // 토큰 헤더의 kid에 해당하는 구글 공개키를 JWKS에서 찾아 RSA 공개키로 만든다. 없으면 null → 서명 검증 실패로 이어진다.
     private Key locatePublicKey(Header header) {
         String kid = (String) header.get("kid");
         Object keys = fetchJwks().get("keys");
