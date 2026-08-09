@@ -22,7 +22,7 @@ public class ExerciseQueryService {
     private final MediaUrlFactory mediaUrlFactory;
 
     public List<ExerciseResponse> getExercises() {
-        return exerciseRepository.findAll().stream()
+        return exerciseRepository.findAllWithMusclesAndEquipment().stream()
                 .map(exercise -> ExerciseResponse.from(exercise, mediaUrlFactory))
                 .toList();
     }
