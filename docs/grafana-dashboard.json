@@ -75,7 +75,7 @@
   "timezone": "browser",
   "title": "FitSet API",
   "uid": "fitset-api",
-  "version": 2,
+  "version": 4,
   "weekStart": "",
   "panels": [
     {
@@ -269,7 +269,7 @@
         "x": 12,
         "y": 0
       },
-      "description": "전체 요청의 95%가 이 시간 안에 처리된다.",
+      "description": "전체 요청의 95%가 이 시간 안에 처리된다. 성공 요청 기준.",
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -317,7 +317,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=\"SUCCESS\"}[5m])))",
           "legendFormat": "p95",
           "range": true,
           "refId": "A"
@@ -338,7 +338,7 @@
         "x": 16,
         "y": 0
       },
-      "description": "꼬리 지연. p95 와 벌어지면 일부 요청만 느린 것이다.",
+      "description": "꼬리 지연. p95 와 벌어지면 일부 요청만 느린 것이다. 성공 요청 기준.",
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -386,7 +386,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=\"SUCCESS\"}[5m])))",
           "legendFormat": "p99",
           "range": true,
           "refId": "A"
@@ -477,7 +477,7 @@
         "x": 0,
         "y": 4
       },
-      "description": "히스토그램 버킷에서 계산한다. p50 은 붙어 있는데 p95·p99 만 치솟으면 특정 요청만 느린 것이고, 셋이 함께 오르면 서버 전체가 포화된 것이다.",
+      "description": "성공 요청만의 분위수다. 실패는 대체로 빨리 끝나므로 함께 섞으면 에러가 늘 때 지연이 좋아 보이는 착시가 생긴다. 비교용으로 실패를 포함한 p95 를 함께 그린다.",
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -507,7 +507,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=\"SUCCESS\"}[5m])))",
           "legendFormat": "p50",
           "range": true,
           "refId": "A"
@@ -518,7 +518,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=\"SUCCESS\"}[5m])))",
           "legendFormat": "p95",
           "range": true,
           "refId": "B"
@@ -529,10 +529,21 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=\"SUCCESS\"}[5m])))",
           "legendFormat": "p99",
           "range": true,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])))",
+          "legendFormat": "p95 (실패 포함)",
+          "range": true,
+          "refId": "D"
         }
       ]
     },
@@ -721,6 +732,397 @@
       ]
     },
     {
+      "id": 17,
+      "type": "timeseries",
+      "title": "상태 코드별 에러",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "description": "4xx 와 5xx 를 나눠 본다. 4xx 만 늘면 클라이언트 요청 문제, 5xx 가 늘면 서버 문제다.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 20,
+            "showPoints": "auto",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=~\"CLIENT_ERROR|SERVER_ERROR\"}[5m]))",
+          "legendFormat": "{{status}}",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "엔드포인트별 에러율",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "description": "어느 경로에서 실패가 나는지 좁힌다. 요청이 없는 경로는 값이 비어 보인다.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\", outcome=~\"CLIENT_ERROR|SERVER_ERROR\"}[5m])) / clamp_min(sum by (uri) (rate(http_server_requests_seconds_count{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m])), 0.0001)",
+          "legendFormat": "{{uri}}",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "동시 처리 요청",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "description": "초당 소비한 요청 처리시간, 즉 평균 동시 요청 수다. 요청량이 그대로인데 이 값이 오르면 요청이 안에서 밀리고 있다는 뜻이다. 액추에이터는 제외된다.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(http_server_requests_seconds_sum{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}[5m]))",
+          "legendFormat": "평균 동시 요청",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "톰캣 스레드",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "description": "웹 계층의 포화 지표다. busy 가 max 에 접근하면 요청이 큐에 쌓이기 시작한다. 사용률은 오른쪽 축이며, 70% 를 넘으면 증설을 검토한다.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "axisPlacement": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "사용률"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(tomcat_threads_busy_threads{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
+          "legendFormat": "busy",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(tomcat_threads_current_threads{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
+          "legendFormat": "current",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(tomcat_threads_config_max_threads{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(tomcat_threads_busy_threads{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}) / clamp_min(sum(tomcat_threads_config_max_threads{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"}), 1)",
+          "legendFormat": "사용률",
+          "range": true,
+          "refId": "D"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "DB 커넥션 풀 (HikariCP)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "description": "pending 이 지속적으로 0 보다 크면 풀 크기가 부족한 것이다.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(hikaricp_connections_active{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
+          "legendFormat": "active",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(hikaricp_connections_idle{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
+          "legendFormat": "idle",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "sum(hikaricp_connections_pending{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
+          "legendFormat": "pending",
+          "range": true,
+          "refId": "C"
+        }
+      ]
+    },
+    {
       "id": 7,
       "type": "timeseries",
       "title": "JVM 메모리",
@@ -731,8 +1133,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
-        "y": 20
+        "x": 12,
+        "y": 36
       },
       "fieldConfig": {
         "defaults": {
@@ -826,8 +1228,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 12,
-        "y": 20
+        "x": 0,
+        "y": 44
       },
       "description": "일시정지에 쓰는 시간의 비율. 0.05 면 전체 시간의 5% 를 GC 로 멈춰 있다는 뜻이다.",
       "fieldConfig": {
@@ -871,80 +1273,6 @@
       ]
     },
     {
-      "id": 9,
-      "type": "timeseries",
-      "title": "DB 커넥션 풀 (HikariCP)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 28
-      },
-      "description": "pending 이 지속적으로 0 보다 크면 풀 크기가 부족한 것이다.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "auto"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "sum(hikaricp_connections_active{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
-          "legendFormat": "active",
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "sum(hikaricp_connections_idle{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
-          "legendFormat": "idle",
-          "range": true,
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "sum(hikaricp_connections_pending{application=\"fitset-api\", environment=\"$environment\", instance=~\"$instance\"})",
-          "legendFormat": "pending",
-          "range": true,
-          "refId": "C"
-        }
-      ]
-    },
-    {
       "id": 10,
       "type": "timeseries",
       "title": "CPU",
@@ -956,7 +1284,7 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 28
+        "y": 44
       },
       "description": "ECS 태스크가 0.5 vCPU 라 process 사용률이 상한에 붙으면 스로틀링 구간이다.",
       "fieldConfig": {
@@ -1010,7 +1338,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "스레드",
+      "title": "JVM 스레드",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -1019,7 +1347,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 28
+        "y": 44
       },
       "fieldConfig": {
         "defaults": {
@@ -1067,7 +1395,8 @@
           "range": true,
           "refId": "B"
         }
-      ]
+      ],
+      "description": "JVM 전체 스레드 수다. 웹 요청 처리 포화는 톰캣 스레드 패널에서 본다."
     }
   ]
 }

@@ -18,9 +18,11 @@ prometheus.relabel "cleanup" {
 
 	// Grafana Cloud 무료 티어의 활성 시리즈 한도를 아끼기 위해
 	// 현재 대시보드에서 쓰지 않는 메트릭 계열을 버린다.
+	// tomcat_threads_* 는 웹 계층 포화 지표라 남기고, 세션 계열만 버린다.
+	// (JWT 기반이라 서버 세션을 쓰지 않아 항상 0 이다.)
 	rule {
 		source_labels = ["__name__"]
-		regex         = "jvm_buffer_.*|jvm_classes_.*|tomcat_.*"
+		regex         = "jvm_buffer_.*|jvm_classes_.*|tomcat_sessions_.*"
 		action        = "drop"
 	}
 

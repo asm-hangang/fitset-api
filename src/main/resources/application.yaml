@@ -1,3 +1,10 @@
+server:
+  tomcat:
+    # 톰캣 스레드 풀 메트릭(tomcat_threads_*)은 MBean 레지스트리를 켜야 나온다.
+    # 웹 계층 포화를 보는 지표라 커넥션 풀·CPU 만으로는 대체되지 않는다.
+    mbeanregistry:
+      enabled: true
+
 spring:
   application:
     name: fitset-api
