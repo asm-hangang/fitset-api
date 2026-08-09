@@ -28,3 +28,16 @@ fitset:
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: fitset-test-client-id
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: test
