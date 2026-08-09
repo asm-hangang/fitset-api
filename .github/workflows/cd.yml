@@ -16,9 +16,11 @@ permissions:
 env:
   AWS_REGION: ap-northeast-2
   ECR_REPOSITORY: fitset-api
+  ECR_REPOSITORY_ALLOY: fitset-alloy
   ECS_CLUSTER: fitset-cluster
   ECS_SERVICE: fitset-api
   CONTAINER_NAME: fitset-api
+  CONTAINER_NAME_ALLOY: alloy
   TASK_DEFINITION: .aws/task-definition.json
 
 jobs:
@@ -49,6 +51,18 @@ jobs:
           docker push "$LATEST"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
+      - name: Build & push Alloy sidecar image
+        id: build-alloy
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="$REGISTRY/$ECR_REPOSITORY_ALLOY:${{ github.sha }}"
+          LATEST="$REGISTRY/$ECR_REPOSITORY_ALLOY:latest"
+          docker build --platform linux/amd64 -t "$IMAGE" -t "$LATEST" ./alloy
+          docker push "$IMAGE"
+          docker push "$LATEST"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
       - name: Render new task definition
         id: taskdef
         uses: aws-actions/amazon-ecs-render-task-definition@v1
@@ -57,10 +71,18 @@ jobs:
           container-name: ${{ env.CONTAINER_NAME }}
           image: ${{ steps.build.outputs.image }}
 
+      - name: Render Alloy sidecar into task definition
+        id: taskdef-alloy
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          container-name: ${{ env.CONTAINER_NAME_ALLOY }}
+          image: ${{ steps.build-alloy.outputs.image }}
+
       - name: Deploy to Amazon ECS
         uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
-          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          task-definition: ${{ steps.taskdef-alloy.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true

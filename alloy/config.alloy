@@ -1,0 +1,39 @@
+// 같은 ECS 태스크 안의 fitset-api 컨테이너를 수집한다.
+// awsvpc 모드에서 태스크 내 컨테이너는 네트워크 네임스페이스를 공유하므로
+// 메트릭 엔드포인트를 외부에 열지 않고 localhost 로 접근한다.
+prometheus.scrape "fitset_api" {
+	targets         = [{ __address__ = "localhost:8080", job = "fitset-api" }]
+	metrics_path    = "/actuator/prometheus"
+	scrape_interval = "60s"
+	forward_to      = [prometheus.relabel.cleanup.receiver]
+}
+
+prometheus.relabel "cleanup" {
+	// 태스크를 여러 개로 늘리면 모든 사이드카의 타깃이 localhost:8080 으로 같아
+	// instance 라벨이 겹친다. 태스크별 호스트명으로 덮어써 시리즈 충돌을 막는다.
+	rule {
+		target_label = "instance"
+		replacement  = constants.hostname
+	}
+
+	// Grafana Cloud 무료 티어의 활성 시리즈 한도를 아끼기 위해
+	// 현재 대시보드에서 쓰지 않는 메트릭 계열을 버린다.
+	rule {
+		source_labels = ["__name__"]
+		regex         = "jvm_buffer_.*|jvm_classes_.*|tomcat_.*"
+		action        = "drop"
+	}
+
+	forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.remote_write "grafana_cloud" {
+	endpoint {
+		url = sys.env("GRAFANA_PROM_URL")
+
+		basic_auth {
+			username = sys.env("GRAFANA_PROM_USER")
+			password = sys.env("GRAFANA_API_TOKEN")
+		}
+	}
+}
