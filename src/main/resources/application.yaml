@@ -47,3 +47,16 @@ management:
     tags:
       application: ${spring.application.name}
       environment: ${SPRING_PROFILES_ACTIVE:local}
+    distribution:
+      # 버킷을 내보내 Grafana 에서 histogram_quantile 로 분위수를 계산한다.
+      # 인스턴스별 사전계산값(percentiles)과 달리 태스크를 늘려도 합산할 수 있다.
+      percentiles-histogram:
+        http.server.requests: true
+        # 진행 중 요청 수를 보는 지표라 분포가 필요 없다. 켜두면 버킷만 늘어난다.
+        http.server.requests.active: false
+      # 기본 범위(1ms~30s)는 엔드포인트당 버킷을 69개 만든다. 무료 티어의 활성
+      # 시리즈 한도를 아끼기 위해 실제 관심 구간으로 좁힌다.
+      minimum-expected-value:
+        http.server.requests: 10ms
+      maximum-expected-value:
+        http.server.requests: 10s

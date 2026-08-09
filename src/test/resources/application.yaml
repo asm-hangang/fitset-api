@@ -41,3 +41,11 @@ management:
     tags:
       application: ${spring.application.name}
       environment: test
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        http.server.requests.active: false
+      minimum-expected-value:
+        http.server.requests: 10ms
+      maximum-expected-value:
+        http.server.requests: 10s
