@@ -1,7 +1,7 @@
 package com.fitset.workout.domain;
 
-import com.fitset.exercise.domain.Exercise;
 import java.util.List;
+import java.util.UUID;
 
-public record WorkoutExercisePlan(Exercise exercise, List<WorkoutSetPlan> sets) {
+public record WorkoutExercisePlan(UUID exerciseId, List<WorkoutSetPlan> sets) {
 }

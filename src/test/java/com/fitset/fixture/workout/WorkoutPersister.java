@@ -21,12 +21,9 @@ public final class WorkoutPersister {
                 em, userId, routineId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
     }
 
-    // 종목은 앞선 영속화에서 detach 됐을 수 있어 다시 붙인다.
     public static Workout persistBenchWorkoutAt(
             EntityManager em, UUID userId, UUID routineId, Exercise exercise, Instant startedAt, Instant endedAt) {
-        Exercise managed = em.find(Exercise.class, exercise.getId());
-
-        Workout workout = WorkoutFixture.benchWorkout(userId, routineId, managed, startedAt, endedAt);
+        Workout workout = WorkoutFixture.benchWorkout(userId, routineId, exercise, startedAt, endedAt);
         em.persist(workout);
 
         em.flush();

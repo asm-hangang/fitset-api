@@ -93,7 +93,7 @@ public class Routine {
         }
         for (int i = 0; i < plans.size(); i++) {
             RoutineExercisePlan plan = plans.get(i);
-            exercises.add(RoutineExercise.create(this, plan.exercise(), i, plan.sets()));
+            exercises.add(RoutineExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
     }
 
@@ -103,6 +103,10 @@ public class Routine {
 
     public int exerciseCount() {
         return exercises.size();
+    }
+
+    public List<UUID> exerciseIds() {
+        return exercises.stream().map(RoutineExercise::getExerciseId).distinct().toList();
     }
 
     public void verifyOwner(UUID userId) {

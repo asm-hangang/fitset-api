@@ -14,7 +14,7 @@ public final class RoutineFixture {
 
     public static Routine chestRoutine(UUID userId, Exercise exercise) {
         return Routine.create(userId, "가슴·삼두 루틴 A", false, List.of(
-                new RoutineExercisePlan(exercise, List.of(
+                new RoutineExercisePlan(exercise.getId(), List.of(
                         new RoutineSetPlan(new BigDecimal("60.00"), 10, null),
                         new RoutineSetPlan(new BigDecimal("60.00"), 10, null)))));
     }

@@ -1,7 +1,7 @@
 package com.fitset.routine.domain;
 
-import com.fitset.exercise.domain.Exercise;
 import java.util.List;
+import java.util.UUID;
 
-public record RoutineExercisePlan(Exercise exercise, List<RoutineSetPlan> sets) {
+public record RoutineExercisePlan(UUID exerciseId, List<RoutineSetPlan> sets) {
 }

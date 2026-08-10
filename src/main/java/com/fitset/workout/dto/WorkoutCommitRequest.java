@@ -1,6 +1,5 @@
 package com.fitset.workout.dto;
 
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.WorkoutExercisePlan;
 import com.fitset.workout.domain.WorkoutSetPlan;
 import jakarta.validation.Valid;
@@ -11,7 +10,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
 
 public record WorkoutCommitRequest(
         UUID routineId,
@@ -20,10 +18,14 @@ public record WorkoutCommitRequest(
         @NotNull Integer activeDurationSeconds,
         @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises) {
 
-    public List<WorkoutExercisePlan> toPlans(Function<UUID, Exercise> exerciseResolver) {
+    public List<UUID> exerciseIds() {
+        return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
+    }
+
+    public List<WorkoutExercisePlan> toPlans() {
         return exercises.stream()
                 .map(exercise -> new WorkoutExercisePlan(
-                        exerciseResolver.apply(exercise.exerciseId()),
+                        exercise.exerciseId(),
                         exercise.sets().stream()
                                 .map(set -> new WorkoutSetPlan(
                                         set.weight(), set.reps(), set.durationSeconds(), set.restSeconds()))

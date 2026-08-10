@@ -42,13 +42,13 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
               join fetch s.workoutExercise we
               join fetch we.workout w
             where w.userId = :userId
-              and we.exercise.slug = :slug
+              and we.exerciseId = :exerciseId
               and w.startedAt >= :fromInclusive
               and w.startedAt < :toExclusive
             order by w.startedAt desc, s.orderIndex desc
             """)
-    List<WorkoutSet> findSetsByUserIdAndExerciseSlug(
-            UUID userId, String slug, Instant fromInclusive, Instant toExclusive, Limit limit);
+    List<WorkoutSet> findSetsByUserIdAndExerciseId(
+            UUID userId, UUID exerciseId, Instant fromInclusive, Instant toExclusive, Limit limit);
 
     Optional<Workout> findById(UUID id);
 

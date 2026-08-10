@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.MediaUrlFactory;
+import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
+import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.fixture.exercise.ExerciseFixture;
@@ -97,27 +100,41 @@ class ExerciseQueryServiceTest {
     }
 
     @Nested
-    class 다른_도메인이_종목_엔티티를_조회할_수_있다 {
+    class 다른_도메인이_종목_요약을_조회할_수_있다 {
 
         @Test
-        void id로_찾으면_엔티티를_반환한다() {
+        void id_목록으로_찾으면_id를_키로_한_요약을_반환한다() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress()));
+            UUID exerciseId = UUID.randomUUID();
+            given(exerciseRepository.findSummariesByIds(any())).willReturn(
+                    List.of(new ExerciseSummary(exerciseId, SLUG, "바벨 벤치프레스", ExerciseType.WEIGHT_AND_REPS)));
 
             // when & then
-            assertThat(service.getExerciseEntity(UUID.randomUUID()).getSlug()).isEqualTo(SLUG);
+            assertThat(service.getExerciseSummaries(List.of(exerciseId)))
+                    .containsOnlyKeys(exerciseId)
+                    .extractingByKey(exerciseId)
+                    .extracting(ExerciseSummary::slug)
+                    .isEqualTo(SLUG);
         }
 
         @Test
-        void 존재하지_않는_id면_EXERCISE_NOT_FOUND_예외() {
+        void 존재하지_않는_id가_섞이면_EXERCISE_NOT_FOUND_예외() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.empty());
+            given(exerciseRepository.findSummariesByIds(any())).willReturn(List.of());
 
             // when & then
-            assertThatThrownBy(() -> service.getExerciseEntity(UUID.randomUUID()))
+            assertThatThrownBy(() -> service.getExerciseSummaries(List.of(UUID.randomUUID())))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.EXERCISE_NOT_FOUND);
+        }
+
+        // 빈 IN 절로 쿼리가 나가지 않도록 끊는다.
+        @Test
+        void id_목록이_비면_조회하지_않고_빈_맵을_반환한다() {
+            // when & then
+            assertThat(service.getExerciseSummaries(List.of())).isEmpty();
+            then(exerciseRepository).shouldHaveNoInteractions();
         }
 
         @Test

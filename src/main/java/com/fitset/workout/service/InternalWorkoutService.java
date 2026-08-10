@@ -3,6 +3,7 @@ package com.fitset.workout.service;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.common.support.InternalPeriod;
+import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.user.service.UserService;
 import com.fitset.workout.domain.Workout;
@@ -50,8 +51,14 @@ public class InternalWorkoutService {
         }
         Instant since = Instant.now().minus(resolvedDays, ChronoUnit.DAYS);
 
-        return workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userId, since).stream()
-                .map(InternalWorkoutResponse::from)
+        List<Workout> workouts =
+                workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userId, since);
+        // 세션마다 조회하면 세션 수만큼 쿼리가 늘어나므로 전체 종목을 한 번에 읽는다.
+        Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(
+                workouts.stream().map(Workout::exerciseIds).flatMap(List::stream).toList());
+
+        return workouts.stream()
+                .map(workout -> InternalWorkoutResponse.from(workout, summaries))
                 .toList();
     }
 
@@ -59,12 +66,12 @@ public class InternalWorkoutService {
             UUID userId, String slug, LocalDate from, LocalDate to, Integer limit) {
         userService.verifyUserExists(userId);
         // 기록 0건(빈 목록)과 구분해야 하므로 종목 존재 여부를 먼저 확인한다.
-        exerciseQueryService.getExerciseEntityBySlug(slug);
+        UUID exerciseId = exerciseQueryService.getExerciseEntityBySlug(slug).getId();
         InternalPeriod period = InternalPeriod.of(from, to, limit, SET_DEFAULT_LIMIT, SET_MAX_LIMIT);
 
         return workoutRepository
-                .findSetsByUserIdAndExerciseSlug(
-                        userId, slug, period.fromInclusive(), period.toExclusive(), Limit.of(period.limit()))
+                .findSetsByUserIdAndExerciseId(
+                        userId, exerciseId, period.fromInclusive(), period.toExclusive(), Limit.of(period.limit()))
                 .stream()
                 .sorted(Comparator.comparing((WorkoutSet set) -> set.getWorkoutExercise().getWorkout().getStartedAt())
                         .thenComparingInt(WorkoutSet::getOrderIndex))

@@ -2,7 +2,6 @@ package com.fitset.workout.domain;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Exercise;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -39,9 +38,8 @@ public class WorkoutExercise {
     @JoinColumn(name = "workout_id", nullable = false)
     private Workout workout;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "exercise_id", nullable = false)
-    private Exercise exercise;
+    @Column(name = "exercise_id", nullable = false)
+    private UUID exerciseId;
 
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
@@ -51,17 +49,17 @@ public class WorkoutExercise {
     @OrderBy("orderIndex ASC")
     private List<WorkoutSet> sets = new ArrayList<>();
 
-    private WorkoutExercise(Workout workout, Exercise exercise, int orderIndex) {
+    private WorkoutExercise(Workout workout, UUID exerciseId, int orderIndex) {
         this.workout = workout;
-        this.exercise = exercise;
+        this.exerciseId = exerciseId;
         this.orderIndex = orderIndex;
     }
 
-    static WorkoutExercise create(Workout workout, Exercise exercise, int orderIndex, List<WorkoutSetPlan> setPlans) {
+    static WorkoutExercise create(Workout workout, UUID exerciseId, int orderIndex, List<WorkoutSetPlan> setPlans) {
         if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        WorkoutExercise workoutExercise = new WorkoutExercise(workout, exercise, orderIndex);
+        WorkoutExercise workoutExercise = new WorkoutExercise(workout, exerciseId, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
             WorkoutSetPlan setPlan = setPlans.get(i);
             workoutExercise.sets.add(WorkoutSet.create(

@@ -6,8 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercisePlan;
 import com.fitset.workout.domain.WorkoutSet;
@@ -30,11 +28,7 @@ class WorkoutTest {
     }
 
     private WorkoutExercisePlan plan(List<WorkoutSetPlan> sets) {
-        return plan(ExerciseType.WEIGHT_AND_REPS, sets);
-    }
-
-    private WorkoutExercisePlan plan(ExerciseType type, List<WorkoutSetPlan> sets) {
-        return new WorkoutExercisePlan(ExerciseFixture.exerciseOf(type), sets);
+        return new WorkoutExercisePlan(UUID.randomUUID(), sets);
     }
 
     private void create(Instant startedAt, Instant endedAt, int active, List<WorkoutExercisePlan> plans) {
@@ -162,7 +156,7 @@ class WorkoutTest {
         @Test
         void 종목_타입에_맞지_않는_측정값만_보내도_통과한다() {
             assertThatCode(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(ExerciseType.DURATION, List.of(new WorkoutSetPlan(null, 15, null, null))))))
+                            plan(List.of(new WorkoutSetPlan(null, 15, null, null))))))
                     .doesNotThrowAnyException();
         }
 
