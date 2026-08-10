@@ -42,7 +42,6 @@ public class WorkoutService {
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
         verifyRoutine(loginUserId, request.routineId());
-        // 종목 존재 확인과 응답에 실을 값 조회를 한 번에 끝낸다.
         Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         Workout workout = Workout.create(
                 loginUserId,

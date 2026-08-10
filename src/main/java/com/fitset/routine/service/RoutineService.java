@@ -34,7 +34,7 @@ public class RoutineService {
         Routine routine = routineRepository.findById(routineId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
-        return toDetailResponse(routine);
+        return RoutineDetailResponse.from(routine, exerciseQueryService.getExerciseSummaries(routine.exerciseIds()));
     }
 
     public void verifyOwnedRoutine(UUID loginUserId, UUID routineId) {
@@ -45,7 +45,6 @@ public class RoutineService {
 
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
-        // 종목 존재 확인과 응답에 실을 값 조회를 한 번에 끝낸다.
         Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         Routine routine = Routine.create(
                 loginUserId,
@@ -76,9 +75,5 @@ public class RoutineService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
         routineRepository.delete(routine);
-    }
-
-    private RoutineDetailResponse toDetailResponse(Routine routine) {
-        return RoutineDetailResponse.from(routine, exerciseQueryService.getExerciseSummaries(routine.exerciseIds()));
     }
 }
