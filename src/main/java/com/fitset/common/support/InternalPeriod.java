@@ -1,4 +1,4 @@
-package com.fitset.internal.service;
+package com.fitset.common.support;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
@@ -11,11 +11,11 @@ import java.time.ZoneOffset;
  *
  * @param toExclusive to 당일 기록까지 걸리도록 하루를 더한 값이다
  */
-record InternalPeriod(Instant fromInclusive, Instant toExclusive, int limit) {
+public record InternalPeriod(Instant fromInclusive, Instant toExclusive, int limit) {
 
     private static final int DEFAULT_RANGE_DAYS = 180;
 
-    static InternalPeriod of(LocalDate from, LocalDate to, Integer limit, int defaultLimit, int maxLimit) {
+    public static InternalPeriod of(LocalDate from, LocalDate to, Integer limit, int defaultLimit, int maxLimit) {
         LocalDate toDate = to == null ? LocalDate.now(ZoneOffset.UTC) : to;
         LocalDate fromDate = from == null ? toDate.minusDays(DEFAULT_RANGE_DAYS) : from;
         int resolvedLimit = limit == null ? defaultLimit : limit;

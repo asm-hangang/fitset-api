@@ -1,5 +1,6 @@
 package com.fitset.common.config;
 
+import com.fitset.common.web.InternalApi;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerTypePredicate;
@@ -12,7 +13,6 @@ public class WebConfig implements WebMvcConfigurer {
 
     private static final String VERSIONED_PREFIX = "/api/v";
     private static final String BASE_PACKAGE = "com.fitset";
-    private static final String INTERNAL_PACKAGE = "com.fitset.internal";
     private static final int VERSION_SEGMENT_INDEX = 1;
 
     @Override
@@ -29,6 +29,6 @@ public class WebConfig implements WebMvcConfigurer {
                 VERSIONED_PREFIX + "{version}",
                 HandlerTypePredicate.forAnnotation(RestController.class)
                         .and(HandlerTypePredicate.forBasePackage(BASE_PACKAGE))
-                        .and(handlerType -> !handlerType.getPackageName().startsWith(INTERNAL_PACKAGE)));
+                        .and(HandlerTypePredicate.forAnnotation(InternalApi.class).negate()));
     }
 }

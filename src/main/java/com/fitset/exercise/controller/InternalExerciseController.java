@@ -1,8 +1,9 @@
-package com.fitset.internal.controller;
+package com.fitset.exercise.controller;
 
 import com.fitset.common.response.ApiResponse;
-import com.fitset.internal.dto.InternalExerciseResponse;
-import com.fitset.internal.service.InternalExerciseService;
+import com.fitset.common.web.InternalApi;
+import com.fitset.exercise.dto.InternalExerciseResponse;
+import com.fitset.exercise.service.InternalExerciseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "내부 API", description = "AI 서버가 호출하는 서버간 조회 API (읽기 전용·버저닝 없음)")
+@InternalApi
 @RestController
 @RequestMapping("/internal/exercises")
 @RequiredArgsConstructor

@@ -6,12 +6,9 @@ import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.dto.BodyWeightLogCreateRequest;
 import com.fitset.user.dto.BodyWeightLogResponse;
 import com.fitset.user.repository.BodyWeightLogRepository;
-import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,16 +29,6 @@ public class BodyWeightLogService {
         return bodyWeightLogRepository.findAllByUserIdOrderByMeasuredAtDesc(userId).stream()
                 .map(BodyWeightLogResponse::from)
                 .toList();
-    }
-
-    public Optional<BodyWeightLog> getLatestLogEntity(UUID userId) {
-        return bodyWeightLogRepository.findFirstByUserIdOrderByMeasuredAtDesc(userId);
-    }
-
-    public List<BodyWeightLog> getLogEntities(UUID userId, Instant fromInclusive, Instant toExclusive, int limit) {
-        return bodyWeightLogRepository
-                .findAllByUserIdAndMeasuredAtGreaterThanEqualAndMeasuredAtLessThanOrderByMeasuredAtDesc(
-                        userId, fromInclusive, toExclusive, Limit.of(limit));
     }
 
     @Transactional

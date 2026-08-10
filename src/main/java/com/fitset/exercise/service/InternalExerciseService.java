@@ -1,8 +1,7 @@
-package com.fitset.internal.service;
+package com.fitset.exercise.service;
 
 import com.fitset.exercise.MediaUrlFactory;
-import com.fitset.exercise.service.ExerciseQueryService;
-import com.fitset.internal.dto.InternalExerciseResponse;
+import com.fitset.exercise.dto.InternalExerciseResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

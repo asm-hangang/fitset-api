@@ -1,4 +1,4 @@
-package com.fitset.internal.dto;
+package com.fitset.exercise.dto;
 
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.domain.Difficulty;
