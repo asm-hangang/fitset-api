@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.web.JwtAuthenticationFilter;
-import com.fitset.fixture.user.BodyWeightLogFixture;
+import com.fitset.fixture.user.UserPersister;
 import com.fitset.user.domain.BodyWeightLog;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -118,9 +118,9 @@ class BodyWeightLogApiIntegrationTest {
         void 본인_기록만_측정일_최신순으로_200과_전건_반환() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            BodyWeightLogFixture.persistLog(em, userId, "73.10", "2026-07-20T07:30:00Z");
-            BodyWeightLogFixture.persistLog(em, userId, "72.40", "2026-07-25T07:30:00Z");
-            BodyWeightLogFixture.persistLog(em, UUID.randomUUID(), "60.00", "2026-07-26T07:30:00Z");
+            UserPersister.persistLog(em, userId, "73.10", "2026-07-20T07:30:00Z");
+            UserPersister.persistLog(em, userId, "72.40", "2026-07-25T07:30:00Z");
+            UserPersister.persistLog(em, UUID.randomUUID(), "60.00", "2026-07-26T07:30:00Z");
 
             // when & then
             mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -156,7 +156,7 @@ class BodyWeightLogApiIntegrationTest {
         void 본인_기록이면_204() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            BodyWeightLog log = BodyWeightLogFixture.persistLog(em, userId, "72.40", "2026-07-25T07:30:00Z");
+            BodyWeightLog log = UserPersister.persistLog(em, userId, "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
             mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
@@ -175,7 +175,7 @@ class BodyWeightLogApiIntegrationTest {
         @Test
         void 타인_기록이면_403_BODY_WEIGHT_LOG_FORBIDDEN() throws Exception {
             // given
-            BodyWeightLog log = BodyWeightLogFixture.persistLog(
+            BodyWeightLog log = UserPersister.persistLog(
                     em, UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
 
             // when & then

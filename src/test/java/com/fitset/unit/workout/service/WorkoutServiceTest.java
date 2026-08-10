@@ -9,12 +9,8 @@ import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercisePlan;
@@ -68,16 +64,6 @@ class WorkoutServiceTest {
                         exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90)))));
     }
 
-    private Exercise benchPress() {
-        return Exercise.create(
-                "바벨 벤치프레스",
-                "barbell-bench-press",
-                Difficulty.INTERMEDIATE,
-                ExerciseType.WEIGHT_AND_REPS,
-                Equipment.create("barbell", "바벨"),
-                List.of(new Instruction(1, "벤치에 누워 바를 잡는다.")));
-    }
-
     private Workout workoutOf(UUID ownerId, UUID routineId) {
         return Workout.create(
                 ownerId,
@@ -85,7 +71,7 @@ class WorkoutServiceTest {
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
                 3600,
-                List.of(new WorkoutExercisePlan(benchPress(),
+                List.of(new WorkoutExercisePlan(ExerciseFixture.benchPress(),
                         List.of(new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90),
                                 new WorkoutSetPlan(new BigDecimal("60.00"), 8, 40, 0)))));
     }
@@ -179,7 +165,7 @@ class WorkoutServiceTest {
 
         @Test
         void routineId가_없으면_루틴을_검증하지_않는다() {
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
 
             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
 
@@ -202,7 +188,7 @@ class WorkoutServiceTest {
         void 유효한_요청이면_로그인_사용자를_소유자로_저장하고_상세를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
 
             // when
             WorkoutDetailResponse response = service.createWorkout(ownerId, request(UUID.randomUUID()));
@@ -219,7 +205,7 @@ class WorkoutServiceTest {
         void 루틴으로_시작한_세션이면_routineId를_보존한다() {
             // given
             UUID routineId = UUID.randomUUID();
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
 
             // when
             WorkoutDetailResponse response =
@@ -266,7 +252,7 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
 
             // when
             WorkoutDetailResponse response =

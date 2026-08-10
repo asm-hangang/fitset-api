@@ -125,14 +125,55 @@ class RoutineCommandServiceTest {
 - 검증은 결과(상태·반환·예외) 중심. 구현 세부(호출 횟수 등)에 대한 과한 `verify`는 지양한다.
 - **버그 수정 시 재현 테스트를 먼저** 추가하고 통과시키는 순서를 따른다.
 
-## 5. 픽스처(Fixture)
+## 5. 픽스처(Fixture)와 퍼시스터(Persister)
 
-반복되는 테스트 데이터는 픽스처로 모아 재사용한다.
+반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
 
-- **위치**: `com.fitset.fixture.<도메인>` 패키지에 `XxxFixture`로 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
+- **위치**: `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
+- **`XxxFixture`는 순수 객체만 만든다.** `EntityManager`를 받지 않으며 DB를 건드리지 않는다. 그래야 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
+- **저장은 `XxxPersister`가 전담한다.** 도메인당 하나를 두고 `EntityManager`를 받아 `persistXxx(...)`로 저장한다. 연관 엔티티·`flush`·`clear`처럼 영속성 컨텍스트가 있어야 하는 일은 전부 여기 모은다.
+- **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 순수 객체다. 호출부만 보고 DB 접근 여부를 알 수 있어야 한다.
 - **생성은 도메인 팩토리로.** 엔티티는 `Xxx.create(...)` 정적 팩토리로 만든다. private 필드를 리플렉션으로 직접 채우지 않는다(도메인 불변식을 우회하지 않는다).
-- **인메모리와 영속화를 구분한다.** 순수 객체가 필요하면 엔티티를 그대로 반환하고, DB가 필요하면 `persistXxx(EntityManager)`처럼 연관까지 영속화한 뒤 반환한다.
-- **통합 테스트의 시드는 픽스처로.** 테스트 본문에서 `em.persist(...)`를 나열하지 말고 픽스처 메서드를 호출한다.
+- **통합 테스트의 시드는 퍼시스터로.** 테스트 본문에서 `em.persist(...)`를 나열하지 않는다.
+
+리포지토리로 저장하지 않고 `Persister`를 두는 이유는, 이 프로젝트가 Spring Data 마커 `Repository`를 쓰고 필요한 메서드만 직접 선언하기 때문이다. 읽기 전용인 `Exercise`·`Equipment`·`Muscle` 리포지토리에는 `save`가 없고, 테스트 때문에 프로덕션 리포지토리에 `save`를 뚫지 않는다.
+
+```java
+// 순수 객체 — 단위·통합 공용
+public final class ExerciseFixture {
+
+    public static Exercise benchPress() {
+        return benchPress(EquipmentFixture.barbell());
+    }
+}
+
+// 저장 전담 — 통합 테스트 전용
+public final class ExercisePersister {
+
+    public static Exercise persistBenchPress(EntityManager em) {
+        Equipment barbell = EquipmentFixture.barbell();
+        Muscle chest = MuscleFixture.chest();
+        em.persist(barbell);
+        em.persist(chest);
+
+        Exercise exercise = ExerciseFixture.benchPress(barbell);
+        em.persist(exercise);
+        em.persist(ExerciseMuscle.create(exercise, chest, MuscleRole.PRIMARY));
+
+        em.flush();
+        em.clear();
+        return exercise;
+    }
+}
+```
+
+```java
+// 단위 테스트 — DB 없이
+given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
+
+// 통합 테스트 — 저장이 필요할 때
+Exercise bench = ExercisePersister.persistBenchPress(em);
+```
 
 ```
 src/test/java/com/fitset/
@@ -147,29 +188,6 @@ src/test/java/com/fitset/
 │       └── ExerciseApiIntegrationTest.java  // 통합
 └── fixture/
     └── exercise/
-        └── ExerciseFixture.java             // 공용 픽스처
-```
-
-```java
-public final class ExerciseFixture {
-
-    private ExerciseFixture() {}
-
-    // 연관(장비·근육)까지 영속화하고 clear 후 반환
-    public static Exercise persistBenchPress(EntityManager em) {
-        Equipment barbell = Equipment.create("barbell", "바벨");
-        Muscle chest = Muscle.create("chest", "가슴");
-        em.persist(barbell);
-        em.persist(chest);
-
-        Exercise exercise = Exercise.create("바벨 벤치프레스", "barbell-bench-press",
-                Difficulty.INTERMEDIATE, barbell, List.of(new Instruction(1, "...")));
-        em.persist(exercise);
-        em.persist(ExerciseMuscle.create(exercise, chest, MuscleRole.PRIMARY));
-
-        em.flush();
-        em.clear();
-        return exercise;
-    }
-}
+        ├── ExerciseFixture.java             // 순수 객체 (단위·통합 공용)
+        └── ExercisePersister.java           // 저장 전담 (통합 전용)
 ```

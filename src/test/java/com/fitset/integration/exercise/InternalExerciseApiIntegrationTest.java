@@ -4,7 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -38,7 +38,7 @@ class InternalExerciseApiIntegrationTest {
 
         @Test
         void 존재하는_slug면_200과_종목_정보() throws Exception {
-            ExerciseFixture.persistBenchPress(em);
+            ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(get("/internal/exercises/{slug}", "barbell-bench-press"))
                     .andExpect(status().isOk())
@@ -70,7 +70,7 @@ class InternalExerciseApiIntegrationTest {
 
         @Test
         void 인증_헤더가_없어도_조회된다() throws Exception {
-            ExerciseFixture.persistBenchPress(em);
+            ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(get("/internal/exercises/{slug}", "barbell-bench-press"))
                     .andExpect(status().isOk());
@@ -78,7 +78,7 @@ class InternalExerciseApiIntegrationTest {
 
         @Test
         void api_v1_프리픽스로는_열리지_않는다() throws Exception {
-            ExerciseFixture.persistBenchPress(em);
+            ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(get("/api/v1/internal/exercises/{slug}", "barbell-bench-press"))
                     .andExpect(status().isNotFound());

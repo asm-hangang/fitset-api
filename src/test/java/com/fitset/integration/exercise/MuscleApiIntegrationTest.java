@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -41,7 +41,7 @@ class MuscleApiIntegrationTest {
         @Test
         void 조회에_성공하면_200과_썸네일_포함_목록() throws Exception {
             // given
-            MuscleFixture.persistDefaults(em);
+            ExercisePersister.persistDefaultMuscles(em);
 
             // when & then
             mockMvc.perform(get("/api/v1/muscles"))

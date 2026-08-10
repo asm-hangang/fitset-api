@@ -5,9 +5,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.user.UserFixture;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
+import com.fitset.fixture.workout.WorkoutPersister;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -48,10 +48,10 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 기본_14일이면_그_안의_세션만_트리로_반환() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            WorkoutFixture.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(3), daysAgo(3).plusSeconds(3600));
-            WorkoutFixture.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(30), daysAgo(30).plusSeconds(3600));
+            UUID userId = UserPersister.persistUser(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(3), daysAgo(3).plusSeconds(3600));
+            WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(30), daysAgo(30).plusSeconds(3600));
 
             mockMvc.perform(get("/internal/users/{userId}/workouts", userId))
                     .andExpect(status().isOk())
@@ -67,10 +67,10 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void days를_늘리면_더_과거_세션까지_포함된다() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            WorkoutFixture.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(3), daysAgo(3).plusSeconds(3600));
-            WorkoutFixture.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(30), daysAgo(30).plusSeconds(3600));
+            UUID userId = UserPersister.persistUser(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(3), daysAgo(3).plusSeconds(3600));
+            WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, daysAgo(30), daysAgo(30).plusSeconds(3600));
 
             mockMvc.perform(get("/internal/users/{userId}/workouts", userId).param("days", "60"))
                     .andExpect(status().isOk())
@@ -79,7 +79,7 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 기록이_없으면_200과_빈_목록() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/workouts", userId))
                     .andExpect(status().isOk())
@@ -88,7 +88,7 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void days가_상한을_넘으면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/workouts", userId).param("days", "91"))
                     .andExpect(status().isBadRequest())
@@ -101,9 +101,9 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 세션_중첩_없이_평탄한_세트_목록을_반환() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            WorkoutFixture.persistBenchWorkoutAt(
+            UUID userId = UserPersister.persistUser(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkoutAt(
                     em, userId, null, bench,
                     Instant.parse("2026-06-02T09:00:00Z"), Instant.parse("2026-06-02T10:00:00Z"));
 
@@ -122,7 +122,7 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 존재하지_않는_slug면_404_EXERCISE_NOT_FOUND() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/exercises/{slug}/sets", userId, "unknown-exercise"))
                     .andExpect(status().isNotFound())
@@ -131,8 +131,8 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 종목은_있고_기록이_0건이면_200과_빈_목록() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            ExerciseFixture.persistBenchPress(em);
+            UUID userId = UserPersister.persistUser(em);
+            ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(get("/internal/users/{userId}/exercises/{slug}/sets", userId, "barbell-bench-press"))
                     .andExpect(status().isOk())
@@ -145,9 +145,9 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 종목_세트_없이_메타와_개수만_반환() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            WorkoutFixture.persistBenchWorkoutAt(
+            UUID userId = UserPersister.persistUser(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkoutAt(
                     em, userId, null, bench,
                     Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z"));
 
@@ -165,10 +165,10 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 루틴으로_시작한_세션이면_routineId가_담긴다() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            UUID userId = UserPersister.persistUser(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID routineId = UUID.randomUUID();
-            WorkoutFixture.persistBenchWorkoutAt(
+            WorkoutPersister.persistBenchWorkoutAt(
                     em, userId, routineId, bench,
                     Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z"));
 
@@ -181,7 +181,7 @@ class InternalWorkoutApiIntegrationTest {
 
         @Test
         void 세션이_없으면_200과_빈_목록() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/workout-sessions", userId))
                     .andExpect(status().isOk())

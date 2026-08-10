@@ -13,23 +13,17 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.user.service.UserService;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercisePlan;
 import com.fitset.workout.domain.WorkoutSet;
-import com.fitset.workout.domain.WorkoutSetPlan;
 import com.fitset.workout.dto.InternalExerciseSetResponse;
 import com.fitset.workout.dto.InternalWorkoutSessionResponse;
 import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workout.repository.WorkoutRepository.WorkoutCounts;
 import com.fitset.workout.service.InternalWorkoutService;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -69,17 +63,10 @@ class InternalWorkoutServiceTest {
     @Captor
     ArgumentCaptor<Instant> sinceCaptor;
 
-    private static Exercise 벤치프레스() {
-        return Exercise.create("바벨 벤치프레스", SLUG, Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
-                Equipment.create("barbell", "바벨"), List.of(new Instruction(1, "벤치에 누워 바를 잡는다.")));
-    }
-
     /** 세트 2개(orderIndex 0·1)를 가진 세션을 만든다. */
     private static Workout 세션(String startedAt) {
-        return Workout.create(USER_ID, null, Instant.parse(startedAt), Instant.parse(startedAt).plusSeconds(3600),
-                3600, List.of(new WorkoutExercisePlan(벤치프레스(), List.of(
-                        new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90),
-                        new WorkoutSetPlan(new BigDecimal("60.00"), 8, 40, 0)))));
+        return WorkoutFixture.benchWorkout(USER_ID, null, ExerciseFixture.benchPress(),
+                Instant.parse(startedAt), Instant.parse(startedAt).plusSeconds(3600));
     }
 
     private static List<WorkoutSet> 세트들(Workout workout) {

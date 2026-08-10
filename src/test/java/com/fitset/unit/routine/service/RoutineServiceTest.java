@@ -9,12 +9,8 @@ import static org.mockito.BDDMockito.then;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercisePlan;
 import com.fitset.routine.domain.RoutineSetPlan;
@@ -56,16 +52,6 @@ class RoutineServiceTest {
                 List.of(new InnerExerciseRequest(exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
     }
 
-    private Exercise benchPress() {
-        return Exercise.create(
-                "바벨 벤치프레스",
-                "barbell-bench-press",
-                Difficulty.INTERMEDIATE,
-                ExerciseType.WEIGHT_AND_REPS,
-                Equipment.create("barbell", "바벨"),
-                List.of(new Instruction(1, "벤치에 누워 바를 잡는다.")));
-    }
-
     @Nested
     class 사용자는_본인_루틴_목록을_조회할_수_있다 {
 
@@ -103,7 +89,7 @@ class RoutineServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             Routine routine = Routine.create(ownerId, "가슴·삼두 루틴 A", false,
-                    List.of(new RoutineExercisePlan(benchPress(),
+                    List.of(new RoutineExercisePlan(ExerciseFixture.benchPress(),
                             List.of(new RoutineSetPlan(new BigDecimal("60.00"), 10, null)))));
             given(routineRepository.findById(any())).willReturn(Optional.of(routine));
 
@@ -162,7 +148,7 @@ class RoutineServiceTest {
         void 유효한_요청이면_로그인_사용자를_소유자로_저장하고_상세를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
 
             // when
             RoutineDetailResponse response = service.createRoutine(ownerId, requestWith(UUID.randomUUID()));
@@ -178,7 +164,7 @@ class RoutineServiceTest {
         @Test
         void isAiGenerated가_null이면_false로_저장한다() {
             // given
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
             RoutineCommitRequest request = new RoutineCommitRequest("가슴·삼두 루틴 A", null,
                     List.of(new InnerExerciseRequest(UUID.randomUUID(),
                             List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
@@ -226,11 +212,11 @@ class RoutineServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             Routine routine = Routine.create(ownerId, "예전 루틴", false,
-                    List.of(new RoutineExercisePlan(benchPress(),
+                    List.of(new RoutineExercisePlan(ExerciseFixture.benchPress(),
                             List.of(new RoutineSetPlan(new BigDecimal("40.00"), 8, null),
                                     new RoutineSetPlan(new BigDecimal("40.00"), 8, null)))));
             given(routineRepository.findById(any())).willReturn(Optional.of(routine));
-            given(exerciseQueryService.getExerciseEntity(any())).willReturn(benchPress());
+            given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
 
             // when
             RoutineDetailResponse response =

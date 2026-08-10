@@ -8,7 +8,7 @@ import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.oauth.KakaoTokenVerifier;
 import com.fitset.auth.web.JwtAuthenticationFilter;
-import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.fixture.user.UserPersister;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -117,7 +117,7 @@ class AuthApiIntegrationTest {
         void 프로필이_있으면_hasProfile은_true() throws Exception {
             // given — 가입만 시켜 둔 뒤 프로필을 만들고 다시 로그인한다
             UUID userId = UUID.fromString(JsonPath.read(login(), "$.data.user.id"));
-            UserProfileFixture.persistProfile(em, userId);
+            UserPersister.persistProfile(em, userId);
 
             // when & then
             mockMvc.perform(post("/api/v1/auth/login")

@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.web.JwtAuthenticationFilter;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.routine.RoutineFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.routine.RoutinePersister;
 import com.fitset.routine.domain.Routine;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -64,8 +64,8 @@ class RoutineApiIntegrationTest {
         void 존재하는_본인_루틴이면_200과_상세_트리_응답() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, ownerId, bench);
 
             // when & then
             mockMvc.perform(get("/api/v1/routines/{routineId}", routine.getId())
@@ -96,8 +96,8 @@ class RoutineApiIntegrationTest {
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, ownerId, bench);
 
             // when & then
             mockMvc.perform(get("/api/v1/routines/{routineId}", routine.getId())
@@ -121,9 +121,9 @@ class RoutineApiIntegrationTest {
         void 본인_루틴만_200과_요약_목록으로_반환() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            RoutineFixture.persistChestRoutine(em, ownerId, bench);
-            RoutineFixture.persistChestRoutine(em, UUID.randomUUID(), bench); // 타인 루틴은 제외되어야 한다
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            RoutinePersister.persistChestRoutine(em, ownerId, bench);
+            RoutinePersister.persistChestRoutine(em, UUID.randomUUID(), bench); // 타인 루틴은 제외되어야 한다
 
             // when & then
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -169,7 +169,7 @@ class RoutineApiIntegrationTest {
         void 유효한_요청이면_201과_상세_트리_응답() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
 
             // when & then
             mockMvc.perform(post("/api/v1/routines")
@@ -199,7 +199,7 @@ class RoutineApiIntegrationTest {
         void WEIGHT_AND_REPS_종목에_무게가_없으면_400_INVALID_REQUEST() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
             String body = commitBody(bench.getId()).replace("\"defaultWeight\": 60.0", "\"defaultWeight\": null");
 
             // when & then
@@ -239,8 +239,8 @@ class RoutineApiIntegrationTest {
         void 본인_루틴이면_200과_교체된_상세_응답() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, ownerId, bench);
 
             // when & then
             mockMvc.perform(put("/api/v1/routines/{routineId}", routine.getId())
@@ -257,8 +257,8 @@ class RoutineApiIntegrationTest {
         @Test
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, ownerId, bench);
 
             mockMvc.perform(put("/api/v1/routines/{routineId}", routine.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -270,7 +270,7 @@ class RoutineApiIntegrationTest {
 
         @Test
         void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
             mockMvc.perform(put("/api/v1/routines/{routineId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
@@ -287,8 +287,8 @@ class RoutineApiIntegrationTest {
         void 본인_루틴이면_204() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, ownerId, bench);
 
             // when & then
             mockMvc.perform(delete("/api/v1/routines/{routineId}", routine.getId())
@@ -299,8 +299,8 @@ class RoutineApiIntegrationTest {
         @Test
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, ownerId, bench);
 
             mockMvc.perform(delete("/api/v1/routines/{routineId}", routine.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))

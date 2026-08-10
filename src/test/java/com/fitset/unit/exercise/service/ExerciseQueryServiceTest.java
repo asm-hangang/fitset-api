@@ -8,15 +8,11 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.MediaUrlFactory;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,18 +38,13 @@ class ExerciseQueryServiceTest {
         service = new ExerciseQueryService(exerciseRepository, new MediaUrlFactory("https://cdn.test"));
     }
 
-    private static Exercise 벤치프레스() {
-        return Exercise.create("바벨 벤치프레스", SLUG, Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
-                Equipment.create("barbell", "바벨"), List.of(new Instruction(1, "벤치에 누워 바를 잡는다.")));
-    }
-
     @Nested
     class 사용자는_종목_목록을_조회할_수_있다 {
 
         @Test
         void 등록된_종목을_미디어_URL과_함께_응답으로_변환한다() {
             // given
-            given(exerciseRepository.findAllWithMusclesAndEquipment()).willReturn(List.of(벤치프레스()));
+            given(exerciseRepository.findAllWithMusclesAndEquipment()).willReturn(List.of(ExerciseFixture.benchPress()));
 
             // when
             List<ExerciseResponse> items = service.getExercises();
@@ -93,14 +84,14 @@ class ExerciseQueryServiceTest {
         @Test
         void 존재하는_종목이면_지시문과_미디어_URL을_담아_반환한다() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.of(벤치프레스()));
+            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress()));
 
             // when
             ExerciseDetailResponse response = service.getExercise(UUID.randomUUID());
 
             // then
             assertThat(response.slug()).isEqualTo(SLUG);
-            assertThat(response.instructions()).hasSize(1);
+            assertThat(response.instructions()).hasSize(2);
             assertThat(response.videoUrl()).isEqualTo("https://cdn.test/videos/" + SLUG + ".mp4");
         }
     }
@@ -111,7 +102,7 @@ class ExerciseQueryServiceTest {
         @Test
         void id로_찾으면_엔티티를_반환한다() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.of(벤치프레스()));
+            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress()));
 
             // when & then
             assertThat(service.getExerciseEntity(UUID.randomUUID()).getSlug()).isEqualTo(SLUG);
@@ -132,7 +123,7 @@ class ExerciseQueryServiceTest {
         @Test
         void 슬러그로_찾으면_엔티티를_반환한다() {
             // given
-            given(exerciseRepository.findBySlug(SLUG)).willReturn(Optional.of(벤치프레스()));
+            given(exerciseRepository.findBySlug(SLUG)).willReturn(Optional.of(ExerciseFixture.benchPress()));
 
             // when & then
             assertThat(service.getExerciseEntityBySlug(SLUG).getName()).isEqualTo("바벨 벤치프레스");
