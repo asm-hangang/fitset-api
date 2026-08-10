@@ -1,5 +1,6 @@
 package com.fitset.routine.dto;
 
+import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercise;
 import com.fitset.routine.domain.RoutineSet;
@@ -21,10 +22,12 @@ public record RoutineDetailResponse(
                 routine.getExercises().stream().map(InnerExerciseResponse::from).toList());
     }
 
+    /** @param exerciseType 세트 값이 0 으로 채워지므로, 어느 값이 유효한지 판단할 근거로 함께 내보낸다. */
     public record InnerExerciseResponse(
             UUID id,
             UUID exerciseId,
             String exerciseName,
+            ExerciseType exerciseType,
             int orderIndex,
             List<InnerSetResponse> sets) {
 
@@ -33,13 +36,14 @@ public record RoutineDetailResponse(
                     routineExercise.getId(),
                     routineExercise.getExercise().getId(),
                     routineExercise.getExercise().getName(),
+                    routineExercise.getExercise().getExerciseType(),
                     routineExercise.getOrderIndex(),
                     routineExercise.getSets().stream().map(InnerSetResponse::from).toList());
         }
     }
 
     public record InnerSetResponse(
-            UUID id, int orderIndex, BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
+            UUID id, int orderIndex, BigDecimal defaultWeight, int targetReps, int targetDurationSeconds) {
 
         public static InnerSetResponse from(RoutineSet set) {
             return new InnerSetResponse(

@@ -136,9 +136,10 @@ CREATE TABLE IF NOT EXISTS routine_set (
     id                      BINARY(16)   NOT NULL,
     routine_exercise_id     BINARY(16)   NOT NULL,
     order_index             INTEGER      NOT NULL,
-    default_weight_kg       DECIMAL(6,2),
-    target_reps             INTEGER,
-    target_duration_seconds INTEGER,
+    -- 종목 타입상 안 쓰는 측정값은 0 으로 채운다. 어느 값이 유효한지는 종목 타입을 보고 판단한다.
+    default_weight_kg       DECIMAL(6,2) NOT NULL DEFAULT 0,
+    target_reps             INTEGER      NOT NULL DEFAULT 0,
+    target_duration_seconds INTEGER      NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     KEY idx_routine_set_routine_exercise (routine_exercise_id),
     CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
@@ -203,3 +204,24 @@ SET @add_workout_routine_id := IF(
 PREPARE add_workout_routine_id FROM @add_workout_routine_id;
 EXECUTE add_workout_routine_id;
 DEALLOCATE PREPARE add_workout_routine_id;
+
+-- routine_set 측정값을 NOT NULL DEFAULT 0 으로 전환.
+-- 기존 NULL 은 "이 종목 타입엔 해당 없음"이었고, 이제 그 판단은 종목 타입으로 한다.
+-- MODIFY 는 NULL 이 남아 있으면 실패하므로 백필을 먼저 한다. 이미 NOT NULL 이면 0건이라 무해하다.
+UPDATE routine_set SET default_weight_kg       = 0 WHERE default_weight_kg       IS NULL;
+UPDATE routine_set SET target_reps             = 0 WHERE target_reps             IS NULL;
+UPDATE routine_set SET target_duration_seconds = 0 WHERE target_duration_seconds IS NULL;
+
+SET @tighten_routine_set := IF(
+    (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND table_name = 'routine_set'
+        AND column_name IN ('default_weight_kg', 'target_reps', 'target_duration_seconds')
+        AND is_nullable = 'YES') > 0,
+    'ALTER TABLE routine_set
+       MODIFY COLUMN default_weight_kg       DECIMAL(6,2) NOT NULL DEFAULT 0,
+       MODIFY COLUMN target_reps             INTEGER      NOT NULL DEFAULT 0,
+       MODIFY COLUMN target_duration_seconds INTEGER      NOT NULL DEFAULT 0',
+    'SELECT 1');
+PREPARE tighten_routine_set FROM @tighten_routine_set;
+EXECUTE tighten_routine_set;
+DEALLOCATE PREPARE tighten_routine_set;

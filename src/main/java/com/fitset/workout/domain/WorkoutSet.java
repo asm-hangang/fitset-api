@@ -1,5 +1,7 @@
 package com.fitset.workout.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -58,6 +60,7 @@ public class WorkoutSet {
         this.restSeconds = restSeconds;
     }
 
+    /** 안 쓰는 측정값은 0 으로 채운다. 어느 값이 유효한지는 종목 타입을 보고 판단한다. */
     static WorkoutSet create(
             WorkoutExercise workoutExercise,
             int orderIndex,
@@ -65,12 +68,18 @@ public class WorkoutSet {
             Integer reps,
             Integer durationSeconds,
             Integer restSeconds) {
-        return new WorkoutSet(
-                workoutExercise,
-                orderIndex,
-                weight == null ? BigDecimal.ZERO : weight,
-                reps == null ? 0 : reps,
-                durationSeconds == null ? 0 : durationSeconds,
-                restSeconds == null ? 0 : restSeconds);
+        BigDecimal resolvedWeight = weight == null ? BigDecimal.ZERO : weight;
+        int resolvedReps = reps == null ? 0 : reps;
+        int resolvedDuration = durationSeconds == null ? 0 : durationSeconds;
+        int resolvedRest = restSeconds == null ? 0 : restSeconds;
+        requireNotNegative(resolvedWeight, resolvedReps, resolvedDuration, resolvedRest);
+        return new WorkoutSet(workoutExercise, orderIndex, resolvedWeight, resolvedReps, resolvedDuration,
+                resolvedRest);
+    }
+
+    private static void requireNotNegative(BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
+        if (weight.signum() < 0 || reps < 0 || durationSeconds < 0 || restSeconds < 0) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }

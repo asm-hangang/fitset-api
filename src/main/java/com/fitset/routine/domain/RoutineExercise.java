@@ -13,7 +13,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -63,8 +62,6 @@ public class RoutineExercise {
         RoutineExercise routineExercise = new RoutineExercise(routine, exercise, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
             RoutineSetPlan setPlan = setPlans.get(i);
-            routineExercise.requireFieldsForType(
-                    setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds());
             routineExercise.sets.add(RoutineSet.create(
                     routineExercise, i, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds()));
         }
@@ -75,14 +72,4 @@ public class RoutineExercise {
         return Collections.unmodifiableList(sets);
     }
 
-    private void requireFieldsForType(BigDecimal defaultWeight, Integer targetReps, Integer targetDurationSeconds) {
-        boolean valid = switch (exercise.getExerciseType()) {
-            case WEIGHT_AND_REPS -> defaultWeight != null && targetReps != null;
-            case REPS_ONLY -> targetReps != null;
-            case DURATION -> targetDurationSeconds != null;
-        };
-        if (!valid) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-    }
 }

@@ -1,5 +1,7 @@
 package com.fitset.routine.domain;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -31,21 +33,21 @@ public class RoutineSet {
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
-    @Column(name = "default_weight_kg", precision = 6, scale = 2)
+    @Column(name = "default_weight_kg", nullable = false, precision = 6, scale = 2)
     private BigDecimal defaultWeight;
 
-    @Column(name = "target_reps")
-    private Integer targetReps;
+    @Column(name = "target_reps", nullable = false)
+    private int targetReps;
 
-    @Column(name = "target_duration_seconds")
-    private Integer targetDurationSeconds;
+    @Column(name = "target_duration_seconds", nullable = false)
+    private int targetDurationSeconds;
 
     private RoutineSet(
             RoutineExercise routineExercise,
             int orderIndex,
             BigDecimal defaultWeight,
-            Integer targetReps,
-            Integer targetDurationSeconds) {
+            int targetReps,
+            int targetDurationSeconds) {
         this.routineExercise = routineExercise;
         this.orderIndex = orderIndex;
         this.defaultWeight = defaultWeight;
@@ -53,12 +55,23 @@ public class RoutineSet {
         this.targetDurationSeconds = targetDurationSeconds;
     }
 
+    /** 안 쓰는 측정값은 0 으로 채운다. 어느 값이 유효한지는 종목 타입을 보고 판단한다. */
     static RoutineSet create(
             RoutineExercise routineExercise,
             int orderIndex,
             BigDecimal defaultWeight,
             Integer targetReps,
             Integer targetDurationSeconds) {
-        return new RoutineSet(routineExercise, orderIndex, defaultWeight, targetReps, targetDurationSeconds);
+        BigDecimal weight = defaultWeight == null ? BigDecimal.ZERO : defaultWeight;
+        int reps = targetReps == null ? 0 : targetReps;
+        int durationSeconds = targetDurationSeconds == null ? 0 : targetDurationSeconds;
+        requireNotNegative(weight, reps, durationSeconds);
+        return new RoutineSet(routineExercise, orderIndex, weight, reps, durationSeconds);
+    }
+
+    private static void requireNotNegative(BigDecimal weight, int reps, int durationSeconds) {
+        if (weight.signum() < 0 || reps < 0 || durationSeconds < 0) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }

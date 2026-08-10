@@ -64,23 +64,11 @@ public class WorkoutExercise {
         WorkoutExercise workoutExercise = new WorkoutExercise(workout, exercise, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
             WorkoutSetPlan setPlan = setPlans.get(i);
-            workoutExercise.requireMeasureForType(setPlan);
             workoutExercise.sets.add(WorkoutSet.create(
                     workoutExercise, i, setPlan.weight(), setPlan.reps(), setPlan.durationSeconds(),
                     setPlan.restSeconds()));
         }
         return workoutExercise;
-    }
-
-    private void requireMeasureForType(WorkoutSetPlan setPlan) {
-        boolean valid = switch (exercise.getExerciseType()) {
-            case WEIGHT_AND_REPS -> setPlan.weight() != null && setPlan.reps() != null && setPlan.reps() >= 1;
-            case REPS_ONLY -> setPlan.reps() != null && setPlan.reps() >= 1;
-            case DURATION -> setPlan.durationSeconds() != null && setPlan.durationSeconds() >= 1;
-        };
-        if (!valid) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
     }
 
     public List<WorkoutSet> getSets() {

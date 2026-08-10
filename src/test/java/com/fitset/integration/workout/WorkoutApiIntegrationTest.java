@@ -99,6 +99,7 @@ class WorkoutApiIntegrationTest {
                     .andExpect(jsonPath("$.data.activeDurationSeconds").value(3600))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseName").value("바벨 벤치프레스"))
+                    .andExpect(jsonPath("$.data.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].weight").value(62.5))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].reps").value(10))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].restSeconds").value(90));
