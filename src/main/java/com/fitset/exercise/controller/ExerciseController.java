@@ -1,6 +1,5 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
@@ -26,8 +25,8 @@ public class ExerciseController {
 
     @Operation(summary = "운동 종목 목록 조회", description = "운동 종목 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<ListResponse<ExerciseResponse>>> getExercises() {
-        return ResponseEntity.ok(ApiResponse.ok(ListResponse.of(exerciseQueryService.getExercises())));
+    public ResponseEntity<ListResponse<ExerciseResponse>> getExercises() {
+        return ResponseEntity.ok(ListResponse.of(exerciseQueryService.getExercises()));
     }
 
     @Operation(
@@ -39,8 +38,8 @@ public class ExerciseController {
                         responseCode = "404", description = "존재하지 않는 종목 (EXERCISE_NOT_FOUND)")
             })
     @GetMapping(path = "/{exerciseId}", version = "1")
-    public ResponseEntity<ApiResponse<ExerciseDetailResponse>> getExercise(
+    public ResponseEntity<ExerciseDetailResponse> getExercise(
             @Parameter(description = "운동 종목 ID", required = true) @PathVariable UUID exerciseId) {
-        return ResponseEntity.ok(ApiResponse.ok(exerciseQueryService.getExercise(exerciseId)));
+        return ResponseEntity.ok(exerciseQueryService.getExercise(exerciseId));
     }
 }

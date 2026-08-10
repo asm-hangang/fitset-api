@@ -1,7 +1,6 @@
 package com.fitset.user.controller;
 
 import com.fitset.auth.web.LoginUser;
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.user.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.dto.AvoidedMuscleResponse;
@@ -28,17 +27,17 @@ public class AvoidedMuscleController {
 
     @Operation(summary = "기피 근육 조회", description = "사용자가 설정한 기피 근육 목록을 반환한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<ListResponse<AvoidedMuscleResponse>>> getAvoidedMuscles(
+    public ResponseEntity<ListResponse<AvoidedMuscleResponse>> getAvoidedMuscles(
             @LoginUser UUID loginUserId) {
         return ResponseEntity.ok(
-                ApiResponse.ok(ListResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId))));
+                ListResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId)));
     }
 
     @Operation(summary = "기피 근육 설정", description = "기피 근육 집합을 전체 교체한다(빈 배열=전체 해제).")
     @PutMapping(version = "1")
-    public ResponseEntity<ApiResponse<ListResponse<AvoidedMuscleResponse>>> replaceAvoidedMuscles(
+    public ResponseEntity<ListResponse<AvoidedMuscleResponse>> replaceAvoidedMuscles(
             @LoginUser UUID loginUserId, @Valid @RequestBody AvoidedMuscleReplaceRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                ListResponse.of(userAvoidedMuscleService.replaceAvoidedMuscles(loginUserId, request))));
+        return ResponseEntity.ok(
+                ListResponse.of(userAvoidedMuscleService.replaceAvoidedMuscles(loginUserId, request)));
     }
 }

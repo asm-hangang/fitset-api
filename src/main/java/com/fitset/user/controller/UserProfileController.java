@@ -1,7 +1,6 @@
 package com.fitset.user.controller;
 
 import com.fitset.auth.web.LoginUser;
-import com.fitset.common.response.ApiResponse;
 import com.fitset.user.dto.UserProfileRequest;
 import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.service.UserProfileService;
@@ -31,22 +30,22 @@ public class UserProfileController {
 
     @Operation(summary = "내 프로필 조회", description = "로그인 사용자의 프로필을 반환한다. 없으면 404(온보딩 미완료).")
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<UserProfileResponse>> getProfile(@LoginUser UUID loginUserId) {
-        return ResponseEntity.ok(ApiResponse.ok(userProfileService.getProfile(loginUserId)));
+    public ResponseEntity<UserProfileResponse> getProfile(@LoginUser UUID loginUserId) {
+        return ResponseEntity.ok(userProfileService.getProfile(loginUserId));
     }
 
     @Operation(summary = "프로필 생성(온보딩)", description = "온보딩 시 프로필을 생성한다. 1:1이므로 이미 존재하면 409.")
     @PostMapping(version = "1")
-    public ResponseEntity<ApiResponse<UserProfileResponse>> createProfile(
+    public ResponseEntity<UserProfileResponse> createProfile(
             @LoginUser UUID loginUserId, @Valid @RequestBody UserProfileRequest request) {
         UserProfileResponse data = userProfileService.createProfile(loginUserId, request);
-        return ResponseEntity.created(URI.create(PROFILE_LOCATION)).body(ApiResponse.ok(data));
+        return ResponseEntity.created(URI.create(PROFILE_LOCATION)).body(data);
     }
 
     @Operation(summary = "프로필 수정", description = "프로필 전체를 교체 수정한다.")
     @PutMapping(version = "1")
-    public ResponseEntity<ApiResponse<UserProfileResponse>> replaceProfile(
+    public ResponseEntity<UserProfileResponse> replaceProfile(
             @LoginUser UUID loginUserId, @Valid @RequestBody UserProfileRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(userProfileService.replaceProfile(loginUserId, request)));
+        return ResponseEntity.ok(userProfileService.replaceProfile(loginUserId, request));
     }
 }

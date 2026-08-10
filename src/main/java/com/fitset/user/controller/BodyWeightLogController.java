@@ -1,7 +1,6 @@
 package com.fitset.user.controller;
 
 import com.fitset.auth.web.LoginUser;
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.user.dto.BodyWeightLogCreateRequest;
 import com.fitset.user.dto.BodyWeightLogResponse;
@@ -32,17 +31,17 @@ public class BodyWeightLogController {
 
     @Operation(summary = "체중 기록 생성", description = "체중 측정값을 기록한다.")
     @PostMapping(version = "1")
-    public ResponseEntity<ApiResponse<BodyWeightLogResponse>> createLog(
+    public ResponseEntity<BodyWeightLogResponse> createLog(
             @LoginUser UUID loginUserId, @Valid @RequestBody BodyWeightLogCreateRequest request) {
         BodyWeightLogResponse data = bodyWeightLogService.createLog(loginUserId, request);
         return ResponseEntity.created(URI.create("/api/v1/body-weight-logs/" + data.id()))
-                .body(ApiResponse.ok(data));
+                .body(data);
     }
 
     @Operation(summary = "체중 기록 목록", description = "본인 체중 기록 전건을 측정일 최신순으로 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<ListResponse<BodyWeightLogResponse>>> getLogs(@LoginUser UUID loginUserId) {
-        return ResponseEntity.ok(ApiResponse.ok(ListResponse.of(bodyWeightLogService.getLogs(loginUserId))));
+    public ResponseEntity<ListResponse<BodyWeightLogResponse>> getLogs(@LoginUser UUID loginUserId) {
+        return ResponseEntity.ok(ListResponse.of(bodyWeightLogService.getLogs(loginUserId)));
     }
 
     @Operation(summary = "체중 기록 삭제", description = "체중 기록 1건을 삭제한다. 본인 소유만.")

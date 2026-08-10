@@ -1,7 +1,6 @@
 package com.fitset.routine.controller;
 
 import com.fitset.auth.web.LoginUser;
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
@@ -34,9 +33,9 @@ public class RoutineController {
 
     @Operation(summary = "루틴 목록 조회", description = "본인 소유 루틴 전체를 최근 수정 순으로 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<ListResponse<RoutineSummaryResponse>>> getRoutines(
+    public ResponseEntity<ListResponse<RoutineSummaryResponse>> getRoutines(
             @LoginUser UUID loginUserId) {
-        return ResponseEntity.ok(ApiResponse.ok(ListResponse.of(routineService.getRoutines(loginUserId))));
+        return ResponseEntity.ok(ListResponse.of(routineService.getRoutines(loginUserId)));
     }
 
     @Operation(
@@ -50,27 +49,27 @@ public class RoutineController {
                         responseCode = "404", description = "존재하지 않는 루틴 (ROUTINE_NOT_FOUND)")
             })
     @GetMapping(path = "/{routineId}", version = "1")
-    public ResponseEntity<ApiResponse<RoutineDetailResponse>> getRoutine(
+    public ResponseEntity<RoutineDetailResponse> getRoutine(
             @LoginUser UUID loginUserId,
             @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId) {
-        return ResponseEntity.ok(ApiResponse.ok(routineService.getRoutine(loginUserId, routineId)));
+        return ResponseEntity.ok(routineService.getRoutine(loginUserId, routineId));
     }
 
     @Operation(summary = "루틴 커밋", description = "이름·종목·세트 스냅샷으로 루틴을 신규 생성한다.")
     @PostMapping(version = "1")
-    public ResponseEntity<ApiResponse<RoutineDetailResponse>> createRoutine(
+    public ResponseEntity<RoutineDetailResponse> createRoutine(
             @LoginUser UUID loginUserId, @Valid @RequestBody RoutineCommitRequest request) {
         RoutineDetailResponse data = routineService.createRoutine(loginUserId, request);
-        return ResponseEntity.created(URI.create("/api/v1/routines/" + data.id())).body(ApiResponse.ok(data));
+        return ResponseEntity.created(URI.create("/api/v1/routines/" + data.id())).body(data);
     }
 
     @Operation(summary = "루틴 전체 수정", description = "루틴 스냅샷을 통째로 교체한다(하위 트리 전량 삭제 후 재삽입). 본인 소유만.")
     @PutMapping(path = "/{routineId}", version = "1")
-    public ResponseEntity<ApiResponse<RoutineDetailResponse>> replaceRoutine(
+    public ResponseEntity<RoutineDetailResponse> replaceRoutine(
             @LoginUser UUID loginUserId,
             @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId,
             @Valid @RequestBody RoutineCommitRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(routineService.replaceRoutine(loginUserId, routineId, request)));
+        return ResponseEntity.ok(routineService.replaceRoutine(loginUserId, routineId, request));
     }
 
     @Operation(summary = "루틴 삭제", description = "루틴과 하위 종목·세트를 삭제한다. 본인 소유만.")
