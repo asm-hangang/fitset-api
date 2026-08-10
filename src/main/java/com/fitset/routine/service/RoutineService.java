@@ -2,6 +2,7 @@ package com.fitset.routine.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
@@ -9,6 +10,7 @@ import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
 import com.fitset.routine.repository.RoutineRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,7 +34,7 @@ public class RoutineService {
         Routine routine = routineRepository.findById(routineId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
-        return RoutineDetailResponse.from(routine);
+        return RoutineDetailResponse.from(routine, exerciseQueryService.getExerciseSummaries(routine.exerciseIds()));
     }
 
     public void verifyOwnedRoutine(UUID loginUserId, UUID routineId) {
@@ -43,13 +45,14 @@ public class RoutineService {
 
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
+        Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         Routine routine = Routine.create(
                 loginUserId,
                 request.name(),
                 Boolean.TRUE.equals(request.isAiGenerated()),
-                request.toPlans(exerciseQueryService::getExerciseEntity));
+                request.toPlans());
         routineRepository.save(routine);
-        return RoutineDetailResponse.from(routine);
+        return RoutineDetailResponse.from(routine, summaries);
     }
 
     @Transactional
@@ -57,12 +60,13 @@ public class RoutineService {
         Routine routine = routineRepository.findById(routineId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         routine.verifyOwner(loginUserId);
+        Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         routine.replaceSnapshot(
                 request.name(),
                 Boolean.TRUE.equals(request.isAiGenerated()),
-                request.toPlans(exerciseQueryService::getExerciseEntity));
+                request.toPlans());
         routineRepository.flush();
-        return RoutineDetailResponse.from(routine);
+        return RoutineDetailResponse.from(routine, summaries);
     }
 
     @Transactional

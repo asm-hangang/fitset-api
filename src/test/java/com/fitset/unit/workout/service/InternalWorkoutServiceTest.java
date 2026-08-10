@@ -178,7 +178,8 @@ class InternalWorkoutServiceTest {
             // given
             Workout 이른세션 = 세션("2026-07-04T09:00:00Z");
             Workout 늦은세션 = 세션("2026-07-25T09:00:00Z");
-            given(workoutRepository.findSetsByUserIdAndExerciseSlug(any(), any(), any(), any(), any()))
+            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(ExerciseFixture.benchPress());
+            given(workoutRepository.findSetsByUserIdAndExerciseId(any(), any(), any(), any(), any()))
                     .willReturn(List.of(
                             세트들(늦은세션).get(1), 세트들(늦은세션).get(0),
                             세트들(이른세션).get(1), 세트들(이른세션).get(0)));
@@ -198,6 +199,9 @@ class InternalWorkoutServiceTest {
 
         @Test
         void limit이_상한_2000을_넘으면_INVALID_REQUEST_예외() {
+            // given
+            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(ExerciseFixture.benchPress());
+
             // when & then
             assertThatThrownBy(() -> service.getExerciseSets(USER_ID, SLUG, FROM, TO, 2001))
                     .isInstanceOf(BusinessException.class)

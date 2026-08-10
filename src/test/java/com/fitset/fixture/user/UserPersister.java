@@ -8,7 +8,6 @@ import com.fitset.user.domain.UserProfile;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 
-/** 사용자 도메인(사용자·프로필·체중 기록·기피 근육) 영속화 전담. 픽스처가 만든 객체를 저장한다. */
 public final class UserPersister {
 
     private UserPersister() {}

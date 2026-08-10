@@ -2,6 +2,7 @@ package com.fitset.workout.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
@@ -10,6 +11,7 @@ import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,21 +36,22 @@ public class WorkoutService {
         Workout workout = workoutRepository.findById(workoutId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
-        return WorkoutDetailResponse.from(workout);
+        return WorkoutDetailResponse.from(workout, exerciseQueryService.getExerciseSummaries(workout.exerciseIds()));
     }
 
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
         verifyRoutine(loginUserId, request.routineId());
+        Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         Workout workout = Workout.create(
                 loginUserId,
                 request.routineId(),
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
-                request.toPlans(exerciseQueryService::getExerciseEntity));
+                request.toPlans());
         workoutRepository.save(workout);
-        return WorkoutDetailResponse.from(workout);
+        return WorkoutDetailResponse.from(workout, summaries);
     }
 
     @Transactional
@@ -57,14 +60,15 @@ public class WorkoutService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         verifyRoutine(loginUserId, request.routineId());
+        Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         workout.replaceSnapshot(
                 request.routineId(),
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
-                request.toPlans(exerciseQueryService::getExerciseEntity));
+                request.toPlans());
         workoutRepository.flush();
-        return WorkoutDetailResponse.from(workout);
+        return WorkoutDetailResponse.from(workout, summaries);
     }
 
     @Transactional

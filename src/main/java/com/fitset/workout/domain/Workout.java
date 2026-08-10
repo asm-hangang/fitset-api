@@ -118,7 +118,7 @@ public class Workout {
         }
         for (int i = 0; i < plans.size(); i++) {
             WorkoutExercisePlan plan = plans.get(i);
-            exercises.add(WorkoutExercise.create(this, plan.exercise(), i, plan.sets()));
+            exercises.add(WorkoutExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
     }
 
@@ -128,6 +128,10 @@ public class Workout {
 
     public int exerciseCount() {
         return exercises.size();
+    }
+
+    public List<UUID> exerciseIds() {
+        return exercises.stream().map(WorkoutExercise::getExerciseId).distinct().toList();
     }
 
     public void verifyOwner(UUID userId) {

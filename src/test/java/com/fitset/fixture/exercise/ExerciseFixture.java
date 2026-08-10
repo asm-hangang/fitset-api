@@ -5,7 +5,12 @@ import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
+import com.fitset.exercise.dto.ExerciseSummary;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 public final class ExerciseFixture {
 
@@ -27,14 +32,13 @@ public final class ExerciseFixture {
                         new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")));
     }
 
-    /** 세트 필수값 규칙이 종목 타입마다 다르므로, 타입만 바꿔 끼울 수 있는 종목을 만든다. */
-    public static Exercise exerciseOf(ExerciseType type) {
-        return Exercise.create(
-                "종목",
-                "slug-" + type,
-                Difficulty.BEGINNER,
-                type,
-                EquipmentFixture.barbell(),
-                List.of(new Instruction(1, "설명")));
+    /** 호출부가 만든 종목 ID 를 미리 알 수 없어 인자로 받아 키를 맞춘다. */
+    public static Map<UUID, ExerciseSummary> summariesOf(Collection<UUID> exerciseIds) {
+        return exerciseIds.stream()
+                .distinct()
+                .collect(Collectors.toMap(
+                        id -> id,
+                        id -> new ExerciseSummary(
+                                id, "barbell-bench-press", "바벨 벤치프레스", ExerciseType.WEIGHT_AND_REPS)));
     }
 }

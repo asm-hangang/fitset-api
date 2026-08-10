@@ -181,6 +181,7 @@ class RoutineApiIntegrationTest {
                     .andExpect(jsonPath("$.data.id").exists())
                     .andExpect(jsonPath("$.data.name").value("새 루틴"))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
+                    .andExpect(jsonPath("$.data.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
                     .andExpect(jsonPath("$.data.exercises[0].orderIndex").value(0))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].targetReps").value(10));
         }
@@ -196,11 +197,28 @@ class RoutineApiIntegrationTest {
         }
 
         @Test
-        void WEIGHT_AND_REPS_종목에_무게가_없으면_400_INVALID_REQUEST() throws Exception {
+        void 보내지_않은_측정값은_0으로_저장한다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             String body = commitBody(bench.getId()).replace("\"defaultWeight\": 60.0", "\"defaultWeight\": null");
+
+            // when & then
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].defaultWeight").value(0))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetDurationSeconds").value(0));
+        }
+
+        @Test
+        void 측정값이_음수면_400_INVALID_REQUEST() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            String body = commitBody(bench.getId()).replace("\"targetReps\": 10", "\"targetReps\": -1");
 
             // when & then
             mockMvc.perform(post("/api/v1/routines")
