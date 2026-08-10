@@ -1,5 +1,6 @@
 package com.fitset.user.domain;
 
+import com.fitset.common.domain.BaseTimeEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.domain.Muscle;
@@ -23,7 +24,7 @@ import org.hibernate.annotations.UuidGenerator;
         uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "muscle_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class UserAvoidedMuscle {
+public class UserAvoidedMuscle extends BaseTimeEntity {
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)
