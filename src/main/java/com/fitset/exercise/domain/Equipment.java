@@ -1,5 +1,6 @@
 package com.fitset.exercise.domain;
 
+import com.fitset.common.domain.BaseTimeEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
@@ -16,7 +17,7 @@ import org.hibernate.annotations.UuidGenerator;
 @Table(name = "equipment")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Equipment {
+public class Equipment extends BaseTimeEntity {
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)

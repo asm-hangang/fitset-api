@@ -1,5 +1,6 @@
 package com.fitset.exercise.domain;
 
+import com.fitset.common.domain.BaseTimeEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.CascadeType;
@@ -29,7 +30,7 @@ import org.hibernate.type.SqlTypes;
 @BatchSize(size = 100)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Exercise {
+public class Exercise extends BaseTimeEntity {
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)

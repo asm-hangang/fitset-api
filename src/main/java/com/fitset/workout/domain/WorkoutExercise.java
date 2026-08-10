@@ -1,5 +1,6 @@
 package com.fitset.workout.domain;
 
+import com.fitset.common.domain.BaseTimeEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.CascadeType;
@@ -26,7 +27,7 @@ import org.hibernate.annotations.UuidGenerator;
 @Table(name = "workout_exercise")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutExercise {
+public class WorkoutExercise extends BaseTimeEntity {
 
     private static final int MAX_SETS = 100;
 

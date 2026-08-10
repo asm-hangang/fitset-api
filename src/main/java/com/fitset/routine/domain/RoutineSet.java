@@ -1,5 +1,6 @@
 package com.fitset.routine.domain;
 
+import com.fitset.common.domain.BaseTimeEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
@@ -20,7 +21,7 @@ import org.hibernate.annotations.UuidGenerator;
 @Table(name = "routine_set")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class RoutineSet {
+public class RoutineSet extends BaseTimeEntity {
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)

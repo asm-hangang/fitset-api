@@ -4,6 +4,14 @@
 --   - prod : spring.sql.init 이 부팅 시 이 DDL 을 실행(validate 이전)하여 스키마를 생성한다.
 -- 식별자: UUID(BINARY(16)) / 문자열: utf8mb4 (한글) / enum 은 네이티브 ENUM (Hibernate 매핑과 동일).
 -- 중복 실행 안전: CREATE TABLE IF NOT EXISTS (이미 있으면 건너뜀).
+--
+-- 이 파일은 '신규 환경 생성용' 스냅샷이다. CREATE TABLE IF NOT EXISTS 라 이미 존재하는 테이블에는
+-- 아무 효과가 없으므로, 기존 배포 DB 의 컬럼 변경은 이 파일이 아니라 DB 에 직접 적용한다.
+-- (예전엔 information_schema 로 가드한 ALTER 를 여기에 누적했는데, 적용 후에도 계속 쌓여 읽기 어려워졌다.)
+--
+-- created_at/updated_at: 전 테이블 공통. 엔티티는 BaseTimeEntity 가 값을 채우므로 DB DEFAULT 는
+-- seed.sql 처럼 컬럼을 명시하지 않는 INSERT 를 위한 보루다. ON UPDATE CURRENT_TIMESTAMP 는 쓰지 않는다
+-- (Hibernate 가 쓴 updated_at 을 DB 가 덮어써 값이 어긋난다).
 
 SET NAMES utf8mb4;
 
@@ -12,6 +20,8 @@ CREATE TABLE IF NOT EXISTS users (
     provider         VARCHAR(20)  NOT NULL,
     provider_user_id VARCHAR(255) NOT NULL,
     email            VARCHAR(255),
+    created_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_provider_identity (provider, provider_user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -26,6 +36,8 @@ CREATE TABLE IF NOT EXISTS user_profile (
     height_cm         DECIMAL(5, 1)  NOT NULL,
     workout_goal      ENUM ('HYPERTROPHY', 'STRENGTH', 'WEIGHT_LOSS', 'ENDURANCE'),
     level             ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'),
+    created_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_profile_user (user_id),
     CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES users (id)
@@ -36,6 +48,8 @@ CREATE TABLE IF NOT EXISTS body_weight_log (
     user_id     BINARY(16)    NOT NULL,
     weight_kg   DECIMAL(5, 2) NOT NULL,
     measured_at DATETIME(6)   NOT NULL,
+    created_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_body_weight_log_user_measured (user_id, measured_at DESC),
     CONSTRAINT fk_body_weight_log_user FOREIGN KEY (user_id) REFERENCES users (id)
@@ -46,32 +60,40 @@ CREATE TABLE IF NOT EXISTS refresh_token (
     user_id     BINARY(16)   NOT NULL,
     token_value VARCHAR(255) NOT NULL,
     expires_at  DATETIME(6)  NOT NULL,
+    created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_refresh_token_user (user_id),
     CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS equipment (
-    id    BINARY(16)   NOT NULL,
-    slug  VARCHAR(255) NOT NULL,
-    name  VARCHAR(255) NOT NULL,
+    id         BINARY(16)   NOT NULL,
+    slug       VARCHAR(255) NOT NULL,
+    name       VARCHAR(255) NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_equipment_slug (slug)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS muscle (
-    id    BINARY(16)   NOT NULL,
-    slug  VARCHAR(255) NOT NULL,
-    name  VARCHAR(255) NOT NULL,
+    id         BINARY(16)   NOT NULL,
+    slug       VARCHAR(255) NOT NULL,
+    name       VARCHAR(255) NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_muscle_slug (slug)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- muscle 을 참조하므로 muscle 생성 이후에 둔다.
 CREATE TABLE IF NOT EXISTS user_avoided_muscle (
-    id        BINARY(16) NOT NULL,
-    user_id   BINARY(16) NOT NULL,
-    muscle_id BINARY(16) NOT NULL,
+    id         BINARY(16)  NOT NULL,
+    user_id    BINARY(16)  NOT NULL,
+    muscle_id  BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_avoided_muscle (user_id, muscle_id),
     CONSTRAINT fk_user_avoided_muscle_user FOREIGN KEY (user_id) REFERENCES users (id),
@@ -79,13 +101,15 @@ CREATE TABLE IF NOT EXISTS user_avoided_muscle (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS exercise (
-    id           BINARY(16) NOT NULL,
-    name         VARCHAR(255) NOT NULL,
-    slug         VARCHAR(255) NOT NULL,
-    difficulty   ENUM('ADVANCED', 'BEGINNER', 'INTERMEDIATE') NOT NULL,
+    id            BINARY(16) NOT NULL,
+    name          VARCHAR(255) NOT NULL,
+    slug          VARCHAR(255) NOT NULL,
+    difficulty    ENUM('ADVANCED', 'BEGINNER', 'INTERMEDIATE') NOT NULL,
     exercise_type ENUM('DURATION', 'REPS_ONLY', 'WEIGHT_AND_REPS') NOT NULL,
-    equipment_id BINARY(16) NOT NULL,
-    instructions JSON NOT NULL,
+    equipment_id  BINARY(16) NOT NULL,
+    instructions  JSON NOT NULL,
+    created_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_exercise_slug (slug),
     KEY idx_exercise_equipment (equipment_id),
@@ -99,6 +123,8 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     exercise_id BINARY(16) NOT NULL,
     muscle_id   BINARY(16) NOT NULL,
     role        ENUM('PRIMARY', 'SECONDARY') NOT NULL,
+    created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_exercise_muscle (exercise_id, muscle_id, role),
     KEY idx_exercise_muscle_muscle (muscle_id),
@@ -107,24 +133,26 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 루틴(운동 템플릿) 계층: routine → routine_exercise → routine_set.
--- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합. created_at/updated_at 은 엔티티 타임스탬프.
+-- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합.
 CREATE TABLE IF NOT EXISTS routine (
     id              BINARY(16)   NOT NULL,
     user_id         BINARY(16)   NOT NULL,
     name            VARCHAR(255) NOT NULL,
     is_ai_generated BIT(1)       NOT NULL,
-    created_at      DATETIME(6)  NOT NULL,
-    updated_at      DATETIME(6)  NOT NULL,
+    created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_routine_user (user_id),
     CONSTRAINT fk_routine_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS routine_exercise (
-    id          BINARY(16) NOT NULL,
-    routine_id  BINARY(16) NOT NULL,
-    exercise_id BINARY(16) NOT NULL,
-    order_index INTEGER    NOT NULL,
+    id          BINARY(16)  NOT NULL,
+    routine_id  BINARY(16)  NOT NULL,
+    exercise_id BINARY(16)  NOT NULL,
+    order_index INTEGER     NOT NULL,
+    created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_routine_exercise_routine (routine_id),
     KEY idx_routine_exercise_exercise (exercise_id),
@@ -139,6 +167,8 @@ CREATE TABLE IF NOT EXISTS routine_set (
     default_weight_kg       DECIMAL(6,2) NOT NULL DEFAULT 0,
     target_reps             INTEGER      NOT NULL DEFAULT 0,
     target_duration_seconds INTEGER      NOT NULL DEFAULT 0,
+    created_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_routine_set_routine_exercise (routine_exercise_id),
     CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
@@ -155,8 +185,8 @@ CREATE TABLE IF NOT EXISTS workout (
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
     active_duration_seconds INTEGER     NOT NULL,
-    created_at              DATETIME(6) NOT NULL,
-    updated_at              DATETIME(6) NOT NULL,
+    created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_workout_user_started (user_id, started_at),
     KEY idx_workout_routine (routine_id),
@@ -165,10 +195,12 @@ CREATE TABLE IF NOT EXISTS workout (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS workout_exercise (
-    id          BINARY(16) NOT NULL,
-    workout_id  BINARY(16) NOT NULL,
-    exercise_id BINARY(16) NOT NULL,
-    order_index INTEGER    NOT NULL,
+    id          BINARY(16)  NOT NULL,
+    workout_id  BINARY(16)  NOT NULL,
+    exercise_id BINARY(16)  NOT NULL,
+    order_index INTEGER     NOT NULL,
+    created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_workout_exercise_workout (workout_id),
     KEY idx_workout_exercise_exercise (exercise_id),
@@ -184,43 +216,9 @@ CREATE TABLE IF NOT EXISTS workout_set (
     reps                INTEGER      NOT NULL,
     duration_seconds    INTEGER      NOT NULL,
     rest_seconds        INTEGER      NOT NULL,
+    created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_workout_set_workout_exercise (workout_exercise_id),
     CONSTRAINT fk_workout_set_workout_exercise FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
--- 이미 배포된 DB 대상 컬럼 추가.
--- 위 CREATE TABLE 은 IF NOT EXISTS 라 기존 테이블에는 적용되지 않는데, prod 는 ddl-auto=validate 라
--- 컬럼이 없으면 부팅이 실패한다. MySQL 8 에는 ADD COLUMN IF NOT EXISTS 가 없어 information_schema 로 가드한다.
-SET @add_workout_routine_id := IF(
-    (SELECT COUNT(*) FROM information_schema.columns
-      WHERE table_schema = DATABASE() AND table_name = 'workout' AND column_name = 'routine_id') = 0,
-    'ALTER TABLE workout
-       ADD COLUMN routine_id BINARY(16) AFTER user_id,
-       ADD KEY idx_workout_routine (routine_id),
-       ADD CONSTRAINT fk_workout_routine FOREIGN KEY (routine_id) REFERENCES routine (id) ON DELETE SET NULL',
-    'SELECT 1');
-PREPARE add_workout_routine_id FROM @add_workout_routine_id;
-EXECUTE add_workout_routine_id;
-DEALLOCATE PREPARE add_workout_routine_id;
-
--- routine_set 측정값을 NOT NULL DEFAULT 0 으로 전환.
--- 기존 NULL 은 "이 종목 타입엔 해당 없음"이었고, 이제 그 판단은 종목 타입으로 한다.
--- MODIFY 는 NULL 이 남아 있으면 실패하므로 백필을 먼저 한다. 이미 NOT NULL 이면 0건이라 무해하다.
-UPDATE routine_set SET default_weight_kg       = 0 WHERE default_weight_kg       IS NULL;
-UPDATE routine_set SET target_reps             = 0 WHERE target_reps             IS NULL;
-UPDATE routine_set SET target_duration_seconds = 0 WHERE target_duration_seconds IS NULL;
-
-SET @tighten_routine_set := IF(
-    (SELECT COUNT(*) FROM information_schema.columns
-      WHERE table_schema = DATABASE() AND table_name = 'routine_set'
-        AND column_name IN ('default_weight_kg', 'target_reps', 'target_duration_seconds')
-        AND is_nullable = 'YES') > 0,
-    'ALTER TABLE routine_set
-       MODIFY COLUMN default_weight_kg       DECIMAL(6,2) NOT NULL DEFAULT 0,
-       MODIFY COLUMN target_reps             INTEGER      NOT NULL DEFAULT 0,
-       MODIFY COLUMN target_duration_seconds INTEGER      NOT NULL DEFAULT 0',
-    'SELECT 1');
-PREPARE tighten_routine_set FROM @tighten_routine_set;
-EXECUTE tighten_routine_set;
-DEALLOCATE PREPARE tighten_routine_set;
