@@ -1,9 +1,13 @@
 package com.fitset.unit.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import com.fitset.user.domain.User;
 import com.fitset.user.dto.UserSummary;
 import com.fitset.user.repository.UserRepository;
@@ -28,6 +32,33 @@ class UserServiceTest {
 
     @InjectMocks
     UserService userService;
+
+    @Nested
+    class 사용자_존재_여부를_검증할_수_있다 {
+
+        @Test
+        void 존재하는_사용자면_예외없이_통과한다() {
+            // given
+            UUID userId = UUID.randomUUID();
+            given(userRepository.existsById(userId)).willReturn(true);
+
+            // when & then
+            assertThatCode(() -> userService.verifyUserExists(userId)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
+            // given
+            UUID userId = UUID.randomUUID();
+            given(userRepository.existsById(userId)).willReturn(false);
+
+            // when & then
+            assertThatThrownBy(() -> userService.verifyUserExists(userId))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        }
+    }
 
     @Nested
     class 소셜_식별자로_조회하거나_가입시킨다 {
