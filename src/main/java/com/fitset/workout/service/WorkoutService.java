@@ -75,10 +75,6 @@ public class WorkoutService {
         workoutRepository.delete(workout);
     }
 
-
-
-
-
     private void verifyRoutine(UUID loginUserId, UUID routineId) {
         if (routineId != null) {
             routineService.verifyOwnedRoutine(loginUserId, routineId);

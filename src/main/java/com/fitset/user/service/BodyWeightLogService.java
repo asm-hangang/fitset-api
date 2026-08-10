@@ -31,8 +31,6 @@ public class BodyWeightLogService {
                 .toList();
     }
 
-
-
     @Transactional
     public void deleteLog(UUID userId, UUID bodyWeightLogId) {
         BodyWeightLog log = bodyWeightLogRepository.findById(bodyWeightLogId)

@@ -26,7 +26,6 @@ public class UserAvoidedMuscleService {
                 .toList();
     }
 
-
     @Transactional
     public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();
