@@ -10,6 +10,7 @@ import com.fitset.workout.domain.WorkoutSet;
 import com.fitset.workout.dto.InternalExerciseSetResponse;
 import com.fitset.workout.dto.InternalWorkoutResponse;
 import com.fitset.workout.dto.InternalWorkoutSessionResponse;
+import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workout.repository.WorkoutRepository.WorkoutCounts;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,8 +38,8 @@ public class InternalWorkoutService {
     private static final int SESSION_DEFAULT_LIMIT = 200;
     private static final int SESSION_MAX_LIMIT = 1000;
 
+    private final WorkoutRepository workoutRepository;
     private final UserService userService;
-    private final WorkoutService workoutService;
     private final ExerciseQueryService exerciseQueryService;
 
     public List<InternalWorkoutResponse> getRecentWorkouts(UUID userId, Integer days) {
@@ -48,7 +50,7 @@ public class InternalWorkoutService {
         }
         Instant since = Instant.now().minus(resolvedDays, ChronoUnit.DAYS);
 
-        return workoutService.getRecentWorkoutEntities(userId, since).stream()
+        return workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userId, since).stream()
                 .map(InternalWorkoutResponse::from)
                 .toList();
     }
@@ -60,8 +62,9 @@ public class InternalWorkoutService {
         exerciseQueryService.getExerciseEntityBySlug(slug);
         InternalPeriod period = InternalPeriod.of(from, to, limit, SET_DEFAULT_LIMIT, SET_MAX_LIMIT);
 
-        return workoutService
-                .getExerciseSetEntities(userId, slug, period.fromInclusive(), period.toExclusive(), period.limit())
+        return workoutRepository
+                .findSetsByUserIdAndExerciseSlug(
+                        userId, slug, period.fromInclusive(), period.toExclusive(), Limit.of(period.limit()))
                 .stream()
                 .sorted(Comparator.comparing((WorkoutSet set) -> set.getWorkoutExercise().getWorkout().getStartedAt())
                         .thenComparingInt(WorkoutSet::getOrderIndex))
@@ -74,11 +77,10 @@ public class InternalWorkoutService {
         userService.verifyUserExists(userId);
         InternalPeriod period = InternalPeriod.of(from, to, limit, SESSION_DEFAULT_LIMIT, SESSION_MAX_LIMIT);
 
-        List<Workout> sessions = workoutService.getSessionEntities(
-                userId, period.fromInclusive(), period.toExclusive(), period.limit());
-        Map<UUID, WorkoutCounts> counts = workoutService.getSessionCounts(
-                        sessions.stream().map(Workout::getId).toList()).stream()
-                .collect(Collectors.toMap(WorkoutCounts::getWorkoutId, Function.identity()));
+        List<Workout> sessions =
+                workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
+                        userId, period.fromInclusive(), period.toExclusive(), Limit.of(period.limit()));
+        Map<UUID, WorkoutCounts> counts = countsByWorkoutId(sessions);
 
         return sessions.stream()
                 .sorted(Comparator.comparing(Workout::getStartedAt))
@@ -90,5 +92,17 @@ public class InternalWorkoutService {
                             count == null ? 0 : count.getSetCount());
                 })
                 .toList();
+    }
+
+    // 세션이 없으면 빈 IN 절로 집계 쿼리를 날리게 되므로 먼저 끊는다.
+    private Map<UUID, WorkoutCounts> countsByWorkoutId(List<Workout> sessions) {
+        if (sessions.isEmpty()) {
+            return Map.of();
+        }
+        return workoutRepository
+                .countExercisesAndSetsByWorkoutIds(
+                        sessions.stream().map(Workout::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(WorkoutCounts::getWorkoutId, Function.identity()));
     }
 }

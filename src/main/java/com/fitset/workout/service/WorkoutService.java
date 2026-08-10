@@ -2,22 +2,16 @@ package com.fitset.workout.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutSet;
 import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.repository.WorkoutRepository;
-import com.fitset.workout.repository.WorkoutRepository.WorkoutCounts;
-import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,27 +75,9 @@ public class WorkoutService {
         workoutRepository.delete(workout);
     }
 
-    public List<Workout> getRecentWorkoutEntities(UUID userId, Instant since) {
-        return workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userId, since);
-    }
 
-    public List<Workout> getSessionEntities(UUID userId, Instant fromInclusive, Instant toExclusive, int limit) {
-        return workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
-                userId, fromInclusive, toExclusive, Limit.of(limit));
-    }
 
-    public List<WorkoutCounts> getSessionCounts(Collection<UUID> workoutIds) {
-        if (workoutIds.isEmpty()) {
-            return List.of();
-        }
-        return workoutRepository.countExercisesAndSetsByWorkoutIds(workoutIds);
-    }
 
-    public List<WorkoutSet> getExerciseSetEntities(
-            UUID userId, String slug, Instant fromInclusive, Instant toExclusive, int limit) {
-        return workoutRepository.findSetsByUserIdAndExerciseSlug(
-                userId, slug, fromInclusive, toExclusive, Limit.of(limit));
-    }
 
     private void verifyRoutine(UUID loginUserId, UUID routineId) {
         if (routineId != null) {
