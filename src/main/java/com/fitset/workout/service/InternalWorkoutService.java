@@ -1,16 +1,16 @@
-package com.fitset.internal.service;
+package com.fitset.workout.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
+import com.fitset.common.support.InternalPeriod;
 import com.fitset.exercise.service.ExerciseQueryService;
-import com.fitset.internal.dto.InternalExerciseSetResponse;
-import com.fitset.internal.dto.InternalWorkoutResponse;
-import com.fitset.internal.dto.InternalWorkoutSessionResponse;
 import com.fitset.user.service.UserService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutSet;
+import com.fitset.workout.dto.InternalExerciseSetResponse;
+import com.fitset.workout.dto.InternalWorkoutResponse;
+import com.fitset.workout.dto.InternalWorkoutSessionResponse;
 import com.fitset.workout.repository.WorkoutRepository.WorkoutCounts;
-import com.fitset.workout.service.WorkoutService;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;

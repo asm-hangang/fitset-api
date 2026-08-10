@@ -1,4 +1,4 @@
-package com.fitset.internal.dto;
+package com.fitset.workout.dto;
 
 import com.fitset.workout.domain.Workout;
 import java.time.Instant;

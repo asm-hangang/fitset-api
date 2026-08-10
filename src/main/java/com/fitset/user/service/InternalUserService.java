@@ -1,14 +1,11 @@
-package com.fitset.internal.service;
+package com.fitset.user.service;
 
+import com.fitset.common.support.InternalPeriod;
 import com.fitset.exercise.domain.Muscle;
-import com.fitset.internal.dto.InternalBodyWeightResponse;
-import com.fitset.internal.dto.InternalUserProfileResponse;
 import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.domain.UserAvoidedMuscle;
-import com.fitset.user.service.BodyWeightLogService;
-import com.fitset.user.service.UserAvoidedMuscleService;
-import com.fitset.user.service.UserProfileService;
-import com.fitset.user.service.UserService;
+import com.fitset.user.dto.InternalBodyWeightResponse;
+import com.fitset.user.dto.InternalUserProfileResponse;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;

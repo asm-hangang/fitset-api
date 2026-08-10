@@ -1,4 +1,4 @@
-package com.fitset.internal.dto;
+package com.fitset.user.dto;
 
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;

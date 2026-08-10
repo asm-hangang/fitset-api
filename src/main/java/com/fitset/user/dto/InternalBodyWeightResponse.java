@@ -1,4 +1,4 @@
-package com.fitset.internal.dto;
+package com.fitset.user.dto;
 
 import com.fitset.user.domain.BodyWeightLog;
 import java.math.BigDecimal;
