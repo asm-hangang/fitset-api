@@ -6,7 +6,6 @@ import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.UUID;
 
-/** 워크아웃 도메인 영속화 전담. 픽스처가 만든 객체를 저장한다. */
 public final class WorkoutPersister {
 
     private WorkoutPersister() {}

@@ -20,7 +20,6 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
             """)
     List<Exercise> findAllWithMusclesAndEquipment();
 
-    /** 다른 도메인이 참조하는 값만 뽑는다. 엔티티로 읽으면 쓰지 않는 instructions(JSON) 까지 실려 온다. */
     @Query("""
             select new com.fitset.exercise.dto.ExerciseSummary(e.id, e.slug, e.name, e.exerciseType)
             from Exercise e

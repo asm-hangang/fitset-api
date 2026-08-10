@@ -39,9 +39,7 @@ public class ExerciseQueryService {
         return ExerciseDetailResponse.from(exercise, mediaUrlFactory);
     }
 
-    /**
-     * 다른 도메인이 종목을 참조할 때 쓴다. ID 하나라도 없으면 실패시켜, 존재 확인과 값 조회를 한 번에 끝낸다.
-     */
+    /** ID 하나라도 없으면 실패시켜, 존재 확인과 값 조회를 한 번에 끝낸다. */
     public Map<UUID, ExerciseSummary> getExerciseSummaries(Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {

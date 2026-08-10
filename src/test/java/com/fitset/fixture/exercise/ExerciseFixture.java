@@ -32,7 +32,7 @@ public final class ExerciseFixture {
                         new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")));
     }
 
-    /** 넘어온 ID 를 그대로 키로 삼는 조회 결과. 호출부가 만든 종목 ID 를 미리 알 수 없으므로 인자에서 받아 맞춘다. */
+    /** 호출부가 만든 종목 ID 를 미리 알 수 없어 인자로 받아 키를 맞춘다. */
     public static Map<UUID, ExerciseSummary> summariesOf(Collection<UUID> exerciseIds) {
         return exerciseIds.stream()
                 .distinct()

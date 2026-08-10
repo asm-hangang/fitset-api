@@ -152,7 +152,6 @@ class WorkoutTest {
             assertThat(stored.getRestSeconds()).isZero();
         }
 
-        // 어느 값이 유효한지는 조회 쪽에서 종목 타입을 보고 판단한다.
         @Test
         void 종목_타입에_맞지_않는_측정값만_보내도_통과한다() {
             assertThatCode(() -> create(STARTED, ENDED, 3600, List.of(

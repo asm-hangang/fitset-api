@@ -8,11 +8,7 @@ import com.fitset.exercise.domain.MuscleRole;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 
-/**
- * 운동 라이브러리(장비·근육·종목) 영속화 전담. 픽스처가 만든 객체를 저장한다.
- *
- * <p>종목-근육 조인은 {@code ExerciseMuscle} 이 단방향 소유 측이라 cascade 가 타지 않아 따로 저장한다.
- */
+/** 종목-근육 조인은 {@code ExerciseMuscle} 이 단방향 소유 측이라 cascade 가 타지 않아 따로 저장한다. */
 public final class ExercisePersister {
 
     private ExercisePersister() {}

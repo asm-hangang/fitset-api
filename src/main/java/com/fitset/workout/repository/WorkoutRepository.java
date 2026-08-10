@@ -35,7 +35,7 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
             """)
     List<WorkoutCounts> countExercisesAndSetsByWorkoutIds(Collection<UUID> workoutIds);
 
-    /** 종목 1개의 수행 세트를 세션 중첩 없이 평탄하게 조회한다. 최신순으로 자르므로 정렬은 내림차순이다. */
+    /** 최신순으로 자르기 때문에 정렬이 내림차순이다. */
     @Query("""
             select s
             from WorkoutSet s

@@ -112,7 +112,6 @@ class RoutineTest {
             assertThat(stored.getTargetDurationSeconds()).isZero();
         }
 
-        // 어느 값이 유효한지는 조회 쪽에서 종목 타입을 보고 판단한다.
         @Test
         void 종목_타입에_맞지_않는_계획값만_보내도_통과한다() {
             assertThatCode(() -> create(List.of(planOf(List.of(new RoutineSetPlan(null, 15, null))))))

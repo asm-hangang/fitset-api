@@ -136,7 +136,6 @@ CREATE TABLE IF NOT EXISTS routine_set (
     id                      BINARY(16)   NOT NULL,
     routine_exercise_id     BINARY(16)   NOT NULL,
     order_index             INTEGER      NOT NULL,
-    -- 종목 타입상 안 쓰는 측정값은 0 으로 채운다. 어느 값이 유효한지는 종목 타입을 보고 판단한다.
     default_weight_kg       DECIMAL(6,2) NOT NULL DEFAULT 0,
     target_reps             INTEGER      NOT NULL DEFAULT 0,
     target_duration_seconds INTEGER      NOT NULL DEFAULT 0,
