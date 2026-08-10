@@ -1,6 +1,5 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.web.InternalApi;
 import com.fitset.exercise.dto.InternalExerciseResponse;
 import com.fitset.exercise.service.InternalExerciseService;
@@ -25,8 +24,8 @@ public class InternalExerciseController {
 
     @Operation(summary = "종목 정보 조회", description = "종목 마스터 단건을 slug 로 조회한다. 루틴 payload 채움·챗봇 운동 가이드용.")
     @GetMapping("/{slug}")
-    public ResponseEntity<ApiResponse<InternalExerciseResponse>> getExercise(
+    public ResponseEntity<InternalExerciseResponse> getExercise(
             @Parameter(description = "종목 slug", required = true) @PathVariable String slug) {
-        return ResponseEntity.ok(ApiResponse.ok(internalExerciseService.getExercise(slug)));
+        return ResponseEntity.ok(internalExerciseService.getExercise(slug));
     }
 }

@@ -35,8 +35,9 @@ com.fitset
 - **해야 할 일**
   - 요청 매핑, `@Valid`로 요청 DTO 검증, Service 호출, 응답 DTO 반환.
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
-  - 반환 타입은 **`ResponseEntity<ApiResponse<T>>`** 로 통일한다. 상태 코드는 `ResponseEntity`로 명시한다(§4 상태 코드 규약).
-  - 응답 본문은 공통 래퍼(`ApiResponse<T>`)로 감싼다 (`traceId` + `data`).
+  - 반환 타입은 **`ResponseEntity<T>`** 로 통일한다(`T`는 응답 DTO). 상태 코드는 `ResponseEntity`로 명시한다(§4 상태 코드 규약).
+  - **공통 래퍼(`ApiResponse<T>`)는 컨트롤러에서 감싸지 않는다.** `ApiResponseAdvice`가 응답 본문을 `traceId` + `data`로 감싼다. 손으로 감싸면 빠뜨려도 컴파일러가 잡지 못한다.
+  - 목록은 `ListResponse.of(...)`로 감싸 반환한다 → `data.items`로 직렬화된다.
 - **하지 말 것**
   - 비즈니스 로직·트랜잭션·엔티티 직접 접근. 엔티티를 응답에 그대로 노출 금지 → 반드시 DTO로 변환.
   - Service를 거치지 않고 Repository 직접 호출 금지.
@@ -46,6 +47,7 @@ com.fitset
   - 요청 본문은 `record` DTO로 받는다. 검증 애너테이션은 DTO에 둔다.
   - 상태 코드는 `ResponseEntity.ok(...)`·`ResponseEntity.status(CREATED)` 등으로 명시한다. 생성은 `Location` 헤더를 함께 반환.
   - 예외는 던지기만 하고, 변환은 `@RestControllerAdvice`가 전담한다(try-catch 지양).
+  - 컨트롤러 반환 타입이 곧 OpenAPI 스키마이므로, 문서의 래퍼는 `OpenApiConfig`의 `OpenApiCustomizer`가 맞춘다.
 
 ```java
 @RestController
@@ -56,9 +58,9 @@ public class ExerciseController {
     private final ExerciseQueryService exerciseQueryService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResponse<ExerciseResponse>>> getExercises(
+    public ResponseEntity<PageResponse<ExerciseResponse>> getExercises(
             @Valid ExerciseSearchRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(exerciseQueryService.search(request)));
+        return ResponseEntity.ok(exerciseQueryService.search(request));
     }
 }
 ```
@@ -320,9 +322,10 @@ public record RoutineResponse(UUID id, String name) {
 ## 7. 공통 응답 래퍼
 
 - 모든 응답은 `common.response`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
+- **감싸는 주체는 `common.web.ApiResponseAdvice`다.** 성공 응답은 Controller가 반환한 본문을 advice가 감싸고, 오류 응답은 `GlobalExceptionHandler`가 `ApiResponse.error(...)`로 직접 만든다(이미 감싼 응답은 advice가 건드리지 않는다).
 - 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListResponse<T>`**(`items`), 커서 페이지네이션 목록은 **`PageResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
-- **`ListResponse`/`PageResponse` 래핑은 Controller에서 한다.** Service는 목록을 **`List<T>`** 로 반환하고, Controller가 `ListResponse.of(...)`로 감싼 뒤 `ApiResponse.ok(...)`에 담는다. Service가 응답 래퍼 타입을 반환하지 않는다.
-- 생성 편의는 정적 팩토리로: `ApiResponse.ok(data)`, `ApiResponse.error(code, message[, details])`.
+- **`ListResponse`/`PageResponse` 래핑은 Controller에서 한다.** Service는 목록을 **`List<T>`** 로 반환하고, Controller가 `ListResponse.of(...)`로 감싸 반환한다. Service가 응답 래퍼 타입을 반환하지 않는다.
+- 정적 팩토리 `ApiResponse.ok(data)`·`ApiResponse.error(code, message[, details])`는 advice와 예외 핸들러가 쓴다. Controller에서는 호출하지 않는다.
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 
 ```java

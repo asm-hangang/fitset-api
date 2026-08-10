@@ -1,6 +1,5 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.exercise.dto.EquipmentResponse;
 import com.fitset.exercise.service.EquipmentQueryService;
@@ -22,7 +21,7 @@ public class EquipmentController {
 
     @Operation(summary = "운동 장비 목록 조회", description = "운동 장비 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ApiResponse<ListResponse<EquipmentResponse>>> getEquipments() {
-        return ResponseEntity.ok(ApiResponse.ok(ListResponse.of(equipmentQueryService.getEquipments())));
+    public ResponseEntity<ListResponse<EquipmentResponse>> getEquipments() {
+        return ResponseEntity.ok(ListResponse.of(equipmentQueryService.getEquipments()));
     }
 }

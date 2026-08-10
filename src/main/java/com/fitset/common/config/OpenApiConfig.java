@@ -2,8 +2,14 @@ package com.fitset.common.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,6 +26,40 @@ public class OpenApiConfig {
                         .description("갤럭시, 애플 워치 IMU 센서 기반 AI 운동 코칭 앱 백엔드 API")
                         .version("v1"))
                 .components(new Components().addSecuritySchemes(BEARER_SCHEME_NAME, bearerScheme()));
+    }
+
+    /**
+     * 성공 응답 스키마를 공통 래퍼 모양으로 맞춘다.
+     *
+     * <p>래핑은 {@code ApiResponseAdvice} 가 런타임에 하므로 컨트롤러 반환 타입에는 드러나지 않는다.
+     * 그대로 두면 문서에만 {@code traceId} 가 빠져 실제 응답과 어긋난다.
+     */
+    @Bean
+    public OpenApiCustomizer apiResponseWrapperCustomizer() {
+        return openApi -> openApi.getPaths().values().stream()
+                .flatMap(pathItem -> pathItem.readOperations().stream())
+                .forEach(this::wrapSuccessResponses);
+    }
+
+    private void wrapSuccessResponses(Operation operation) {
+        ApiResponses responses = operation.getResponses();
+        if (responses == null) {
+            return;
+        }
+        responses.forEach((status, response) -> {
+            if (!status.startsWith("2") || response.getContent() == null) {
+                return;
+            }
+            response.getContent().values().stream()
+                    .filter(mediaType -> mediaType.getSchema() != null)
+                    .forEach(mediaType -> mediaType.setSchema(wrapped(mediaType.getSchema())));
+        });
+    }
+
+    private Schema<?> wrapped(Schema<?> data) {
+        return new ObjectSchema()
+                .addProperty("traceId", new StringSchema())
+                .addProperty("data", data);
     }
 
     private SecurityScheme bearerScheme() {

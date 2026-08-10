@@ -1,6 +1,5 @@
 package com.fitset.workout.controller;
 
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.common.web.InternalApi;
 import com.fitset.workout.dto.InternalExerciseSetResponse;
@@ -33,17 +32,17 @@ public class InternalWorkoutController {
 
     @Operation(summary = "최근 운동 기록 조회", description = "최근 N일 세션을 종목·세트 포함 원본 그대로 최신순 반환한다. 집계는 하지 않는다.")
     @GetMapping("/workouts")
-    public ResponseEntity<ApiResponse<ListResponse<InternalWorkoutResponse>>> getWorkouts(
+    public ResponseEntity<ListResponse<InternalWorkoutResponse>> getWorkouts(
             @Parameter(description = "유저 ID", required = true) @PathVariable UUID userId,
             @Parameter(description = "오늘부터 과거 N일 (기본 14, 최대 90)") @RequestParam(required = false)
                     Integer days) {
         return ResponseEntity.ok(
-                ApiResponse.ok(ListResponse.of(internalWorkoutService.getRecentWorkouts(userId, days))));
+                ListResponse.of(internalWorkoutService.getRecentWorkouts(userId, days)));
     }
 
     @Operation(summary = "종목별 수행 세트 조회", description = "종목 1개의 수행 세트를 세션 중첩 없이 평탄하게 반환한다. PR 추이 차트용.")
     @GetMapping("/exercises/{slug}/sets")
-    public ResponseEntity<ApiResponse<ListResponse<InternalExerciseSetResponse>>> getExerciseSets(
+    public ResponseEntity<ListResponse<InternalExerciseSetResponse>> getExerciseSets(
             @Parameter(description = "유저 ID", required = true) @PathVariable UUID userId,
             @Parameter(description = "종목 slug", required = true) @PathVariable String slug,
             @Parameter(description = "조회 시작일 (기본 to−180일)") @RequestParam(required = false)
@@ -52,13 +51,13 @@ public class InternalWorkoutController {
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @Parameter(description = "최대 행 수 (기본 500, 최대 2000)") @RequestParam(required = false)
                     Integer limit) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                ListResponse.of(internalWorkoutService.getExerciseSets(userId, slug, from, to, limit))));
+        return ResponseEntity.ok(
+                ListResponse.of(internalWorkoutService.getExerciseSets(userId, slug, from, to, limit)));
     }
 
     @Operation(summary = "세션 요약 목록 조회", description = "종목·세트 없이 세션 메타만 반환한다. 운동 시간·빈도 차트용.")
     @GetMapping("/workout-sessions")
-    public ResponseEntity<ApiResponse<ListResponse<InternalWorkoutSessionResponse>>> getWorkoutSessions(
+    public ResponseEntity<ListResponse<InternalWorkoutSessionResponse>> getWorkoutSessions(
             @Parameter(description = "유저 ID", required = true) @PathVariable UUID userId,
             @Parameter(description = "조회 시작일 (기본 to−180일)") @RequestParam(required = false)
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -66,7 +65,7 @@ public class InternalWorkoutController {
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @Parameter(description = "최대 행 수 (기본 200, 최대 1000)") @RequestParam(required = false)
                     Integer limit) {
-        return ResponseEntity.ok(ApiResponse.ok(
-                ListResponse.of(internalWorkoutService.getWorkoutSessions(userId, from, to, limit))));
+        return ResponseEntity.ok(
+                ListResponse.of(internalWorkoutService.getWorkoutSessions(userId, from, to, limit)));
     }
 }

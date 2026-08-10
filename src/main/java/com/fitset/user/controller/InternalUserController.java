@@ -1,6 +1,5 @@
 package com.fitset.user.controller;
 
-import com.fitset.common.response.ApiResponse;
 import com.fitset.common.response.ListResponse;
 import com.fitset.common.web.InternalApi;
 import com.fitset.user.dto.InternalBodyWeightResponse;
@@ -31,14 +30,14 @@ public class InternalUserController {
 
     @Operation(summary = "유저 프로필 조회", description = "추천에 쓰는 신체 정보·운동 목적·수준·기피 부위를 조회한다. 체중은 최신 측정값이다.")
     @GetMapping("/profile")
-    public ResponseEntity<ApiResponse<InternalUserProfileResponse>> getProfile(
+    public ResponseEntity<InternalUserProfileResponse> getProfile(
             @Parameter(description = "유저 ID", required = true) @PathVariable UUID userId) {
-        return ResponseEntity.ok(ApiResponse.ok(internalUserService.getProfile(userId)));
+        return ResponseEntity.ok(internalUserService.getProfile(userId));
     }
 
     @Operation(summary = "체중 추이 조회", description = "체중 측정 이력을 기간으로 잘라 시각 오름차순으로 반환한다.")
     @GetMapping("/body-weights")
-    public ResponseEntity<ApiResponse<ListResponse<InternalBodyWeightResponse>>> getBodyWeights(
+    public ResponseEntity<ListResponse<InternalBodyWeightResponse>> getBodyWeights(
             @Parameter(description = "유저 ID", required = true) @PathVariable UUID userId,
             @Parameter(description = "조회 시작일 (기본 to−180일)") @RequestParam(required = false)
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -47,6 +46,6 @@ public class InternalUserController {
             @Parameter(description = "최대 행 수 (기본 365, 최대 1000)") @RequestParam(required = false)
                     Integer limit) {
         return ResponseEntity.ok(
-                ApiResponse.ok(ListResponse.of(internalUserService.getBodyWeights(userId, from, to, limit))));
+                ListResponse.of(internalUserService.getBodyWeights(userId, from, to, limit)));
     }
 }
