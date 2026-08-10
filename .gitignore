@@ -38,3 +38,6 @@ out/
 
 ### Local config (템플릿은 application-local.yaml.example) ###
 src/main/resources/application-local.yaml
+
+### macOS ###
+.DS_Store
