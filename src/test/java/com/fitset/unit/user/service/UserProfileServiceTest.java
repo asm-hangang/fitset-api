@@ -133,4 +133,26 @@ class UserProfileServiceTest {
                     .isEqualTo(ErrorCode.PROFILE_NOT_FOUND);
         }
     }
+
+    @Nested
+    class 로그인_응답의_온보딩_완료_여부를_판정할_수_있다 {
+
+        @Test
+        void 프로필이_있으면_true를_반환한다() {
+            // given
+            given(userProfileRepository.existsByUserId(USER_ID)).willReturn(true);
+
+            // when & then
+            assertThat(userProfileService.existsByUserId(USER_ID)).isTrue();
+        }
+
+        @Test
+        void 프로필이_없으면_false를_반환한다() {
+            // given
+            given(userProfileRepository.existsByUserId(USER_ID)).willReturn(false);
+
+            // when & then
+            assertThat(userProfileService.existsByUserId(USER_ID)).isFalse();
+        }
+    }
 }

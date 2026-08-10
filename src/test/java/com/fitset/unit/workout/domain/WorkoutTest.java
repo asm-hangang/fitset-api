@@ -110,6 +110,49 @@ class WorkoutTest {
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
         }
+
+        @Test
+        void startedAt이_없으면_INVALID_REQUEST() {
+            assertThatThrownBy(() -> create(null, ENDED, 3600, List.of(plan(List.of(set())))))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void endedAt이_없으면_INVALID_REQUEST() {
+            assertThatThrownBy(() -> create(STARTED, null, 3600, List.of(plan(List.of(set())))))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void activeDurationSeconds가_음수면_INVALID_REQUEST() {
+            assertThatThrownBy(() -> create(STARTED, ENDED, -1, List.of(plan(List.of(set())))))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+
+        // 순수 운동 시간은 경과 시간과 별개라, 한 세트도 안 센 세션은 0 이 정상이다.
+        @Test
+        void activeDurationSeconds가_0이면_통과한다() {
+            assertThatCode(() -> create(STARTED, ENDED, 0, List.of(plan(List.of(set())))))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        void 스냅샷_교체도_같은_시간_규칙을_적용한다() {
+            Workout workout = Workout.create(
+                    UUID.randomUUID(), null, STARTED, ENDED, 3600, List.of(plan(List.of(set()))));
+
+            assertThatThrownBy(() ->
+                    workout.replaceSnapshot(null, ENDED, STARTED, 3600, List.of(plan(List.of(set())))))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
     }
 
     @Nested
@@ -183,6 +226,14 @@ class WorkoutTest {
         @Test
         void 종목이_비면_INVALID_REQUEST() {
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of()))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 세트가_비면_INVALID_REQUEST() {
+            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(plan(List.of()))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
