@@ -11,9 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.web.JwtAuthenticationFilter;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.routine.RoutineFixture;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.routine.RoutinePersister;
+import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.routine.domain.Routine;
 import com.fitset.workout.domain.Workout;
 import jakarta.persistence.EntityManager;
@@ -87,7 +87,7 @@ class WorkoutApiIntegrationTest {
         @Test
         void 유효한_요청이면_201과_상세_트리_응답() throws Exception {
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -107,8 +107,8 @@ class WorkoutApiIntegrationTest {
         @Test
         void 루틴으로_시작한_세션이면_routineId가_응답에_담긴다() throws Exception {
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, userId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, userId, bench);
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -120,7 +120,7 @@ class WorkoutApiIntegrationTest {
 
         @Test
         void 존재하지_않는_routineId면_404_ROUTINE_NOT_FOUND() throws Exception {
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -132,8 +132,8 @@ class WorkoutApiIntegrationTest {
 
         @Test
         void 타인의_routineId면_403_ROUTINE_FORBIDDEN() throws Exception {
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Routine routine = RoutineFixture.persistChestRoutine(em, UUID.randomUUID(), bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Routine routine = RoutinePersister.persistChestRoutine(em, UUID.randomUUID(), bench);
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -155,7 +155,7 @@ class WorkoutApiIntegrationTest {
 
         @Test
         void endedAt이_startedAt보다_이르면_400_INVALID_REQUEST() throws Exception {
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
             String body = commitBody(bench.getId())
                     .replace("\"endedAt\": \"2026-07-03T10:05:00Z\"", "\"endedAt\": \"2026-07-03T08:00:00Z\"");
 
@@ -183,8 +183,8 @@ class WorkoutApiIntegrationTest {
         @Test
         void 본인_세션_상세는_200과_트리_응답() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Workout workout = WorkoutFixture.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Workout workout = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workout.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -196,8 +196,8 @@ class WorkoutApiIntegrationTest {
         @Test
         void 타인의_세션이면_403_WORKOUT_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Workout workout = WorkoutFixture.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Workout workout = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workout.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -216,9 +216,9 @@ class WorkoutApiIntegrationTest {
         @Test
         void 본인_세션만_목록에_최신순으로_반환() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            WorkoutFixture.persistBenchWorkout(em, ownerId, bench);
-            WorkoutFixture.persistBenchWorkout(em, UUID.randomUUID(), bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            WorkoutPersister.persistBenchWorkout(em, UUID.randomUUID(), bench);
 
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
@@ -234,8 +234,8 @@ class WorkoutApiIntegrationTest {
         @Test
         void 본인_세션_수정이면_200과_교체된_상세() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Workout workout = WorkoutFixture.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Workout workout = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", workout.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
@@ -250,8 +250,8 @@ class WorkoutApiIntegrationTest {
         @Test
         void 타인의_세션_삭제면_403_WORKOUT_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Workout workout = WorkoutFixture.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Workout workout = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workout.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -262,8 +262,8 @@ class WorkoutApiIntegrationTest {
         @Test
         void 본인_세션_삭제면_204() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.persistBenchPress(em);
-            Workout workout = WorkoutFixture.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Workout workout = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workout.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))

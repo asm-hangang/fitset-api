@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.web.JwtAuthenticationFilter;
-import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.fixture.user.UserPersister;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +72,7 @@ class UserProfileApiIntegrationTest {
         void 프로필이_있으면_200과_프로필_응답() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserProfileFixture.persistProfile(em, userId);
+            UserPersister.persistProfile(em, userId);
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -99,7 +99,7 @@ class UserProfileApiIntegrationTest {
         @Test
         void 타인의_프로필은_보이지_않고_404_PROFILE_NOT_FOUND() throws Exception {
             // given
-            UserProfileFixture.persistProfile(em, UUID.randomUUID());
+            UserPersister.persistProfile(em, UUID.randomUUID());
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile")
@@ -152,7 +152,7 @@ class UserProfileApiIntegrationTest {
         void 이미_프로필이_있으면_409_PROFILE_ALREADY_EXISTS() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserProfileFixture.persistProfile(em, userId);
+            UserPersister.persistProfile(em, userId);
 
             // when & then
             mockMvc.perform(post("/api/v1/users/me/profile")
@@ -208,7 +208,7 @@ class UserProfileApiIntegrationTest {
         void 프로필이_있으면_200과_교체된_프로필() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserProfileFixture.persistProfile(em, userId);
+            UserPersister.persistProfile(em, userId);
             String body = profileBody().replace("\"헬창러\"", "\"벌크왕\"");
 
             // when & then
@@ -234,7 +234,7 @@ class UserProfileApiIntegrationTest {
         void nickname이_비면_400_INVALID_REQUEST() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserProfileFixture.persistProfile(em, userId);
+            UserPersister.persistProfile(em, userId);
             String body = profileBody().replace("\"헬창러\"", "\"\"");
 
             // when & then

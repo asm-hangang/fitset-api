@@ -1,17 +1,25 @@
 package com.fitset.fixture.exercise;
 
 import com.fitset.exercise.domain.Muscle;
-import jakarta.persistence.EntityManager;
 import java.util.List;
 
 public final class MuscleFixture {
 
     private MuscleFixture() {}
 
-    public static List<Muscle> persistDefaults(EntityManager em) {
-        List<Muscle> muscles = List.of(Muscle.create("chest", "가슴"), Muscle.create("back", "등"));
-        muscles.forEach(em::persist);
-        em.flush();
-        return muscles;
+    public static Muscle chest() {
+        return Muscle.create("chest", "가슴");
+    }
+
+    public static Muscle back() {
+        return Muscle.create("back", "등");
+    }
+
+    public static Muscle triceps() {
+        return Muscle.create("triceps", "삼두");
+    }
+
+    public static List<Muscle> defaults() {
+        return List.of(chest(), back());
     }
 }

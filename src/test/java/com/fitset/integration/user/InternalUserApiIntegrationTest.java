@@ -5,11 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.exercise.domain.Muscle;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.user.BodyWeightLogFixture;
-import com.fitset.fixture.user.UserAvoidedMuscleFixture;
-import com.fitset.fixture.user.UserFixture;
-import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,10 +41,10 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void 프로필이_있으면_200과_추천용_필드() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            UserProfileFixture.persistProfile(em, userId);
-            BodyWeightLogFixture.persistLog(em, userId, "74.80", "2026-06-01T00:00:00Z");
-            BodyWeightLogFixture.persistLog(em, userId, "72.40", "2026-07-20T00:00:00Z");
+            UUID userId = UserPersister.persistUser(em);
+            UserPersister.persistProfile(em, userId);
+            UserPersister.persistLog(em, userId, "74.80", "2026-06-01T00:00:00Z");
+            UserPersister.persistLog(em, userId, "72.40", "2026-07-20T00:00:00Z");
 
             mockMvc.perform(get("/internal/users/{userId}/profile", userId))
                     .andExpect(status().isOk())
@@ -62,12 +59,12 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void 기피_부위는_근육_slug_배열로_나간다() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            UserProfileFixture.persistProfile(em, userId);
-            ExerciseFixture.persistBenchPress(em);
+            UUID userId = UserPersister.persistUser(em);
+            UserPersister.persistProfile(em, userId);
+            ExercisePersister.persistBenchPress(em);
             Muscle chest = em.createQuery("select m from Muscle m where m.slug = 'chest'", Muscle.class)
                     .getSingleResult();
-            UserAvoidedMuscleFixture.persistAvoided(em, userId, chest);
+            UserPersister.persistAvoided(em, userId, chest);
 
             mockMvc.perform(get("/internal/users/{userId}/profile", userId))
                     .andExpect(status().isOk())
@@ -76,8 +73,8 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void 체중_기록이_없으면_weightKg가_null() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            UserProfileFixture.persistProfile(em, userId);
+            UUID userId = UserPersister.persistUser(em);
+            UserPersister.persistProfile(em, userId);
 
             mockMvc.perform(get("/internal/users/{userId}/profile", userId))
                     .andExpect(status().isOk())
@@ -93,7 +90,7 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void 온보딩_전이라_프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/profile", userId))
                     .andExpect(status().isNotFound())
@@ -106,10 +103,10 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void 기간_내_측정을_시각_오름차순으로_반환() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            BodyWeightLogFixture.persistLog(em, userId, "74.80", "2026-05-02T00:00:00Z");
-            BodyWeightLogFixture.persistLog(em, userId, "72.40", "2026-07-20T00:00:00Z");
-            BodyWeightLogFixture.persistLog(em, userId, "73.50", "2026-06-01T00:00:00Z");
+            UUID userId = UserPersister.persistUser(em);
+            UserPersister.persistLog(em, userId, "74.80", "2026-05-02T00:00:00Z");
+            UserPersister.persistLog(em, userId, "72.40", "2026-07-20T00:00:00Z");
+            UserPersister.persistLog(em, userId, "73.50", "2026-06-01T00:00:00Z");
 
             mockMvc.perform(get("/internal/users/{userId}/body-weights", userId)
                             .param("from", "2026-05-01")
@@ -123,8 +120,8 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void to_당일_측정도_포함된다() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            BodyWeightLogFixture.persistLog(em, userId, "72.40", "2026-07-20T15:00:00Z");
+            UUID userId = UserPersister.persistUser(em);
+            UserPersister.persistLog(em, userId, "72.40", "2026-07-20T15:00:00Z");
 
             mockMvc.perform(get("/internal/users/{userId}/body-weights", userId)
                             .param("from", "2026-07-20")
@@ -135,7 +132,7 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void from이_to보다_늦으면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/body-weights", userId)
                             .param("from", "2026-07-31")
@@ -146,7 +143,7 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void limit이_상한을_넘으면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
+            UUID userId = UserPersister.persistUser(em);
 
             mockMvc.perform(get("/internal/users/{userId}/body-weights", userId).param("limit", "1001"))
                     .andExpect(status().isBadRequest())
@@ -155,10 +152,10 @@ class InternalUserApiIntegrationTest {
 
         @Test
         void limit을_넘기면_최신순으로_잘라낸다() throws Exception {
-            UUID userId = UserFixture.persistUser(em);
-            BodyWeightLogFixture.persistLog(em, userId, "74.80", "2026-05-02T00:00:00Z");
-            BodyWeightLogFixture.persistLog(em, userId, "73.50", "2026-06-01T00:00:00Z");
-            BodyWeightLogFixture.persistLog(em, userId, "72.40", "2026-07-20T00:00:00Z");
+            UUID userId = UserPersister.persistUser(em);
+            UserPersister.persistLog(em, userId, "74.80", "2026-05-02T00:00:00Z");
+            UserPersister.persistLog(em, userId, "73.50", "2026-06-01T00:00:00Z");
+            UserPersister.persistLog(em, userId, "72.40", "2026-07-20T00:00:00Z");
 
             mockMvc.perform(get("/internal/users/{userId}/body-weights", userId)
                             .param("from", "2026-05-01")

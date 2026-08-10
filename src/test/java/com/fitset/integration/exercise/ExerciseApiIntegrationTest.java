@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.ExercisePersister;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +41,7 @@ class ExerciseApiIntegrationTest {
         @Test
         void 존재하는_종목이면_200과_상세_응답() throws Exception {
             // given
-            Exercise exercise = ExerciseFixture.persistBenchPress(em);
+            Exercise exercise = ExercisePersister.persistBenchPress(em);
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))
@@ -75,7 +75,7 @@ class ExerciseApiIntegrationTest {
         @Test
         void 조회에_성공하면_200과_목록_응답() throws Exception {
             // given
-            ExerciseFixture.persistBenchPress(em);
+            ExercisePersister.persistBenchPress(em);
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises"))

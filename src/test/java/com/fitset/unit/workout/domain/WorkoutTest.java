@@ -6,11 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercisePlan;
 import com.fitset.workout.domain.WorkoutSetPlan;
@@ -27,16 +24,6 @@ class WorkoutTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private Exercise exerciseOf(ExerciseType type) {
-        return Exercise.create(
-                "종목",
-                "slug-" + type,
-                Difficulty.BEGINNER,
-                type,
-                Equipment.create("barbell", "바벨"),
-                List.of(new Instruction(1, "설명")));
-    }
-
     private WorkoutSetPlan set() {
         return new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90);
     }
@@ -46,7 +33,7 @@ class WorkoutTest {
     }
 
     private WorkoutExercisePlan plan(ExerciseType type, List<WorkoutSetPlan> sets) {
-        return new WorkoutExercisePlan(exerciseOf(type), sets);
+        return new WorkoutExercisePlan(ExerciseFixture.exerciseOf(type), sets);
     }
 
     private void create(Instant startedAt, Instant endedAt, int active, List<WorkoutExercisePlan> plans) {

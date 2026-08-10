@@ -5,11 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercisePlan;
 import com.fitset.routine.domain.RoutineSetPlan;
@@ -22,18 +19,8 @@ import org.junit.jupiter.api.Test;
 
 class RoutineTest {
 
-    private Exercise exerciseOf(ExerciseType type) {
-        return Exercise.create(
-                "종목",
-                "slug-" + type,
-                Difficulty.BEGINNER,
-                type,
-                Equipment.create("barbell", "바벨"),
-                List.of(new Instruction(1, "설명")));
-    }
-
     private RoutineExercisePlan planOf(ExerciseType type, List<RoutineSetPlan> sets) {
-        return new RoutineExercisePlan(exerciseOf(type), sets);
+        return new RoutineExercisePlan(ExerciseFixture.exerciseOf(type), sets);
     }
 
     private void create(List<RoutineExercisePlan> plans) {
