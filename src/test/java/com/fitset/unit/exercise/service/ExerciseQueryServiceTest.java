@@ -12,7 +12,6 @@ import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
-import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.fixture.exercise.ExerciseFixture;

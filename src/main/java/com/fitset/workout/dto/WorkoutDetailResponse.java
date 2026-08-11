@@ -1,7 +1,7 @@
 package com.fitset.workout.dto;
 
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.dto.ExerciseSummary;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutSet;
@@ -19,7 +19,7 @@ public record WorkoutDetailResponse(
         int activeDurationSeconds,
         List<InnerExerciseResponse> exercises) {
 
-    public static WorkoutDetailResponse from(Workout workout, Map<UUID, ExerciseSummary> summaries) {
+    public static WorkoutDetailResponse from(Workout workout, Map<UUID, Exercise> exercises) {
         return new WorkoutDetailResponse(
                 workout.getId(),
                 workout.getRoutineId(),
@@ -27,7 +27,7 @@ public record WorkoutDetailResponse(
                 workout.getEndedAt(),
                 workout.getActiveDurationSeconds(),
                 workout.getExercises().stream()
-                        .map(exercise -> InnerExerciseResponse.of(exercise, summaries.get(exercise.getExerciseId())))
+                        .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());
     }
 
@@ -40,12 +40,12 @@ public record WorkoutDetailResponse(
             int orderIndex,
             List<InnerSetResponse> sets) {
 
-        public static InnerExerciseResponse of(WorkoutExercise workoutExercise, ExerciseSummary summary) {
+        public static InnerExerciseResponse of(WorkoutExercise workoutExercise, Exercise exercise) {
             return new InnerExerciseResponse(
                     workoutExercise.getId(),
-                    summary.id(),
-                    summary.name(),
-                    summary.exerciseType(),
+                    exercise.getId(),
+                    exercise.getName(),
+                    exercise.getExerciseType(),
                     workoutExercise.getOrderIndex(),
                     workoutExercise.getSets().stream().map(InnerSetResponse::from).toList());
         }

@@ -2,7 +2,7 @@ package com.fitset.workout.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.dto.ExerciseSummary;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.workout.domain.Workout;
@@ -40,7 +40,7 @@ public class WorkoutService {
         Workout workout = workoutRepository.findById(workoutId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
-        return WorkoutDetailResponse.from(workout, findExerciseSummaries(workout.exerciseIds()));
+        return WorkoutDetailResponse.from(workout, findExercises(workout.exerciseIds()));
     }
 
     @Transactional
@@ -55,7 +55,7 @@ public class WorkoutService {
                 request.activeDurationSeconds(),
                 request.toPlans());
         workoutRepository.save(workout);
-        return WorkoutDetailResponse.from(workout, findExerciseSummaries(request.exerciseIds()));
+        return WorkoutDetailResponse.from(workout, findExercises(request.exerciseIds()));
     }
 
     @Transactional
@@ -72,7 +72,7 @@ public class WorkoutService {
                 request.activeDurationSeconds(),
                 request.toPlans());
         workoutRepository.flush();
-        return WorkoutDetailResponse.from(workout, findExerciseSummaries(request.exerciseIds()));
+        return WorkoutDetailResponse.from(workout, findExercises(request.exerciseIds()));
     }
 
     @Transactional
@@ -97,12 +97,12 @@ public class WorkoutService {
     }
 
     // 이미 저장된 참조는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
-    private Map<UUID, ExerciseSummary> findExerciseSummaries(Collection<UUID> exerciseIds) {
+    private Map<UUID, Exercise> findExercises(Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        return exerciseRepository.findSummariesByIds(distinctIds).stream()
-                .collect(Collectors.toMap(ExerciseSummary::id, Function.identity()));
+        return exerciseRepository.findAllByIdIn(distinctIds).stream()
+                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
     }
 }

@@ -1,7 +1,6 @@
 package com.fitset.exercise.repository;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.dto.ExerciseSummary;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -20,12 +19,7 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
             """)
     List<Exercise> findAllWithMusclesAndEquipment();
 
-    @Query("""
-            select new com.fitset.exercise.dto.ExerciseSummary(e.id, e.slug, e.name, e.exerciseType)
-            from Exercise e
-            where e.id in :ids
-            """)
-    List<ExerciseSummary> findSummariesByIds(Collection<UUID> ids);
+    List<Exercise> findAllByIdIn(Collection<UUID> ids);
 
     long countByIdIn(Collection<UUID> ids);
 

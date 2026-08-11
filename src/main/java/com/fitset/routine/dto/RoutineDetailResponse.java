@@ -1,7 +1,7 @@
 package com.fitset.routine.dto;
 
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.dto.ExerciseSummary;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercise;
 import com.fitset.routine.domain.RoutineSet;
@@ -16,13 +16,13 @@ public record RoutineDetailResponse(
         boolean isAiGenerated,
         List<InnerExerciseResponse> exercises) {
 
-    public static RoutineDetailResponse from(Routine routine, Map<UUID, ExerciseSummary> summaries) {
+    public static RoutineDetailResponse from(Routine routine, Map<UUID, Exercise> exercises) {
         return new RoutineDetailResponse(
                 routine.getId(),
                 routine.getName(),
                 routine.isAiGenerated(),
                 routine.getExercises().stream()
-                        .map(exercise -> InnerExerciseResponse.of(exercise, summaries.get(exercise.getExerciseId())))
+                        .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());
     }
 
@@ -35,12 +35,12 @@ public record RoutineDetailResponse(
             int orderIndex,
             List<InnerSetResponse> sets) {
 
-        public static InnerExerciseResponse of(RoutineExercise routineExercise, ExerciseSummary summary) {
+        public static InnerExerciseResponse of(RoutineExercise routineExercise, Exercise exercise) {
             return new InnerExerciseResponse(
                     routineExercise.getId(),
-                    summary.id(),
-                    summary.name(),
-                    summary.exerciseType(),
+                    exercise.getId(),
+                    exercise.getName(),
+                    exercise.getExerciseType(),
                     routineExercise.getOrderIndex(),
                     routineExercise.getSets().stream().map(InnerSetResponse::from).toList());
         }

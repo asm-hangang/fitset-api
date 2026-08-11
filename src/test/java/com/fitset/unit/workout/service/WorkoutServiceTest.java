@@ -115,8 +115,8 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response = service.getWorkout(ownerId, UUID.randomUUID());
@@ -169,8 +169,8 @@ class WorkoutServiceTest {
         void routineId가_없으면_루틴을_검증하지_않는다() {
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
 
@@ -193,8 +193,8 @@ class WorkoutServiceTest {
             given(routineRepository.existsById(any())).willReturn(true);
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             assertThatCode(() ->
                             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
@@ -207,8 +207,8 @@ class WorkoutServiceTest {
             UUID ownerId = UUID.randomUUID();
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response = service.createWorkout(ownerId, request(UUID.randomUUID()));
@@ -228,8 +228,8 @@ class WorkoutServiceTest {
             given(routineRepository.existsById(routineId)).willReturn(true);
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response =
@@ -278,8 +278,8 @@ class WorkoutServiceTest {
             given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response =

@@ -92,8 +92,8 @@ class RoutineServiceTest {
                     List.of(new RoutineExercisePlan(UUID.randomUUID(),
                             List.of(new RoutineSetPlan(new BigDecimal("60.00"), 10, null)))));
             given(routineRepository.findById(any())).willReturn(Optional.of(routine));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             RoutineDetailResponse response = service.getRoutine(ownerId, UUID.randomUUID());
@@ -151,8 +151,8 @@ class RoutineServiceTest {
             UUID ownerId = UUID.randomUUID();
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             RoutineDetailResponse response = service.createRoutine(ownerId, requestWith(UUID.randomUUID()));
@@ -170,8 +170,8 @@ class RoutineServiceTest {
             // given
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
             RoutineCommitRequest request = new RoutineCommitRequest("가슴·삼두 루틴 A", null,
                     List.of(new InnerExerciseRequest(UUID.randomUUID(),
                             List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
@@ -225,8 +225,8 @@ class RoutineServiceTest {
             given(routineRepository.findById(any())).willReturn(Optional.of(routine));
             given(exerciseRepository.countByIdIn(any()))
                     .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findSummariesByIds(any()))
-                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
+            given(exerciseRepository.findAllByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
 
             // when
             RoutineDetailResponse response =

@@ -3,7 +3,7 @@ package com.fitset.workout.service;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.common.support.InternalPeriod;
-import com.fitset.exercise.dto.ExerciseSummary;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.user.repository.UserRepository;
 import com.fitset.workout.domain.Workout;
@@ -56,11 +56,11 @@ public class InternalWorkoutService {
         List<Workout> workouts =
                 workoutRepository.findAllByUserIdAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userId, since);
         // 세션마다 조회하면 세션 수만큼 쿼리가 늘어나므로 전체 종목을 한 번에 읽는다.
-        Map<UUID, ExerciseSummary> summaries = findExerciseSummaries(
+        Map<UUID, Exercise> exercises = findExercises(
                 workouts.stream().map(Workout::exerciseIds).flatMap(List::stream).toList());
 
         return workouts.stream()
-                .map(workout -> InternalWorkoutResponse.from(workout, summaries))
+                .map(workout -> InternalWorkoutResponse.from(workout, exercises))
                 .toList();
     }
 
@@ -123,12 +123,12 @@ public class InternalWorkoutService {
     }
 
     // 이미 저장된 참조는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
-    private Map<UUID, ExerciseSummary> findExerciseSummaries(Collection<UUID> exerciseIds) {
+    private Map<UUID, Exercise> findExercises(Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        return exerciseRepository.findSummariesByIds(distinctIds).stream()
-                .collect(Collectors.toMap(ExerciseSummary::id, Function.identity()));
+        return exerciseRepository.findAllByIdIn(distinctIds).stream()
+                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
     }
 }
