@@ -65,9 +65,7 @@ public class InternalUserService {
         List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(userId).stream()
                 .map(UserAvoidedMuscle::getMuscleId)
                 .toList();
-        if (muscleIds.isEmpty()) {
-            return List.of();
-        }
+
         return muscleRepository.findAllByIdIn(muscleIds).stream()
                 .map(Muscle::getSlug)
                 .sorted()
