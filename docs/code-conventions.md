@@ -85,6 +85,8 @@ public class ExerciseController {
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
   - 입력은 요청 DTO, 출력은 응답 DTO. 엔티티 → DTO 변환은 응답 DTO의 정적 팩토리(`from`)에 둔다.
+  - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.** 이름 붙인 의도와 기계적 조립이 같은 높이로 섞이면 무엇을 하는 코드인지 읽히지 않는다. **규칙·검증처럼 이름이 필요한 것만** private 메서드로 떼고, 조회·조립은 같은 평면에 남긴다. 단순 조회까지 이름을 붙여 계층을 만들지 않는다.
+  - **헬퍼 이름은 동작과 일치시킨다.** `findAllExisting`은 "존재하는 것만 골라온다"로 읽히므로 없으면 예외를 던지는 메서드에 쓰면 안 된다 → `verifyAllExist`. 검증 메서드는 값을 겸해 반환하지 않는다. 반환값을 겸하면 규칙이 그 뒤에 숨는다.
 
 ```java
 @Service
