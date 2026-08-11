@@ -1,7 +1,11 @@
 package com.fitset.fixture.exercise;
 
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+
 import com.fitset.exercise.domain.Equipment;
 import java.util.List;
+import java.util.UUID;
 
 public final class EquipmentFixture {
 
@@ -13,6 +17,15 @@ public final class EquipmentFixture {
 
     public static Equipment dumbbell() {
         return Equipment.create("dumbbell", "덤벨");
+    }
+
+    /** 영속 전 엔티티는 id 가 null 이라, id 로 조회한 장비가 필요한 자리에는 목으로 대신한다. */
+    public static Equipment barbellWithId(UUID id) {
+        Equipment equipment = mock(Equipment.class);
+        lenient().when(equipment.getId()).thenReturn(id);
+        lenient().when(equipment.getSlug()).thenReturn("barbell");
+        lenient().when(equipment.getName()).thenReturn("바벨");
+        return equipment;
     }
 
     public static List<Equipment> defaults() {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -21,9 +22,9 @@ import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.user.dto.UserSummary;
-import com.fitset.user.service.UserProfileService;
-import com.fitset.user.service.UserService;
+import com.fitset.user.domain.User;
+import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.user.repository.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -46,10 +47,10 @@ class AuthServiceTest {
     OAuthTokenVerifier kakaoVerifier;
 
     @Mock
-    UserService userService;
+    UserRepository userRepository;
 
     @Mock
-    UserProfileService userProfileService;
+    UserProfileRepository userProfileRepository;
 
     @Mock
     JwtProvider jwtProvider;
@@ -63,8 +64,16 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(List.of(kakaoVerifier), userService, userProfileService, jwtProvider,
+        return new AuthService(List.of(kakaoVerifier), userRepository, userProfileRepository, jwtProvider,
                 refreshTokenGenerator, refreshTokenRepository);
+    }
+
+    private static User 사용자(UUID id) {
+        User user = mock(User.class);
+        given(user.getId()).willReturn(id);
+        given(user.getProvider()).willReturn("KAKAO");
+        given(user.getEmail()).willReturn("user@example.com");
+        return user;
     }
 
     @Nested
@@ -103,8 +112,10 @@ class AuthServiceTest {
             UUID userId = UUID.randomUUID();
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
             given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
-            given(userService.findOrCreate("KAKAO", "kakao-123", "user@example.com"))
-                    .willReturn(new UserSummary(userId, "KAKAO", "user@example.com", true));
+            User user = 사용자(userId);
+            given(userRepository.findByProviderAndProviderUserId("KAKAO", "kakao-123"))
+                    .willReturn(Optional.empty());
+            given(userRepository.save(any(User.class))).willReturn(user);
             given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
             given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
             given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
@@ -160,8 +171,9 @@ class AuthServiceTest {
         private void 로그인_검증_통과(UUID userId) {
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
             given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
-            given(userService.findOrCreate("KAKAO", "kakao-123", "user@example.com"))
-                    .willReturn(new UserSummary(userId, "KAKAO", "user@example.com", false));
+            User user = 사용자(userId);
+            given(userRepository.findByProviderAndProviderUserId("KAKAO", "kakao-123"))
+                    .willReturn(Optional.of(user));
             given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
             given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
         }

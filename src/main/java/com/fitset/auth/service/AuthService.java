@@ -13,11 +13,12 @@ import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.user.dto.UserSummary;
-import com.fitset.user.service.UserProfileService;
-import com.fitset.user.service.UserService;
+import com.fitset.user.domain.User;
+import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,8 +32,8 @@ public class AuthService {
     private static final String TOKEN_TYPE = "Bearer";
 
     private final List<OAuthTokenVerifier> tokenVerifiers;
-    private final UserService userService;
-    private final UserProfileService userProfileService;
+    private final UserRepository userRepository;
+    private final UserProfileRepository userProfileRepository;
     private final JwtProvider jwtProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -45,15 +46,18 @@ public class AuthService {
         }
 
         SocialUser social = verifierFor(provider).verify(request.providerToken());
-        UserSummary user = userService.findOrCreate(
-                provider.name(), social.providerUserId(), social.email());
+        Optional<User> found =
+                userRepository.findByProviderAndProviderUserId(provider.name(), social.providerUserId());
+        User user = found.orElseGet(() -> userRepository.save(
+                User.create(provider.name(), social.providerUserId(), social.email())));
+        boolean isNewUser = found.isEmpty();
 
-        String accessToken = jwtProvider.createAccessToken(user.id());
+        String accessToken = jwtProvider.createAccessToken(user.getId());
         String refreshToken = refreshTokenGenerator.generate();
-        saveOrRotateRefreshToken(user.id(), refreshToken);
+        saveOrRotateRefreshToken(user.getId(), refreshToken);
 
         return LoginResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds(),
-                user, userProfileService.existsByUserId(user.id()));
+                user, isNewUser, userProfileRepository.existsByUserId(user.getId()));
     }
 
     @Transactional

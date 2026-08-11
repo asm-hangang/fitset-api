@@ -9,12 +9,15 @@ import static org.mockito.BDDMockito.then;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.MediaUrlFactory;
+import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
-import com.fitset.exercise.dto.ExerciseSummary;
+import com.fitset.exercise.repository.EquipmentRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.fixture.exercise.EquipmentFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.List;
 import java.util.Optional;
@@ -34,11 +37,18 @@ class ExerciseQueryServiceTest {
     @Mock
     ExerciseRepository exerciseRepository;
 
+    @Mock
+    MuscleRepository muscleRepository;
+
+    @Mock
+    EquipmentRepository equipmentRepository;
+
     ExerciseQueryService service;
 
     @BeforeEach
     void setUp() {
-        service = new ExerciseQueryService(exerciseRepository, new MediaUrlFactory("https://cdn.test"));
+        service = new ExerciseQueryService(
+                exerciseRepository, muscleRepository, equipmentRepository, new MediaUrlFactory("https://cdn.test"));
     }
 
     @Nested
@@ -47,7 +57,10 @@ class ExerciseQueryServiceTest {
         @Test
         void 등록된_종목을_미디어_URL과_함께_응답으로_변환한다() {
             // given
-            given(exerciseRepository.findAllWithMusclesAndEquipment()).willReturn(List.of(ExerciseFixture.benchPress()));
+            UUID equipmentId = UUID.randomUUID();
+            List<Equipment> barbell = List.of(EquipmentFixture.barbellWithId(equipmentId));
+            given(exerciseRepository.findAllWithMuscles()).willReturn(List.of(ExerciseFixture.benchPress(equipmentId)));
+            given(equipmentRepository.findAllByIdIn(any())).willReturn(barbell);
 
             // when
             List<ExerciseResponse> items = service.getExercises();
@@ -62,7 +75,7 @@ class ExerciseQueryServiceTest {
         @Test
         void 등록된_종목이_없으면_빈_목록을_반환한다() {
             // given
-            given(exerciseRepository.findAllWithMusclesAndEquipment()).willReturn(List.of());
+            given(exerciseRepository.findAllWithMuscles()).willReturn(List.of());
 
             // when & then
             assertThat(service.getExercises()).isEmpty();
@@ -87,7 +100,10 @@ class ExerciseQueryServiceTest {
         @Test
         void 존재하는_종목이면_지시문과_미디어_URL을_담아_반환한다() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress()));
+            UUID equipmentId = UUID.randomUUID();
+            List<Equipment> barbell = List.of(EquipmentFixture.barbellWithId(equipmentId));
+            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress(equipmentId)));
+            given(equipmentRepository.findAllByIdIn(any())).willReturn(barbell);
 
             // when
             ExerciseDetailResponse response = service.getExercise(UUID.randomUUID());
@@ -96,66 +112,6 @@ class ExerciseQueryServiceTest {
             assertThat(response.slug()).isEqualTo(SLUG);
             assertThat(response.instructions()).hasSize(2);
             assertThat(response.videoUrl()).isEqualTo("https://cdn.test/videos/" + SLUG + ".mp4");
-        }
-    }
-
-    @Nested
-    class 다른_도메인이_종목_요약을_조회할_수_있다 {
-
-        @Test
-        void id_목록으로_찾으면_id를_키로_한_요약을_반환한다() {
-            // given
-            UUID exerciseId = UUID.randomUUID();
-            given(exerciseRepository.findSummariesByIds(any())).willReturn(
-                    List.of(new ExerciseSummary(exerciseId, SLUG, "바벨 벤치프레스", ExerciseType.WEIGHT_AND_REPS)));
-
-            // when & then
-            assertThat(service.getExerciseSummaries(List.of(exerciseId)))
-                    .containsOnlyKeys(exerciseId)
-                    .extractingByKey(exerciseId)
-                    .extracting(ExerciseSummary::slug)
-                    .isEqualTo(SLUG);
-        }
-
-        @Test
-        void 존재하지_않는_id가_섞이면_EXERCISE_NOT_FOUND_예외() {
-            // given
-            given(exerciseRepository.findSummariesByIds(any())).willReturn(List.of());
-
-            // when & then
-            assertThatThrownBy(() -> service.getExerciseSummaries(List.of(UUID.randomUUID())))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.EXERCISE_NOT_FOUND);
-        }
-
-        // 빈 IN 절로 쿼리가 나가지 않도록 끊는다.
-        @Test
-        void id_목록이_비면_조회하지_않고_빈_맵을_반환한다() {
-            // when & then
-            assertThat(service.getExerciseSummaries(List.of())).isEmpty();
-            then(exerciseRepository).shouldHaveNoInteractions();
-        }
-
-        @Test
-        void 슬러그로_찾으면_엔티티를_반환한다() {
-            // given
-            given(exerciseRepository.findBySlug(SLUG)).willReturn(Optional.of(ExerciseFixture.benchPress()));
-
-            // when & then
-            assertThat(service.getExerciseEntityBySlug(SLUG).getName()).isEqualTo("바벨 벤치프레스");
-        }
-
-        @Test
-        void 존재하지_않는_슬러그면_EXERCISE_NOT_FOUND_예외() {
-            // given
-            given(exerciseRepository.findBySlug("unknown")).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> service.getExerciseEntityBySlug("unknown"))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.EXERCISE_NOT_FOUND);
         }
     }
 }

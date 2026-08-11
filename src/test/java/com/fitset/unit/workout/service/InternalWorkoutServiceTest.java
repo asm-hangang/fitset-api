@@ -8,15 +8,16 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.user.service.UserService;
+import com.fitset.user.repository.UserRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutSet;
 import com.fitset.workout.dto.InternalExerciseSetResponse;
@@ -28,7 +29,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +48,7 @@ class InternalWorkoutServiceTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
     private static final String SLUG = "barbell-bench-press";
+    private static final UUID EXERCISE_ID = UUID.randomUUID();
     private static final LocalDate FROM = LocalDate.of(2026, 7, 1);
     private static final LocalDate TO = LocalDate.of(2026, 7, 31);
 
@@ -52,16 +56,21 @@ class InternalWorkoutServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    UserService userService;
+    UserRepository userRepository;
 
     @Mock
-    ExerciseQueryService exerciseQueryService;
+    ExerciseRepository exerciseRepository;
 
     @InjectMocks
     InternalWorkoutService service;
 
     @Captor
     ArgumentCaptor<Instant> sinceCaptor;
+
+    @BeforeEach
+    void 사용자는_기본적으로_존재한다() {
+        lenient().when(userRepository.existsById(USER_ID)).thenReturn(true);
+    }
 
     /** 세트 2개(orderIndex 0·1)를 가진 세션을 만든다. */
     private static Workout 세션(String startedAt) {
@@ -95,8 +104,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND))
-                    .given(userService).verifyUserExists(USER_ID);
+            given(userRepository.existsById(USER_ID)).willReturn(false);
 
             // when & then
             assertThatThrownBy(() -> service.getRecentWorkouts(USER_ID, null))
@@ -150,8 +158,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND))
-                    .given(userService).verifyUserExists(USER_ID);
+            given(userRepository.existsById(USER_ID)).willReturn(false);
 
             // when & then
             assertThatThrownBy(() -> service.getExerciseSets(USER_ID, SLUG, FROM, TO, null))
@@ -163,8 +170,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 기록_0건과_구분되도록_존재하지_않는_종목이면_EXERCISE_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseQueryService).getExerciseEntityBySlug(SLUG);
+            given(exerciseRepository.findIdBySlug(SLUG)).willReturn(Optional.empty());
 
             // when & then
             assertThatThrownBy(() -> service.getExerciseSets(USER_ID, SLUG, FROM, TO, null))
@@ -178,7 +184,7 @@ class InternalWorkoutServiceTest {
             // given
             Workout 이른세션 = 세션("2026-07-04T09:00:00Z");
             Workout 늦은세션 = 세션("2026-07-25T09:00:00Z");
-            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(ExerciseFixture.benchPress());
+            given(exerciseRepository.findIdBySlug(SLUG)).willReturn(Optional.of(EXERCISE_ID));
             given(workoutRepository.findSetsByUserIdAndExerciseId(any(), any(), any(), any(), any()))
                     .willReturn(List.of(
                             세트들(늦은세션).get(1), 세트들(늦은세션).get(0),
@@ -200,7 +206,7 @@ class InternalWorkoutServiceTest {
         @Test
         void limit이_상한_2000을_넘으면_INVALID_REQUEST_예외() {
             // given
-            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(ExerciseFixture.benchPress());
+            given(exerciseRepository.findIdBySlug(SLUG)).willReturn(Optional.of(EXERCISE_ID));
 
             // when & then
             assertThatThrownBy(() -> service.getExerciseSets(USER_ID, SLUG, FROM, TO, 2001))
@@ -216,8 +222,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND))
-                    .given(userService).verifyUserExists(USER_ID);
+            given(userRepository.existsById(USER_ID)).willReturn(false);
 
             // when & then
             assertThatThrownBy(() -> service.getWorkoutSessions(USER_ID, FROM, TO, null))

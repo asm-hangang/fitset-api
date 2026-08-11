@@ -3,13 +3,9 @@ package com.fitset.user.domain;
 import com.fitset.common.domain.BaseTimeEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Muscle;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.util.UUID;
@@ -33,19 +29,18 @@ public class UserAvoidedMuscle extends BaseTimeEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "muscle_id", nullable = false)
-    private Muscle muscle;
+    @Column(name = "muscle_id", nullable = false)
+    private UUID muscleId;
 
-    private UserAvoidedMuscle(UUID userId, Muscle muscle) {
+    private UserAvoidedMuscle(UUID userId, UUID muscleId) {
         this.userId = userId;
-        this.muscle = muscle;
+        this.muscleId = muscleId;
     }
 
-    public static UserAvoidedMuscle create(UUID userId, Muscle muscle) {
-        if (userId == null || muscle == null) {
+    public static UserAvoidedMuscle create(UUID userId, UUID muscleId) {
+        if (userId == null || muscleId == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new UserAvoidedMuscle(userId, muscle);
+        return new UserAvoidedMuscle(userId, muscleId);
     }
 }

@@ -3,7 +3,7 @@ package com.fitset.unit.exercise.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.lenient;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
@@ -14,9 +14,14 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.dto.InternalExerciseResponse;
-import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.exercise.repository.EquipmentRepository;
+import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.exercise.service.InternalExerciseService;
+import com.fitset.fixture.exercise.EquipmentFixture;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,14 +38,25 @@ class InternalExerciseServiceTest {
 
     private static final String SLUG = "barbell-bench-press";
 
+    private static final UUID EQUIPMENT_ID = UUID.randomUUID();
+
     @Mock
-    ExerciseQueryService exerciseQueryService;
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    MuscleRepository muscleRepository;
+
+    @Mock
+    EquipmentRepository equipmentRepository;
 
     InternalExerciseService service;
 
     @BeforeEach
     void setUp() {
-        service = new InternalExerciseService(exerciseQueryService, new MediaUrlFactory("https://cdn.test"));
+        service = new InternalExerciseService(
+                exerciseRepository, muscleRepository, equipmentRepository, new MediaUrlFactory("https://cdn.test"));
+        Equipment barbell = EquipmentFixture.barbellWithId(EQUIPMENT_ID);
+        lenient().when(equipmentRepository.findById(EQUIPMENT_ID)).thenReturn(Optional.of(barbell));
     }
 
     // 지시문은 저장 순서를 일부러 뒤집어 stepOrder 정렬이 실제로 도는지 본다.
@@ -50,7 +66,7 @@ class InternalExerciseServiceTest {
                 SLUG,
                 Difficulty.INTERMEDIATE,
                 ExerciseType.WEIGHT_AND_REPS,
-                Equipment.create("barbell", "바벨"),
+                EQUIPMENT_ID,
                 List.of(new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다."), new Instruction(1, "벤치에 누워 바를 잡는다.")));
     }
 
@@ -60,8 +76,7 @@ class InternalExerciseServiceTest {
         @Test
         void 존재하지_않는_슬러그면_EXERCISE_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseQueryService).getExerciseEntityBySlug("unknown");
+            given(exerciseRepository.findBySlug("unknown")).willReturn(Optional.empty());
 
             // when & then
             assertThatThrownBy(() -> service.getExercise("unknown"))
@@ -73,7 +88,7 @@ class InternalExerciseServiceTest {
         @Test
         void 미디어_URL은_베이스_URL과_슬러그로_조립한다() {
             // given
-            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(벤치프레스());
+            given(exerciseRepository.findBySlug(SLUG)).willReturn(Optional.of(벤치프레스()));
 
             // when
             InternalExerciseResponse response = service.getExercise(SLUG);
@@ -86,7 +101,7 @@ class InternalExerciseServiceTest {
         @Test
         void 장비는_슬러그로_평탄화해_내보낸다() {
             // given
-            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(벤치프레스());
+            given(exerciseRepository.findBySlug(SLUG)).willReturn(Optional.of(벤치프레스()));
 
             // when
             InternalExerciseResponse response = service.getExercise(SLUG);
@@ -100,7 +115,7 @@ class InternalExerciseServiceTest {
         @Test
         void 지시문은_stepOrder_순서로_평탄화한다() {
             // given
-            given(exerciseQueryService.getExerciseEntityBySlug(SLUG)).willReturn(벤치프레스());
+            given(exerciseRepository.findBySlug(SLUG)).willReturn(Optional.of(벤치프레스()));
 
             // when
             InternalExerciseResponse response = service.getExercise(SLUG);

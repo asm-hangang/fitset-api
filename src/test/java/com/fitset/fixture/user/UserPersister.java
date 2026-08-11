@@ -1,6 +1,5 @@
 package com.fitset.fixture.user;
 
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.domain.User;
 import com.fitset.user.domain.UserAvoidedMuscle;
@@ -39,11 +38,8 @@ public final class UserPersister {
         return log;
     }
 
-    // 근육은 앞선 영속화에서 detach 됐을 수 있어 다시 붙인다.
-    public static UserAvoidedMuscle persistAvoided(EntityManager em, UUID userId, Muscle muscle) {
-        Muscle managed = em.find(Muscle.class, muscle.getId());
-
-        UserAvoidedMuscle avoided = UserAvoidedMuscleFixture.avoided(userId, managed);
+    public static UserAvoidedMuscle persistAvoided(EntityManager em, UUID userId, UUID muscleId) {
+        UserAvoidedMuscle avoided = UserAvoidedMuscleFixture.avoided(userId, muscleId);
         em.persist(avoided);
 
         em.flush();

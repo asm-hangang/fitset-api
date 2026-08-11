@@ -34,11 +34,12 @@ public final class ExercisePersister {
         em.persist(barbell);
         em.persist(chest);
         em.persist(triceps);
+        em.flush();
 
-        Exercise exercise = ExerciseFixture.benchPress(barbell);
+        Exercise exercise = ExerciseFixture.benchPress(barbell.getId());
         em.persist(exercise);
-        em.persist(ExerciseMuscle.create(exercise, chest, MuscleRole.PRIMARY));
-        em.persist(ExerciseMuscle.create(exercise, triceps, MuscleRole.SECONDARY));
+        em.persist(ExerciseMuscle.create(exercise, chest.getId(), MuscleRole.PRIMARY));
+        em.persist(ExerciseMuscle.create(exercise, triceps.getId(), MuscleRole.SECONDARY));
 
         em.flush();
         em.clear();

@@ -69,7 +69,7 @@ class AvoidedMuscleApiIntegrationTest {
             // given
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -86,7 +86,7 @@ class AvoidedMuscleApiIntegrationTest {
         void 타인의_설정은_보이지_않고_빈_배열() throws Exception {
             // given
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, UUID.randomUUID(), muscles.getFirst());
+            UserPersister.persistAvoided(em, UUID.randomUUID(), muscles.getFirst().getId());
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -127,7 +127,7 @@ class AvoidedMuscleApiIntegrationTest {
             // given — 가슴만 설정된 상태에서 등으로 교체
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -150,7 +150,7 @@ class AvoidedMuscleApiIntegrationTest {
             // given
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when & then
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -192,7 +192,7 @@ class AvoidedMuscleApiIntegrationTest {
             // given — 가슴 설정 상태에서 유효 id + 없는 id 를 함께 보낸다
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")

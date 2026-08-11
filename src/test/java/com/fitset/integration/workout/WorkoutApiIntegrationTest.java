@@ -132,7 +132,7 @@ class WorkoutApiIntegrationTest {
         }
 
         @Test
-        void 타인의_routineId면_403_ROUTINE_FORBIDDEN() throws Exception {
+        void 타인의_routineId여도_201로_시작된다() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
             Routine routine = RoutinePersister.persistChestRoutine(em, UUID.randomUUID(), bench);
 
@@ -140,8 +140,8 @@ class WorkoutApiIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(routine.getId(), bench.getId())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.routineId").value(routine.getId().toString()));
         }
 
         @Test

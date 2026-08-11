@@ -8,6 +8,7 @@ import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public record ExerciseResponse(
@@ -22,22 +23,30 @@ public record ExerciseResponse(
         String thumbnailUrl,
         String videoUrl) {
 
-    public static ExerciseResponse from(Exercise exercise, MediaUrlFactory mediaUrlFactory) {
+    public static ExerciseResponse from(
+            Exercise exercise,
+            Map<UUID, Muscle> muscles,
+            Map<UUID, Equipment> equipments,
+            MediaUrlFactory mediaUrlFactory) {
         return new ExerciseResponse(
                 exercise.getId(),
                 exercise.getName(),
                 exercise.getSlug(),
                 exercise.getDifficulty(),
                 exercise.getExerciseType(),
-                toMuscleRefs(exercise, MuscleRole.PRIMARY),
-                toMuscleRefs(exercise, MuscleRole.SECONDARY),
-                InnerEquipmentResponse.from(exercise.getEquipment(), mediaUrlFactory),
+                toMuscleRefs(exercise, MuscleRole.PRIMARY, muscles),
+                toMuscleRefs(exercise, MuscleRole.SECONDARY, muscles),
+                InnerEquipmentResponse.from(equipments.get(exercise.getEquipmentId()), mediaUrlFactory),
                 mediaUrlFactory.exerciseThumbnailUrl(exercise.getSlug()),
                 mediaUrlFactory.exerciseVideoUrl(exercise.getSlug()));
     }
 
-    private static List<InnerMuscleResponse> toMuscleRefs(Exercise exercise, MuscleRole role) {
-        return exercise.musclesOf(role).stream().map(InnerMuscleResponse::from).toList();
+    private static List<InnerMuscleResponse> toMuscleRefs(
+            Exercise exercise, MuscleRole role, Map<UUID, Muscle> muscles) {
+        return exercise.muscleIdsOf(role).stream()
+                .map(muscles::get)
+                .map(InnerMuscleResponse::from)
+                .toList();
     }
 
     public record InnerMuscleResponse(UUID id, String name) {
