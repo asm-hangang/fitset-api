@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
     id               BINARY(16)   NOT NULL,
     provider         VARCHAR(20)  NOT NULL,
     provider_user_id VARCHAR(255) NOT NULL,
-    email            VARCHAR(255),
+    email            VARCHAR(255) NOT NULL,
     created_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS user_profile (
     gender            ENUM ('MALE', 'FEMALE') NOT NULL,
     birth_date        DATE           NOT NULL,
     height_cm         DECIMAL(5, 1)  NOT NULL,
-    workout_goal      ENUM ('HYPERTROPHY', 'STRENGTH', 'WEIGHT_LOSS', 'ENDURANCE'),
-    level             ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'),
+    workout_goal      ENUM ('HYPERTROPHY', 'STRENGTH', 'WEIGHT_LOSS', 'ENDURANCE') NOT NULL,
+    level             ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED') NOT NULL,
     created_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
@@ -51,7 +51,6 @@ CREATE TABLE IF NOT EXISTS body_weight_log (
     created_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_body_weight_log_user_measured (user_id, measured_at DESC),
     CONSTRAINT fk_body_weight_log_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -112,7 +111,6 @@ CREATE TABLE IF NOT EXISTS exercise (
     updated_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_exercise_slug (slug),
-    KEY idx_exercise_equipment (equipment_id),
     CONSTRAINT fk_exercise_equipment FOREIGN KEY (equipment_id) REFERENCES equipment (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -127,7 +125,6 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_exercise_muscle (exercise_id, muscle_id, role),
-    KEY idx_exercise_muscle_muscle (muscle_id),
     CONSTRAINT fk_exercise_muscle_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id),
     CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -142,7 +139,6 @@ CREATE TABLE IF NOT EXISTS routine (
     created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_routine_user (user_id),
     CONSTRAINT fk_routine_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -154,8 +150,6 @@ CREATE TABLE IF NOT EXISTS routine_exercise (
     created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_routine_exercise_routine (routine_id),
-    KEY idx_routine_exercise_exercise (exercise_id),
     CONSTRAINT fk_routine_exercise_routine  FOREIGN KEY (routine_id)  REFERENCES routine (id),
     CONSTRAINT fk_routine_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -170,7 +164,6 @@ CREATE TABLE IF NOT EXISTS routine_set (
     created_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_routine_set_routine_exercise (routine_exercise_id),
     CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -188,8 +181,6 @@ CREATE TABLE IF NOT EXISTS workout (
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_workout_user_started (user_id, started_at),
-    KEY idx_workout_routine (routine_id),
     CONSTRAINT fk_workout_user    FOREIGN KEY (user_id)    REFERENCES users (id),
     CONSTRAINT fk_workout_routine FOREIGN KEY (routine_id) REFERENCES routine (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -202,8 +193,6 @@ CREATE TABLE IF NOT EXISTS workout_exercise (
     created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_workout_exercise_workout (workout_id),
-    KEY idx_workout_exercise_exercise (exercise_id),
     CONSTRAINT fk_workout_exercise_workout  FOREIGN KEY (workout_id)  REFERENCES workout (id),
     CONSTRAINT fk_workout_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -219,6 +208,5 @@ CREATE TABLE IF NOT EXISTS workout_set (
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_workout_set_workout_exercise (workout_exercise_id),
     CONSTRAINT fk_workout_set_workout_exercise FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

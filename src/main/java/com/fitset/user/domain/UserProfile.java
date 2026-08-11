@@ -47,10 +47,11 @@ public class UserProfile extends BaseTimeEntity {
     private BigDecimal heightCm;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "workout_goal")
+    @Column(name = "workout_goal", nullable = false)
     private WorkoutGoal workoutGoal;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Level level;
 
     private UserProfile(
@@ -84,7 +85,7 @@ public class UserProfile extends BaseTimeEntity {
         if (userId == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm);
+        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
         return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
     }
 
@@ -96,7 +97,7 @@ public class UserProfile extends BaseTimeEntity {
             BigDecimal heightCm,
             WorkoutGoal workoutGoal,
             Level level) {
-        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm);
+        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
         this.gender = gender;
@@ -107,10 +108,17 @@ public class UserProfile extends BaseTimeEntity {
     }
 
     private static void validateRequired(
-            String nickname, String profileImageUrl, Gender gender, LocalDate birthDate, BigDecimal heightCm) {
+            String nickname,
+            String profileImageUrl,
+            Gender gender,
+            LocalDate birthDate,
+            BigDecimal heightCm,
+            WorkoutGoal workoutGoal,
+            Level level) {
         if (nickname == null || nickname.isBlank()
                 || profileImageUrl == null || profileImageUrl.isBlank()
-                || gender == null || birthDate == null || heightCm == null) {
+                || gender == null || birthDate == null || heightCm == null
+                || workoutGoal == null || level == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
     }
