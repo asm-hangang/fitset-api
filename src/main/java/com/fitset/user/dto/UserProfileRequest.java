@@ -14,6 +14,6 @@ public record UserProfileRequest(
         @NotNull Gender gender,
         @NotNull LocalDate birthDate,
         @NotNull BigDecimal heightCm,
-        WorkoutGoal workoutGoal,
-        Level level) {
+        @NotNull WorkoutGoal workoutGoal,
+        @NotNull Level level) {
 }

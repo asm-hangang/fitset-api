@@ -132,7 +132,7 @@ class UserProfileApiIntegrationTest {
         }
 
         @Test
-        void 선택값을_생략해도_201이고_null로_응답한다() throws Exception {
+        void 운동목적이나_수준을_생략하면_400() throws Exception {
             // given
             String body = profileBody()
                     .replace("\"workoutGoal\": \"HYPERTROPHY\"", "\"workoutGoal\": null")
@@ -143,9 +143,7 @@ class UserProfileApiIntegrationTest {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
-                    .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.data.workoutGoal").doesNotExist())
-                    .andExpect(jsonPath("$.data.level").doesNotExist());
+                    .andExpect(status().isBadRequest());
         }
 
         @Test

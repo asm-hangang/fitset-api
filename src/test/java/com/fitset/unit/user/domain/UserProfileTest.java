@@ -48,21 +48,30 @@ class UserProfileTest {
         }
 
         @Test
-        void 운동목적과_수준은_없어도_생성된다() {
-            // when
-            UserProfile profile = UserProfile.create(USER_ID, NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE,
-                    HEIGHT_CM, null, null);
+        void workoutGoal이_없으면_INVALID_REQUEST_예외() {
+            // when & then
+            assertThatThrownBy(() -> UserProfile.create(USER_ID, NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE,
+                    HEIGHT_CM, null, Level.INTERMEDIATE))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
 
-            // then
-            assertThat(profile.getWorkoutGoal()).isNull();
-            assertThat(profile.getLevel()).isNull();
+        @Test
+        void level이_없으면_INVALID_REQUEST_예외() {
+            // when & then
+            assertThatThrownBy(() -> UserProfile.create(USER_ID, NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE,
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
         }
 
         @Test
         void userId가_없으면_INVALID_REQUEST_예외() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(null, NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE,
-                    HEIGHT_CM, null, null))
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -72,7 +81,7 @@ class UserProfileTest {
         void nickname이_비어있으면_INVALID_REQUEST_예외() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, " ", IMAGE_URL, Gender.MALE, BIRTH_DATE,
-                    HEIGHT_CM, null, null))
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -82,7 +91,7 @@ class UserProfileTest {
         void profileImageUrl이_비어있으면_INVALID_REQUEST_예외() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, NICKNAME, " ", Gender.MALE, BIRTH_DATE,
-                    HEIGHT_CM, null, null))
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -92,7 +101,7 @@ class UserProfileTest {
         void gender가_없으면_INVALID_REQUEST_예외() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, NICKNAME, IMAGE_URL, null, BIRTH_DATE,
-                    HEIGHT_CM, null, null))
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -102,7 +111,7 @@ class UserProfileTest {
         void birthDate가_없으면_INVALID_REQUEST_예외() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, NICKNAME, IMAGE_URL, Gender.MALE, null,
-                    HEIGHT_CM, null, null))
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -112,7 +121,7 @@ class UserProfileTest {
         void heightCm이_없으면_INVALID_REQUEST_예외() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE,
-                    null, null, null))
+                    null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -142,16 +151,29 @@ class UserProfileTest {
         }
 
         @Test
-        void 전체_교체이므로_선택값을_생략하면_null로_덮어쓴다() {
+        void workoutGoal이_없으면_INVALID_REQUEST_예외() {
             // given
             UserProfile profile = 기본_프로필();
 
-            // when
-            profile.replaceSnapshot(NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, null, null);
+            // when & then
+            assertThatThrownBy(() -> profile.replaceSnapshot(NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE,
+                    HEIGHT_CM, null, Level.INTERMEDIATE))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
 
-            // then
-            assertThat(profile.getWorkoutGoal()).isNull();
-            assertThat(profile.getLevel()).isNull();
+        @Test
+        void level이_없으면_INVALID_REQUEST_예외() {
+            // given
+            UserProfile profile = 기본_프로필();
+
+            // when & then
+            assertThatThrownBy(() -> profile.replaceSnapshot(NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE,
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
         }
 
         @Test
@@ -160,7 +182,8 @@ class UserProfileTest {
             UserProfile profile = 기본_프로필();
 
             // when
-            profile.replaceSnapshot("벌크왕", IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, null, null);
+            profile.replaceSnapshot("벌크왕", IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM,
+                    WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
 
             // then
             assertThat(profile.getUserId()).isEqualTo(USER_ID);
@@ -173,7 +196,7 @@ class UserProfileTest {
 
             // when & then
             assertThatThrownBy(() -> profile.replaceSnapshot(" ", IMAGE_URL, Gender.MALE, BIRTH_DATE,
-                    HEIGHT_CM, null, null))
+                    HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -186,7 +209,7 @@ class UserProfileTest {
 
             // when & then
             assertThatThrownBy(() -> profile.replaceSnapshot(NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE,
-                    null, null, null))
+                    null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);

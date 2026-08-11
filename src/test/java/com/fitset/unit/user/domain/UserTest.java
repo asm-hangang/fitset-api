@@ -26,12 +26,12 @@ class UserTest {
         }
 
         @Test
-        void 이메일이_없어도_생성된다() {
-            // when
-            User user = User.create("google", "google-456", null);
-
-            // then
-            assertThat(user.getEmail()).isNull();
+        void 이메일이_없으면_INVALID_REQUEST_예외() {
+            // when & then
+            assertThatThrownBy(() -> User.create("google", "google-456", null))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
         }
 
         @Test

@@ -29,7 +29,7 @@ public class User extends BaseTimeEntity {
     @Column(name = "provider_user_id", nullable = false)
     private String providerUserId;
 
-    @Column
+    @Column(nullable = false)
     private String email;
 
     private User(String provider, String providerUserId, String email) {
@@ -39,7 +39,9 @@ public class User extends BaseTimeEntity {
     }
 
     public static User create(String provider, String providerUserId, String email) {
-        if (provider == null || provider.isBlank() || providerUserId == null || providerUserId.isBlank()) {
+        if (provider == null || provider.isBlank()
+                || providerUserId == null || providerUserId.isBlank()
+                || email == null || email.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
         return new User(provider, providerUserId, email);
