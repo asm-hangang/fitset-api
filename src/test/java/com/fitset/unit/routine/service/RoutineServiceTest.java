@@ -136,7 +136,7 @@ class RoutineServiceTest {
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
             // given
-            given(exerciseRepository.findSummariesByIds(any())).willReturn(List.of());
+            given(exerciseRepository.countByIdIn(any())).willReturn(0L);
 
             // when & then
             assertThatThrownBy(() -> service.createRoutine(UUID.randomUUID(), requestWith(UUID.randomUUID())))
@@ -149,6 +149,8 @@ class RoutineServiceTest {
         void 유효한_요청이면_로그인_사용자를_소유자로_저장하고_상세를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
+            given(exerciseRepository.countByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
             given(exerciseRepository.findSummariesByIds(any()))
                     .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
@@ -166,6 +168,8 @@ class RoutineServiceTest {
         @Test
         void isAiGenerated가_null이면_false로_저장한다() {
             // given
+            given(exerciseRepository.countByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
             given(exerciseRepository.findSummariesByIds(any()))
                     .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
             RoutineCommitRequest request = new RoutineCommitRequest("가슴·삼두 루틴 A", null,
@@ -219,6 +223,8 @@ class RoutineServiceTest {
                             List.of(new RoutineSetPlan(new BigDecimal("40.00"), 8, null),
                                     new RoutineSetPlan(new BigDecimal("40.00"), 8, null)))));
             given(routineRepository.findById(any())).willReturn(Optional.of(routine));
+            given(exerciseRepository.countByIdIn(any()))
+                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
             given(exerciseRepository.findSummariesByIds(any()))
                     .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 

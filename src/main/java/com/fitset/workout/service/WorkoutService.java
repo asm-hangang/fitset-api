@@ -46,7 +46,7 @@ public class WorkoutService {
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
         verifyRoutineExists(request.routineId());
-        Map<UUID, ExerciseSummary> summaries = findExerciseSummaries(request.exerciseIds());
+        verifyAllExercisesExist(request.exerciseIds());
         Workout workout = Workout.create(
                 loginUserId,
                 request.routineId(),
@@ -55,7 +55,7 @@ public class WorkoutService {
                 request.activeDurationSeconds(),
                 request.toPlans());
         workoutRepository.save(workout);
-        return WorkoutDetailResponse.from(workout, summaries);
+        return WorkoutDetailResponse.from(workout, findExerciseSummaries(request.exerciseIds()));
     }
 
     @Transactional
@@ -64,7 +64,7 @@ public class WorkoutService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         verifyRoutineExists(request.routineId());
-        Map<UUID, ExerciseSummary> summaries = findExerciseSummaries(request.exerciseIds());
+        verifyAllExercisesExist(request.exerciseIds());
         workout.replaceSnapshot(
                 request.routineId(),
                 request.startedAt(),
@@ -72,7 +72,7 @@ public class WorkoutService {
                 request.activeDurationSeconds(),
                 request.toPlans());
         workoutRepository.flush();
-        return WorkoutDetailResponse.from(workout, summaries);
+        return WorkoutDetailResponse.from(workout, findExerciseSummaries(request.exerciseIds()));
     }
 
     @Transactional
@@ -89,17 +89,20 @@ public class WorkoutService {
         }
     }
 
-    /** ID 하나라도 없으면 실패시켜, 존재 확인과 값 조회를 한 번에 끝낸다. */
+    private void verifyAllExercisesExist(Collection<UUID> exerciseIds) {
+        Set<UUID> distinctIds = Set.copyOf(exerciseIds);
+        if (exerciseRepository.countByIdIn(distinctIds) != distinctIds.size()) {
+            throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
+        }
+    }
+
+    // 이미 저장된 참조는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
     private Map<UUID, ExerciseSummary> findExerciseSummaries(Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        Map<UUID, ExerciseSummary> summaries = exerciseRepository.findSummariesByIds(distinctIds).stream()
+        return exerciseRepository.findSummariesByIds(distinctIds).stream()
                 .collect(Collectors.toMap(ExerciseSummary::id, Function.identity()));
-        if (summaries.size() != distinctIds.size()) {
-            throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
-        }
-        return summaries;
     }
 }

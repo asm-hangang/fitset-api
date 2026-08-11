@@ -42,6 +42,11 @@ public final class ExerciseFixture {
                                 id, "barbell-bench-press", "바벨 벤치프레스", ExerciseType.WEIGHT_AND_REPS)));
     }
 
+    /** countByIdIn 스텁용 — 요청한 ID 가 모두 실재하는 상황. */
+    public static long allExist(Collection<UUID> exerciseIds) {
+        return exerciseIds.size();
+    }
+
     public static List<ExerciseSummary> summaryListOf(Collection<UUID> exerciseIds) {
         return List.copyOf(summariesOf(exerciseIds).values());
     }

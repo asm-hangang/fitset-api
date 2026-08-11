@@ -122,17 +122,13 @@ public class InternalWorkoutService {
         }
     }
 
-    /** ID 하나라도 없으면 실패시켜, 존재 확인과 값 조회를 한 번에 끝낸다. */
+    // 이미 저장된 참조는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
     private Map<UUID, ExerciseSummary> findExerciseSummaries(Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        Map<UUID, ExerciseSummary> summaries = exerciseRepository.findSummariesByIds(distinctIds).stream()
+        return exerciseRepository.findSummariesByIds(distinctIds).stream()
                 .collect(Collectors.toMap(ExerciseSummary::id, Function.identity()));
-        if (summaries.size() != distinctIds.size()) {
-            throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
-        }
-        return summaries;
     }
 }

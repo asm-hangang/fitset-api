@@ -27,6 +27,8 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
             """)
     List<ExerciseSummary> findSummariesByIds(Collection<UUID> ids);
 
+    long countByIdIn(Collection<UUID> ids);
+
     Optional<Exercise> findById(UUID id);
 
     Optional<Exercise> findBySlug(String slug);
