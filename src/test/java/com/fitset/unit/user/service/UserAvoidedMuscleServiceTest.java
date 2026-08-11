@@ -76,6 +76,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 기존_설정을_삭제하고_요청받은_집합으로_교체한다() {
             // given
+            given(muscleRepository.countByIdIn(List.of(CHEST_ID))).willReturn(1L);
             given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
@@ -103,6 +104,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 중복된_muscleId는_한_번만_반영한다() {
             // given
+            given(muscleRepository.countByIdIn(List.of(CHEST_ID))).willReturn(1L);
             given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
@@ -115,8 +117,8 @@ class UserAvoidedMuscleServiceTest {
 
         @Test
         void 존재하지_않는_muscleId가_섞이면_MUSCLE_NOT_FOUND_예외이고_교체하지_않는다() {
-            // given — 조회 결과가 요청 개수보다 적으면 없는 id가 섞인 것이다
-            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID, BACK_ID))).willReturn(List.of(MuscleFixture.chest()));
+            // given — 실재하는 개수가 요청 개수보다 적으면 없는 id가 섞인 것이다
+            given(muscleRepository.countByIdIn(List.of(CHEST_ID, BACK_ID))).willReturn(1L);
 
             // when & then
             assertThatThrownBy(() -> userAvoidedMuscleService.replaceAvoidedMuscles(

@@ -2,7 +2,6 @@ package com.fitset.user.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.dto.AvoidedMuscleReplaceRequest;
@@ -35,22 +34,21 @@ public class UserAvoidedMuscleService {
     @Transactional
     public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();
-        List<Muscle> muscles = findAllExisting(muscleIds);
+        verifyAllMusclesExist(muscleIds);
 
         userAvoidedMuscleRepository.deleteAllByUserId(userId);
         userAvoidedMuscleRepository.saveAll(muscleIds.stream()
                 .map(muscleId -> UserAvoidedMuscle.create(userId, muscleId))
                 .toList());
 
-        return muscles.stream().map(AvoidedMuscleResponse::from).toList();
+        return muscleRepository.findAllByIdIn(muscleIds).stream()
+                .map(AvoidedMuscleResponse::from)
+                .toList();
     }
 
-    /** 없는 근육이 기피로 저장되지 않도록, 교체 전에 요청받은 ID 가 모두 실재하는지 확인한다. */
-    private List<Muscle> findAllExisting(List<UUID> muscleIds) {
-        List<Muscle> muscles = muscleRepository.findAllByIdIn(muscleIds);
-        if (muscles.size() != muscleIds.size()) {
+    private void verifyAllMusclesExist(List<UUID> muscleIds) {
+        if (muscleRepository.countByIdIn(muscleIds) != muscleIds.size()) {
             throw new BusinessException(ErrorCode.MUSCLE_NOT_FOUND);
         }
-        return muscles;
     }
 }
