@@ -2,8 +2,6 @@ package com.fitset.user.service;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.user.domain.User;
-import com.fitset.user.dto.UserSummary;
 import com.fitset.user.repository.UserRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,15 +19,5 @@ public class UserService {
         if (!userRepository.existsById(userId)) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
-    }
-
-    @Transactional
-    public UserSummary findOrCreate(String provider, String providerUserId, String email) {
-        return userRepository.findByProviderAndProviderUserId(provider, providerUserId)
-                .map(user -> new UserSummary(user.getId(), user.getProvider(), user.getEmail(), false))
-                .orElseGet(() -> {
-                    User saved = userRepository.save(User.create(provider, providerUserId, email));
-                    return new UserSummary(saved.getId(), saved.getProvider(), saved.getEmail(), true);
-                });
     }
 }

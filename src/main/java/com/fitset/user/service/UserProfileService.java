@@ -40,10 +40,6 @@ public class UserProfileService {
         return UserProfileResponse.from(profile);
     }
 
-    public boolean existsByUserId(UUID userId) {
-        return userProfileRepository.existsByUserId(userId);
-    }
-
     private UserProfile findByUserId(UUID userId) {
         return userProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
