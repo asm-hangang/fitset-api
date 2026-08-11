@@ -76,11 +76,12 @@ public class ExerciseController {
   - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
+  - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`routine`·`workout`은 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
   - 엔티티를 반환하지 않는다 → 트랜잭션 밖으로 새지 않게 응답 DTO로 변환.
-  - **다른 도메인의 Repository를 직접 주입·호출하지 않는다.** 다른 도메인의 데이터는 그 도메인의 **Service를 통해** 가져온다. 서비스 간 내부 호출로 엔티티를 받는 것은 허용하되(연관 매핑 등), 그 엔티티를 응답으로 노출하지 않는다.
+  - **다른 도메인에 넘겨주려고 위임만 하는 메서드를 만들지 않는다.** Repository 호출을 그대로 감싸기만 하는 `getXxxEntities`·`existsByXxx`는 지키는 것 없이 간접 계층만 늘린다. 호출자가 Repository를 직접 쓰게 하고, 그런 메서드는 호출자가 사라지면 지운다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
@@ -111,6 +112,8 @@ public class RoutineCommandService {
 ## 3. Domain (엔티티 · 값객체)
 
 **책임**: 비즈니스 규칙과 불변식(invariant)을 스스로 지킨다.
+
+이 원칙이 §2의 "다른 도메인 Repository 직접 접근 허용"을 떠받친다. 생성·상태 전이가 반드시 도메인 메서드를 지나므로, Repository로 바로 저장해도 우회되는 검증이 없다. **규칙을 Service로 올리기 시작하면 그 전제가 깨진다.**
 
 - **해야 할 일**
   - 엔티티 생성은 **정적 팩토리 메서드**(`create`)로 한다. 필수값 검증·UUID 할당을 생성 시점에 강제.
