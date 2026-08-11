@@ -10,6 +10,7 @@ import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public record ExerciseDetailResponse(
@@ -25,23 +26,31 @@ public record ExerciseDetailResponse(
         String thumbnailUrl,
         String videoUrl) {
 
-    public static ExerciseDetailResponse from(Exercise exercise, MediaUrlFactory mediaUrlFactory) {
+    public static ExerciseDetailResponse from(
+            Exercise exercise,
+            Map<UUID, Muscle> muscles,
+            Map<UUID, Equipment> equipments,
+            MediaUrlFactory mediaUrlFactory) {
         return new ExerciseDetailResponse(
                 exercise.getId(),
                 exercise.getName(),
                 exercise.getSlug(),
                 exercise.getDifficulty(),
                 exercise.getExerciseType(),
-                toMuscleRefs(exercise, MuscleRole.PRIMARY),
-                toMuscleRefs(exercise, MuscleRole.SECONDARY),
-                InnerEquipmentResponse.from(exercise.getEquipment(), mediaUrlFactory),
+                toMuscleRefs(exercise, MuscleRole.PRIMARY, muscles),
+                toMuscleRefs(exercise, MuscleRole.SECONDARY, muscles),
+                InnerEquipmentResponse.from(equipments.get(exercise.getEquipmentId()), mediaUrlFactory),
                 toInstructions(exercise),
                 mediaUrlFactory.exerciseThumbnailUrl(exercise.getSlug()),
                 mediaUrlFactory.exerciseVideoUrl(exercise.getSlug()));
     }
 
-    private static List<InnerMuscleResponse> toMuscleRefs(Exercise exercise, MuscleRole role) {
-        return exercise.musclesOf(role).stream().map(InnerMuscleResponse::from).toList();
+    private static List<InnerMuscleResponse> toMuscleRefs(
+            Exercise exercise, MuscleRole role, Map<UUID, Muscle> muscles) {
+        return exercise.muscleIdsOf(role).stream()
+                .map(muscles::get)
+                .map(InnerMuscleResponse::from)
+                .toList();
     }
 
     private static List<InnerInstructionResponse> toInstructions(Exercise exercise) {

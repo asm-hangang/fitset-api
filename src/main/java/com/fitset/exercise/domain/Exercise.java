@@ -10,8 +10,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
@@ -50,9 +48,8 @@ public class Exercise extends BaseTimeEntity {
     @Column(nullable = false)
     private ExerciseType exerciseType;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "equipment_id", nullable = false)
-    private Equipment equipment;
+    @Column(name = "equipment_id", nullable = false)
+    private UUID equipmentId;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "json")
@@ -66,13 +63,13 @@ public class Exercise extends BaseTimeEntity {
             String slug,
             Difficulty difficulty,
             ExerciseType exerciseType,
-            Equipment equipment,
+            UUID equipmentId,
             List<Instruction> instructions) {
         this.name = name;
         this.slug = slug;
         this.difficulty = difficulty;
         this.exerciseType = exerciseType;
-        this.equipment = equipment;
+        this.equipmentId = equipmentId;
         this.instructions = new ArrayList<>(instructions);
     }
 
@@ -81,23 +78,27 @@ public class Exercise extends BaseTimeEntity {
             String slug,
             Difficulty difficulty,
             ExerciseType exerciseType,
-            Equipment equipment,
+            UUID equipmentId,
             List<Instruction> instructions) {
         if (name == null || name.isBlank()
                 || slug == null || slug.isBlank()
                 || difficulty == null
                 || exerciseType == null
-                || equipment == null
+                || equipmentId == null
                 || instructions == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new Exercise(name, slug, difficulty, exerciseType, equipment, instructions);
+        return new Exercise(name, slug, difficulty, exerciseType, equipmentId, instructions);
     }
 
-    public List<Muscle> musclesOf(MuscleRole role) {
+    public List<UUID> muscleIds() {
+        return exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).toList();
+    }
+
+    public List<UUID> muscleIdsOf(MuscleRole role) {
         return exerciseMuscles.stream()
                 .filter(exerciseMuscle -> exerciseMuscle.getRole() == role)
-                .map(ExerciseMuscle::getMuscle)
+                .map(ExerciseMuscle::getMuscleId)
                 .toList();
     }
 }

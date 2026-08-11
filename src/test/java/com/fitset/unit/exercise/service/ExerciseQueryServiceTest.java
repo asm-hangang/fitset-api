@@ -9,11 +9,15 @@ import static org.mockito.BDDMockito.then;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.MediaUrlFactory;
+import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
+import com.fitset.exercise.repository.EquipmentRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.fixture.exercise.EquipmentFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.List;
 import java.util.Optional;
@@ -33,11 +37,18 @@ class ExerciseQueryServiceTest {
     @Mock
     ExerciseRepository exerciseRepository;
 
+    @Mock
+    MuscleRepository muscleRepository;
+
+    @Mock
+    EquipmentRepository equipmentRepository;
+
     ExerciseQueryService service;
 
     @BeforeEach
     void setUp() {
-        service = new ExerciseQueryService(exerciseRepository, new MediaUrlFactory("https://cdn.test"));
+        service = new ExerciseQueryService(
+                exerciseRepository, muscleRepository, equipmentRepository, new MediaUrlFactory("https://cdn.test"));
     }
 
     @Nested
@@ -46,7 +57,10 @@ class ExerciseQueryServiceTest {
         @Test
         void 등록된_종목을_미디어_URL과_함께_응답으로_변환한다() {
             // given
-            given(exerciseRepository.findAllWithMusclesAndEquipment()).willReturn(List.of(ExerciseFixture.benchPress()));
+            UUID equipmentId = UUID.randomUUID();
+            List<Equipment> barbell = List.of(EquipmentFixture.barbellWithId(equipmentId));
+            given(exerciseRepository.findAllWithMuscles()).willReturn(List.of(ExerciseFixture.benchPress(equipmentId)));
+            given(equipmentRepository.findAllByIdIn(any())).willReturn(barbell);
 
             // when
             List<ExerciseResponse> items = service.getExercises();
@@ -61,7 +75,7 @@ class ExerciseQueryServiceTest {
         @Test
         void 등록된_종목이_없으면_빈_목록을_반환한다() {
             // given
-            given(exerciseRepository.findAllWithMusclesAndEquipment()).willReturn(List.of());
+            given(exerciseRepository.findAllWithMuscles()).willReturn(List.of());
 
             // when & then
             assertThat(service.getExercises()).isEmpty();
@@ -86,7 +100,10 @@ class ExerciseQueryServiceTest {
         @Test
         void 존재하는_종목이면_지시문과_미디어_URL을_담아_반환한다() {
             // given
-            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress()));
+            UUID equipmentId = UUID.randomUUID();
+            List<Equipment> barbell = List.of(EquipmentFixture.barbellWithId(equipmentId));
+            given(exerciseRepository.findById(any())).willReturn(Optional.of(ExerciseFixture.benchPress(equipmentId)));
+            given(equipmentRepository.findAllByIdIn(any())).willReturn(barbell);
 
             // when
             ExerciseDetailResponse response = service.getExercise(UUID.randomUUID());

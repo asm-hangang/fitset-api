@@ -38,24 +38,23 @@ public class ExerciseMuscle extends BaseTimeEntity {
     @JoinColumn(name = "exercise_id", nullable = false)
     private Exercise exercise;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "muscle_id", nullable = false)
-    private Muscle muscle;
+    @Column(name = "muscle_id", nullable = false)
+    private UUID muscleId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MuscleRole role;
 
-    private ExerciseMuscle(Exercise exercise, Muscle muscle, MuscleRole role) {
+    private ExerciseMuscle(Exercise exercise, UUID muscleId, MuscleRole role) {
         this.exercise = exercise;
-        this.muscle = muscle;
+        this.muscleId = muscleId;
         this.role = role;
     }
 
-    public static ExerciseMuscle create(Exercise exercise, Muscle muscle, MuscleRole role) {
-        if (exercise == null || muscle == null || role == null) {
+    public static ExerciseMuscle create(Exercise exercise, UUID muscleId, MuscleRole role) {
+        if (exercise == null || muscleId == null || role == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new ExerciseMuscle(exercise, muscle, role);
+        return new ExerciseMuscle(exercise, muscleId, role);
     }
 }

@@ -4,7 +4,6 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
 import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
@@ -17,16 +16,16 @@ public final class ExerciseFixture {
     private ExerciseFixture() {}
 
     public static Exercise benchPress() {
-        return benchPress(EquipmentFixture.barbell());
+        return benchPress(UUID.randomUUID());
     }
 
-    public static Exercise benchPress(Equipment equipment) {
+    public static Exercise benchPress(UUID equipmentId) {
         return Exercise.create(
                 "바벨 벤치프레스",
                 "barbell-bench-press",
                 Difficulty.INTERMEDIATE,
                 ExerciseType.WEIGHT_AND_REPS,
-                equipment,
+                equipmentId,
                 List.of(
                         new Instruction(1, "벤치에 누워 바를 어깨너비보다 약간 넓게 잡는다."),
                         new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")));

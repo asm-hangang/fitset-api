@@ -11,13 +11,11 @@ import org.springframework.data.repository.Repository;
 public interface ExerciseRepository extends Repository<Exercise, UUID> {
 
     @Query("""
-            select e
+            select distinct e
             from Exercise e
-              left join fetch e.exerciseMuscles em
-              left join fetch em.muscle
-              join fetch e.equipment
+              left join fetch e.exerciseMuscles
             """)
-    List<Exercise> findAllWithMusclesAndEquipment();
+    List<Exercise> findAllWithMuscles();
 
     List<Exercise> findAllByIdIn(Collection<UUID> ids);
 
