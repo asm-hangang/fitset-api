@@ -32,9 +32,4 @@ public class ExerciseQueryService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
         return ExerciseDetailResponse.from(exercise, mediaUrlFactory);
     }
-
-    public Exercise getExerciseEntityBySlug(String slug) {
-        return exerciseRepository.findBySlug(slug)
-                .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
-    }
 }
