@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
@@ -16,7 +17,7 @@ import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.user.service.UserService;
+import com.fitset.user.repository.UserRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutSet;
 import com.fitset.workout.dto.InternalExerciseSetResponse;
@@ -29,6 +30,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,7 +54,7 @@ class InternalWorkoutServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    UserService userService;
+    UserRepository userRepository;
 
     @Mock
     ExerciseQueryService exerciseQueryService;
@@ -62,6 +64,11 @@ class InternalWorkoutServiceTest {
 
     @Captor
     ArgumentCaptor<Instant> sinceCaptor;
+
+    @BeforeEach
+    void 사용자는_기본적으로_존재한다() {
+        lenient().when(userRepository.existsById(USER_ID)).thenReturn(true);
+    }
 
     /** 세트 2개(orderIndex 0·1)를 가진 세션을 만든다. */
     private static Workout 세션(String startedAt) {
@@ -95,8 +102,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND))
-                    .given(userService).verifyUserExists(USER_ID);
+            given(userRepository.existsById(USER_ID)).willReturn(false);
 
             // when & then
             assertThatThrownBy(() -> service.getRecentWorkouts(USER_ID, null))
@@ -150,8 +156,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND))
-                    .given(userService).verifyUserExists(USER_ID);
+            given(userRepository.existsById(USER_ID)).willReturn(false);
 
             // when & then
             assertThatThrownBy(() -> service.getExerciseSets(USER_ID, SLUG, FROM, TO, null))
@@ -216,8 +221,7 @@ class InternalWorkoutServiceTest {
         @Test
         void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND))
-                    .given(userService).verifyUserExists(USER_ID);
+            given(userRepository.existsById(USER_ID)).willReturn(false);
 
             // when & then
             assertThatThrownBy(() -> service.getWorkoutSessions(USER_ID, FROM, TO, null))

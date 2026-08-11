@@ -5,7 +5,7 @@ import com.fitset.common.exception.ErrorCode;
 import com.fitset.common.support.InternalPeriod;
 import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.service.ExerciseQueryService;
-import com.fitset.user.service.UserService;
+import com.fitset.user.repository.UserRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutSet;
 import com.fitset.workout.dto.InternalExerciseSetResponse;
@@ -40,11 +40,11 @@ public class InternalWorkoutService {
     private static final int SESSION_MAX_LIMIT = 1000;
 
     private final WorkoutRepository workoutRepository;
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final ExerciseQueryService exerciseQueryService;
 
     public List<InternalWorkoutResponse> getRecentWorkouts(UUID userId, Integer days) {
-        userService.verifyUserExists(userId);
+        verifyUserExists(userId);
         int resolvedDays = days == null ? RECENT_DEFAULT_DAYS : days;
         if (resolvedDays < 1 || resolvedDays > RECENT_MAX_DAYS) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
@@ -64,7 +64,7 @@ public class InternalWorkoutService {
 
     public List<InternalExerciseSetResponse> getExerciseSets(
             UUID userId, String slug, LocalDate from, LocalDate to, Integer limit) {
-        userService.verifyUserExists(userId);
+        verifyUserExists(userId);
         // 기록 0건(빈 목록)과 구분해야 하므로 종목 존재 여부를 먼저 확인한다.
         UUID exerciseId = exerciseQueryService.getExerciseEntityBySlug(slug).getId();
         InternalPeriod period = InternalPeriod.of(from, to, limit, SET_DEFAULT_LIMIT, SET_MAX_LIMIT);
@@ -81,7 +81,7 @@ public class InternalWorkoutService {
 
     public List<InternalWorkoutSessionResponse> getWorkoutSessions(
             UUID userId, LocalDate from, LocalDate to, Integer limit) {
-        userService.verifyUserExists(userId);
+        verifyUserExists(userId);
         InternalPeriod period = InternalPeriod.of(from, to, limit, SESSION_DEFAULT_LIMIT, SESSION_MAX_LIMIT);
 
         List<Workout> sessions =
@@ -111,5 +111,11 @@ public class InternalWorkoutService {
                         sessions.stream().map(Workout::getId).toList())
                 .stream()
                 .collect(Collectors.toMap(WorkoutCounts::getWorkoutId, Function.identity()));
+    }
+
+    private void verifyUserExists(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
     }
 }

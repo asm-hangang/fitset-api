@@ -13,6 +13,7 @@ import com.fitset.user.dto.InternalUserProfileResponse;
 import com.fitset.user.repository.BodyWeightLogRepository;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.user.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -31,14 +32,14 @@ public class InternalUserService {
     private static final int BODY_WEIGHT_DEFAULT_LIMIT = 365;
     private static final int BODY_WEIGHT_MAX_LIMIT = 1000;
 
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
     private final BodyWeightLogRepository bodyWeightLogRepository;
     private final MuscleRepository muscleRepository;
 
     public InternalUserProfileResponse getProfile(UUID userId) {
-        userService.verifyUserExists(userId);
+        verifyUserExists(userId);
         BigDecimal latestWeightKg = bodyWeightLogRepository.findFirstByUserIdOrderByMeasuredAtDesc(userId)
                 .map(BodyWeightLog::getWeightKg)
                 .orElse(null);
@@ -47,7 +48,7 @@ public class InternalUserService {
     }
 
     public List<InternalBodyWeightResponse> getBodyWeights(UUID userId, LocalDate from, LocalDate to, Integer limit) {
-        userService.verifyUserExists(userId);
+        verifyUserExists(userId);
         InternalPeriod period =
                 InternalPeriod.of(from, to, limit, BODY_WEIGHT_DEFAULT_LIMIT, BODY_WEIGHT_MAX_LIMIT);
 
@@ -75,5 +76,11 @@ public class InternalUserService {
     private UserProfile findProfile(UUID userId) {
         return userProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
+    }
+
+    private void verifyUserExists(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
     }
 }
