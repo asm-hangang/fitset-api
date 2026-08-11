@@ -235,46 +235,6 @@ class RoutineServiceTest {
     }
 
     @Nested
-    class 다른_도메인이_루틴_소유를_검증할_수_있다 {
-
-        @Test
-        void 존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외() {
-            // given
-            given(routineRepository.findById(any())).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> service.verifyOwnedRoutine(UUID.randomUUID(), UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.ROUTINE_NOT_FOUND);
-        }
-
-        @Test
-        void 타인의_루틴이면_ROUTINE_FORBIDDEN_예외() {
-            // given
-            given(routineRepository.findById(any()))
-                    .willReturn(Optional.of(Routine.create(UUID.randomUUID(), "가슴·삼두 루틴 A")));
-
-            // when & then
-            assertThatThrownBy(() -> service.verifyOwnedRoutine(UUID.randomUUID(), UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.ROUTINE_FORBIDDEN);
-        }
-
-        @Test
-        void 소유자가_요청하면_예외없이_통과한다() {
-            // given
-            UUID ownerId = UUID.randomUUID();
-            given(routineRepository.findById(any()))
-                    .willReturn(Optional.of(Routine.create(ownerId, "가슴·삼두 루틴 A")));
-
-            // when & then
-            assertThatCode(() -> service.verifyOwnedRoutine(ownerId, UUID.randomUUID())).doesNotThrowAnyException();
-        }
-    }
-
-    @Nested
     class 사용자는_루틴을_삭제할_수_있다 {
 
         @Test

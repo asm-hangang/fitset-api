@@ -1,6 +1,7 @@
 package com.fitset.unit.workout.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -11,7 +12,7 @@ import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.service.ExerciseQueryService;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.routine.service.RoutineService;
+import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercisePlan;
 import com.fitset.workout.domain.WorkoutSetPlan;
@@ -45,7 +46,7 @@ class WorkoutServiceTest {
     ExerciseQueryService exerciseQueryService;
 
     @Mock
-    RoutineService routineService;
+    RoutineRepository routineRepository;
 
     @InjectMocks
     WorkoutService service;
@@ -172,19 +173,29 @@ class WorkoutServiceTest {
 
             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
 
-            then(routineService).shouldHaveNoInteractions();
+            then(routineRepository).shouldHaveNoInteractions();
         }
 
         @Test
         void 존재하지_않는_routineId면_ROUTINE_NOT_FOUND_예외() {
-            willThrow(new BusinessException(ErrorCode.ROUTINE_NOT_FOUND))
-                    .given(routineService).verifyOwnedRoutine(any(), any());
+            given(routineRepository.existsById(any())).willReturn(false);
 
             assertThatThrownBy(() ->
                             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.ROUTINE_NOT_FOUND);
+        }
+
+        @Test
+        void 타인의_루틴이어도_그대로_시작할_수_있다() {
+            given(routineRepository.existsById(any())).willReturn(true);
+            given(exerciseQueryService.getExerciseSummaries(any()))
+                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+
+            assertThatCode(() ->
+                            service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -209,6 +220,7 @@ class WorkoutServiceTest {
         void 루틴으로_시작한_세션이면_routineId를_보존한다() {
             // given
             UUID routineId = UUID.randomUUID();
+            given(routineRepository.existsById(routineId)).willReturn(true);
             given(exerciseQueryService.getExerciseSummaries(any()))
                     .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
 

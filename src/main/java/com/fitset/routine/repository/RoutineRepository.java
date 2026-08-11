@@ -12,6 +12,8 @@ public interface RoutineRepository extends Repository<Routine, UUID> {
 
     Optional<Routine> findById(UUID id);
 
+    boolean existsById(UUID id);
+
     Routine save(Routine routine);
 
     void delete(Routine routine);

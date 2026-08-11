@@ -37,12 +37,6 @@ public class RoutineService {
         return RoutineDetailResponse.from(routine, exerciseQueryService.getExerciseSummaries(routine.exerciseIds()));
     }
 
-    public void verifyOwnedRoutine(UUID loginUserId, UUID routineId) {
-        Routine routine = routineRepository.findById(routineId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
-        routine.verifyOwner(loginUserId);
-    }
-
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
         Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());

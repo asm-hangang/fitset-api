@@ -4,7 +4,7 @@ import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.dto.ExerciseSummary;
 import com.fitset.exercise.service.ExerciseQueryService;
-import com.fitset.routine.service.RoutineService;
+import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutDetailResponse;
@@ -24,7 +24,7 @@ public class WorkoutService {
 
     private final WorkoutRepository workoutRepository;
     private final ExerciseQueryService exerciseQueryService;
-    private final RoutineService routineService;
+    private final RoutineRepository routineRepository;
 
     public List<WorkoutSummaryResponse> getWorkouts(UUID loginUserId) {
         return workoutRepository.findAllByUserIdOrderByStartedAtDesc(loginUserId).stream()
@@ -41,7 +41,7 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
-        verifyRoutine(loginUserId, request.routineId());
+        verifyRoutineExists(request.routineId());
         Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         Workout workout = Workout.create(
                 loginUserId,
@@ -59,7 +59,7 @@ public class WorkoutService {
         Workout workout = workoutRepository.findById(workoutId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
-        verifyRoutine(loginUserId, request.routineId());
+        verifyRoutineExists(request.routineId());
         Map<UUID, ExerciseSummary> summaries = exerciseQueryService.getExerciseSummaries(request.exerciseIds());
         workout.replaceSnapshot(
                 request.routineId(),
@@ -79,9 +79,9 @@ public class WorkoutService {
         workoutRepository.delete(workout);
     }
 
-    private void verifyRoutine(UUID loginUserId, UUID routineId) {
-        if (routineId != null) {
-            routineService.verifyOwnedRoutine(loginUserId, routineId);
+    private void verifyRoutineExists(UUID routineId) {
+        if (routineId != null && !routineRepository.existsById(routineId)) {
+            throw new BusinessException(ErrorCode.ROUTINE_NOT_FOUND);
         }
     }
 }
