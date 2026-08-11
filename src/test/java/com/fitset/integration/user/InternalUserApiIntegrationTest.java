@@ -64,7 +64,7 @@ class InternalUserApiIntegrationTest {
             ExercisePersister.persistBenchPress(em);
             Muscle chest = em.createQuery("select m from Muscle m where m.slug = 'chest'", Muscle.class)
                     .getSingleResult();
-            UserPersister.persistAvoided(em, userId, chest);
+            UserPersister.persistAvoided(em, userId, chest.getId());
 
             mockMvc.perform(get("/internal/users/{userId}/profile", userId))
                     .andExpect(status().isOk())

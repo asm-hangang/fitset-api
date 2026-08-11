@@ -10,9 +10,9 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.domain.Muscle;
-import com.fitset.exercise.service.MuscleQueryService;
-import com.fitset.user.domain.UserAvoidedMuscle;
+import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.fixture.user.UserAvoidedMuscleFixture;
 import com.fitset.user.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.dto.AvoidedMuscleResponse;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
@@ -33,7 +33,7 @@ class UserAvoidedMuscleServiceTest {
     UserAvoidedMuscleRepository userAvoidedMuscleRepository;
 
     @Mock
-    MuscleQueryService muscleQueryService;
+    MuscleRepository muscleRepository;
 
     @InjectMocks
     UserAvoidedMuscleService userAvoidedMuscleService;
@@ -49,7 +49,8 @@ class UserAvoidedMuscleServiceTest {
         void 설정된_기피_근육을_반환한다() {
             // given
             given(userAvoidedMuscleRepository.findAllByUserId(USER_ID))
-                    .willReturn(List.of(UserAvoidedMuscle.create(USER_ID, Muscle.create("chest", "가슴"))));
+                    .willReturn(List.of(UserAvoidedMuscleFixture.avoided(USER_ID, CHEST_ID)));
+            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.getAvoidedMuscles(USER_ID);
@@ -75,8 +76,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 기존_설정을_삭제하고_요청받은_집합으로_교체한다() {
             // given
-            Muscle chest = Muscle.create("chest", "가슴");
-            given(muscleQueryService.getMuscleEntities(List.of(CHEST_ID))).willReturn(List.of(chest));
+            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
@@ -91,9 +91,6 @@ class UserAvoidedMuscleServiceTest {
 
         @Test
         void 빈_배열이면_전체_해제하고_빈_목록을_반환한다() {
-            // given
-            given(muscleQueryService.getMuscleEntities(List.of())).willReturn(List.of());
-
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
                     USER_ID, new AvoidedMuscleReplaceRequest(List.of()));
@@ -106,8 +103,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 중복된_muscleId는_한_번만_반영한다() {
             // given
-            Muscle chest = Muscle.create("chest", "가슴");
-            given(muscleQueryService.getMuscleEntities(List.of(CHEST_ID))).willReturn(List.of(chest));
+            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
@@ -120,8 +116,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 존재하지_않는_muscleId가_섞이면_MUSCLE_NOT_FOUND_예외이고_교체하지_않는다() {
             // given — 조회 결과가 요청 개수보다 적으면 없는 id가 섞인 것이다
-            given(muscleQueryService.getMuscleEntities(any()))
-                    .willThrow(new BusinessException(ErrorCode.MUSCLE_NOT_FOUND));
+            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID, BACK_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when & then
             assertThatThrownBy(() -> userAvoidedMuscleService.replaceAvoidedMuscles(

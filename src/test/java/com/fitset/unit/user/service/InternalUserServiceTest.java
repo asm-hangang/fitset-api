@@ -3,12 +3,14 @@ package com.fitset.unit.user.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
@@ -54,6 +56,9 @@ class InternalUserServiceTest {
     @Mock
     BodyWeightLogRepository bodyWeightLogRepository;
 
+    @Mock
+    MuscleRepository muscleRepository;
+
     @InjectMocks
     InternalUserService service;
 
@@ -67,8 +72,8 @@ class InternalUserServiceTest {
         return BodyWeightLog.create(USER_ID, new BigDecimal(weightKg), Instant.parse(measuredAt));
     }
 
-    private static UserAvoidedMuscle 기피(String slug) {
-        return UserAvoidedMuscle.create(USER_ID, Muscle.create(slug, slug));
+    private static UserAvoidedMuscle 기피() {
+        return UserAvoidedMuscle.create(USER_ID, UUID.randomUUID());
     }
 
     @Nested
@@ -140,7 +145,12 @@ class InternalUserServiceTest {
             given(bodyWeightLogRepository.findFirstByUserIdOrderByMeasuredAtDesc(USER_ID))
                     .willReturn(Optional.empty());
             given(userAvoidedMuscleRepository.findAllByUserId(USER_ID))
-                    .willReturn(List.of(기피("shoulder"), 기피("back"), 기피("chest")));
+                    .willReturn(List.of(기피(), 기피(), 기피()));
+            given(muscleRepository.findAllByIdIn(anyList()))
+                    .willReturn(List.of(
+                            Muscle.create("shoulder", "어깨"),
+                            Muscle.create("back", "등"),
+                            Muscle.create("chest", "가슴")));
             given(userProfileRepository.findByUserId(USER_ID)).willReturn(Optional.of(프로필()));
 
             // when

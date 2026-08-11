@@ -4,6 +4,7 @@ import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import com.fitset.common.support.InternalPeriod;
 import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.domain.UserProfile;
@@ -34,17 +35,14 @@ public class InternalUserService {
     private final UserProfileRepository userProfileRepository;
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
     private final BodyWeightLogRepository bodyWeightLogRepository;
+    private final MuscleRepository muscleRepository;
 
     public InternalUserProfileResponse getProfile(UUID userId) {
         userService.verifyUserExists(userId);
         BigDecimal latestWeightKg = bodyWeightLogRepository.findFirstByUserIdOrderByMeasuredAtDesc(userId)
                 .map(BodyWeightLog::getWeightKg)
                 .orElse(null);
-        List<String> avoidBodyParts = userAvoidedMuscleRepository.findAllByUserId(userId).stream()
-                .map(UserAvoidedMuscle::getMuscle)
-                .map(Muscle::getSlug)
-                .sorted()
-                .toList();
+        List<String> avoidBodyParts = findAvoidedMuscleSlugs(userId);
         return InternalUserProfileResponse.of(findProfile(userId), latestWeightKg, avoidBodyParts);
     }
 
@@ -60,6 +58,19 @@ public class InternalUserService {
                 .stream()
                 .sorted(Comparator.comparing(BodyWeightLog::getMeasuredAt))
                 .map(InternalBodyWeightResponse::from)
+                .toList();
+    }
+
+    private List<String> findAvoidedMuscleSlugs(UUID userId) {
+        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(userId).stream()
+                .map(UserAvoidedMuscle::getMuscleId)
+                .toList();
+        if (muscleIds.isEmpty()) {
+            return List.of();
+        }
+        return muscleRepository.findAllByIdIn(muscleIds).stream()
+                .map(Muscle::getSlug)
+                .sorted()
                 .toList();
     }
 
