@@ -36,9 +36,9 @@ Enum workout_goal {
 
 Table users {
   id               binary(16)   [pk]
-  provider         varchar(20)  [not null, note: 'kakao·apple']
+  provider         varchar(20)  [not null, note: 'KAKAO·GOOGLE (AuthProvider)']
   provider_user_id varchar(255) [not null]
-  email            varchar(255) [note: '소셜에서 미제공 시 NULL']
+  email            varchar(255) [not null]
   created_at       datetime(6)  [not null, default: `now(6)`]
   updated_at       datetime(6)  [not null, default: `now(6)`]
 
@@ -55,8 +55,8 @@ Table user_profile {
   gender            gender           [not null]
   birth_date        date             [not null]
   height_cm         decimal(5,1)     [not null]
-  workout_goal      workout_goal     [note: '운동 목적']
-  level             difficulty_level [note: '사용자 수준']
+  workout_goal      workout_goal     [not null, note: '운동 목적']
+  level             difficulty_level [not null, note: '사용자 수준']
   created_at        datetime(6)      [not null, default: `now(6)`]
   updated_at        datetime(6)      [not null, default: `now(6)`]
 
