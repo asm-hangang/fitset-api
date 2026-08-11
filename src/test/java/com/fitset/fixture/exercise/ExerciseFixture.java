@@ -41,4 +41,8 @@ public final class ExerciseFixture {
                         id -> new ExerciseSummary(
                                 id, "barbell-bench-press", "바벨 벤치프레스", ExerciseType.WEIGHT_AND_REPS)));
     }
+
+    public static List<ExerciseSummary> summaryListOf(Collection<UUID> exerciseIds) {
+        return List.copyOf(summariesOf(exerciseIds).values());
+    }
 }

@@ -10,7 +10,7 @@ import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
-import com.fitset.exercise.service.ExerciseQueryService;
+import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.workout.domain.Workout;
@@ -43,7 +43,7 @@ class WorkoutServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    ExerciseQueryService exerciseQueryService;
+    ExerciseRepository exerciseRepository;
 
     @Mock
     RoutineRepository routineRepository;
@@ -115,8 +115,8 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+            given(exerciseRepository.findSummariesByIds(any()))
+                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response = service.getWorkout(ownerId, UUID.randomUUID());
@@ -157,8 +157,7 @@ class WorkoutServiceTest {
 
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
+            given(exerciseRepository.findSummariesByIds(any())).willReturn(List.of());
 
             assertThatThrownBy(() -> service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID())))
                     .isInstanceOf(BusinessException.class)
@@ -168,8 +167,8 @@ class WorkoutServiceTest {
 
         @Test
         void routineId가_없으면_루틴을_검증하지_않는다() {
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+            given(exerciseRepository.findSummariesByIds(any()))
+                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
 
@@ -190,8 +189,8 @@ class WorkoutServiceTest {
         @Test
         void 타인의_루틴이어도_그대로_시작할_수_있다() {
             given(routineRepository.existsById(any())).willReturn(true);
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+            given(exerciseRepository.findSummariesByIds(any()))
+                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
             assertThatCode(() ->
                             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
@@ -202,8 +201,8 @@ class WorkoutServiceTest {
         void 유효한_요청이면_로그인_사용자를_소유자로_저장하고_상세를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+            given(exerciseRepository.findSummariesByIds(any()))
+                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response = service.createWorkout(ownerId, request(UUID.randomUUID()));
@@ -221,8 +220,8 @@ class WorkoutServiceTest {
             // given
             UUID routineId = UUID.randomUUID();
             given(routineRepository.existsById(routineId)).willReturn(true);
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+            given(exerciseRepository.findSummariesByIds(any()))
+                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response =
@@ -261,7 +260,7 @@ class WorkoutServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
-            then(exerciseQueryService).shouldHaveNoInteractions();
+            then(exerciseRepository).shouldHaveNoInteractions();
         }
 
         @Test
@@ -269,8 +268,8 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
-            given(exerciseQueryService.getExerciseSummaries(any()))
-                    .willAnswer(call -> ExerciseFixture.summariesOf(call.getArgument(0)));
+            given(exerciseRepository.findSummariesByIds(any()))
+                    .willAnswer(call -> ExerciseFixture.summaryListOf(call.getArgument(0)));
 
             // when
             WorkoutDetailResponse response =
