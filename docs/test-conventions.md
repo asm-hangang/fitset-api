@@ -176,7 +176,7 @@ Exercise bench = ExercisePersister.persistBenchPress(em);
 ```
 
 ```
-src/test/java/com/fitset/
+fitset-api/src/test/java/com/fitset/
 ├── unit/
 │   └── exercise/
 │       ├── domain/

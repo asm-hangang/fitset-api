@@ -1,0 +1,9 @@
+description = 'JWT 발급·검증. jjwt 의존을 이 모듈 안에 가둔다.'
+
+dependencies {
+    // implementation 으로 걸어 상위 모듈로 전파되지 않게 한다. api 로 걸면 격리가 깨진다.
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    // 이 프로젝트는 Jackson 3(tools.jackson.databind)라 jjwt-jackson(Jackson2) 대신 jjwt-gson 사용.
+    runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
+}

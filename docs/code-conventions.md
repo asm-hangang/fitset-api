@@ -4,9 +4,26 @@
 > 아키텍처: Controller → Service → Domain / Repository 의 단방향 의존.
 > 각 계층은 아래 책임만 지고, 바깥 계층으로 의존하지 않는다.
 
+## 모듈 구조
+
+실행 모듈 하나와, 구현 기술을 가두는 모듈들로 나눈다.
+
+```
+fitset/
+├── fitset-api                 실행 모듈 (bootJar). 애플리케이션 코드 전부
+└── modules/
+    ├── support-jwt            JWT 발급·검증 (jjwt 격리)
+    └── client-oauth           카카오·구글 사용자 조회 (HTTP 클라이언트 격리)
+```
+
+- **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
+- **기술 모듈은 스프링을 모른다.** `@Component`를 달지 않고 평범한 클래스로 두며, **빈 등록은 `fitset-api`의 `@Configuration`이 맡는다**(`AuthConfig` 참고).
+- **기술 모듈은 자기 예외를 던진다.** `JwtDecodeException`·`OAuthClientException`을 던지고, `fitset-api`가 `BusinessException`으로 변환한다. `common.exception`을 모듈로 내리지 않는다 — 클라이언트가 전 도메인의 `ErrorCode`를 알게 된다.
+- 새 외부 연동·기술이 생기면 `fitset-api`에 의존성을 추가하지 말고 모듈을 하나 더 만든다.
+
 ## 패키지 구조
 
-도메인(기능) 단위로 먼저 묶고, 그 안에서 계층으로 나눈다.
+도메인(기능) 단위로 먼저 묶고, 그 안에서 계층으로 나눈다. 아래는 `fitset-api` 모듈 기준이다.
 
 ```
 com.fitset
