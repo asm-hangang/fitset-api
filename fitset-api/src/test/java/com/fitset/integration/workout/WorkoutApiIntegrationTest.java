@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.support.jwt.JwtProvider;
+import com.fitset.auth.token.AccessTokenProvider;
 import com.fitset.auth.web.JwtAuthenticationFilter;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
@@ -41,7 +41,7 @@ class WorkoutApiIntegrationTest {
     JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Autowired
-    JwtProvider jwtProvider;
+    AccessTokenProvider jwtProvider;
 
     @Autowired
     EntityManager em;

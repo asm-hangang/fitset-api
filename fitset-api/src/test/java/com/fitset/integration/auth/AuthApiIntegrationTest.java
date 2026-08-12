@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
-import com.fitset.client.oauth.KakaoTokenVerifier;
+import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.auth.web.JwtAuthenticationFilter;
 import com.fitset.fixture.user.UserPersister;
 import com.jayway.jsonpath.JsonPath;
@@ -35,8 +35,9 @@ class AuthApiIntegrationTest {
     @Autowired
     JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @MockitoBean
-    KakaoTokenVerifier kakaoTokenVerifier;
+    // 구현체는 runtimeOnly 라 참조할 수 없다. 포트 타입 + 빈 이름으로 교체한다.
+    @MockitoBean(name = "kakaoTokenVerifier")
+    OAuthTokenVerifier kakaoTokenVerifier;
 
     @Autowired
     EntityManager em;

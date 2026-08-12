@@ -1,4 +1,4 @@
-package com.fitset.auth.oauth;
+package com.fitset.client.oauth;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

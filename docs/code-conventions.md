@@ -20,14 +20,18 @@ fitset/
 의존 방향은 한쪽으로만 흐른다.
 
 ```
-fitset-api ──▶ fitset-core ◀── support-jwt · client-oauth
-     └──────────────────────▶ (조립: 빈 등록만)
+fitset-api ──implementation──▶ fitset-core ◀──implementation── support-jwt · client-oauth
+     └──────runtimeOnly───────────────────────────────────────▶
 ```
 
 - **`fitset-core`는 아무것도 모른다.** 구현 모듈·스프링 웹·jjwt를 참조할 수 없다(컴파일 차단).
+- **`fitset-api`도 구현체를 모른다.** 구현 모듈을 **`runtimeOnly`로** 의존하므로 `JwtProvider`·`KakaoTokenVerifier` 같은 클래스를 컴파일 시점에 참조할 수 없다. 포트로만 쓴다.
 - **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
 - **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
-- **core와 기술 모듈은 스프링을 모른다.** `@Component`를 달지 않고 평범한 클래스로 두며, **빈 등록은 `fitset-api`의 `@Configuration`이 맡는다**(`AuthConfig`·`ExerciseConfig` 참고). 단, `@Service`·`@Transactional`이 붙은 서비스는 예외로 core에 남아 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
+- **빈 등록은 각 모듈이 스스로 한다.** 실행 모듈이 구현체를 못 보므로 `@Bean`으로 등록할 수 없다. 모듈마다 `@Configuration` **하나**를 두고(`JwtSupportConfig`·`OAuthClientConfig`) 거기서 자기 클래스와 `@ConfigurationProperties`를 등록한다. 모듈 패키지가 `com.fitset.*` 아래라 기본 컴포넌트 스캔에 그대로 걸린다.
+- **스프링을 아는 클래스는 모듈당 설정 하나로 제한한다.** 나머지 구현 클래스는 `@Component` 없이 평범한 클래스로 둔다.
+- **`fitset-core`는 스프링 웹·구현기술을 모르지만 스프링 자체는 안다.** `@Service`·`@Transactional`이 남아 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
+- 실행 모듈이 core 협력자를 조립할 때만 `fitset-api`의 `@Configuration`을 쓴다(`AuthConfig`·`ExerciseConfig`).
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 core에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
 - 새 외부 연동·기술이 생기면 `fitset-api`에 의존성을 추가하지 말고 모듈을 하나 더 만든다.
 

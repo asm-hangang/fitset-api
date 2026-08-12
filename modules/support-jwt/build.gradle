@@ -3,6 +3,9 @@ description = 'JWT 발급·검증. jjwt 의존을 이 모듈 안에 가둔다.'
 dependencies {
     // 포트(인터페이스)와 비즈니스 에러의 소유자. 구현 모듈이 core 를 향해 의존한다.
     implementation project(':fitset-core')
+    // 실행 모듈이 이 모듈을 runtimeOnly 로 의존하므로, 빈 등록과 설정 바인딩은 모듈이 스스로 한다.
+    implementation 'org.springframework.boot:spring-boot'
+    implementation 'org.springframework:spring-context'
 
     // implementation 으로 걸어 상위 모듈로 전파되지 않게 한다. api 로 걸면 격리가 깨진다.
     implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
