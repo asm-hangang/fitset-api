@@ -1,13 +1,12 @@
 package com.fitset.user.domain;
 
-import com.fitset.common.domain.BaseTimeEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,17 +14,12 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "user_profile")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class UserProfile extends BaseTimeEntity {
-
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)
-    private UUID id;
+public class UserProfile extends BaseEntity {
 
     @Column(name = "user_id", nullable = false, unique = true)
     private UUID userId;

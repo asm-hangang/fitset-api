@@ -1,6 +1,6 @@
 package com.fitset.exercise.domain;
 
-import com.fitset.common.domain.BaseTimeEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
@@ -8,7 +8,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -17,7 +16,6 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(
@@ -28,11 +26,7 @@ import org.hibernate.annotations.UuidGenerator;
                         columnNames = {"exercise_id", "muscle_id", "role"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ExerciseMuscle extends BaseTimeEntity {
-
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)
-    private UUID id;
+public class ExerciseMuscle extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "exercise_id", nullable = false)

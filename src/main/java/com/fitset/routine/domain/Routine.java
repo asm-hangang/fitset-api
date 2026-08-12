@@ -1,12 +1,11 @@
 package com.fitset.routine.domain;
 
-import com.fitset.common.domain.BaseTimeEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -17,19 +16,14 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "routine")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Routine extends BaseTimeEntity {
+public class Routine extends BaseEntity {
 
     private static final int MAX_EXERCISES = 100;
-
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)
-    private UUID id;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;

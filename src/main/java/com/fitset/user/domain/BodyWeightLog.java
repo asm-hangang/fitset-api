@@ -1,11 +1,10 @@
 package com.fitset.user.domain;
 
-import com.fitset.common.domain.BaseTimeEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,17 +12,12 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "body_weight_log")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class BodyWeightLog extends BaseTimeEntity {
-
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)
-    private UUID id;
+public class BodyWeightLog extends BaseEntity {
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
