@@ -46,7 +46,8 @@ class GoogleTokenVerifierTest {
     }
 
     private GoogleTokenVerifier verifier() {
-        return new GoogleTokenVerifier(CERTS_URI, CLIENT_ID, restClient);
+        OAuthProperties properties = new OAuthProperties(null, new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
+        return new GoogleTokenVerifier(properties, restClient);
     }
 
     @Nested

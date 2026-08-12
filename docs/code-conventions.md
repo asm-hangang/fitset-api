@@ -13,25 +13,27 @@ fitset/
 ├── fitset-api                 실행 모듈 (bootJar) = 조립 루트. controller · 설정 · 빈 등록
 ├── fitset-core                도메인 · 비즈니스 · DTO · 포트(인터페이스) · BusinessException
 └── modules/
-    ├── support-jwt            JWT 발급·검증 (jjwt 격리)
+    ├── support-token          토큰 발급·검증 — access(JWT)·refresh(난수) (jjwt 격리)
     └── client-oauth           카카오·구글 토큰 검증 (HTTP 클라이언트 격리)
 ```
 
 의존 방향은 한쪽으로만 흐른다.
 
 ```
-fitset-api ──implementation──▶ fitset-core ◀──implementation── support-jwt · client-oauth
-     └──────runtimeOnly───────────────────────────────────────▶
+fitset-api ──implementation──▶ fitset-core ◀──compileOnly── support-token · client-oauth
+     └──────runtimeOnly─────────────────────────────────────▶
 ```
 
 - **`fitset-core`는 아무것도 모른다.** 구현 모듈·스프링 웹·jjwt를 참조할 수 없다(컴파일 차단).
 - **`fitset-api`도 구현체를 모른다.** 구현 모듈을 **`runtimeOnly`로** 의존하므로 `JwtProvider`·`KakaoTokenVerifier` 같은 클래스를 컴파일 시점에 참조할 수 없다. 포트로만 쓴다.
-- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
+- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`, `RefreshTokenGenerator`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
+- **구현 모듈은 core를 `compileOnly`로 건다.** 명세를 보고 컴파일할 뿐이고 **런타임에는 실행 모듈이 제공한다.** 모듈이 core를 껴안고 다니지 않는다는 뜻이며, 모듈 자체 테스트에는 `testImplementation`으로 따로 건다.
 - **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
-- **빈 등록은 각 모듈이 스스로 한다.** 실행 모듈이 구현체를 못 보므로 `@Bean`으로 등록할 수 없다. 모듈마다 `@Configuration` **하나**를 두고(`JwtSupportConfig`·`OAuthClientConfig`) 거기서 자기 클래스와 `@ConfigurationProperties`를 등록한다. 모듈 패키지가 `com.fitset.*` 아래라 기본 컴포넌트 스캔에 그대로 걸린다.
-- **스프링을 아는 클래스는 모듈당 설정 하나로 제한한다.** 나머지 구현 클래스는 `@Component` 없이 평범한 클래스로 둔다.
-- **`fitset-core`는 스프링 웹·구현기술을 모르지만 스프링 자체는 안다.** `@Service`·`@Transactional`이 남아 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
-- 실행 모듈이 core 협력자를 조립할 때만 `fitset-api`의 `@Configuration`을 쓴다(`AuthConfig`·`ExerciseConfig`).
+- **구현 클래스가 직접 빈이 된다.** 실행 모듈이 구현체를 못 보므로 `@Bean`으로 등록할 수 없다. `@Component` + 생성자 주입으로 스스로 등록하며, 모듈 패키지가 `com.fitset.*` 아래라 기본 컴포넌트 스캔에 그대로 걸린다. `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
+- **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
+- **모듈의 `@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
+- **`fitset-core`는 스프링 웹·구현기술을 모르지만 스프링 자체는 안다.** `@Service`·`@Transactional`·`@Component`가 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
+- 실행 모듈의 `@Configuration`은 **웹 관심사만** 맡는다(`AuthConfig`의 인자 리졸버).
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 core에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
 - 새 외부 연동·기술이 생기면 `fitset-api`에 의존성을 추가하지 말고 모듈을 하나 더 만든다.
 

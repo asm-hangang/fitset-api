@@ -16,8 +16,11 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+@Component
 public class GoogleTokenVerifier implements OAuthTokenVerifier {
 
     private static final Set<String> VALID_ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
@@ -26,14 +29,9 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     private final String clientId;
     private final RestClient restClient;
 
-    public GoogleTokenVerifier(String certsUri, String clientId) {
-        this(certsUri, clientId, OAuthRestClients.createDefault());
-    }
-
-    // 테스트에서 클라이언트를 갈아끼우기 위한 생성자. 이 모듈 밖에서는 쓰지 않는다.
-    GoogleTokenVerifier(String certsUri, String clientId, RestClient restClient) {
-        this.certsUri = certsUri;
-        this.clientId = clientId;
+    public GoogleTokenVerifier(OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient) {
+        this.certsUri = properties.google().certsUri();
+        this.clientId = properties.google().clientId();
         this.restClient = restClient;
     }
 

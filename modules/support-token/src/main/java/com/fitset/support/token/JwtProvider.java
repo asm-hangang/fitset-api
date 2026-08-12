@@ -1,4 +1,4 @@
-package com.fitset.support.jwt;
+package com.fitset.support.token;
 
 import com.fitset.auth.token.AccessTokenProvider;
 import com.fitset.common.exception.BusinessException;
@@ -9,15 +9,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
+import org.springframework.stereotype.Component;
 
+@Component
 public class JwtProvider implements AccessTokenProvider {
 
     private final RsaKeyProvider keyProvider;
     private final Duration accessTokenTtl;
 
-    public JwtProvider(RsaKeyProvider keyProvider, Duration accessTokenTtl) {
+    public JwtProvider(RsaKeyProvider keyProvider, TokenProperties properties) {
         this.keyProvider = keyProvider;
-        this.accessTokenTtl = accessTokenTtl;
+        this.accessTokenTtl = properties.accessTokenTtl();
     }
 
     @Override

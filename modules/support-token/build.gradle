@@ -1,8 +1,10 @@
-description = 'JWT 발급·검증. jjwt 의존을 이 모듈 안에 가둔다.'
+description = '토큰 발급·검증. access 는 JWT, refresh 는 난수. jjwt 의존을 이 모듈 안에 가둔다.'
 
 dependencies {
-    // 포트(인터페이스)와 비즈니스 에러의 소유자. 구현 모듈이 core 를 향해 의존한다.
-    implementation project(':fitset-core')
+    // 포트(인터페이스)와 비즈니스 에러의 소유자. 명세를 보고 컴파일할 뿐,
+    // 런타임에는 실행 모듈이 제공하므로 compileOnly 로 건다.
+    compileOnly project(':fitset-core')
+    testImplementation project(':fitset-core')
     // 실행 모듈이 이 모듈을 runtimeOnly 로 의존하므로, 빈 등록과 설정 바인딩은 모듈이 스스로 한다.
     implementation 'org.springframework.boot:spring-boot'
     implementation 'org.springframework:spring-context'
