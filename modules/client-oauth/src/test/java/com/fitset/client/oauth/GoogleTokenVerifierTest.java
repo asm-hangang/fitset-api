@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.fitset.auth.domain.SocialUser;
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -22,7 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-class GoogleUserClientTest {
+class GoogleTokenVerifierTest {
 
     private static final String CERTS_URI = "https://oauth2.test/certs";
     private static final String CLIENT_ID = "fitset-client";
@@ -42,8 +45,8 @@ class GoogleUserClientTest {
         restClient = builder.build();
     }
 
-    private GoogleUserClient client() {
-        return new GoogleUserClient(CERTS_URI, CLIENT_ID, restClient);
+    private GoogleTokenVerifier verifier() {
+        return new GoogleTokenVerifier(CERTS_URI, CLIENT_ID, restClient);
     }
 
     @Nested
@@ -55,21 +58,23 @@ class GoogleUserClientTest {
             String idToken = idToken("https://accounts.google.com", CLIENT_ID);
 
             // when
-            OAuthUser oauthUser = client().verify(idToken);
+            SocialUser social = verifier().verify(idToken);
 
             // then
-            assertThat(oauthUser.providerUserId()).isEqualTo("google-sub-1");
-            assertThat(oauthUser.email()).isEqualTo("user@gmail.com");
+            assertThat(social.providerUserId()).isEqualTo("google-sub-1");
+            assertThat(social.email()).isEqualTo("user@gmail.com");
         }
 
         @Test
-        void aud가_클라이언트ID와_다르면_OAuthClientException_예외() {
+        void aud가_클라이언트ID와_다르면_AUTH_TOKEN_INVALID_예외() {
             // given
             String idToken = idToken("https://accounts.google.com", "another-client");
 
             // when & then
-            assertThatThrownBy(() -> client().verify(idToken))
-                    .isInstanceOf(OAuthClientException.class);
+            assertThatThrownBy(() -> verifier().verify(idToken))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 

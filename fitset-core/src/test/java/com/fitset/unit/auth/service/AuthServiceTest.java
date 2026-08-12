@@ -18,7 +18,7 @@ import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.service.AuthService;
-import com.fitset.support.jwt.JwtProvider;
+import com.fitset.auth.token.AccessTokenProvider;
 import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
@@ -53,7 +53,7 @@ class AuthServiceTest {
     UserProfileRepository userProfileRepository;
 
     @Mock
-    JwtProvider jwtProvider;
+    AccessTokenProvider accessTokenProvider;
 
     @Mock
     RefreshTokenGenerator refreshTokenGenerator;
@@ -64,7 +64,7 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(List.of(kakaoVerifier), userRepository, userProfileRepository, jwtProvider,
+        return new AuthService(List.of(kakaoVerifier), userRepository, userProfileRepository, accessTokenProvider,
                 refreshTokenGenerator, refreshTokenRepository);
     }
 
@@ -116,8 +116,8 @@ class AuthServiceTest {
             given(userRepository.findByProviderAndProviderUserId("KAKAO", "kakao-123"))
                     .willReturn(Optional.empty());
             given(userRepository.save(any(User.class))).willReturn(user);
-            given(jwtProvider.createAccessToken(userId)).willReturn("access-jwt");
-            given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(accessTokenProvider.createAccessToken(userId)).willReturn("access-jwt");
+            given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
             given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
             given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
 
@@ -218,8 +218,8 @@ class AuthServiceTest {
             Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
             RefreshToken stored = RefreshToken.issue(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
-            given(jwtProvider.createAccessToken(userId)).willReturn("new-access-jwt");
-            given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(accessTokenProvider.createAccessToken(userId)).willReturn("new-access-jwt");
+            given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
             given(refreshTokenGenerator.generate()).willReturn("new-refresh");
             given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
 

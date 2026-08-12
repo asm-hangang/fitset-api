@@ -1,7 +1,7 @@
 package com.fitset.auth.web;
 
-import com.fitset.support.jwt.JwtProvider;
-import com.fitset.support.jwt.JwtDecodeException;
+import com.fitset.auth.token.AccessTokenProvider;
+import com.fitset.common.exception.BusinessException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,7 +23,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String USER_ID_ATTRIBUTE = "fitset.auth.userId";
     private static final String BEARER_PREFIX = "Bearer ";
 
-    private final JwtProvider jwtProvider;
+    private final AccessTokenProvider accessTokenProvider;
 
     @Override
     protected void doFilterInternal(
@@ -32,9 +32,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             try {
-                UUID userId = jwtProvider.parseUserId(header.substring(BEARER_PREFIX.length()));
+                UUID userId = accessTokenProvider.parseUserId(header.substring(BEARER_PREFIX.length()));
                 request.setAttribute(USER_ID_ATTRIBUTE, userId);
-            } catch (JwtDecodeException ignored) {
+            } catch (BusinessException ignored) {
                 // 유효하지 않은 토큰이면 인증 컨텍스트를 세우지 않고, 리졸버가 401로 처리하게 둔다.
             }
         }

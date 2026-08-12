@@ -1,14 +1,10 @@
 package com.fitset.exercise;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-@Component
 public class MediaUrlFactory {
 
     private final String baseUrl;
 
-    public MediaUrlFactory(@Value("${fitset.media.base-url}") String baseUrl) {
+    public MediaUrlFactory(String baseUrl) {
         this.baseUrl = baseUrl;
     }
 

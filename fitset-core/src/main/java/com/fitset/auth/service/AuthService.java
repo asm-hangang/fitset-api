@@ -9,7 +9,7 @@ import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.auth.repository.RefreshTokenRepository;
-import com.fitset.support.jwt.JwtProvider;
+import com.fitset.auth.token.AccessTokenProvider;
 import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
@@ -34,7 +34,7 @@ public class AuthService {
     private final List<OAuthTokenVerifier> tokenVerifiers;
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
-    private final JwtProvider jwtProvider;
+    private final AccessTokenProvider accessTokenProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;
     private final RefreshTokenRepository refreshTokenRepository;
 
@@ -52,11 +52,11 @@ public class AuthService {
                 User.create(provider.name(), social.providerUserId(), social.email())));
         boolean isNewUser = found.isEmpty();
 
-        String accessToken = jwtProvider.createAccessToken(user.getId());
+        String accessToken = accessTokenProvider.createAccessToken(user.getId());
         String refreshToken = refreshTokenGenerator.generate();
         saveOrRotateRefreshToken(user.getId(), refreshToken);
 
-        return LoginResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds(),
+        return LoginResponse.from(TOKEN_TYPE, accessToken, refreshToken, accessTokenProvider.getAccessTokenTtlSeconds(),
                 user, isNewUser, userProfileRepository.existsByUserId(user.getId()));
     }
 
@@ -67,11 +67,11 @@ public class AuthService {
         stored.validateNotExpired(Instant.now());
 
         UUID userId = stored.getUserId();
-        String accessToken = jwtProvider.createAccessToken(userId);
+        String accessToken = accessTokenProvider.createAccessToken(userId);
         String refreshToken = refreshTokenGenerator.generate();
         stored.rotate(refreshToken, refreshTokenGenerator.expiresAt());
 
-        return TokenResponse.from(TOKEN_TYPE, accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds());
+        return TokenResponse.from(TOKEN_TYPE, accessToken, refreshToken, accessTokenProvider.getAccessTokenTtlSeconds());
     }
 
     @Transactional

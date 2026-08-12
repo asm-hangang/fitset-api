@@ -5,5 +5,6 @@ plugins {
 rootProject.name = 'fitset'
 
 include 'fitset-api'
+include 'fitset-core'
 include 'modules:support-jwt'
 include 'modules:client-oauth'

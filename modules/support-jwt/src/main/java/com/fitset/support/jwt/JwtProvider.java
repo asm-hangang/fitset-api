@@ -1,5 +1,8 @@
 package com.fitset.support.jwt;
 
+import com.fitset.auth.token.AccessTokenProvider;
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import java.time.Duration;
@@ -7,7 +10,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
-public class JwtProvider {
+public class JwtProvider implements AccessTokenProvider {
 
     private final RsaKeyProvider keyProvider;
     private final Duration accessTokenTtl;
@@ -17,6 +20,7 @@ public class JwtProvider {
         this.accessTokenTtl = accessTokenTtl;
     }
 
+    @Override
     public String createAccessToken(UUID userId) {
         Instant now = Instant.now();
         return Jwts.builder()
@@ -28,16 +32,18 @@ public class JwtProvider {
                 .compact();
     }
 
+    @Override
     public UUID parseUserId(String token) {
         try {
             String subject = Jwts.parser().verifyWith(keyProvider.publicKey()).build()
                     .parseSignedClaims(token).getPayload().getSubject();
             return UUID.fromString(subject);
         } catch (JwtException | IllegalArgumentException e) {
-            throw new JwtDecodeException(e);
+            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 
+    @Override
     public long getAccessTokenTtlSeconds() {
         return accessTokenTtl.toSeconds();
     }

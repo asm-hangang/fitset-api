@@ -1,6 +1,9 @@
 description = '소셜 로그인 공급자(카카오·구글) 사용자 조회. HTTP 클라이언트와 jjwt 의존을 이 모듈 안에 가둔다.'
 
 dependencies {
+    // 포트(인터페이스)와 비즈니스 에러의 소유자. 구현 모듈이 core 를 향해 의존한다.
+    implementation project(':fitset-core')
+
     // implementation 으로 걸어 상위 모듈로 전파되지 않게 한다. api 로 걸면 격리가 깨진다.
     implementation 'org.springframework:spring-web'
     implementation 'tools.jackson.core:jackson-databind'

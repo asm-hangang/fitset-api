@@ -3,6 +3,8 @@ package com.fitset.support.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fitset.common.exception.BusinessException;
+import com.fitset.common.exception.ErrorCode;
 import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -30,10 +32,12 @@ class JwtProviderTest {
         }
 
         @Test
-        void 위조된_토큰이면_JwtDecodeException_예외() {
+        void 위조된_토큰이면_AUTH_TOKEN_INVALID_예외() {
             // when & then
             assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))
-                    .isInstanceOf(JwtDecodeException.class);
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 

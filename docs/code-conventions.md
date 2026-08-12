@@ -10,15 +10,25 @@
 
 ```
 fitset/
-├── fitset-api                 실행 모듈 (bootJar). 애플리케이션 코드 전부
+├── fitset-api                 실행 모듈 (bootJar) = 조립 루트. controller · 설정 · 빈 등록
+├── fitset-core                도메인 · 비즈니스 · DTO · 포트(인터페이스) · BusinessException
 └── modules/
     ├── support-jwt            JWT 발급·검증 (jjwt 격리)
-    └── client-oauth           카카오·구글 사용자 조회 (HTTP 클라이언트 격리)
+    └── client-oauth           카카오·구글 토큰 검증 (HTTP 클라이언트 격리)
 ```
 
+의존 방향은 한쪽으로만 흐른다.
+
+```
+fitset-api ──▶ fitset-core ◀── support-jwt · client-oauth
+     └──────────────────────▶ (조립: 빈 등록만)
+```
+
+- **`fitset-core`는 아무것도 모른다.** 구현 모듈·스프링 웹·jjwt를 참조할 수 없다(컴파일 차단).
+- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
 - **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
-- **기술 모듈은 스프링을 모른다.** `@Component`를 달지 않고 평범한 클래스로 두며, **빈 등록은 `fitset-api`의 `@Configuration`이 맡는다**(`AuthConfig` 참고).
-- **기술 모듈은 자기 예외를 던진다.** `JwtDecodeException`·`OAuthClientException`을 던지고, `fitset-api`가 `BusinessException`으로 변환한다. `common.exception`을 모듈로 내리지 않는다 — 클라이언트가 전 도메인의 `ErrorCode`를 알게 된다.
+- **core와 기술 모듈은 스프링을 모른다.** `@Component`를 달지 않고 평범한 클래스로 두며, **빈 등록은 `fitset-api`의 `@Configuration`이 맡는다**(`AuthConfig`·`ExerciseConfig` 참고). 단, `@Service`·`@Transactional`이 붙은 서비스는 예외로 core에 남아 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
+- **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 core에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
 - 새 외부 연동·기술이 생기면 `fitset-api`에 의존성을 추가하지 말고 모듈을 하나 더 만든다.
 
 ## 패키지 구조

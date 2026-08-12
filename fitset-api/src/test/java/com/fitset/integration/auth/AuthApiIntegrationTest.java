@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
-import com.fitset.auth.oauth.KakaoTokenVerifier;
+import com.fitset.client.oauth.KakaoTokenVerifier;
 import com.fitset.auth.web.JwtAuthenticationFilter;
 import com.fitset.fixture.user.UserPersister;
 import com.jayway.jsonpath.JsonPath;

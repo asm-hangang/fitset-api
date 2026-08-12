@@ -11,11 +11,13 @@ RUN dnf install -y findutils && dnf clean all
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle ./gradle
 COPY fitset-api/build.gradle ./fitset-api/
+COPY fitset-core/build.gradle ./fitset-core/
 COPY modules ./modules
 RUN chmod +x gradlew && ./gradlew --no-daemon dependencies > /dev/null 2>&1 || true
 
 # 소스 복사 후 실행 가능한 jar 빌드 (테스트는 CI 에서 별도 수행)
 COPY fitset-api/src ./fitset-api/src
+COPY fitset-core/src ./fitset-core/src
 RUN ./gradlew --no-daemon clean :fitset-api:bootJar -x test
 
 ### 런타임 스테이지 — jar 만 담은 슬림 이미지
