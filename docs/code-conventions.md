@@ -4,9 +4,36 @@
 > 아키텍처: Controller → Service → Domain / Repository 의 단방향 의존.
 > 각 계층은 아래 책임만 지고, 바깥 계층으로 의존하지 않는다.
 
+## 모듈 구조
+
+실행 모듈 하나와, 구현 기술을 가두는 모듈들로 나눈다.
+
+```
+fitset/
+├── fitset-api                 실행 모듈 (bootJar) = 조립 루트. controller · 설정 · 빈 등록
+├── fitset-core                도메인 · 비즈니스 · DTO · 포트(인터페이스) · BusinessException
+└── modules/
+    ├── support-jwt            JWT 발급·검증 (jjwt 격리)
+    └── client-oauth           카카오·구글 토큰 검증 (HTTP 클라이언트 격리)
+```
+
+의존 방향은 한쪽으로만 흐른다.
+
+```
+fitset-api ──▶ fitset-core ◀── support-jwt · client-oauth
+     └──────────────────────▶ (조립: 빈 등록만)
+```
+
+- **`fitset-core`는 아무것도 모른다.** 구현 모듈·스프링 웹·jjwt를 참조할 수 없다(컴파일 차단).
+- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
+- **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
+- **core와 기술 모듈은 스프링을 모른다.** `@Component`를 달지 않고 평범한 클래스로 두며, **빈 등록은 `fitset-api`의 `@Configuration`이 맡는다**(`AuthConfig`·`ExerciseConfig` 참고). 단, `@Service`·`@Transactional`이 붙은 서비스는 예외로 core에 남아 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
+- **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 core에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
+- 새 외부 연동·기술이 생기면 `fitset-api`에 의존성을 추가하지 말고 모듈을 하나 더 만든다.
+
 ## 패키지 구조
 
-도메인(기능) 단위로 먼저 묶고, 그 안에서 계층으로 나눈다.
+도메인(기능) 단위로 먼저 묶고, 그 안에서 계층으로 나눈다. 아래는 `fitset-api` 모듈 기준이다.
 
 ```
 com.fitset
