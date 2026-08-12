@@ -1,4 +1,4 @@
-package com.fitset.support.jwt;
+package com.fitset.support.token;
 
 import java.security.KeyFactory;
 import java.security.KeyPair;
@@ -22,7 +22,7 @@ public class RsaKeyProvider {
     private final RSAPublicKey publicKey;
     private final String keyId;
 
-    public RsaKeyProvider(JwtProperties properties) {
+    public RsaKeyProvider(TokenProperties properties) {
         String privateKeyPem = properties.privateKey();
         String keyId = properties.keyId();
         if (privateKeyPem != null && !privateKeyPem.isBlank()) {

@@ -13,14 +13,14 @@ fitset/
 ├── fitset-api                 실행 모듈 (bootJar) = 조립 루트. controller · 설정 · 빈 등록
 ├── fitset-core                도메인 · 비즈니스 · DTO · 포트(인터페이스) · BusinessException
 └── modules/
-    ├── support-jwt            토큰 발급·검증 — access(JWT)·refresh(난수) (jjwt 격리)
+    ├── support-token          토큰 발급·검증 — access(JWT)·refresh(난수) (jjwt 격리)
     └── client-oauth           카카오·구글 토큰 검증 (HTTP 클라이언트 격리)
 ```
 
 의존 방향은 한쪽으로만 흐른다.
 
 ```
-fitset-api ──implementation──▶ fitset-core ◀──implementation── support-jwt · client-oauth
+fitset-api ──implementation──▶ fitset-core ◀──implementation── support-token · client-oauth
      └──────runtimeOnly───────────────────────────────────────▶
 ```
 

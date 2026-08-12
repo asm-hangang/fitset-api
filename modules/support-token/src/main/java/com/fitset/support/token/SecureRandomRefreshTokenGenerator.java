@@ -1,4 +1,4 @@
-package com.fitset.support.jwt;
+package com.fitset.support.token;
 
 import com.fitset.auth.token.RefreshTokenGenerator;
 import java.security.SecureRandom;
@@ -19,7 +19,7 @@ public class SecureRandomRefreshTokenGenerator implements RefreshTokenGenerator 
     private final SecureRandom secureRandom = new SecureRandom();
     private final Duration ttl;
 
-    public SecureRandomRefreshTokenGenerator(JwtProperties properties) {
+    public SecureRandomRefreshTokenGenerator(TokenProperties properties) {
         this.ttl = properties.refreshTokenTtl();
     }
 

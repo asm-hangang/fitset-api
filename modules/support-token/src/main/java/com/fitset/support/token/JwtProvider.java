@@ -1,4 +1,4 @@
-package com.fitset.support.jwt;
+package com.fitset.support.token;
 
 import com.fitset.auth.token.AccessTokenProvider;
 import com.fitset.common.exception.BusinessException;
@@ -17,7 +17,7 @@ public class JwtProvider implements AccessTokenProvider {
     private final RsaKeyProvider keyProvider;
     private final Duration accessTokenTtl;
 
-    public JwtProvider(RsaKeyProvider keyProvider, JwtProperties properties) {
+    public JwtProvider(RsaKeyProvider keyProvider, TokenProperties properties) {
         this.keyProvider = keyProvider;
         this.accessTokenTtl = properties.accessTokenTtl();
     }

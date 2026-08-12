@@ -1,4 +1,4 @@
-package com.fitset.support.jwt;
+package com.fitset.support.token;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class JwtProviderTest {
 
-    private static final JwtProperties PROPERTIES = new JwtProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
+    private static final TokenProperties PROPERTIES = new TokenProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
 
     private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES), PROPERTIES);
 
