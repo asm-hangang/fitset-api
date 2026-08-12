@@ -7,9 +7,10 @@ description = 'fitset-api'
 dependencies {
     // 도메인·비즈니스
     implementation project(':fitset-core')
-    // 기술 격리 모듈 — 구현 기술(jjwt·HTTP 클라이언트)은 모듈 안에 갇혀 이 모듈로 전파되지 않는다.
-    implementation project(':modules:support-jwt')
-    implementation project(':modules:client-oauth')
+    // 구현 모듈 — runtimeOnly 라 구현 클래스를 컴파일 시점에 참조할 수 없다.
+    // 포트(fitset-core)로만 쓰고, 빈 등록은 각 모듈이 스스로 한다.
+    runtimeOnly project(':modules:support-jwt')
+    runtimeOnly project(':modules:client-oauth')
 
     // REST API (Spring MVC · 내장 Tomcat · Jackson)
     implementation 'org.springframework.boot:spring-boot-starter-web'
