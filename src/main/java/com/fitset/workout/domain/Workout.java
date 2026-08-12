@@ -1,12 +1,11 @@
 package com.fitset.workout.domain;
 
-import com.fitset.common.domain.BaseTimeEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -19,19 +18,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
-import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "workout")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Workout extends BaseTimeEntity {
+public class Workout extends BaseEntity {
 
     private static final int MAX_EXERCISES = 100;
-
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)
-    private UUID id;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;

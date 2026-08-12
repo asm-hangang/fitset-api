@@ -9,7 +9,7 @@
 -- 아무 효과가 없으므로, 기존 배포 DB 의 컬럼 변경은 이 파일이 아니라 DB 에 직접 적용한다.
 -- (예전엔 information_schema 로 가드한 ALTER 를 여기에 누적했는데, 적용 후에도 계속 쌓여 읽기 어려워졌다.)
 --
--- created_at/updated_at: 전 테이블 공통. 엔티티는 BaseTimeEntity 가 값을 채우므로 DB DEFAULT 는
+-- created_at/updated_at: 전 테이블 공통. 엔티티는 BaseEntity 가 값을 채우므로 DB DEFAULT 는
 -- seed.sql 처럼 컬럼을 명시하지 않는 INSERT 를 위한 보루다. ON UPDATE CURRENT_TIMESTAMP 는 쓰지 않는다
 -- (Hibernate 가 쓴 updated_at 을 DB 가 덮어써 값이 어긋난다).
 
