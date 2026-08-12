@@ -22,9 +22,4 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
     long countByIdIn(Collection<UUID> ids);
 
     Optional<Exercise> findById(UUID id);
-
-    Optional<Exercise> findBySlug(String slug);
-
-    @Query("select e.id from Exercise e where e.slug = :slug")
-    Optional<UUID> findIdBySlug(String slug);
 }

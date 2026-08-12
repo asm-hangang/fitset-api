@@ -1,6 +1,5 @@
 package com.fitset.common.config;
 
-import com.fitset.common.web.InternalApi;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerTypePredicate;
@@ -28,7 +27,6 @@ public class WebConfig implements WebMvcConfigurer {
         configurer.addPathPrefix(
                 VERSIONED_PREFIX + "{version}",
                 HandlerTypePredicate.forAnnotation(RestController.class)
-                        .and(HandlerTypePredicate.forBasePackage(BASE_PACKAGE))
-                        .and(HandlerTypePredicate.forAnnotation(InternalApi.class).negate()));
+                        .and(HandlerTypePredicate.forBasePackage(BASE_PACKAGE)));
     }
 }
