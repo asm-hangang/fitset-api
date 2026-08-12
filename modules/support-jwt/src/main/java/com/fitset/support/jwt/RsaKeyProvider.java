@@ -10,7 +10,9 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
+import org.springframework.stereotype.Component;
 
+@Component
 public class RsaKeyProvider {
 
     private static final int EPHEMERAL_KEY_SIZE = 2048;
@@ -20,7 +22,9 @@ public class RsaKeyProvider {
     private final RSAPublicKey publicKey;
     private final String keyId;
 
-    public RsaKeyProvider(String privateKeyPem, String keyId) {
+    public RsaKeyProvider(JwtProperties properties) {
+        String privateKeyPem = properties.privateKey();
+        String keyId = properties.keyId();
         if (privateKeyPem != null && !privateKeyPem.isBlank()) {
             RSAPrivateCrtKey loaded = loadPrivateKey(privateKeyPem);
             this.privateKey = loaded;

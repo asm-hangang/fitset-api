@@ -6,22 +6,20 @@ import com.fitset.auth.oauth.OAuthTokenVerifier;
 import com.fitset.common.exception.BusinessException;
 import com.fitset.common.exception.ErrorCode;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+@Component
 public class KakaoTokenVerifier implements OAuthTokenVerifier {
 
     private final String userInfoUri;
     private final RestClient restClient;
 
-    public KakaoTokenVerifier(String userInfoUri) {
-        this(userInfoUri, OAuthRestClients.createDefault());
-    }
-
-    // 테스트에서 클라이언트를 갈아끼우기 위한 생성자. 이 모듈 밖에서는 쓰지 않는다.
-    KakaoTokenVerifier(String userInfoUri, RestClient restClient) {
-        this.userInfoUri = userInfoUri;
+    public KakaoTokenVerifier(OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient) {
+        this.userInfoUri = properties.kakao().userInfoUri();
         this.restClient = restClient;
     }
 

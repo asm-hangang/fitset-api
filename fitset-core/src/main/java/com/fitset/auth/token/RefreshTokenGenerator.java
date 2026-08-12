@@ -4,7 +4,9 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import org.springframework.stereotype.Component;
 
+@Component
 public class RefreshTokenGenerator {
 
     private static final int TOKEN_BYTES = 32;
@@ -12,8 +14,8 @@ public class RefreshTokenGenerator {
     private final SecureRandom secureRandom = new SecureRandom();
     private final Duration ttl;
 
-    public RefreshTokenGenerator(Duration ttl) {
-        this.ttl = ttl;
+    public RefreshTokenGenerator(RefreshTokenProperties properties) {
+        this.ttl = properties.refreshTokenTtl();
     }
 
     public String generate() {

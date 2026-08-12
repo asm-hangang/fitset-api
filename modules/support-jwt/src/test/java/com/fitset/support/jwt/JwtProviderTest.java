@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 
 class JwtProviderTest {
 
-    private static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(15);
+    private static final JwtProperties PROPERTIES = new JwtProperties(null, null, Duration.ofMinutes(15));
 
-    private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(null, null), ACCESS_TOKEN_TTL);
+    private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES), PROPERTIES);
 
     @Nested
     class 토큰을_발급하고_사용자_식별자를_복원할_수_있다 {
