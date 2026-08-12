@@ -20,13 +20,14 @@ fitset/
 의존 방향은 한쪽으로만 흐른다.
 
 ```
-fitset-api ──implementation──▶ fitset-core ◀──implementation── support-token · client-oauth
-     └──────runtimeOnly───────────────────────────────────────▶
+fitset-api ──implementation──▶ fitset-core ◀──compileOnly── support-token · client-oauth
+     └──────runtimeOnly─────────────────────────────────────▶
 ```
 
 - **`fitset-core`는 아무것도 모른다.** 구현 모듈·스프링 웹·jjwt를 참조할 수 없다(컴파일 차단).
 - **`fitset-api`도 구현체를 모른다.** 구현 모듈을 **`runtimeOnly`로** 의존하므로 `JwtProvider`·`KakaoTokenVerifier` 같은 클래스를 컴파일 시점에 참조할 수 없다. 포트로만 쓴다.
-- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
+- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`, `RefreshTokenGenerator`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
+- **구현 모듈은 core를 `compileOnly`로 건다.** 명세를 보고 컴파일할 뿐이고 **런타임에는 실행 모듈이 제공한다.** 모듈이 core를 껴안고 다니지 않는다는 뜻이며, 모듈 자체 테스트에는 `testImplementation`으로 따로 건다.
 - **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
 - **구현 클래스가 직접 빈이 된다.** 실행 모듈이 구현체를 못 보므로 `@Bean`으로 등록할 수 없다. `@Component` + 생성자 주입으로 스스로 등록하며, 모듈 패키지가 `com.fitset.*` 아래라 기본 컴포넌트 스캔에 그대로 걸린다. `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
