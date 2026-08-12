@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class JwtProviderTest {
 
-    private static final JwtProperties PROPERTIES = new JwtProperties(null, null, Duration.ofMinutes(15));
+    private static final JwtProperties PROPERTIES = new JwtProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
 
     private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES), PROPERTIES);
 
