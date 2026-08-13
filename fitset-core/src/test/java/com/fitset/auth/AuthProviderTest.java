@@ -1,0 +1,31 @@
+package com.fitset.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fitset.user.AuthProvider;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class AuthProviderTest {
+
+    @Nested
+    class 요청_provider_문자열을_변환할_수_있다 {
+
+        @Test
+        void kakao와_google은_해당_enum으로_변환된다() {
+            assertThat(AuthProvider.from("kakao")).isEqualTo(AuthProvider.KAKAO);
+            assertThat(AuthProvider.from("google")).isEqualTo(AuthProvider.GOOGLE);
+        }
+
+        @Test
+        void 지원하지_않는_provider면_AUTH_PROVIDER_UNSUPPORTED_예외() {
+            assertThatThrownBy(() -> AuthProvider.from("apple"))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+        }
+    }
+}

@@ -177,12 +177,14 @@ Exercise bench = ExercisePersister.persistBenchPress(em);
 
 ```
 fitset-core/src/test/java/com/fitset/
-└── unit/                                    // 도메인·서비스 단위
-    └── exercise/
-        ├── ExerciseTest.java                // 불변식·팩토리
-        ├── ExerciseQueryServiceTest.java
-        └── equipment/
-            └── EquipmentQueryServiceTest.java
+├── exercise/                                // 대상 클래스와 같은 패키지
+│   ├── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
+│   ├── ExerciseQueryServiceTest.java        // 서비스 단위
+│   ├── ExerciseReaderTest.java              // 구현 계층 단위
+│   └── equipment/
+│       └── EquipmentQueryServiceTest.java
+└── architecture/                            // 계층 규칙 (ArchUnit)
+    └── LayerRuleTest.java
 
 fitset-core/src/testFixtures/java/com/fitset/
 └── fixture/                                 // 단위·통합이 공유 (java-test-fixtures)
@@ -191,11 +193,14 @@ fitset-core/src/testFixtures/java/com/fitset/
         └── ExercisePersister.java           // 저장 전담 (통합 전용)
 
 fitset-api/src/test/java/com/fitset/
-└── integration/
-    └── exercise/
-        └── ExerciseApiIntegrationTest.java  // 통합
+├── exercise/
+│   └── ExerciseApiIntegrationTest.java      // 통합
+└── architecture/
+    └── ControllerRuleTest.java
 ```
+
+**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 그건 계층을 패키지로 나누던 것과 같은 실수이고, 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 어느 모듈에 있는지가 곧 단위/통합의 구분이기도 하다. 픽스처만 `testFixtures` 소스셋이라 따로 산다.
 
 **요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 도메인이 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
 
-**단위 테스트는 대상 클래스와 같은 개념 패키지를 따른다**(계층으로 나누지 않는다 — [코드 컨벤션 §패키지 구조](./code-conventions.md)). `unit`·`integration`·`fixture` 구분은 계층이 아니라 **테스트 종류**라서 그대로 둔다.
+
