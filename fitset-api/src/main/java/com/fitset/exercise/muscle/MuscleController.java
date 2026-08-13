@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MuscleController {
 
-    private final MuscleQueryService muscleQueryService;
+    private final MuscleService muscleService;
 
     @Operation(summary = "근육 그룹 목록 조회", description = "근육 그룹 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ListResponse<MuscleResponse>> getMuscles() {
-        return ResponseEntity.ok(ListResponse.of(muscleQueryService.getMuscles()));
+        return ResponseEntity.ok(ListResponse.of(muscleService.getMuscles()));
     }
 }

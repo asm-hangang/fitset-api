@@ -1,7 +1,7 @@
 package com.fitset.workout;
 
-import com.fitset.exercise.ExerciseType;
 import com.fitset.exercise.Exercise;
+import com.fitset.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -14,7 +14,8 @@ public record WorkoutDetailResponse(
         Instant startedAt,
         Instant endedAt,
         int activeDurationSeconds,
-        List<InnerExerciseResponse> exercises) {
+        List<InnerExerciseResponse> exercises
+) {
 
     public static WorkoutDetailResponse from(Workout workout, Map<UUID, Exercise> exercises) {
         return new WorkoutDetailResponse(
@@ -28,14 +29,14 @@ public record WorkoutDetailResponse(
                         .toList());
     }
 
-    /** @param exerciseType 세트 값이 0 으로 채워지므로, 어느 값이 유효한지 판단할 근거로 함께 내보낸다. */
     public record InnerExerciseResponse(
             UUID id,
             UUID exerciseId,
             String exerciseName,
             ExerciseType exerciseType,
             int orderIndex,
-            List<InnerSetResponse> sets) {
+            List<InnerSetResponse> sets
+    ) {
 
         public static InnerExerciseResponse of(WorkoutExercise workoutExercise, Exercise exercise) {
             return new InnerExerciseResponse(
@@ -49,7 +50,13 @@ public record WorkoutDetailResponse(
     }
 
     public record InnerSetResponse(
-            UUID id, int orderIndex, BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
+            UUID id,
+            int orderIndex,
+            BigDecimal weight,
+            int reps,
+            int durationSeconds,
+            int restSeconds
+    ) {
 
         public static InnerSetResponse from(WorkoutSet set) {
             return new InnerSetResponse(

@@ -63,9 +63,57 @@ com.fitset
 - **`common`은 어느 개념에도 속하지 않는 것만.** 특정 개념의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
-계층은 패키지가 아니라 **클래스 역할로 식별한다** — `XxxController`·`XxxService`·`XxxRepository` 접미사와 애너테이션. 아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
+계층은 패키지가 아니라 **클래스 역할로 식별한다** — 아래 접미사가 곧 계층이다. `LayerRuleTest`·`ControllerRuleTest`(ArchUnit)가 이 규칙을 강제한다.
+
+| 계층 | 마커 | 이름 | 책임 |
+| --- | --- | --- | --- |
+| Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
+| Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
+| **Implement** | **`@Implement`** | `XxxReader` · `XxxWriter` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| Data Access | **`@DataAccess`** | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+
+`@Implement` 는 `@Component` 를 포함해 빈으로 등록된다. `@DataAccess` 는 표시만 한다 — 리포지토리는 스프링 데이터가, 포트 구현은 기술 모듈이 각자 등록하기 때문이다. **이름 접미사가 아니라 이 마커가 계층의 근거다** — 이름으로 판별하면 `org.springframework.stereotype.Service` 처럼 단순 이름이 겹치는 것까지 걸린다.
+
+- **`@Service` 는 `@DataAccess` 를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
+- **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
+- **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
+- **Implement 는 트랜잭션을 열지 않는다.** 경계는 서비스에 둔다.
+- **여러 값을 함께 나르는 타입은 중첩 record 로 숨기지 않고 별도 파일로 둔다**(`AuthToken`·`RegisteredUser`). 계층 사이를 오가는 값이라 한 클래스에 갇히면 재사용도 테스트도 어려워진다. 요청·응답 DTO 안의 `Inner*` 중첩 record 는 예외다.
+- **`XxxController` 는 `@Service` 만 호출한다.** `@Implement`·`@DataAccess` 를 건너뛰어 참조하지 않는다.
+
+아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
 
 원칙: **의존 방향은 항상 안쪽으로**. Controller는 Service를, Service는 Domain·Repository를 알지만, Domain은 어떤 상위 계층도 모른다.
+
+---
+
+## 포맷
+
+- **파라미터·컴포넌트가 여러 줄이면 닫는 괄호를 내린다.** 메서드·생성자·record 모두 마지막 줄 뒤에 `) {` 를 붙이지 않는다. 항목이 늘거나 줄 때 마지막 줄을 건드리지 않아, 그 변경이 diff 에 섞이지 않는다. 한 줄에 들어가는 시그니처는 그대로 둔다.
+
+```java
+public static Exercise create(
+        String name,
+        String slug,
+        Difficulty difficulty,
+        ExerciseType exerciseType,
+        UUID equipmentId,
+        List<Instruction> instructions
+) {
+    ...
+}
+```
+
+```java
+public record AuthToken(
+        String accessToken,
+        String refreshToken,
+        long accessTokenExpiresIn
+) {
+}
+```
+
+- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§DTO 참고). 개수가 적어도 마찬가지다.
 
 ---
 
@@ -116,6 +164,7 @@ public class ExerciseController {
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
   - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
+  - **클래스에 `@Validated`를 걸고 요청 파라미터에 `@Valid`를 붙인다.** 검증을 요청 계약으로 옮긴 만큼, 웹을 거치지 않는 호출에서도 계약이 돌아야 한다. 위반은 `ConstraintViolationException` 으로 나오고 `GlobalExceptionHandler` 가 400 으로 변환한다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
   - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`routine`·`workout`은 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
 - **하지 말 것**
@@ -159,12 +208,17 @@ public class RoutineCommandService {
 - **해야 할 일**
   - 엔티티 생성은 **정적 팩토리 메서드**(`create`)로 한다. 필수값 검증·UUID 할당을 생성 시점에 강제.
   - 상태 변경은 의미 있는 메서드로 노출(`rename`, `complete`, `addExercise`). setter 대신 행위 메서드.
-  - 불변식은 엔티티 안에서 검증(예: 소유자 확인, 이름 길이, 상태 전이 가능 여부).
+  - 불변식은 엔티티 안에서 검증(예: 소유자 확인, 상태 전이 가능 여부).
+  - **존재 여부는 생성자에서 `requireNonNull` 로 막는다.** `if (a == null || b == null ...) throw` 로 필드를 나열하지 않는다. 값이 없는 것은 호출자의 잘못이지 사용자 입력 오류가 아니다(입력 검증은 요청 DTO 의 `@Valid` 가 맡는다).
+  - **요청 DTO 가 이미 검증한 값을 도메인에서 다시 검증하지 않는다.** 빈 문자열·범위는 `@NotBlank`·`@Positive` 가 맡는다. 도메인은 자기 전제(존재 여부)와 **요청으로 표현할 수 없는 규칙**(교차 필드·상태 전이·소유자)만 본다.
+  - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 타입만 늘고 얻는 게 없다. 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`User.provider` → `AuthProvider`) — 잘못된 값 자체가 표현 불가능해진다.
   - 값 묶음은 값객체(record 또는 `@Embeddable`)로 표현.
 - **하지 말 것**
   - `@Setter` 전면 개방 금지. public 무인자 생성자 대신 `protected` 기본 생성자(JPA용).
   - `new`로 직접 생성하지 않는다 → 생성자는 감추고 팩토리로만 생성.
   - Repository·Service·웹 타입 의존 금지. 도메인은 순수하게 유지.
+  - 다만 **요청 DTO 는 웹 타입이 아니므로**(§2 와 같은 기준) 팩토리가 그대로 받아도 된다. 같은 값을 옮겨 담기만 하는 중간 값객체를 두지 않는다.
+  - **요청의 필드를 하나씩 풀어 넘기지 않는다.** `Workout.create(userId, request)` 처럼 요청째로 받는다. 필드를 풀면 호출부가 요청 구조를 알아야 하고, 필드가 늘 때마다 시그니처와 호출부가 함께 흔들린다. 기본값 보정(`isAiGenerated` 의 null → false)도 도메인이 한자리에서 처리한다.
 - **규칙**
   - 생성자는 `protected`(JPA용) + `private` 전체 생성자. 외부 생성 경로는 팩토리 하나로 통일.
   - 식별자는 UUID이며 **JPA가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**를 쓴다: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 시간순 정렬이 되어 인덱스 지역성이 좋다. 팩토리에서 id를 수동 할당하지 않으며, 영속화 전에는 `id`가 `null`이다.
@@ -348,6 +402,15 @@ public class GlobalExceptionHandler {
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).
+  - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다 — 필드가 늘거나 검증 애너테이션이 붙을 때 줄바꿈부터 하지 않도록, 처음부터 같은 모양으로 둔다.
+
+```java
+public record WorkoutExercisePlan(
+        UUID exerciseId,
+        List<WorkoutSetPlan> sets
+) {
+}
+```
   - **요청 DTO에만** 검증 애너테이션(`@NotBlank`, `@Size` 등)을 둔다.
   - 응답 DTO는 **엔티티 → DTO 변환을 정적 팩토리 `from`** 에 둔다. 엔티티를 응답에 그대로 노출하지 않는다.
   - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
@@ -358,7 +421,10 @@ public record RenameRoutineRequest(
         @NotBlank @Size(max = 100) String name) {}
 
 // 응답 — 변환은 정적 팩토리로
-public record RoutineResponse(UUID id, String name) {
+public record RoutineResponse(
+        UUID id,
+        String name
+) {
     public static RoutineResponse from(Routine routine) {
         return new RoutineResponse(routine.getId(), routine.getName());
     }
@@ -375,7 +441,11 @@ public record RoutineResponse(UUID id, String name) {
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 
 ```java
-public record ApiResponse<T>(String traceId, T data, ApiError error) {
+public record ApiResponse<T>(
+        String traceId,
+        T data,
+        ApiError error
+) {
     public static <T> ApiResponse<T> ok(T data) { /* traceId 주입 */ }
     public static <T> ApiResponse<T> error(String code, String message) { /* ... */ }
 }

@@ -28,12 +28,6 @@ public class OpenApiConfig {
                 .components(new Components().addSecuritySchemes(BEARER_SCHEME_NAME, bearerScheme()));
     }
 
-    /**
-     * 성공 응답 스키마를 공통 래퍼 모양으로 맞춘다.
-     *
-     * <p>래핑은 {@code ApiResponseAdvice} 가 런타임에 하므로 컨트롤러 반환 타입에는 드러나지 않는다.
-     * 그대로 두면 문서에만 {@code traceId} 가 빠져 실제 응답과 어긋난다.
-     */
     @Bean
     public OpenApiCustomizer apiResponseWrapperCustomizer() {
         return openApi -> openApi.getPaths().values().stream()

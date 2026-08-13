@@ -1,10 +1,12 @@
 package com.fitset.routine;
 
+import com.fitset.common.DataAccess;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
+@DataAccess
 public interface RoutineRepository extends Repository<Routine, UUID> {
 
     List<Routine> findAllByUserIdOrderByUpdatedAtDesc(UUID userId);

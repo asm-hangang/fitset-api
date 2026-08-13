@@ -1,50 +1,43 @@
 package com.fitset.user.avoidedmuscle;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.exercise.muscle.MuscleRepository;
+import com.fitset.exercise.muscle.MuscleReader;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserAvoidedMuscleService {
 
-    private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final UserAvoidedMuscleReader userAvoidedMuscleReader;
+    private final UserAvoidedMuscleWriter userAvoidedMuscleWriter;
+    private final MuscleReader muscleReader;
 
     public List<AvoidedMuscleResponse> getAvoidedMuscles(UUID userId) {
-        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(userId).stream()
-                .map(UserAvoidedMuscle::getMuscleId)
-                .toList();
+        List<UUID> muscleIds = userAvoidedMuscleReader.readMuscleIdsOwnedBy(userId);
 
-        return muscleRepository.findAllByIdIn(muscleIds).stream()
-                .map(AvoidedMuscleResponse::from)
-                .toList();
+        return toResponses(muscleIds);
     }
 
     @Transactional
-    public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, AvoidedMuscleReplaceRequest request) {
+    public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, @Valid AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();
-        verifyAllMusclesExist(muscleIds);
+        muscleReader.verifyAllExist(muscleIds);
 
-        userAvoidedMuscleRepository.deleteAllByUserId(userId);
-        userAvoidedMuscleRepository.saveAll(muscleIds.stream()
-                .map(muscleId -> UserAvoidedMuscle.create(userId, muscleId))
-                .toList());
+        userAvoidedMuscleWriter.replaceAll(userId, muscleIds);
 
-        return muscleRepository.findAllByIdIn(muscleIds).stream()
-                .map(AvoidedMuscleResponse::from)
-                .toList();
+        return toResponses(muscleIds);
     }
 
-    private void verifyAllMusclesExist(List<UUID> muscleIds) {
-        if (muscleRepository.countByIdIn(muscleIds) != muscleIds.size()) {
-            throw new BusinessException(ErrorCode.MUSCLE_NOT_FOUND);
-        }
+    private List<AvoidedMuscleResponse> toResponses(List<UUID> muscleIds) {
+        return muscleReader.readAllByIdsInOrder(muscleIds).stream()
+                .map(AvoidedMuscleResponse::from)
+                .toList();
     }
 }

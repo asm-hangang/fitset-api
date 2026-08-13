@@ -12,7 +12,8 @@ public record UserProfileResponse(
         LocalDate birthDate,
         BigDecimal heightCm,
         WorkoutGoal workoutGoal,
-        Level level) {
+        Level level
+) {
 
     public static UserProfileResponse from(UserProfile profile) {
         return new UserProfileResponse(

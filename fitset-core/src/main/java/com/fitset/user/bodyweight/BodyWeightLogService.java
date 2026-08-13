@@ -1,37 +1,40 @@
 package com.fitset.user.bodyweight;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BodyWeightLogService {
 
-    private final BodyWeightLogRepository bodyWeightLogRepository;
+    private final BodyWeightLogReader bodyWeightLogReader;
+    private final BodyWeightLogWriter bodyWeightLogWriter;
 
     @Transactional
-    public BodyWeightLogResponse createLog(UUID userId, BodyWeightLogCreateRequest request) {
+    public BodyWeightLogResponse createLog(UUID userId, @Valid BodyWeightLogCreateRequest request) {
         BodyWeightLog log = BodyWeightLog.create(userId, request.weightKg(), request.measuredAt());
-        return BodyWeightLogResponse.from(bodyWeightLogRepository.save(log));
+
+        return BodyWeightLogResponse.from(bodyWeightLogWriter.append(log));
     }
 
     public List<BodyWeightLogResponse> getLogs(UUID userId) {
-        return bodyWeightLogRepository.findAllByUserIdOrderByMeasuredAtDesc(userId).stream()
+        return bodyWeightLogReader.readAllOwnedBy(userId).stream()
                 .map(BodyWeightLogResponse::from)
                 .toList();
     }
 
     @Transactional
     public void deleteLog(UUID userId, UUID bodyWeightLogId) {
-        BodyWeightLog log = bodyWeightLogRepository.findById(bodyWeightLogId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BODY_WEIGHT_LOG_NOT_FOUND));
+        BodyWeightLog log = bodyWeightLogReader.read(bodyWeightLogId);
         log.verifyOwner(userId);
-        bodyWeightLogRepository.delete(log);
+
+        bodyWeightLogWriter.remove(log);
     }
 }

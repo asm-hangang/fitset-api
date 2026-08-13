@@ -19,13 +19,15 @@ public record ExerciseDetailResponse(
         InnerEquipmentResponse equipment,
         List<InnerInstructionResponse> instructions,
         String thumbnailUrl,
-        String videoUrl) {
+        String videoUrl
+) {
 
     public static ExerciseDetailResponse from(
             Exercise exercise,
             Map<UUID, Muscle> muscles,
             Map<UUID, Equipment> equipments,
-            MediaUrlFactory mediaUrlFactory) {
+            MediaUrlFactory mediaUrlFactory
+    ) {
         return new ExerciseDetailResponse(
                 exercise.getId(),
                 exercise.getName(),
@@ -41,7 +43,10 @@ public record ExerciseDetailResponse(
     }
 
     private static List<InnerMuscleResponse> toMuscleRefs(
-            Exercise exercise, MuscleRole role, Map<UUID, Muscle> muscles) {
+            Exercise exercise,
+            MuscleRole role,
+            Map<UUID, Muscle> muscles
+    ) {
         return exercise.muscleIdsOf(role).stream()
                 .map(muscles::get)
                 .map(InnerMuscleResponse::from)
@@ -55,22 +60,34 @@ public record ExerciseDetailResponse(
                 .toList();
     }
 
-    public record InnerMuscleResponse(UUID id, String name) {
+    public record InnerMuscleResponse(
+            UUID id,
+            String name
+    ) {
 
         public static InnerMuscleResponse from(Muscle muscle) {
             return new InnerMuscleResponse(muscle.getId(), muscle.getName());
         }
     }
 
-    public record InnerEquipmentResponse(UUID id, String name, String thumbnailUrl) {
+    public record InnerEquipmentResponse(
+            UUID id,
+            String name,
+            String thumbnailUrl
+    ) {
 
         public static InnerEquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
             return new InnerEquipmentResponse(
-                    equipment.getId(), equipment.getName(), mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
+                    equipment.getId(),
+                    equipment.getName(),
+                    mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
         }
     }
 
-    public record InnerInstructionResponse(int stepOrder, String content) {
+    public record InnerInstructionResponse(
+            int stepOrder,
+            String content
+    ) {
 
         public static InnerInstructionResponse from(Instruction instruction) {
             return new InnerInstructionResponse(instruction.stepOrder(), instruction.content());

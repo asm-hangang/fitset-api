@@ -30,7 +30,8 @@ public class WorkoutController {
     @Operation(summary = "세션 이력 목록 조회", description = "본인 소유 워크아웃을 최신순으로 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ListResponse<WorkoutSummaryResponse>> getWorkouts(
-            @LoginUser UUID loginUserId) {
+            @LoginUser UUID loginUserId
+    ) {
         return ResponseEntity.ok(ListResponse.of(workoutService.getWorkouts(loginUserId)));
     }
 
@@ -38,14 +39,17 @@ public class WorkoutController {
     @GetMapping(path = "/{workoutId}", version = "1")
     public ResponseEntity<WorkoutDetailResponse> getWorkout(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId) {
+            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId
+    ) {
         return ResponseEntity.ok(workoutService.getWorkout(loginUserId, workoutId));
     }
 
     @Operation(summary = "완성 세션 커밋", description = "완료된 세션 전체(종목·세트)를 스냅샷으로 커밋한다.")
     @PostMapping(version = "1")
     public ResponseEntity<WorkoutDetailResponse> createWorkout(
-            @LoginUser UUID loginUserId, @Valid @RequestBody WorkoutCommitRequest request) {
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody WorkoutCommitRequest request
+    ) {
         WorkoutDetailResponse data = workoutService.createWorkout(loginUserId, request);
         return ResponseEntity.created(URI.create("/api/v1/workouts/" + data.id())).body(data);
     }
@@ -55,7 +59,8 @@ public class WorkoutController {
     public ResponseEntity<WorkoutDetailResponse> replaceWorkout(
             @LoginUser UUID loginUserId,
             @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId,
-            @Valid @RequestBody WorkoutCommitRequest request) {
+            @Valid @RequestBody WorkoutCommitRequest request
+    ) {
         return ResponseEntity.ok(workoutService.replaceWorkout(loginUserId, workoutId, request));
     }
 
@@ -63,7 +68,8 @@ public class WorkoutController {
     @DeleteMapping(path = "/{workoutId}", version = "1")
     public ResponseEntity<Void> deleteWorkout(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId) {
+            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId
+    ) {
         workoutService.deleteWorkout(loginUserId, workoutId);
         return ResponseEntity.noContent().build();
     }

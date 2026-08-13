@@ -29,7 +29,9 @@ public class BodyWeightLogController {
     @Operation(summary = "체중 기록 생성", description = "체중 측정값을 기록한다.")
     @PostMapping(version = "1")
     public ResponseEntity<BodyWeightLogResponse> createLog(
-            @LoginUser UUID loginUserId, @Valid @RequestBody BodyWeightLogCreateRequest request) {
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody BodyWeightLogCreateRequest request
+    ) {
         BodyWeightLogResponse data = bodyWeightLogService.createLog(loginUserId, request);
         return ResponseEntity.created(URI.create("/api/v1/body-weight-logs/" + data.id()))
                 .body(data);
@@ -45,7 +47,8 @@ public class BodyWeightLogController {
     @DeleteMapping(path = "/{bodyWeightLogId}", version = "1")
     public ResponseEntity<Void> deleteLog(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "체중 기록 ID", required = true) @PathVariable UUID bodyWeightLogId) {
+            @Parameter(description = "체중 기록 ID", required = true) @PathVariable UUID bodyWeightLogId
+    ) {
         bodyWeightLogService.deleteLog(loginUserId, bodyWeightLogId);
         return ResponseEntity.noContent().build();
     }

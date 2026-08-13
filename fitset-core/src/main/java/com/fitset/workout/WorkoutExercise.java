@@ -14,6 +14,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.Collections;
+import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -27,7 +28,6 @@ import org.hibernate.annotations.BatchSize;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExercise extends BaseEntity {
 
-    private static final int MAX_SETS = 100;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_id", nullable = false)
@@ -50,21 +50,14 @@ public class WorkoutExercise extends BaseEntity {
         this.orderIndex = orderIndex;
     }
 
-    static WorkoutExercise create(Workout workout, UUID exerciseId, int orderIndex, List<WorkoutSetPlan> setPlans) {
-        if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
+    static WorkoutExercise create(Workout workout, UUID exerciseId, int orderIndex, List<InnerSetRequest> setPlans) {
         WorkoutExercise workoutExercise = new WorkoutExercise(workout, exerciseId, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
-            WorkoutSetPlan setPlan = setPlans.get(i);
+            InnerSetRequest setPlan = setPlans.get(i);
             workoutExercise.sets.add(WorkoutSet.create(
                     workoutExercise, i, setPlan.weight(), setPlan.reps(), setPlan.durationSeconds(),
                     setPlan.restSeconds()));
         }
         return workoutExercise;
-    }
-
-    public List<WorkoutSet> getSets() {
-        return Collections.unmodifiableList(sets);
     }
 }

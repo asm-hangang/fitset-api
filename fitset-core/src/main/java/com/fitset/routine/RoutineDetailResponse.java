@@ -1,7 +1,7 @@
 package com.fitset.routine;
 
-import com.fitset.exercise.ExerciseType;
 import com.fitset.exercise.Exercise;
+import com.fitset.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +11,8 @@ public record RoutineDetailResponse(
         UUID id,
         String name,
         boolean isAiGenerated,
-        List<InnerExerciseResponse> exercises) {
+        List<InnerExerciseResponse> exercises
+) {
 
     public static RoutineDetailResponse from(Routine routine, Map<UUID, Exercise> exercises) {
         return new RoutineDetailResponse(
@@ -23,14 +24,14 @@ public record RoutineDetailResponse(
                         .toList());
     }
 
-    /** @param exerciseType 세트 값이 0 으로 채워지므로, 어느 값이 유효한지 판단할 근거로 함께 내보낸다. */
     public record InnerExerciseResponse(
             UUID id,
             UUID exerciseId,
             String exerciseName,
             ExerciseType exerciseType,
             int orderIndex,
-            List<InnerSetResponse> sets) {
+            List<InnerSetResponse> sets
+    ) {
 
         public static InnerExerciseResponse of(RoutineExercise routineExercise, Exercise exercise) {
             return new InnerExerciseResponse(
@@ -44,7 +45,12 @@ public record RoutineDetailResponse(
     }
 
     public record InnerSetResponse(
-            UUID id, int orderIndex, BigDecimal defaultWeight, int targetReps, int targetDurationSeconds) {
+            UUID id,
+            int orderIndex,
+            BigDecimal defaultWeight,
+            int targetReps,
+            int targetDurationSeconds
+    ) {
 
         public static InnerSetResponse from(RoutineSet set) {
             return new InnerSetResponse(

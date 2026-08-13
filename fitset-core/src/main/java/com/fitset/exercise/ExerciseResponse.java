@@ -17,13 +17,15 @@ public record ExerciseResponse(
         List<InnerMuscleResponse> secondaryMuscles,
         InnerEquipmentResponse equipment,
         String thumbnailUrl,
-        String videoUrl) {
+        String videoUrl
+) {
 
     public static ExerciseResponse from(
             Exercise exercise,
             Map<UUID, Muscle> muscles,
             Map<UUID, Equipment> equipments,
-            MediaUrlFactory mediaUrlFactory) {
+            MediaUrlFactory mediaUrlFactory
+    ) {
         return new ExerciseResponse(
                 exercise.getId(),
                 exercise.getName(),
@@ -38,25 +40,37 @@ public record ExerciseResponse(
     }
 
     private static List<InnerMuscleResponse> toMuscleRefs(
-            Exercise exercise, MuscleRole role, Map<UUID, Muscle> muscles) {
+            Exercise exercise,
+            MuscleRole role,
+            Map<UUID, Muscle> muscles
+    ) {
         return exercise.muscleIdsOf(role).stream()
                 .map(muscles::get)
                 .map(InnerMuscleResponse::from)
                 .toList();
     }
 
-    public record InnerMuscleResponse(UUID id, String name) {
+    public record InnerMuscleResponse(
+            UUID id,
+            String name
+    ) {
 
         public static InnerMuscleResponse from(Muscle muscle) {
             return new InnerMuscleResponse(muscle.getId(), muscle.getName());
         }
     }
 
-    public record InnerEquipmentResponse(UUID id, String name, String thumbnailUrl) {
+    public record InnerEquipmentResponse(
+            UUID id,
+            String name,
+            String thumbnailUrl
+    ) {
 
         public static InnerEquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
             return new InnerEquipmentResponse(
-                    equipment.getId(), equipment.getName(), mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
+                    equipment.getId(),
+                    equipment.getName(),
+                    mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
         }
     }
 }

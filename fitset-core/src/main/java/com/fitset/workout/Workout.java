@@ -1,5 +1,7 @@
 package com.fitset.workout;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -12,6 +14,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -25,7 +28,6 @@ import org.hibernate.annotations.BatchSize;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
 
-    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -48,20 +50,11 @@ public class Workout extends BaseEntity {
     private List<WorkoutExercise> exercises = new ArrayList<>();
 
     private Workout(UUID userId, UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
-        this.userId = userId;
+        this.userId = requireNonNull(userId);
         this.routineId = routineId;
-        this.startedAt = startedAt;
-        this.endedAt = endedAt;
+        this.startedAt = requireNonNull(startedAt);
+        this.endedAt = requireNonNull(endedAt);
         this.activeDurationSeconds = activeDurationSeconds;
-    }
-
-    public static Workout create(
-            UUID userId, UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
-        if (userId == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        validateSession(startedAt, endedAt, activeDurationSeconds);
-        return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
     }
 
     public static Workout create(
@@ -69,46 +62,40 @@ public class Workout extends BaseEntity {
             UUID routineId,
             Instant startedAt,
             Instant endedAt,
-            int activeDurationSeconds,
-            List<WorkoutExercisePlan> plans) {
-        Workout workout = create(userId, routineId, startedAt, endedAt, activeDurationSeconds);
-        workout.applyPlans(plans);
+            int activeDurationSeconds
+    ) {
+        validateSession(startedAt, endedAt, activeDurationSeconds);
+        return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
+    }
+
+    public static Workout create(UUID userId, WorkoutCommitRequest request) {
+        Workout workout = create(userId, request.routineId(), request.startedAt(), request.endedAt(),
+                request.activeDurationSeconds());
+        workout.applyPlans(request.exercises());
         return workout;
     }
 
-    public void replaceSnapshot(
-            UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDurationSeconds,
-            List<WorkoutExercisePlan> plans) {
-        validateSession(startedAt, endedAt, activeDurationSeconds);
-        this.routineId = routineId;
-        this.startedAt = startedAt;
-        this.endedAt = endedAt;
-        this.activeDurationSeconds = activeDurationSeconds;
+    public void replaceSnapshot(WorkoutCommitRequest request) {
+        validateSession(request.startedAt(), request.endedAt(), request.activeDurationSeconds());
+        this.routineId = request.routineId();
+        this.startedAt = request.startedAt();
+        this.endedAt = request.endedAt();
+        this.activeDurationSeconds = request.activeDurationSeconds();
         this.exercises.clear();
-        applyPlans(plans);
+        applyPlans(request.exercises());
     }
 
     private static void validateSession(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
-        if (startedAt == null || endedAt == null || endedAt.isBefore(startedAt) || activeDurationSeconds < 0) {
+        if (requireNonNull(endedAt).isBefore(requireNonNull(startedAt))) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
     }
 
-    private void applyPlans(List<WorkoutExercisePlan> plans) {
-        if (plans.isEmpty() || plans.size() > MAX_EXERCISES) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        for (int i = 0; i < plans.size(); i++) {
-            WorkoutExercisePlan plan = plans.get(i);
+    private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
+        for (int i = 0; i < exercisePlans.size(); i++) {
+            InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(WorkoutExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
-    }
-
-    public List<WorkoutExercise> getExercises() {
-        return Collections.unmodifiableList(exercises);
     }
 
     public int exerciseCount() {

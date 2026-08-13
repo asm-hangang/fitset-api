@@ -10,7 +10,8 @@ public record LoginResponse(
         long accessTokenExpiresIn,
         boolean isNewUser,
         boolean hasProfile,
-        InnerUserResponse user) {
+        InnerUserResponse user
+) {
 
     public static LoginResponse from(
             String tokenType,
@@ -19,15 +20,20 @@ public record LoginResponse(
             long accessTokenExpiresIn,
             User user,
             boolean isNewUser,
-            boolean hasProfile) {
+            boolean hasProfile
+    ) {
         return new LoginResponse(tokenType, accessToken, refreshToken, accessTokenExpiresIn,
                 isNewUser, hasProfile, InnerUserResponse.from(user));
     }
 
-    public record InnerUserResponse(UUID id, String provider, String email) {
+    public record InnerUserResponse(
+            UUID id,
+            String provider,
+            String email
+    ) {
 
         public static InnerUserResponse from(User user) {
-            return new InnerUserResponse(user.getId(), user.getProvider(), user.getEmail());
+            return new InnerUserResponse(user.getId(), user.getProvider().name(), user.getEmail());
         }
     }
 }

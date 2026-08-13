@@ -7,5 +7,6 @@ import java.time.Instant;
 
 public record BodyWeightLogCreateRequest(
         @NotNull @Positive BigDecimal weightKg,
-        @NotNull Instant measuredAt) {
+        @NotNull Instant measuredAt
+) {
 }

@@ -45,7 +45,8 @@ public class WorkoutSet extends BaseEntity {
             BigDecimal weight,
             int reps,
             int durationSeconds,
-            int restSeconds) {
+            int restSeconds
+    ) {
         this.workoutExercise = workoutExercise;
         this.orderIndex = orderIndex;
         this.weight = weight;
@@ -54,26 +55,20 @@ public class WorkoutSet extends BaseEntity {
         this.restSeconds = restSeconds;
     }
 
-    /** 어느 값이 유효한지는 조회 시점에 종목 타입으로 판단하므로, 여기서는 타입별 필수값을 따지지 않는다. */
     static WorkoutSet create(
             WorkoutExercise workoutExercise,
             int orderIndex,
             BigDecimal weight,
             Integer reps,
             Integer durationSeconds,
-            Integer restSeconds) {
+            Integer restSeconds
+    ) {
         BigDecimal resolvedWeight = weight == null ? BigDecimal.ZERO : weight;
         int resolvedReps = reps == null ? 0 : reps;
         int resolvedDuration = durationSeconds == null ? 0 : durationSeconds;
         int resolvedRest = restSeconds == null ? 0 : restSeconds;
-        requireNotNegative(resolvedWeight, resolvedReps, resolvedDuration, resolvedRest);
         return new WorkoutSet(workoutExercise, orderIndex, resolvedWeight, resolvedReps, resolvedDuration,
                 resolvedRest);
     }
 
-    private static void requireNotNegative(BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
-        if (weight.signum() < 0 || reps < 0 || durationSeconds < 0 || restSeconds < 0) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-    }
 }

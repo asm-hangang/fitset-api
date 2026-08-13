@@ -1,5 +1,7 @@
 package com.fitset.user.bodyweight;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -29,16 +31,12 @@ public class BodyWeightLog extends BaseEntity {
     private Instant measuredAt;
 
     private BodyWeightLog(UUID userId, BigDecimal weightKg, Instant measuredAt) {
-        this.userId = userId;
-        this.weightKg = weightKg;
-        this.measuredAt = measuredAt;
+        this.userId = requireNonNull(userId);
+        this.weightKg = requireNonNull(weightKg);
+        this.measuredAt = requireNonNull(measuredAt);
     }
 
     public static BodyWeightLog create(UUID userId, BigDecimal weightKg, Instant measuredAt) {
-        if (userId == null || weightKg == null || measuredAt == null
-                || weightKg.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new BodyWeightLog(userId, weightKg, measuredAt);
     }
 

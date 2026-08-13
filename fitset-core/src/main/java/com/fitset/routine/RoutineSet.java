@@ -41,7 +41,8 @@ public class RoutineSet extends BaseEntity {
             int orderIndex,
             BigDecimal defaultWeight,
             int targetReps,
-            int targetDurationSeconds) {
+            int targetDurationSeconds
+    ) {
         this.routineExercise = routineExercise;
         this.orderIndex = orderIndex;
         this.defaultWeight = defaultWeight;
@@ -49,23 +50,17 @@ public class RoutineSet extends BaseEntity {
         this.targetDurationSeconds = targetDurationSeconds;
     }
 
-    /** 어느 값이 유효한지는 조회 시점에 종목 타입으로 판단하므로, 여기서는 타입별 필수값을 따지지 않는다. */
     static RoutineSet create(
             RoutineExercise routineExercise,
             int orderIndex,
             BigDecimal defaultWeight,
             Integer targetReps,
-            Integer targetDurationSeconds) {
+            Integer targetDurationSeconds
+    ) {
         BigDecimal weight = defaultWeight == null ? BigDecimal.ZERO : defaultWeight;
         int reps = targetReps == null ? 0 : targetReps;
         int durationSeconds = targetDurationSeconds == null ? 0 : targetDurationSeconds;
-        requireNotNegative(weight, reps, durationSeconds);
         return new RoutineSet(routineExercise, orderIndex, weight, reps, durationSeconds);
     }
 
-    private static void requireNotNegative(BigDecimal weight, int reps, int durationSeconds) {
-        if (weight.signum() < 0 || reps < 0 || durationSeconds < 0) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-    }
 }

@@ -15,6 +15,12 @@ dependencies {
     // 일부 픽스처가 영속 전 엔티티의 id 를 목으로 채운다.
     testFixturesImplementation 'org.mockito:mockito-core'
 
+    // 계층 규칙을 테스트로 강제한다. 패키지가 개념 기준이라 클래스 이름으로 계층을 판별한다.
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
+
+    // 요청 계약(@NotBlank·@Size·@PositiveOrZero)이 실제로 거르는지 확인한다
+    testImplementation 'org.hibernate.validator:hibernate-validator'
+
     testImplementation 'org.mockito:mockito-core'
     testImplementation 'org.mockito:mockito-junit-jupiter'
 }

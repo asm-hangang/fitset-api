@@ -1,5 +1,7 @@
 package com.fitset.routine;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -10,7 +12,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
-import java.util.Collections;
+import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -23,7 +25,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Routine extends BaseEntity {
 
-    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -39,8 +40,8 @@ public class Routine extends BaseEntity {
     private List<RoutineExercise> exercises = new ArrayList<>();
 
     private Routine(UUID userId, String name, boolean aiGenerated) {
-        this.userId = userId;
-        this.name = name;
+        this.userId = requireNonNull(userId);
+        this.name = requireNonNull(name);
         this.aiGenerated = aiGenerated;
     }
 
@@ -49,40 +50,27 @@ public class Routine extends BaseEntity {
     }
 
     public static Routine create(UUID userId, String name, boolean aiGenerated) {
-        if (userId == null || name == null || name.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new Routine(userId, name, aiGenerated);
     }
 
-    public static Routine create(UUID userId, String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
-        Routine routine = create(userId, name, aiGenerated);
-        routine.applyPlans(plans);
+    public static Routine create(UUID userId, RoutineCommitRequest request) {
+        Routine routine = create(userId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
+        routine.applyPlans(request.exercises());
         return routine;
     }
 
-    public void replaceSnapshot(String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
-        if (name == null || name.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        this.name = name;
-        this.aiGenerated = aiGenerated;
+    public void replaceSnapshot(RoutineCommitRequest request) {
+        this.name = requireNonNull(request.name());
+        this.aiGenerated = Boolean.TRUE.equals(request.isAiGenerated());
         this.exercises.clear();
-        applyPlans(plans);
+        applyPlans(request.exercises());
     }
 
-    private void applyPlans(List<RoutineExercisePlan> plans) {
-        if (plans.isEmpty() || plans.size() > MAX_EXERCISES) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        for (int i = 0; i < plans.size(); i++) {
-            RoutineExercisePlan plan = plans.get(i);
+    private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
+        for (int i = 0; i < exercisePlans.size(); i++) {
+            InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(RoutineExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
-    }
-
-    public List<RoutineExercise> getExercises() {
-        return Collections.unmodifiableList(exercises);
     }
 
     public int exerciseCount() {

@@ -1,5 +1,7 @@
 package com.fitset.user.profile;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -56,64 +58,31 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal heightCm,
             WorkoutGoal workoutGoal,
-            Level level) {
-        this.userId = userId;
-        this.nickname = nickname;
-        this.profileImageUrl = profileImageUrl;
-        this.gender = gender;
-        this.birthDate = birthDate;
-        this.heightCm = heightCm;
-        this.workoutGoal = workoutGoal;
-        this.level = level;
+            Level level
+    ) {
+        this.userId = requireNonNull(userId);
+        this.nickname = requireNonNull(nickname);
+        this.profileImageUrl = requireNonNull(profileImageUrl);
+        this.gender = requireNonNull(gender);
+        this.birthDate = requireNonNull(birthDate);
+        this.heightCm = requireNonNull(heightCm);
+        this.workoutGoal = requireNonNull(workoutGoal);
+        this.level = requireNonNull(level);
     }
 
-    public static UserProfile create(
-            UUID userId,
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal heightCm,
-            WorkoutGoal workoutGoal,
-            Level level) {
-        if (userId == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
-        return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
+    public static UserProfile create(UUID userId, UserProfileRequest request) {
+        return new UserProfile(userId, request.nickname(), request.profileImageUrl(), request.gender(),
+                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
     }
 
-    public void replaceSnapshot(
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal heightCm,
-            WorkoutGoal workoutGoal,
-            Level level) {
-        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
-        this.nickname = nickname;
-        this.profileImageUrl = profileImageUrl;
-        this.gender = gender;
-        this.birthDate = birthDate;
-        this.heightCm = heightCm;
-        this.workoutGoal = workoutGoal;
-        this.level = level;
+    public void replaceSnapshot(UserProfileRequest request) {
+        this.nickname = requireNonNull(request.nickname());
+        this.profileImageUrl = requireNonNull(request.profileImageUrl());
+        this.gender = requireNonNull(request.gender());
+        this.birthDate = requireNonNull(request.birthDate());
+        this.heightCm = requireNonNull(request.heightCm());
+        this.workoutGoal = requireNonNull(request.workoutGoal());
+        this.level = requireNonNull(request.level());
     }
 
-    private static void validateRequired(
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal heightCm,
-            WorkoutGoal workoutGoal,
-            Level level) {
-        if (nickname == null || nickname.isBlank()
-                || profileImageUrl == null || profileImageUrl.isBlank()
-                || gender == null || birthDate == null || heightCm == null
-                || workoutGoal == null || level == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-    }
 }

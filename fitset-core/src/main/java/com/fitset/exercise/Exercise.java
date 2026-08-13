@@ -1,8 +1,12 @@
 package com.fitset.exercise;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.exercise.muscle.ExerciseMuscle;
+import com.fitset.exercise.muscle.MuscleRole;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,8 +24,6 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import com.fitset.exercise.muscle.ExerciseMuscle;
-import com.fitset.exercise.muscle.MuscleRole;
 
 @Entity
 @Table(name = "exercise")
@@ -60,12 +62,13 @@ public class Exercise extends BaseEntity {
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
-            List<Instruction> instructions) {
-        this.name = name;
-        this.slug = slug;
-        this.difficulty = difficulty;
-        this.exerciseType = exerciseType;
-        this.equipmentId = equipmentId;
+            List<Instruction> instructions
+    ) {
+        this.name = requireNonNull(name);
+        this.slug = requireNonNull(slug);
+        this.difficulty = requireNonNull(difficulty);
+        this.exerciseType = requireNonNull(exerciseType);
+        this.equipmentId = requireNonNull(equipmentId);
         this.instructions = new ArrayList<>(instructions);
     }
 
@@ -75,15 +78,8 @@ public class Exercise extends BaseEntity {
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
-            List<Instruction> instructions) {
-        if (name == null || name.isBlank()
-                || slug == null || slug.isBlank()
-                || difficulty == null
-                || exerciseType == null
-                || equipmentId == null
-                || instructions == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
+            List<Instruction> instructions
+    ) {
         return new Exercise(name, slug, difficulty, exerciseType, equipmentId, instructions);
     }
 

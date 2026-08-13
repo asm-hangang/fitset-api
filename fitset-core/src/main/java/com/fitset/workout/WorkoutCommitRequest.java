@@ -3,6 +3,7 @@ package com.fitset.workout;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,33 +14,26 @@ public record WorkoutCommitRequest(
         UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
-        @NotNull Integer activeDurationSeconds,
-        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises) {
+        @NotNull @PositiveOrZero Integer activeDurationSeconds,
+        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
+) {
 
     public List<UUID> exerciseIds() {
         return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
     }
 
-    public List<WorkoutExercisePlan> toPlans() {
-        return exercises.stream()
-                .map(exercise -> new WorkoutExercisePlan(
-                        exercise.exerciseId(),
-                        exercise.sets().stream()
-                                .map(set -> new WorkoutSetPlan(
-                                        set.weight(), set.reps(), set.durationSeconds(), set.restSeconds()))
-                                .toList()))
-                .toList();
-    }
 
     public record InnerExerciseRequest(
             @NotNull UUID exerciseId,
-            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets) {
+            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets
+    ) {
     }
 
     public record InnerSetRequest(
-            BigDecimal weight,
-            Integer reps,
-            Integer durationSeconds,
-            Integer restSeconds) {
+            @PositiveOrZero BigDecimal weight,
+            @PositiveOrZero Integer reps,
+            @PositiveOrZero Integer durationSeconds,
+            @PositiveOrZero Integer restSeconds
+    ) {
     }
 }

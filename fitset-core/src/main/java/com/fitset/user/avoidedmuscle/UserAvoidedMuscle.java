@@ -1,8 +1,8 @@
 package com.fitset.user.avoidedmuscle;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -27,14 +27,11 @@ public class UserAvoidedMuscle extends BaseEntity {
     private UUID muscleId;
 
     private UserAvoidedMuscle(UUID userId, UUID muscleId) {
-        this.userId = userId;
-        this.muscleId = muscleId;
+        this.userId = requireNonNull(userId);
+        this.muscleId = requireNonNull(muscleId);
     }
 
     public static UserAvoidedMuscle create(UUID userId, UUID muscleId) {
-        if (userId == null || muscleId == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new UserAvoidedMuscle(userId, muscleId);
     }
 }

@@ -1,8 +1,8 @@
 package com.fitset.exercise.equipment;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -23,14 +23,11 @@ public class Equipment extends BaseEntity {
     private String name;
 
     private Equipment(String slug, String name) {
-        this.slug = slug;
-        this.name = name;
+        this.slug = requireNonNull(slug);
+        this.name = requireNonNull(name);
     }
 
     public static Equipment create(String slug, String name) {
-        if (slug == null || slug.isBlank() || name == null || name.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new Equipment(slug, name);
     }
 }
