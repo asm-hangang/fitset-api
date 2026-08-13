@@ -6,7 +6,8 @@ import java.util.UUID;
 public record EquipmentResponse(
         UUID id,
         String name,
-        String thumbnailUrl) {
+        String thumbnailUrl
+) {
 
     public static EquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
         return new EquipmentResponse(

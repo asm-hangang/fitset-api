@@ -89,7 +89,7 @@ com.fitset
 
 ## 포맷
 
-- **메서드·생성자의 파라미터가 여러 줄이면 닫는 괄호를 내린다.** 마지막 파라미터 뒤에 `) {` 를 붙이지 않는다. 파라미터가 늘거나 줄 때 마지막 줄을 건드리지 않아, 그 변경이 diff 에 섞이지 않는다.
+- **파라미터·컴포넌트가 여러 줄이면 닫는 괄호를 내린다.** 메서드·생성자·record 모두 마지막 줄 뒤에 `) {` 를 붙이지 않는다. 항목이 늘거나 줄 때 마지막 줄을 건드리지 않아, 그 변경이 diff 에 섞이지 않는다. 한 줄에 들어가는 시그니처는 그대로 둔다.
 
 ```java
 public static Exercise create(
@@ -104,7 +104,16 @@ public static Exercise create(
 }
 ```
 
-- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§DTO 참고). record 는 닫는 괄호를 마지막 컴포넌트 줄에 붙인다.
+```java
+public record AuthToken(
+        String accessToken,
+        String refreshToken,
+        long accessTokenExpiresIn
+) {
+}
+```
+
+- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§DTO 참고). 개수가 적어도 마찬가지다.
 
 ---
 
@@ -392,7 +401,8 @@ public class GlobalExceptionHandler {
 ```java
 public record WorkoutExercisePlan(
         UUID exerciseId,
-        List<WorkoutSetPlan> sets) {
+        List<WorkoutSetPlan> sets
+) {
 }
 ```
   - **요청 DTO에만** 검증 애너테이션(`@NotBlank`, `@Size` 등)을 둔다.
@@ -407,7 +417,8 @@ public record RenameRoutineRequest(
 // 응답 — 변환은 정적 팩토리로
 public record RoutineResponse(
         UUID id,
-        String name) {
+        String name
+) {
     public static RoutineResponse from(Routine routine) {
         return new RoutineResponse(routine.getId(), routine.getName());
     }
@@ -427,7 +438,8 @@ public record RoutineResponse(
 public record ApiResponse<T>(
         String traceId,
         T data,
-        ApiError error) {
+        ApiError error
+) {
     public static <T> ApiResponse<T> ok(T data) { /* traceId 주입 */ }
     public static <T> ApiResponse<T> error(String code, String message) { /* ... */ }
 }

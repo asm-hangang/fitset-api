@@ -14,7 +14,8 @@ public record WorkoutDetailResponse(
         Instant startedAt,
         Instant endedAt,
         int activeDurationSeconds,
-        List<InnerExerciseResponse> exercises) {
+        List<InnerExerciseResponse> exercises
+) {
 
     public static WorkoutDetailResponse from(Workout workout, Map<UUID, Exercise> exercises) {
         return new WorkoutDetailResponse(
@@ -35,7 +36,8 @@ public record WorkoutDetailResponse(
             String exerciseName,
             ExerciseType exerciseType,
             int orderIndex,
-            List<InnerSetResponse> sets) {
+            List<InnerSetResponse> sets
+    ) {
 
         public static InnerExerciseResponse of(WorkoutExercise workoutExercise, Exercise exercise) {
             return new InnerExerciseResponse(

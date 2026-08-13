@@ -19,7 +19,8 @@ public record ExerciseDetailResponse(
         InnerEquipmentResponse equipment,
         List<InnerInstructionResponse> instructions,
         String thumbnailUrl,
-        String videoUrl) {
+        String videoUrl
+) {
 
     public static ExerciseDetailResponse from(
             Exercise exercise,
@@ -58,7 +59,8 @@ public record ExerciseDetailResponse(
 
     public record InnerMuscleResponse(
             UUID id,
-            String name) {
+            String name
+    ) {
 
         public static InnerMuscleResponse from(Muscle muscle) {
             return new InnerMuscleResponse(muscle.getId(), muscle.getName());
@@ -68,7 +70,8 @@ public record ExerciseDetailResponse(
     public record InnerEquipmentResponse(
             UUID id,
             String name,
-            String thumbnailUrl) {
+            String thumbnailUrl
+    ) {
 
         public static InnerEquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
             return new InnerEquipmentResponse(
@@ -78,7 +81,8 @@ public record ExerciseDetailResponse(
 
     public record InnerInstructionResponse(
             int stepOrder,
-            String content) {
+            String content
+    ) {
 
         public static InnerInstructionResponse from(Instruction instruction) {
             return new InnerInstructionResponse(instruction.stepOrder(), instruction.content());

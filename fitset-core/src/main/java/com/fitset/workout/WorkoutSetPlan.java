@@ -6,5 +6,6 @@ public record WorkoutSetPlan(
         BigDecimal weight,
         Integer reps,
         Integer durationSeconds,
-        Integer restSeconds) {
+        Integer restSeconds
+) {
 }

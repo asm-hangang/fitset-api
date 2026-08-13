@@ -12,7 +12,8 @@ import java.util.UUID;
 public record RoutineCommitRequest(
         @NotBlank String name,
         Boolean isAiGenerated,
-        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises) {
+        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
+) {
 
     public List<UUID> exerciseIds() {
         return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
@@ -31,12 +32,14 @@ public record RoutineCommitRequest(
 
     public record InnerExerciseRequest(
             @NotNull UUID exerciseId,
-            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets) {
+            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets
+    ) {
     }
 
     public record InnerSetRequest(
             BigDecimal defaultWeight,
             Integer targetReps,
-            Integer targetDurationSeconds) {
+            Integer targetDurationSeconds
+    ) {
     }
 }

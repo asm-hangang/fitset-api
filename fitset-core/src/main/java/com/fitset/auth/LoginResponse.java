@@ -10,7 +10,8 @@ public record LoginResponse(
         long accessTokenExpiresIn,
         boolean isNewUser,
         boolean hasProfile,
-        InnerUserResponse user) {
+        InnerUserResponse user
+) {
 
     public static LoginResponse from(
             String tokenType,
@@ -28,7 +29,8 @@ public record LoginResponse(
     public record InnerUserResponse(
             UUID id,
             String provider,
-            String email) {
+            String email
+    ) {
 
         public static InnerUserResponse from(User user) {
             return new InnerUserResponse(user.getId(), user.getProvider(), user.getEmail());

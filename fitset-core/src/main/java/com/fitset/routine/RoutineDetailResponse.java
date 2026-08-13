@@ -11,7 +11,8 @@ public record RoutineDetailResponse(
         UUID id,
         String name,
         boolean isAiGenerated,
-        List<InnerExerciseResponse> exercises) {
+        List<InnerExerciseResponse> exercises
+) {
 
     public static RoutineDetailResponse from(Routine routine, Map<UUID, Exercise> exercises) {
         return new RoutineDetailResponse(
@@ -30,7 +31,8 @@ public record RoutineDetailResponse(
             String exerciseName,
             ExerciseType exerciseType,
             int orderIndex,
-            List<InnerSetResponse> sets) {
+            List<InnerSetResponse> sets
+    ) {
 
         public static InnerExerciseResponse of(RoutineExercise routineExercise, Exercise exercise) {
             return new InnerExerciseResponse(

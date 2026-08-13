@@ -9,5 +9,6 @@ public record TokenProperties(
         String privateKey,
         String keyId,
         Duration accessTokenTtl,
-        Duration refreshTokenTtl) {
+        Duration refreshTokenTtl
+) {
 }

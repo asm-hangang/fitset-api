@@ -5,7 +5,8 @@ import java.util.UUID;
 
 public record AvoidedMuscleResponse(
         UUID muscleId,
-        String name) {
+        String name
+) {
 
     public static AvoidedMuscleResponse from(Muscle muscle) {
         return new AvoidedMuscleResponse(muscle.getId(), muscle.getName());

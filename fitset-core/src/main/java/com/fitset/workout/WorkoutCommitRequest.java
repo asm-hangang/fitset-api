@@ -14,7 +14,8 @@ public record WorkoutCommitRequest(
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDurationSeconds,
-        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises) {
+        @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
+) {
 
     public List<UUID> exerciseIds() {
         return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
@@ -33,13 +34,15 @@ public record WorkoutCommitRequest(
 
     public record InnerExerciseRequest(
             @NotNull UUID exerciseId,
-            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets) {
+            @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets
+    ) {
     }
 
     public record InnerSetRequest(
             BigDecimal weight,
             Integer reps,
             Integer durationSeconds,
-            Integer restSeconds) {
+            Integer restSeconds
+    ) {
     }
 }

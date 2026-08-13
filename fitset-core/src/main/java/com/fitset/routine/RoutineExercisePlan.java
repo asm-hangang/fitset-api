@@ -5,5 +5,6 @@ import java.util.UUID;
 
 public record RoutineExercisePlan(
         UUID exerciseId,
-        List<RoutineSetPlan> sets) {
+        List<RoutineSetPlan> sets
+) {
 }

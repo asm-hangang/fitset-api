@@ -7,7 +7,8 @@ import java.util.UUID;
 public record BodyWeightLogResponse(
         UUID id,
         BigDecimal weightKg,
-        Instant measuredAt) {
+        Instant measuredAt
+) {
 
     public static BodyWeightLogResponse from(BodyWeightLog log) {
         return new BodyWeightLogResponse(log.getId(), log.getWeightKg(), log.getMeasuredAt());
