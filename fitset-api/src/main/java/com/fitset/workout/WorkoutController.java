@@ -30,7 +30,8 @@ public class WorkoutController {
     @Operation(summary = "세션 이력 목록 조회", description = "본인 소유 워크아웃을 최신순으로 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ListResponse<WorkoutSummaryResponse>> getWorkouts(
-            @LoginUser UUID loginUserId) {
+            @LoginUser UUID loginUserId
+    ) {
         return ResponseEntity.ok(ListResponse.of(workoutService.getWorkouts(loginUserId)));
     }
 
@@ -46,7 +47,9 @@ public class WorkoutController {
     @Operation(summary = "완성 세션 커밋", description = "완료된 세션 전체(종목·세트)를 스냅샷으로 커밋한다.")
     @PostMapping(version = "1")
     public ResponseEntity<WorkoutDetailResponse> createWorkout(
-            @LoginUser UUID loginUserId, @Valid @RequestBody WorkoutCommitRequest request) {
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody WorkoutCommitRequest request
+    ) {
         WorkoutDetailResponse data = workoutService.createWorkout(loginUserId, request);
         return ResponseEntity.created(URI.create("/api/v1/workouts/" + data.id())).body(data);
     }

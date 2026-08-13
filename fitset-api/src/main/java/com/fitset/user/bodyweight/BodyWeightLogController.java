@@ -29,7 +29,9 @@ public class BodyWeightLogController {
     @Operation(summary = "체중 기록 생성", description = "체중 측정값을 기록한다.")
     @PostMapping(version = "1")
     public ResponseEntity<BodyWeightLogResponse> createLog(
-            @LoginUser UUID loginUserId, @Valid @RequestBody BodyWeightLogCreateRequest request) {
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody BodyWeightLogCreateRequest request
+    ) {
         BodyWeightLogResponse data = bodyWeightLogService.createLog(loginUserId, request);
         return ResponseEntity.created(URI.create("/api/v1/body-weight-logs/" + data.id()))
                 .body(data);

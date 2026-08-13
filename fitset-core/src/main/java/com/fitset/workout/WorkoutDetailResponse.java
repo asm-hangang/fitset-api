@@ -51,7 +51,13 @@ public record WorkoutDetailResponse(
     }
 
     public record InnerSetResponse(
-            UUID id, int orderIndex, BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
+            UUID id,
+            int orderIndex,
+            BigDecimal weight,
+            int reps,
+            int durationSeconds,
+            int restSeconds
+    ) {
 
         public static InnerSetResponse from(WorkoutSet set) {
             return new InnerSetResponse(

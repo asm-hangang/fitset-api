@@ -46,7 +46,12 @@ public record RoutineDetailResponse(
     }
 
     public record InnerSetResponse(
-            UUID id, int orderIndex, BigDecimal defaultWeight, int targetReps, int targetDurationSeconds) {
+            UUID id,
+            int orderIndex,
+            BigDecimal defaultWeight,
+            int targetReps,
+            int targetDurationSeconds
+    ) {
 
         public static InnerSetResponse from(RoutineSet set) {
             return new InnerSetResponse(

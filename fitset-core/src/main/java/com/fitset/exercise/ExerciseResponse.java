@@ -40,7 +40,10 @@ public record ExerciseResponse(
     }
 
     private static List<InnerMuscleResponse> toMuscleRefs(
-            Exercise exercise, MuscleRole role, Map<UUID, Muscle> muscles) {
+            Exercise exercise,
+            MuscleRole role,
+            Map<UUID, Muscle> muscles
+    ) {
         return exercise.muscleIdsOf(role).stream()
                 .map(muscles::get)
                 .map(InnerMuscleResponse::from)

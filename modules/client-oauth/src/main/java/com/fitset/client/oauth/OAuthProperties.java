@@ -9,7 +9,8 @@ public record OAuthProperties(
 ) {
 
     public record Kakao(
-            String userInfoUri) {
+            String userInfoUri
+    ) {
     }
 
     public record Google(

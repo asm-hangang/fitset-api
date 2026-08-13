@@ -5,5 +5,6 @@ import java.util.List;
 import java.util.UUID;
 
 public record AvoidedMuscleReplaceRequest(
-        @NotNull List<UUID> muscleIds) {
+        @NotNull List<UUID> muscleIds
+) {
 }

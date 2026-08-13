@@ -56,7 +56,12 @@ public class Workout extends BaseEntity {
     }
 
     public static Workout create(
-            UUID userId, UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
+            UUID userId,
+            UUID routineId,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDurationSeconds
+    ) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }

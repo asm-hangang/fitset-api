@@ -21,7 +21,12 @@ public final class WorkoutFixture {
     }
 
     public static Workout benchWorkout(
-            UUID userId, UUID routineId, Exercise exercise, Instant startedAt, Instant endedAt) {
+            UUID userId,
+            UUID routineId,
+            Exercise exercise,
+            Instant startedAt,
+            Instant endedAt
+    ) {
         return Workout.create(userId, routineId, startedAt, endedAt, 3600,
                 List.of(new WorkoutExercisePlan(exercise.getId(), List.of(
                         new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90),

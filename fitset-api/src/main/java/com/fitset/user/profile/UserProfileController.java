@@ -34,7 +34,9 @@ public class UserProfileController {
     @Operation(summary = "프로필 생성(온보딩)", description = "온보딩 시 프로필을 생성한다. 1:1이므로 이미 존재하면 409.")
     @PostMapping(version = "1")
     public ResponseEntity<UserProfileResponse> createProfile(
-            @LoginUser UUID loginUserId, @Valid @RequestBody UserProfileRequest request) {
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody UserProfileRequest request
+    ) {
         UserProfileResponse data = userProfileService.createProfile(loginUserId, request);
         return ResponseEntity.created(URI.create(PROFILE_LOCATION)).body(data);
     }
@@ -42,7 +44,9 @@ public class UserProfileController {
     @Operation(summary = "프로필 수정", description = "프로필 전체를 교체 수정한다.")
     @PutMapping(version = "1")
     public ResponseEntity<UserProfileResponse> replaceProfile(
-            @LoginUser UUID loginUserId, @Valid @RequestBody UserProfileRequest request) {
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody UserProfileRequest request
+    ) {
         return ResponseEntity.ok(userProfileService.replaceProfile(loginUserId, request));
     }
 }

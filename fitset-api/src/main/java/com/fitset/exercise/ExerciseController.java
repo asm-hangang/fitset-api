@@ -37,7 +37,8 @@ public class ExerciseController {
             })
     @GetMapping(path = "/{exerciseId}", version = "1")
     public ResponseEntity<ExerciseDetailResponse> getExercise(
-            @Parameter(description = "운동 종목 ID", required = true) @PathVariable UUID exerciseId) {
+            @Parameter(description = "운동 종목 ID", required = true) @PathVariable UUID exerciseId
+    ) {
         return ResponseEntity.ok(exerciseQueryService.getExercise(exerciseId));
     }
 }
