@@ -2,7 +2,6 @@ package com.fitset.user.avoidedmuscle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.user.avoidedmuscle.AvoidedMuscleReplaceRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.List;

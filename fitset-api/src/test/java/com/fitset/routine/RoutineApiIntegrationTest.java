@@ -13,7 +13,6 @@ import com.fitset.auth.JwtAuthenticationFilter;
 import com.fitset.exercise.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.routine.RoutinePersister;
-import com.fitset.routine.Routine;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

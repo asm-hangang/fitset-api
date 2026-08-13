@@ -4,15 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.user.profile.Gender;
-import com.fitset.user.profile.Level;
-import com.fitset.user.profile.UserProfile;
-import com.fitset.user.profile.UserProfileReader;
-import com.fitset.user.profile.UserProfileRequest;
-import com.fitset.user.profile.UserProfileResponse;
-import com.fitset.user.profile.UserProfileService;
-import com.fitset.user.profile.UserProfileWriter;
-import com.fitset.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;

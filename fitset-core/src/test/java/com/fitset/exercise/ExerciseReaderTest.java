@@ -8,9 +8,6 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.Exercise;
-import com.fitset.exercise.ExerciseReader;
-import com.fitset.exercise.ExerciseRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.List;
 import java.util.Optional;

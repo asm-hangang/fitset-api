@@ -7,12 +7,8 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.workout.Workout;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
-import com.fitset.workout.WorkoutCommitRequest;
-import com.fitset.workout.WorkoutReader;
-import com.fitset.workout.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

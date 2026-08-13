@@ -2,7 +2,6 @@ package com.fitset.user.bodyweight;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.user.bodyweight.BodyWeightLogCreateRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;

@@ -5,10 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.Difficulty;
-import com.fitset.exercise.Exercise;
-import com.fitset.exercise.ExerciseType;
-import com.fitset.exercise.Instruction;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

@@ -5,9 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.user.AuthProvider;
-import com.fitset.auth.SocialUser;
-import com.fitset.auth.OAuthTokenVerifier;
-import com.fitset.auth.JwtAuthenticationFilter;
 import com.fitset.fixture.user.UserPersister;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;

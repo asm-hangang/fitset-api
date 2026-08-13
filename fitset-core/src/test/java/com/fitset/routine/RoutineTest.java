@@ -7,11 +7,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.fixture.routine.RoutineFixture;
-import com.fitset.routine.Routine;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
-import com.fitset.routine.RoutineCommitRequest;
-import com.fitset.routine.RoutineSet;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -55,18 +52,6 @@ class RoutineTest {
     }
 
     @Nested
-    class 루틴은_종목을_1개_이상_100개_이하로_가진다 {
-
-
-    }
-
-    @Nested
-    class 종목은_세트를_1개_이상_100개_이하로_가진다 {
-
-
-    }
-
-    @Nested
     class 세트_계획값은_종목_타입과_무관하게_0_이상이면_된다 {
 
         @Test
@@ -85,8 +70,5 @@ class RoutineTest {
             assertThatCode(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, 15, null))))))
                     .doesNotThrowAnyException();
         }
-
-
-
     }
 }

@@ -6,8 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.Exercise;
-import com.fitset.exercise.muscle.ExerciseMuscle;
-import com.fitset.exercise.muscle.MuscleRole;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

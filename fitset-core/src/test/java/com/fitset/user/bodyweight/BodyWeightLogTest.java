@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.bodyweight.BodyWeightLog;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;

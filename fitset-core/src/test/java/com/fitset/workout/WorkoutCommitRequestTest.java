@@ -2,7 +2,6 @@ package com.fitset.workout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.workout.WorkoutCommitRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import jakarta.validation.Validation;

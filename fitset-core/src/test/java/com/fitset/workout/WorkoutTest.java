@@ -6,11 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.workout.Workout;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
-import com.fitset.workout.WorkoutCommitRequest;
-import com.fitset.workout.WorkoutSet;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -107,7 +104,6 @@ class WorkoutTest {
                     .isInstanceOf(NullPointerException.class);
         }
 
-
         // 순수 운동 시간은 경과 시간과 별개라, 한 세트도 안 센 세션은 0 이 정상이다.
         @Test
         void activeDurationSeconds가_0이면_통과한다() {
@@ -150,17 +146,6 @@ class WorkoutTest {
                             plan(List.of(new InnerSetRequest(null, 15, null, null))))))
                     .doesNotThrowAnyException();
         }
-
-
-
-
     }
 
-    @Nested
-    class 종목_세트_개수_제한 {
-
-
-
-
-    }
 }

@@ -15,7 +15,6 @@ import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.routine.RoutinePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.routine.Routine;
-import com.fitset.workout.Workout;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

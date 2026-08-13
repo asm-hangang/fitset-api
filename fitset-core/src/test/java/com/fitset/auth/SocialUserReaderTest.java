@@ -5,9 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.user.AuthProvider;
-import com.fitset.auth.OAuthTokenVerifier;
-import com.fitset.auth.SocialUser;
-import com.fitset.auth.SocialUserReader;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import java.util.List;
