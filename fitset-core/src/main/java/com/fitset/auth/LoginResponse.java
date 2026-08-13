@@ -24,7 +24,10 @@ public record LoginResponse(
                 isNewUser, hasProfile, InnerUserResponse.from(user));
     }
 
-    public record InnerUserResponse(UUID id, String provider, String email) {
+    public record InnerUserResponse(
+            UUID id,
+            String provider,
+            String email) {
 
         public static InnerUserResponse from(User user) {
             return new InnerUserResponse(user.getId(), user.getProvider(), user.getEmail());

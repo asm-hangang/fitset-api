@@ -366,6 +366,14 @@ public class GlobalExceptionHandler {
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).
+  - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다 — 필드가 늘거나 검증 애너테이션이 붙을 때 줄바꿈부터 하지 않도록, 처음부터 같은 모양으로 둔다.
+
+```java
+public record WorkoutExercisePlan(
+        UUID exerciseId,
+        List<WorkoutSetPlan> sets) {
+}
+```
   - **요청 DTO에만** 검증 애너테이션(`@NotBlank`, `@Size` 등)을 둔다.
   - 응답 DTO는 **엔티티 → DTO 변환을 정적 팩토리 `from`** 에 둔다. 엔티티를 응답에 그대로 노출하지 않는다.
   - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
@@ -376,7 +384,9 @@ public record RenameRoutineRequest(
         @NotBlank @Size(max = 100) String name) {}
 
 // 응답 — 변환은 정적 팩토리로
-public record RoutineResponse(UUID id, String name) {
+public record RoutineResponse(
+        UUID id,
+        String name) {
     public static RoutineResponse from(Routine routine) {
         return new RoutineResponse(routine.getId(), routine.getName());
     }
@@ -393,7 +403,10 @@ public record RoutineResponse(UUID id, String name) {
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 
 ```java
-public record ApiResponse<T>(String traceId, T data, ApiError error) {
+public record ApiResponse<T>(
+        String traceId,
+        T data,
+        ApiError error) {
     public static <T> ApiResponse<T> ok(T data) { /* traceId 주입 */ }
     public static <T> ApiResponse<T> error(String code, String message) { /* ... */ }
 }

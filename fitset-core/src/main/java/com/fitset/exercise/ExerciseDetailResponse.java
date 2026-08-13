@@ -55,14 +55,19 @@ public record ExerciseDetailResponse(
                 .toList();
     }
 
-    public record InnerMuscleResponse(UUID id, String name) {
+    public record InnerMuscleResponse(
+            UUID id,
+            String name) {
 
         public static InnerMuscleResponse from(Muscle muscle) {
             return new InnerMuscleResponse(muscle.getId(), muscle.getName());
         }
     }
 
-    public record InnerEquipmentResponse(UUID id, String name, String thumbnailUrl) {
+    public record InnerEquipmentResponse(
+            UUID id,
+            String name,
+            String thumbnailUrl) {
 
         public static InnerEquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
             return new InnerEquipmentResponse(
@@ -70,7 +75,9 @@ public record ExerciseDetailResponse(
         }
     }
 
-    public record InnerInstructionResponse(int stepOrder, String content) {
+    public record InnerInstructionResponse(
+            int stepOrder,
+            String content) {
 
         public static InnerInstructionResponse from(Instruction instruction) {
             return new InnerInstructionResponse(instruction.stepOrder(), instruction.content());

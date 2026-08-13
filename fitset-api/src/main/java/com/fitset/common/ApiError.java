@@ -2,5 +2,8 @@ package com.fitset.common;
 
 import java.util.List;
 
-public record ApiError(String code, String message, List<FieldErrorDetail> details) {
+public record ApiError(
+        String code,
+        String message,
+        List<FieldErrorDetail> details) {
 }
