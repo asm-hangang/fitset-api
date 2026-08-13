@@ -7,9 +7,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.routine.Routine;
-import com.fitset.routine.RoutineExercisePlan;
+import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
+import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.RoutineSet;
-import com.fitset.routine.RoutineSetPlan;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
@@ -19,16 +19,16 @@ import org.junit.jupiter.api.Test;
 
 class RoutineTest {
 
-    private RoutineExercisePlan planOf(List<RoutineSetPlan> sets) {
-        return new RoutineExercisePlan(UUID.randomUUID(), sets);
+    private InnerExerciseRequest planOf(List<InnerSetRequest> sets) {
+        return new InnerExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private void create(List<RoutineExercisePlan> plans) {
+    private void create(List<InnerExerciseRequest> plans) {
         Routine.create(UUID.randomUUID(), "루틴", false, plans);
     }
 
-    private RoutineSetPlan weightSet() {
-        return new RoutineSetPlan(new BigDecimal("60.00"), 10, null);
+    private InnerSetRequest weightSet() {
+        return new InnerSetRequest(new BigDecimal("60.00"), 10, null);
     }
 
     @Nested
@@ -58,7 +58,7 @@ class RoutineTest {
 
         @Test
         void 종목이_100개를_초과하면_INVALID_REQUEST() {
-            List<RoutineExercisePlan> plans =
+            List<InnerExerciseRequest> plans =
                     Collections.nCopies(101, planOf(List.of(weightSet())));
 
             assertThatThrownBy(() -> create(plans))
@@ -81,7 +81,7 @@ class RoutineTest {
 
         @Test
         void 세트가_100개를_초과하면_INVALID_REQUEST() {
-            List<RoutineSetPlan> sets = Collections.nCopies(101, weightSet());
+            List<InnerSetRequest> sets = Collections.nCopies(101, weightSet());
 
             assertThatThrownBy(() -> create(List.of(planOf(sets))))
                     .isInstanceOf(BusinessException.class)
@@ -104,7 +104,7 @@ class RoutineTest {
         @Test
         void 보내지_않은_계획값은_0으로_채운다() {
             Routine routine = Routine.create(UUID.randomUUID(), "루틴", false,
-                    List.of(planOf(List.of(new RoutineSetPlan(null, null, null)))));
+                    List.of(planOf(List.of(new InnerSetRequest(null, null, null)))));
 
             RoutineSet stored = routine.getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
@@ -114,14 +114,14 @@ class RoutineTest {
 
         @Test
         void 종목_타입에_맞지_않는_계획값만_보내도_통과한다() {
-            assertThatCode(() -> create(List.of(planOf(List.of(new RoutineSetPlan(null, 15, null))))))
+            assertThatCode(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, 15, null))))))
                     .doesNotThrowAnyException();
         }
 
         @Test
         void 무게가_음수면_INVALID_REQUEST() {
             assertThatThrownBy(() -> create(List.of(planOf(
-                            List.of(new RoutineSetPlan(new BigDecimal("-0.01"), 10, null))))))
+                            List.of(new InnerSetRequest(new BigDecimal("-0.01"), 10, null))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -129,7 +129,7 @@ class RoutineTest {
 
         @Test
         void 횟수가_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of(planOf(List.of(new RoutineSetPlan(null, -1, null))))))
+            assertThatThrownBy(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, -1, null))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -137,7 +137,7 @@ class RoutineTest {
 
         @Test
         void 목표_시간이_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of(planOf(List.of(new RoutineSetPlan(null, null, -1))))))
+            assertThatThrownBy(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, null, -1))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);

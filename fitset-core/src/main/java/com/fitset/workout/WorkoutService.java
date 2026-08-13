@@ -42,7 +42,7 @@ public class WorkoutService {
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
-                request.toPlans());
+                request.exercises());
         workoutWriter.append(workout);
 
         return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));
@@ -60,7 +60,7 @@ public class WorkoutService {
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
-                request.toPlans());
+                request.exercises());
         workoutWriter.flush();
 
         return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));

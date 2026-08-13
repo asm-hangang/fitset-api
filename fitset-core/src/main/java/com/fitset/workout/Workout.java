@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -75,10 +76,10 @@ public class Workout extends BaseEntity {
             Instant startedAt,
             Instant endedAt,
             int activeDurationSeconds,
-            List<WorkoutExercisePlan> plans
+            List<InnerExerciseRequest> exercisePlans
     ) {
         Workout workout = create(userId, routineId, startedAt, endedAt, activeDurationSeconds);
-        workout.applyPlans(plans);
+        workout.applyPlans(exercisePlans);
         return workout;
     }
 
@@ -87,7 +88,7 @@ public class Workout extends BaseEntity {
             Instant startedAt,
             Instant endedAt,
             int activeDurationSeconds,
-            List<WorkoutExercisePlan> plans
+            List<InnerExerciseRequest> exercisePlans
     ) {
         validateSession(startedAt, endedAt, activeDurationSeconds);
         this.routineId = routineId;
@@ -95,7 +96,7 @@ public class Workout extends BaseEntity {
         this.endedAt = endedAt;
         this.activeDurationSeconds = activeDurationSeconds;
         this.exercises.clear();
-        applyPlans(plans);
+        applyPlans(exercisePlans);
     }
 
     private static void validateSession(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
@@ -104,12 +105,12 @@ public class Workout extends BaseEntity {
         }
     }
 
-    private void applyPlans(List<WorkoutExercisePlan> plans) {
-        if (plans.isEmpty() || plans.size() > MAX_EXERCISES) {
+    private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
+        if (exercisePlans.isEmpty() || exercisePlans.size() > MAX_EXERCISES) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        for (int i = 0; i < plans.size(); i++) {
-            WorkoutExercisePlan plan = plans.get(i);
+        for (int i = 0; i < exercisePlans.size(); i++) {
+            InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(WorkoutExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
     }

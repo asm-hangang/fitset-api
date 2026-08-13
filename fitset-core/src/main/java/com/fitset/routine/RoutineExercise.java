@@ -14,6 +14,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.Collections;
+import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -48,13 +49,13 @@ public class RoutineExercise extends BaseEntity {
         this.orderIndex = orderIndex;
     }
 
-    static RoutineExercise create(Routine routine, UUID exerciseId, int orderIndex, List<RoutineSetPlan> setPlans) {
+    static RoutineExercise create(Routine routine, UUID exerciseId, int orderIndex, List<InnerSetRequest> setPlans) {
         if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
         RoutineExercise routineExercise = new RoutineExercise(routine, exerciseId, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
-            RoutineSetPlan setPlan = setPlans.get(i);
+            InnerSetRequest setPlan = setPlans.get(i);
             routineExercise.sets.add(RoutineSet.create(
                     routineExercise, i, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds()));
         }

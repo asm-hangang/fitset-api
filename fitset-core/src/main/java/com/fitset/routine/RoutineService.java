@@ -37,7 +37,7 @@ public class RoutineService {
                 loginUserId,
                 request.name(),
                 Boolean.TRUE.equals(request.isAiGenerated()),
-                request.toPlans());
+                request.exercises());
         routineWriter.append(routine);
 
         return RoutineDetailResponse.from(routine, exerciseReader.readAllByIds(request.exerciseIds()));
@@ -52,7 +52,7 @@ public class RoutineService {
         routine.replaceSnapshot(
                 request.name(),
                 Boolean.TRUE.equals(request.isAiGenerated()),
-                request.toPlans());
+                request.exercises());
         routineWriter.flush();
 
         return RoutineDetailResponse.from(routine, exerciseReader.readAllByIds(request.exerciseIds()));

@@ -17,10 +17,8 @@ import com.fitset.routine.RoutineCommitRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.RoutineDetailResponse;
-import com.fitset.routine.RoutineExercisePlan;
 import com.fitset.routine.RoutineReader;
 import com.fitset.routine.RoutineService;
-import com.fitset.routine.RoutineSetPlan;
 import com.fitset.routine.RoutineSummaryResponse;
 import com.fitset.routine.RoutineWriter;
 import java.math.BigDecimal;
@@ -98,8 +96,8 @@ class RoutineServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             Routine routine = Routine.create(ownerId, "가슴·삼두 루틴 A", false,
-                    List.of(new RoutineExercisePlan(UUID.randomUUID(),
-                            List.of(new RoutineSetPlan(new BigDecimal("60.00"), 10, null)))));
+                    List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
             given(routineReader.read(any())).willReturn(routine);
             종목_조회_스텁();
 
@@ -195,9 +193,9 @@ class RoutineServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             Routine routine = Routine.create(ownerId, "예전 루틴", false,
-                    List.of(new RoutineExercisePlan(UUID.randomUUID(),
-                            List.of(new RoutineSetPlan(new BigDecimal("40.00"), 8, null),
-                                    new RoutineSetPlan(new BigDecimal("40.00"), 8, null)))));
+                    List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(new BigDecimal("40.00"), 8, null),
+                                    new InnerSetRequest(new BigDecimal("40.00"), 8, null)))));
             given(routineReader.read(any())).willReturn(routine);
             종목_조회_스텁();
 

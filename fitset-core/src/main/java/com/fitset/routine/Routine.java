@@ -11,6 +11,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.Collections;
+import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -55,28 +56,28 @@ public class Routine extends BaseEntity {
         return new Routine(userId, name, aiGenerated);
     }
 
-    public static Routine create(UUID userId, String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
+    public static Routine create(UUID userId, String name, boolean aiGenerated, List<InnerExerciseRequest> exercisePlans) {
         Routine routine = create(userId, name, aiGenerated);
-        routine.applyPlans(plans);
+        routine.applyPlans(exercisePlans);
         return routine;
     }
 
-    public void replaceSnapshot(String name, boolean aiGenerated, List<RoutineExercisePlan> plans) {
+    public void replaceSnapshot(String name, boolean aiGenerated, List<InnerExerciseRequest> exercisePlans) {
         if (name == null || name.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
         this.name = name;
         this.aiGenerated = aiGenerated;
         this.exercises.clear();
-        applyPlans(plans);
+        applyPlans(exercisePlans);
     }
 
-    private void applyPlans(List<RoutineExercisePlan> plans) {
-        if (plans.isEmpty() || plans.size() > MAX_EXERCISES) {
+    private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
+        if (exercisePlans.isEmpty() || exercisePlans.size() > MAX_EXERCISES) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        for (int i = 0; i < plans.size(); i++) {
-            RoutineExercisePlan plan = plans.get(i);
+        for (int i = 0; i < exercisePlans.size(); i++) {
+            InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(RoutineExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
     }

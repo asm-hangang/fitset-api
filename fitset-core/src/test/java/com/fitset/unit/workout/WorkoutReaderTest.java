@@ -8,10 +8,10 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.workout.Workout;
-import com.fitset.workout.WorkoutExercisePlan;
+import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
+import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import com.fitset.workout.WorkoutReader;
 import com.fitset.workout.WorkoutRepository;
-import com.fitset.workout.WorkoutSetPlan;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -40,8 +40,8 @@ class WorkoutReaderTest {
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
                 3600,
-                List.of(new WorkoutExercisePlan(UUID.randomUUID(),
-                        List.of(new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90)))));
+                List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                        List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90)))));
     }
 
     @Nested

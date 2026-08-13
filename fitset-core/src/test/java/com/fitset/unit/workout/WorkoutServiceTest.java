@@ -19,10 +19,8 @@ import com.fitset.workout.WorkoutCommitRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import com.fitset.workout.WorkoutDetailResponse;
-import com.fitset.workout.WorkoutExercisePlan;
 import com.fitset.workout.WorkoutReader;
 import com.fitset.workout.WorkoutService;
-import com.fitset.workout.WorkoutSetPlan;
 import com.fitset.workout.WorkoutSummaryResponse;
 import com.fitset.workout.WorkoutWriter;
 import java.math.BigDecimal;
@@ -76,9 +74,9 @@ class WorkoutServiceTest {
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
                 3600,
-                List.of(new WorkoutExercisePlan(UUID.randomUUID(),
-                        List.of(new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90),
-                                new WorkoutSetPlan(new BigDecimal("60.00"), 8, 40, 0)))));
+                List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                        List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
+                                new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))));
     }
 
     private void 종목_조회_스텁() {

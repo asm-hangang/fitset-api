@@ -7,9 +7,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.workout.Workout;
-import com.fitset.workout.WorkoutExercisePlan;
+import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
+import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import com.fitset.workout.WorkoutSet;
-import com.fitset.workout.WorkoutSetPlan;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
@@ -23,15 +23,15 @@ class WorkoutTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private WorkoutSetPlan set() {
-        return new WorkoutSetPlan(new BigDecimal("60.00"), 10, 45, 90);
+    private InnerSetRequest set() {
+        return new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90);
     }
 
-    private WorkoutExercisePlan plan(List<WorkoutSetPlan> sets) {
-        return new WorkoutExercisePlan(UUID.randomUUID(), sets);
+    private InnerExerciseRequest plan(List<InnerSetRequest> sets) {
+        return new InnerExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private void create(Instant startedAt, Instant endedAt, int active, List<WorkoutExercisePlan> plans) {
+    private void create(Instant startedAt, Instant endedAt, int active, List<InnerExerciseRequest> plans) {
         Workout.create(UUID.randomUUID(), null, startedAt, endedAt, active, plans);
     }
 
@@ -143,7 +143,7 @@ class WorkoutTest {
         @Test
         void 보내지_않은_측정값은_0으로_채운다() {
             Workout workout = Workout.create(UUID.randomUUID(), null, STARTED, ENDED, 3600,
-                    List.of(plan(List.of(new WorkoutSetPlan(null, null, null, null)))));
+                    List.of(plan(List.of(new InnerSetRequest(null, null, null, null)))));
 
             WorkoutSet stored = workout.getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getWeight()).isEqualByComparingTo(BigDecimal.ZERO);
@@ -155,14 +155,14 @@ class WorkoutTest {
         @Test
         void 종목_타입에_맞지_않는_측정값만_보내도_통과한다() {
             assertThatCode(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new WorkoutSetPlan(null, 15, null, null))))))
+                            plan(List.of(new InnerSetRequest(null, 15, null, null))))))
                     .doesNotThrowAnyException();
         }
 
         @Test
         void 무게가_음수면_INVALID_REQUEST() {
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new WorkoutSetPlan(new BigDecimal("-0.01"), 10, null, null))))))
+                            plan(List.of(new InnerSetRequest(new BigDecimal("-0.01"), 10, null, null))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -171,7 +171,7 @@ class WorkoutTest {
         @Test
         void 횟수가_음수면_INVALID_REQUEST() {
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new WorkoutSetPlan(null, -1, null, null))))))
+                            plan(List.of(new InnerSetRequest(null, -1, null, null))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -180,7 +180,7 @@ class WorkoutTest {
         @Test
         void 수행_시간이_음수면_INVALID_REQUEST() {
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new WorkoutSetPlan(null, null, -1, null))))))
+                            plan(List.of(new InnerSetRequest(null, null, -1, null))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -189,7 +189,7 @@ class WorkoutTest {
         @Test
         void 휴식_시간이_음수면_INVALID_REQUEST() {
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new WorkoutSetPlan(null, null, null, -1))))))
+                            plan(List.of(new InnerSetRequest(null, null, null, -1))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -201,7 +201,7 @@ class WorkoutTest {
 
         @Test
         void 종목이_100개를_초과하면_INVALID_REQUEST() {
-            List<WorkoutExercisePlan> plans = Collections.nCopies(101, plan(List.of(set())));
+            List<InnerExerciseRequest> plans = Collections.nCopies(101, plan(List.of(set())));
 
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, plans))
                     .isInstanceOf(BusinessException.class)
@@ -211,7 +211,7 @@ class WorkoutTest {
 
         @Test
         void 세트가_100개를_초과하면_INVALID_REQUEST() {
-            List<WorkoutSetPlan> sets = Collections.nCopies(101, set());
+            List<InnerSetRequest> sets = Collections.nCopies(101, set());
 
             assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(plan(sets))))
                     .isInstanceOf(BusinessException.class)

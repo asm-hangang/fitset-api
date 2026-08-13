@@ -21,16 +21,6 @@ public record WorkoutCommitRequest(
         return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
     }
 
-    public List<WorkoutExercisePlan> toPlans() {
-        return exercises.stream()
-                .map(exercise -> new WorkoutExercisePlan(
-                        exercise.exerciseId(),
-                        exercise.sets().stream()
-                                .map(set -> new WorkoutSetPlan(
-                                        set.weight(), set.reps(), set.durationSeconds(), set.restSeconds()))
-                                .toList()))
-                .toList();
-    }
 
     public record InnerExerciseRequest(
             @NotNull UUID exerciseId,

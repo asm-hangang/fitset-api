@@ -2,8 +2,8 @@ package com.fitset.fixture.routine;
 
 import com.fitset.exercise.Exercise;
 import com.fitset.routine.Routine;
-import com.fitset.routine.RoutineExercisePlan;
-import com.fitset.routine.RoutineSetPlan;
+import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
+import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -14,8 +14,8 @@ public final class RoutineFixture {
 
     public static Routine chestRoutine(UUID userId, Exercise exercise) {
         return Routine.create(userId, "가슴·삼두 루틴 A", false, List.of(
-                new RoutineExercisePlan(exercise.getId(), List.of(
-                        new RoutineSetPlan(new BigDecimal("60.00"), 10, null),
-                        new RoutineSetPlan(new BigDecimal("60.00"), 10, null)))));
+                new InnerExerciseRequest(exercise.getId(), List.of(
+                        new InnerSetRequest(new BigDecimal("60.00"), 10, null),
+                        new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
     }
 }
