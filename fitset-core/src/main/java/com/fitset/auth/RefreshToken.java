@@ -1,5 +1,7 @@
 package com.fitset.auth;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -28,15 +30,12 @@ public class RefreshToken extends BaseEntity {
     private Instant expiresAt;
 
     private RefreshToken(UUID userId, String tokenValue, Instant expiresAt) {
-        this.userId = userId;
-        this.tokenValue = tokenValue;
-        this.expiresAt = expiresAt;
+        this.userId = requireNonNull(userId);
+        this.tokenValue = requireNonNull(tokenValue);
+        this.expiresAt = requireNonNull(expiresAt);
     }
 
     public static RefreshToken issue(UUID userId, String tokenValue, Instant expiresAt) {
-        if (userId == null || tokenValue == null || tokenValue.isBlank() || expiresAt == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new RefreshToken(userId, tokenValue, expiresAt);
     }
 

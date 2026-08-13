@@ -4,7 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.auth.AuthProvider;
+import com.fitset.user.AuthProvider;
 import com.fitset.auth.SocialUser;
 import com.fitset.auth.OAuthTokenVerifier;
 import com.fitset.auth.JwtAuthenticationFilter;

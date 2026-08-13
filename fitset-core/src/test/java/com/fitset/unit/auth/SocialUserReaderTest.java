@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.auth.AuthProvider;
+import com.fitset.user.AuthProvider;
 import com.fitset.auth.OAuthTokenVerifier;
 import com.fitset.auth.SocialUser;
 import com.fitset.auth.SocialUserReader;

@@ -11,6 +11,8 @@ public record EquipmentResponse(
 
     public static EquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
         return new EquipmentResponse(
-                equipment.getId(), equipment.getName(), mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
+                equipment.getId(),
+                equipment.getName(),
+                mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
     }
 }

@@ -104,7 +104,8 @@ class RoutineTest {
 
         @Test
         void 보내지_않은_계획값은_0으로_채운다() {
-            Routine routine = Routine.create(UUID.randomUUID(), new RoutineCommitRequest("루틴", false, List.of(planOf(List.of(new InnerSetRequest(null, null, null))))));
+            Routine routine = Routine.create(UUID.randomUUID(), new RoutineCommitRequest("루틴", false,
+                    List.of(planOf(List.of(new InnerSetRequest(null, null, null))))));
 
             RoutineSet stored = routine.getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);

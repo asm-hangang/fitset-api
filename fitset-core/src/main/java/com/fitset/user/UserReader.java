@@ -11,7 +11,7 @@ public class UserReader {
 
     private final UserRepository userRepository;
 
-    public Optional<User> findBySocialAccount(String provider, String providerUserId) {
+    public Optional<User> findBySocialAccount(AuthProvider provider, String providerUserId) {
         return userRepository.findByProviderAndProviderUserId(provider, providerUserId);
     }
 }

@@ -25,48 +25,32 @@ class ExerciseTest {
     @Nested
     class 사용자는_종목을_생성할_수_있다 {
 
-        @Test
-        void 이름이_비면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> Exercise.create(
-                            " ",
-                            "bench-press",
-                            Difficulty.INTERMEDIATE,
-                            ExerciseType.WEIGHT_AND_REPS,
-                            EQUIPMENT_ID,
-                            instructions()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
         @Test
-        void 장비가_없으면_INVALID_REQUEST_예외() {
+        void 장비가_없으면_생성할_수_없다() {
             assertThatThrownBy(() -> Exercise.create(
-                            "벤치프레스",
-                            "bench-press",
+                "벤치프레스",
+                "bench-press",
                             Difficulty.INTERMEDIATE,
                             ExerciseType.WEIGHT_AND_REPS,
                             null,
                             instructions()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void 기록_방식이_없으면_INVALID_REQUEST_예외() {
+        void 기록_방식이_없으면_생성할_수_없다() {
             assertThatThrownBy(() -> Exercise.create(
-                            "벤치프레스", "bench-press", Difficulty.INTERMEDIATE, null, EQUIPMENT_ID, instructions()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                "벤치프레스",
+                "bench-press", Difficulty.INTERMEDIATE, null, EQUIPMENT_ID, instructions()))
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void 유효한_값이면_생성된다() {
             Exercise exercise = Exercise.create(
-                    "벤치프레스",
-                    "bench-press",
+                "벤치프레스",
+                "bench-press",
                     Difficulty.INTERMEDIATE,
                     ExerciseType.WEIGHT_AND_REPS,
                     EQUIPMENT_ID,

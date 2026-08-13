@@ -55,7 +55,8 @@ class WorkoutTest {
 
         @Test
         void 루틴_없이_커밋하면_routineId가_null() {
-            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600, List.of(plan(List.of(set())))));
+            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600,
+                    List.of(plan(List.of(set())))));
 
             assertThat(workout.getRoutineId()).isNull();
         }
@@ -64,17 +65,20 @@ class WorkoutTest {
         void 루틴으로_커밋하면_routineId가_보존된다() {
             UUID routineId = UUID.randomUUID();
 
-            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(routineId, STARTED, ENDED, 3600, List.of(plan(List.of(set())))));
+            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(routineId, STARTED, ENDED,
+                    3600, List.of(plan(List.of(set())))));
 
             assertThat(workout.getRoutineId()).isEqualTo(routineId);
         }
 
         @Test
         void 스냅샷을_교체하면_routineId도_갱신된다() {
-            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(UUID.randomUUID(), STARTED, ENDED, 3600, List.of(plan(List.of(set())))));
+            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(UUID.randomUUID(), STARTED,
+                    ENDED, 3600, List.of(plan(List.of(set())))));
             UUID changed = UUID.randomUUID();
 
-            workout.replaceSnapshot(new WorkoutCommitRequest(changed, STARTED, ENDED, 3600, List.of(plan(List.of(set())))));
+            workout.replaceSnapshot(new WorkoutCommitRequest(changed, STARTED, ENDED, 3600,
+                    List.of(plan(List.of(set())))));
 
             assertThat(workout.getRoutineId()).isEqualTo(changed);
         }
@@ -124,10 +128,12 @@ class WorkoutTest {
 
         @Test
         void 스냅샷_교체도_같은_시간_규칙을_적용한다() {
-            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600, List.of(plan(List.of(set())))));
+            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600,
+                    List.of(plan(List.of(set())))));
 
             assertThatThrownBy(() ->
-                    workout.replaceSnapshot(new WorkoutCommitRequest(null, ENDED, STARTED, 3600, List.of(plan(List.of(set()))))))
+                    workout.replaceSnapshot(new WorkoutCommitRequest(null, ENDED, STARTED, 3600,
+                            List.of(plan(List.of(set()))))))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -139,7 +145,8 @@ class WorkoutTest {
 
         @Test
         void 보내지_않은_측정값은_0으로_채운다() {
-            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600, List.of(plan(List.of(new InnerSetRequest(null, null, null, null))))));
+            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600,
+                    List.of(plan(List.of(new InnerSetRequest(null, null, null, null))))));
 
             WorkoutSet stored = workout.getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getWeight()).isEqualByComparingTo(BigDecimal.ZERO);

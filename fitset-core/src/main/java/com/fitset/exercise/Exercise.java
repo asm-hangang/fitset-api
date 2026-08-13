@@ -1,5 +1,7 @@
 package com.fitset.exercise;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -62,11 +64,11 @@ public class Exercise extends BaseEntity {
             UUID equipmentId,
             List<Instruction> instructions
     ) {
-        this.name = name;
-        this.slug = slug;
-        this.difficulty = difficulty;
-        this.exerciseType = exerciseType;
-        this.equipmentId = equipmentId;
+        this.name = requireNonNull(name);
+        this.slug = requireNonNull(slug);
+        this.difficulty = requireNonNull(difficulty);
+        this.exerciseType = requireNonNull(exerciseType);
+        this.equipmentId = requireNonNull(equipmentId);
         this.instructions = new ArrayList<>(instructions);
     }
 
@@ -78,14 +80,6 @@ public class Exercise extends BaseEntity {
             UUID equipmentId,
             List<Instruction> instructions
     ) {
-        if (name == null || name.isBlank()
-                || slug == null || slug.isBlank()
-                || difficulty == null
-                || exerciseType == null
-                || equipmentId == null
-                || instructions == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new Exercise(name, slug, difficulty, exerciseType, equipmentId, instructions);
     }
 

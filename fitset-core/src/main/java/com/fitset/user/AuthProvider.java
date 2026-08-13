@@ -1,4 +1,4 @@
-package com.fitset.auth;
+package com.fitset.user;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;

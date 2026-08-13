@@ -29,21 +29,17 @@ class UserAvoidedMuscleTest {
         }
 
         @Test
-        void userId가_없으면_INVALID_REQUEST_예외() {
+        void userId가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserAvoidedMuscle.create(null, MUSCLE_ID))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void muscleId가_없으면_INVALID_REQUEST_예외() {
+        void muscleId가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserAvoidedMuscle.create(USER_ID, null))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 }

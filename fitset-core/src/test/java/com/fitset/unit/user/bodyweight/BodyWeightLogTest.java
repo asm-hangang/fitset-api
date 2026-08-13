@@ -34,30 +34,24 @@ class BodyWeightLogTest {
         }
 
         @Test
-        void userId가_없으면_INVALID_REQUEST_예외() {
+        void userId가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> BodyWeightLog.create(null, WEIGHT_KG, MEASURED_AT))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void weightKg가_없으면_INVALID_REQUEST_예외() {
+        void weightKg가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> BodyWeightLog.create(USER_ID, null, MEASURED_AT))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void measuredAt이_없으면_INVALID_REQUEST_예외() {
+        void measuredAt이_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> BodyWeightLog.create(USER_ID, WEIGHT_KG, null))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test

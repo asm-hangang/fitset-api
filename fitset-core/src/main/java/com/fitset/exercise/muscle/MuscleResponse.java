@@ -10,6 +10,7 @@ public record MuscleResponse(
 ) {
 
     public static MuscleResponse from(Muscle muscle, MediaUrlFactory mediaUrlFactory) {
-        return new MuscleResponse(muscle.getId(), muscle.getName(), mediaUrlFactory.muscleThumbnailUrl(muscle.getSlug()));
+        return new MuscleResponse(muscle.getId(), muscle.getName(),
+                mediaUrlFactory.muscleThumbnailUrl(muscle.getSlug()));
     }
 }

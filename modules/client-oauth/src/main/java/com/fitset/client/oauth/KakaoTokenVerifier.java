@@ -1,6 +1,6 @@
 package com.fitset.client.oauth;
 
-import com.fitset.auth.AuthProvider;
+import com.fitset.user.AuthProvider;
 import com.fitset.auth.SocialUser;
 import com.fitset.auth.OAuthTokenVerifier;
 import com.fitset.common.BusinessException;

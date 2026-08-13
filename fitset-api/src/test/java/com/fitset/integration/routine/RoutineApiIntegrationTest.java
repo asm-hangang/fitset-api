@@ -177,7 +177,8 @@ class RoutineApiIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.getId())))
                     .andExpect(status().isCreated())
-                    .andExpect(header().string(HttpHeaders.LOCATION, org.hamcrest.Matchers.containsString("/api/v1/routines/")))
+                    .andExpect(header().string(HttpHeaders.LOCATION,
+                            org.hamcrest.Matchers.containsString("/api/v1/routines/")))
                     .andExpect(jsonPath("$.data.id").exists())
                     .andExpect(jsonPath("$.data.name").value("새 루틴"))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))

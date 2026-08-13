@@ -3,6 +3,7 @@ package com.fitset.auth;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.Implement;
+import com.fitset.user.AuthProvider;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

@@ -33,7 +33,7 @@ public record LoginResponse(
     ) {
 
         public static InnerUserResponse from(User user) {
-            return new InnerUserResponse(user.getId(), user.getProvider(), user.getEmail());
+            return new InnerUserResponse(user.getId(), user.getProvider().name(), user.getEmail());
         }
     }
 }

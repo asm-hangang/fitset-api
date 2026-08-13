@@ -12,7 +12,7 @@ public interface UserRepository extends Repository<User, UUID> {
 
     boolean existsById(UUID id);
 
-    Optional<User> findByProviderAndProviderUserId(String provider, String providerUserId);
+    Optional<User> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
 
     User save(User user);
 }

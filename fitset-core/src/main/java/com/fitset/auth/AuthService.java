@@ -2,6 +2,7 @@ package com.fitset.auth;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.user.AuthProvider;
 import com.fitset.user.RegisteredUser;
 import com.fitset.user.UserRegistrar;
 import com.fitset.user.profile.UserProfileReader;
@@ -29,7 +30,7 @@ public class AuthService {
         AuthProvider provider = AuthProvider.from(request.provider());
         SocialUser socialUser = socialUserReader.read(provider, request.providerToken());
         RegisteredUser registeredUser = userRegistrar.findOrRegister(
-                provider.name(), socialUser.providerUserId(), socialUser.email());
+                provider, socialUser.providerUserId(), socialUser.email());
         AuthToken token = authTokenManager.issue(registeredUser.user().getId());
 
         return createLoginResponse(registeredUser, token);

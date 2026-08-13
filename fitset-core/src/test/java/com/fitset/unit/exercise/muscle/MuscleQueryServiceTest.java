@@ -6,9 +6,9 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.muscle.Muscle;
-import com.fitset.exercise.muscle.MuscleResponse;
-import com.fitset.exercise.muscle.MuscleReader;
 import com.fitset.exercise.muscle.MuscleQueryService;
+import com.fitset.exercise.muscle.MuscleReader;
+import com.fitset.exercise.muscle.MuscleResponse;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,8 @@ class MuscleQueryServiceTest {
             // given
             service = new MuscleQueryService(muscleReader, new MediaUrlFactory("https://cdn.test"));
             given(muscleReader.readAll())
-                    .willReturn(List.of(Muscle.create("chest", "가슴"), Muscle.create("back", "등")));
+                    .willReturn(List.of(Muscle.create("chest", "가슴"),
+                            Muscle.create("back", "등")));
 
             // when
             List<MuscleResponse> items = service.getMuscles();

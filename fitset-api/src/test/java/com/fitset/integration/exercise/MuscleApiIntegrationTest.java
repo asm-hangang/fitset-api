@@ -49,7 +49,8 @@ class MuscleApiIntegrationTest {
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("가슴", "등")))
-                    .andExpect(jsonPath("$.data.items[*].thumbnailUrl", hasItem("https://cdn.test/muscles/chest.webp")));
+                    .andExpect(jsonPath("$.data.items[*].thumbnailUrl",
+                            hasItem("https://cdn.test/muscles/chest.webp")));
         }
     }
 }

@@ -6,9 +6,9 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.equipment.Equipment;
-import com.fitset.exercise.equipment.EquipmentResponse;
-import com.fitset.exercise.equipment.EquipmentReader;
 import com.fitset.exercise.equipment.EquipmentQueryService;
+import com.fitset.exercise.equipment.EquipmentReader;
+import com.fitset.exercise.equipment.EquipmentResponse;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,8 @@ class EquipmentQueryServiceTest {
             // given
             service = new EquipmentQueryService(equipmentReader, new MediaUrlFactory("https://cdn.test"));
             given(equipmentReader.readAll())
-                    .willReturn(List.of(Equipment.create("barbell", "바벨"), Equipment.create("dumbbell", "덤벨")));
+                    .willReturn(List.of(Equipment.create("barbell", "바벨"),
+                            Equipment.create("dumbbell", "덤벨")));
 
             // when
             List<EquipmentResponse> items = service.getEquipments();

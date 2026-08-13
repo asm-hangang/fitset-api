@@ -94,7 +94,8 @@ class WorkoutApiIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.getId())))
                     .andExpect(status().isCreated())
-                    .andExpect(header().string(HttpHeaders.LOCATION, org.hamcrest.Matchers.containsString("/api/v1/workouts/")))
+                    .andExpect(header().string(HttpHeaders.LOCATION,
+                            org.hamcrest.Matchers.containsString("/api/v1/workouts/")))
                     .andExpect(jsonPath("$.data.id").exists())
                     .andExpect(jsonPath("$.data.activeDurationSeconds").value(3600))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))

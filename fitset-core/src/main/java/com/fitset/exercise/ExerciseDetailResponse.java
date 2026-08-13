@@ -78,7 +78,9 @@ public record ExerciseDetailResponse(
 
         public static InnerEquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
             return new InnerEquipmentResponse(
-                    equipment.getId(), equipment.getName(), mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
+                    equipment.getId(),
+                    equipment.getName(),
+                    mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
         }
     }
 

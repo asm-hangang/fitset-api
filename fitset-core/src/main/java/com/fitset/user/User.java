@@ -1,9 +1,11 @@
 package com.fitset.user;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -16,8 +18,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseEntity {
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String provider;
+    private AuthProvider provider;
 
     @Column(name = "provider_user_id", nullable = false)
     private String providerUserId;
@@ -25,18 +28,13 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private String email;
 
-    private User(String provider, String providerUserId, String email) {
-        this.provider = provider;
-        this.providerUserId = providerUserId;
-        this.email = email;
+    private User(AuthProvider provider, String providerUserId, String email) {
+        this.provider = requireNonNull(provider);
+        this.providerUserId = requireNonNull(providerUserId);
+        this.email = requireNonNull(email);
     }
 
-    public static User create(String provider, String providerUserId, String email) {
-        if (provider == null || provider.isBlank()
-                || providerUserId == null || providerUserId.isBlank()
-                || email == null || email.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
+    public static User create(AuthProvider provider, String providerUserId, String email) {
         return new User(provider, providerUserId, email);
     }
 }

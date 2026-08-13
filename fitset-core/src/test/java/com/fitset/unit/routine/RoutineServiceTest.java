@@ -51,7 +51,8 @@ class RoutineServiceTest {
         return new RoutineCommitRequest(
                 "가슴·삼두 루틴 A",
                 false,
-                List.of(new InnerExerciseRequest(exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
+                List.of(new InnerExerciseRequest(exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10,
+                        null)))));
     }
 
     private void 종목_조회_스텁() {
@@ -95,7 +96,9 @@ class RoutineServiceTest {
         void 소유자가_요청하면_종목과_세트를_담아_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Routine routine = Routine.create(ownerId, new RoutineCommitRequest("가슴·삼두 루틴 A", false, List.of(new InnerExerciseRequest(UUID.randomUUID(), List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null))))));
+            Routine routine = Routine.create(ownerId, new RoutineCommitRequest("가슴·삼두 루틴 A", false,
+                    List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null))))));
             given(routineReader.read(any())).willReturn(routine);
             종목_조회_스텁();
 
@@ -190,7 +193,9 @@ class RoutineServiceTest {
         void 소유자가_요청하면_스냅샷을_통째로_교체한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Routine routine = Routine.create(ownerId, new RoutineCommitRequest("예전 루틴", false, List.of(new InnerExerciseRequest(UUID.randomUUID(), List.of(new InnerSetRequest(new BigDecimal("40.00"), 8, null), new InnerSetRequest(new BigDecimal("40.00"), 8, null))))));
+            Routine routine = Routine.create(ownerId, new RoutineCommitRequest("예전 루틴", false,
+                    List.of(new InnerExerciseRequest(UUID.randomUUID(), List.of(new InnerSetRequest(new BigDecimal("40.00"),
+                            8, null), new InnerSetRequest(new BigDecimal("40.00"), 8, null))))));
             given(routineReader.read(any())).willReturn(routine);
             종목_조회_스텁();
 

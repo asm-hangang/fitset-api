@@ -8,7 +8,7 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.auth.AuthProvider;
+import com.fitset.user.AuthProvider;
 import com.fitset.auth.AuthService;
 import com.fitset.auth.LoginRequest;
 import com.fitset.auth.LoginResponse;
@@ -59,7 +59,7 @@ class AuthServiceTest {
     private static User 사용자(UUID id) {
         User user = mock(User.class);
         given(user.getId()).willReturn(id);
-        given(user.getProvider()).willReturn("KAKAO");
+        given(user.getProvider()).willReturn(AuthProvider.KAKAO);
         given(user.getEmail()).willReturn("user@example.com");
         return user;
     }
@@ -87,7 +87,8 @@ class AuthServiceTest {
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
             RegisteredUser registered = new RegisteredUser(사용자(userId), true);
-            given(userRegistrar.findOrRegister("KAKAO", "kakao-123", "user@example.com")).willReturn(registered);
+            given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
+                    "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
@@ -109,7 +110,8 @@ class AuthServiceTest {
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
             RegisteredUser registered = new RegisteredUser(사용자(userId), false);
-            given(userRegistrar.findOrRegister("KAKAO", "kakao-123", "user@example.com")).willReturn(registered);
+            given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
+                    "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
@@ -126,7 +128,8 @@ class AuthServiceTest {
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
             RegisteredUser registered = new RegisteredUser(사용자(userId), false);
-            given(userRegistrar.findOrRegister("KAKAO", "kakao-123", "user@example.com")).willReturn(registered);
+            given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
+                    "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
             given(userProfileReader.exists(userId)).willReturn(true);
 
