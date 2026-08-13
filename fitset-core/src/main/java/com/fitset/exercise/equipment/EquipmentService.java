@@ -1,5 +1,6 @@
 package com.fitset.exercise.equipment;
 
+import com.fitset.exercise.MediaAsset;
 import com.fitset.exercise.MediaUrlFactory;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,12 @@ public class EquipmentService {
 
     public List<EquipmentResponse> getEquipments() {
         return equipmentReader.readAll().stream()
-                .map(equipment -> EquipmentResponse.from(equipment, mediaUrlFactory))
+                .map(this::toResponse)
                 .toList();
+    }
+
+    private EquipmentResponse toResponse(Equipment equipment) {
+        return EquipmentResponse.from(
+                equipment, mediaUrlFactory.url(MediaAsset.EQUIPMENT_THUMBNAIL, equipment.getSlug()));
     }
 }

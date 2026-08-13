@@ -1,5 +1,6 @@
 package com.fitset.exercise.muscle;
 
+import com.fitset.exercise.MediaAsset;
 import com.fitset.exercise.MediaUrlFactory;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,11 @@ public class MuscleService {
 
     public List<MuscleResponse> getMuscles() {
         return muscleReader.readAll().stream()
-                .map(muscle -> MuscleResponse.from(muscle, mediaUrlFactory))
+                .map(this::toResponse)
                 .toList();
+    }
+
+    private MuscleResponse toResponse(Muscle muscle) {
+        return MuscleResponse.from(muscle, mediaUrlFactory.url(MediaAsset.MUSCLE_THUMBNAIL, muscle.getSlug()));
     }
 }
