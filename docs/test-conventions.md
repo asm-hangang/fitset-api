@@ -129,7 +129,8 @@ class RoutineCommandServiceTest {
 
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
 
-- **위치**: `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
+- **위치**: 둘 다 `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
+- **소스셋은 갈라 둔다.** `XxxFixture`는 `fitset-core`의 `testFixtures`에, `XxxPersister`는 `fitset-api`의 `test`에 산다. 영속이 필요한 쪽은 통합 테스트뿐이라, 픽스처 소스셋이 JPA를 의존하지 않게 하려는 것이다.
 - **`XxxFixture`는 순수 객체만 만든다.** `EntityManager`를 받지 않으며 DB를 건드리지 않는다. 그래야 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
 - **저장은 `XxxPersister`가 전담한다.** 도메인당 하나를 두고 `EntityManager`를 받아 `persistXxx(...)`로 저장한다. 연관 엔티티·`flush`·`clear`처럼 영속성 컨텍스트가 있어야 하는 일은 전부 여기 모은다.
 - **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 순수 객체다. 호출부만 보고 DB 접근 여부를 알 수 있어야 한다.
@@ -189,10 +190,13 @@ fitset-core/src/test/java/com/fitset/
 fitset-core/src/testFixtures/java/com/fitset/
 └── fixture/                                 // 단위·통합이 공유 (java-test-fixtures)
     └── exercise/
-        ├── ExerciseFixture.java             // 순수 객체
-        └── ExercisePersister.java           // 저장 전담 (통합 전용)
+        └── ExerciseFixture.java             // 순수 객체 — JPA 를 모른다
 
 fitset-api/src/test/java/com/fitset/
+├── ApiIntegrationTestSupport.java           // @SpringBootTest 셋업·MockMvc·bearer
+├── fixture/
+│   └── exercise/
+│       └── ExercisePersister.java           // 저장 전담 (통합 전용)
 ├── exercise/
 │   └── ExerciseApiIntegrationTest.java      // 통합
 └── architecture/
