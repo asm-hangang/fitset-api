@@ -36,13 +36,7 @@ public class WorkoutService {
         routineReader.verifyExistsIfPresent(request.routineId());
         exerciseReader.verifyAllExist(request.exerciseIds());
 
-        Workout workout = Workout.create(
-                loginUserId,
-                request.routineId(),
-                request.startedAt(),
-                request.endedAt(),
-                request.activeDurationSeconds(),
-                request.exercises());
+        Workout workout = Workout.create(loginUserId, request);
         workoutWriter.append(workout);
 
         return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));
@@ -55,12 +49,7 @@ public class WorkoutService {
         routineReader.verifyExistsIfPresent(request.routineId());
         exerciseReader.verifyAllExist(request.exerciseIds());
 
-        workout.replaceSnapshot(
-                request.routineId(),
-                request.startedAt(),
-                request.endedAt(),
-                request.activeDurationSeconds(),
-                request.exercises());
+        workout.replaceSnapshot(request);
         workoutWriter.flush();
 
         return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));

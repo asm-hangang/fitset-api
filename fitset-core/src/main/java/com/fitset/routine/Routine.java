@@ -56,20 +56,20 @@ public class Routine extends BaseEntity {
         return new Routine(userId, name, aiGenerated);
     }
 
-    public static Routine create(UUID userId, String name, boolean aiGenerated, List<InnerExerciseRequest> exercisePlans) {
-        Routine routine = create(userId, name, aiGenerated);
-        routine.applyPlans(exercisePlans);
+    public static Routine create(UUID userId, RoutineCommitRequest request) {
+        Routine routine = create(userId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
+        routine.applyPlans(request.exercises());
         return routine;
     }
 
-    public void replaceSnapshot(String name, boolean aiGenerated, List<InnerExerciseRequest> exercisePlans) {
-        if (name == null || name.isBlank()) {
+    public void replaceSnapshot(RoutineCommitRequest request) {
+        if (request.name() == null || request.name().isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        this.name = name;
-        this.aiGenerated = aiGenerated;
+        this.name = request.name();
+        this.aiGenerated = Boolean.TRUE.equals(request.isAiGenerated());
         this.exercises.clear();
-        applyPlans(exercisePlans);
+        applyPlans(request.exercises());
     }
 
     private void applyPlans(List<InnerExerciseRequest> exercisePlans) {

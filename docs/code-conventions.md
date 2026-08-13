@@ -214,6 +214,7 @@ public class RoutineCommandService {
   - `new`로 직접 생성하지 않는다 → 생성자는 감추고 팩토리로만 생성.
   - Repository·Service·웹 타입 의존 금지. 도메인은 순수하게 유지.
   - 다만 **요청 DTO 는 웹 타입이 아니므로**(§2 와 같은 기준) 팩토리가 그대로 받아도 된다. 같은 값을 옮겨 담기만 하는 중간 값객체를 두지 않는다.
+  - **요청의 필드를 하나씩 풀어 넘기지 않는다.** `Workout.create(userId, request)` 처럼 요청째로 받는다. 필드를 풀면 호출부가 요청 구조를 알아야 하고, 필드가 늘 때마다 시그니처와 호출부가 함께 흔들린다. 기본값 보정(`isAiGenerated` 의 null → false)도 도메인이 한자리에서 처리한다.
 - **규칙**
   - 생성자는 `protected`(JPA용) + `private` 전체 생성자. 외부 생성 경로는 팩토리 하나로 통일.
   - 식별자는 UUID이며 **JPA가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**를 쓴다: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 시간순 정렬이 되어 인덱스 지역성이 좋다. 팩토리에서 id를 수동 할당하지 않으며, 영속화 전에는 `id`가 `null`이다.

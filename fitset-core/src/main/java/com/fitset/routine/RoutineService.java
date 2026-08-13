@@ -33,11 +33,7 @@ public class RoutineService {
     public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
         exerciseReader.verifyAllExist(request.exerciseIds());
 
-        Routine routine = Routine.create(
-                loginUserId,
-                request.name(),
-                Boolean.TRUE.equals(request.isAiGenerated()),
-                request.exercises());
+        Routine routine = Routine.create(loginUserId, request);
         routineWriter.append(routine);
 
         return RoutineDetailResponse.from(routine, exerciseReader.readAllByIds(request.exerciseIds()));
@@ -49,10 +45,7 @@ public class RoutineService {
         routine.verifyOwner(loginUserId);
         exerciseReader.verifyAllExist(request.exerciseIds());
 
-        routine.replaceSnapshot(
-                request.name(),
-                Boolean.TRUE.equals(request.isAiGenerated()),
-                request.exercises());
+        routine.replaceSnapshot(request);
         routineWriter.flush();
 
         return RoutineDetailResponse.from(routine, exerciseReader.readAllByIds(request.exerciseIds()));

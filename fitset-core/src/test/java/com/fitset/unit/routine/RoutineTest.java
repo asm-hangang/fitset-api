@@ -9,6 +9,7 @@ import com.fitset.common.ErrorCode;
 import com.fitset.routine.Routine;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
+import com.fitset.routine.RoutineCommitRequest;
 import com.fitset.routine.RoutineSet;
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -24,7 +25,7 @@ class RoutineTest {
     }
 
     private void create(List<InnerExerciseRequest> plans) {
-        Routine.create(UUID.randomUUID(), "루틴", false, plans);
+        Routine.create(UUID.randomUUID(), new RoutineCommitRequest("루틴", false, plans));
     }
 
     private InnerSetRequest weightSet() {
@@ -103,8 +104,7 @@ class RoutineTest {
 
         @Test
         void 보내지_않은_계획값은_0으로_채운다() {
-            Routine routine = Routine.create(UUID.randomUUID(), "루틴", false,
-                    List.of(planOf(List.of(new InnerSetRequest(null, null, null)))));
+            Routine routine = Routine.create(UUID.randomUUID(), new RoutineCommitRequest("루틴", false, List.of(planOf(List.of(new InnerSetRequest(null, null, null))))));
 
             RoutineSet stored = routine.getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);

@@ -68,15 +68,7 @@ class WorkoutServiceTest {
     }
 
     private Workout workoutOf(UUID ownerId, UUID routineId) {
-        return Workout.create(
-                ownerId,
-                routineId,
-                Instant.parse("2026-07-03T09:00:00Z"),
-                Instant.parse("2026-07-03T10:05:00Z"),
-                3600,
-                List.of(new InnerExerciseRequest(UUID.randomUUID(),
-                        List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
-                                new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))));
+        return Workout.create(ownerId, new WorkoutCommitRequest(routineId, Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(), List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90), new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0))))));
     }
 
     private void 종목_조회_스텁() {

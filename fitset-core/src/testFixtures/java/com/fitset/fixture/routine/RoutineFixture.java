@@ -2,6 +2,7 @@ package com.fitset.fixture.routine;
 
 import com.fitset.exercise.Exercise;
 import com.fitset.routine.Routine;
+import com.fitset.routine.RoutineCommitRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
 import java.math.BigDecimal;
@@ -13,8 +14,12 @@ public final class RoutineFixture {
     private RoutineFixture() {}
 
     public static Routine chestRoutine(UUID userId, Exercise exercise) {
-        return Routine.create(userId, "가슴·삼두 루틴 A", false, List.of(
-                new InnerExerciseRequest(exercise.getId(), List.of(
+        return Routine.create(userId, chestRoutineRequest(exercise.getId()));
+    }
+
+    public static RoutineCommitRequest chestRoutineRequest(UUID exerciseId) {
+        return new RoutineCommitRequest("가슴·삼두 루틴 A", false, List.of(
+                new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, null),
                         new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
     }

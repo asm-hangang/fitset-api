@@ -70,33 +70,21 @@ public class Workout extends BaseEntity {
         return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
     }
 
-    public static Workout create(
-            UUID userId,
-            UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDurationSeconds,
-            List<InnerExerciseRequest> exercisePlans
-    ) {
-        Workout workout = create(userId, routineId, startedAt, endedAt, activeDurationSeconds);
-        workout.applyPlans(exercisePlans);
+    public static Workout create(UUID userId, WorkoutCommitRequest request) {
+        Workout workout = create(userId, request.routineId(), request.startedAt(), request.endedAt(),
+                request.activeDurationSeconds());
+        workout.applyPlans(request.exercises());
         return workout;
     }
 
-    public void replaceSnapshot(
-            UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDurationSeconds,
-            List<InnerExerciseRequest> exercisePlans
-    ) {
-        validateSession(startedAt, endedAt, activeDurationSeconds);
-        this.routineId = routineId;
-        this.startedAt = startedAt;
-        this.endedAt = endedAt;
-        this.activeDurationSeconds = activeDurationSeconds;
+    public void replaceSnapshot(WorkoutCommitRequest request) {
+        validateSession(request.startedAt(), request.endedAt(), request.activeDurationSeconds());
+        this.routineId = request.routineId();
+        this.startedAt = request.startedAt();
+        this.endedAt = request.endedAt();
+        this.activeDurationSeconds = request.activeDurationSeconds();
         this.exercises.clear();
-        applyPlans(exercisePlans);
+        applyPlans(request.exercises());
     }
 
     private static void validateSession(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
