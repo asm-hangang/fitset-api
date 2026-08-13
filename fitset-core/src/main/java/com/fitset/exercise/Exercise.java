@@ -3,6 +3,8 @@ package com.fitset.exercise;
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.exercise.muscle.ExerciseMuscle;
+import com.fitset.exercise.muscle.MuscleRole;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,8 +22,6 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import com.fitset.exercise.muscle.ExerciseMuscle;
-import com.fitset.exercise.muscle.MuscleRole;
 
 @Entity
 @Table(name = "exercise")

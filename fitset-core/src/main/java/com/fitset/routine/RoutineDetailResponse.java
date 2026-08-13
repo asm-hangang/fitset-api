@@ -1,7 +1,7 @@
 package com.fitset.routine;
 
-import com.fitset.exercise.ExerciseType;
 import com.fitset.exercise.Exercise;
+import com.fitset.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;

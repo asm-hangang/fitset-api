@@ -9,9 +9,10 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.auth.RefreshToken;
 import com.fitset.auth.RefreshTokenGenerator;
-import com.fitset.auth.RefreshTokenManager;
+import com.fitset.auth.AccessTokenProvider;
+import com.fitset.auth.AuthToken;
+import com.fitset.auth.AuthTokenManager;
 import com.fitset.auth.RefreshTokenRepository;
-import com.fitset.auth.RotatedToken;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import java.time.Instant;
@@ -31,7 +32,7 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class RefreshTokenManagerTest {
+class AuthTokenManagerTest {
 
     @Mock
     RefreshTokenRepository refreshTokenRepository;
@@ -39,13 +40,18 @@ class RefreshTokenManagerTest {
     @Mock
     RefreshTokenGenerator refreshTokenGenerator;
 
+    @Mock
+    AccessTokenProvider accessTokenProvider;
+
     @InjectMocks
-    RefreshTokenManager refreshTokenManager;
+    AuthTokenManager authTokenManager;
 
     @BeforeEach
     void setUp() {
         given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
         given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+        given(accessTokenProvider.createAccessToken(any())).willReturn("access-jwt");
+        given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
     }
 
     @Nested
@@ -58,14 +64,15 @@ class RefreshTokenManagerTest {
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
 
             // when
-            String issued = refreshTokenManager.issue(userId);
+            AuthToken issued = authTokenManager.issue(userId);
 
             // then
             ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
             verify(refreshTokenRepository).save(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(userId);
             assertThat(captor.getValue().getTokenValue()).isEqualTo("refresh-opaque");
-            assertThat(issued).isEqualTo("refresh-opaque");
+            assertThat(issued.refreshToken()).isEqualTo("refresh-opaque");
+            assertThat(issued.accessToken()).isEqualTo("access-jwt");
         }
 
         @Test
@@ -76,7 +83,7 @@ class RefreshTokenManagerTest {
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
 
             // when
-            refreshTokenManager.issue(userId);
+            authTokenManager.issue(userId);
 
             // then
             assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");
@@ -93,7 +100,7 @@ class RefreshTokenManagerTest {
             given(refreshTokenRepository.findByTokenValue("bad-token")).willReturn(Optional.empty());
 
             // when & then
-            assertThatThrownBy(() -> refreshTokenManager.rotate("bad-token"))
+            assertThatThrownBy(() -> authTokenManager.reissue("bad-token"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_INVALID);
@@ -107,7 +114,7 @@ class RefreshTokenManagerTest {
             given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
 
             // when & then
-            assertThatThrownBy(() -> refreshTokenManager.rotate("refresh-opaque"))
+            assertThatThrownBy(() -> authTokenManager.reissue("refresh-opaque"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
@@ -124,11 +131,11 @@ class RefreshTokenManagerTest {
             given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
 
             // when
-            RotatedToken rotated = refreshTokenManager.rotate("old-refresh");
+            AuthToken rotated = authTokenManager.reissue("old-refresh");
 
             // then
-            assertThat(rotated.userId()).isEqualTo(userId);
-            assertThat(rotated.tokenValue()).isEqualTo("new-refresh");
+            assertThat(rotated.refreshToken()).isEqualTo("new-refresh");
+            assertThat(rotated.accessTokenExpiresIn()).isEqualTo(900L);
             assertThat(stored.getTokenValue()).isEqualTo("new-refresh");
             assertThat(stored.getExpiresAt()).isEqualTo(newExpiresAt);
         }
@@ -143,7 +150,7 @@ class RefreshTokenManagerTest {
             UUID userId = UUID.randomUUID();
 
             // when
-            refreshTokenManager.revoke(userId);
+            authTokenManager.revoke(userId);
 
             // then
             verify(refreshTokenRepository).deleteByUserId(userId);

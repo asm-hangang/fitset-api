@@ -1,7 +1,7 @@
 package com.fitset.workout;
 
-import com.fitset.exercise.ExerciseType;
 import com.fitset.exercise.Exercise;
+import com.fitset.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

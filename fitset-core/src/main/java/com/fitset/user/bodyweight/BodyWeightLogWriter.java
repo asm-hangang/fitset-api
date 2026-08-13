@@ -1,9 +1,9 @@
 package com.fitset.user.bodyweight;
 
+import com.fitset.common.Implement;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 
-@Component
+@Implement
 @RequiredArgsConstructor
 public class BodyWeightLogWriter {
 

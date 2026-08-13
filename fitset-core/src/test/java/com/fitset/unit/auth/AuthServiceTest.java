@@ -12,18 +12,17 @@ import com.fitset.auth.AuthProvider;
 import com.fitset.auth.AuthService;
 import com.fitset.auth.LoginRequest;
 import com.fitset.auth.LoginResponse;
-import com.fitset.auth.RotatedToken;
 import com.fitset.auth.SocialUserReader;
-import com.fitset.auth.RefreshTokenManager;
+import com.fitset.auth.AuthToken;
+import com.fitset.auth.AuthTokenManager;
 import com.fitset.auth.SocialUser;
 import com.fitset.auth.TokenRefreshRequest;
 import com.fitset.auth.TokenResponse;
-import com.fitset.auth.AccessTokenProvider;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.user.RegisteredUser;
 import com.fitset.user.User;
-import com.fitset.user.UserReader;
-import com.fitset.user.UserWriter;
+import com.fitset.user.UserRegistrar;
 import com.fitset.user.profile.UserProfileReader;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,25 +42,18 @@ class AuthServiceTest {
     SocialUserReader socialUserReader;
 
     @Mock
-    UserReader userReader;
-
-    @Mock
-    UserWriter userWriter;
+    UserRegistrar userRegistrar;
 
     @Mock
     UserProfileReader userProfileReader;
 
     @Mock
-    AccessTokenProvider accessTokenProvider;
-
-    @Mock
-    RefreshTokenManager refreshTokenManager;
+    AuthTokenManager authTokenManager;
 
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(socialUserReader, userReader, userWriter, userProfileReader,
-                accessTokenProvider, refreshTokenManager);
+        return new AuthService(socialUserReader, userRegistrar, userProfileReader, authTokenManager);
     }
 
     private static User 사용자(UUID id) {
@@ -94,9 +86,8 @@ class AuthServiceTest {
             authService = authService();
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
-            User user = 사용자(userId);
-            given(userReader.findBySocialAccount("KAKAO", "kakao-123")).willReturn(Optional.empty());
-            given(userWriter.append(any(User.class))).willReturn(user);
+            RegisteredUser registered = new RegisteredUser(사용자(userId), true);
+            given(userRegistrar.findOrRegister("KAKAO", "kakao-123", "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
@@ -117,8 +108,8 @@ class AuthServiceTest {
             authService = authService();
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
-            User user = 사용자(userId);
-            given(userReader.findBySocialAccount("KAKAO", "kakao-123")).willReturn(Optional.of(user));
+            RegisteredUser registered = new RegisteredUser(사용자(userId), false);
+            given(userRegistrar.findOrRegister("KAKAO", "kakao-123", "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
@@ -134,8 +125,8 @@ class AuthServiceTest {
             authService = authService();
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
-            User user = 사용자(userId);
-            given(userReader.findBySocialAccount("KAKAO", "kakao-123")).willReturn(Optional.of(user));
+            RegisteredUser registered = new RegisteredUser(사용자(userId), false);
+            given(userRegistrar.findOrRegister("KAKAO", "kakao-123", "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
             given(userProfileReader.exists(userId)).willReturn(true);
 
@@ -149,9 +140,7 @@ class AuthServiceTest {
         }
 
         private void 토큰_발급_스텁(UUID userId, String accessToken, String refreshToken) {
-            given(accessTokenProvider.createAccessToken(userId)).willReturn(accessToken);
-            given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
-            given(refreshTokenManager.issue(userId)).willReturn(refreshToken);
+            given(authTokenManager.issue(userId)).willReturn(new AuthToken(accessToken, refreshToken, 900L));
         }
     }
 
@@ -163,7 +152,7 @@ class AuthServiceTest {
             // given
             authService = authService();
             willThrow(new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_INVALID))
-                    .given(refreshTokenManager).rotate("bad-token");
+                    .given(authTokenManager).reissue("bad-token");
 
             // when & then
             assertThatThrownBy(() -> authService.refresh(new TokenRefreshRequest("bad-token")))
@@ -176,11 +165,8 @@ class AuthServiceTest {
         void 유효하면_새_액세스_토큰과_회전된_refresh_토큰을_반환한다() {
             // given
             authService = authService();
-            UUID userId = UUID.randomUUID();
-            given(refreshTokenManager.rotate("old-refresh"))
-                    .willReturn(new RotatedToken(userId, "new-refresh"));
-            given(accessTokenProvider.createAccessToken(userId)).willReturn("new-access-jwt");
-            given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(authTokenManager.reissue("old-refresh"))
+                    .willReturn(new AuthToken("new-access-jwt", "new-refresh", 900L));
 
             // when
             TokenResponse response = authService.refresh(new TokenRefreshRequest("old-refresh"));
@@ -206,7 +192,7 @@ class AuthServiceTest {
             authService.logout(userId);
 
             // then
-            verify(refreshTokenManager).revoke(userId);
+            verify(authTokenManager).revoke(userId);
         }
     }
 }

@@ -1,11 +1,11 @@
 package com.fitset.user.avoidedmuscle;
 
+import com.fitset.common.Implement;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 
-@Component
+@Implement
 @RequiredArgsConstructor
 public class UserAvoidedMuscleReader {
 
