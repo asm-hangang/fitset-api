@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.auth.RefreshToken;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import java.time.Instant;

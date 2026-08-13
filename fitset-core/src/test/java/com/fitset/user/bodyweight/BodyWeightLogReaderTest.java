@@ -7,9 +7,6 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.bodyweight.BodyWeightLog;
-import com.fitset.user.bodyweight.BodyWeightLogReader;
-import com.fitset.user.bodyweight.BodyWeightLogRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;

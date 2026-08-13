@@ -2,8 +2,6 @@ package com.fitset.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.auth.LoginRequest;
-import com.fitset.auth.TokenRefreshRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;

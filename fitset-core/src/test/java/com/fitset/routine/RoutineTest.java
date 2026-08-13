@@ -6,13 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.routine.Routine;
+import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
-import com.fitset.routine.RoutineCommitRequest;
-import com.fitset.routine.RoutineSet;
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -37,7 +34,7 @@ class RoutineTest {
 
         @Test
         void 소유자가_아니면_ROUTINE_FORBIDDEN_예외() {
-            Routine routine = Routine.create(UUID.randomUUID(), "가슴·삼두 루틴 A");
+            Routine routine = RoutineFixture.routineNamed(UUID.randomUUID(), "가슴·삼두 루틴 A");
 
             assertThatThrownBy(() -> routine.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
@@ -48,22 +45,10 @@ class RoutineTest {
         @Test
         void 소유자가_요청하면_통과한다() {
             UUID ownerId = UUID.randomUUID();
-            Routine routine = Routine.create(ownerId, "가슴·삼두 루틴 A");
+            Routine routine = RoutineFixture.routineNamed(ownerId, "가슴·삼두 루틴 A");
 
             assertThatCode(() -> routine.verifyOwner(ownerId)).doesNotThrowAnyException();
         }
-    }
-
-    @Nested
-    class 루틴은_종목을_1개_이상_100개_이하로_가진다 {
-
-
-    }
-
-    @Nested
-    class 종목은_세트를_1개_이상_100개_이하로_가진다 {
-
-
     }
 
     @Nested
@@ -85,8 +70,5 @@ class RoutineTest {
             assertThatCode(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, 15, null))))))
                     .doesNotThrowAnyException();
         }
-
-
-
     }
 }

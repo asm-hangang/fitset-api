@@ -13,7 +13,6 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import java.util.List;
 import java.util.UUID;
@@ -57,26 +56,16 @@ public class Workout extends BaseEntity {
         this.activeDurationSeconds = activeDurationSeconds;
     }
 
-    public static Workout create(
-            UUID userId,
-            UUID routineId,
-            Instant startedAt,
-            Instant endedAt,
-            int activeDurationSeconds
-    ) {
-        validateSession(startedAt, endedAt, activeDurationSeconds);
-        return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
-    }
-
     public static Workout create(UUID userId, WorkoutCommitRequest request) {
-        Workout workout = create(userId, request.routineId(), request.startedAt(), request.endedAt(),
+        validateSession(request.startedAt(), request.endedAt());
+        Workout workout = new Workout(userId, request.routineId(), request.startedAt(), request.endedAt(),
                 request.activeDurationSeconds());
         workout.applyPlans(request.exercises());
         return workout;
     }
 
     public void replaceSnapshot(WorkoutCommitRequest request) {
-        validateSession(request.startedAt(), request.endedAt(), request.activeDurationSeconds());
+        validateSession(request.startedAt(), request.endedAt());
         this.routineId = request.routineId();
         this.startedAt = request.startedAt();
         this.endedAt = request.endedAt();
@@ -85,7 +74,7 @@ public class Workout extends BaseEntity {
         applyPlans(request.exercises());
     }
 
-    private static void validateSession(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
+    private static void validateSession(Instant startedAt, Instant endedAt) {
         if (requireNonNull(endedAt).isBefore(requireNonNull(startedAt))) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }

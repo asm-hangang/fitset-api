@@ -4,36 +4,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.exercise.Exercise;
+import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.fixture.exercise.ExercisePersister;
-import jakarta.persistence.EntityManager;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
 
-@SpringBootTest
-@Transactional
-class ExerciseApiIntegrationTest {
-
-    @Autowired
-    WebApplicationContext context;
-
-    @Autowired
-    EntityManager em;
-
-    MockMvc mockMvc;
-
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
-    }
+class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @Nested
     class 사용자는_종목_상세를_조회할_수_있다 {

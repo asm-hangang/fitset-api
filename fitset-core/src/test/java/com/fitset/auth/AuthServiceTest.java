@@ -9,15 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.user.AuthProvider;
-import com.fitset.auth.AuthService;
-import com.fitset.auth.LoginRequest;
-import com.fitset.auth.LoginResponse;
-import com.fitset.auth.SocialUserReader;
-import com.fitset.auth.AuthToken;
-import com.fitset.auth.AuthTokenManager;
-import com.fitset.auth.SocialUser;
-import com.fitset.auth.TokenRefreshRequest;
-import com.fitset.auth.TokenResponse;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.RegisteredUser;

@@ -7,12 +7,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.auth.RefreshToken;
-import com.fitset.auth.RefreshTokenGenerator;
-import com.fitset.auth.AccessTokenProvider;
-import com.fitset.auth.AuthToken;
-import com.fitset.auth.AuthTokenManager;
-import com.fitset.auth.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import java.time.Instant;

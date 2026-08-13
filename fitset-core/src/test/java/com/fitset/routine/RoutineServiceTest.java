@@ -12,15 +12,9 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.routine.Routine;
-import com.fitset.routine.RoutineCommitRequest;
+import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
-import com.fitset.routine.RoutineDetailResponse;
-import com.fitset.routine.RoutineReader;
-import com.fitset.routine.RoutineService;
-import com.fitset.routine.RoutineSummaryResponse;
-import com.fitset.routine.RoutineWriter;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -68,7 +62,8 @@ class RoutineServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(routineReader.readAllOwnedBy(ownerId))
-                    .willReturn(List.of(Routine.create(ownerId, "가슴·삼두 루틴 A"), Routine.create(ownerId, "등 루틴 B")));
+                    .willReturn(List.of(RoutineFixture.routineNamed(ownerId, "가슴·삼두 루틴 A"),
+                            RoutineFixture.routineNamed(ownerId, "등 루틴 B")));
 
             // when
             List<RoutineSummaryResponse> responses = service.getRoutines(ownerId);
@@ -114,7 +109,7 @@ class RoutineServiceTest {
         @Test
         void 타인의_루틴이면_ROUTINE_FORBIDDEN_예외() {
             // given
-            given(routineReader.read(any())).willReturn(Routine.create(UUID.randomUUID(), "가슴·삼두 루틴 A"));
+            given(routineReader.read(any())).willReturn(RoutineFixture.routineNamed(UUID.randomUUID(), "가슴·삼두 루틴 A"));
 
             // when & then
             assertThatThrownBy(() -> service.getRoutine(UUID.randomUUID(), UUID.randomUUID()))
@@ -179,7 +174,7 @@ class RoutineServiceTest {
         @Test
         void 타인의_루틴이면_ROUTINE_FORBIDDEN_예외() {
             // given
-            given(routineReader.read(any())).willReturn(Routine.create(UUID.randomUUID(), "가슴·삼두 루틴 A"));
+            given(routineReader.read(any())).willReturn(RoutineFixture.routineNamed(UUID.randomUUID(), "가슴·삼두 루틴 A"));
 
             // when & then
             assertThatThrownBy(() ->
@@ -216,7 +211,7 @@ class RoutineServiceTest {
         @Test
         void 타인의_루틴이면_ROUTINE_FORBIDDEN_예외() {
             // given
-            given(routineReader.read(any())).willReturn(Routine.create(UUID.randomUUID(), "가슴·삼두 루틴 A"));
+            given(routineReader.read(any())).willReturn(RoutineFixture.routineNamed(UUID.randomUUID(), "가슴·삼두 루틴 A"));
 
             // when & then
             assertThatThrownBy(() -> service.deleteRoutine(UUID.randomUUID(), UUID.randomUUID()))
@@ -229,7 +224,7 @@ class RoutineServiceTest {
         void 소유자가_요청하면_루틴이_삭제된다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Routine routine = Routine.create(ownerId, "가슴·삼두 루틴 A");
+            Routine routine = RoutineFixture.routineNamed(ownerId, "가슴·삼두 루틴 A");
             given(routineReader.read(any())).willReturn(routine);
 
             // when

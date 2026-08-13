@@ -2,10 +2,6 @@ package com.fitset.user.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.user.profile.Gender;
-import com.fitset.user.profile.Level;
-import com.fitset.user.profile.UserProfileRequest;
-import com.fitset.user.profile.WorkoutGoal;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
