@@ -1,8 +1,6 @@
 package com.fitset.routine;
 
 import com.fitset.common.BaseEntity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

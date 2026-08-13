@@ -13,7 +13,6 @@ import com.fitset.workout.WorkoutCommitRequest;
 import com.fitset.workout.WorkoutSet;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -41,7 +40,8 @@ class WorkoutTest {
 
         @Test
         void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
-            Workout workout = Workout.create(UUID.randomUUID(), null, STARTED, ENDED, 3600);
+            Workout workout = Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, STARTED, ENDED, 3600,
+                    List.of(plan(List.of(set())))));
 
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)

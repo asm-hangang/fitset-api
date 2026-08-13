@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.routine.Routine;
 import com.fitset.routine.RoutineReader;
 import com.fitset.routine.RoutineRepository;
@@ -37,7 +38,7 @@ class RoutineReaderTest {
         @Test
         void 존재하면_반환한다() {
             // given
-            Routine routine = Routine.create(UUID.randomUUID(), "가슴·삼두 루틴 A");
+            Routine routine = RoutineFixture.routineNamed(UUID.randomUUID(), "가슴·삼두 루틴 A");
             given(routineRepository.findById(any())).willReturn(Optional.of(routine));
 
             // when & then

@@ -1,8 +1,6 @@
 package com.fitset.routine;
 
 import com.fitset.common.BaseEntity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,7 +11,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
-import java.util.Collections;
 import com.fitset.routine.RoutineCommitRequest.InnerSetRequest;
 import java.util.List;
 import java.util.UUID;

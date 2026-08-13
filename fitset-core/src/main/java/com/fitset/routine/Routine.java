@@ -45,16 +45,8 @@ public class Routine extends BaseEntity {
         this.aiGenerated = aiGenerated;
     }
 
-    public static Routine create(UUID userId, String name) {
-        return create(userId, name, false);
-    }
-
-    public static Routine create(UUID userId, String name, boolean aiGenerated) {
-        return new Routine(userId, name, aiGenerated);
-    }
-
     public static Routine create(UUID userId, RoutineCommitRequest request) {
-        Routine routine = create(userId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
+        Routine routine = new Routine(userId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
         routine.applyPlans(request.exercises());
         return routine;
     }
