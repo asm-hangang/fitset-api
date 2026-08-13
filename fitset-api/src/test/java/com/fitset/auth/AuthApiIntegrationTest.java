@@ -4,48 +4,26 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.user.AuthProvider;
 import com.fitset.fixture.user.UserPersister;
 import com.jayway.jsonpath.JsonPath;
-import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.BDDMockito;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
 
-@SpringBootTest
-@Transactional
-class AuthApiIntegrationTest {
-
-    @Autowired
-    WebApplicationContext context;
-
-    @Autowired
-    JwtAuthenticationFilter jwtAuthenticationFilter;
+class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
     // 구현체는 runtimeOnly 라 참조할 수 없다. 포트 타입 + 빈 이름으로 교체한다.
     @MockitoBean(name = "kakaoTokenVerifier")
     OAuthTokenVerifier kakaoTokenVerifier;
 
-    @Autowired
-    EntityManager em;
-
-    MockMvc mockMvc;
-
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context)
-                .addFilters(jwtAuthenticationFilter)
-                .build();
         BDDMockito.given(kakaoTokenVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
         BDDMockito.given(kakaoTokenVerifier.verify(BDDMockito.anyString()))
                 .willReturn(new SocialUser("kakao-123", "user@example.com"));
