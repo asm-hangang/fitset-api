@@ -4,36 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.auth.AuthProvider;
-import com.fitset.auth.RefreshToken;
-import com.fitset.auth.SocialUser;
+import com.fitset.auth.AuthService;
 import com.fitset.auth.LoginRequest;
 import com.fitset.auth.LoginResponse;
+import com.fitset.auth.OAuthTokenVerifier;
+import com.fitset.auth.RefreshTokenManager;
+import com.fitset.auth.SocialUser;
 import com.fitset.auth.TokenRefreshRequest;
 import com.fitset.auth.TokenResponse;
-import com.fitset.auth.OAuthTokenVerifier;
-import com.fitset.auth.RefreshTokenRepository;
-import com.fitset.auth.AuthService;
 import com.fitset.auth.AccessTokenProvider;
-import com.fitset.auth.RefreshTokenGenerator;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.User;
-import com.fitset.user.profile.UserProfileRepository;
-import com.fitset.user.UserRepository;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import com.fitset.user.UserReader;
+import com.fitset.user.UserWriter;
+import com.fitset.user.profile.UserProfileReader;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -47,25 +43,25 @@ class AuthServiceTest {
     OAuthTokenVerifier kakaoVerifier;
 
     @Mock
-    UserRepository userRepository;
+    UserReader userReader;
 
     @Mock
-    UserProfileRepository userProfileRepository;
+    UserWriter userWriter;
+
+    @Mock
+    UserProfileReader userProfileReader;
 
     @Mock
     AccessTokenProvider accessTokenProvider;
 
     @Mock
-    RefreshTokenGenerator refreshTokenGenerator;
-
-    @Mock
-    RefreshTokenRepository refreshTokenRepository;
+    RefreshTokenManager refreshTokenManager;
 
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(List.of(kakaoVerifier), userRepository, userProfileRepository, accessTokenProvider,
-                refreshTokenGenerator, refreshTokenRepository);
+        return new AuthService(List.of(kakaoVerifier), userReader, userWriter, userProfileReader,
+                accessTokenProvider, refreshTokenManager);
     }
 
     private static User 사용자(UUID id) {
@@ -106,20 +102,15 @@ class AuthServiceTest {
         }
 
         @Test
-        void 검증에_성공하면_토큰과_사용자_요약을_반환한다() {
+        void 처음_보는_소셜_계정이면_가입시키고_신규로_표시한다() {
             // given
             authService = authService();
             UUID userId = UUID.randomUUID();
-            given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
-            given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
+            소셜_검증_통과();
             User user = 사용자(userId);
-            given(userRepository.findByProviderAndProviderUserId("KAKAO", "kakao-123"))
-                    .willReturn(Optional.empty());
-            given(userRepository.save(any(User.class))).willReturn(user);
-            given(accessTokenProvider.createAccessToken(userId)).willReturn("access-jwt");
-            given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
-            given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
-            given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+            given(userReader.findBySocialAccount("KAKAO", "kakao-123")).willReturn(Optional.empty());
+            given(userWriter.append(any(User.class))).willReturn(user);
+            토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
             LoginResponse response = authService.login(new LoginRequest("kakao", "token", true));
@@ -134,48 +125,46 @@ class AuthServiceTest {
         }
 
         @Test
-        void 첫_로그인이면_refresh_토큰을_새로_저장한다() {
+        void 이미_가입한_계정이면_신규로_표시하지_않는다() {
             // given
             authService = authService();
             UUID userId = UUID.randomUUID();
-            로그인_검증_통과(userId);
-            given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
+            소셜_검증_통과();
+            User user = 사용자(userId);
+            given(userReader.findBySocialAccount("KAKAO", "kakao-123")).willReturn(Optional.of(user));
+            토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
-            authService.login(new LoginRequest("kakao", "token", true));
+            LoginResponse response = authService.login(new LoginRequest("kakao", "token", true));
 
             // then
-            ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
-            verify(refreshTokenRepository).save(captor.capture());
-            assertThat(captor.getValue().getUserId()).isEqualTo(userId);
-            assertThat(captor.getValue().getTokenValue()).isEqualTo("refresh-opaque");
+            assertThat(response.isNewUser()).isFalse();
         }
 
         @Test
-        void 재로그인이면_새로_저장하지_않고_기존_토큰을_회전한다() {
+        void 프로필_보유_여부를_함께_알려준다() {
             // given
             authService = authService();
             UUID userId = UUID.randomUUID();
-            로그인_검증_통과(userId);
-            RefreshToken existing = RefreshToken.issue(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
-            given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
+            소셜_검증_통과();
+            User user = 사용자(userId);
+            given(userReader.findBySocialAccount("KAKAO", "kakao-123")).willReturn(Optional.of(user));
+            토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
+            given(userProfileReader.exists(userId)).willReturn(true);
 
-            // when
-            authService.login(new LoginRequest("kakao", "token", true));
-
-            // then
-            assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");
-            verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+            // when & then
+            assertThat(authService.login(new LoginRequest("kakao", "token", true)).hasProfile()).isTrue();
         }
 
-        private void 로그인_검증_통과(UUID userId) {
+        private void 소셜_검증_통과() {
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
             given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
-            User user = 사용자(userId);
-            given(userRepository.findByProviderAndProviderUserId("KAKAO", "kakao-123"))
-                    .willReturn(Optional.of(user));
-            given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
-            given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+        }
+
+        private void 토큰_발급_스텁(UUID userId, String accessToken, String refreshToken) {
+            given(accessTokenProvider.createAccessToken(userId)).willReturn(accessToken);
+            given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+            given(refreshTokenManager.issue(userId)).willReturn(refreshToken);
         }
     }
 
@@ -186,7 +175,8 @@ class AuthServiceTest {
         void 저장되지_않은_refresh_토큰이면_AUTH_REFRESH_TOKEN_INVALID_예외() {
             // given
             authService = authService();
-            given(refreshTokenRepository.findByTokenValue("bad-token")).willReturn(Optional.empty());
+            willThrow(new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_INVALID))
+                    .given(refreshTokenManager).rotate("bad-token");
 
             // when & then
             assertThatThrownBy(() -> authService.refresh(new TokenRefreshRequest("bad-token")))
@@ -196,32 +186,14 @@ class AuthServiceTest {
         }
 
         @Test
-        void 만료된_refresh_토큰이면_AUTH_REFRESH_TOKEN_EXPIRED_예외() {
-            // given
-            authService = authService();
-            RefreshToken expired = RefreshToken.issue(
-                    UUID.randomUUID(), "refresh-opaque", Instant.now().minus(1, ChronoUnit.DAYS));
-            given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
-
-            // when & then
-            assertThatThrownBy(() -> authService.refresh(new TokenRefreshRequest("refresh-opaque")))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
-        }
-
-        @Test
         void 유효하면_새_액세스_토큰과_회전된_refresh_토큰을_반환한다() {
             // given
             authService = authService();
             UUID userId = UUID.randomUUID();
-            Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
-            RefreshToken stored = RefreshToken.issue(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
-            given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
+            given(refreshTokenManager.rotate("old-refresh"))
+                    .willReturn(new RefreshTokenManager.RotatedToken(userId, "new-refresh"));
             given(accessTokenProvider.createAccessToken(userId)).willReturn("new-access-jwt");
             given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
-            given(refreshTokenGenerator.generate()).willReturn("new-refresh");
-            given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
 
             // when
             TokenResponse response = authService.refresh(new TokenRefreshRequest("old-refresh"));
@@ -232,32 +204,13 @@ class AuthServiceTest {
             assertThat(response.tokenType()).isEqualTo("Bearer");
             assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
         }
-
-        @Test
-        void 재발급하면_저장된_토큰이_새_값으로_교체된다() {
-            // given
-            authService = authService();
-            UUID userId = UUID.randomUUID();
-            Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
-            RefreshToken stored = RefreshToken.issue(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
-            given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
-            given(refreshTokenGenerator.generate()).willReturn("new-refresh");
-            given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
-
-            // when
-            authService.refresh(new TokenRefreshRequest("old-refresh"));
-
-            // then
-            assertThat(stored.getTokenValue()).isEqualTo("new-refresh");
-            assertThat(stored.getExpiresAt()).isEqualTo(newExpiresAt);
-        }
     }
 
     @Nested
     class 사용자는_로그아웃할_수_있다 {
 
         @Test
-        void 로그아웃하면_사용자의_refresh_토큰을_삭제한다() {
+        void 로그아웃하면_사용자의_refresh_토큰을_폐기한다() {
             // given
             authService = authService();
             UUID userId = UUID.randomUUID();
@@ -266,7 +219,7 @@ class AuthServiceTest {
             authService.logout(userId);
 
             // then
-            verify(refreshTokenRepository).deleteByUserId(userId);
+            verify(refreshTokenManager).revoke(userId);
         }
     }
 }

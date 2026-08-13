@@ -11,11 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class MuscleQueryService {
 
-    private final MuscleRepository muscleRepository;
+    private final MuscleReader muscleReader;
     private final MediaUrlFactory mediaUrlFactory;
 
     public List<MuscleResponse> getMuscles() {
-        return muscleRepository.findAll().stream()
+        return muscleReader.readAll().stream()
                 .map(muscle -> MuscleResponse.from(muscle, mediaUrlFactory))
                 .toList();
     }

@@ -9,7 +9,10 @@ import com.fitset.exercise.ExerciseType;
 import com.fitset.exercise.Instruction;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class ExerciseFixture {
 
@@ -39,6 +42,12 @@ public final class ExerciseFixture {
     /** 호출부가 만든 종목 ID 를 미리 알 수 없어 인자로 받아 키를 맞춘다. 영속 전 엔티티는 id 가 null 이라 목으로 대신한다. */
     public static List<Exercise> exercisesOf(Collection<UUID> exerciseIds) {
         return exerciseIds.stream().distinct().map(ExerciseFixture::benchPressWithId).toList();
+    }
+
+    /** ExerciseReader.readAllByIds 스텁용 — 요청한 ID 로 채운 맵. */
+    public static Map<UUID, Exercise> exerciseMapOf(Collection<UUID> exerciseIds) {
+        return exercisesOf(exerciseIds).stream()
+                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
     }
 
     private static Exercise benchPressWithId(UUID id) {

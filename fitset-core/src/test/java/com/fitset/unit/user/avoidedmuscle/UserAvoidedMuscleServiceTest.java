@@ -6,17 +6,18 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.muscle.MuscleRepository;
+import com.fitset.exercise.muscle.MuscleReader;
 import com.fitset.fixture.exercise.MuscleFixture;
-import com.fitset.fixture.user.UserAvoidedMuscleFixture;
 import com.fitset.user.avoidedmuscle.AvoidedMuscleReplaceRequest;
 import com.fitset.user.avoidedmuscle.AvoidedMuscleResponse;
-import com.fitset.user.avoidedmuscle.UserAvoidedMuscleRepository;
+import com.fitset.user.avoidedmuscle.UserAvoidedMuscleReader;
 import com.fitset.user.avoidedmuscle.UserAvoidedMuscleService;
+import com.fitset.user.avoidedmuscle.UserAvoidedMuscleWriter;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -30,10 +31,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class UserAvoidedMuscleServiceTest {
 
     @Mock
-    UserAvoidedMuscleRepository userAvoidedMuscleRepository;
+    UserAvoidedMuscleReader userAvoidedMuscleReader;
 
     @Mock
-    MuscleRepository muscleRepository;
+    UserAvoidedMuscleWriter userAvoidedMuscleWriter;
+
+    @Mock
+    MuscleReader muscleReader;
 
     @InjectMocks
     UserAvoidedMuscleService userAvoidedMuscleService;
@@ -48,9 +52,8 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 설정된_기피_근육을_반환한다() {
             // given
-            given(userAvoidedMuscleRepository.findAllByUserId(USER_ID))
-                    .willReturn(List.of(UserAvoidedMuscleFixture.avoided(USER_ID, CHEST_ID)));
-            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
+            given(userAvoidedMuscleReader.readMuscleIdsOwnedBy(USER_ID)).willReturn(List.of(CHEST_ID));
+            given(muscleReader.readAllByIdsInOrder(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.getAvoidedMuscles(USER_ID);
@@ -63,7 +66,8 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 설정이_없으면_빈_목록을_반환한다() {
             // given
-            given(userAvoidedMuscleRepository.findAllByUserId(USER_ID)).willReturn(List.of());
+            given(userAvoidedMuscleReader.readMuscleIdsOwnedBy(USER_ID)).willReturn(List.of());
+            given(muscleReader.readAllByIdsInOrder(List.of())).willReturn(List.of());
 
             // when & then
             assertThat(userAvoidedMuscleService.getAvoidedMuscles(USER_ID)).isEmpty();
@@ -76,49 +80,51 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 기존_설정을_삭제하고_요청받은_집합으로_교체한다() {
             // given
-            given(muscleRepository.countByIdIn(List.of(CHEST_ID))).willReturn(1L);
-            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
+            given(muscleReader.readAllByIdsInOrder(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
                     USER_ID, new AvoidedMuscleReplaceRequest(List.of(CHEST_ID)));
 
             // then
-            then(userAvoidedMuscleRepository).should().deleteAllByUserId(USER_ID);
-            then(userAvoidedMuscleRepository).should().saveAll(anyList());
+            then(userAvoidedMuscleWriter).should().replaceAll(USER_ID, List.of(CHEST_ID));
             assertThat(responses).hasSize(1);
             assertThat(responses.getFirst().name()).isEqualTo("가슴");
         }
 
         @Test
         void 빈_배열이면_전체_해제하고_빈_목록을_반환한다() {
+            // given
+            given(muscleReader.readAllByIdsInOrder(List.of())).willReturn(List.of());
+
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
                     USER_ID, new AvoidedMuscleReplaceRequest(List.of()));
 
             // then
-            then(userAvoidedMuscleRepository).should().deleteAllByUserId(USER_ID);
+            then(userAvoidedMuscleWriter).should().replaceAll(USER_ID, List.of());
             assertThat(responses).isEmpty();
         }
 
         @Test
         void 중복된_muscleId는_한_번만_반영한다() {
             // given
-            given(muscleRepository.countByIdIn(List.of(CHEST_ID))).willReturn(1L);
-            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
+            given(muscleReader.readAllByIdsInOrder(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
                     USER_ID, new AvoidedMuscleReplaceRequest(List.of(CHEST_ID, CHEST_ID)));
 
             // then
+            then(userAvoidedMuscleWriter).should().replaceAll(USER_ID, List.of(CHEST_ID));
             assertThat(responses).hasSize(1);
         }
 
         @Test
         void 존재하지_않는_muscleId가_섞이면_MUSCLE_NOT_FOUND_예외이고_교체하지_않는다() {
-            // given — 실재하는 개수가 요청 개수보다 적으면 없는 id가 섞인 것이다
-            given(muscleRepository.countByIdIn(List.of(CHEST_ID, BACK_ID))).willReturn(1L);
+            // given
+            willThrow(new BusinessException(ErrorCode.MUSCLE_NOT_FOUND))
+                    .given(muscleReader).verifyAllExist(anyList());
 
             // when & then
             assertThatThrownBy(() -> userAvoidedMuscleService.replaceAvoidedMuscles(
@@ -126,7 +132,7 @@ class UserAvoidedMuscleServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.MUSCLE_NOT_FOUND);
-            then(userAvoidedMuscleRepository).should(never()).deleteAllByUserId(any(UUID.class));
+            then(userAvoidedMuscleWriter).should(never()).replaceAll(any(UUID.class), anyList());
         }
     }
 }

@@ -63,7 +63,22 @@ com.fitset
 - **`common`은 어느 개념에도 속하지 않는 것만.** 특정 개념의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
-계층은 패키지가 아니라 **클래스 역할로 식별한다** — `XxxController`·`XxxService`·`XxxRepository` 접미사와 애너테이션. 아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
+계층은 패키지가 아니라 **클래스 역할로 식별한다** — 아래 접미사가 곧 계층이다. `LayerRuleTest`·`ControllerRuleTest`(ArchUnit)가 이 규칙을 강제한다.
+
+| 계층 | 접미사 | 책임 |
+| --- | --- | --- |
+| Presentation | `XxxController` | HTTP 요청/응답 변환 |
+| Business | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
+| **Implement** | `XxxReader` · `XxxWriter` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| Data Access | `XxxRepository` | 자원 접근 |
+
+- **`XxxService` 는 `XxxRepository` 를 참조하지 않는다.** 예외 없음 — Repository 접근은 Implement 계층이 맡는다.
+- **`XxxService` 는 다른 `XxxService` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
+- **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
+- **Implement 는 트랜잭션을 열지 않는다.** 경계는 서비스에 둔다.
+- **`XxxController` 는 `XxxService` 만 호출한다.** Implement·Repository 를 건너뛰어 참조하지 않는다.
+
+아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
 
 원칙: **의존 방향은 항상 안쪽으로**. Controller는 Service를, Service는 Domain·Repository를 알지만, Domain은 어떤 상위 계층도 모른다.
 

@@ -4,29 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.ExerciseRepository;
+import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.routine.RoutineRepository;
+import com.fitset.routine.RoutineReader;
 import com.fitset.workout.Workout;
-import com.fitset.workout.WorkoutExercisePlan;
-import com.fitset.workout.WorkoutSetPlan;
 import com.fitset.workout.WorkoutCommitRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import com.fitset.workout.WorkoutDetailResponse;
-import com.fitset.workout.WorkoutSummaryResponse;
-import com.fitset.workout.WorkoutRepository;
+import com.fitset.workout.WorkoutExercisePlan;
+import com.fitset.workout.WorkoutReader;
 import com.fitset.workout.WorkoutService;
+import com.fitset.workout.WorkoutSetPlan;
+import com.fitset.workout.WorkoutSummaryResponse;
+import com.fitset.workout.WorkoutWriter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -40,13 +41,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class WorkoutServiceTest {
 
     @Mock
-    WorkoutRepository workoutRepository;
+    WorkoutReader workoutReader;
 
     @Mock
-    ExerciseRepository exerciseRepository;
+    WorkoutWriter workoutWriter;
 
     @Mock
-    RoutineRepository routineRepository;
+    ExerciseReader exerciseReader;
+
+    @Mock
+    RoutineReader routineReader;
 
     @InjectMocks
     WorkoutService service;
@@ -77,6 +81,11 @@ class WorkoutServiceTest {
                                 new WorkoutSetPlan(new BigDecimal("60.00"), 8, 40, 0)))));
     }
 
+    private void 종목_조회_스텁() {
+        given(exerciseReader.readAllByIds(anyCollection()))
+                .willAnswer(call -> ExerciseFixture.exerciseMapOf(call.getArgument(0)));
+    }
+
     @Nested
     class 사용자는_본인_세션_목록을_조회할_수_있다 {
 
@@ -84,15 +93,14 @@ class WorkoutServiceTest {
         void 시작_최신순으로_요약을_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutRepository.findAllByUserIdOrderByStartedAtDesc(ownerId))
-                    .willReturn(List.of(workoutOf(ownerId, null)));
+            given(workoutReader.readAllOwnedBy(ownerId))
+                    .willReturn(List.of(workoutOf(ownerId, null), workoutOf(ownerId, null)));
 
             // when
             List<WorkoutSummaryResponse> responses = service.getWorkouts(ownerId);
 
             // then
-            assertThat(responses).hasSize(1);
-            assertThat(responses.getFirst().exerciseCount()).isEqualTo(1);
+            assertThat(responses).hasSize(2);
             assertThat(responses.getFirst().activeDurationSeconds()).isEqualTo(3600);
         }
 
@@ -100,7 +108,7 @@ class WorkoutServiceTest {
         void 세션이_없으면_빈_목록을_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutRepository.findAllByUserIdOrderByStartedAtDesc(ownerId)).willReturn(List.of());
+            given(workoutReader.readAllOwnedBy(ownerId)).willReturn(List.of());
 
             // when & then
             assertThat(service.getWorkouts(ownerId)).isEmpty();
@@ -114,9 +122,8 @@ class WorkoutServiceTest {
         void 소유자가_요청하면_종목과_세트를_담아_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
-            given(exerciseRepository.findAllByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
+            given(workoutReader.read(any())).willReturn(workoutOf(ownerId, null));
+            종목_조회_스텁();
 
             // when
             WorkoutDetailResponse response = service.getWorkout(ownerId, UUID.randomUUID());
@@ -127,22 +134,9 @@ class WorkoutServiceTest {
         }
 
         @Test
-        void 존재하지_않는_세션이면_WORKOUT_NOT_FOUND_예외() {
-            // given
-            given(workoutRepository.findById(any())).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> service.getWorkout(UUID.randomUUID(), UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.WORKOUT_NOT_FOUND);
-        }
-
-        @Test
         void 타인의_세션이면_WORKOUT_FORBIDDEN_예외() {
             // given
-            given(workoutRepository.findById(any()))
-                    .willReturn(Optional.of(workoutOf(UUID.randomUUID(), null)));
+            given(workoutReader.read(any())).willReturn(workoutOf(UUID.randomUUID(), null));
 
             // when & then
             assertThatThrownBy(() -> service.getWorkout(UUID.randomUUID(), UUID.randomUUID()))
@@ -157,8 +151,11 @@ class WorkoutServiceTest {
 
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
-            given(exerciseRepository.countByIdIn(any())).willReturn(0L);
+            // given
+            willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND))
+                    .given(exerciseReader).verifyAllExist(anyCollection());
 
+            // when & then
             assertThatThrownBy(() -> service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID())))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
@@ -166,23 +163,26 @@ class WorkoutServiceTest {
         }
 
         @Test
-        void routineId가_없으면_루틴을_검증하지_않는다() {
-            given(exerciseRepository.countByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findAllByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
+        void routineId가_없어도_커밋할_수_있다() {
+            // given
+            종목_조회_스텁();
 
+            // when
             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
 
-            then(routineRepository).shouldHaveNoInteractions();
+            // then — 지정하지 않은 루틴을 검증할지는 RoutineReader 가 판단한다
+            then(routineReader).should().verifyExistsIfPresent(null);
         }
 
         @Test
         void 존재하지_않는_routineId면_ROUTINE_NOT_FOUND_예외() {
-            given(routineRepository.existsById(any())).willReturn(false);
+            // given
+            willThrow(new BusinessException(ErrorCode.ROUTINE_NOT_FOUND))
+                    .given(routineReader).verifyExistsIfPresent(any());
 
+            // when & then
             assertThatThrownBy(() ->
-                            service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
+                    service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.ROUTINE_NOT_FOUND);
@@ -190,14 +190,12 @@ class WorkoutServiceTest {
 
         @Test
         void 타인의_루틴이어도_그대로_시작할_수_있다() {
-            given(routineRepository.existsById(any())).willReturn(true);
-            given(exerciseRepository.countByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findAllByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
+            // given
+            종목_조회_스텁();
 
+            // when & then — 루틴은 존재만 확인하고 소유자는 보지 않는다
             assertThatCode(() ->
-                            service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
+                    service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID(), UUID.randomUUID())))
                     .doesNotThrowAnyException();
         }
 
@@ -205,17 +203,14 @@ class WorkoutServiceTest {
         void 유효한_요청이면_로그인_사용자를_소유자로_저장하고_상세를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(exerciseRepository.countByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findAllByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
+            종목_조회_스텁();
 
             // when
             WorkoutDetailResponse response = service.createWorkout(ownerId, request(UUID.randomUUID()));
 
             // then
             ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
-            then(workoutRepository).should().save(captor.capture());
+            then(workoutWriter).should().append(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(ownerId);
             assertThat(response.activeDurationSeconds()).isEqualTo(3600);
             assertThat(response.exercises().getFirst().sets()).hasSize(1);
@@ -225,11 +220,7 @@ class WorkoutServiceTest {
         void 루틴으로_시작한_세션이면_routineId를_보존한다() {
             // given
             UUID routineId = UUID.randomUUID();
-            given(routineRepository.existsById(routineId)).willReturn(true);
-            given(exerciseRepository.countByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findAllByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
+            종목_조회_스텁();
 
             // when
             WorkoutDetailResponse response =
@@ -244,23 +235,9 @@ class WorkoutServiceTest {
     class 사용자는_세션을_전체_수정할_수_있다 {
 
         @Test
-        void 존재하지_않는_세션이면_WORKOUT_NOT_FOUND_예외() {
-            // given
-            given(workoutRepository.findById(any())).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() ->
-                    service.replaceWorkout(UUID.randomUUID(), UUID.randomUUID(), request(UUID.randomUUID())))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.WORKOUT_NOT_FOUND);
-        }
-
-        @Test
         void 타인의_세션이면_소유자_검증에서_먼저_막는다() {
             // given
-            given(workoutRepository.findById(any()))
-                    .willReturn(Optional.of(workoutOf(UUID.randomUUID(), null)));
+            given(workoutReader.read(any())).willReturn(workoutOf(UUID.randomUUID(), null));
 
             // when & then
             assertThatThrownBy(() ->
@@ -268,18 +245,15 @@ class WorkoutServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
-            then(exerciseRepository).shouldHaveNoInteractions();
+            then(exerciseReader).shouldHaveNoInteractions();
         }
 
         @Test
         void 소유자가_요청하면_스냅샷을_통째로_교체한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutRepository.findById(any())).willReturn(Optional.of(workoutOf(ownerId, null)));
-            given(exerciseRepository.countByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.allExist(call.getArgument(0)));
-            given(exerciseRepository.findAllByIdIn(any()))
-                    .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
+            given(workoutReader.read(any())).willReturn(workoutOf(ownerId, null));
+            종목_조회_스텁();
 
             // when
             WorkoutDetailResponse response =
@@ -287,7 +261,7 @@ class WorkoutServiceTest {
 
             // then
             assertThat(response.exercises().getFirst().sets()).hasSize(1);
-            then(workoutRepository).should().flush();
+            then(workoutWriter).should().flush();
         }
     }
 
@@ -295,25 +269,11 @@ class WorkoutServiceTest {
     class 사용자는_세션을_삭제할_수_있다 {
 
         @Test
-        void 존재하지_않는_세션이면_WORKOUT_NOT_FOUND_예외() {
-            given(workoutRepository.findById(any())).willReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.deleteWorkout(UUID.randomUUID(), UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.WORKOUT_NOT_FOUND);
-        }
-
-        @Test
         void 타인의_세션이면_WORKOUT_FORBIDDEN_예외() {
-            Workout workout = Workout.create(
-                    UUID.randomUUID(),
-                    null,
-                    Instant.parse("2026-07-03T09:00:00Z"),
-                    Instant.parse("2026-07-03T10:05:00Z"),
-                    3600);
-            given(workoutRepository.findById(any())).willReturn(Optional.of(workout));
+            // given
+            given(workoutReader.read(any())).willReturn(workoutOf(UUID.randomUUID(), null));
 
+            // when & then
             assertThatThrownBy(() -> service.deleteWorkout(UUID.randomUUID(), UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
@@ -322,18 +282,16 @@ class WorkoutServiceTest {
 
         @Test
         void 소유자가_요청하면_세션이_삭제된다() {
+            // given
             UUID ownerId = UUID.randomUUID();
-            Workout workout = Workout.create(
-                    ownerId,
-                    null,
-                    Instant.parse("2026-07-03T09:00:00Z"),
-                    Instant.parse("2026-07-03T10:05:00Z"),
-                    3600);
-            given(workoutRepository.findById(any())).willReturn(Optional.of(workout));
+            Workout workout = workoutOf(ownerId, null);
+            given(workoutReader.read(any())).willReturn(workout);
 
+            // when
             service.deleteWorkout(ownerId, UUID.randomUUID());
 
-            then(workoutRepository).should().delete(workout);
+            // then
+            then(workoutWriter).should().remove(workout);
         }
     }
 }

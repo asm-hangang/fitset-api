@@ -31,6 +31,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
     // 도메인 픽스처 (core 와 공유)
     testImplementation testFixtures(project(':fitset-core'))
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
     // 통합 테스트용 임베디드 DB
     testRuntimeOnly 'com.h2database:h2'
 }

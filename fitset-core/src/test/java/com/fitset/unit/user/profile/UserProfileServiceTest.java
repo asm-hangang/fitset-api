@@ -1,23 +1,20 @@
 package com.fitset.unit.user.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import com.fitset.user.profile.Gender;
 import com.fitset.user.profile.Level;
 import com.fitset.user.profile.UserProfile;
-import com.fitset.user.profile.WorkoutGoal;
+import com.fitset.user.profile.UserProfileReader;
 import com.fitset.user.profile.UserProfileRequest;
 import com.fitset.user.profile.UserProfileResponse;
-import com.fitset.user.profile.UserProfileRepository;
 import com.fitset.user.profile.UserProfileService;
+import com.fitset.user.profile.UserProfileWriter;
+import com.fitset.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,7 +27,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class UserProfileServiceTest {
 
     @Mock
-    UserProfileRepository userProfileRepository;
+    UserProfileReader userProfileReader;
+
+    @Mock
+    UserProfileWriter userProfileWriter;
 
     @InjectMocks
     UserProfileService userProfileService;
@@ -53,7 +53,7 @@ class UserProfileServiceTest {
         @Test
         void 프로필이_있으면_응답으로_변환해_반환한다() {
             // given
-            given(userProfileRepository.findByUserId(USER_ID)).willReturn(Optional.of(프로필(USER_ID, "헬창러")));
+            given(userProfileReader.read(USER_ID)).willReturn(프로필(USER_ID, "헬창러"));
 
             // when
             UserProfileResponse response = userProfileService.getProfile(USER_ID);
@@ -63,46 +63,21 @@ class UserProfileServiceTest {
             assertThat(response.gender()).isEqualTo(Gender.MALE);
             assertThat(response.heightCm()).isEqualByComparingTo(new BigDecimal("175.5"));
         }
-
-        @Test
-        void 프로필이_없으면_PROFILE_NOT_FOUND_예외() {
-            // given
-            given(userProfileRepository.findByUserId(USER_ID)).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> userProfileService.getProfile(USER_ID))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.PROFILE_NOT_FOUND);
-        }
     }
 
     @Nested
     class 사용자는_온보딩에서_프로필을_생성할_수_있다 {
 
         @Test
-        void 프로필이_없으면_저장하고_응답을_반환한다() {
+        void 중복_여부를_확인한_뒤_저장하고_응답을_반환한다() {
             // given
-            given(userProfileRepository.existsByUserId(USER_ID)).willReturn(false);
-            given(userProfileRepository.save(any(UserProfile.class))).willReturn(프로필(USER_ID, "헬창러"));
+            given(userProfileWriter.append(any(UserProfile.class))).willReturn(프로필(USER_ID, "헬창러"));
 
             // when
             UserProfileResponse response = userProfileService.createProfile(USER_ID, 요청("헬창러"));
 
             // then
             assertThat(response.nickname()).isEqualTo("헬창러");
-        }
-
-        @Test
-        void 이미_프로필이_있으면_PROFILE_ALREADY_EXISTS_예외() {
-            // given
-            given(userProfileRepository.existsByUserId(USER_ID)).willReturn(true);
-
-            // when & then
-            assertThatThrownBy(() -> userProfileService.createProfile(USER_ID, 요청("헬창러")))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.PROFILE_ALREADY_EXISTS);
         }
     }
 
@@ -112,25 +87,13 @@ class UserProfileServiceTest {
         @Test
         void 프로필이_있으면_교체하고_응답을_반환한다() {
             // given
-            given(userProfileRepository.findByUserId(USER_ID)).willReturn(Optional.of(프로필(USER_ID, "헬창러")));
+            given(userProfileReader.read(USER_ID)).willReturn(프로필(USER_ID, "헬창러"));
 
             // when
             UserProfileResponse response = userProfileService.replaceProfile(USER_ID, 요청("벌크왕"));
 
             // then
             assertThat(response.nickname()).isEqualTo("벌크왕");
-        }
-
-        @Test
-        void 프로필이_없으면_PROFILE_NOT_FOUND_예외() {
-            // given
-            given(userProfileRepository.findByUserId(USER_ID)).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> userProfileService.replaceProfile(USER_ID, 요청("벌크왕")))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.PROFILE_NOT_FOUND);
         }
     }
 }

@@ -1,7 +1,5 @@
 package com.fitset.user.profile;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,32 +10,30 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class UserProfileService {
 
-    private final UserProfileRepository userProfileRepository;
+    private final UserProfileReader userProfileReader;
+    private final UserProfileWriter userProfileWriter;
 
     public UserProfileResponse getProfile(UUID userId) {
-        return UserProfileResponse.from(findByUserId(userId));
+        return UserProfileResponse.from(userProfileReader.read(userId));
     }
 
     @Transactional
     public UserProfileResponse createProfile(UUID userId, UserProfileRequest request) {
-        if (userProfileRepository.existsByUserId(userId)) {
-            throw new BusinessException(ErrorCode.PROFILE_ALREADY_EXISTS);
-        }
+        userProfileReader.verifyNotExists(userId);
+
         UserProfile profile = UserProfile.create(userId, request.nickname(), request.profileImageUrl(),
                 request.gender(), request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
-        return UserProfileResponse.from(userProfileRepository.save(profile));
+
+        return UserProfileResponse.from(userProfileWriter.append(profile));
     }
 
     @Transactional
     public UserProfileResponse replaceProfile(UUID userId, UserProfileRequest request) {
-        UserProfile profile = findByUserId(userId);
+        UserProfile profile = userProfileReader.read(userId);
+
         profile.replaceSnapshot(request.nickname(), request.profileImageUrl(), request.gender(),
                 request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
-        return UserProfileResponse.from(profile);
-    }
 
-    private UserProfile findByUserId(UUID userId) {
-        return userProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
+        return UserProfileResponse.from(profile);
     }
 }

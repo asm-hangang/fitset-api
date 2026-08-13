@@ -7,7 +7,7 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.equipment.Equipment;
 import com.fitset.exercise.equipment.EquipmentResponse;
-import com.fitset.exercise.equipment.EquipmentRepository;
+import com.fitset.exercise.equipment.EquipmentReader;
 import com.fitset.exercise.equipment.EquipmentQueryService;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class EquipmentQueryServiceTest {
 
     @Mock
-    EquipmentRepository equipmentRepository;
+    EquipmentReader equipmentReader;
 
     EquipmentQueryService service;
 
@@ -30,8 +30,8 @@ class EquipmentQueryServiceTest {
         @Test
         void 등록된_장비를_썸네일_URL과_함께_응답으로_변환한다() {
             // given
-            service = new EquipmentQueryService(equipmentRepository, new MediaUrlFactory("https://cdn.test"));
-            given(equipmentRepository.findAll())
+            service = new EquipmentQueryService(equipmentReader, new MediaUrlFactory("https://cdn.test"));
+            given(equipmentReader.readAll())
                     .willReturn(List.of(Equipment.create("barbell", "바벨"), Equipment.create("dumbbell", "덤벨")));
 
             // when
@@ -48,8 +48,8 @@ class EquipmentQueryServiceTest {
         @Test
         void 등록된_장비가_없으면_빈_목록을_반환한다() {
             // given
-            service = new EquipmentQueryService(equipmentRepository, new MediaUrlFactory("https://cdn.test"));
-            given(equipmentRepository.findAll()).willReturn(List.of());
+            service = new EquipmentQueryService(equipmentReader, new MediaUrlFactory("https://cdn.test"));
+            given(equipmentReader.readAll()).willReturn(List.of());
 
             // when
             List<EquipmentResponse> items = service.getEquipments();

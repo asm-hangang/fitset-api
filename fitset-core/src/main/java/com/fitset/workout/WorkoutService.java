@@ -1,17 +1,9 @@
 package com.fitset.workout;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.exercise.Exercise;
-import com.fitset.exercise.ExerciseRepository;
-import com.fitset.routine.RoutineRepository;
-import java.util.Collection;
+import com.fitset.exercise.ExerciseReader;
+import com.fitset.routine.RoutineReader;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,27 +13,29 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class WorkoutService {
 
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseRepository exerciseRepository;
-    private final RoutineRepository routineRepository;
+    private final WorkoutReader workoutReader;
+    private final WorkoutWriter workoutWriter;
+    private final ExerciseReader exerciseReader;
+    private final RoutineReader routineReader;
 
     public List<WorkoutSummaryResponse> getWorkouts(UUID loginUserId) {
-        return workoutRepository.findAllByUserIdOrderByStartedAtDesc(loginUserId).stream()
+        return workoutReader.readAllOwnedBy(loginUserId).stream()
                 .map(WorkoutSummaryResponse::from)
                 .toList();
     }
 
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
-        Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
+        Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
-        return WorkoutDetailResponse.from(workout, findExercises(workout.exerciseIds()));
+
+        return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(workout.exerciseIds()));
     }
 
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
-        verifyRoutineExists(request.routineId());
-        verifyAllExercisesExist(request.exerciseIds());
+        routineReader.verifyExistsIfPresent(request.routineId());
+        exerciseReader.verifyAllExist(request.exerciseIds());
+
         Workout workout = Workout.create(
                 loginUserId,
                 request.routineId(),
@@ -49,55 +43,34 @@ public class WorkoutService {
                 request.endedAt(),
                 request.activeDurationSeconds(),
                 request.toPlans());
-        workoutRepository.save(workout);
-        return WorkoutDetailResponse.from(workout, findExercises(request.exerciseIds()));
+        workoutWriter.append(workout);
+
+        return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));
     }
 
     @Transactional
     public WorkoutDetailResponse replaceWorkout(UUID loginUserId, UUID workoutId, WorkoutCommitRequest request) {
-        Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
+        Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
-        verifyRoutineExists(request.routineId());
-        verifyAllExercisesExist(request.exerciseIds());
+        routineReader.verifyExistsIfPresent(request.routineId());
+        exerciseReader.verifyAllExist(request.exerciseIds());
+
         workout.replaceSnapshot(
                 request.routineId(),
                 request.startedAt(),
                 request.endedAt(),
                 request.activeDurationSeconds(),
                 request.toPlans());
-        workoutRepository.flush();
-        return WorkoutDetailResponse.from(workout, findExercises(request.exerciseIds()));
+        workoutWriter.flush();
+
+        return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));
     }
 
     @Transactional
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
-        Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
+        Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
-        workoutRepository.delete(workout);
-    }
 
-    private void verifyRoutineExists(UUID routineId) {
-        if (routineId != null && !routineRepository.existsById(routineId)) {
-            throw new BusinessException(ErrorCode.ROUTINE_NOT_FOUND);
-        }
-    }
-
-    private void verifyAllExercisesExist(Collection<UUID> exerciseIds) {
-        Set<UUID> distinctIds = Set.copyOf(exerciseIds);
-        if (exerciseRepository.countByIdIn(distinctIds) != distinctIds.size()) {
-            throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
-        }
-    }
-
-    // 이미 저장된 참조는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
-    private Map<UUID, Exercise> findExercises(Collection<UUID> exerciseIds) {
-        Set<UUID> distinctIds = Set.copyOf(exerciseIds);
-        if (distinctIds.isEmpty()) {
-            return Map.of();
-        }
-        return exerciseRepository.findAllByIdIn(distinctIds).stream()
-                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
+        workoutWriter.remove(workout);
     }
 }

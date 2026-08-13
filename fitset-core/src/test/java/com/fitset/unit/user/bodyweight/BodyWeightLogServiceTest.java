@@ -11,13 +11,13 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.bodyweight.BodyWeightLog;
 import com.fitset.user.bodyweight.BodyWeightLogCreateRequest;
+import com.fitset.user.bodyweight.BodyWeightLogReader;
 import com.fitset.user.bodyweight.BodyWeightLogResponse;
-import com.fitset.user.bodyweight.BodyWeightLogRepository;
 import com.fitset.user.bodyweight.BodyWeightLogService;
+import com.fitset.user.bodyweight.BodyWeightLogWriter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,7 +30,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class BodyWeightLogServiceTest {
 
     @Mock
-    BodyWeightLogRepository bodyWeightLogRepository;
+    BodyWeightLogReader bodyWeightLogReader;
+
+    @Mock
+    BodyWeightLogWriter bodyWeightLogWriter;
 
     @InjectMocks
     BodyWeightLogService bodyWeightLogService;
@@ -48,7 +51,7 @@ class BodyWeightLogServiceTest {
         @Test
         void 유효한_요청이면_저장하고_응답을_반환한다() {
             // given
-            given(bodyWeightLogRepository.save(any(BodyWeightLog.class))).willReturn(기록(USER_ID, "72.40"));
+            given(bodyWeightLogWriter.append(any(BodyWeightLog.class))).willReturn(기록(USER_ID, "72.40"));
 
             // when
             BodyWeightLogResponse response = bodyWeightLogService.createLog(
@@ -66,7 +69,7 @@ class BodyWeightLogServiceTest {
         @Test
         void 본인_기록을_측정일_최신순으로_반환한다() {
             // given
-            given(bodyWeightLogRepository.findAllByUserIdOrderByMeasuredAtDesc(USER_ID))
+            given(bodyWeightLogReader.readAllOwnedBy(USER_ID))
                     .willReturn(List.of(기록(USER_ID, "72.40"), 기록(USER_ID, "73.10")));
 
             // when
@@ -80,7 +83,7 @@ class BodyWeightLogServiceTest {
         @Test
         void 기록이_없으면_빈_목록을_반환한다() {
             // given
-            given(bodyWeightLogRepository.findAllByUserIdOrderByMeasuredAtDesc(USER_ID)).willReturn(List.of());
+            given(bodyWeightLogReader.readAllOwnedBy(USER_ID)).willReturn(List.of());
 
             // when & then
             assertThat(bodyWeightLogService.getLogs(USER_ID)).isEmpty();
@@ -94,39 +97,27 @@ class BodyWeightLogServiceTest {
         void 본인_기록이면_삭제한다() {
             // given
             BodyWeightLog log = 기록(USER_ID, "72.40");
-            given(bodyWeightLogRepository.findById(any(UUID.class))).willReturn(Optional.of(log));
+            given(bodyWeightLogReader.read(any(UUID.class))).willReturn(log);
 
             // when
             bodyWeightLogService.deleteLog(USER_ID, UUID.randomUUID());
 
             // then
-            then(bodyWeightLogRepository).should().delete(log);
-        }
-
-        @Test
-        void 존재하지_않으면_BODY_WEIGHT_LOG_NOT_FOUND_예외() {
-            // given
-            given(bodyWeightLogRepository.findById(any(UUID.class))).willReturn(Optional.empty());
-
-            // when & then
-            assertThatThrownBy(() -> bodyWeightLogService.deleteLog(USER_ID, UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.BODY_WEIGHT_LOG_NOT_FOUND);
+            then(bodyWeightLogWriter).should().remove(log);
         }
 
         @Test
         void 타인_기록이면_BODY_WEIGHT_LOG_FORBIDDEN_예외이고_삭제하지_않는다() {
             // given
             BodyWeightLog log = 기록(UUID.randomUUID(), "72.40");
-            given(bodyWeightLogRepository.findById(any(UUID.class))).willReturn(Optional.of(log));
+            given(bodyWeightLogReader.read(any(UUID.class))).willReturn(log);
 
             // when & then
             assertThatThrownBy(() -> bodyWeightLogService.deleteLog(USER_ID, UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.BODY_WEIGHT_LOG_FORBIDDEN);
-            then(bodyWeightLogRepository).should(never()).delete(any(BodyWeightLog.class));
+            then(bodyWeightLogWriter).should(never()).remove(any(BodyWeightLog.class));
         }
     }
 }

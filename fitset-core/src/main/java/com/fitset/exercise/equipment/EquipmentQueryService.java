@@ -11,11 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class EquipmentQueryService {
 
-    private final EquipmentRepository equipmentRepository;
+    private final EquipmentReader equipmentReader;
     private final MediaUrlFactory mediaUrlFactory;
 
     public List<EquipmentResponse> getEquipments() {
-        return equipmentRepository.findAll().stream()
+        return equipmentReader.readAll().stream()
                 .map(equipment -> EquipmentResponse.from(equipment, mediaUrlFactory))
                 .toList();
     }

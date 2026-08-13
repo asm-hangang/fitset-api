@@ -1,17 +1,14 @@
 package com.fitset.exercise;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
 import com.fitset.exercise.equipment.Equipment;
+import com.fitset.exercise.equipment.EquipmentReader;
 import com.fitset.exercise.muscle.Muscle;
-import com.fitset.exercise.equipment.EquipmentRepository;
-import com.fitset.exercise.muscle.MuscleRepository;
+import com.fitset.exercise.muscle.MuscleReader;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,15 +19,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ExerciseQueryService {
 
-    private final ExerciseRepository exerciseRepository;
-    private final MuscleRepository muscleRepository;
-    private final EquipmentRepository equipmentRepository;
+    private final ExerciseReader exerciseReader;
+    private final MuscleReader muscleReader;
+    private final EquipmentReader equipmentReader;
     private final MediaUrlFactory mediaUrlFactory;
 
     public List<ExerciseResponse> getExercises() {
-        List<Exercise> exercises = exerciseRepository.findAllWithMuscles();
-        Map<UUID, Muscle> muscles = findMuscles(exercises);
-        Map<UUID, Equipment> equipments = findEquipments(exercises);
+        List<Exercise> exercises = exerciseReader.readAllWithMuscles();
+        Map<UUID, Muscle> muscles = muscleReader.readAllByIds(muscleIdsOf(exercises));
+        Map<UUID, Equipment> equipments = equipmentReader.readAllByIds(equipmentIdsOf(exercises));
 
         return exercises.stream()
                 .map(exercise -> ExerciseResponse.from(exercise, muscles, equipments, mediaUrlFactory))
@@ -38,31 +35,22 @@ public class ExerciseQueryService {
     }
 
     public ExerciseDetailResponse getExercise(UUID exerciseId) {
-        Exercise exercise = exerciseRepository.findById(exerciseId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
-        List<Exercise> one = List.of(exercise);
+        Exercise exercise = exerciseReader.read(exerciseId);
+        Map<UUID, Muscle> muscles = muscleReader.readAllByIds(exercise.muscleIds());
+        Map<UUID, Equipment> equipments = equipmentReader.readAllByIds(Set.of(exercise.getEquipmentId()));
 
-        return ExerciseDetailResponse.from(exercise, findMuscles(one), findEquipments(one), mediaUrlFactory);
+        return ExerciseDetailResponse.from(exercise, muscles, equipments, mediaUrlFactory);
     }
 
-    // 종목이 참조하는 근육·장비는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
-    private Map<UUID, Muscle> findMuscles(Collection<Exercise> exercises) {
-        Set<UUID> muscleIds = exercises.stream()
+    private Set<UUID> muscleIdsOf(Collection<Exercise> exercises) {
+        return exercises.stream()
                 .flatMap(exercise -> exercise.muscleIds().stream())
                 .collect(Collectors.toSet());
-        if (muscleIds.isEmpty()) {
-            return Map.of();
-        }
-        return muscleRepository.findAllByIdIn(muscleIds).stream()
-                .collect(Collectors.toMap(Muscle::getId, Function.identity()));
     }
 
-    private Map<UUID, Equipment> findEquipments(Collection<Exercise> exercises) {
-        Set<UUID> equipmentIds = exercises.stream().map(Exercise::getEquipmentId).collect(Collectors.toSet());
-        if (equipmentIds.isEmpty()) {
-            return Map.of();
-        }
-        return equipmentRepository.findAllByIdIn(equipmentIds).stream()
-                .collect(Collectors.toMap(Equipment::getId, Function.identity()));
+    private Set<UUID> equipmentIdsOf(Collection<Exercise> exercises) {
+        return exercises.stream()
+                .map(Exercise::getEquipmentId)
+                .collect(Collectors.toSet());
     }
 }
