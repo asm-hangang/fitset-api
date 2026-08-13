@@ -68,55 +68,31 @@ public class UserProfile extends BaseEntity {
         this.level = level;
     }
 
-    public static UserProfile create(
-            UUID userId,
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal heightCm,
-            WorkoutGoal workoutGoal,
-            Level level
-    ) {
+    public static UserProfile create(UUID userId, UserProfileRequest request) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
-        return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
+        validateRequired(request);
+        return new UserProfile(userId, request.nickname(), request.profileImageUrl(), request.gender(),
+                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
     }
 
-    public void replaceSnapshot(
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal heightCm,
-            WorkoutGoal workoutGoal,
-            Level level
-    ) {
-        validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
-        this.nickname = nickname;
-        this.profileImageUrl = profileImageUrl;
-        this.gender = gender;
-        this.birthDate = birthDate;
-        this.heightCm = heightCm;
-        this.workoutGoal = workoutGoal;
-        this.level = level;
+    public void replaceSnapshot(UserProfileRequest request) {
+        validateRequired(request);
+        this.nickname = request.nickname();
+        this.profileImageUrl = request.profileImageUrl();
+        this.gender = request.gender();
+        this.birthDate = request.birthDate();
+        this.heightCm = request.heightCm();
+        this.workoutGoal = request.workoutGoal();
+        this.level = request.level();
     }
 
-    private static void validateRequired(
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            LocalDate birthDate,
-            BigDecimal heightCm,
-            WorkoutGoal workoutGoal,
-            Level level
-    ) {
-        if (nickname == null || nickname.isBlank()
-                || profileImageUrl == null || profileImageUrl.isBlank()
-                || gender == null || birthDate == null || heightCm == null
-                || workoutGoal == null || level == null) {
+    private static void validateRequired(UserProfileRequest request) {
+        if (request.nickname() == null || request.nickname().isBlank()
+                || request.profileImageUrl() == null || request.profileImageUrl().isBlank()
+                || request.gender() == null || request.birthDate() == null || request.heightCm() == null
+                || request.workoutGoal() == null || request.level() == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
     }

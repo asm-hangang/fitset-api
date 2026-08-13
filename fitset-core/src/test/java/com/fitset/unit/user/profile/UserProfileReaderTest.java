@@ -12,6 +12,7 @@ import com.fitset.user.profile.Level;
 import com.fitset.user.profile.UserProfile;
 import com.fitset.user.profile.UserProfileReader;
 import com.fitset.user.profile.UserProfileRepository;
+import com.fitset.user.profile.UserProfileRequest;
 import com.fitset.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,8 +37,9 @@ class UserProfileReaderTest {
     UserProfileReader userProfileReader;
 
     private static UserProfile 프로필() {
-        return UserProfile.create(USER_ID, "헬창러", "https://cdn.fitset.app/profiles/p1.webp", Gender.MALE,
-                LocalDate.of(1998, 3, 21), new BigDecimal("175.5"), WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+        return UserProfile.create(USER_ID, new UserProfileRequest(
+                "헬창러", "https://cdn.fitset.app/profiles/p1.webp", Gender.MALE, LocalDate.of(1998, 3, 21),
+                new BigDecimal("175.5"), WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
     }
 
     @Nested

@@ -43,8 +43,9 @@ class UserProfileServiceTest {
     }
 
     private static UserProfile 프로필(UUID userId, String nickname) {
-        return UserProfile.create(userId, nickname, "https://cdn.fitset.app/profiles/p1.webp", Gender.MALE,
-                LocalDate.of(1998, 3, 21), new BigDecimal("175.5"), WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+        return UserProfile.create(userId, new UserProfileRequest(
+                nickname, "https://cdn.fitset.app/profiles/p1.webp", Gender.MALE, LocalDate.of(1998, 3, 21),
+                new BigDecimal("175.5"), WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
     }
 
     @Nested
