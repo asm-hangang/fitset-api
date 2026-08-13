@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.fitset.auth.domain.SocialUser;
-import com.fitset.common.exception.BusinessException;
-import com.fitset.common.exception.ErrorCode;
+import com.fitset.auth.SocialUser;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;

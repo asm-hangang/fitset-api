@@ -1,6 +1,6 @@
 package com.fitset.support.token;
 
-import com.fitset.auth.token.RefreshTokenGenerator;
+import com.fitset.auth.RefreshTokenGenerator;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;

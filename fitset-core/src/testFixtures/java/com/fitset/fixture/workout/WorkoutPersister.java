@@ -1,7 +1,7 @@
 package com.fitset.fixture.workout;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.workout.domain.Workout;
+import com.fitset.exercise.Exercise;
+import com.fitset.workout.Workout;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.UUID;

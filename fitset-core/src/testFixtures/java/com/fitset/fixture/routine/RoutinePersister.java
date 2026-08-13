@@ -1,7 +1,7 @@
 package com.fitset.fixture.routine;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.routine.domain.Routine;
+import com.fitset.exercise.Exercise;
+import com.fitset.routine.Routine;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 

@@ -1,9 +1,9 @@
 package com.fitset.fixture.workout;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercisePlan;
-import com.fitset.workout.domain.WorkoutSetPlan;
+import com.fitset.exercise.Exercise;
+import com.fitset.workout.Workout;
+import com.fitset.workout.WorkoutExercisePlan;
+import com.fitset.workout.WorkoutSetPlan;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

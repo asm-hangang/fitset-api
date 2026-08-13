@@ -1,9 +1,9 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.BodyWeightLog;
-import com.fitset.user.domain.User;
-import com.fitset.user.domain.UserAvoidedMuscle;
-import com.fitset.user.domain.UserProfile;
+import com.fitset.user.bodyweight.BodyWeightLog;
+import com.fitset.user.User;
+import com.fitset.user.avoidedmuscle.UserAvoidedMuscle;
+import com.fitset.user.profile.UserProfile;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 

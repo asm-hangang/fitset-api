@@ -4,7 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;

@@ -1,6 +1,6 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.BodyWeightLog;
+import com.fitset.user.bodyweight.BodyWeightLog;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;

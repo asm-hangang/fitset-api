@@ -1,0 +1,36 @@
+package com.fitset.exercise.muscle;
+
+import com.fitset.common.BaseEntity;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "muscle")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Muscle extends BaseEntity {
+
+    @Column(nullable = false, unique = true)
+    private String slug;
+
+    @Column(nullable = false)
+    private String name;
+
+    private Muscle(String slug, String name) {
+        this.slug = slug;
+        this.name = name;
+    }
+
+    public static Muscle create(String slug, String name) {
+        if (slug == null || slug.isBlank() || name == null || name.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        return new Muscle(slug, name);
+    }
+}

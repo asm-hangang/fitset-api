@@ -1,8 +1,8 @@
 package com.fitset.support.token;
 
-import com.fitset.auth.token.AccessTokenProvider;
-import com.fitset.common.exception.BusinessException;
-import com.fitset.common.exception.ErrorCode;
+import com.fitset.auth.AccessTokenProvider;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import java.time.Duration;

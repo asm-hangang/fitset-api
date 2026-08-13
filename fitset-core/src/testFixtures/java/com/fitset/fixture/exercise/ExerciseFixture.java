@@ -3,10 +3,10 @@ package com.fitset.fixture.exercise;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
+import com.fitset.exercise.Difficulty;
+import com.fitset.exercise.Exercise;
+import com.fitset.exercise.ExerciseType;
+import com.fitset.exercise.Instruction;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;

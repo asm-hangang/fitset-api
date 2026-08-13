@@ -39,23 +39,31 @@ fitset-api ──implementation──▶ fitset-core ◀──compileOnly── 
 
 ## 패키지 구조
 
-도메인(기능) 단위로 먼저 묶고, 그 안에서 계층으로 나눈다. 아래는 `fitset-api` 모듈 기준이다.
+**개념 단위로 묶고, 계층으로 나누지 않는다.** 계층은 이미 모듈이 나눈다(위 §모듈 구조). 패키지까지 계층으로 또 나누면 한 개념의 클래스가 흩어져, 같은 개념 안에서 옆 패키지를 부르는 임포트만 늘어난다.
 
 ```
 com.fitset
-├── exercise
-│   ├── controller
-│   ├── service
-│   ├── domain          // 엔티티·값객체·도메인 규칙
-│   ├── repository
-│   └── dto             // request / response
-├── routine
-│   └── ...
-└── common              // 공통 응답·예외·설정
-    ├── response        // ApiResponse, ListResponse, PageResponse
-    ├── exception       // BusinessException, ErrorCode, 핸들러
-    └── config
+├── exercise                Exercise · ExerciseRepository · ExerciseQueryService
+│   │                       ExerciseController · ExerciseResponse · MediaUrlFactory
+│   ├── equipment           Equipment · EquipmentRepository · EquipmentQueryService …
+│   └── muscle              Muscle · MuscleRole · ExerciseMuscle · MuscleRepository …
+├── user                    User · UserRepository
+│   ├── profile             UserProfile · Gender · Level · WorkoutGoal · …Service · …Response
+│   ├── bodyweight          BodyWeightLog · …Repository · …Service · …Request/Response
+│   └── avoidedmuscle       UserAvoidedMuscle · …Repository · …Service · …Request/Response
+├── routine                 Routine · RoutineSet · …Repository · …Service · …Controller · dto
+├── workout                 (routine 과 같은 모양)
+├── auth                    AuthService · RefreshToken · 포트 · dto · AuthConfig · 필터
+└── common                  ApiResponse · BusinessException · TraceIdFilter …
 ```
+
+- **한 개념의 클래스는 한 패키지에 모은다.** 컨트롤러·서비스·엔티티·DTO를 갈라 두지 않는다.
+- **개념이 커지면 계층이 아니라 더 구체적인 개념으로 나눈다**(`exercise` → `equipment`·`muscle`). 대략 15개를 넘어가면 하위 개념이 보이는지 살핀다. **나눌 개념이 안 보이면 평평하게 둔다** — `routine`·`workout`·`auth`가 그렇다.
+- **모듈이 달라도 개념 패키지 이름은 같게 맞춘다.** `fitset-api`의 `com.fitset.exercise.equipment`와 `fitset-core`의 같은 패키지가 짝이 되어, 컨트롤러가 서비스를 임포트 없이 쓴다.
+- **`common`은 어느 개념에도 속하지 않는 것만.** 특정 개념의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth`에 있다).
+- 최상위 패키지에는 애플리케이션 클래스만 둔다.
+
+계층은 패키지가 아니라 **클래스 역할로 식별한다** — `XxxController`·`XxxService`·`XxxRepository` 접미사와 애너테이션. 아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
 
 원칙: **의존 방향은 항상 안쪽으로**. Controller는 Service를, Service는 Domain·Repository를 알지만, Domain은 어떤 상위 계층도 모른다.
 
