@@ -45,7 +45,4 @@ public class RefreshTokenManager {
     public void revoke(UUID userId) {
         refreshTokenRepository.deleteByUserId(userId);
     }
-
-    public record RotatedToken(UUID userId, String tokenValue) {
-    }
 }

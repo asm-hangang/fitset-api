@@ -6,7 +6,6 @@ import com.fitset.user.User;
 import com.fitset.user.UserReader;
 import com.fitset.user.UserWriter;
 import com.fitset.user.profile.UserProfileReader;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,7 +18,7 @@ public class AuthService {
 
     private static final String TOKEN_TYPE = "Bearer";
 
-    private final List<OAuthTokenVerifier> tokenVerifiers;
+    private final SocialUserReader socialUserReader;
     private final UserReader userReader;
     private final UserWriter userWriter;
     private final UserProfileReader userProfileReader;
@@ -31,16 +30,16 @@ public class AuthService {
         validatePrivacyConsent(request);
 
         AuthProvider provider = AuthProvider.from(request.provider());
-        SocialUser socialUser = verifierFor(provider).verify(request.providerToken());
-        LoginUser loginUser = findOrCreateUser(provider, socialUser);
-        TokenPair tokenPair = issueTokenPair(loginUser.user().getId());
+        SocialUser socialUser = socialUserReader.read(provider, request.providerToken());
+        AuthenticatedUser authenticatedUser = findOrCreateUser(provider, socialUser);
+        TokenPair tokenPair = issueTokenPair(authenticatedUser.user().getId());
 
-        return createLoginResponse(loginUser, tokenPair);
+        return createLoginResponse(authenticatedUser, tokenPair);
     }
 
     @Transactional
     public TokenResponse refresh(TokenRefreshRequest request) {
-        RefreshTokenManager.RotatedToken rotated = refreshTokenManager.rotate(request.refreshToken());
+        RotatedToken rotated = refreshTokenManager.rotate(request.refreshToken());
         String accessToken = accessTokenProvider.createAccessToken(rotated.userId());
 
         return TokenResponse.from(TOKEN_TYPE, accessToken, rotated.tokenValue(),
@@ -58,17 +57,10 @@ public class AuthService {
         }
     }
 
-    private OAuthTokenVerifier verifierFor(AuthProvider provider) {
-        return tokenVerifiers.stream()
-                .filter(verifier -> verifier.supports(provider))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_PROVIDER_UNSUPPORTED));
-    }
-
-    private LoginUser findOrCreateUser(AuthProvider provider, SocialUser socialUser) {
+    private AuthenticatedUser findOrCreateUser(AuthProvider provider, SocialUser socialUser) {
         return userReader.findBySocialAccount(provider.name(), socialUser.providerUserId())
-                .map(user -> new LoginUser(user, false))
-                .orElseGet(() -> new LoginUser(createUser(provider, socialUser), true));
+                .map(user -> new AuthenticatedUser(user, false))
+                .orElseGet(() -> new AuthenticatedUser(createUser(provider, socialUser), true));
     }
 
     private User createUser(AuthProvider provider, SocialUser socialUser) {
@@ -82,17 +74,11 @@ public class AuthService {
                 refreshTokenManager.issue(userId));
     }
 
-    private LoginResponse createLoginResponse(LoginUser loginUser, TokenPair tokenPair) {
-        User user = loginUser.user();
+    private LoginResponse createLoginResponse(AuthenticatedUser authenticatedUser, TokenPair tokenPair) {
+        User user = authenticatedUser.user();
 
         return LoginResponse.from(TOKEN_TYPE, tokenPair.accessToken(), tokenPair.refreshToken(),
-                accessTokenProvider.getAccessTokenTtlSeconds(), user, loginUser.isNewUser(),
+                accessTokenProvider.getAccessTokenTtlSeconds(), user, authenticatedUser.isNewUser(),
                 userProfileReader.exists(user.getId()));
-    }
-
-    private record LoginUser(User user, boolean isNewUser) {
-    }
-
-    private record TokenPair(String accessToken, String refreshToken) {
     }
 }

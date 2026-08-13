@@ -12,7 +12,8 @@ import com.fitset.auth.AuthProvider;
 import com.fitset.auth.AuthService;
 import com.fitset.auth.LoginRequest;
 import com.fitset.auth.LoginResponse;
-import com.fitset.auth.OAuthTokenVerifier;
+import com.fitset.auth.RotatedToken;
+import com.fitset.auth.SocialUserReader;
 import com.fitset.auth.RefreshTokenManager;
 import com.fitset.auth.SocialUser;
 import com.fitset.auth.TokenRefreshRequest;
@@ -24,7 +25,6 @@ import com.fitset.user.User;
 import com.fitset.user.UserReader;
 import com.fitset.user.UserWriter;
 import com.fitset.user.profile.UserProfileReader;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -40,7 +40,7 @@ import org.mockito.quality.Strictness;
 class AuthServiceTest {
 
     @Mock
-    OAuthTokenVerifier kakaoVerifier;
+    SocialUserReader socialUserReader;
 
     @Mock
     UserReader userReader;
@@ -60,7 +60,7 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(List.of(kakaoVerifier), userReader, userWriter, userProfileReader,
+        return new AuthService(socialUserReader, userReader, userWriter, userProfileReader,
                 accessTokenProvider, refreshTokenManager);
     }
 
@@ -74,19 +74,6 @@ class AuthServiceTest {
 
     @Nested
     class 사용자는_소셜_로그인을_할_수_있다 {
-
-        @Test
-        void 지원하지_않는_provider면_AUTH_PROVIDER_UNSUPPORTED_예외() {
-            // given
-            authService = authService();
-            LoginRequest request = new LoginRequest("apple", "token", true);
-
-            // when & then
-            assertThatThrownBy(() -> authService.login(request))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
-        }
 
         @Test
         void 개인정보_미동의면_PRIVACY_CONSENT_REQUIRED_예외() {
@@ -157,8 +144,8 @@ class AuthServiceTest {
         }
 
         private void 소셜_검증_통과() {
-            given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
-            given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
+            given(socialUserReader.read(AuthProvider.KAKAO, "token"))
+                    .willReturn(new SocialUser("kakao-123", "user@example.com"));
         }
 
         private void 토큰_발급_스텁(UUID userId, String accessToken, String refreshToken) {
@@ -191,7 +178,7 @@ class AuthServiceTest {
             authService = authService();
             UUID userId = UUID.randomUUID();
             given(refreshTokenManager.rotate("old-refresh"))
-                    .willReturn(new RefreshTokenManager.RotatedToken(userId, "new-refresh"));
+                    .willReturn(new RotatedToken(userId, "new-refresh"));
             given(accessTokenProvider.createAccessToken(userId)).willReturn("new-access-jwt");
             given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
 

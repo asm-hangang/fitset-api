@@ -11,6 +11,7 @@ import com.fitset.auth.RefreshToken;
 import com.fitset.auth.RefreshTokenGenerator;
 import com.fitset.auth.RefreshTokenManager;
 import com.fitset.auth.RefreshTokenRepository;
+import com.fitset.auth.RotatedToken;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import java.time.Instant;
@@ -123,7 +124,7 @@ class RefreshTokenManagerTest {
             given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
 
             // when
-            RefreshTokenManager.RotatedToken rotated = refreshTokenManager.rotate("old-refresh");
+            RotatedToken rotated = refreshTokenManager.rotate("old-refresh");
 
             // then
             assertThat(rotated.userId()).isEqualTo(userId);

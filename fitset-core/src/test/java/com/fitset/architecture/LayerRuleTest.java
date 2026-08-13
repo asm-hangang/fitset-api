@@ -32,11 +32,12 @@ class LayerRuleTest {
     }
 
     @Test
-    @DisplayName("비즈니스 계층은 데이터 접근 계층을 건너뛰어 참조하지 않는다")
-    void 서비스는_리포지토리를_직접_참조하지_않는다() {
+    @DisplayName("비즈니스 계층은 데이터 접근 계층(Repository·외부 공급자 검증기)을 건너뛰어 참조하지 않는다")
+    void 서비스는_자원_접근을_직접_참조하지_않는다() {
         noClasses().that().haveSimpleNameEndingWith("Service")
                 .should().dependOnClassesThat(우리_클래스중("Repository"))
-                .because("Repository 접근은 Implement 계층(Reader·Writer·Manager)이 맡는다")
+                .orShould().dependOnClassesThat(우리_클래스중("Verifier"))
+                .because("자원 접근(DB·외부 공급자)은 Implement 계층(Reader·Writer·Manager)이 맡는다")
                 .check(코어_클래스들);
     }
 
