@@ -1,10 +1,10 @@
 package com.fitset.client.oauth;
 
-import com.fitset.auth.domain.AuthProvider;
-import com.fitset.auth.domain.SocialUser;
-import com.fitset.auth.oauth.OAuthTokenVerifier;
-import com.fitset.common.exception.BusinessException;
-import com.fitset.common.exception.ErrorCode;
+import com.fitset.auth.AuthProvider;
+import com.fitset.auth.SocialUser;
+import com.fitset.auth.OAuthTokenVerifier;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;

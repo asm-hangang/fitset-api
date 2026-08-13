@@ -1,6 +1,6 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.User;
+import com.fitset.user.User;
 import java.util.UUID;
 
 public final class UserFixture {

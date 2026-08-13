@@ -1,9 +1,9 @@
 package com.fitset.fixture.routine;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.routine.domain.Routine;
-import com.fitset.routine.domain.RoutineExercisePlan;
-import com.fitset.routine.domain.RoutineSetPlan;
+import com.fitset.exercise.Exercise;
+import com.fitset.routine.Routine;
+import com.fitset.routine.RoutineExercisePlan;
+import com.fitset.routine.RoutineSetPlan;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

@@ -176,18 +176,24 @@ Exercise bench = ExercisePersister.persistBenchPress(em);
 ```
 
 ```
-fitset-api/src/test/java/com/fitset/
-├── unit/
-│   └── exercise/
-│       ├── domain/
-│       │   └── ExerciseTest.java            // 도메인 단위(불변식·팩토리)
-│       └── service/
-│           └── ExerciseQueryServiceTest.java // 서비스 단위
-├── integration/
-│   └── exercise/
-│       └── ExerciseApiIntegrationTest.java  // 통합
-└── fixture/
+fitset-core/src/test/java/com/fitset/
+└── unit/                                    // 도메인·서비스 단위
     └── exercise/
-        ├── ExerciseFixture.java             // 순수 객체 (단위·통합 공용)
+        ├── ExerciseTest.java                // 불변식·팩토리
+        ├── ExerciseQueryServiceTest.java
+        └── equipment/
+            └── EquipmentQueryServiceTest.java
+
+fitset-core/src/testFixtures/java/com/fitset/
+└── fixture/                                 // 단위·통합이 공유 (java-test-fixtures)
+    └── exercise/
+        ├── ExerciseFixture.java             // 순수 객체
         └── ExercisePersister.java           // 저장 전담 (통합 전용)
+
+fitset-api/src/test/java/com/fitset/
+└── integration/
+    └── exercise/
+        └── ExerciseApiIntegrationTest.java  // 통합
 ```
+
+**단위 테스트는 대상 클래스와 같은 개념 패키지를 따른다**(계층으로 나누지 않는다 — [코드 컨벤션 §패키지 구조](./code-conventions.md)). `unit`·`integration`·`fixture` 구분은 계층이 아니라 **테스트 종류**라서 그대로 둔다.
