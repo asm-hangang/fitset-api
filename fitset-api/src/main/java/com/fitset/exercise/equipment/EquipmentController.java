@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class EquipmentController {
 
-    private final EquipmentQueryService equipmentQueryService;
+    private final EquipmentService equipmentService;
 
     @Operation(summary = "운동 장비 목록 조회", description = "운동 장비 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ListResponse<EquipmentResponse>> getEquipments() {
-        return ResponseEntity.ok(ListResponse.of(equipmentQueryService.getEquipments()));
+        return ResponseEntity.ok(ListResponse.of(equipmentService.getEquipments()));
     }
 }

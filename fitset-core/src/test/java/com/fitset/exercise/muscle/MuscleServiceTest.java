@@ -5,10 +5,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.exercise.MediaUrlFactory;
-import com.fitset.exercise.muscle.Muscle;
-import com.fitset.exercise.muscle.MuscleQueryService;
-import com.fitset.exercise.muscle.MuscleReader;
-import com.fitset.exercise.muscle.MuscleResponse;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -17,12 +13,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class MuscleQueryServiceTest {
+class MuscleServiceTest {
 
     @Mock
     MuscleReader muscleReader;
 
-    MuscleQueryService service;
+    MuscleService service;
 
     @Nested
     class 사용자는_근육_목록을_조회할_수_있다 {
@@ -30,7 +26,7 @@ class MuscleQueryServiceTest {
         @Test
         void 등록된_근육을_썸네일_URL과_함께_응답으로_변환한다() {
             // given
-            service = new MuscleQueryService(muscleReader, new MediaUrlFactory("https://cdn.test"));
+            service = new MuscleService(muscleReader, new MediaUrlFactory("https://cdn.test"));
             given(muscleReader.readAll())
                     .willReturn(List.of(Muscle.create("chest", "가슴"),
                             Muscle.create("back", "등")));
@@ -49,7 +45,7 @@ class MuscleQueryServiceTest {
         @Test
         void 등록된_근육이_없으면_빈_목록을_반환한다() {
             // given
-            service = new MuscleQueryService(muscleReader, new MediaUrlFactory("https://cdn.test"));
+            service = new MuscleService(muscleReader, new MediaUrlFactory("https://cdn.test"));
             given(muscleReader.readAll()).willReturn(List.of());
 
             // when

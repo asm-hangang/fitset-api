@@ -4,12 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.exercise.Exercise;
-import com.fitset.exercise.ExerciseDetailResponse;
-import com.fitset.exercise.ExerciseQueryService;
-import com.fitset.exercise.ExerciseReader;
-import com.fitset.exercise.ExerciseResponse;
-import com.fitset.exercise.MediaUrlFactory;
 import com.fitset.exercise.equipment.Equipment;
 import com.fitset.exercise.equipment.EquipmentReader;
 import com.fitset.exercise.muscle.MuscleReader;
@@ -26,7 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class ExerciseQueryServiceTest {
+class ExerciseServiceTest {
 
     private static final String SLUG = "barbell-bench-press";
 
@@ -39,11 +33,11 @@ class ExerciseQueryServiceTest {
     @Mock
     EquipmentReader equipmentReader;
 
-    ExerciseQueryService service;
+    ExerciseService service;
 
     @BeforeEach
     void setUp() {
-        service = new ExerciseQueryService(
+        service = new ExerciseService(
                 exerciseReader, muscleReader, equipmentReader, new MediaUrlFactory("https://cdn.test"));
     }
 

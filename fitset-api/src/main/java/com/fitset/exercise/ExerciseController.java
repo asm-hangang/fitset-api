@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.fitset.common.ApiResponse;
 
 @Tag(name = "운동 종목", description = "운동 종목 라이브러리 조회 API")
 @RestController
@@ -19,12 +18,12 @@ import com.fitset.common.ApiResponse;
 @RequiredArgsConstructor
 public class ExerciseController {
 
-    private final ExerciseQueryService exerciseQueryService;
+    private final ExerciseService exerciseService;
 
     @Operation(summary = "운동 종목 목록 조회", description = "운동 종목 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
     public ResponseEntity<ListResponse<ExerciseResponse>> getExercises() {
-        return ResponseEntity.ok(ListResponse.of(exerciseQueryService.getExercises()));
+        return ResponseEntity.ok(ListResponse.of(exerciseService.getExercises()));
     }
 
     @Operation(
@@ -39,6 +38,6 @@ public class ExerciseController {
     public ResponseEntity<ExerciseDetailResponse> getExercise(
             @Parameter(description = "운동 종목 ID", required = true) @PathVariable UUID exerciseId
     ) {
-        return ResponseEntity.ok(exerciseQueryService.getExercise(exerciseId));
+        return ResponseEntity.ok(exerciseService.getExercise(exerciseId));
     }
 }

@@ -1,4 +1,4 @@
-package com.fitset.exercise.muscle;
+package com.fitset.exercise.equipment;
 
 import com.fitset.exercise.MediaUrlFactory;
 import java.util.List;
@@ -11,14 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class MuscleQueryService {
+public class EquipmentService {
 
-    private final MuscleReader muscleReader;
+    private final EquipmentReader equipmentReader;
     private final MediaUrlFactory mediaUrlFactory;
 
-    public List<MuscleResponse> getMuscles() {
-        return muscleReader.readAll().stream()
-                .map(muscle -> MuscleResponse.from(muscle, mediaUrlFactory))
+    public List<EquipmentResponse> getEquipments() {
+        return equipmentReader.readAll().stream()
+                .map(equipment -> EquipmentResponse.from(equipment, mediaUrlFactory))
                 .toList();
     }
 }

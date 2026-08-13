@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ExerciseQueryService {
+public class ExerciseService {
 
     private final ExerciseReader exerciseReader;
     private final MuscleReader muscleReader;
