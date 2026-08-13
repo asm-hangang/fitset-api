@@ -60,7 +60,8 @@ public class Exercise extends BaseEntity {
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
-            List<Instruction> instructions) {
+            List<Instruction> instructions
+    ) {
         this.name = name;
         this.slug = slug;
         this.difficulty = difficulty;
@@ -75,7 +76,8 @@ public class Exercise extends BaseEntity {
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
-            List<Instruction> instructions) {
+            List<Instruction> instructions
+    ) {
         if (name == null || name.isBlank()
                 || slug == null || slug.isBlank()
                 || difficulty == null

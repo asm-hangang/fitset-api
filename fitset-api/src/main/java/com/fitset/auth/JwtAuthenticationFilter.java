@@ -29,7 +29,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.startsWith(BEARER_PREFIX)) {
+        if (header != null && header.startsWith(BEARER_PREFIX)
+    ) {
             try {
                 UUID userId = accessTokenProvider.parseUserId(header.substring(BEARER_PREFIX.length()));
                 request.setAttribute(USER_ID_ATTRIBUTE, userId);

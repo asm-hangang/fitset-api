@@ -45,7 +45,8 @@ public class WorkoutSet extends BaseEntity {
             BigDecimal weight,
             int reps,
             int durationSeconds,
-            int restSeconds) {
+            int restSeconds
+    ) {
         this.workoutExercise = workoutExercise;
         this.orderIndex = orderIndex;
         this.weight = weight;
@@ -61,7 +62,8 @@ public class WorkoutSet extends BaseEntity {
             BigDecimal weight,
             Integer reps,
             Integer durationSeconds,
-            Integer restSeconds) {
+            Integer restSeconds
+    ) {
         BigDecimal resolvedWeight = weight == null ? BigDecimal.ZERO : weight;
         int resolvedReps = reps == null ? 0 : reps;
         int resolvedDuration = durationSeconds == null ? 0 : durationSeconds;

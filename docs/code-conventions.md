@@ -87,6 +87,27 @@ com.fitset
 
 ---
 
+## 포맷
+
+- **메서드·생성자의 파라미터가 여러 줄이면 닫는 괄호를 내린다.** 마지막 파라미터 뒤에 `) {` 를 붙이지 않는다. 파라미터가 늘거나 줄 때 마지막 줄을 건드리지 않아, 그 변경이 diff 에 섞이지 않는다.
+
+```java
+public static Exercise create(
+        String name,
+        String slug,
+        Difficulty difficulty,
+        ExerciseType exerciseType,
+        UUID equipmentId,
+        List<Instruction> instructions
+) {
+    ...
+}
+```
+
+- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§DTO 참고). record 는 닫는 괄호를 마지막 컴포넌트 줄에 붙인다.
+
+---
+
 ## 1. Controller
 
 **책임**: HTTP 요청/응답 변환. 그 이상은 하지 않는다.

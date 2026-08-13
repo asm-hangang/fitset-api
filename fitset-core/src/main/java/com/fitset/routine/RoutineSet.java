@@ -41,7 +41,8 @@ public class RoutineSet extends BaseEntity {
             int orderIndex,
             BigDecimal defaultWeight,
             int targetReps,
-            int targetDurationSeconds) {
+            int targetDurationSeconds
+    ) {
         this.routineExercise = routineExercise;
         this.orderIndex = orderIndex;
         this.defaultWeight = defaultWeight;
@@ -55,7 +56,8 @@ public class RoutineSet extends BaseEntity {
             int orderIndex,
             BigDecimal defaultWeight,
             Integer targetReps,
-            Integer targetDurationSeconds) {
+            Integer targetDurationSeconds
+    ) {
         BigDecimal weight = defaultWeight == null ? BigDecimal.ZERO : defaultWeight;
         int reps = targetReps == null ? 0 : targetReps;
         int durationSeconds = targetDurationSeconds == null ? 0 : targetDurationSeconds;

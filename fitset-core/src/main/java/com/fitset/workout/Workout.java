@@ -70,7 +70,8 @@ public class Workout extends BaseEntity {
             Instant startedAt,
             Instant endedAt,
             int activeDurationSeconds,
-            List<WorkoutExercisePlan> plans) {
+            List<WorkoutExercisePlan> plans
+    ) {
         Workout workout = create(userId, routineId, startedAt, endedAt, activeDurationSeconds);
         workout.applyPlans(plans);
         return workout;
@@ -81,7 +82,8 @@ public class Workout extends BaseEntity {
             Instant startedAt,
             Instant endedAt,
             int activeDurationSeconds,
-            List<WorkoutExercisePlan> plans) {
+            List<WorkoutExercisePlan> plans
+    ) {
         validateSession(startedAt, endedAt, activeDurationSeconds);
         this.routineId = routineId;
         this.startedAt = startedAt;

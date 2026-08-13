@@ -38,7 +38,8 @@ public class WorkoutController {
     @GetMapping(path = "/{workoutId}", version = "1")
     public ResponseEntity<WorkoutDetailResponse> getWorkout(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId) {
+            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId
+    ) {
         return ResponseEntity.ok(workoutService.getWorkout(loginUserId, workoutId));
     }
 
@@ -55,7 +56,8 @@ public class WorkoutController {
     public ResponseEntity<WorkoutDetailResponse> replaceWorkout(
             @LoginUser UUID loginUserId,
             @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId,
-            @Valid @RequestBody WorkoutCommitRequest request) {
+            @Valid @RequestBody WorkoutCommitRequest request
+    ) {
         return ResponseEntity.ok(workoutService.replaceWorkout(loginUserId, workoutId, request));
     }
 
@@ -63,7 +65,8 @@ public class WorkoutController {
     @DeleteMapping(path = "/{workoutId}", version = "1")
     public ResponseEntity<Void> deleteWorkout(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId) {
+            @Parameter(description = "워크아웃 ID", required = true) @PathVariable UUID workoutId
+    ) {
         workoutService.deleteWorkout(loginUserId, workoutId);
         return ResponseEntity.noContent().build();
     }

@@ -19,7 +19,8 @@ public record LoginResponse(
             long accessTokenExpiresIn,
             User user,
             boolean isNewUser,
-            boolean hasProfile) {
+            boolean hasProfile
+    ) {
         return new LoginResponse(tokenType, accessToken, refreshToken, accessTokenExpiresIn,
                 isNewUser, hasProfile, InnerUserResponse.from(user));
     }

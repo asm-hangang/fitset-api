@@ -25,7 +25,8 @@ public record ExerciseDetailResponse(
             Exercise exercise,
             Map<UUID, Muscle> muscles,
             Map<UUID, Equipment> equipments,
-            MediaUrlFactory mediaUrlFactory) {
+            MediaUrlFactory mediaUrlFactory
+    ) {
         return new ExerciseDetailResponse(
                 exercise.getId(),
                 exercise.getName(),

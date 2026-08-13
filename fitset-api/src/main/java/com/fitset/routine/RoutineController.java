@@ -48,7 +48,8 @@ public class RoutineController {
     @GetMapping(path = "/{routineId}", version = "1")
     public ResponseEntity<RoutineDetailResponse> getRoutine(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId) {
+            @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId
+    ) {
         return ResponseEntity.ok(routineService.getRoutine(loginUserId, routineId));
     }
 
@@ -65,7 +66,8 @@ public class RoutineController {
     public ResponseEntity<RoutineDetailResponse> replaceRoutine(
             @LoginUser UUID loginUserId,
             @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId,
-            @Valid @RequestBody RoutineCommitRequest request) {
+            @Valid @RequestBody RoutineCommitRequest request
+    ) {
         return ResponseEntity.ok(routineService.replaceRoutine(loginUserId, routineId, request));
     }
 
@@ -73,7 +75,8 @@ public class RoutineController {
     @DeleteMapping(path = "/{routineId}", version = "1")
     public ResponseEntity<Void> deleteRoutine(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId) {
+            @Parameter(description = "루틴 ID", required = true) @PathVariable UUID routineId
+    ) {
         routineService.deleteRoutine(loginUserId, routineId);
         return ResponseEntity.noContent().build();
     }

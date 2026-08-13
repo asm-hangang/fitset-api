@@ -25,7 +25,8 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
             MethodParameter parameter,
             ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
-            WebDataBinderFactory binderFactory) {
+            WebDataBinderFactory binderFactory
+    ) {
         Object userId = webRequest.getAttribute(
                 JwtAuthenticationFilter.USER_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         if (userId == null) {

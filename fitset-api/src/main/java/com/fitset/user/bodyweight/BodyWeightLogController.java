@@ -45,7 +45,8 @@ public class BodyWeightLogController {
     @DeleteMapping(path = "/{bodyWeightLogId}", version = "1")
     public ResponseEntity<Void> deleteLog(
             @LoginUser UUID loginUserId,
-            @Parameter(description = "체중 기록 ID", required = true) @PathVariable UUID bodyWeightLogId) {
+            @Parameter(description = "체중 기록 ID", required = true) @PathVariable UUID bodyWeightLogId
+    ) {
         bodyWeightLogService.deleteLog(loginUserId, bodyWeightLogId);
         return ResponseEntity.noContent().build();
     }

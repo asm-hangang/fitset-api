@@ -56,7 +56,8 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal heightCm,
             WorkoutGoal workoutGoal,
-            Level level) {
+            Level level
+    ) {
         this.userId = userId;
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
@@ -75,7 +76,8 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal heightCm,
             WorkoutGoal workoutGoal,
-            Level level) {
+            Level level
+    ) {
         if (userId == null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
@@ -90,7 +92,8 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal heightCm,
             WorkoutGoal workoutGoal,
-            Level level) {
+            Level level
+    ) {
         validateRequired(nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
@@ -108,7 +111,8 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal heightCm,
             WorkoutGoal workoutGoal,
-            Level level) {
+            Level level
+    ) {
         if (nickname == null || nickname.isBlank()
                 || profileImageUrl == null || profileImageUrl.isBlank()
                 || gender == null || birthDate == null || heightCm == null

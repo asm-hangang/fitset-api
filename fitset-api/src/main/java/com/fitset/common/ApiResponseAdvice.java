@@ -37,7 +37,8 @@ public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
             MediaType contentType,
             Class<? extends HttpMessageConverter<?>> converterType,
             ServerHttpRequest request,
-            ServerHttpResponse response) {
+            ServerHttpResponse response
+    ) {
         // 204 처럼 본문이 없는 응답은 빈 껍데기를 만들지 않는다.
         if (body == null) {
             return null;
