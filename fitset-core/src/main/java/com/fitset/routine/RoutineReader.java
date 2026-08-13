@@ -22,7 +22,6 @@ public class RoutineReader {
         return routineRepository.findAllByUserIdOrderByUpdatedAtDesc(userId);
     }
 
-    // 워크아웃은 루틴 없이도 만들 수 있어, 지정된 경우에만 존재를 확인한다.
     public void verifyExistsIfPresent(UUID routineId) {
         if (routineId != null && !routineRepository.existsById(routineId)) {
             throw new BusinessException(ErrorCode.ROUTINE_NOT_FOUND);

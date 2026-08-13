@@ -60,8 +60,4 @@ public class WorkoutExercise extends BaseEntity {
         }
         return workoutExercise;
     }
-
-    public List<WorkoutSet> getSets() {
-        return Collections.unmodifiableList(sets);
-    }
 }

@@ -7,10 +7,6 @@ import com.fitset.user.AuthProvider;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
-/**
- * 소셜 공급자에서 사용자 정보를 읽는다. 공급자별 검증기는 외부 자원 접근이라
- * 비즈니스 계층이 알지 않고, 어느 검증기를 쓸지 고르는 것도 여기서 끝낸다.
- */
 @Implement
 @RequiredArgsConstructor
 public class SocialUserReader {

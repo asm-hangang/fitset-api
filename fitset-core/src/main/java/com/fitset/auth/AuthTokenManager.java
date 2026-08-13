@@ -22,10 +22,6 @@ public class AuthTokenManager {
                 accessTokenProvider.getAccessTokenTtlSeconds());
     }
 
-    /**
-     * 저장된 refresh 토큰을 확인해 새 값으로 회전시키고 access 토큰을 다시 발급한다.
-     * 쓴 refresh 토큰은 즉시 무효가 된다.
-     */
     public AuthToken reissue(String refreshTokenValue) {
         RefreshToken storedToken = refreshTokenRepository.findByTokenValue(refreshTokenValue)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_INVALID));
@@ -44,7 +40,6 @@ public class AuthTokenManager {
         refreshTokenRepository.deleteByUserId(userId);
     }
 
-    /** 사용자당 refresh 토큰은 하나만 유지한다. 이미 있으면 회전시키고 없으면 발급한다. */
     private String issueRefreshToken(UUID userId) {
         String tokenValue = refreshTokenGenerator.generate();
         Instant expiresAt = refreshTokenGenerator.expiresAt();

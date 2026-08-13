@@ -55,7 +55,6 @@ public class WorkoutSet extends BaseEntity {
         this.restSeconds = restSeconds;
     }
 
-    /** 어느 값이 유효한지는 조회 시점에 종목 타입으로 판단하므로, 여기서는 타입별 필수값을 따지지 않는다. */
     static WorkoutSet create(
             WorkoutExercise workoutExercise,
             int orderIndex,

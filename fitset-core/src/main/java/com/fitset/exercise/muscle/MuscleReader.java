@@ -26,7 +26,6 @@ public class MuscleReader {
         return muscleRepository.findAllByIdIn(muscleIds);
     }
 
-    // 종목이 참조하는 근육은 FK 가 보장하므로 존재 검증 없이 값만 채운다.
     public Map<UUID, Muscle> readAllByIds(Collection<UUID> muscleIds) {
         Set<UUID> distinctIds = Set.copyOf(muscleIds);
         if (distinctIds.isEmpty()) {

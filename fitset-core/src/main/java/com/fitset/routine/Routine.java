@@ -12,7 +12,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
-import java.util.Collections;
 import com.fitset.routine.RoutineCommitRequest.InnerExerciseRequest;
 import java.util.List;
 import java.util.UUID;
@@ -72,10 +71,6 @@ public class Routine extends BaseEntity {
             InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(RoutineExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
-    }
-
-    public List<RoutineExercise> getExercises() {
-        return Collections.unmodifiableList(exercises);
     }
 
     public int exerciseCount() {

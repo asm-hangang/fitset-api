@@ -27,7 +27,6 @@ public class ExerciseReader {
         return exerciseRepository.findAllWithMuscles();
     }
 
-    // 이미 저장된 참조는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
     public Map<UUID, Exercise> readAllByIds(Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {

@@ -57,9 +57,4 @@ public class RoutineExercise extends BaseEntity {
         }
         return routineExercise;
     }
-
-    public List<RoutineSet> getSets() {
-        return Collections.unmodifiableList(sets);
-    }
-
 }

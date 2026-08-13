@@ -3,10 +3,6 @@ package com.fitset.user;
 import com.fitset.common.Implement;
 import lombok.RequiredArgsConstructor;
 
-/**
- * 소셜 계정으로 사용자를 찾고, 없으면 등록한다.
- * 소셜 개념(SocialUser·AuthProvider)을 알지 않도록 원시 값으로 받는다.
- */
 @Implement
 @RequiredArgsConstructor
 public class UserRegistrar {

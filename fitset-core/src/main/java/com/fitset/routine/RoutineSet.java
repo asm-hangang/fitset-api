@@ -50,7 +50,6 @@ public class RoutineSet extends BaseEntity {
         this.targetDurationSeconds = targetDurationSeconds;
     }
 
-    /** 어느 값이 유효한지는 조회 시점에 종목 타입으로 판단하므로, 여기서는 타입별 필수값을 따지지 않는다. */
     static RoutineSet create(
             RoutineExercise routineExercise,
             int orderIndex,

@@ -24,7 +24,6 @@ public record RoutineDetailResponse(
                         .toList());
     }
 
-    /** @param exerciseType 세트 값이 0 으로 채워지므로, 어느 값이 유효한지 판단할 근거로 함께 내보낸다. */
     public record InnerExerciseResponse(
             UUID id,
             UUID exerciseId,

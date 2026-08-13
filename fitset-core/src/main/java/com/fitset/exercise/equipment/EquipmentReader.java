@@ -20,7 +20,6 @@ public class EquipmentReader {
         return equipmentRepository.findAll();
     }
 
-    // 종목이 참조하는 장비는 FK 가 보장하므로 존재 검증 없이 값만 채운다.
     public Map<UUID, Equipment> readAllByIds(Collection<UUID> equipmentIds) {
         Set<UUID> distinctIds = Set.copyOf(equipmentIds);
         if (distinctIds.isEmpty()) {

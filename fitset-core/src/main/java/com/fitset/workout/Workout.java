@@ -85,7 +85,6 @@ public class Workout extends BaseEntity {
         applyPlans(request.exercises());
     }
 
-    /** 끝난 시각이 시작보다 앞설 수 없다. 요청 하나로는 표현할 수 없는 규칙이라 도메인이 본다. */
     private static void validateSession(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
         if (requireNonNull(endedAt).isBefore(requireNonNull(startedAt))) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
@@ -97,10 +96,6 @@ public class Workout extends BaseEntity {
             InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(WorkoutExercise.create(this, plan.exerciseId(), i, plan.sets()));
         }
-    }
-
-    public List<WorkoutExercise> getExercises() {
-        return Collections.unmodifiableList(exercises);
     }
 
     public int exerciseCount() {
