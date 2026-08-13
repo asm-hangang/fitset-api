@@ -179,7 +179,7 @@ class WorkoutApiIntegrationTest {
     }
 
     @Nested
-    class 사용자는_세션을_조회할_수_있다 {
+    class 사용자는_본인_세션_상세를_조회할_수_있다 {
 
         @Test
         void 본인_세션_상세는_200과_트리_응답() throws Exception {
@@ -215,6 +215,17 @@ class WorkoutApiIntegrationTest {
         }
 
         @Test
+        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", UUID.randomUUID()))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    @Nested
+    class 사용자는_본인_세션_목록을_조회할_수_있다 {
+
+        @Test
         void 본인_세션만_목록에_최신순으로_반환() throws Exception {
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
@@ -227,10 +238,25 @@ class WorkoutApiIntegrationTest {
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
                     .andExpect(jsonPath("$.data.items[0].activeDurationSeconds").value(3600));
         }
+
+        @Test
+        void 세션이_없으면_빈_배열() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items").isArray())
+                    .andExpect(jsonPath("$.data.items.length()").value(0));
+        }
+
+        @Test
+        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        }
     }
 
     @Nested
-    class 사용자는_세션을_수정_삭제할_수_있다 {
+    class 사용자는_세션을_전체_수정할_수_있다 {
 
         @Test
         void 본인_세션_수정이면_200과_교체된_상세() throws Exception {
@@ -247,6 +273,36 @@ class WorkoutApiIntegrationTest {
                     .andExpect(jsonPath("$.data.exercises[0].sets.length()").value(1))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].weight").value(62.5));
         }
+
+        @Test
+        void 타인의_세션_수정이면_403_WORKOUT_FORBIDDEN() throws Exception {
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Workout workout = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workout.getId())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error.code").value("WORKOUT_FORBIDDEN"));
+        }
+
+        @Test
+        void 존재하지_않는_세션이면_404_WORKOUT_NOT_FOUND() throws Exception {
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", UUID.randomUUID())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("WORKOUT_NOT_FOUND"));
+        }
+    }
+
+    @Nested
+    class 사용자는_세션을_삭제할_수_있다 {
 
         @Test
         void 타인의_세션_삭제면_403_WORKOUT_FORBIDDEN() throws Exception {
@@ -269,6 +325,14 @@ class WorkoutApiIntegrationTest {
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workout.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isNoContent());
+        }
+
+        @Test
+        void 존재하지_않는_세션이면_404_WORKOUT_NOT_FOUND() throws Exception {
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", UUID.randomUUID())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("WORKOUT_NOT_FOUND"));
         }
     }
 }
