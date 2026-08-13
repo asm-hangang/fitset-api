@@ -57,46 +57,13 @@ class RoutineTest {
     @Nested
     class 루틴은_종목을_1개_이상_100개_이하로_가진다 {
 
-        @Test
-        void 종목이_100개를_초과하면_INVALID_REQUEST() {
-            List<InnerExerciseRequest> plans =
-                    Collections.nCopies(101, planOf(List.of(weightSet())));
 
-            assertThatThrownBy(() -> create(plans))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
-
-        @Test
-        void 종목이_비면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
     }
 
     @Nested
     class 종목은_세트를_1개_이상_100개_이하로_가진다 {
 
-        @Test
-        void 세트가_100개를_초과하면_INVALID_REQUEST() {
-            List<InnerSetRequest> sets = Collections.nCopies(101, weightSet());
 
-            assertThatThrownBy(() -> create(List.of(planOf(sets))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
-
-        @Test
-        void 세트가_비면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of(planOf(List.of()))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
     }
 
     @Nested
@@ -119,29 +86,7 @@ class RoutineTest {
                     .doesNotThrowAnyException();
         }
 
-        @Test
-        void 무게가_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of(planOf(
-                            List.of(new InnerSetRequest(new BigDecimal("-0.01"), 10, null))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
-        @Test
-        void 횟수가_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, -1, null))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
-        @Test
-        void 목표_시간이_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(List.of(planOf(List.of(new InnerSetRequest(null, null, -1))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
     }
 }

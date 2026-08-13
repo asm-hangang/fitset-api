@@ -68,14 +68,8 @@ public class WorkoutSet extends BaseEntity {
         int resolvedReps = reps == null ? 0 : reps;
         int resolvedDuration = durationSeconds == null ? 0 : durationSeconds;
         int resolvedRest = restSeconds == null ? 0 : restSeconds;
-        requireNotNegative(resolvedWeight, resolvedReps, resolvedDuration, resolvedRest);
         return new WorkoutSet(workoutExercise, orderIndex, resolvedWeight, resolvedReps, resolvedDuration,
                 resolvedRest);
     }
 
-    private static void requireNotNegative(BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
-        if (weight.signum() < 0 || reps < 0 || durationSeconds < 0 || restSeconds < 0) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-    }
 }

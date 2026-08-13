@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,9 +28,9 @@ public record RoutineCommitRequest(
     }
 
     public record InnerSetRequest(
-            BigDecimal defaultWeight,
-            Integer targetReps,
-            Integer targetDurationSeconds
+            @PositiveOrZero BigDecimal defaultWeight,
+            @PositiveOrZero Integer targetReps,
+            @PositiveOrZero Integer targetDurationSeconds
     ) {
     }
 }

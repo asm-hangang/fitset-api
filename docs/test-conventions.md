@@ -196,4 +196,6 @@ fitset-api/src/test/java/com/fitset/
         └── ExerciseApiIntegrationTest.java  // 통합
 ```
 
+**요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 도메인이 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
+
 **단위 테스트는 대상 클래스와 같은 개념 패키지를 따른다**(계층으로 나누지 않는다 — [코드 컨벤션 §패키지 구조](./code-conventions.md)). `unit`·`integration`·`fixture` 구분은 계층이 아니라 **테스트 종류**라서 그대로 둔다.

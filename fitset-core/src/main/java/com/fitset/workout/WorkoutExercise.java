@@ -28,7 +28,6 @@ import org.hibernate.annotations.BatchSize;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExercise extends BaseEntity {
 
-    private static final int MAX_SETS = 100;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_id", nullable = false)
@@ -52,9 +51,6 @@ public class WorkoutExercise extends BaseEntity {
     }
 
     static WorkoutExercise create(Workout workout, UUID exerciseId, int orderIndex, List<InnerSetRequest> setPlans) {
-        if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         WorkoutExercise workoutExercise = new WorkoutExercise(workout, exerciseId, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
             InnerSetRequest setPlan = setPlans.get(i);

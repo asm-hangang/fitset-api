@@ -27,7 +27,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RoutineExercise extends BaseEntity {
 
-    private static final int MAX_SETS = 100;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "routine_id", nullable = false)
@@ -50,9 +49,6 @@ public class RoutineExercise extends BaseEntity {
     }
 
     static RoutineExercise create(Routine routine, UUID exerciseId, int orderIndex, List<InnerSetRequest> setPlans) {
-        if (setPlans.isEmpty() || setPlans.size() > MAX_SETS) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         RoutineExercise routineExercise = new RoutineExercise(routine, exerciseId, orderIndex);
         for (int i = 0; i < setPlans.size(); i++) {
             InnerSetRequest setPlan = setPlans.get(i);

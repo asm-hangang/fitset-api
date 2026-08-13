@@ -1,5 +1,7 @@
 package com.fitset.workout;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -26,7 +28,6 @@ import org.hibernate.annotations.BatchSize;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
 
-    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -49,10 +50,10 @@ public class Workout extends BaseEntity {
     private List<WorkoutExercise> exercises = new ArrayList<>();
 
     private Workout(UUID userId, UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
-        this.userId = userId;
+        this.userId = requireNonNull(userId);
         this.routineId = routineId;
-        this.startedAt = startedAt;
-        this.endedAt = endedAt;
+        this.startedAt = requireNonNull(startedAt);
+        this.endedAt = requireNonNull(endedAt);
         this.activeDurationSeconds = activeDurationSeconds;
     }
 
@@ -63,9 +64,6 @@ public class Workout extends BaseEntity {
             Instant endedAt,
             int activeDurationSeconds
     ) {
-        if (userId == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         validateSession(startedAt, endedAt, activeDurationSeconds);
         return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
     }
@@ -87,16 +85,14 @@ public class Workout extends BaseEntity {
         applyPlans(request.exercises());
     }
 
+    /** 끝난 시각이 시작보다 앞설 수 없다. 요청 하나로는 표현할 수 없는 규칙이라 도메인이 본다. */
     private static void validateSession(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
-        if (startedAt == null || endedAt == null || endedAt.isBefore(startedAt) || activeDurationSeconds < 0) {
+        if (requireNonNull(endedAt).isBefore(requireNonNull(startedAt))) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
     }
 
     private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
-        if (exercisePlans.isEmpty() || exercisePlans.size() > MAX_EXERCISES) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         for (int i = 0; i < exercisePlans.size(); i++) {
             InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(WorkoutExercise.create(this, plan.exerciseId(), i, plan.sets()));

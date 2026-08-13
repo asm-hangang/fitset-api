@@ -3,6 +3,7 @@ package com.fitset.workout;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,7 +14,7 @@ public record WorkoutCommitRequest(
         UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
-        @NotNull Integer activeDurationSeconds,
+        @NotNull @PositiveOrZero Integer activeDurationSeconds,
         @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
 ) {
 
@@ -29,10 +30,10 @@ public record WorkoutCommitRequest(
     }
 
     public record InnerSetRequest(
-            BigDecimal weight,
-            Integer reps,
-            Integer durationSeconds,
-            Integer restSeconds
+            @PositiveOrZero BigDecimal weight,
+            @PositiveOrZero Integer reps,
+            @PositiveOrZero Integer durationSeconds,
+            @PositiveOrZero Integer restSeconds
     ) {
     }
 }

@@ -61,13 +61,7 @@ public class RoutineSet extends BaseEntity {
         BigDecimal weight = defaultWeight == null ? BigDecimal.ZERO : defaultWeight;
         int reps = targetReps == null ? 0 : targetReps;
         int durationSeconds = targetDurationSeconds == null ? 0 : targetDurationSeconds;
-        requireNotNegative(weight, reps, durationSeconds);
         return new RoutineSet(routineExercise, orderIndex, weight, reps, durationSeconds);
     }
 
-    private static void requireNotNegative(BigDecimal weight, int reps, int durationSeconds) {
-        if (weight.signum() < 0 || reps < 0 || durationSeconds < 0) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-    }
 }

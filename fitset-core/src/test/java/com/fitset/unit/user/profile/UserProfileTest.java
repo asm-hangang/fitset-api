@@ -49,84 +49,54 @@ class UserProfileTest {
         }
 
         @Test
-        void workoutGoal이_없으면_INVALID_REQUEST_예외() {
+        void workoutGoal이_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE, HEIGHT_CM, null, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void level이_없으면_INVALID_REQUEST_예외() {
+        void level이_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void userId가_없으면_INVALID_REQUEST_예외() {
+        void userId가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(null, new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY,
                     Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
-        @Test
-        void nickname이_비어있으면_INVALID_REQUEST_예외() {
-            // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    " ", IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
+
 
         @Test
-        void profileImageUrl이_비어있으면_INVALID_REQUEST_예외() {
-            // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    NICKNAME, " ", Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
-
-        @Test
-        void gender가_없으면_INVALID_REQUEST_예외() {
+        void gender가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
                     NICKNAME, IMAGE_URL, null, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void birthDate가_없으면_INVALID_REQUEST_예외() {
+        void birthDate가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.MALE, null, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void heightCm이_없으면_INVALID_REQUEST_예외() {
+        void heightCm이_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -154,29 +124,25 @@ class UserProfileTest {
         }
 
         @Test
-        void workoutGoal이_없으면_INVALID_REQUEST_예외() {
+        void workoutGoal이_없으면_생성할_수_없다() {
             // given
             UserProfile profile = 기본_프로필();
 
             // when & then
             assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, null, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void level이_없으면_INVALID_REQUEST_예외() {
+        void level이_없으면_생성할_수_없다() {
             // given
             UserProfile profile = 기본_프로필();
 
             // when & then
             assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
@@ -193,30 +159,16 @@ class UserProfileTest {
             assertThat(profile.getUserId()).isEqualTo(USER_ID);
         }
 
-        @Test
-        void nickname이_비어있으면_INVALID_REQUEST_예외() {
-            // given
-            UserProfile profile = 기본_프로필();
-
-            // when & then
-            assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
-                    " ", IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
         @Test
-        void heightCm이_없으면_INVALID_REQUEST_예외() {
+        void heightCm이_없으면_생성할_수_없다() {
             // given
             UserProfile profile = 기본_프로필();
 
             // when & then
             assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.fitset.routine;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -24,7 +26,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Routine extends BaseEntity {
 
-    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -40,8 +41,8 @@ public class Routine extends BaseEntity {
     private List<RoutineExercise> exercises = new ArrayList<>();
 
     private Routine(UUID userId, String name, boolean aiGenerated) {
-        this.userId = userId;
-        this.name = name;
+        this.userId = requireNonNull(userId);
+        this.name = requireNonNull(name);
         this.aiGenerated = aiGenerated;
     }
 
@@ -50,9 +51,6 @@ public class Routine extends BaseEntity {
     }
 
     public static Routine create(UUID userId, String name, boolean aiGenerated) {
-        if (userId == null || name == null || name.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new Routine(userId, name, aiGenerated);
     }
 
@@ -63,19 +61,13 @@ public class Routine extends BaseEntity {
     }
 
     public void replaceSnapshot(RoutineCommitRequest request) {
-        if (request.name() == null || request.name().isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        this.name = request.name();
+        this.name = requireNonNull(request.name());
         this.aiGenerated = Boolean.TRUE.equals(request.isAiGenerated());
         this.exercises.clear();
         applyPlans(request.exercises());
     }
 
     private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
-        if (exercisePlans.isEmpty() || exercisePlans.size() > MAX_EXERCISES) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         for (int i = 0; i < exercisePlans.size(); i++) {
             InnerExerciseRequest plan = exercisePlans.get(i);
             exercises.add(RoutineExercise.create(this, plan.exerciseId(), i, plan.sets()));

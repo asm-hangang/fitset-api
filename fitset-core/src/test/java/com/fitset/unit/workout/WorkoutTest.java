@@ -96,28 +96,17 @@ class WorkoutTest {
         }
 
         @Test
-        void startedAt이_없으면_INVALID_REQUEST() {
+        void startedAt이_없으면_생성할_수_없다() {
             assertThatThrownBy(() -> create(null, ENDED, 3600, List.of(plan(List.of(set())))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void endedAt이_없으면_INVALID_REQUEST() {
+        void endedAt이_없으면_생성할_수_없다() {
             assertThatThrownBy(() -> create(STARTED, null, 3600, List.of(plan(List.of(set())))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
-        @Test
-        void activeDurationSeconds가_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, -1, List.of(plan(List.of(set())))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
         // 순수 운동 시간은 경과 시간과 별개라, 한 세트도 안 센 세션은 0 이 정상이다.
         @Test
@@ -162,80 +151,16 @@ class WorkoutTest {
                     .doesNotThrowAnyException();
         }
 
-        @Test
-        void 무게가_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new InnerSetRequest(new BigDecimal("-0.01"), 10, null, null))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
-        @Test
-        void 횟수가_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new InnerSetRequest(null, -1, null, null))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
-        @Test
-        void 수행_시간이_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new InnerSetRequest(null, null, -1, null))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
-        @Test
-        void 휴식_시간이_음수면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(
-                            plan(List.of(new InnerSetRequest(null, null, null, -1))))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
     }
 
     @Nested
     class 종목_세트_개수_제한 {
 
-        @Test
-        void 종목이_100개를_초과하면_INVALID_REQUEST() {
-            List<InnerExerciseRequest> plans = Collections.nCopies(101, plan(List.of(set())));
 
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, plans))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
 
-        @Test
-        void 세트가_100개를_초과하면_INVALID_REQUEST() {
-            List<InnerSetRequest> sets = Collections.nCopies(101, set());
 
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(plan(sets))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
-
-        @Test
-        void 종목이_비면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of()))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
-
-        @Test
-        void 세트가_비면_INVALID_REQUEST() {
-            assertThatThrownBy(() -> create(STARTED, ENDED, 3600, List.of(plan(List.of()))))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
     }
 }
