@@ -40,11 +40,8 @@ public class RefreshToken extends BaseEntity {
     }
 
     public void rotate(String newTokenValue, Instant newExpiresAt) {
-        if (newTokenValue == null || newTokenValue.isBlank() || newExpiresAt == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        this.tokenValue = newTokenValue;
-        this.expiresAt = newExpiresAt;
+        this.tokenValue = requireNonNull(newTokenValue);
+        this.expiresAt = requireNonNull(newExpiresAt);
     }
 
     public void validateNotExpired(Instant now) {

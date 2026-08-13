@@ -37,10 +37,6 @@ public class BodyWeightLog extends BaseEntity {
     }
 
     public static BodyWeightLog create(UUID userId, BigDecimal weightKg, Instant measuredAt) {
-        // 0 이하 체중은 도메인 규칙이라 남긴다. 존재 여부는 생성자가 본다.
-        if (requireNonNull(weightKg).compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new BodyWeightLog(userId, weightKg, measuredAt);
     }
 

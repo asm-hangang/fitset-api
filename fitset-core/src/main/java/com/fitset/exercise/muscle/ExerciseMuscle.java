@@ -1,5 +1,7 @@
 package com.fitset.exercise.muscle;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -41,15 +43,12 @@ public class ExerciseMuscle extends BaseEntity {
     private MuscleRole role;
 
     private ExerciseMuscle(Exercise exercise, UUID muscleId, MuscleRole role) {
-        this.exercise = exercise;
-        this.muscleId = muscleId;
-        this.role = role;
+        this.exercise = requireNonNull(exercise);
+        this.muscleId = requireNonNull(muscleId);
+        this.role = requireNonNull(role);
     }
 
     public static ExerciseMuscle create(Exercise exercise, UUID muscleId, MuscleRole role) {
-        if (exercise == null || muscleId == null || role == null) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
         return new ExerciseMuscle(exercise, muscleId, role);
     }
 }

@@ -2,13 +2,16 @@ package com.fitset.workout;
 
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.routine.RoutineReader;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class WorkoutService {
@@ -32,7 +35,7 @@ public class WorkoutService {
     }
 
     @Transactional
-    public WorkoutDetailResponse createWorkout(UUID loginUserId, WorkoutCommitRequest request) {
+    public WorkoutDetailResponse createWorkout(UUID loginUserId, @Valid WorkoutCommitRequest request) {
         routineReader.verifyExistsIfPresent(request.routineId());
         exerciseReader.verifyAllExist(request.exerciseIds());
 
@@ -43,7 +46,7 @@ public class WorkoutService {
     }
 
     @Transactional
-    public WorkoutDetailResponse replaceWorkout(UUID loginUserId, UUID workoutId, WorkoutCommitRequest request) {
+    public WorkoutDetailResponse replaceWorkout(UUID loginUserId, UUID workoutId, @Valid WorkoutCommitRequest request) {
         Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
         routineReader.verifyExistsIfPresent(request.routineId());

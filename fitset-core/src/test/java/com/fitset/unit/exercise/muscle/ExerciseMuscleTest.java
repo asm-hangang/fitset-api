@@ -35,31 +35,25 @@ class ExerciseMuscleTest {
         }
 
         @Test
-        void exercise가_없으면_INVALID_REQUEST_예외() {
+        void exercise가_없으면_매핑할_수_없다() {
             // when & then
             assertThatThrownBy(() ->
                     ExerciseMuscle.create(null, MUSCLE_ID, MuscleRole.PRIMARY))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void muscle이_없으면_INVALID_REQUEST_예외() {
+        void muscle이_없으면_매핑할_수_없다() {
             // when & then
             assertThatThrownBy(() -> ExerciseMuscle.create(ExerciseFixture.benchPress(), null, MuscleRole.PRIMARY))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
 
         @Test
-        void role이_없으면_INVALID_REQUEST_예외() {
+        void role이_없으면_매핑할_수_없다() {
             // when & then
             assertThatThrownBy(() -> ExerciseMuscle.create(ExerciseFixture.benchPress(), MUSCLE_ID, null))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 }

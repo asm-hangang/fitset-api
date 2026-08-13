@@ -1,11 +1,14 @@
 package com.fitset.user.profile;
 
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserProfileService {
@@ -18,7 +21,7 @@ public class UserProfileService {
     }
 
     @Transactional
-    public UserProfileResponse createProfile(UUID userId, UserProfileRequest request) {
+    public UserProfileResponse createProfile(UUID userId, @Valid UserProfileRequest request) {
         userProfileReader.verifyNotExists(userId);
 
         UserProfile profile = UserProfile.create(userId, request);
@@ -27,7 +30,7 @@ public class UserProfileService {
     }
 
     @Transactional
-    public UserProfileResponse replaceProfile(UUID userId, UserProfileRequest request) {
+    public UserProfileResponse replaceProfile(UUID userId, @Valid UserProfileRequest request) {
         UserProfile profile = userProfileReader.read(userId);
 
         profile.replaceSnapshot(request);

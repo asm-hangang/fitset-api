@@ -54,14 +54,6 @@ class BodyWeightLogTest {
                     .isInstanceOf(NullPointerException.class);
         }
 
-        @Test
-        void weightKg가_0_이하면_INVALID_REQUEST_예외() {
-            // when & then
-            assertThatThrownBy(() -> BodyWeightLog.create(USER_ID, BigDecimal.ZERO, MEASURED_AT))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
-        }
     }
 
     @Nested

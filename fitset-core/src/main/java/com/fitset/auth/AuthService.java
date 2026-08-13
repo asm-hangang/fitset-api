@@ -6,12 +6,15 @@ import com.fitset.user.AuthProvider;
 import com.fitset.user.RegisteredUser;
 import com.fitset.user.UserRegistrar;
 import com.fitset.user.profile.UserProfileReader;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AuthService {
@@ -24,7 +27,7 @@ public class AuthService {
     private final AuthTokenManager authTokenManager;
 
     @Transactional
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(@Valid LoginRequest request) {
         validatePrivacyConsent(request);
 
         AuthProvider provider = AuthProvider.from(request.provider());
@@ -37,7 +40,7 @@ public class AuthService {
     }
 
     @Transactional
-    public TokenResponse refresh(TokenRefreshRequest request) {
+    public TokenResponse refresh(@Valid TokenRefreshRequest request) {
         AuthToken token = authTokenManager.reissue(request.refreshToken());
 
         return TokenResponse.from(TOKEN_TYPE, token.accessToken(), token.refreshToken(),
@@ -49,7 +52,7 @@ public class AuthService {
         authTokenManager.revoke(userId);
     }
 
-    private void validatePrivacyConsent(LoginRequest request) {
+    private void validatePrivacyConsent(@Valid LoginRequest request) {
         if (!Boolean.TRUE.equals(request.agreedToPrivacyPolicy())) {
             throw new BusinessException(ErrorCode.PRIVACY_CONSENT_REQUIRED);
         }

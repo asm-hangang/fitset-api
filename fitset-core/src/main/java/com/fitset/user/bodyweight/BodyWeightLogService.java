@@ -1,12 +1,15 @@
 package com.fitset.user.bodyweight;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BodyWeightLogService {
@@ -15,7 +18,7 @@ public class BodyWeightLogService {
     private final BodyWeightLogWriter bodyWeightLogWriter;
 
     @Transactional
-    public BodyWeightLogResponse createLog(UUID userId, BodyWeightLogCreateRequest request) {
+    public BodyWeightLogResponse createLog(UUID userId, @Valid BodyWeightLogCreateRequest request) {
         BodyWeightLog log = BodyWeightLog.create(userId, request.weightKg(), request.measuredAt());
 
         return BodyWeightLogResponse.from(bodyWeightLogWriter.append(log));
