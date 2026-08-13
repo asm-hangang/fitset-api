@@ -32,7 +32,7 @@ public class ExerciseService {
         Map<UUID, Equipment> equipments = equipmentReader.readAllByIds(equipmentIdsOf(exercises));
 
         return exercises.stream()
-                .map(exercise -> ExerciseResponse.from(exercise, muscles, equipments, mediaUrlFactory))
+                .map(exercise -> toResponse(exercise, muscles, equipments.get(exercise.getEquipmentId())))
                 .toList();
     }
 
@@ -41,7 +41,33 @@ public class ExerciseService {
         Map<UUID, Muscle> muscles = muscleReader.readAllByIds(exercise.muscleIds());
         Map<UUID, Equipment> equipments = equipmentReader.readAllByIds(Set.of(exercise.getEquipmentId()));
 
-        return ExerciseDetailResponse.from(exercise, muscles, equipments, mediaUrlFactory);
+        return toDetailResponse(exercise, muscles, equipments.get(exercise.getEquipmentId()));
+    }
+
+    private ExerciseResponse toResponse(Exercise exercise, Map<UUID, Muscle> muscles, Equipment equipment) {
+        return ExerciseResponse.from(
+                exercise,
+                muscles,
+                ExerciseResponse.InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl(equipment)),
+                mediaUrlFactory.url(MediaAsset.EXERCISE_THUMBNAIL, exercise.getSlug()),
+                mediaUrlFactory.url(MediaAsset.EXERCISE_VIDEO, exercise.getSlug()));
+    }
+
+    private ExerciseDetailResponse toDetailResponse(
+            Exercise exercise,
+            Map<UUID, Muscle> muscles,
+            Equipment equipment
+    ) {
+        return ExerciseDetailResponse.from(
+                exercise,
+                muscles,
+                ExerciseDetailResponse.InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl(equipment)),
+                mediaUrlFactory.url(MediaAsset.EXERCISE_THUMBNAIL, exercise.getSlug()),
+                mediaUrlFactory.url(MediaAsset.EXERCISE_VIDEO, exercise.getSlug()));
+    }
+
+    private String equipmentThumbnailUrl(Equipment equipment) {
+        return mediaUrlFactory.url(MediaAsset.EQUIPMENT_THUMBNAIL, equipment.getSlug());
     }
 
     private Set<UUID> muscleIdsOf(Collection<Exercise> exercises) {

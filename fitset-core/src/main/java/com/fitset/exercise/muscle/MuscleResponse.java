@@ -1,6 +1,5 @@
 package com.fitset.exercise.muscle;
 
-import com.fitset.exercise.MediaUrlFactory;
 import java.util.UUID;
 
 public record MuscleResponse(
@@ -9,8 +8,7 @@ public record MuscleResponse(
         String thumbnailUrl
 ) {
 
-    public static MuscleResponse from(Muscle muscle, MediaUrlFactory mediaUrlFactory) {
-        return new MuscleResponse(muscle.getId(), muscle.getName(),
-                mediaUrlFactory.muscleThumbnailUrl(muscle.getSlug()));
+    public static MuscleResponse from(Muscle muscle, String thumbnailUrl) {
+        return new MuscleResponse(muscle.getId(), muscle.getName(), thumbnailUrl);
     }
 }

@@ -1,6 +1,5 @@
 package com.fitset.exercise.equipment;
 
-import com.fitset.exercise.MediaUrlFactory;
 import java.util.UUID;
 
 public record EquipmentResponse(
@@ -9,10 +8,10 @@ public record EquipmentResponse(
         String thumbnailUrl
 ) {
 
-    public static EquipmentResponse from(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
+    public static EquipmentResponse from(Equipment equipment, String thumbnailUrl) {
         return new EquipmentResponse(
                 equipment.getId(),
                 equipment.getName(),
-                mediaUrlFactory.equipmentThumbnailUrl(equipment.getSlug()));
+                thumbnailUrl);
     }
 }
