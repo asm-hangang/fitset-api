@@ -28,7 +28,7 @@ public class UserProfileService {
     public UserProfileResponse createProfile(UUID userId, UserProfileRequest request) {
         userProfileValidator.verifyNotExists(userId);
 
-        UserProfile profile = UserProfile.create(userId, request);
+        UserProfile profile = newProfile(userId, request);
 
         return UserProfileResponse.from(userProfileRepository.save(profile));
     }
@@ -37,8 +37,18 @@ public class UserProfileService {
     public UserProfileResponse replaceProfile(UUID userId, UserProfileRequest request) {
         UserProfile profile = userProfileReader.read(userId);
 
-        profile.replaceSnapshot(request);
+        replaceSnapshot(profile, request);
 
         return UserProfileResponse.from(profile);
+    }
+
+    private UserProfile newProfile(UUID userId, UserProfileRequest request) {
+        return UserProfile.create(userId, request.nickname(), request.profileImageUrl(), request.gender(),
+                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
+    }
+
+    private void replaceSnapshot(UserProfile profile, UserProfileRequest request) {
+        profile.replaceSnapshot(request.nickname(), request.profileImageUrl(), request.gender(),
+                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
     }
 }

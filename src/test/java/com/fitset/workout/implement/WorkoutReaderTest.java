@@ -8,13 +8,9 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerSetRequest;
-import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -34,9 +30,10 @@ class WorkoutReaderTest {
     WorkoutReader workoutReader;
 
     private static Workout 세션() {
-        return Workout.create(UUID.randomUUID(), new WorkoutCommitRequest(null, Instant.parse("2026-07-03T09:00:00Z"),
-                Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(),
-                        List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90))))));
+        Workout workout = Workout.create(UUID.randomUUID(), null, Instant.parse("2026-07-03T09:00:00Z"),
+                Instant.parse("2026-07-03T10:05:00Z"), 3600);
+        workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 45, 90);
+        return workout;
     }
 
     @Nested

@@ -5,8 +5,6 @@ import static java.util.Objects.requireNonNull;
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.routine.dto.RoutineCommitRequest.InnerExerciseRequest;
-import com.fitset.routine.dto.RoutineCommitRequest;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,24 +44,21 @@ public class Routine extends BaseEntity {
         this.aiGenerated = aiGenerated;
     }
 
-    public static Routine create(UUID userId, RoutineCommitRequest request) {
-        Routine routine = new Routine(userId, request.name(), Boolean.TRUE.equals(request.isAiGenerated()));
-        routine.applyPlans(request.exercises());
-        return routine;
+    public static Routine create(UUID userId, String name, boolean aiGenerated) {
+        return new Routine(userId, name, aiGenerated);
     }
 
-    public void replaceSnapshot(RoutineCommitRequest request) {
-        this.name = requireNonNull(request.name());
-        this.aiGenerated = Boolean.TRUE.equals(request.isAiGenerated());
+    public void replaceSnapshot(String name, boolean aiGenerated) {
+        this.name = requireNonNull(name);
+        this.aiGenerated = aiGenerated;
         this.exercises.clear();
-        applyPlans(request.exercises());
     }
 
-    private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
-        for (int i = 0; i < exercisePlans.size(); i++) {
-            InnerExerciseRequest plan = exercisePlans.get(i);
-            exercises.add(RoutineExercise.create(this, plan.exerciseId(), i, plan.sets()));
-        }
+    // 순서는 컬렉션이 정한다. 호출자가 orderIndex 를 넘기지 않으므로 어긋날 수 없다.
+    public RoutineExercise addExercise(UUID exerciseId) {
+        RoutineExercise exercise = new RoutineExercise(this, exerciseId, exercises.size());
+        exercises.add(exercise);
+        return exercise;
     }
 
     public int exerciseCount() {

@@ -3,7 +3,6 @@ package com.fitset.user.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.user.dto.UserProfileRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -19,8 +18,8 @@ class UserProfileTest {
     private static final BigDecimal HEIGHT_CM = new BigDecimal("175.5");
 
     private static UserProfile 기본_프로필() {
-        return UserProfile.create(USER_ID, new UserProfileRequest(
-                NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
+        return UserProfile.create(USER_ID,
+                NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
     }
 
     @Nested
@@ -45,25 +44,25 @@ class UserProfileTest {
         @Test
         void workoutGoal이_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE, HEIGHT_CM, null, Level.INTERMEDIATE)))
+            assertThatThrownBy(() -> UserProfile.create(USER_ID,
+                    NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE, HEIGHT_CM, null, Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void level이_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null)))
+            assertThatThrownBy(() -> UserProfile.create(USER_ID,
+                    NICKNAME, IMAGE_URL, Gender.FEMALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null))
                     .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void userId가_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> UserProfile.create(null, new UserProfileRequest(
+            assertThatThrownBy(() -> UserProfile.create(null,
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY,
-                    Level.INTERMEDIATE)))
+                    Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
 
@@ -72,24 +71,24 @@ class UserProfileTest {
         @Test
         void gender가_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, null, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
+            assertThatThrownBy(() -> UserProfile.create(USER_ID,
+                    NICKNAME, IMAGE_URL, null, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void birthDate가_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.MALE, null, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
+            assertThatThrownBy(() -> UserProfile.create(USER_ID,
+                    NICKNAME, IMAGE_URL, Gender.MALE, null, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void heightCm이_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> UserProfile.create(USER_ID, new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
+            assertThatThrownBy(() -> UserProfile.create(USER_ID,
+                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
     }
@@ -103,9 +102,9 @@ class UserProfileTest {
             UserProfile profile = 기본_프로필();
 
             // when
-            profile.replaceSnapshot(new UserProfileRequest(
+            profile.replaceSnapshot(
                     "벌크왕", "https://cdn.fitset.app/profiles/p2.webp", Gender.FEMALE, LocalDate.of(2000, 1, 2),
-                    new BigDecimal("162.0"), WorkoutGoal.WEIGHT_LOSS, Level.BEGINNER));
+                    new BigDecimal("162.0"), WorkoutGoal.WEIGHT_LOSS, Level.BEGINNER);
 
             // then
             assertThat(profile.getNickname()).isEqualTo("벌크왕");
@@ -123,8 +122,8 @@ class UserProfileTest {
             UserProfile profile = 기본_프로필();
 
             // when & then
-            assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, null, Level.INTERMEDIATE)))
+            assertThatThrownBy(() -> profile.replaceSnapshot(
+                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, null, Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
 
@@ -134,8 +133,8 @@ class UserProfileTest {
             UserProfile profile = 기본_프로필();
 
             // when & then
-            assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null)))
+            assertThatThrownBy(() -> profile.replaceSnapshot(
+                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM, WorkoutGoal.HYPERTROPHY, null))
                     .isInstanceOf(NullPointerException.class);
         }
 
@@ -145,9 +144,9 @@ class UserProfileTest {
             UserProfile profile = 기본_프로필();
 
             // when
-            profile.replaceSnapshot(new UserProfileRequest(
+            profile.replaceSnapshot(
                     "벌크왕", IMAGE_URL, Gender.MALE, BIRTH_DATE, HEIGHT_CM,
-                    WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
+                    WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
 
             // then
             assertThat(profile.getUserId()).isEqualTo(USER_ID);
@@ -160,8 +159,8 @@ class UserProfileTest {
             UserProfile profile = 기본_프로필();
 
             // when & then
-            assertThatThrownBy(() -> profile.replaceSnapshot(new UserProfileRequest(
-                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE)))
+            assertThatThrownBy(() -> profile.replaceSnapshot(
+                    NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
                     .isInstanceOf(NullPointerException.class);
         }
     }

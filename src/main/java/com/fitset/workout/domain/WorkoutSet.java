@@ -37,7 +37,7 @@ public class WorkoutSet extends BaseEntity {
     @Column(name = "rest_seconds", nullable = false)
     private int restSeconds;
 
-    private WorkoutSet(
+    WorkoutSet(
             WorkoutExercise workoutExercise,
             int orderIndex,
             BigDecimal weight,
@@ -51,22 +51,6 @@ public class WorkoutSet extends BaseEntity {
         this.reps = reps;
         this.durationSeconds = durationSeconds;
         this.restSeconds = restSeconds;
-    }
-
-    static WorkoutSet create(
-            WorkoutExercise workoutExercise,
-            int orderIndex,
-            BigDecimal weight,
-            Integer reps,
-            Integer durationSeconds,
-            Integer restSeconds
-    ) {
-        BigDecimal resolvedWeight = weight == null ? BigDecimal.ZERO : weight;
-        int resolvedReps = reps == null ? 0 : reps;
-        int resolvedDuration = durationSeconds == null ? 0 : durationSeconds;
-        int resolvedRest = restSeconds == null ? 0 : restSeconds;
-        return new WorkoutSet(workoutExercise, orderIndex, resolvedWeight, resolvedReps, resolvedDuration,
-                resolvedRest);
     }
 
 }

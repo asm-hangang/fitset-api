@@ -34,7 +34,7 @@ public class RoutineSet extends BaseEntity {
     @Column(name = "target_duration_seconds", nullable = false)
     private int targetDurationSeconds;
 
-    private RoutineSet(
+    RoutineSet(
             RoutineExercise routineExercise,
             int orderIndex,
             BigDecimal defaultWeight,
@@ -46,19 +46,6 @@ public class RoutineSet extends BaseEntity {
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;
         this.targetDurationSeconds = targetDurationSeconds;
-    }
-
-    static RoutineSet create(
-            RoutineExercise routineExercise,
-            int orderIndex,
-            BigDecimal defaultWeight,
-            Integer targetReps,
-            Integer targetDurationSeconds
-    ) {
-        BigDecimal weight = defaultWeight == null ? BigDecimal.ZERO : defaultWeight;
-        int reps = targetReps == null ? 0 : targetReps;
-        int durationSeconds = targetDurationSeconds == null ? 0 : targetDurationSeconds;
-        return new RoutineSet(routineExercise, orderIndex, weight, reps, durationSeconds);
     }
 
 }

@@ -1,6 +1,7 @@
 package com.fitset.routine.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -13,6 +14,8 @@ import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.routine.domain.Routine;
+import com.fitset.routine.domain.RoutineExercise;
+import com.fitset.routine.domain.RoutineSet;
 import com.fitset.routine.dto.RoutineCommitRequest.InnerExerciseRequest;
 import com.fitset.routine.dto.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.dto.RoutineCommitRequest;
@@ -96,9 +99,8 @@ class RoutineServiceTest {
         void 소유자가_요청하면_종목과_세트를_담아_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Routine routine = Routine.create(ownerId, new RoutineCommitRequest("가슴·삼두 루틴 A", false,
-                    List.of(new InnerExerciseRequest(UUID.randomUUID(),
-                            List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, null))))));
+            Routine routine = Routine.create(ownerId, "가슴·삼두 루틴 A", false);
+            routine.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 0);
             given(routineReader.read(any())).willReturn(routine);
             종목_조회_스텁();
 
@@ -193,9 +195,10 @@ class RoutineServiceTest {
         void 소유자가_요청하면_스냅샷을_통째로_교체한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Routine routine = Routine.create(ownerId, new RoutineCommitRequest("예전 루틴", false,
-                    List.of(new InnerExerciseRequest(UUID.randomUUID(), List.of(new InnerSetRequest(new BigDecimal("40.00"),
-                            8, null), new InnerSetRequest(new BigDecimal("40.00"), 8, null))))));
+            Routine routine = Routine.create(ownerId, "예전 루틴", false);
+            RoutineExercise previous = routine.addExercise(UUID.randomUUID());
+            previous.addSet(new BigDecimal("40.00"), 8, 0);
+            previous.addSet(new BigDecimal("40.00"), 8, 0);
             given(routineReader.read(any())).willReturn(routine);
             종목_조회_스텁();
 
@@ -237,6 +240,43 @@ class RoutineServiceTest {
 
             // then
             then(routineRepository).should().delete(routine);
+        }
+    }
+
+    @Nested
+    class 세트_계획값은_종목_타입과_무관하게_0_이상이면_된다 {
+
+        @Test
+        void 보내지_않은_계획값은_0으로_채운다() {
+            // given
+            종목_조회_스텁();
+            RoutineCommitRequest request = new RoutineCommitRequest("루틴", false,
+                    List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(null, null, null)))));
+
+            // when
+            service.createRoutine(UUID.randomUUID(), request);
+
+            // then
+            ArgumentCaptor<Routine> captor = ArgumentCaptor.forClass(Routine.class);
+            then(routineRepository).should().save(captor.capture());
+            RoutineSet stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
+            assertThat(stored.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(stored.getTargetReps()).isZero();
+            assertThat(stored.getTargetDurationSeconds()).isZero();
+        }
+
+        @Test
+        void 종목_타입에_맞지_않는_계획값만_보내도_통과한다() {
+            // given
+            종목_조회_스텁();
+            RoutineCommitRequest request = new RoutineCommitRequest("루틴", false,
+                    List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(null, 15, null)))));
+
+            // when & then
+            assertThatCode(() -> service.createRoutine(UUID.randomUUID(), request))
+                    .doesNotThrowAnyException();
         }
     }
 }

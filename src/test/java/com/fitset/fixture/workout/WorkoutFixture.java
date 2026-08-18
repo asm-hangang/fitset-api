@@ -2,6 +2,7 @@ package com.fitset.fixture.workout;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.dto.WorkoutCommitRequest.InnerSetRequest;
 import com.fitset.workout.dto.WorkoutCommitRequest;
@@ -28,7 +29,11 @@ public final class WorkoutFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        return Workout.create(userId, benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt));
+        Workout workout = Workout.create(userId, routineId, startedAt, endedAt, 3600);
+        WorkoutExercise added = workout.addExercise(exercise.getId());
+        added.addSet(new BigDecimal("60.00"), 10, 45, 90);
+        added.addSet(new BigDecimal("60.00"), 8, 40, 0);
+        return workout;
     }
 
     public static WorkoutCommitRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {

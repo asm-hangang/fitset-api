@@ -5,8 +5,6 @@ import static java.util.Objects.requireNonNull;
 import com.fitset.common.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
-import com.fitset.workout.dto.WorkoutCommitRequest;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -57,22 +55,24 @@ public class Workout extends BaseEntity {
         this.activeDurationSeconds = activeDurationSeconds;
     }
 
-    public static Workout create(UUID userId, WorkoutCommitRequest request) {
-        validateSession(request.startedAt(), request.endedAt());
-        Workout workout = new Workout(userId, request.routineId(), request.startedAt(), request.endedAt(),
-                request.activeDurationSeconds());
-        workout.applyPlans(request.exercises());
-        return workout;
+    public static Workout create(
+            UUID userId,
+            UUID routineId,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDurationSeconds
+    ) {
+        validateSession(startedAt, endedAt);
+        return new Workout(userId, routineId, startedAt, endedAt, activeDurationSeconds);
     }
 
-    public void replaceSnapshot(WorkoutCommitRequest request) {
-        validateSession(request.startedAt(), request.endedAt());
-        this.routineId = request.routineId();
-        this.startedAt = request.startedAt();
-        this.endedAt = request.endedAt();
-        this.activeDurationSeconds = request.activeDurationSeconds();
+    public void replaceSnapshot(UUID routineId, Instant startedAt, Instant endedAt, int activeDurationSeconds) {
+        validateSession(startedAt, endedAt);
+        this.routineId = routineId;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDurationSeconds = activeDurationSeconds;
         this.exercises.clear();
-        applyPlans(request.exercises());
     }
 
     private static void validateSession(Instant startedAt, Instant endedAt) {
@@ -81,11 +81,10 @@ public class Workout extends BaseEntity {
         }
     }
 
-    private void applyPlans(List<InnerExerciseRequest> exercisePlans) {
-        for (int i = 0; i < exercisePlans.size(); i++) {
-            InnerExerciseRequest plan = exercisePlans.get(i);
-            exercises.add(WorkoutExercise.create(this, plan.exerciseId(), i, plan.sets()));
-        }
+    public WorkoutExercise addExercise(UUID exerciseId) {
+        WorkoutExercise exercise = new WorkoutExercise(this, exerciseId, exercises.size());
+        exercises.add(exercise);
+        return exercise;
     }
 
     public int exerciseCount() {

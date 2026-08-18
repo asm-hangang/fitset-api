@@ -3,7 +3,6 @@ package com.fitset.user.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.fitset.common.BaseEntity;
-import com.fitset.user.dto.UserProfileRequest;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -69,19 +68,35 @@ public class UserProfile extends BaseEntity {
         this.level = requireNonNull(level);
     }
 
-    public static UserProfile create(UUID userId, UserProfileRequest request) {
-        return new UserProfile(userId, request.nickname(), request.profileImageUrl(), request.gender(),
-                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
+    public static UserProfile create(
+            UUID userId,
+            String nickname,
+            String profileImageUrl,
+            Gender gender,
+            LocalDate birthDate,
+            BigDecimal heightCm,
+            WorkoutGoal workoutGoal,
+            Level level
+    ) {
+        return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
     }
 
-    public void replaceSnapshot(UserProfileRequest request) {
-        this.nickname = requireNonNull(request.nickname());
-        this.profileImageUrl = requireNonNull(request.profileImageUrl());
-        this.gender = requireNonNull(request.gender());
-        this.birthDate = requireNonNull(request.birthDate());
-        this.heightCm = requireNonNull(request.heightCm());
-        this.workoutGoal = requireNonNull(request.workoutGoal());
-        this.level = requireNonNull(request.level());
+    public void replaceSnapshot(
+            String nickname,
+            String profileImageUrl,
+            Gender gender,
+            LocalDate birthDate,
+            BigDecimal heightCm,
+            WorkoutGoal workoutGoal,
+            Level level
+    ) {
+        this.nickname = requireNonNull(nickname);
+        this.profileImageUrl = requireNonNull(profileImageUrl);
+        this.gender = requireNonNull(gender);
+        this.birthDate = requireNonNull(birthDate);
+        this.heightCm = requireNonNull(heightCm);
+        this.workoutGoal = requireNonNull(workoutGoal);
+        this.level = requireNonNull(level);
     }
 
 }

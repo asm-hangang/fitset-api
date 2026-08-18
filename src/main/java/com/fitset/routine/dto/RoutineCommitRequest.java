@@ -20,7 +20,6 @@ public record RoutineCommitRequest(
         return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
     }
 
-
     public record InnerExerciseRequest(
             @NotNull UUID exerciseId,
             @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets

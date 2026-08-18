@@ -146,6 +146,7 @@ public class ExerciseController {
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
   - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
+  - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newRoutine`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
@@ -191,7 +192,8 @@ public class RoutineCommandService {
 
 - **해야 할 일**
   - 엔티티 생성은 **정적 팩토리 메서드**(`create`)로 한다. 필수값 검증·UUID 할당을 생성 시점에 강제.
-  - 상태 변경은 의미 있는 메서드로 노출(`rename`, `complete`, `addExercise`). setter 대신 행위 메서드.
+  - 상태 변경은 의미 있는 메서드로 노출(`rename`, `complete`, `replaceSnapshot`). setter 대신 행위 메서드.
+  - **자식은 루트를 거쳐서만 생긴다.** 루트를 먼저 만들고 `workout.addExercise(exerciseId)` · `exercise.addSet(...)` 로 붙인다. 자식의 생성자는 package-private 이라 밖에서 만들 수 없고, `orderIndex` 는 컬렉션 크기로 자기 채번하므로 호출자가 순서를 어긋나게 할 수 없다.
   - 불변식은 엔티티 안에서 검증(예: 소유자 확인, 상태 전이 가능 여부).
   - **존재 여부는 생성자에서 `requireNonNull` 로 막는다.** `if (a == null || b == null ...) throw` 로 필드를 나열하지 않는다. 값이 없는 것은 호출자의 잘못이지 사용자 입력 오류가 아니다(입력 검증은 요청 DTO 의 `@Valid` 가 맡는다).
   - **요청 DTO 가 이미 검증한 값을 도메인에서 다시 검증하지 않는다.** 빈 문자열·범위는 `@NotBlank`·`@Positive` 가 맡는다. 도메인은 자기 전제(존재 여부)와 **요청으로 표현할 수 없는 규칙**(교차 필드·상태 전이·소유자)만 본다.
@@ -201,8 +203,8 @@ public class RoutineCommandService {
   - `@Setter` 전면 개방 금지. public 무인자 생성자 대신 `protected` 기본 생성자(JPA용).
   - `new`로 직접 생성하지 않는다 → 생성자는 감추고 팩토리로만 생성.
   - Repository·Service·웹 타입 의존 금지. 도메인은 순수하게 유지.
-  - 다만 **요청 DTO 는 웹 타입이 아니므로**(§2 와 같은 기준) 팩토리가 그대로 받아도 된다. 같은 값을 옮겨 담기만 하는 중간 값객체를 두지 않는다.
-  - **요청의 필드를 하나씩 풀어 넘기지 않는다.** `Workout.create(userId, request)` 처럼 요청째로 받는다. 필드를 풀면 호출부가 요청 구조를 알아야 하고, 필드가 늘 때마다 시그니처와 호출부가 함께 흔들린다. 기본값 보정(`isAiGenerated` 의 null → false)도 도메인이 한자리에서 처리한다.
+  - **요청 DTO 도 받지 않는다.** 팩토리는 필드를 그대로 받는다(`Workout.create(userId, routineId, startedAt, endedAt, activeDurationSeconds)`). 요청을 받으면 엔티티가 와이어 포맷을 알게 되고, 생략 가능한 필드의 널 보정까지 떠안는다.
+  - **널 보정은 도메인이 하지 않는다.** `targetReps` 가 없을 때 0 으로 채우는 것은 요청 계약의 일이다. 도메인은 non-null 만 받는다.
 - **규칙**
   - 생성자는 `protected`(JPA용) + `private` 전체 생성자. 외부 생성 경로는 팩토리 하나로 통일.
   - 식별자는 UUID이며 **JPA가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**를 쓴다: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 시간순 정렬이 되어 인덱스 지역성이 좋다. 팩토리에서 id를 수동 할당하지 않으며, 영속화 전에는 `id`가 `null`이다.
@@ -397,6 +399,7 @@ public record WorkoutExercisePlan(
 ```
   - **요청 DTO에만** 검증 애너테이션(`@NotBlank`, `@Size` 등)을 둔다.
   - 응답 DTO는 **엔티티 → DTO 변환을 정적 팩토리 `from`** 에 둔다. 엔티티를 응답에 그대로 노출하지 않는다.
+  - **요청 DTO 는 도메인을 모른다.** 값과 검증 계약만 갖고, 엔티티로 옮기는 일은 서비스가 한다. 생략된 필드의 널 보정도 서비스에서 끝나므로 요청이 비워 둘 수 있다는 사실이 도메인까지 넘어가지 않는다.
   - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
 
 ```java

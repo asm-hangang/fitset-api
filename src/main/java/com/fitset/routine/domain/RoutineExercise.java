@@ -1,7 +1,7 @@
 package com.fitset.routine.domain;
 
 import com.fitset.common.BaseEntity;
-import com.fitset.routine.dto.RoutineCommitRequest.InnerSetRequest;
+import java.math.BigDecimal;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -39,19 +39,15 @@ public class RoutineExercise extends BaseEntity {
     @OrderBy("orderIndex ASC")
     private List<RoutineSet> sets = new ArrayList<>();
 
-    private RoutineExercise(Routine routine, UUID exerciseId, int orderIndex) {
+    RoutineExercise(Routine routine, UUID exerciseId, int orderIndex) {
         this.routine = routine;
         this.exerciseId = exerciseId;
         this.orderIndex = orderIndex;
     }
 
-    static RoutineExercise create(Routine routine, UUID exerciseId, int orderIndex, List<InnerSetRequest> setPlans) {
-        RoutineExercise routineExercise = new RoutineExercise(routine, exerciseId, orderIndex);
-        for (int i = 0; i < setPlans.size(); i++) {
-            InnerSetRequest setPlan = setPlans.get(i);
-            routineExercise.sets.add(RoutineSet.create(
-                    routineExercise, i, setPlan.defaultWeight(), setPlan.targetReps(), setPlan.targetDurationSeconds()));
-        }
-        return routineExercise;
+    public RoutineSet addSet(BigDecimal defaultWeight, int targetReps, int targetDurationSeconds) {
+        RoutineSet set = new RoutineSet(this, sets.size(), defaultWeight, targetReps, targetDurationSeconds);
+        sets.add(set);
+        return set;
     }
 }

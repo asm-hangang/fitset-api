@@ -1,7 +1,7 @@
 package com.fitset.workout.domain;
 
 import com.fitset.common.BaseEntity;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerSetRequest;
+import java.math.BigDecimal;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,20 +41,15 @@ public class WorkoutExercise extends BaseEntity {
     @OrderBy("orderIndex ASC")
     private List<WorkoutSet> sets = new ArrayList<>();
 
-    private WorkoutExercise(Workout workout, UUID exerciseId, int orderIndex) {
+    WorkoutExercise(Workout workout, UUID exerciseId, int orderIndex) {
         this.workout = workout;
         this.exerciseId = exerciseId;
         this.orderIndex = orderIndex;
     }
 
-    static WorkoutExercise create(Workout workout, UUID exerciseId, int orderIndex, List<InnerSetRequest> setPlans) {
-        WorkoutExercise workoutExercise = new WorkoutExercise(workout, exerciseId, orderIndex);
-        for (int i = 0; i < setPlans.size(); i++) {
-            InnerSetRequest setPlan = setPlans.get(i);
-            workoutExercise.sets.add(WorkoutSet.create(
-                    workoutExercise, i, setPlan.weight(), setPlan.reps(), setPlan.durationSeconds(),
-                    setPlan.restSeconds()));
-        }
-        return workoutExercise;
+    public WorkoutSet addSet(BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
+        WorkoutSet set = new WorkoutSet(this, sets.size(), weight, reps, durationSeconds, restSeconds);
+        sets.add(set);
+        return set;
     }
 }

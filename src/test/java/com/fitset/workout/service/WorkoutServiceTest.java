@@ -15,6 +15,8 @@ import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.routine.implement.RoutineValidator;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutExercise;
+import com.fitset.workout.domain.WorkoutSet;
 import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.dto.WorkoutCommitRequest.InnerSetRequest;
 import com.fitset.workout.dto.WorkoutCommitRequest;
@@ -67,10 +69,12 @@ class WorkoutServiceTest {
     }
 
     private Workout workoutOf(UUID ownerId, UUID routineId) {
-        return Workout.create(ownerId, new WorkoutCommitRequest(routineId, Instant.parse("2026-07-03T09:00:00Z"),
-                Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(),
-                        List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
-                                new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0))))));
+        Workout workout = Workout.create(ownerId, routineId, Instant.parse("2026-07-03T09:00:00Z"),
+                Instant.parse("2026-07-03T10:05:00Z"), 3600);
+        WorkoutExercise exercise = workout.addExercise(UUID.randomUUID());
+        exercise.addSet(new BigDecimal("60.00"), 10, 45, 90);
+        exercise.addSet(new BigDecimal("60.00"), 8, 40, 0);
+        return workout;
     }
 
     private void 종목_조회_스텁() {
@@ -284,6 +288,44 @@ class WorkoutServiceTest {
 
             // then
             then(workoutRepository).should().delete(workout);
+        }
+    }
+
+    @Nested
+    class 세트_실측값은_종목_타입과_무관하게_0_이상이면_된다 {
+
+        @Test
+        void 보내지_않은_측정값은_0으로_채운다() {
+            // given
+            종목_조회_스텁();
+            WorkoutCommitRequest request = new WorkoutCommitRequest(null, Instant.parse("2026-07-03T09:00:00Z"),
+                    Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(null, null, null, null)))));
+
+            // when
+            service.createWorkout(UUID.randomUUID(), request);
+
+            // then
+            ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
+            then(workoutRepository).should().save(captor.capture());
+            WorkoutSet stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
+            assertThat(stored.getWeight()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(stored.getReps()).isZero();
+            assertThat(stored.getDurationSeconds()).isZero();
+            assertThat(stored.getRestSeconds()).isZero();
+        }
+
+        @Test
+        void 종목_타입에_맞지_않는_측정값만_보내도_통과한다() {
+            // given
+            종목_조회_스텁();
+            WorkoutCommitRequest request = new WorkoutCommitRequest(null, Instant.parse("2026-07-03T09:00:00Z"),
+                    Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                            List.of(new InnerSetRequest(null, 15, null, null)))));
+
+            // when & then
+            assertThatCode(() -> service.createWorkout(UUID.randomUUID(), request))
+                    .doesNotThrowAnyException();
         }
     }
 }
