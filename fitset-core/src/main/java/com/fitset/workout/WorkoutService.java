@@ -1,9 +1,11 @@
 package com.fitset.workout;
 
+import com.fitset.exercise.Exercise;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.routine.RoutineReader;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,12 +39,12 @@ public class WorkoutService {
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, @Valid WorkoutCommitRequest request) {
         routineReader.verifyExistsIfPresent(request.routineId());
-        exerciseReader.verifyAllExist(request.exerciseIds());
+        Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         Workout workout = Workout.create(loginUserId, request);
         workoutWriter.append(workout);
 
-        return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));
+        return WorkoutDetailResponse.from(workout, exercises);
     }
 
     @Transactional
@@ -50,12 +52,12 @@ public class WorkoutService {
         Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
         routineReader.verifyExistsIfPresent(request.routineId());
-        exerciseReader.verifyAllExist(request.exerciseIds());
+        Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         workout.replaceSnapshot(request);
         workoutWriter.flush();
 
-        return WorkoutDetailResponse.from(workout, exerciseReader.readAllByIds(request.exerciseIds()));
+        return WorkoutDetailResponse.from(workout, exercises);
     }
 
     @Transactional

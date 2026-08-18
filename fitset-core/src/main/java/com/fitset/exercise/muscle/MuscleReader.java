@@ -23,7 +23,7 @@ public class MuscleReader {
     }
 
     public List<Muscle> readAllByIdsInOrder(Collection<UUID> muscleIds) {
-        return muscleRepository.findAllByIdIn(muscleIds);
+        return findAllExisting(Set.copyOf(muscleIds));
     }
 
     public Map<UUID, Muscle> readAllByIds(Collection<UUID> muscleIds) {
@@ -31,14 +31,16 @@ public class MuscleReader {
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        return muscleRepository.findAllByIdIn(distinctIds).stream()
+
+        return findAllExisting(distinctIds).stream()
                 .collect(Collectors.toMap(Muscle::getId, Function.identity()));
     }
 
-    public void verifyAllExist(Collection<UUID> muscleIds) {
-        Set<UUID> distinctIds = Set.copyOf(muscleIds);
-        if (muscleRepository.countByIdIn(distinctIds) != distinctIds.size()) {
+    private List<Muscle> findAllExisting(Set<UUID> distinctIds) {
+        List<Muscle> muscles = muscleRepository.findAllByIdIn(distinctIds);
+        if (muscles.size() != distinctIds.size()) {
             throw new BusinessException(ErrorCode.MUSCLE_NOT_FOUND);
         }
+        return muscles;
     }
 }

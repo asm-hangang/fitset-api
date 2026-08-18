@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -125,8 +124,8 @@ class RoutineServiceTest {
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseReader).verifyAllExist(anyCollection());
+            given(exerciseReader.readAllByIds(anyCollection()))
+                    .willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
 
             // when & then
             assertThatThrownBy(() -> service.createRoutine(UUID.randomUUID(), requestWith(UUID.randomUUID())))

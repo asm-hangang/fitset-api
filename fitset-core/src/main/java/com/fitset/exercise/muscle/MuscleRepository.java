@@ -12,6 +12,4 @@ public interface MuscleRepository extends Repository<Muscle, UUID> {
     List<Muscle> findAll();
 
     List<Muscle> findAllByIdIn(Collection<UUID> ids);
-
-    long countByIdIn(Collection<UUID> ids);
 }

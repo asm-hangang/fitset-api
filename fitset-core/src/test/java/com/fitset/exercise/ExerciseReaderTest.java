@@ -1,7 +1,6 @@
 package com.fitset.exercise;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -59,32 +58,20 @@ class ExerciseReaderTest {
             // when & then
             assertThat(exerciseReader.readAllByIds(Set.of(exerciseId))).containsOnlyKeys(exerciseId);
         }
-    }
-
-    @Nested
-    class 요청에_담긴_종목이_모두_존재하는지_확인한다 {
 
         @Test
-        void 하나라도_없으면_EXERCISE_NOT_FOUND_예외() {
+        void 식별자_묶음_중_하나라도_없으면_EXERCISE_NOT_FOUND_예외() {
             // given
-            Set<UUID> ids = Set.of(UUID.randomUUID(), UUID.randomUUID());
-            given(exerciseRepository.countByIdIn(any())).willReturn(1L);
+            UUID foundId = UUID.randomUUID();
+            Set<UUID> exerciseIds = Set.of(foundId, UUID.randomUUID());
+            List<Exercise> found = ExerciseFixture.exercisesOf(List.of(foundId));
+            given(exerciseRepository.findAllByIdIn(any())).willReturn(found);
 
             // when & then
-            assertThatThrownBy(() -> exerciseReader.verifyAllExist(ids))
+            assertThatThrownBy(() -> exerciseReader.readAllByIds(exerciseIds))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.EXERCISE_NOT_FOUND);
-        }
-
-        @Test
-        void 모두_존재하면_통과한다() {
-            // given
-            Set<UUID> ids = Set.of(UUID.randomUUID(), UUID.randomUUID());
-            given(exerciseRepository.countByIdIn(any())).willReturn(2L);
-
-            // when & then
-            assertThatCode(() -> exerciseReader.verifyAllExist(ids)).doesNotThrowAnyException();
         }
     }
 }

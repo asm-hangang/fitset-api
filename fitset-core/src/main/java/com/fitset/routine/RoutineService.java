@@ -1,8 +1,10 @@
 package com.fitset.routine;
 
+import com.fitset.exercise.Exercise;
 import com.fitset.exercise.ExerciseReader;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,24 +36,24 @@ public class RoutineService {
 
     @Transactional
     public RoutineDetailResponse createRoutine(UUID loginUserId, @Valid RoutineCommitRequest request) {
-        exerciseReader.verifyAllExist(request.exerciseIds());
+        Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         Routine routine = Routine.create(loginUserId, request);
         routineWriter.append(routine);
 
-        return RoutineDetailResponse.from(routine, exerciseReader.readAllByIds(request.exerciseIds()));
+        return RoutineDetailResponse.from(routine, exercises);
     }
 
     @Transactional
     public RoutineDetailResponse replaceRoutine(UUID loginUserId, UUID routineId, @Valid RoutineCommitRequest request) {
         Routine routine = routineReader.read(routineId);
         routine.verifyOwner(loginUserId);
-        exerciseReader.verifyAllExist(request.exerciseIds());
+        Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         routine.replaceSnapshot(request);
         routineWriter.flush();
 
-        return RoutineDetailResponse.from(routine, exerciseReader.readAllByIds(request.exerciseIds()));
+        return RoutineDetailResponse.from(routine, exercises);
     }
 
     @Transactional

@@ -138,8 +138,8 @@ class WorkoutServiceTest {
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseReader).verifyAllExist(anyCollection());
+            given(exerciseReader.readAllByIds(anyCollection()))
+                    .willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
 
             // when & then
             assertThatThrownBy(() -> service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID())))
