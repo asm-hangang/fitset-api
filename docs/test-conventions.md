@@ -130,7 +130,7 @@ class RoutineCommandServiceTest {
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
 
 - **위치**: 둘 다 `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
-- **소스셋은 갈라 둔다.** `XxxFixture`는 `fitset-core`의 `testFixtures`에, `XxxPersister`는 `fitset-api`의 `test`에 산다. 영속이 필요한 쪽은 통합 테스트뿐이라, 픽스처 소스셋이 JPA를 의존하지 않게 하려는 것이다.
+- **소스셋은 하나다.** 둘 다 `src/test`에 산다. 갈라 두는 것은 클래스이지 소스셋이 아니다 — 구분은 아래 시그니처 규칙이 진다.
 - **`XxxFixture`는 순수 객체만 만든다.** `EntityManager`를 받지 않으며 DB를 건드리지 않는다. 그래야 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
 - **저장은 `XxxPersister`가 전담한다.** 도메인당 하나를 두고 `EntityManager`를 받아 `persistXxx(...)`로 저장한다. 연관 엔티티·`flush`·`clear`처럼 영속성 컨텍스트가 있어야 하는 일은 전부 여기 모은다.
 - **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 순수 객체다. 호출부만 보고 DB 접근 여부를 알 수 있어야 한다.
@@ -177,33 +177,24 @@ Exercise bench = ExercisePersister.persistBenchPress(em);
 ```
 
 ```
-fitset-core/src/test/java/com/fitset/
-├── exercise/                                // 대상 클래스와 같은 패키지
-│   ├── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
-│   ├── ExerciseQueryServiceTest.java        // 서비스 단위
-│   ├── ExerciseReaderTest.java              // 구현 계층 단위
-│   └── equipment/
-│       └── EquipmentQueryServiceTest.java
-└── architecture/                            // 계층 규칙 (ArchUnit)
-    └── LayerRuleTest.java
-
-fitset-core/src/testFixtures/java/com/fitset/
-└── fixture/                                 // 단위·통합이 공유 (java-test-fixtures)
+src/test/java/com/fitset/
+├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer
+├── exercise/                                    // 대상 클래스와 같은 패키지
+│   ├── domain/
+│   │   └── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
+│   ├── service/
+│   │   └── ExerciseServiceTest.java             // 서비스 단위
+│   ├── implement/
+│   │   └── ExerciseReaderTest.java              // 구현 계층 단위
+│   └── controller/
+│       └── ExerciseApiIntegrationTest.java      // 통합
+└── fixture/                                     // 단위·통합이 공유
     └── exercise/
-        └── ExerciseFixture.java             // 순수 객체 — JPA 를 모른다
-
-fitset-api/src/test/java/com/fitset/
-├── ApiIntegrationTestSupport.java           // @SpringBootTest 셋업·MockMvc·bearer
-├── fixture/
-│   └── exercise/
-│       └── ExercisePersister.java           // 저장 전담 (통합 전용)
-├── exercise/
-│   └── ExerciseApiIntegrationTest.java      // 통합
-└── architecture/
-    └── ControllerRuleTest.java
+        ├── ExerciseFixture.java                 // 순수 객체 — JPA 를 모른다
+        └── ExercisePersister.java               // 저장 전담 (통합 전용)
 ```
 
-**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 그건 계층을 패키지로 나누던 것과 같은 실수이고, 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 어느 모듈에 있는지가 곧 단위/통합의 구분이기도 하다. 픽스처만 `testFixtures` 소스셋이라 따로 산다.
+**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 `controller/` 에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
 
 **요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 도메인이 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
 

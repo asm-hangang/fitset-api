@@ -3,8 +3,3 @@ plugins {
 }
 
 rootProject.name = 'fitset'
-
-include 'fitset-api'
-include 'fitset-core'
-include 'modules:support-token'
-include 'modules:client-oauth'

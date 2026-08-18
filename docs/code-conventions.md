@@ -4,83 +4,65 @@
 > 아키텍처: Controller → Service → Domain / Repository 의 단방향 의존.
 > 각 계층은 아래 책임만 지고, 바깥 계층으로 의존하지 않는다.
 
-## 모듈 구조
-
-실행 모듈 하나와, 구현 기술을 가두는 모듈들로 나눈다.
-
-```
-fitset/
-├── fitset-api                 실행 모듈 (bootJar) = 조립 루트. controller · 설정 · 빈 등록
-├── fitset-core                도메인 · 비즈니스 · DTO · 포트(인터페이스) · BusinessException
-└── modules/
-    ├── support-token          토큰 발급·검증 — access(JWT)·refresh(난수) (jjwt 격리)
-    └── client-oauth           카카오·구글 토큰 검증 (HTTP 클라이언트 격리)
-```
-
-의존 방향은 한쪽으로만 흐른다.
-
-```
-fitset-api ──implementation──▶ fitset-core ◀──compileOnly── support-token · client-oauth
-     └──────runtimeOnly─────────────────────────────────────▶
-```
-
-- **`fitset-core`는 아무것도 모른다.** 구현 모듈·스프링 웹·jjwt를 참조할 수 없다(컴파일 차단).
-- **`fitset-api`도 구현체를 모른다.** 구현 모듈을 **`runtimeOnly`로** 의존하므로 `JwtProvider`·`KakaoTokenVerifier` 같은 클래스를 컴파일 시점에 참조할 수 없다. 포트로만 쓴다.
-- **구현 모듈이 core를 향해 의존한다.** core가 소유한 포트(`AccessTokenProvider`, `OAuthTokenVerifier`, `RefreshTokenGenerator`)를 구현하고, **비즈니스 에러(`BusinessException`)를 직접 던진다.** 번역 어댑터를 두지 않는다.
-- **구현 모듈은 core를 `compileOnly`로 건다.** 명세를 보고 컴파일할 뿐이고 **런타임에는 실행 모듈이 제공한다.** 모듈이 core를 껴안고 다니지 않는다는 뜻이며, 모듈 자체 테스트에는 `testImplementation`으로 따로 건다.
-- **기술 의존은 모듈 안에서 `implementation`으로 건다.** `api`로 걸면 상위 모듈까지 전파되어 격리가 깨진다.
-- **구현 클래스가 직접 빈이 된다.** 실행 모듈이 구현체를 못 보므로 `@Bean`으로 등록할 수 없다. `@Component` + 생성자 주입으로 스스로 등록하며, 모듈 패키지가 `com.fitset.*` 아래라 기본 컴포넌트 스캔에 그대로 걸린다. `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
-- **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
-- **모듈의 `@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
-- **`fitset-core`는 스프링 웹·구현기술을 모르지만 스프링 자체는 안다.** `@Service`·`@Transactional`·`@Component`가 있다(트랜잭션 경계 때문. 4단계에서 다시 다룬다).
-- 실행 모듈의 `@Configuration`은 **웹 관심사만** 맡는다(`AuthConfig`의 인자 리졸버).
-- **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 core에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
-- 새 외부 연동·기술이 생기면 `fitset-api`에 의존성을 추가하지 말고 모듈을 하나 더 만든다.
-
 ## 패키지 구조
 
-**개념 단위로 묶고, 계층으로 나누지 않는다.** 계층은 이미 모듈이 나눈다(위 §모듈 구조). 패키지까지 계층으로 또 나누면 한 개념의 클래스가 흩어져, 같은 개념 안에서 옆 패키지를 부르는 임포트만 늘어난다.
+**단일 모듈이다.** feature 로 먼저 나누고, 그 안을 계층으로 나눈다.
 
 ```
-com.fitset
-├── exercise                Exercise · ExerciseRepository · ExerciseQueryService
-│   │                       ExerciseController · ExerciseResponse · MediaUrlFactory
-│   ├── equipment           Equipment · EquipmentRepository · EquipmentQueryService …
-│   └── muscle              Muscle · MuscleRole · ExerciseMuscle · MuscleRepository …
-├── user                    User · UserRepository
-│   ├── profile             UserProfile · Gender · Level · WorkoutGoal · …Service · …Response
-│   ├── bodyweight          BodyWeightLog · …Repository · …Service · …Request/Response
-│   └── avoidedmuscle       UserAvoidedMuscle · …Repository · …Service · …Request/Response
-├── routine                 Routine · RoutineSet · …Repository · …Service · …Controller · dto
-├── workout                 (routine 과 같은 모양)
-├── auth                    AuthService · RefreshToken · 포트 · dto · AuthConfig · 필터
-└── common                  ApiResponse · BusinessException · TraceIdFilter …
+src/main/java/com/fitset
+├── auth/
+│   ├── controller/   AuthController · JwtAuthenticationFilter · LoginUser · AuthConfig
+│   ├── service/      AuthService
+│   ├── implement/    AuthTokenManager · SocialUserReader
+│   ├── repository/   RefreshTokenRepository
+│   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
+│   ├── domain/       AuthToken · RefreshToken · SocialUser
+│   └── infra/        포트 — AccessTokenProvider · OAuthTokenVerifier · RefreshTokenGenerator
+│                     구현 — JwtProvider · RsaKeyProvider · Kakao·GoogleTokenVerifier …
+├── user/             controller · service · implement · repository · dto · domain
+├── exercise/         (같은 모양)
+├── routine/          (같은 모양)
+├── workout/          (같은 모양)
+└── common/           ApiResponse · BusinessException · TraceIdFilter … — 계층을 두지 않는다
 ```
 
-- **한 개념의 클래스는 한 패키지에 모은다.** 컨트롤러·서비스·엔티티·DTO를 갈라 두지 않는다.
-- **개념이 커지면 계층이 아니라 더 구체적인 개념으로 나눈다**(`exercise` → `equipment`·`muscle`). 대략 15개를 넘어가면 하위 개념이 보이는지 살핀다. **나눌 개념이 안 보이면 평평하게 둔다** — `routine`·`workout`·`auth`가 그렇다.
-- **모듈이 달라도 개념 패키지 이름은 같게 맞춘다.** `fitset-api`의 `com.fitset.exercise.equipment`와 `fitset-core`의 같은 패키지가 짝이 되어, 컨트롤러가 서비스를 임포트 없이 쓴다.
-- **`common`은 어느 개념에도 속하지 않는 것만.** 특정 개념의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth`에 있다).
+- **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
+- **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle`은 `exercise`의, `profile`·`bodyweight`·`avoidedmuscle`은 `user`의 계층 폴더 안에 이름으로 구분되어 섞인다.
+- **`service/`와 `implement/`를 가른다.** `service/`에는 유스케이스를 조율하는 `XxxService`만, `implement/`에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`가 산다.
+- **`infra/`는 외부 기술이 사는 자리다.** 지금은 `auth/`에만 있다(jjwt·`RestClient`). 새 외부 연동이 생기면 그 feature의 `infra/`에 넣는다.
+- **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth/controller`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
-계층은 패키지가 아니라 **클래스 역할로 식별한다** — 아래 접미사가 곧 계층이다. `LayerRuleTest`·`ControllerRuleTest`(ArchUnit)가 이 규칙을 강제한다.
+### 기술 격리
 
-| 계층 | 마커 | 이름 | 책임 |
+모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
+
+- **`service/`·`implement/`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
+- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/infra/` 안에서만 쓴다.
+- **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
+- **포트 구현이 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
+- **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
+- **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
+
+**계층이 곧 폴더다** — `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다.
+
+| 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
-| Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
-| Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
-| **Implement** | **`@Implement`** | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
-| Data Access | **`@DataAccess`** | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+| Presentation | `controller/` `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
+| Business | `service/` `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
+| **Implement** | `implement/` `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| Data Access | `repository/` · `infra/` | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
-`@Implement` 는 `@Component` 를 포함해 빈으로 등록된다. `@DataAccess` 는 표시만 한다 — 리포지토리는 스프링 데이터가, 포트 구현은 기술 모듈이 각자 등록하기 때문이다. **이름 접미사가 아니라 이 마커가 계층의 근거다** — 이름으로 판별하면 `org.springframework.stereotype.Service` 처럼 단순 이름이 겹치는 것까지 걸린다.
+`implement/` 는 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록한다.
 
-- **`@Service` 는 `@DataAccess` 를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
+- **`@Service` 는 리포지토리를 직접 쓸 수 있다.** 단 **책임이 생기면 `implement/` 를 거친다** — 없으면 예외를 던지는 조회(`read`), 사전조건 검증(`verify*`), 여러 단계를 묶는 읽기·쓰기, 조립 규칙이 그렇다. `save`·`delete`·`flush` 나 결과를 그대로 쓰는 `findAll` 은 서비스가 리포지토리를 직접 부른다.
+- **리포지토리 호출 한 줄을 그대로 감싸는 `XxxWriter`·`XxxReader` 는 두지 않는다.** 지키는 것 없이 간접 계층만 늘린다. 책임이 하나도 없는 구현 클래스는 지우고 호출자가 리포지토리를 직접 쓰게 한다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
 - **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
 - **`XxxReader` 는 값을 돌려주는 메서드만 갖는다.** 조회로 답이 나오는 존재 검증은 조회가 맡는다 — `readAllByIds` 가 못 찾은 id 를 만나면 그 자리에서 예외를 던지지, 앞에서 `count` 로 한 번 더 세지 않는다. 돌려줄 값이 없는 사전조건(`verifyExistsIfPresent`·`verifyNotExists`)만 **`XxxValidator`** 로 가른다.
 - **Implement 는 트랜잭션을 열지 않는다.** 경계는 서비스에 둔다.
 - **여러 값을 함께 나르는 타입은 중첩 record 로 숨기지 않고 별도 파일로 둔다**(`AuthToken`·`RegisteredUser`). 계층 사이를 오가는 값이라 한 클래스에 갇히면 재사용도 테스트도 어려워진다. 요청·응답 DTO 안의 `Inner*` 중첩 record 는 예외다.
-- **`XxxController` 는 `@Service` 만 호출한다.** `@Implement`·`@DataAccess` 를 건너뛰어 참조하지 않는다.
+- **`XxxController` 는 `@Service` 만 호출한다.** 구현 계층·자원 접근을 건너뛰어 참조하지 않는다.
 
 아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
 
@@ -164,10 +146,12 @@ public class ExerciseController {
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
   - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
+  - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newRoutine`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
-  - **클래스에 `@Validated`를 걸고 요청 파라미터에 `@Valid`를 붙인다.** 검증을 요청 계약으로 옮긴 만큼, 웹을 거치지 않는 호출에서도 계약이 돌아야 한다. 위반은 `ConstraintViolationException` 으로 나오고 `GlobalExceptionHandler` 가 400 으로 변환한다.
+  - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
   - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`routine`·`workout`은 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
+  - **책임이 생기는 접근만 `implement/`를 거친다.** 없으면 예외를 던지는 조회·사전조건 검증·여러 단계를 묶는 읽기와 쓰기가 그렇다. `save`·`delete`·`flush`처럼 지킬 규칙이 없는 호출은 Repository를 직접 부른다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
@@ -208,7 +192,8 @@ public class RoutineCommandService {
 
 - **해야 할 일**
   - 엔티티 생성은 **정적 팩토리 메서드**(`create`)로 한다. 필수값 검증·UUID 할당을 생성 시점에 강제.
-  - 상태 변경은 의미 있는 메서드로 노출(`rename`, `complete`, `addExercise`). setter 대신 행위 메서드.
+  - 상태 변경은 의미 있는 메서드로 노출(`rename`, `complete`, `replaceSnapshot`). setter 대신 행위 메서드.
+  - **자식은 루트를 거쳐서만 생긴다.** 루트를 먼저 만들고 `workout.addExercise(exerciseId)` · `exercise.addSet(...)` 로 붙인다. 자식의 생성자는 package-private 이라 밖에서 만들 수 없고, `orderIndex` 는 컬렉션 크기로 자기 채번하므로 호출자가 순서를 어긋나게 할 수 없다.
   - 불변식은 엔티티 안에서 검증(예: 소유자 확인, 상태 전이 가능 여부).
   - **존재 여부는 생성자에서 `requireNonNull` 로 막는다.** `if (a == null || b == null ...) throw` 로 필드를 나열하지 않는다. 값이 없는 것은 호출자의 잘못이지 사용자 입력 오류가 아니다(입력 검증은 요청 DTO 의 `@Valid` 가 맡는다).
   - **요청 DTO 가 이미 검증한 값을 도메인에서 다시 검증하지 않는다.** 빈 문자열·범위는 `@NotBlank`·`@Positive` 가 맡는다. 도메인은 자기 전제(존재 여부)와 **요청으로 표현할 수 없는 규칙**(교차 필드·상태 전이·소유자)만 본다.
@@ -218,8 +203,8 @@ public class RoutineCommandService {
   - `@Setter` 전면 개방 금지. public 무인자 생성자 대신 `protected` 기본 생성자(JPA용).
   - `new`로 직접 생성하지 않는다 → 생성자는 감추고 팩토리로만 생성.
   - Repository·Service·웹 타입 의존 금지. 도메인은 순수하게 유지.
-  - 다만 **요청 DTO 는 웹 타입이 아니므로**(§2 와 같은 기준) 팩토리가 그대로 받아도 된다. 같은 값을 옮겨 담기만 하는 중간 값객체를 두지 않는다.
-  - **요청의 필드를 하나씩 풀어 넘기지 않는다.** `Workout.create(userId, request)` 처럼 요청째로 받는다. 필드를 풀면 호출부가 요청 구조를 알아야 하고, 필드가 늘 때마다 시그니처와 호출부가 함께 흔들린다. 기본값 보정(`isAiGenerated` 의 null → false)도 도메인이 한자리에서 처리한다.
+  - **요청 DTO 도 받지 않는다.** 팩토리는 필드를 그대로 받는다(`Workout.create(userId, routineId, startedAt, endedAt, activeDurationSeconds)`). 요청을 받으면 엔티티가 와이어 포맷을 알게 되고, 생략 가능한 필드의 널 보정까지 떠안는다.
+  - **널 보정은 도메인이 하지 않는다.** `targetReps` 가 없을 때 0 으로 채우는 것은 요청 계약의 일이다. 도메인은 non-null 만 받는다.
 - **규칙**
   - 생성자는 `protected`(JPA용) + `private` 전체 생성자. 외부 생성 경로는 팩토리 하나로 통일.
   - 식별자는 UUID이며 **JPA가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**를 쓴다: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 시간순 정렬이 되어 인덱스 지역성이 좋다. 팩토리에서 id를 수동 할당하지 않으며, 영속화 전에는 `id`가 `null`이다.
@@ -414,6 +399,7 @@ public record WorkoutExercisePlan(
 ```
   - **요청 DTO에만** 검증 애너테이션(`@NotBlank`, `@Size` 등)을 둔다.
   - 응답 DTO는 **엔티티 → DTO 변환을 정적 팩토리 `from`** 에 둔다. 엔티티를 응답에 그대로 노출하지 않는다.
+  - **요청 DTO 는 도메인을 모른다.** 값과 검증 계약만 갖고, 엔티티로 옮기는 일은 서비스가 한다. 생략된 필드의 널 보정도 서비스에서 끝나므로 요청이 비워 둘 수 있다는 사실이 도메인까지 넘어가지 않는다.
   - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
 
 ```java
