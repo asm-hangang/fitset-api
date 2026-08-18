@@ -1,7 +1,6 @@
 package com.fitset.user.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
@@ -57,31 +56,6 @@ class UserProfileReaderTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.PROFILE_NOT_FOUND);
-        }
-    }
-
-    @Nested
-    class 프로필이_이미_있는지_확인한다 {
-
-        @Test
-        void 이미_있으면_PROFILE_ALREADY_EXISTS_예외() {
-            // given
-            given(userProfileRepository.existsByUserId(USER_ID)).willReturn(true);
-
-            // when & then
-            assertThatThrownBy(() -> userProfileReader.verifyNotExists(USER_ID))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.PROFILE_ALREADY_EXISTS);
-        }
-
-        @Test
-        void 없으면_통과한다() {
-            // given
-            given(userProfileRepository.existsByUserId(USER_ID)).willReturn(false);
-
-            // when & then
-            assertThatCode(() -> userProfileReader.verifyNotExists(USER_ID)).doesNotThrowAnyException();
         }
     }
 }

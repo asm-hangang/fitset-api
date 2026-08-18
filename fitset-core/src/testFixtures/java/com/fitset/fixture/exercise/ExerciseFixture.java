@@ -34,11 +34,6 @@ public final class ExerciseFixture {
                         new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")));
     }
 
-    /** countByIdIn 스텁용 — 요청한 ID 가 모두 실재하는 상황. */
-    public static long allExist(Collection<UUID> exerciseIds) {
-        return exerciseIds.size();
-    }
-
     /** 호출부가 만든 종목 ID 를 미리 알 수 없어 인자로 받아 키를 맞춘다. 영속 전 엔티티는 id 가 null 이라 목으로 대신한다. */
     public static List<Exercise> exercisesOf(Collection<UUID> exerciseIds) {
         return exerciseIds.stream().distinct().map(ExerciseFixture::benchPressWithId).toList();

@@ -13,7 +13,7 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.routine.RoutineReader;
+import com.fitset.routine.RoutineValidator;
 import com.fitset.workout.WorkoutCommitRequest.InnerExerciseRequest;
 import com.fitset.workout.WorkoutCommitRequest.InnerSetRequest;
 import java.math.BigDecimal;
@@ -41,7 +41,7 @@ class WorkoutServiceTest {
     ExerciseReader exerciseReader;
 
     @Mock
-    RoutineReader routineReader;
+    RoutineValidator routineValidator;
 
     @InjectMocks
     WorkoutService service;
@@ -138,8 +138,8 @@ class WorkoutServiceTest {
         @Test
         void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
             // given
-            willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseReader).verifyAllExist(anyCollection());
+            given(exerciseReader.readAllByIds(anyCollection()))
+                    .willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
 
             // when & then
             assertThatThrownBy(() -> service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID())))
@@ -156,15 +156,15 @@ class WorkoutServiceTest {
             // when
             service.createWorkout(UUID.randomUUID(), request(UUID.randomUUID()));
 
-            // then — 지정하지 않은 루틴을 검증할지는 RoutineReader 가 판단한다
-            then(routineReader).should().verifyExistsIfPresent(null);
+            // then — 지정하지 않은 루틴을 검증할지는 RoutineValidator 가 판단한다
+            then(routineValidator).should().verifyExistsIfPresent(null);
         }
 
         @Test
         void 존재하지_않는_routineId면_ROUTINE_NOT_FOUND_예외() {
             // given
             willThrow(new BusinessException(ErrorCode.ROUTINE_NOT_FOUND))
-                    .given(routineReader).verifyExistsIfPresent(any());
+                    .given(routineValidator).verifyExistsIfPresent(any());
 
             // when & then
             assertThatThrownBy(() ->

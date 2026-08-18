@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
@@ -118,8 +117,8 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 존재하지_않는_muscleId가_섞이면_MUSCLE_NOT_FOUND_예외이고_교체하지_않는다() {
             // given
-            willThrow(new BusinessException(ErrorCode.MUSCLE_NOT_FOUND))
-                    .given(muscleReader).verifyAllExist(anyList());
+            given(muscleReader.readAllByIdsInOrder(anyList()))
+                    .willThrow(new BusinessException(ErrorCode.MUSCLE_NOT_FOUND));
 
             // when & then
             assertThatThrownBy(() -> userAvoidedMuscleService.replaceAvoidedMuscles(

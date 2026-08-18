@@ -23,6 +23,9 @@ class UserProfileServiceTest {
     @Mock
     UserProfileWriter userProfileWriter;
 
+    @Mock
+    UserProfileValidator userProfileValidator;
+
     @InjectMocks
     UserProfileService userProfileService;
 

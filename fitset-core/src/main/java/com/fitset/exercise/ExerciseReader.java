@@ -32,14 +32,12 @@ public class ExerciseReader {
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        return exerciseRepository.findAllByIdIn(distinctIds).stream()
-                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
-    }
 
-    public void verifyAllExist(Collection<UUID> exerciseIds) {
-        Set<UUID> distinctIds = Set.copyOf(exerciseIds);
-        if (exerciseRepository.countByIdIn(distinctIds) != distinctIds.size()) {
+        Map<UUID, Exercise> exercises = exerciseRepository.findAllByIdIn(distinctIds).stream()
+                .collect(Collectors.toMap(Exercise::getId, Function.identity()));
+        if (exercises.size() != distinctIds.size()) {
             throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
         }
+        return exercises;
     }
 }

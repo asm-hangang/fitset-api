@@ -15,6 +15,7 @@ public class UserProfileService {
 
     private final UserProfileReader userProfileReader;
     private final UserProfileWriter userProfileWriter;
+    private final UserProfileValidator userProfileValidator;
 
     public UserProfileResponse getProfile(UUID userId) {
         return UserProfileResponse.from(userProfileReader.read(userId));
@@ -22,7 +23,7 @@ public class UserProfileService {
 
     @Transactional
     public UserProfileResponse createProfile(UUID userId, @Valid UserProfileRequest request) {
-        userProfileReader.verifyNotExists(userId);
+        userProfileValidator.verifyNotExists(userId);
 
         UserProfile profile = UserProfile.create(userId, request);
 

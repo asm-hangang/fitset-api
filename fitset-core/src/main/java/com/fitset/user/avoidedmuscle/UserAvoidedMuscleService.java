@@ -1,5 +1,6 @@
 package com.fitset.user.avoidedmuscle;
 
+import com.fitset.exercise.muscle.Muscle;
 import com.fitset.exercise.muscle.MuscleReader;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -22,21 +23,21 @@ public class UserAvoidedMuscleService {
     public List<AvoidedMuscleResponse> getAvoidedMuscles(UUID userId) {
         List<UUID> muscleIds = userAvoidedMuscleReader.readMuscleIdsOwnedBy(userId);
 
-        return toResponses(muscleIds);
+        return toResponses(muscleReader.readAllByIdsInOrder(muscleIds));
     }
 
     @Transactional
     public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, @Valid AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();
-        muscleReader.verifyAllExist(muscleIds);
+        List<Muscle> muscles = muscleReader.readAllByIdsInOrder(muscleIds);
 
         userAvoidedMuscleWriter.replaceAll(userId, muscleIds);
 
-        return toResponses(muscleIds);
+        return toResponses(muscles);
     }
 
-    private List<AvoidedMuscleResponse> toResponses(List<UUID> muscleIds) {
-        return muscleReader.readAllByIdsInOrder(muscleIds).stream()
+    private List<AvoidedMuscleResponse> toResponses(List<Muscle> muscles) {
+        return muscles.stream()
                 .map(AvoidedMuscleResponse::from)
                 .toList();
     }

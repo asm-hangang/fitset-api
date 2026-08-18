@@ -20,10 +20,4 @@ public class UserProfileReader {
     public boolean exists(UUID userId) {
         return userProfileRepository.existsByUserId(userId);
     }
-
-    public void verifyNotExists(UUID userId) {
-        if (userProfileRepository.existsByUserId(userId)) {
-            throw new BusinessException(ErrorCode.PROFILE_ALREADY_EXISTS);
-        }
-    }
 }
