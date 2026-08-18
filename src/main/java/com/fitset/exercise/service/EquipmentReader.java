@@ -1,6 +1,5 @@
 package com.fitset.exercise.service;
 
-import com.fitset.common.Implement;
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.repository.EquipmentRepository;
 import java.util.Collection;
@@ -11,8 +10,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class EquipmentReader {
 

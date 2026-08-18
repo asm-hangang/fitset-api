@@ -27,7 +27,7 @@ src/main/java/com/fitset
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle`은 `exercise`의, `profile`·`bodyweight`·`avoidedmuscle`은 `user`의 계층 폴더 안에 이름으로 구분되어 섞인다.
-- **`@Implement`는 `service/`에 함께 둔다.** `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`는 서비스가 재사용하는 구현이지, 폴더를 따로 가질 만큼 다른 관심사가 아니다.
+- **구현 계층은 `service/`에 함께 둔다.** `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`는 서비스가 재사용하는 구현이지, 폴더를 따로 가질 만큼 다른 관심사가 아니다.
 - **`infra/`는 외부 기술이 사는 자리다.** 지금은 `auth/`에만 있다(jjwt·`RestClient`). 새 외부 연동이 생기면 그 feature의 `infra/`에 넣는다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth/controller`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
@@ -36,31 +36,31 @@ src/main/java/com/fitset
 
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- **`@Service`·`@Implement`·`..domain..`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
+- **`service/`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/infra/` 안에서만 쓴다.
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
 - **포트 구현이 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
 
-폴더가 계층을 말하지만, 판별은 **마커로 한다** — `service/`에는 Business와 Implement가 함께 살고, 포트(`@DataAccess`)는 `infra/`에 있다.
+계층은 **폴더와 이름으로 판별한다** — `service/`에는 Business(`XxxService`)와 Implement(`XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`)가 함께 살고, 자원 접근은 `repository/`와 `infra/`에 나뉘어 있다.
 
-| 계층 | 마커 | 이름 | 책임 |
+| 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
-| Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
-| Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
-| **Implement** | **`@Implement`** | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
-| Data Access | **`@DataAccess`** | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+| Presentation | `controller/` `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
+| Business | `service/` `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
+| **Implement** | `service/` `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| Data Access | `repository/` · `infra/` | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
-`@Implement` 는 `@Component` 를 포함해 빈으로 등록된다. `@DataAccess` 는 표시만 한다 — 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록하기 때문이다. **이름 접미사가 아니라 이 마커가 계층의 근거다** — 이름으로 판별하면 `org.springframework.stereotype.Service` 처럼 단순 이름이 겹치는 것까지 걸린다.
+구현 계층은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록한다.
 
-- **`@Service` 는 `@DataAccess` 를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
+- **`@Service` 는 `XxxRepository` 와 기술 포트를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
 - **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
 - **`XxxReader` 는 값을 돌려주는 메서드만 갖는다.** 조회로 답이 나오는 존재 검증은 조회가 맡는다 — `readAllByIds` 가 못 찾은 id 를 만나면 그 자리에서 예외를 던지지, 앞에서 `count` 로 한 번 더 세지 않는다. 돌려줄 값이 없는 사전조건(`verifyExistsIfPresent`·`verifyNotExists`)만 **`XxxValidator`** 로 가른다.
 - **Implement 는 트랜잭션을 열지 않는다.** 경계는 서비스에 둔다.
 - **여러 값을 함께 나르는 타입은 중첩 record 로 숨기지 않고 별도 파일로 둔다**(`AuthToken`·`RegisteredUser`). 계층 사이를 오가는 값이라 한 클래스에 갇히면 재사용도 테스트도 어려워진다. 요청·응답 DTO 안의 `Inner*` 중첩 record 는 예외다.
-- **`XxxController` 는 `@Service` 만 호출한다.** `@Implement`·`@DataAccess` 를 건너뛰어 참조하지 않는다.
+- **`XxxController` 는 `@Service` 만 호출한다.** 구현 계층·자원 접근을 건너뛰어 참조하지 않는다.
 
 아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
 

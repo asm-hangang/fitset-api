@@ -1,11 +1,11 @@
 package com.fitset.workout.service;
 
-import com.fitset.common.Implement;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class WorkoutWriter {
 

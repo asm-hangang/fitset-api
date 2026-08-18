@@ -1,11 +1,11 @@
 package com.fitset.user.service;
 
-import com.fitset.common.Implement;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class UserProfileWriter {
 

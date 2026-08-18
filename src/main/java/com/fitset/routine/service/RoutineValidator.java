@@ -2,12 +2,12 @@ package com.fitset.routine.service;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.Implement;
 import com.fitset.routine.repository.RoutineRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class RoutineValidator {
 

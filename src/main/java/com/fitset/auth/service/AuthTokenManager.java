@@ -7,12 +7,12 @@ import com.fitset.auth.infra.RefreshTokenGenerator;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.Implement;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class AuthTokenManager {
 

@@ -1,13 +1,13 @@
 package com.fitset.user.service;
 
-import com.fitset.common.Implement;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class UserAvoidedMuscleWriter {
 

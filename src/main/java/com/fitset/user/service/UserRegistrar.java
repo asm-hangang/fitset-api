@@ -1,12 +1,12 @@
 package com.fitset.user.service;
 
-import com.fitset.common.Implement;
 import com.fitset.user.domain.AuthProvider;
 import com.fitset.user.domain.RegisteredUser;
 import com.fitset.user.domain.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class UserRegistrar {
 

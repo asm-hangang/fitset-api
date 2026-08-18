@@ -2,14 +2,14 @@ package com.fitset.workout.service;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.Implement;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class WorkoutReader {
 

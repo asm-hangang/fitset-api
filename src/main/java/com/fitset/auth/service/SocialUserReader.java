@@ -4,12 +4,12 @@ import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.infra.OAuthTokenVerifier;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.Implement;
 import com.fitset.user.domain.AuthProvider;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class SocialUserReader {
 

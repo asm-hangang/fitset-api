@@ -1,11 +1,11 @@
 package com.fitset.routine.service;
 
-import com.fitset.common.Implement;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Implement
+@Component
 @RequiredArgsConstructor
 public class RoutineWriter {
 
