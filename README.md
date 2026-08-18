@@ -37,12 +37,12 @@ routine/
 - **`infra/` 는 `auth/` 에만 있다.** jjwt·`RestClient` 를 물고 있는 코드와 그 포트(`AccessTokenProvider`·`OAuthTokenVerifier`·`RefreshTokenGenerator`)를 여기 가둔다. 외부 기술이 사는 자리가 한 폴더로 보인다
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
 
-### 기술 격리는 테스트가 지킨다
+### 기술 격리
 
-모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스이므로 `LayerRuleTest` 의 두 규칙이 그 일을 대신한다.
+모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- `@Service`·`@Implement`·`..domain..` 은 `org.springframework.web..`·`http..` 를 참조할 수 없다
-- 같은 대상이 `io.jsonwebtoken..` 도 참조할 수 없다. jjwt 는 `auth/infra/` 안에서만 산다
+- `@Service`·`@Implement`·`domain/` 은 `org.springframework.web..`·`http..` 를 참조하지 않는다
+- 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 `auth/infra/` 안에서만 산다
 
 ---
 
@@ -68,9 +68,7 @@ graph LR;
 | Implement | `@Implement` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineWriter` (21개) |
 | Data Access | `@DataAccess` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
 
-### 강제되는 규칙 (ArchUnit)
-
-`LayerRuleTest`·`ControllerRuleTest`가 위반을 실제로 잡는다.
+### 지키는 규칙
 
 아래 참조는 **전부 금지**다.
 

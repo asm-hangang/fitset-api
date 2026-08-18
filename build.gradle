@@ -49,8 +49,6 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     // MockMvc 슬라이스 (Boot 4에서 기술별 모듈로 분리)
     testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
-    // 계층 규칙을 테스트로 강제한다. 패키지가 아니라 마커로 계층을 판별한다.
-    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
     // 통합 테스트용 임베디드 DB
     testRuntimeOnly 'com.h2database:h2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

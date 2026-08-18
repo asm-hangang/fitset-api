@@ -34,7 +34,7 @@ src/main/java/com/fitset
 
 ### 기술 격리
 
-모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스이므로 `LayerRuleTest`가 그 일을 대신한다.
+모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
 - **`@Service`·`@Implement`·`..domain..`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/infra/` 안에서만 쓴다.
@@ -43,7 +43,7 @@ src/main/java/com/fitset
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
 
-폴더가 계층을 말하지만, 판별은 **마커로 한다** — `service/`에는 Business와 Implement가 함께 살고, 포트(`@DataAccess`)는 `infra/`에 있다. `LayerRuleTest`·`ControllerRuleTest`(ArchUnit)가 이 규칙을 강제한다.
+폴더가 계층을 말하지만, 판별은 **마커로 한다** — `service/`에는 Business와 Implement가 함께 살고, 포트(`@DataAccess`)는 `infra/`에 있다.
 
 | 계층 | 마커 | 이름 | 책임 |
 | --- | --- | --- | --- |

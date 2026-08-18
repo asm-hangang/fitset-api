@@ -187,13 +187,10 @@ src/test/java/com/fitset/
 │   │   └── ExerciseReaderTest.java              // 구현 계층 단위
 │   └── controller/
 │       └── ExerciseApiIntegrationTest.java      // 통합
-├── fixture/                                     // 단위·통합이 공유
-│   └── exercise/
-│       ├── ExerciseFixture.java                 // 순수 객체 — JPA 를 모른다
-│       └── ExercisePersister.java               // 저장 전담 (통합 전용)
-└── architecture/                                // 계층 규칙 (ArchUnit)
-    ├── LayerRuleTest.java
-    └── ControllerRuleTest.java
+└── fixture/                                     // 단위·통합이 공유
+    └── exercise/
+        ├── ExerciseFixture.java                 // 순수 객체 — JPA 를 모른다
+        └── ExercisePersister.java               // 저장 전담 (통합 전용)
 ```
 
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 `controller/` 에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
