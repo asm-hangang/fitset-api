@@ -3,6 +3,8 @@ package com.fitset.user.service;
 import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.dto.BodyWeightLogCreateRequest;
 import com.fitset.user.dto.BodyWeightLogResponse;
+import com.fitset.user.implement.BodyWeightLogReader;
+import com.fitset.user.implement.BodyWeightLogWriter;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -3,6 +3,8 @@ package com.fitset.exercise.service;
 import com.fitset.exercise.domain.MediaAsset;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.dto.MuscleResponse;
+import com.fitset.exercise.implement.MediaUrlFactory;
+import com.fitset.exercise.implement.MuscleReader;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

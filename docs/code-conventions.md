@@ -12,13 +12,14 @@
 src/main/java/com/fitset
 ├── auth/
 │   ├── controller/   AuthController · JwtAuthenticationFilter · LoginUser · AuthConfig
-│   ├── service/      AuthService · AuthTokenManager · SocialUserReader
+│   ├── service/      AuthService
+│   ├── implement/    AuthTokenManager · SocialUserReader
 │   ├── repository/   RefreshTokenRepository
 │   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
 │   ├── domain/       AuthToken · RefreshToken · SocialUser
 │   └── infra/        포트 — AccessTokenProvider · OAuthTokenVerifier · RefreshTokenGenerator
 │                     구현 — JwtProvider · RsaKeyProvider · Kakao·GoogleTokenVerifier …
-├── user/             controller · service · repository · dto · domain
+├── user/             controller · service · implement · repository · dto · domain
 ├── exercise/         (같은 모양)
 ├── routine/          (같은 모양)
 ├── workout/          (같은 모양)
@@ -27,7 +28,7 @@ src/main/java/com/fitset
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle`은 `exercise`의, `profile`·`bodyweight`·`avoidedmuscle`은 `user`의 계층 폴더 안에 이름으로 구분되어 섞인다.
-- **구현 계층은 `service/`에 함께 둔다.** `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`는 서비스가 재사용하는 구현이지, 폴더를 따로 가질 만큼 다른 관심사가 아니다.
+- **`service/`와 `implement/`를 가른다.** `service/`에는 유스케이스를 조율하는 `XxxService`만, `implement/`에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`가 산다.
 - **`infra/`는 외부 기술이 사는 자리다.** 지금은 `auth/`에만 있다(jjwt·`RestClient`). 새 외부 연동이 생기면 그 feature의 `infra/`에 넣는다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth/controller`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
@@ -36,23 +37,23 @@ src/main/java/com/fitset
 
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- **`service/`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
+- **`service/`·`implement/`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/infra/` 안에서만 쓴다.
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
 - **포트 구현이 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
 
-계층은 **폴더와 이름으로 판별한다** — `service/`에는 Business(`XxxService`)와 Implement(`XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`)가 함께 살고, 자원 접근은 `repository/`와 `infra/`에 나뉘어 있다.
+**계층이 곧 폴더다** — `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
 | Presentation | `controller/` `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
 | Business | `service/` `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
-| **Implement** | `service/` `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| **Implement** | `implement/` `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
 | Data Access | `repository/` · `infra/` | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
-구현 계층은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록한다.
+`implement/` 는 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록한다.
 
 - **`@Service` 는 `XxxRepository` 와 기술 포트를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.

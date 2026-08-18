@@ -1,12 +1,14 @@
 package com.fitset.workout.service;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.service.ExerciseReader;
-import com.fitset.routine.service.RoutineValidator;
+import com.fitset.exercise.implement.ExerciseReader;
+import com.fitset.routine.implement.RoutineValidator;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
+import com.fitset.workout.implement.WorkoutReader;
+import com.fitset.workout.implement.WorkoutWriter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

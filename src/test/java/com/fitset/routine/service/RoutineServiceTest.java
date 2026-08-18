@@ -9,7 +9,7 @@ import static org.mockito.BDDMockito.then;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.service.ExerciseReader;
+import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.routine.domain.Routine;
@@ -18,6 +18,8 @@ import com.fitset.routine.dto.RoutineCommitRequest.InnerSetRequest;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
+import com.fitset.routine.implement.RoutineReader;
+import com.fitset.routine.implement.RoutineWriter;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

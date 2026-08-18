@@ -26,14 +26,14 @@ feature 를 열면 계층이 보인다.
 routine/
 ├── controller/    RoutineController                          HTTP 진입점
 ├── service/       RoutineService                @Service     유스케이스
-│                  RoutineReader·RoutineWriter   @Component   구현·규칙
-│                  RoutineValidator              @Component
+├── implement/     RoutineReader · RoutineWriter  @Component  구현·규칙
+│                  RoutineValidator               @Component
 ├── repository/    RoutineRepository                          DB 접근
 ├── dto/           RoutineCommitRequest · RoutineDetailResponse · RoutineSummaryResponse
 └── domain/        Routine · RoutineExercise · RoutineSet     엔티티
 ```
 
-- **구현 계층은 `service/` 에 함께 산다.** `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator` 는 서비스가 재사용하는 구현이지, 폴더를 따로 가질 만큼 다른 관심사가 아니다
+- **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator` 가 산다
 - **`infra/` 는 `auth/` 에만 있다.** jjwt·`RestClient` 를 물고 있는 코드와 그 포트(`AccessTokenProvider`·`OAuthTokenVerifier`·`RefreshTokenGenerator`)를 여기 가둔다. 외부 기술이 사는 자리가 한 폴더로 보인다
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
 
@@ -41,7 +41,7 @@ routine/
 
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- `service/`·`domain/` 은 `org.springframework.web..`·`http..` 를 참조하지 않는다
+- `service/`·`implement/`·`domain/` 은 `org.springframework.web..`·`http..` 를 참조하지 않는다
 - 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 `auth/infra/` 안에서만 산다
 
 ---
@@ -51,21 +51,21 @@ routine/
 ```mermaid
 graph LR;
     C["Controller<br/>@RestController<br/>controller/"];
-    B["Business<br/>@Service<br/>유스케이스 조율 · 트랜잭션 경계 · DTO 조립"];
-    I["Implement<br/>@Component<br/>Reader · Writer · Manager · Validator"];
+    B["Business<br/>service/ @Service<br/>유스케이스 조율 · 트랜잭션 경계 · DTO 조립"];
+    I["Implement<br/>implement/ @Component<br/>Reader · Writer · Manager · Validator"];
     D["Data Access<br/>Repository · 토큰 포트 · 외부 공급자"];
     C --> B;
     B --> I;
     I --> D;
 ```
 
-**계층은 폴더와 이름으로 판별한다.** `service/` 에는 Business(`XxxService`)와 Implement(`XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`)가 함께 살고, 자원 접근은 `repository/` 와 `infra/` 에 나뉘어 있다.
+**계층이 곧 폴더다.** `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다.
 
 | 계층 | 자리 | 하는 일 | 예 |
 | --- | --- | --- | --- |
 | Controller | `controller/` `@RestController` | HTTP 진입점 | `RoutineController` (9개) |
 | Business | `service/` `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `RoutineService` (9개) |
-| Implement | `service/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineWriter` (21개) |
+| Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineWriter` (21개) |
 | Data Access | `repository/` · `infra/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
 
 ### 지키는 규칙

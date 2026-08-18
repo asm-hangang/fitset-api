@@ -1,9 +1,11 @@
 package com.fitset.user.service;
 
 import com.fitset.exercise.domain.Muscle;
-import com.fitset.exercise.service.MuscleReader;
+import com.fitset.exercise.implement.MuscleReader;
 import com.fitset.user.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.implement.UserAvoidedMuscleReader;
+import com.fitset.user.implement.UserAvoidedMuscleWriter;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

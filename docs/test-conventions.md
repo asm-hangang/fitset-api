@@ -183,7 +183,8 @@ src/test/java/com/fitset/
 │   ├── domain/
 │   │   └── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
 │   ├── service/
-│   │   ├── ExerciseServiceTest.java             // 서비스 단위
+│   │   └── ExerciseServiceTest.java             // 서비스 단위
+│   ├── implement/
 │   │   └── ExerciseReaderTest.java              // 구현 계층 단위
 │   └── controller/
 │       └── ExerciseApiIntegrationTest.java      // 통합

@@ -10,10 +10,12 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.service.MuscleReader;
+import com.fitset.exercise.implement.MuscleReader;
 import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.user.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.implement.UserAvoidedMuscleReader;
+import com.fitset.user.implement.UserAvoidedMuscleWriter;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

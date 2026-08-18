@@ -12,6 +12,8 @@ import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.dto.BodyWeightLogCreateRequest;
 import com.fitset.user.dto.BodyWeightLogResponse;
+import com.fitset.user.implement.BodyWeightLogReader;
+import com.fitset.user.implement.BodyWeightLogWriter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

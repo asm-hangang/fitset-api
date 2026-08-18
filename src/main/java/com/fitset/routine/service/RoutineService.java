@@ -1,11 +1,13 @@
 package com.fitset.routine.service;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.service.ExerciseReader;
+import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
+import com.fitset.routine.implement.RoutineReader;
+import com.fitset.routine.implement.RoutineWriter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

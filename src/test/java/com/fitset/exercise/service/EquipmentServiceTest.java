@@ -6,6 +6,8 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.dto.EquipmentResponse;
+import com.fitset.exercise.implement.EquipmentReader;
+import com.fitset.exercise.implement.MediaUrlFactory;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
