@@ -4,16 +4,13 @@ import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.service.MuscleReader;
 import com.fitset.user.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.dto.AvoidedMuscleResponse;
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 @Service
-@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserAvoidedMuscleService {
@@ -29,7 +26,7 @@ public class UserAvoidedMuscleService {
     }
 
     @Transactional
-    public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, @Valid AvoidedMuscleReplaceRequest request) {
+    public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();
         List<Muscle> muscles = muscleReader.readAllByIdsInOrder(muscleIds);
 

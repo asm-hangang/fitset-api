@@ -1,6 +1,5 @@
 package com.fitset.common;
 
-import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -27,16 +26,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({InvalidApiVersionException.class, MissingApiVersionException.class})
     public ResponseEntity<ApiResponse<Void>> handleApiVersion(Exception e) {
         ErrorCode code = ErrorCode.INVALID_API_VERSION;
-        return ResponseEntity.status(code.getStatus())
-                .body(ApiResponse.error(code.name(), code.getMessage()));
-    }
-
-    /**
-     * 서비스 계층의 @Validated 가 던지는 예외. 웹을 거치지 않은 호출도 같은 400 으로 응답한다.
-     */
-    @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(ConstraintViolationException e) {
-        ErrorCode code = ErrorCode.INVALID_REQUEST;
         return ResponseEntity.status(code.getStatus())
                 .body(ApiResponse.error(code.name(), code.getMessage()));
     }

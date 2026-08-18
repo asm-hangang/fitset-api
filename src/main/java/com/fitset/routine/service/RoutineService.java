@@ -6,17 +6,14 @@ import com.fitset.routine.domain.Routine;
 import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 @Service
-@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class RoutineService {
@@ -39,7 +36,7 @@ public class RoutineService {
     }
 
     @Transactional
-    public RoutineDetailResponse createRoutine(UUID loginUserId, @Valid RoutineCommitRequest request) {
+    public RoutineDetailResponse createRoutine(UUID loginUserId, RoutineCommitRequest request) {
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         Routine routine = Routine.create(loginUserId, request);
@@ -49,7 +46,7 @@ public class RoutineService {
     }
 
     @Transactional
-    public RoutineDetailResponse replaceRoutine(UUID loginUserId, UUID routineId, @Valid RoutineCommitRequest request) {
+    public RoutineDetailResponse replaceRoutine(UUID loginUserId, UUID routineId, RoutineCommitRequest request) {
         Routine routine = routineReader.read(routineId);
         routine.verifyOwner(loginUserId);
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
