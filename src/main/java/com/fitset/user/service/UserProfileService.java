@@ -1,0 +1,44 @@
+package com.fitset.user.service;
+
+import com.fitset.user.domain.UserProfile;
+import com.fitset.user.dto.UserProfileRequest;
+import com.fitset.user.dto.UserProfileResponse;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+@Service
+@Validated
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class UserProfileService {
+
+    private final UserProfileReader userProfileReader;
+    private final UserProfileWriter userProfileWriter;
+    private final UserProfileValidator userProfileValidator;
+
+    public UserProfileResponse getProfile(UUID userId) {
+        return UserProfileResponse.from(userProfileReader.read(userId));
+    }
+
+    @Transactional
+    public UserProfileResponse createProfile(UUID userId, @Valid UserProfileRequest request) {
+        userProfileValidator.verifyNotExists(userId);
+
+        UserProfile profile = UserProfile.create(userId, request);
+
+        return UserProfileResponse.from(userProfileWriter.append(profile));
+    }
+
+    @Transactional
+    public UserProfileResponse replaceProfile(UUID userId, @Valid UserProfileRequest request) {
+        UserProfile profile = userProfileReader.read(userId);
+
+        profile.replaceSnapshot(request);
+
+        return UserProfileResponse.from(profile);
+    }
+}

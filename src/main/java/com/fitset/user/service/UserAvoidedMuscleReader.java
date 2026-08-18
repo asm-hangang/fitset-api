@@ -1,0 +1,21 @@
+package com.fitset.user.service;
+
+import com.fitset.common.Implement;
+import com.fitset.user.domain.UserAvoidedMuscle;
+import com.fitset.user.repository.UserAvoidedMuscleRepository;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+
+@Implement
+@RequiredArgsConstructor
+public class UserAvoidedMuscleReader {
+
+    private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
+
+    public List<UUID> readMuscleIdsOwnedBy(UUID userId) {
+        return userAvoidedMuscleRepository.findAllByUserId(userId).stream()
+                .map(UserAvoidedMuscle::getMuscleId)
+                .toList();
+    }
+}

@@ -1,47 +1,61 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.0' apply false
-    id 'io.spring.dependency-management' version '1.1.7' apply false
+    id 'org.springframework.boot' version '4.1.0'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
-allprojects {
-    group = 'com'
-    version = '0.0.1-SNAPSHOT'
+group = 'com'
+version = '0.0.1-SNAPSHOT'
+description = 'fitset-api'
 
-    repositories {
-        mavenCentral()
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.AMAZON
     }
 }
 
-subprojects {
-    apply plugin: 'java'
-    apply plugin: 'io.spring.dependency-management'
+dependencies {
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
 
-    java {
-        toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
-            vendor = JvmVendorSpec.AMAZON
-        }
-    }
+    // REST API (Spring MVC · 내장 Tomcat · Jackson)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    // API 문서 (OpenAPI 3 · Swagger UI) — Spring Boot 4 지원 라인
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
+    // 헬스체크·모니터링 (/actuator/health — ALB 헬스체크용)
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+    // JPA · Hibernate 영속성
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // 요청 검증 (Bean Validation · @Valid)
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // MySQL JDBC 드라이버 (런타임)
+    runtimeOnly 'com.mysql:mysql-connector-j'
 
-    // 부트 플러그인은 실행 모듈에만 적용하고, 버전 정렬(BOM)은 전 모듈이 공유한다.
-    dependencyManagement {
-        imports {
-            mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
-        }
-    }
+    // 토큰 발급·검증. access 는 JWT, refresh 는 난수.
+    // 이 프로젝트는 Jackson 3(tools.jackson.databind)라 jjwt-jackson(Jackson2) 대신 jjwt-gson 을 쓴다.
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
 
-    dependencies {
-        compileOnly 'org.projectlombok:lombok'
-        annotationProcessor 'org.projectlombok:lombok'
-        testCompileOnly 'org.projectlombok:lombok'
-        testAnnotationProcessor 'org.projectlombok:lombok'
-        testImplementation 'org.junit.jupiter:junit-jupiter'
-        testImplementation 'org.assertj:assertj-core'
-        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    }
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+    // 테스트 (JUnit 5 · AssertJ · Mockito · MockRestServiceServer)
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // MockMvc 슬라이스 (Boot 4에서 기술별 모듈로 분리)
+    testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
+    // 계층 규칙을 테스트로 강제한다. 패키지가 아니라 마커로 계층을 판별한다.
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
+    // 통합 테스트용 임베디드 DB
+    testRuntimeOnly 'com.h2database:h2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
 
-    tasks.named('test') {
-        useJUnitPlatform()
-    }
+tasks.named('test') {
+    useJUnitPlatform()
 }

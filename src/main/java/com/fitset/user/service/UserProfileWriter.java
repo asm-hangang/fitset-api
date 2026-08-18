@@ -1,0 +1,17 @@
+package com.fitset.user.service;
+
+import com.fitset.common.Implement;
+import com.fitset.user.domain.UserProfile;
+import com.fitset.user.repository.UserProfileRepository;
+import lombok.RequiredArgsConstructor;
+
+@Implement
+@RequiredArgsConstructor
+public class UserProfileWriter {
+
+    private final UserProfileRepository userProfileRepository;
+
+    public UserProfile append(UserProfile userProfile) {
+        return userProfileRepository.save(userProfile);
+    }
+}

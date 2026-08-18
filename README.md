@@ -2,36 +2,47 @@
 
 갤럭시·애플 워치 IMU 센서로 운동을 자동 기록·코칭하는 AI 운동 코칭 앱의 백엔드.
 
-**Spring Boot 4.1 · Java 25 · JPA · Gradle 멀티모듈** · base package `com.fitset`
+**Spring Boot 4.1 · Java 25 · JPA · Gradle 단일 모듈** · base package `com.fitset`
 
 ---
 
-## 1. 모듈 구조
+## 1. 패키지 구조
 
-기술을 모듈로 격리한다. **도메인 코어는 자신을 구현하는 모듈을 모른다.**
+**feature 로 먼저 나누고, 그 안을 계층으로 나눈다.**
 
-```mermaid
-graph TD;
-    api["fitset-api<br/>실행 모듈<br/>Controller · 웹 · 기동 설정"];
-    core["fitset-core<br/>도메인 · 비즈니스<br/>엔티티 · Service · 포트(인터페이스)"];
-    token["modules:support-token<br/>JWT 발급·검증<br/>jjwt 를 가둔다"];
-    oauth["modules:client-oauth<br/>카카오·구글 사용자 조회<br/>HTTP 클라이언트를 가둔다"];
-    api -->|implementation| core;
-    api -.->|runtimeOnly| token;
-    api -.->|runtimeOnly| oauth;
-    token -.->|compileOnly| core;
-    oauth -.->|compileOnly| core;
+```
+src/main/java/com/fitset
+├── auth/          인증·온보딩
+├── user/          사용자 · 프로필 · 체중 기록 · 기피 근육
+├── exercise/      종목 라이브러리 · 장비 · 근육
+├── routine/       루틴 (운동 템플릿)
+├── workout/       워크아웃 (운동 세션)
+└── common/        공통 응답·예외·마커 — feature 가 아니라서 계층을 두지 않는다
 ```
 
-| 화살표 | 뜻 |
-| --- | --- |
-| **실선** `implementation` | 컴파일·런타임 모두 참조한다 |
-| **점선** `runtimeOnly` | 런타임에만 제공한다. **구현 클래스를 컴파일 시점에 참조할 수 없다** |
-| **점선** `compileOnly` | 포트 명세를 보고 컴파일만 한다. 런타임 제공은 실행 모듈의 몫 |
+feature 를 열면 계층이 보인다.
 
-핵심은 `fitset-api → modules`가 **`runtimeOnly`**라는 점이다. 실행 모듈은 구현 클래스의 이름조차 부를 수 없고 오직 `fitset-core`의 포트로만 쓴다. 그래서 각 구현 모듈은 **빈 등록과 설정 바인딩을 스스로** 한다.
+```
+routine/
+├── controller/    RoutineController                          HTTP 진입점
+├── service/       RoutineService                @Service     유스케이스
+│                  RoutineReader·RoutineWriter   @Implement   구현·규칙
+│                  RoutineValidator              @Implement
+├── repository/    RoutineRepository             @DataAccess  DB 접근
+├── dto/           RoutineCommitRequest · RoutineDetailResponse · RoutineSummaryResponse
+└── domain/        Routine · RoutineExercise · RoutineSet     엔티티
+```
 
-구현 모듈의 서드파티 의존은 전부 `implementation`이라 상위로 전파되지 않는다. `api`로 걸면 격리가 깨진다.
+- **`@Implement` 는 `service/` 에 함께 산다.** Reader·Writer·Manager·Validator 는 서비스가 재사용하는 구현이지, 폴더를 따로 가질 만큼 다른 관심사가 아니다
+- **`infra/` 는 `auth/` 에만 있다.** jjwt·`RestClient` 를 물고 있는 코드와 그 포트(`AccessTokenProvider`·`OAuthTokenVerifier`·`RefreshTokenGenerator`)를 여기 가둔다. 외부 기술이 사는 자리가 한 폴더로 보인다
+- **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
+
+### 기술 격리는 테스트가 지킨다
+
+모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스이므로 `LayerRuleTest` 의 두 규칙이 그 일을 대신한다.
+
+- `@Service`·`@Implement`·`..domain..` 은 `org.springframework.web..`·`http..` 를 참조할 수 없다
+- 같은 대상이 `io.jsonwebtoken..` 도 참조할 수 없다. jjwt 는 `auth/infra/` 안에서만 산다
 
 ---
 
@@ -39,22 +50,22 @@ graph TD;
 
 ```mermaid
 graph LR;
-    C["Controller<br/>@RestController<br/>fitset-api"];
+    C["Controller<br/>@RestController<br/>controller/"];
     B["Business<br/>@Service<br/>유스케이스 조율 · 트랜잭션 경계 · DTO 조립"];
-    I["Implement<br/>@Implement<br/>Reader · Writer · Manager"];
+    I["Implement<br/>@Implement<br/>Reader · Writer · Manager · Validator"];
     D["Data Access<br/>@DataAccess<br/>Repository · 토큰 · 외부 공급자"];
     C --> B;
     B --> I;
     I --> D;
 ```
 
-**패키지는 개념 단위라 계층이 경로에 드러나지 않는다. 계층은 마커로 판별한다.**
+**폴더가 계층을 말해도, 판별은 마커로 한다.** `service/` 에는 Business 와 Implement 가 함께 살고, 포트(`@DataAccess`)는 `infra/` 에 있다.
 
 | 계층 | 마커 | 하는 일 | 예 |
 | --- | --- | --- | --- |
-| Controller | `@RestController` | HTTP 진입점 | `RoutineController` |
+| Controller | `@RestController` | HTTP 진입점 | `RoutineController` (9개) |
 | Business | `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `RoutineService` (9개) |
-| Implement | `@Implement` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineWriter` (18개) |
+| Implement | `@Implement` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineWriter` (21개) |
 | Data Access | `@DataAccess` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
 
 ### 강제되는 규칙 (ArchUnit)
@@ -77,51 +88,13 @@ graph LR;
 - **구현 계층은 서비스를 거꾸로 참조하지 않는다.** 참조 방향은 역류하지 않는다
 - **서비스는 다른 서비스를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 구현 계층에서 한다
 - **도메인·비즈니스는 웹 기술을 모른다.** `org.springframework.web..`·`http..` 참조 금지
+- **도메인·비즈니스는 토큰 기술을 모른다.** `io.jsonwebtoken..` 참조 금지 — jjwt 는 `auth/infra/` 안에서만 산다
 
----
-
-## 3. 패키지 구조
-
-**계층이 아니라 개념(도메인)으로 묶는다.** 한 도메인에 필요한 것이 한 디렉터리에 모여 있다.
-
-```
-com.fitset
-├── auth/                 인증·온보딩
-├── user/                 사용자
-│   ├── profile/          프로필
-│   ├── bodyweight/       체중 기록
-│   └── avoidedmuscle/    기피 근육
-├── exercise/             종목 라이브러리
-│   ├── equipment/        장비
-│   └── muscle/           근육
-├── routine/              루틴 (운동 템플릿)
-├── workout/              워크아웃 (운동 세션)
-└── common/               공통 응답·예외·마커
-```
-
-`fitset-api`와 `fitset-core`가 **같은 패키지 트리**를 쓴다. 모듈이 계층을 가르고, 패키지가 개념을 가른다.
-
-### 한 도메인 안에는
-
-`routine` 패키지를 열면 그 도메인의 전부가 보인다.
-
-```
-routine/
-├── Routine.java                    엔티티 (애그리거트 루트)
-├── RoutineExercise.java            엔티티
-├── RoutineSet.java                 엔티티
-├── RoutineCommitRequest.java       요청 DTO — 검증 계약을 소유한다
-├── RoutineDetailResponse.java      응답 DTO
-├── RoutineSummaryResponse.java     응답 DTO
-├── RoutineService.java             @Service      — Business
-├── RoutineReader.java              @Implement    — Implement
-├── RoutineWriter.java              @Implement    — Implement
-└── RoutineRepository.java          @DataAccess   — Data Access
-```
+### 호출 흐름
 
 ```mermaid
 graph LR;
-    RC["RoutineController<br/>fitset-api"];
+    RC["RoutineController<br/>controller/"];
     RS["RoutineService<br/>@Service"];
     RR["RoutineReader<br/>@Implement"];
     RW["RoutineWriter<br/>@Implement"];
@@ -137,24 +110,25 @@ graph LR;
 
 ---
 
-## 4. 테스트 구조
+## 3. 테스트 구조
 
-**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration`으로 먼저 나누지 않는다 — 종류는 클래스 이름이 이미 말해주고, 어느 모듈에 있는지가 곧 단위/통합의 구분이다.
+**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration`으로 먼저 나누지 않는다 — 종류는 클래스 이름이 이미 말해준다.
 
 ```
-fitset-core/src/test/          단위 — 컨텍스트를 띄우지 않는다      XxxTest
-fitset-core/src/testFixtures/  순수 객체 픽스처 — JPA 를 모른다      XxxFixture
-fitset-api/src/test/           통합 — @SpringBootTest + MockMvc     XxxApiIntegrationTest
-                               영속 픽스처                          XxxPersister
+src/test/java/com/fitset/
+├── <feature>/<layer>/   단위 — 컨텍스트를 띄우지 않는다        XxxTest
+│                        통합 — @SpringBootTest + MockMvc      XxxApiIntegrationTest
+└── fixture/             순수 객체 픽스처 — JPA 를 모른다        XxxFixture
+                         영속 픽스처                            XxxPersister
 ```
 
 - `XxxFixture`는 `EntityManager`를 받지 않는다. 그래야 컨텍스트 없는 단위 테스트에서도 쓸 수 있다
-- `XxxPersister`는 `EntityManager`를 받아 저장만 전담한다. 통합 테스트에서만 쓰이므로 `fitset-api` 쪽에 산다
-- 통합 테스트는 `ApiIntegrationTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다
+- `XxxPersister`는 `EntityManager`를 받아 저장만 전담한다. 통합 테스트에서만 쓴다
+- 통합 테스트는 대상 컨트롤러와 같은 `controller/` 에 두고, `ApiIntegrationTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다
 
 ---
 
-## 5. 규약 문서
+## 4. 규약 문서
 
 | 문서 | 내용 |
 | --- | --- |
@@ -165,10 +139,10 @@ fitset-api/src/test/           통합 — @SpringBootTest + MockMvc     XxxApiIn
 
 ---
 
-## 6. 실행
+## 5. 실행
 
 ```bash
 ./gradlew test          # 전체 테스트
-./gradlew bootRun       # 로컬 실행 (fitset-api)
+./gradlew bootRun       # 로컬 실행
 ./gradlew bootJar       # 실행 가능 jar
 ```
