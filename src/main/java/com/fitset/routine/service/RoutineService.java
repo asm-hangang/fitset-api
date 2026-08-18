@@ -7,7 +7,7 @@ import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
 import com.fitset.routine.implement.RoutineReader;
-import com.fitset.routine.implement.RoutineWriter;
+import com.fitset.routine.repository.RoutineRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoutineService {
 
     private final RoutineReader routineReader;
-    private final RoutineWriter routineWriter;
+    private final RoutineRepository routineRepository;
     private final ExerciseReader exerciseReader;
 
     public List<RoutineSummaryResponse> getRoutines(UUID loginUserId) {
@@ -42,7 +42,7 @@ public class RoutineService {
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         Routine routine = Routine.create(loginUserId, request);
-        routineWriter.append(routine);
+        routineRepository.save(routine);
 
         return RoutineDetailResponse.from(routine, exercises);
     }
@@ -54,7 +54,7 @@ public class RoutineService {
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         routine.replaceSnapshot(request);
-        routineWriter.flush();
+        routineRepository.flush();
 
         return RoutineDetailResponse.from(routine, exercises);
     }
@@ -64,6 +64,6 @@ public class RoutineService {
         Routine routine = routineReader.read(routineId);
         routine.verifyOwner(loginUserId);
 
-        routineWriter.remove(routine);
+        routineRepository.delete(routine);
     }
 }

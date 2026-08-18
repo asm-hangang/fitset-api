@@ -13,7 +13,7 @@ import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.dto.BodyWeightLogCreateRequest;
 import com.fitset.user.dto.BodyWeightLogResponse;
 import com.fitset.user.implement.BodyWeightLogReader;
-import com.fitset.user.implement.BodyWeightLogWriter;
+import com.fitset.user.repository.BodyWeightLogRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +32,7 @@ class BodyWeightLogServiceTest {
     BodyWeightLogReader bodyWeightLogReader;
 
     @Mock
-    BodyWeightLogWriter bodyWeightLogWriter;
+    BodyWeightLogRepository bodyWeightLogRepository;
 
     @InjectMocks
     BodyWeightLogService bodyWeightLogService;
@@ -50,7 +50,7 @@ class BodyWeightLogServiceTest {
         @Test
         void 유효한_요청이면_저장하고_응답을_반환한다() {
             // given
-            given(bodyWeightLogWriter.append(any(BodyWeightLog.class))).willReturn(기록(USER_ID, "72.40"));
+            given(bodyWeightLogRepository.save(any(BodyWeightLog.class))).willReturn(기록(USER_ID, "72.40"));
 
             // when
             BodyWeightLogResponse response = bodyWeightLogService.createLog(
@@ -102,7 +102,7 @@ class BodyWeightLogServiceTest {
             bodyWeightLogService.deleteLog(USER_ID, UUID.randomUUID());
 
             // then
-            then(bodyWeightLogWriter).should().remove(log);
+            then(bodyWeightLogRepository).should().delete(log);
         }
 
         @Test
@@ -116,7 +116,7 @@ class BodyWeightLogServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.BODY_WEIGHT_LOG_FORBIDDEN);
-            then(bodyWeightLogWriter).should(never()).remove(any(BodyWeightLog.class));
+            then(bodyWeightLogRepository).should(never()).delete(any(BodyWeightLog.class));
         }
     }
 }

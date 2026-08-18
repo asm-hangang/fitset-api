@@ -5,7 +5,7 @@ import com.fitset.user.dto.UserProfileRequest;
 import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.implement.UserProfileReader;
 import com.fitset.user.implement.UserProfileValidator;
-import com.fitset.user.implement.UserProfileWriter;
+import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserProfileService {
 
     private final UserProfileReader userProfileReader;
-    private final UserProfileWriter userProfileWriter;
+    private final UserProfileRepository userProfileRepository;
     private final UserProfileValidator userProfileValidator;
 
     public UserProfileResponse getProfile(UUID userId) {
@@ -30,7 +30,7 @@ public class UserProfileService {
 
         UserProfile profile = UserProfile.create(userId, request);
 
-        return UserProfileResponse.from(userProfileWriter.append(profile));
+        return UserProfileResponse.from(userProfileRepository.save(profile));
     }
 
     @Transactional

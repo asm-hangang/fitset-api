@@ -12,7 +12,7 @@ import com.fitset.user.dto.UserProfileRequest;
 import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.implement.UserProfileReader;
 import com.fitset.user.implement.UserProfileValidator;
-import com.fitset.user.implement.UserProfileWriter;
+import com.fitset.user.repository.UserProfileRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -30,7 +30,7 @@ class UserProfileServiceTest {
     UserProfileReader userProfileReader;
 
     @Mock
-    UserProfileWriter userProfileWriter;
+    UserProfileRepository userProfileRepository;
 
     @Mock
     UserProfileValidator userProfileValidator;
@@ -75,7 +75,7 @@ class UserProfileServiceTest {
         @Test
         void 중복_여부를_확인한_뒤_저장하고_응답을_반환한다() {
             // given
-            given(userProfileWriter.append(any(UserProfile.class))).willReturn(프로필(USER_ID, "헬창러"));
+            given(userProfileRepository.save(any(UserProfile.class))).willReturn(프로필(USER_ID, "헬창러"));
 
             // when
             UserProfileResponse response = userProfileService.createProfile(USER_ID, 요청("헬창러"));

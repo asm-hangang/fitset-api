@@ -4,7 +4,7 @@ import com.fitset.user.domain.BodyWeightLog;
 import com.fitset.user.dto.BodyWeightLogCreateRequest;
 import com.fitset.user.dto.BodyWeightLogResponse;
 import com.fitset.user.implement.BodyWeightLogReader;
-import com.fitset.user.implement.BodyWeightLogWriter;
+import com.fitset.user.repository.BodyWeightLogRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -17,13 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class BodyWeightLogService {
 
     private final BodyWeightLogReader bodyWeightLogReader;
-    private final BodyWeightLogWriter bodyWeightLogWriter;
+    private final BodyWeightLogRepository bodyWeightLogRepository;
 
     @Transactional
     public BodyWeightLogResponse createLog(UUID userId, BodyWeightLogCreateRequest request) {
         BodyWeightLog log = BodyWeightLog.create(userId, request.weightKg(), request.measuredAt());
 
-        return BodyWeightLogResponse.from(bodyWeightLogWriter.append(log));
+        return BodyWeightLogResponse.from(bodyWeightLogRepository.save(log));
     }
 
     public List<BodyWeightLogResponse> getLogs(UUID userId) {
@@ -37,6 +37,6 @@ public class BodyWeightLogService {
         BodyWeightLog log = bodyWeightLogReader.read(bodyWeightLogId);
         log.verifyOwner(userId);
 
-        bodyWeightLogWriter.remove(log);
+        bodyWeightLogRepository.delete(log);
     }
 }

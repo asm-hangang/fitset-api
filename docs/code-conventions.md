@@ -55,7 +55,8 @@ src/main/java/com/fitset
 
 `implement/` 는 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록한다.
 
-- **`@Service` 는 `XxxRepository` 와 기술 포트를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
+- **`@Service` 는 리포지토리를 직접 쓸 수 있다.** 단 **책임이 생기면 `implement/` 를 거친다** — 없으면 예외를 던지는 조회(`read`), 사전조건 검증(`verify*`), 여러 단계를 묶는 읽기·쓰기, 조립 규칙이 그렇다. `save`·`delete`·`flush` 나 결과를 그대로 쓰는 `findAll` 은 서비스가 리포지토리를 직접 부른다.
+- **리포지토리 호출 한 줄을 그대로 감싸는 `XxxWriter`·`XxxReader` 는 두지 않는다.** 지키는 것 없이 간접 계층만 늘린다. 책임이 하나도 없는 구현 클래스는 지우고 호출자가 리포지토리를 직접 쓰게 한다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
 - **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
 - **`XxxReader` 는 값을 돌려주는 메서드만 갖는다.** 조회로 답이 나오는 존재 검증은 조회가 맡는다 — `readAllByIds` 가 못 찾은 id 를 만나면 그 자리에서 예외를 던지지, 앞에서 `count` 로 한 번 더 세지 않는다. 돌려줄 값이 없는 사전조건(`verifyExistsIfPresent`·`verifyNotExists`)만 **`XxxValidator`** 로 가른다.
@@ -149,6 +150,7 @@ public class ExerciseController {
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
   - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`routine`·`workout`은 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
+  - **책임이 생기는 접근만 `implement/`를 거친다.** 없으면 예외를 던지는 조회·사전조건 검증·여러 단계를 묶는 읽기와 쓰기가 그렇다. `save`·`delete`·`flush`처럼 지킬 규칙이 없는 호출은 Repository를 직접 부른다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).

@@ -8,7 +8,7 @@ import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.implement.WorkoutReader;
-import com.fitset.workout.implement.WorkoutWriter;
+import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkoutService {
 
     private final WorkoutReader workoutReader;
-    private final WorkoutWriter workoutWriter;
+    private final WorkoutRepository workoutRepository;
     private final ExerciseReader exerciseReader;
     private final RoutineValidator routineValidator;
 
@@ -45,7 +45,7 @@ public class WorkoutService {
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         Workout workout = Workout.create(loginUserId, request);
-        workoutWriter.append(workout);
+        workoutRepository.save(workout);
 
         return WorkoutDetailResponse.from(workout, exercises);
     }
@@ -58,7 +58,7 @@ public class WorkoutService {
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         workout.replaceSnapshot(request);
-        workoutWriter.flush();
+        workoutRepository.flush();
 
         return WorkoutDetailResponse.from(workout, exercises);
     }
@@ -68,6 +68,6 @@ public class WorkoutService {
         Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
 
-        workoutWriter.remove(workout);
+        workoutRepository.delete(workout);
     }
 }

@@ -21,7 +21,7 @@ import com.fitset.workout.dto.WorkoutCommitRequest;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.implement.WorkoutReader;
-import com.fitset.workout.implement.WorkoutWriter;
+import com.fitset.workout.repository.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -41,7 +41,7 @@ class WorkoutServiceTest {
     WorkoutReader workoutReader;
 
     @Mock
-    WorkoutWriter workoutWriter;
+    WorkoutRepository workoutRepository;
 
     @Mock
     ExerciseReader exerciseReader;
@@ -202,7 +202,7 @@ class WorkoutServiceTest {
 
             // then
             ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
-            then(workoutWriter).should().append(captor.capture());
+            then(workoutRepository).should().save(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(ownerId);
             assertThat(response.activeDurationSeconds()).isEqualTo(3600);
             assertThat(response.exercises().getFirst().sets()).hasSize(1);
@@ -253,7 +253,7 @@ class WorkoutServiceTest {
 
             // then
             assertThat(response.exercises().getFirst().sets()).hasSize(1);
-            then(workoutWriter).should().flush();
+            then(workoutRepository).should().flush();
         }
     }
 
@@ -283,7 +283,7 @@ class WorkoutServiceTest {
             service.deleteWorkout(ownerId, UUID.randomUUID());
 
             // then
-            then(workoutWriter).should().remove(workout);
+            then(workoutRepository).should().delete(workout);
         }
     }
 }

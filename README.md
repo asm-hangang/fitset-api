@@ -57,16 +57,30 @@ graph LR;
     C --> B;
     B --> I;
     I --> D;
+    B -.->|책임 없는 단순 접근| D;
 ```
 
-**계층이 곧 폴더다.** `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다.
+**계층이 곧 폴더다.** `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다. **`service/` 는 `repository/` 를 건너뛰어 쓸 수 있다** — 아래 §Implement 를 언제 거치나 참고.
 
 | 계층 | 자리 | 하는 일 | 예 |
 | --- | --- | --- | --- |
 | Controller | `controller/` `@RestController` | HTTP 진입점 | `RoutineController` (9개) |
 | Business | `service/` `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `RoutineService` (9개) |
-| Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineWriter` (21개) |
+| Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineValidator` (15개) |
 | Data Access | `repository/` · `infra/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
+
+### Implement 를 언제 거치나
+
+**책임이 생기면 거치고, 아니면 리포지토리를 직접 쓴다.**
+
+| 리포지토리 직접 | `implement/` 를 거친다 |
+| --- | --- |
+| `save`·`delete`·`flush` | 없으면 예외를 던지는 조회 — `RoutineReader.read` 의 `orElseThrow(ROUTINE_NOT_FOUND)` |
+| 결과를 그대로 쓰는 `findAll` | 사전조건 검증 — `RoutineValidator.verifyExistsIfPresent` |
+| | 여러 단계를 묶는 읽기·쓰기 — `UserRegistrar.findOrRegister` |
+| | 조립 규칙 — `MediaUrlFactory.url` |
+
+리포지토리 호출 한 줄을 그대로 감싸기만 하는 `XxxWriter`·`XxxReader` 는 두지 않는다. 지키는 것 없이 간접 계층만 늘린다.
 
 ### 지키는 규칙
 
@@ -76,13 +90,11 @@ graph LR;
 graph LR;
     C[Controller] -.->|건너뛰기| I[Implement];
     C -.->|건너뛰기| D[Data Access];
-    B[Business] -.->|건너뛰기| D;
-    I -.->|역류| B;
+    I -.->|역류| B[Business];
     B -.->|서로 참조| B;
 ```
 
 - **컨트롤러는 `Service`만 호출한다.** 구현 계층·자원 접근을 참조하지 않는다
-- **비즈니스 계층은 자원 접근을 참조하지 않는다.** 서비스 9개 중 Repository 를 주입하는 것은 **0개**
 - **구현 계층은 서비스를 거꾸로 참조하지 않는다.** 참조 방향은 역류하지 않는다
 - **서비스는 다른 서비스를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 구현 계층에서 한다
 - **도메인·비즈니스는 웹 기술을 모른다.** `org.springframework.web..`·`http..` 참조 금지

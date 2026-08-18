@@ -19,7 +19,7 @@ import com.fitset.routine.dto.RoutineCommitRequest;
 import com.fitset.routine.dto.RoutineDetailResponse;
 import com.fitset.routine.dto.RoutineSummaryResponse;
 import com.fitset.routine.implement.RoutineReader;
-import com.fitset.routine.implement.RoutineWriter;
+import com.fitset.routine.repository.RoutineRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -38,7 +38,7 @@ class RoutineServiceTest {
     RoutineReader routineReader;
 
     @Mock
-    RoutineWriter routineWriter;
+    RoutineRepository routineRepository;
 
     @Mock
     ExerciseReader exerciseReader;
@@ -151,7 +151,7 @@ class RoutineServiceTest {
 
             // then
             ArgumentCaptor<Routine> captor = ArgumentCaptor.forClass(Routine.class);
-            then(routineWriter).should().append(captor.capture());
+            then(routineRepository).should().save(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(ownerId);
             assertThat(response.name()).isEqualTo("가슴·삼두 루틴 A");
             assertThat(response.exercises()).hasSize(1);
@@ -206,7 +206,7 @@ class RoutineServiceTest {
             // then
             assertThat(response.name()).isEqualTo("가슴·삼두 루틴 A");
             assertThat(response.exercises().getFirst().sets()).hasSize(1);
-            then(routineWriter).should().flush();
+            then(routineRepository).should().flush();
         }
     }
 
@@ -236,7 +236,7 @@ class RoutineServiceTest {
             service.deleteRoutine(ownerId, UUID.randomUUID());
 
             // then
-            then(routineWriter).should().remove(routine);
+            then(routineRepository).should().delete(routine);
         }
     }
 }
