@@ -21,10 +21,4 @@ public class RoutineReader {
     public List<Routine> readAllOwnedBy(UUID userId) {
         return routineRepository.findAllByUserIdOrderByUpdatedAtDesc(userId);
     }
-
-    public void verifyExistsIfPresent(UUID routineId) {
-        if (routineId != null && !routineRepository.existsById(routineId)) {
-            throw new BusinessException(ErrorCode.ROUTINE_NOT_FOUND);
-        }
-    }
 }

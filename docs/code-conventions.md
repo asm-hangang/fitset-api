@@ -69,7 +69,7 @@ com.fitset
 | --- | --- | --- | --- |
 | Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
 | Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
-| **Implement** | **`@Implement`** | `XxxReader` · `XxxWriter` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| **Implement** | **`@Implement`** | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
 | Data Access | **`@DataAccess`** | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
 `@Implement` 는 `@Component` 를 포함해 빈으로 등록된다. `@DataAccess` 는 표시만 한다 — 리포지토리는 스프링 데이터가, 포트 구현은 기술 모듈이 각자 등록하기 때문이다. **이름 접미사가 아니라 이 마커가 계층의 근거다** — 이름으로 판별하면 `org.springframework.stereotype.Service` 처럼 단순 이름이 겹치는 것까지 걸린다.
@@ -77,6 +77,7 @@ com.fitset
 - **`@Service` 는 `@DataAccess` 를 참조하지 않는다.** 예외 없음 — 자원 접근은 Implement 계층이 맡는다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
 - **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
+- **`XxxReader` 는 값을 돌려주는 메서드만 갖는다.** 조회로 답이 나오는 존재 검증은 조회가 맡는다 — `readAllByIds` 가 못 찾은 id 를 만나면 그 자리에서 예외를 던지지, 앞에서 `count` 로 한 번 더 세지 않는다. 돌려줄 값이 없는 사전조건(`verifyExistsIfPresent`·`verifyNotExists`)만 **`XxxValidator`** 로 가른다.
 - **Implement 는 트랜잭션을 열지 않는다.** 경계는 서비스에 둔다.
 - **여러 값을 함께 나르는 타입은 중첩 record 로 숨기지 않고 별도 파일로 둔다**(`AuthToken`·`RegisteredUser`). 계층 사이를 오가는 값이라 한 클래스에 갇히면 재사용도 테스트도 어려워진다. 요청·응답 DTO 안의 `Inner*` 중첩 record 는 예외다.
 - **`XxxController` 는 `@Service` 만 호출한다.** `@Implement`·`@DataAccess` 를 건너뛰어 참조하지 않는다.

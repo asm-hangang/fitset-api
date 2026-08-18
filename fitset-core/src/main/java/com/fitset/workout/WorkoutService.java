@@ -2,7 +2,7 @@ package com.fitset.workout;
 
 import com.fitset.exercise.Exercise;
 import com.fitset.exercise.ExerciseReader;
-import com.fitset.routine.RoutineReader;
+import com.fitset.routine.RoutineValidator;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +21,7 @@ public class WorkoutService {
     private final WorkoutReader workoutReader;
     private final WorkoutWriter workoutWriter;
     private final ExerciseReader exerciseReader;
-    private final RoutineReader routineReader;
+    private final RoutineValidator routineValidator;
 
     public List<WorkoutSummaryResponse> getWorkouts(UUID loginUserId) {
         return workoutReader.readAllOwnedBy(loginUserId).stream()
@@ -38,7 +38,7 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutDetailResponse createWorkout(UUID loginUserId, @Valid WorkoutCommitRequest request) {
-        routineReader.verifyExistsIfPresent(request.routineId());
+        routineValidator.verifyExistsIfPresent(request.routineId());
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         Workout workout = Workout.create(loginUserId, request);
@@ -51,7 +51,7 @@ public class WorkoutService {
     public WorkoutDetailResponse replaceWorkout(UUID loginUserId, UUID workoutId, @Valid WorkoutCommitRequest request) {
         Workout workout = workoutReader.read(workoutId);
         workout.verifyOwner(loginUserId);
-        routineReader.verifyExistsIfPresent(request.routineId());
+        routineValidator.verifyExistsIfPresent(request.routineId());
         Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
 
         workout.replaceSnapshot(request);
