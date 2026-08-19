@@ -12,6 +12,7 @@ import com.fitset.exercise.implement.EquipmentReader;
 import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.exercise.implement.MediaUrlFactory;
 import com.fitset.exercise.implement.MuscleReader;
+import com.fitset.exercise.implement.SimilarExerciseFinder;
 import com.fitset.fixture.exercise.EquipmentFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.List;
@@ -43,7 +44,11 @@ class ExerciseServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExerciseService(
-                exerciseReader, muscleReader, equipmentReader, new MediaUrlFactory("https://cdn.test"));
+                exerciseReader,
+                muscleReader,
+                equipmentReader,
+                new SimilarExerciseFinder(),
+                new MediaUrlFactory("https://cdn.test"));
     }
 
     private Map<UUID, Equipment> barbellById(UUID equipmentId) {
