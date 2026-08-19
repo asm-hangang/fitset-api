@@ -26,13 +26,13 @@ public class SimilarExerciseFinder {
         return candidates.stream()
                 .filter(candidate -> !candidate.getId().equals(target.getId()))
                 .filter(candidate -> targetProfile.matches(WristProfile.from(candidate.getSlug())))
-                .map(candidate -> score(target, targetProfile, candidate))
+                .map(candidate -> calculator(target, targetProfile, candidate))
                 .sorted(byScoreDesc.thenComparing(similar -> similar.exercise().getSlug(), Comparator.naturalOrder()))
                 .limit(limit)
                 .toList();
     }
 
-    private SimilarExercise score(Exercise target, WristProfile targetProfile, Exercise candidate) {
+    private SimilarExercise calculator(Exercise target, WristProfile targetProfile, Exercise candidate) {
         WristProfile candidateProfile = WristProfile.from(candidate.getSlug());
         List<UUID> sharedPrimary =
                 intersect(target.muscleIdsOf(MuscleRole.PRIMARY), candidate.muscleIdsOf(MuscleRole.PRIMARY));
