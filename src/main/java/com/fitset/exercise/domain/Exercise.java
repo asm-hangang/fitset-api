@@ -32,7 +32,10 @@ public class Exercise extends BaseEntity {
     private String name;
 
     @Column(nullable = false, unique = true)
-    private String slug;
+    private String thumbnailKey;
+
+    @Column(nullable = false)
+    private String videoKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -54,14 +57,16 @@ public class Exercise extends BaseEntity {
 
     private Exercise(
             String name,
-            String slug,
+            String thumbnailKey,
+            String videoKey,
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
             List<Instruction> instructions
     ) {
         this.name = requireNonNull(name);
-        this.slug = requireNonNull(slug);
+        this.thumbnailKey = requireNonNull(thumbnailKey);
+        this.videoKey = requireNonNull(videoKey);
         this.difficulty = requireNonNull(difficulty);
         this.exerciseType = requireNonNull(exerciseType);
         this.equipmentId = requireNonNull(equipmentId);
@@ -70,13 +75,24 @@ public class Exercise extends BaseEntity {
 
     public static Exercise create(
             String name,
-            String slug,
+            String thumbnailKey,
+            String videoKey,
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
             List<Instruction> instructions
     ) {
-        return new Exercise(name, slug, difficulty, exerciseType, equipmentId, instructions);
+        return new Exercise(name, thumbnailKey, videoKey, difficulty, exerciseType, equipmentId, instructions);
+    }
+
+    /**
+     * 유사 운동 판정은 키에 담긴 영문 동작 토큰(arnold, chin-up 등)만 본다.
+     * 디렉토리·확장자가 토큰 매칭에 섞여 오분류를 내지 않도록 파일명만 떼어낸다.
+     */
+    public String movementToken() {
+        String fileName = thumbnailKey.substring(thumbnailKey.lastIndexOf('/') + 1);
+        int extensionAt = fileName.lastIndexOf('.');
+        return extensionAt < 0 ? fileName : fileName.substring(0, extensionAt);
     }
 
     public List<UUID> muscleIds() {

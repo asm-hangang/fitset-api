@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 public class Equipment extends BaseEntity {
 
     @Column(nullable = false, unique = true)
-    private String slug;
+    private String thumbnailKey;
 
     @Column(nullable = false)
     private String name;
@@ -25,13 +25,13 @@ public class Equipment extends BaseEntity {
     @Column(nullable = false)
     private String description;
 
-    private Equipment(String slug, String name, String description) {
-        this.slug = requireNonNull(slug);
+    private Equipment(String thumbnailKey, String name, String description) {
+        this.thumbnailKey = requireNonNull(thumbnailKey);
         this.name = requireNonNull(name);
         this.description = requireNonNull(description);
     }
 
-    public static Equipment create(String slug, String name, String description) {
-        return new Equipment(slug, name, description);
+    public static Equipment create(String thumbnailKey, String name, String description) {
+        return new Equipment(thumbnailKey, name, description);
     }
 }

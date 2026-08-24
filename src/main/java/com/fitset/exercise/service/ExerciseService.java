@@ -2,7 +2,6 @@ package com.fitset.exercise.service;
 
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.MediaAsset;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
@@ -67,8 +66,8 @@ public class ExerciseService {
                 exercise,
                 muscles,
                 ExerciseResponse.InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl(equipment)),
-                mediaUrlFactory.url(MediaAsset.EXERCISE_THUMBNAIL, exercise.getSlug()),
-                mediaUrlFactory.url(MediaAsset.EXERCISE_VIDEO, exercise.getSlug()));
+                mediaUrlFactory.url(exercise.getThumbnailKey()),
+                mediaUrlFactory.url(exercise.getVideoKey()));
     }
 
     private ExerciseDetailResponse toDetailResponse(
@@ -80,12 +79,12 @@ public class ExerciseService {
                 exercise,
                 muscles,
                 ExerciseDetailResponse.InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl(equipment)),
-                mediaUrlFactory.url(MediaAsset.EXERCISE_THUMBNAIL, exercise.getSlug()),
-                mediaUrlFactory.url(MediaAsset.EXERCISE_VIDEO, exercise.getSlug()));
+                mediaUrlFactory.url(exercise.getThumbnailKey()),
+                mediaUrlFactory.url(exercise.getVideoKey()));
     }
 
     private String equipmentThumbnailUrl(Equipment equipment) {
-        return mediaUrlFactory.url(MediaAsset.EQUIPMENT_THUMBNAIL, equipment.getSlug());
+        return mediaUrlFactory.url(equipment.getThumbnailKey());
     }
 
     private Set<UUID> muscleIdsOf(Collection<Exercise> exercises) {

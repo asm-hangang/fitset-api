@@ -15,39 +15,39 @@ public record WristProfile(
             List.of("incline", "decline", "seated", "standing", "lying", "kneeling", "bent-over", "elevated");
     private static final List<String> UNILATERAL_TOKENS = List.of("single-arm", "one-arm", "alternating");
 
-    public static WristProfile from(String slug) {
-        MovementFamily family = MovementFamily.resolve(slug);
-        return new WristProfile(family, gripOf(slug, family), posturesOf(slug), isUnilateral(slug));
+    public static WristProfile from(String token) {
+        MovementFamily family = MovementFamily.resolve(token);
+        return new WristProfile(family, gripOf(token, family), posturesOf(token), isUnilateral(token));
     }
 
     public boolean matches(WristProfile other) {
         return family != MovementFamily.UNKNOWN && family == other.family && grip == other.grip;
     }
 
-    private static Grip gripOf(String slug, MovementFamily family) {
-        if (slug.contains("arnold")) {
+    private static Grip gripOf(String token, MovementFamily family) {
+        if (token.contains("arnold")) {
             return Grip.ROTATING;
         }
-        if (slug.contains("hammer") || slug.contains("rope") || slug.contains("neutral")) {
+        if (token.contains("hammer") || token.contains("rope") || token.contains("neutral")) {
             return Grip.NEUTRAL;
         }
-        if (slug.contains("underhand") || slug.contains("chin-up")) {
+        if (token.contains("underhand") || token.contains("chin-up")) {
             return Grip.SUPINATED;
         }
-        if (slug.contains("overhand")) {
+        if (token.contains("overhand")) {
             return Grip.PRONATED;
         }
-        if (slug.contains("reverse")) {
+        if (token.contains("reverse")) {
             return family.defaultGrip().flipped();
         }
         return family.defaultGrip();
     }
 
-    private static Set<String> posturesOf(String slug) {
-        return POSTURE_TOKENS.stream().filter(slug::contains).collect(Collectors.toUnmodifiableSet());
+    private static Set<String> posturesOf(String token) {
+        return POSTURE_TOKENS.stream().filter(token::contains).collect(Collectors.toUnmodifiableSet());
     }
 
-    private static boolean isUnilateral(String slug) {
-        return UNILATERAL_TOKENS.stream().anyMatch(slug::contains);
+    private static boolean isUnilateral(String token) {
+        return UNILATERAL_TOKENS.stream().anyMatch(token::contains);
     }
 }

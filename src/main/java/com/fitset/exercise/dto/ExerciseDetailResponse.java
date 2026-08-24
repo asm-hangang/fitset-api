@@ -15,7 +15,6 @@ import java.util.UUID;
 public record ExerciseDetailResponse(
         UUID id,
         String name,
-        String slug,
         Difficulty difficulty,
         ExerciseType exerciseType,
         List<InnerMuscleResponse> primaryMuscles,
@@ -36,7 +35,6 @@ public record ExerciseDetailResponse(
         return new ExerciseDetailResponse(
                 exercise.getId(),
                 exercise.getName(),
-                exercise.getSlug(),
                 exercise.getDifficulty(),
                 exercise.getExerciseType(),
                 toMuscleRefs(exercise, MuscleRole.PRIMARY, muscles),

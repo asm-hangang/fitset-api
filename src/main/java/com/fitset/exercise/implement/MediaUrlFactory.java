@@ -1,6 +1,5 @@
 package com.fitset.exercise.implement;
 
-import com.fitset.exercise.domain.MediaAsset;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +12,7 @@ public class MediaUrlFactory {
         this.baseUrl = baseUrl;
     }
 
-    public String url(MediaAsset asset, String slug) {
-        return baseUrl + asset.path(slug);
+    public String url(String key) {
+        return baseUrl + "/" + key;
     }
 }
