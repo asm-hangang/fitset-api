@@ -31,8 +31,8 @@ class MuscleServiceTest {
             // given
             service = new MuscleService(muscleReader, new MediaUrlFactory("https://cdn.test"));
             given(muscleReader.readAll())
-                    .willReturn(List.of(Muscle.create("chest", "가슴"),
-                            Muscle.create("back", "등")));
+                    .willReturn(List.of(Muscle.create("chest", "가슴", "가슴 앞면을 덮는 대흉근."),
+                            Muscle.create("back", "등", "등 전체를 아우르는 근육.")));
 
             // when
             List<MuscleResponse> items = service.getMuscles();

@@ -22,12 +22,16 @@ public class Equipment extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
-    private Equipment(String slug, String name) {
+    @Column(nullable = false)
+    private String description;
+
+    private Equipment(String slug, String name, String description) {
         this.slug = requireNonNull(slug);
         this.name = requireNonNull(name);
+        this.description = requireNonNull(description);
     }
 
-    public static Equipment create(String slug, String name) {
-        return new Equipment(slug, name);
+    public static Equipment create(String slug, String name, String description) {
+        return new Equipment(slug, name, description);
     }
 }

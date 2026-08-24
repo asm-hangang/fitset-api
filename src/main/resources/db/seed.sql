@@ -2,9 +2,11 @@
 -- 앱 부팅 시 Spring SQL init(spring.sql.init) 이 local·prod 에서 자동 실행한다.
 --   (defer-datasource-initialization=true 로 Hibernate 스키마 처리 이후 실행)
 -- slug=영문 kebab-case / name=한글 / instructions=한글, stepOrder 1부터
--- 중복 실행 안전: 모든 INSERT 는 INSERT IGNORE (유니크 제약으로 기존 행은 건너뜀).
---   - equipment/muscle/exercise: slug UNIQUE 로 중복 차단
---   - exercise_muscle: uk_exercise_muscle(exercise_id, muscle_id, role) 로 중복 차단
+-- 중복 실행 안전: 유니크 제약(slug, uk_exercise_muscle)으로 기존 행을 걸러낸다.
+--   - exercise/exercise_muscle: INSERT IGNORE 로 기존 행은 건너뜀
+--   - equipment/muscle: ON DUPLICATE KEY UPDATE 로 name·description 을 덮어쓴다.
+--     둘은 이 파일이 값의 출처라, 문구를 고치면 이미 시드된 DB 에도 반영돼야 한다
+--     (INSERT IGNORE 면 새로 만든 DB 에만 반영돼 환경마다 설명이 갈린다).
 -- 완전 초기화가 필요하면 아래 블록의 주석을 해제한다.
 -- SET FOREIGN_KEY_CHECKS = 0;
 -- TRUNCATE TABLE exercise_muscle;
@@ -16,27 +18,46 @@
 SET NAMES utf8mb4;
 
 -- 장비 (equipment)
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'band', '밴드');
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'barbell', '바벨');
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'bodyweight', '맨몸');
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'cable-machine', '케이블 머신');
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'dumbbell', '덤벨');
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'kettlebell', '케틀벨');
-INSERT IGNORE INTO equipment (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'machine', '머신');
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'band', '밴드', '탄성으로 저항을 만드는 고무 밴드. 가볍고 부피가 작아 장소를 가리지 않는다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'barbell', '바벨', '긴 봉 양 끝에 원판을 끼워 쓰는 기구. 양손으로 잡아 고중량을 다루기 좋다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'bodyweight', '맨몸', '기구 없이 자기 체중만으로 하는 운동. 준비물이 없어 어디서든 할 수 있다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'cable-machine', '케이블 머신', '도르래로 무게를 당기는 기구. 동작 내내 일정한 장력이 걸린다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'dumbbell', '덤벨', '한 손으로 드는 짧은 기구. 좌우를 따로 움직여 균형을 잡기 좋다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'kettlebell', '케틀벨', '손잡이가 달린 주철 추. 무게중심이 손 밖에 있어 흔드는 동작에 쓴다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO equipment (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'machine', '머신', '정해진 궤도로만 움직이는 기구. 자세를 잡아줘 초보자도 안전하게 쓴다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
 
 -- 근육 (muscle)
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'back', '등');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'biceps', '이두근');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'calves', '종아리');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'chest', '가슴');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'core', '코어');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'forearms', '전완근');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'glutes', '둔근');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'hamstrings', '햄스트링');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'quadriceps', '대퇴사두근');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'shoulders', '어깨');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'trapezius', '승모근');
-INSERT IGNORE INTO muscle (id, slug, name) VALUES (UUID_TO_BIN(UUID(), 1), 'triceps', '삼두근');
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'back', '등', '광배근과 능형근을 아우르는 등 전체. 당기는 동작에서 팔을 몸쪽으로 끌어당긴다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'biceps', '이두근', '팔 앞쪽 근육. 팔꿈치를 굽히고 손목을 바깥으로 돌린다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'calves', '종아리', '정강이 뒤쪽 근육. 발목을 펴 몸을 밀어 올린다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'chest', '가슴', '가슴 앞면을 덮는 대흉근. 미는 동작에서 팔을 몸 앞쪽으로 모은다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'core', '코어', '복근과 허리를 잇는 몸통 중심부. 상체와 하체를 연결하고 자세를 지탱한다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'forearms', '전완근', '팔꿈치와 손목 사이 근육. 쥐는 힘을 내 그립을 유지한다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'glutes', '둔근', '엉덩이를 덮는 근육. 고관절을 펴 몸을 일으키는 하체 힘의 중심이다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'hamstrings', '햄스트링', '허벅지 뒤쪽 근육. 무릎을 굽히고 고관절을 편다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'quadriceps', '대퇴사두근', '허벅지 앞쪽 근육. 무릎을 펴 몸을 밀어 올린다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'shoulders', '어깨', '어깨를 감싸는 삼각근. 팔을 앞·옆·뒤 모든 방향으로 들어 올린다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'trapezius', '승모근', '목과 어깨, 등 위쪽을 덮는 근육. 어깨를 으쓱 올리고 견갑골을 모은다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, slug, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'triceps', '삼두근', '팔 뒤쪽 근육. 팔꿈치를 펴 미는 힘을 낸다.') AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
 
 -- 운동 종목 (exercise)
 INSERT IGNORE INTO exercise (id, name, slug, difficulty, exercise_type, equipment_id, instructions) VALUES (UUID_TO_BIN(UUID(), 1), '복근 스트레칭 변형 4', 'abdominals-stretch-variation-four', 'BEGINNER', 'DURATION', (SELECT id FROM equipment WHERE slug = 'bodyweight'), '[{"stepOrder": 1, "content": "바닥에 엎드려 다리를 뒤로 쭉 펴고 손바닥을 어깨 아래에 평평하게 짚는다."}, {"stepOrder": 2, "content": "손으로 바닥을 밀어 가슴을 들어 올리되, 엉덩이와 허벅지는 바닥에 붙인 채 유지한다."}, {"stepOrder": 3, "content": "어깨를 귀에서 멀어지게 아래로 끌어내려 가슴을 열고 복근 스트레칭을 더 깊게 만든다."}, {"stepOrder": 4, "content": "들어 올린 자세를 15~30초간 유지하며 천천히 호흡하고 스트레칭이 자리 잡도록 둔다."}, {"stepOrder": 5, "content": "가슴이 갑자기 바닥으로 떨어지지 않도록 상체를 통제하며 천천히 내린다."}, {"stepOrder": 6, "content": "3~4라운드 반복하며 몸이 풀릴수록 매번 조금씩 더 높이 올라간다."}]');

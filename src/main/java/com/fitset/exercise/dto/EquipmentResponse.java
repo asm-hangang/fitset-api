@@ -6,6 +6,7 @@ import java.util.UUID;
 public record EquipmentResponse(
         UUID id,
         String name,
+        String description,
         String thumbnailUrl
 ) {
 
@@ -13,6 +14,7 @@ public record EquipmentResponse(
         return new EquipmentResponse(
                 equipment.getId(),
                 equipment.getName(),
+                equipment.getDescription(),
                 thumbnailUrl);
     }
 }
