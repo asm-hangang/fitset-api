@@ -1,6 +1,6 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.BodyWeightLog;
+import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.User;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.domain.UserProfile;
@@ -29,8 +29,8 @@ public final class UserPersister {
         return profile;
     }
 
-    public static BodyWeightLog persistLog(EntityManager em, UUID userId, String weightKg, String measuredAt) {
-        BodyWeightLog log = BodyWeightLogFixture.log(userId, weightKg, measuredAt);
+    public static BodyWeightHistory persistHistory(EntityManager em, UUID userId, String weightKg, String measuredAt) {
+        BodyWeightHistory log = BodyWeightHistoryFixture.log(userId, weightKg, measuredAt);
         em.persist(log);
 
         em.flush();

@@ -1,6 +1,6 @@
 Project fitset_app_01_04 {
   database_type: 'MySQL'
-  Note: '현재 구현된 스키마(src/main/resources/db/schema.sql + JPA 엔티티) 기준 ERD. 식별자는 BINARY(16) UUID(Hibernate @UuidGenerator TIME), PK 컬럼명은 전 테이블 id. 완료된 운동 기록은 workout 계층, 운동 템플릿은 routine 계층. 순서 컬럼은 order_index(0-based), 시간 컬럼은 *_seconds(int). enum 은 MySQL 네이티브 ENUM 이며 값은 대문자(Hibernate EnumType.STRING). 문자열은 utf8mb4_unicode_ci. created_at/updated_at 은 BaseTimeEntity 가 값을 채우며, DB DEFAULT 는 컬럼을 명시하지 않는 seed INSERT 를 위한 보루다. ON UPDATE CURRENT_TIMESTAMP 는 쓰지 않는다(Hibernate 가 쓴 updated_at 을 DB 가 덮어써 값이 어긋난다). 성능용 보조 인덱스는 이 문서에서 다루지 않고 유니크 제약만 표기한다.'
+  Note: '현재 구현된 스키마(src/main/resources/db/schema.sql + JPA 엔티티) 기준 ERD. 식별자는 BINARY(16) UUID(Hibernate @UuidGenerator TIME), PK 컬럼명은 전 테이블 id. 완료된 운동 기록은 workout_history 계층, 운동 템플릿은 workout_template 계층. 순서 컬럼은 order_index(0-based), 시간 컬럼은 *_seconds(int). enum 은 MySQL 네이티브 ENUM 이며 값은 대문자(Hibernate EnumType.STRING). 문자열은 utf8mb4_unicode_ci. created_at/updated_at 은 BaseTimeEntity 가 값을 채우며, DB DEFAULT 는 컬럼을 명시하지 않는 seed INSERT 를 위한 보루다. ON UPDATE CURRENT_TIMESTAMP 는 쓰지 않는다(Hibernate 가 쓴 updated_at 을 DB 가 덮어써 값이 어긋난다). 성능용 보조 인덱스는 이 문서에서 다루지 않고 유니크 제약만 표기한다.'
 }
 
 Enum muscle_role {
@@ -90,7 +90,7 @@ Table refresh_token {
   }
 }
 
-Table body_weight_log {
+Table body_weight_history {
   id          binary(16)    [pk]
   user_id     binary(16)    [not null, ref: > users.id]
   weight      decimal(5,2)  [not null]
@@ -148,7 +148,7 @@ Table exercise_muscle {
 
 // ── 템플릿 계층 (운동 계획) ──────────────────────────────
 
-Table routine {
+Table workout_template {
   id              binary(16)   [pk]
   user_id         binary(16)   [not null, ref: > users.id]
   name            varchar(255) [not null]
@@ -157,18 +157,18 @@ Table routine {
   updated_at      datetime(6)  [not null, default: `now(6)`]
 }
 
-Table routine_exercise {
+Table workout_template_exercise {
   id          binary(16)  [pk]
-  routine_id  binary(16)  [not null, ref: > routine.id]
+  workout_template_id  binary(16)  [not null, ref: > workout_template.id]
   exercise_id binary(16)  [not null, ref: > exercise.id, note: 'DB FK 는 있으나 엔티티는 UUID 값으로만 참조']
   order_index int         [not null, note: '루틴 내 운동 순서(0-based)']
   created_at  datetime(6) [not null, default: `now(6)`]
   updated_at  datetime(6) [not null, default: `now(6)`]
 }
 
-Table routine_set {
+Table workout_template_set {
   id                      binary(16)   [pk]
-  routine_exercise_id     binary(16)   [not null, ref: > routine_exercise.id]
+  workout_template_exercise_id     binary(16)   [not null, ref: > workout_template_exercise.id]
   order_index             int          [not null, note: '세트 순서(0-based)']
   default_weight          decimal(6,2) [not null, default: 0, note: '0=미지정']
   target_reps             int          [not null, default: 0, note: '0=미지정']
@@ -181,10 +181,10 @@ Table routine_set {
 
 // ── 로그 계층 (완료된 수행 기록) ─────────────────────────
 
-Table workout {
+Table workout_history {
   id                      binary(16)  [pk]
   user_id                 binary(16)  [not null, ref: > users.id]
-  routine_id              binary(16)  [ref: > routine.id, note: '시작한 루틴(빈 운동이면 NULL). ON DELETE SET NULL — 루틴이 삭제돼도 세션 기록은 남는다']
+  workout_template_id              binary(16)  [ref: > workout_template.id, note: '시작한 루틴(빈 운동이면 NULL). ON DELETE SET NULL — 루틴이 삭제돼도 세션 기록은 남는다']
   started_at              datetime(6) [not null]
   ended_at                datetime(6) [not null]
   active_duration_seconds int         [not null, note: '휴식 제외 실제 운동 시간(초)']
@@ -192,18 +192,18 @@ Table workout {
   updated_at              datetime(6) [not null, default: `now(6)`]
 }
 
-Table workout_exercise {
+Table workout_history_exercise {
   id          binary(16)  [pk]
-  workout_id  binary(16)  [not null, ref: > workout.id]
+  workout_history_id  binary(16)  [not null, ref: > workout_history.id]
   exercise_id binary(16)  [not null, ref: > exercise.id, note: 'DB FK 는 있으나 엔티티는 UUID 값으로만 참조']
   order_index int         [not null, note: '운동 내 수행 순서(0-based)']
   created_at  datetime(6) [not null, default: `now(6)`]
   updated_at  datetime(6) [not null, default: `now(6)`]
 }
 
-Table workout_set {
+Table workout_history_set {
   id                  binary(16)   [pk]
-  workout_exercise_id binary(16)   [not null, ref: > workout_exercise.id]
+  workout_history_exercise_id binary(16)   [not null, ref: > workout_history_exercise.id]
 
   order_index         int          [not null, note: '세트 순서(0-based)']
 
