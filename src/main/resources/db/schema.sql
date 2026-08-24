@@ -67,25 +67,25 @@ CREATE TABLE IF NOT EXISTS refresh_token (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS equipment (
-    id          BINARY(16)   NOT NULL,
-    slug        VARCHAR(255) NOT NULL,
-    name        VARCHAR(255) NOT NULL,
-    description VARCHAR(255) NOT NULL,
-    created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id            BINARY(16)   NOT NULL,
+    thumbnail_key VARCHAR(255) NOT NULL,
+    name          VARCHAR(255) NOT NULL,
+    description   VARCHAR(255) NOT NULL,
+    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_equipment_slug (slug)
+    UNIQUE KEY uk_equipment_thumbnail_key (thumbnail_key)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS muscle (
-    id          BINARY(16)   NOT NULL,
-    slug        VARCHAR(255) NOT NULL,
-    name        VARCHAR(255) NOT NULL,
-    description VARCHAR(255) NOT NULL,
-    created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id            BINARY(16)   NOT NULL,
+    thumbnail_key VARCHAR(255) NOT NULL,
+    name          VARCHAR(255) NOT NULL,
+    description   VARCHAR(255) NOT NULL,
+    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_muscle_slug (slug)
+    UNIQUE KEY uk_muscle_thumbnail_key (thumbnail_key)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- muscle 을 참조하므로 muscle 생성 이후에 둔다.
@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS user_avoided_muscle (
 CREATE TABLE IF NOT EXISTS exercise (
     id            BINARY(16) NOT NULL,
     name          VARCHAR(255) NOT NULL,
-    slug          VARCHAR(255) NOT NULL,
+    thumbnail_key VARCHAR(255) NOT NULL,
+    video_key     VARCHAR(255) NOT NULL,
     difficulty    ENUM('ADVANCED', 'BEGINNER', 'INTERMEDIATE') NOT NULL,
     exercise_type ENUM('DURATION', 'REPS_ONLY', 'WEIGHT_AND_REPS') NOT NULL,
     equipment_id  BINARY(16) NOT NULL,
@@ -112,7 +113,7 @@ CREATE TABLE IF NOT EXISTS exercise (
     created_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_exercise_slug (slug),
+    UNIQUE KEY uk_exercise_thumbnail_key (thumbnail_key),
     CONSTRAINT fk_exercise_equipment FOREIGN KEY (equipment_id) REFERENCES equipment (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 

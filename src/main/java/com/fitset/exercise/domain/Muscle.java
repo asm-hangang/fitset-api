@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 public class Muscle extends BaseEntity {
 
     @Column(nullable = false, unique = true)
-    private String slug;
+    private String thumbnailKey;
 
     @Column(nullable = false)
     private String name;
@@ -25,13 +25,13 @@ public class Muscle extends BaseEntity {
     @Column(nullable = false)
     private String description;
 
-    private Muscle(String slug, String name, String description) {
-        this.slug = requireNonNull(slug);
+    private Muscle(String thumbnailKey, String name, String description) {
+        this.thumbnailKey = requireNonNull(thumbnailKey);
         this.name = requireNonNull(name);
         this.description = requireNonNull(description);
     }
 
-    public static Muscle create(String slug, String name, String description) {
-        return new Muscle(slug, name, description);
+    public static Muscle create(String thumbnailKey, String name, String description) {
+        return new Muscle(thumbnailKey, name, description);
     }
 }

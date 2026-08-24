@@ -62,9 +62,9 @@ public enum MovementFamily {
         this.keywords = List.of(keywords);
     }
 
-    public static MovementFamily resolve(String slug) {
+    public static MovementFamily resolve(String token) {
         for (MovementFamily family : values()) {
-            if (family.keywords.stream().anyMatch(slug::contains)) {
+            if (family.keywords.stream().anyMatch(token::contains)) {
                 return family;
             }
         }

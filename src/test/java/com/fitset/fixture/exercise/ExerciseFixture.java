@@ -25,7 +25,8 @@ public final class ExerciseFixture {
     public static Exercise benchPress(UUID equipmentId) {
         return Exercise.create(
                 "바벨 벤치프레스",
-                "barbell-bench-press",
+                "thumbnails/barbell-bench-press.webp",
+                "videos/barbell-bench-press.mp4",
                 Difficulty.INTERMEDIATE,
                 ExerciseType.WEIGHT_AND_REPS,
                 equipmentId,
@@ -48,7 +49,7 @@ public final class ExerciseFixture {
     private static Exercise benchPressWithId(UUID id) {
         Exercise exercise = mock(Exercise.class);
         lenient().when(exercise.getId()).thenReturn(id);
-        lenient().when(exercise.getSlug()).thenReturn("barbell-bench-press");
+        lenient().when(exercise.movementToken()).thenReturn("barbell-bench-press");
         lenient().when(exercise.getName()).thenReturn("바벨 벤치프레스");
         lenient().when(exercise.getExerciseType()).thenReturn(ExerciseType.WEIGHT_AND_REPS);
         return exercise;

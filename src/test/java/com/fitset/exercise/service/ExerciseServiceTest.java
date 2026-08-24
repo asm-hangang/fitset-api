@@ -28,7 +28,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ExerciseServiceTest {
 
-    private static final String SLUG = "barbell-bench-press";
+    private static final String THUMBNAIL_KEY = "thumbnails/barbell-bench-press.webp";
+    private static final String VIDEO_KEY = "videos/barbell-bench-press.mp4";
 
     @Mock
     ExerciseReader exerciseReader;
@@ -71,8 +72,7 @@ class ExerciseServiceTest {
 
             // then
             assertThat(items).hasSize(1);
-            assertThat(items.getFirst().slug()).isEqualTo(SLUG);
-            assertThat(items.getFirst().thumbnailUrl()).isEqualTo("https://cdn.test/thumbnails/" + SLUG + ".webp");
+            assertThat(items.getFirst().thumbnailUrl()).isEqualTo("https://cdn.test/" + THUMBNAIL_KEY);
             assertThat(items.getFirst().equipment().name()).isEqualTo("바벨");
         }
 
@@ -102,9 +102,8 @@ class ExerciseServiceTest {
             ExerciseDetailResponse response = service.getExercise(UUID.randomUUID());
 
             // then
-            assertThat(response.slug()).isEqualTo(SLUG);
             assertThat(response.instructions()).hasSize(2);
-            assertThat(response.videoUrl()).isEqualTo("https://cdn.test/videos/" + SLUG + ".mp4");
+            assertThat(response.videoUrl()).isEqualTo("https://cdn.test/" + VIDEO_KEY);
         }
     }
 }

@@ -20,20 +20,20 @@ public class SimilarExerciseFinder {
     private static final int UNILATERAL_MISMATCH_PENALTY = 2;
 
     public List<SimilarExercise> find(Exercise target, List<Exercise> candidates, int limit) {
-        WristProfile targetProfile = WristProfile.from(target.getSlug());
+        WristProfile targetProfile = WristProfile.from(target.movementToken());
         Comparator<SimilarExercise> byScoreDesc = Comparator.comparingInt(SimilarExercise::score).reversed();
 
         return candidates.stream()
                 .filter(candidate -> !candidate.getId().equals(target.getId()))
-                .filter(candidate -> targetProfile.matches(WristProfile.from(candidate.getSlug())))
+                .filter(candidate -> targetProfile.matches(WristProfile.from(candidate.movementToken())))
                 .map(candidate -> calculator(target, targetProfile, candidate))
-                .sorted(byScoreDesc.thenComparing(similar -> similar.exercise().getSlug(), Comparator.naturalOrder()))
+                .sorted(byScoreDesc.thenComparing(similar -> similar.exercise().movementToken(), Comparator.naturalOrder()))
                 .limit(limit)
                 .toList();
     }
 
     private SimilarExercise calculator(Exercise target, WristProfile targetProfile, Exercise candidate) {
-        WristProfile candidateProfile = WristProfile.from(candidate.getSlug());
+        WristProfile candidateProfile = WristProfile.from(candidate.movementToken());
         List<UUID> sharedPrimary =
                 intersect(target.muscleIdsOf(MuscleRole.PRIMARY), candidate.muscleIdsOf(MuscleRole.PRIMARY));
         List<UUID> sharedSecondary =

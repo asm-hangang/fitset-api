@@ -77,7 +77,8 @@ src/main/java/com/fitset
 ```java
 public static Exercise create(
         String name,
-        String slug,
+        String thumbnailKey,
+        String videoKey,
         Difficulty difficulty,
         ExerciseType exerciseType,
         UUID equipmentId,

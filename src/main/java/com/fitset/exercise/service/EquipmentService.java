@@ -1,7 +1,6 @@
 package com.fitset.exercise.service;
 
 import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.MediaAsset;
 import com.fitset.exercise.dto.EquipmentResponse;
 import com.fitset.exercise.implement.EquipmentReader;
 import com.fitset.exercise.implement.MediaUrlFactory;
@@ -25,7 +24,6 @@ public class EquipmentService {
     }
 
     private EquipmentResponse toResponse(Equipment equipment) {
-        return EquipmentResponse.from(
-                equipment, mediaUrlFactory.url(MediaAsset.EQUIPMENT_THUMBNAIL, equipment.getSlug()));
+        return EquipmentResponse.from(equipment, mediaUrlFactory.url(equipment.getThumbnailKey()));
     }
 }

@@ -31,8 +31,8 @@ class EquipmentServiceTest {
             // given
             service = new EquipmentService(equipmentReader, new MediaUrlFactory("https://cdn.test"));
             given(equipmentReader.readAll())
-                    .willReturn(List.of(Equipment.create("barbell", "바벨", "긴 봉 양 끝에 원판을 끼워 쓰는 기구."),
-                            Equipment.create("dumbbell", "덤벨", "한 손으로 드는 짧은 기구.")));
+                    .willReturn(List.of(Equipment.create("equipments/barbell.webp", "바벨", "긴 봉 양 끝에 원판을 끼워 쓰는 기구."),
+                            Equipment.create("equipments/dumbbell.webp", "덤벨", "한 손으로 드는 짧은 기구.")));
 
             // when
             List<EquipmentResponse> items = service.getEquipments();

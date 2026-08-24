@@ -1,6 +1,5 @@
 package com.fitset.exercise.service;
 
-import com.fitset.exercise.domain.MediaAsset;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.dto.MuscleResponse;
 import com.fitset.exercise.implement.MediaUrlFactory;
@@ -25,6 +24,6 @@ public class MuscleService {
     }
 
     private MuscleResponse toResponse(Muscle muscle) {
-        return MuscleResponse.from(muscle, mediaUrlFactory.url(MediaAsset.MUSCLE_THUMBNAIL, muscle.getSlug()));
+        return MuscleResponse.from(muscle, mediaUrlFactory.url(muscle.getThumbnailKey()));
     }
 }
