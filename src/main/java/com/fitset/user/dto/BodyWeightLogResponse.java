@@ -12,6 +12,6 @@ public record BodyWeightLogResponse(
 ) {
 
     public static BodyWeightLogResponse from(BodyWeightLog log) {
-        return new BodyWeightLogResponse(log.getId(), log.getWeightKg(), log.getMeasuredAt());
+        return new BodyWeightLogResponse(log.getId(), log.getWeight(), log.getMeasuredAt());
     }
 }

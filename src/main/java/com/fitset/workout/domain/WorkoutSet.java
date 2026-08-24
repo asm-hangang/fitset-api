@@ -25,7 +25,7 @@ public class WorkoutSet extends BaseEntity {
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
-    @Column(name = "weight_kg", nullable = false, precision = 6, scale = 2)
+    @Column(name = "weight", nullable = false, precision = 6, scale = 2)
     private BigDecimal weight;
 
     @Column(nullable = false)

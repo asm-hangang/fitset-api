@@ -36,7 +36,7 @@ class UserProfileTest {
             assertThat(profile.getProfileImageUrl()).isEqualTo(IMAGE_URL);
             assertThat(profile.getGender()).isEqualTo(Gender.MALE);
             assertThat(profile.getBirthDate()).isEqualTo(BIRTH_DATE);
-            assertThat(profile.getHeightCm()).isEqualByComparingTo(HEIGHT_CM);
+            assertThat(profile.getHeight()).isEqualByComparingTo(HEIGHT_CM);
             assertThat(profile.getWorkoutGoal()).isEqualTo(WorkoutGoal.HYPERTROPHY);
             assertThat(profile.getLevel()).isEqualTo(Level.INTERMEDIATE);
         }
@@ -111,7 +111,7 @@ class UserProfileTest {
             assertThat(profile.getProfileImageUrl()).isEqualTo("https://cdn.fitset.app/profiles/p2.webp");
             assertThat(profile.getGender()).isEqualTo(Gender.FEMALE);
             assertThat(profile.getBirthDate()).isEqualTo(LocalDate.of(2000, 1, 2));
-            assertThat(profile.getHeightCm()).isEqualByComparingTo(new BigDecimal("162.0"));
+            assertThat(profile.getHeight()).isEqualByComparingTo(new BigDecimal("162.0"));
             assertThat(profile.getWorkoutGoal()).isEqualTo(WorkoutGoal.WEIGHT_LOSS);
             assertThat(profile.getLevel()).isEqualTo(Level.BEGINNER);
         }
