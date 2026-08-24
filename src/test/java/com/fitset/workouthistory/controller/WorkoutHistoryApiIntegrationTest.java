@@ -33,7 +33,7 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                   "routineId": %s,
                   "startedAt": "2026-07-03T09:00:00Z",
                   "endedAt": "2026-07-03T10:05:00Z",
-                  "activeDurationSeconds": 3600,
+                  "pauseSeconds": 300,
                   "exercises": [
                     {
                       "exerciseId": "%s",
@@ -61,6 +61,7 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(header().string(HttpHeaders.LOCATION,
                             org.hamcrest.Matchers.containsString("/api/v1/workouts/")))
                     .andExpect(jsonPath("$.data.id").exists())
+                    .andExpect(jsonPath("$.data.pauseSeconds").value(300))
                     .andExpect(jsonPath("$.data.activeDurationSeconds").value(3600))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseName").value("바벨 벤치프레스"))
@@ -124,6 +125,19 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             Exercise bench = ExercisePersister.persistBenchPress(em);
             String body = commitBody(bench.getId())
                     .replace("\"endedAt\": \"2026-07-03T10:05:00Z\"", "\"endedAt\": \"2026-07-03T08:00:00Z\"");
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void pauseSeconds가_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            String body = commitBody(bench.getId()).replace("\"pauseSeconds\": 300", "\"pauseSeconds\": 3901");
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -201,6 +215,7 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
+                    .andExpect(jsonPath("$.data.items[0].pauseSeconds").value(300))
                     .andExpect(jsonPath("$.data.items[0].activeDurationSeconds").value(3600));
         }
 

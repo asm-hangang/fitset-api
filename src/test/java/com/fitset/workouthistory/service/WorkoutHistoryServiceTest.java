@@ -63,14 +63,14 @@ class WorkoutHistoryServiceTest {
                 workoutTemplateId,
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
-                3600,
+                300,
                 List.of(new InnerExerciseRequest(
                         exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90)))));
     }
 
     private WorkoutHistory workoutHistoryOf(UUID ownerId, UUID workoutTemplateId) {
         WorkoutHistory workoutHistory = WorkoutHistory.create(ownerId, workoutTemplateId, Instant.parse("2026-07-03T09:00:00Z"),
-                Instant.parse("2026-07-03T10:05:00Z"), 3600);
+                Instant.parse("2026-07-03T10:05:00Z"), 300);
         WorkoutHistoryExercise exercise = workoutHistory.addExercise(UUID.randomUUID());
         exercise.addSet(new BigDecimal("60.00"), 10, 45, 90);
         exercise.addSet(new BigDecimal("60.00"), 8, 40, 0);
@@ -299,7 +299,7 @@ class WorkoutHistoryServiceTest {
             // given
             종목_조회_스텁();
             WorkoutHistoryCommitRequest request = new WorkoutHistoryCommitRequest(null, Instant.parse("2026-07-03T09:00:00Z"),
-                    Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                    Instant.parse("2026-07-03T10:05:00Z"), 300, List.of(new InnerExerciseRequest(UUID.randomUUID(),
                             List.of(new InnerSetRequest(null, null, null, null)))));
 
             // when
@@ -320,7 +320,7 @@ class WorkoutHistoryServiceTest {
             // given
             종목_조회_스텁();
             WorkoutHistoryCommitRequest request = new WorkoutHistoryCommitRequest(null, Instant.parse("2026-07-03T09:00:00Z"),
-                    Instant.parse("2026-07-03T10:05:00Z"), 3600, List.of(new InnerExerciseRequest(UUID.randomUUID(),
+                    Instant.parse("2026-07-03T10:05:00Z"), 300, List.of(new InnerExerciseRequest(UUID.randomUUID(),
                             List.of(new InnerSetRequest(null, 15, null, null)))));
 
             // when & then

@@ -16,6 +16,7 @@ public record WorkoutHistoryDetailResponse(
         UUID routineId,
         Instant startedAt,
         Instant endedAt,
+        int pauseSeconds,
         int activeDurationSeconds,
         List<InnerExerciseResponse> exercises
 ) {
@@ -26,7 +27,8 @@ public record WorkoutHistoryDetailResponse(
                 workoutHistory.getWorkoutTemplateId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getActiveDurationSeconds(),
+                workoutHistory.getPauseSeconds(),
+                workoutHistory.activeDurationSeconds(),
                 workoutHistory.getExercises().stream()
                         .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());
