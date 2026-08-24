@@ -54,7 +54,7 @@ Table user_profile {
   profile_image_url varchar(500)     [not null]
   gender            gender           [not null]
   birth_date        date             [not null]
-  height_cm         decimal(5,1)     [not null]
+  height            decimal(5,1)     [not null]
   workout_goal      workout_goal     [not null, note: '운동 목적']
   level             difficulty_level [not null, note: '사용자 수준']
   created_at        datetime(6)      [not null, default: `now(6)`]
@@ -93,7 +93,7 @@ Table refresh_token {
 Table body_weight_log {
   id          binary(16)    [pk]
   user_id     binary(16)    [not null, ref: > users.id]
-  weight_kg   decimal(5,2)  [not null]
+  weight      decimal(5,2)  [not null]
   measured_at datetime(6)   [not null, note: '측정 시각. 하루 여러 건 허용(유니크 제약 없음)']
   created_at  datetime(6)   [not null, default: `now(6)`]
   updated_at  datetime(6)   [not null, default: `now(6)`]
@@ -168,7 +168,7 @@ Table routine_set {
   id                      binary(16)   [pk]
   routine_exercise_id     binary(16)   [not null, ref: > routine_exercise.id]
   order_index             int          [not null, note: '세트 순서(0-based)']
-  default_weight_kg       decimal(6,2) [not null, default: 0, note: '0=미지정']
+  default_weight          decimal(6,2) [not null, default: 0, note: '0=미지정']
   target_reps             int          [not null, default: 0, note: '0=미지정']
   target_duration_seconds int          [not null, default: 0, note: '시간형 종목 목표 시간(초). 0=미지정']
   created_at              datetime(6)  [not null, default: `now(6)`]
@@ -208,7 +208,7 @@ Table workout_set {
   duration_seconds    int          [not null, note: '세트 수행 시간(초) — 항상 기록']
   rest_seconds        int          [not null, note: '다음 세트까지 휴식 시간(초). 0=휴식 없음/마지막 세트']
 
-  weight_kg           decimal(6,2) [not null, note: '실제 수행 kg. 0=맨몸운동']
+  weight              decimal(6,2) [not null, note: '실제 수행 kg. 0=맨몸운동']
   reps                int          [not null, note: '실제 수행 횟수 — 항상 기록']
 
   created_at          datetime(6)  [not null, default: `now(6)`]

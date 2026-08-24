@@ -37,8 +37,8 @@ public class UserProfile extends BaseEntity {
     @Column(name = "birth_date", nullable = false)
     private LocalDate birthDate;
 
-    @Column(name = "height_cm", nullable = false, precision = 5, scale = 1)
-    private BigDecimal heightCm;
+    @Column(name = "height", nullable = false, precision = 5, scale = 1)
+    private BigDecimal height;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "workout_goal", nullable = false)
@@ -54,7 +54,7 @@ public class UserProfile extends BaseEntity {
             String profileImageUrl,
             Gender gender,
             LocalDate birthDate,
-            BigDecimal heightCm,
+            BigDecimal height,
             WorkoutGoal workoutGoal,
             Level level
     ) {
@@ -63,7 +63,7 @@ public class UserProfile extends BaseEntity {
         this.profileImageUrl = requireNonNull(profileImageUrl);
         this.gender = requireNonNull(gender);
         this.birthDate = requireNonNull(birthDate);
-        this.heightCm = requireNonNull(heightCm);
+        this.height = requireNonNull(height);
         this.workoutGoal = requireNonNull(workoutGoal);
         this.level = requireNonNull(level);
     }
@@ -74,11 +74,11 @@ public class UserProfile extends BaseEntity {
             String profileImageUrl,
             Gender gender,
             LocalDate birthDate,
-            BigDecimal heightCm,
+            BigDecimal height,
             WorkoutGoal workoutGoal,
             Level level
     ) {
-        return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, heightCm, workoutGoal, level);
+        return new UserProfile(userId, nickname, profileImageUrl, gender, birthDate, height, workoutGoal, level);
     }
 
     public void replaceSnapshot(
@@ -86,7 +86,7 @@ public class UserProfile extends BaseEntity {
             String profileImageUrl,
             Gender gender,
             LocalDate birthDate,
-            BigDecimal heightCm,
+            BigDecimal height,
             WorkoutGoal workoutGoal,
             Level level
     ) {
@@ -94,7 +94,7 @@ public class UserProfile extends BaseEntity {
         this.profileImageUrl = requireNonNull(profileImageUrl);
         this.gender = requireNonNull(gender);
         this.birthDate = requireNonNull(birthDate);
-        this.heightCm = requireNonNull(heightCm);
+        this.height = requireNonNull(height);
         this.workoutGoal = requireNonNull(workoutGoal);
         this.level = requireNonNull(level);
     }

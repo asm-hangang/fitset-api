@@ -28,7 +28,7 @@ class BodyWeightLogTest {
 
             // then
             assertThat(log.getUserId()).isEqualTo(USER_ID);
-            assertThat(log.getWeightKg()).isEqualByComparingTo(WEIGHT_KG);
+            assertThat(log.getWeight()).isEqualByComparingTo(WEIGHT_KG);
             assertThat(log.getMeasuredAt()).isEqualTo(MEASURED_AT);
         }
 

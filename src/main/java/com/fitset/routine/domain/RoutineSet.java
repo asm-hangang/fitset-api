@@ -25,7 +25,7 @@ public class RoutineSet extends BaseEntity {
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
-    @Column(name = "default_weight_kg", nullable = false, precision = 6, scale = 2)
+    @Column(name = "default_weight", nullable = false, precision = 6, scale = 2)
     private BigDecimal defaultWeight;
 
     @Column(name = "target_reps", nullable = false)

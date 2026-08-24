@@ -26,7 +26,7 @@ public record UserProfileResponse(
                 profile.getProfileImageUrl(),
                 profile.getGender(),
                 profile.getBirthDate(),
-                profile.getHeightCm(),
+                profile.getHeight(),
                 profile.getWorkoutGoal(),
                 profile.getLevel());
     }

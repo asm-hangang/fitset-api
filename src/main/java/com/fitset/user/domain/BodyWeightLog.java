@@ -24,20 +24,20 @@ public class BodyWeightLog extends BaseEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "weight_kg", nullable = false, precision = 5, scale = 2)
-    private BigDecimal weightKg;
+    @Column(name = "weight", nullable = false, precision = 5, scale = 2)
+    private BigDecimal weight;
 
     @Column(name = "measured_at", nullable = false)
     private Instant measuredAt;
 
-    private BodyWeightLog(UUID userId, BigDecimal weightKg, Instant measuredAt) {
+    private BodyWeightLog(UUID userId, BigDecimal weight, Instant measuredAt) {
         this.userId = requireNonNull(userId);
-        this.weightKg = requireNonNull(weightKg);
+        this.weight = requireNonNull(weight);
         this.measuredAt = requireNonNull(measuredAt);
     }
 
-    public static BodyWeightLog create(UUID userId, BigDecimal weightKg, Instant measuredAt) {
-        return new BodyWeightLog(userId, weightKg, measuredAt);
+    public static BodyWeightLog create(UUID userId, BigDecimal weight, Instant measuredAt) {
+        return new BodyWeightLog(userId, weight, measuredAt);
     }
 
     public void verifyOwner(UUID userId) {
