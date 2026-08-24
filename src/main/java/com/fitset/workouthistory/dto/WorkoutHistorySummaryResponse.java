@@ -8,6 +8,7 @@ public record WorkoutHistorySummaryResponse(
         UUID id,
         Instant startedAt,
         Instant endedAt,
+        int pauseSeconds,
         int activeDurationSeconds,
         int exerciseCount
 ) {
@@ -17,7 +18,8 @@ public record WorkoutHistorySummaryResponse(
                 workoutHistory.getId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getActiveDurationSeconds(),
+                workoutHistory.getPauseSeconds(),
+                workoutHistory.activeDurationSeconds(),
                 workoutHistory.exerciseCount());
     }
 }

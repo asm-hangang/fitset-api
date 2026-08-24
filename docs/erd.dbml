@@ -188,7 +188,7 @@ Table workout_history {
   workout_template_id              binary(16)  [ref: > workout_template.id, note: '시작한 루틴(빈 운동이면 NULL). ON DELETE SET NULL — 루틴이 삭제돼도 세션 기록은 남는다']
   started_at              datetime(6) [not null]
   ended_at                datetime(6) [not null]
-  active_duration_seconds int         [not null, note: '휴식 제외 실제 운동 시간(초)']
+  pause_seconds           int         [not null, note: '일시정지 시간(초). 실제 운동 시간은 (ended_at - started_at) - pause_seconds 로 유도']
   created_at              datetime(6) [not null, default: `now(6)`]
   updated_at              datetime(6) [not null, default: `now(6)`]
 }

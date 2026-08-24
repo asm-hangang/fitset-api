@@ -29,7 +29,7 @@ public final class WorkoutHistoryFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        WorkoutHistory workoutHistory = WorkoutHistory.create(userId, workoutTemplateId, startedAt, endedAt, 3600);
+        WorkoutHistory workoutHistory = WorkoutHistory.create(userId, workoutTemplateId, startedAt, endedAt, 300);
         WorkoutHistoryExercise added = workoutHistory.addExercise(exercise.getId());
         added.addSet(new BigDecimal("60.00"), 10, 45, 90);
         added.addSet(new BigDecimal("60.00"), 8, 40, 0);
@@ -46,7 +46,7 @@ public final class WorkoutHistoryFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        return new WorkoutHistoryCommitRequest(workoutTemplateId, startedAt, endedAt, 3600,
+        return new WorkoutHistoryCommitRequest(workoutTemplateId, startedAt, endedAt, 300,
                 List.of(new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
                         new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))));

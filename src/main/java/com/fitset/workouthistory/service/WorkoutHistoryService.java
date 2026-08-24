@@ -77,14 +77,14 @@ public class WorkoutHistoryService {
 
     private WorkoutHistory newWorkoutHistory(UUID userId, WorkoutHistoryCommitRequest request) {
         WorkoutHistory workoutHistory = WorkoutHistory.create(userId, request.routineId(), request.startedAt(), request.endedAt(),
-                request.activeDurationSeconds());
+                request.pauseSeconds());
         addExercises(workoutHistory, request);
         return workoutHistory;
     }
 
     private void replaceSnapshot(WorkoutHistory workoutHistory, WorkoutHistoryCommitRequest request) {
         workoutHistory.replaceSnapshot(request.routineId(), request.startedAt(), request.endedAt(),
-                request.activeDurationSeconds());
+                request.pauseSeconds());
         addExercises(workoutHistory, request);
     }
 
