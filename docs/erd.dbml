@@ -116,19 +116,21 @@ Table exercise {
 // ── 근육 그룹 · 장비 (마스터 + 다대일/다대다) ────────────────────
 
 Table equipment {
-  id         binary(16)   [pk]
-  slug       varchar(255) [unique, not null, note: 'URL·식별용']
-  name       varchar(255) [not null, note: '맨몸·바벨·덤벨·머신·케이블·케틀벨·밴드']
-  created_at datetime(6)  [not null, default: `now(6)`]
-  updated_at datetime(6)  [not null, default: `now(6)`]
+  id          binary(16)   [pk]
+  slug        varchar(255) [unique, not null, note: 'URL·식별용']
+  name        varchar(255) [not null, note: '맨몸·바벨·덤벨·머신·케이블·케틀벨·밴드']
+  description varchar(255) [not null, note: '한 줄 설명']
+  created_at  datetime(6)  [not null, default: `now(6)`]
+  updated_at  datetime(6)  [not null, default: `now(6)`]
 }
 
 Table muscle {
-  id         binary(16)   [pk]
-  slug       varchar(255) [unique, not null, note: 'URL·식별용']
-  name       varchar(255) [not null, note: '가슴·등·어깨·팔·다리·코어 등']
-  created_at datetime(6)  [not null, default: `now(6)`]
-  updated_at datetime(6)  [not null, default: `now(6)`]
+  id          binary(16)   [pk]
+  slug        varchar(255) [unique, not null, note: 'URL·식별용']
+  name        varchar(255) [not null, note: '가슴·등·어깨·팔·다리·코어 등']
+  description varchar(255) [not null, note: '한 줄 설명']
+  created_at  datetime(6)  [not null, default: `now(6)`]
+  updated_at  datetime(6)  [not null, default: `now(6)`]
 }
 
 Table exercise_muscle {

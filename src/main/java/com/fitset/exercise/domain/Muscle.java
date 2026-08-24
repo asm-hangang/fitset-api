@@ -22,12 +22,16 @@ public class Muscle extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
-    private Muscle(String slug, String name) {
+    @Column(nullable = false)
+    private String description;
+
+    private Muscle(String slug, String name, String description) {
         this.slug = requireNonNull(slug);
         this.name = requireNonNull(name);
+        this.description = requireNonNull(description);
     }
 
-    public static Muscle create(String slug, String name) {
-        return new Muscle(slug, name);
+    public static Muscle create(String slug, String name, String description) {
+        return new Muscle(slug, name, description);
     }
 }

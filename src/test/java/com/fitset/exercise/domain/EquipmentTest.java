@@ -15,10 +15,11 @@ class EquipmentTest {
 
         @Test
         void 유효한_값이면_생성된다() {
-            Equipment equipment = Equipment.create("barbell", "바벨");
+            Equipment equipment = Equipment.create("barbell", "바벨", "긴 봉 양 끝에 원판을 끼워 쓰는 기구.");
 
             assertThat(equipment.getSlug()).isEqualTo("barbell");
             assertThat(equipment.getName()).isEqualTo("바벨");
+            assertThat(equipment.getDescription()).isEqualTo("긴 봉 양 끝에 원판을 끼워 쓰는 기구.");
         }
     }
 }
