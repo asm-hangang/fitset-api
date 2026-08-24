@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS user_profile (
     CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS body_weight_log (
+CREATE TABLE IF NOT EXISTS body_weight_history (
     id          BINARY(16)    NOT NULL,
     user_id     BINARY(16)    NOT NULL,
     weight      DECIMAL(5, 2) NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS body_weight_log (
     created_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_body_weight_log_user FOREIGN KEY (user_id) REFERENCES users (id)
+    CONSTRAINT fk_body_weight_history_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS refresh_token (
@@ -131,9 +131,9 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 루틴(운동 템플릿) 계층: routine → routine_exercise → routine_set.
+-- 루틴(운동 템플릿) 계층: workout_template → workout_template_exercise → workout_template_set.
 -- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합.
-CREATE TABLE IF NOT EXISTS routine (
+CREATE TABLE IF NOT EXISTS workout_template (
     id              BINARY(16)   NOT NULL,
     user_id         BINARY(16)   NOT NULL,
     name            VARCHAR(255) NOT NULL,
@@ -141,24 +141,24 @@ CREATE TABLE IF NOT EXISTS routine (
     created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_routine_user FOREIGN KEY (user_id) REFERENCES users (id)
+    CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS routine_exercise (
+CREATE TABLE IF NOT EXISTS workout_template_exercise (
     id          BINARY(16)  NOT NULL,
-    routine_id  BINARY(16)  NOT NULL,
+    workout_template_id  BINARY(16)  NOT NULL,
     exercise_id BINARY(16)  NOT NULL,
     order_index INTEGER     NOT NULL,
     created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_routine_exercise_routine  FOREIGN KEY (routine_id)  REFERENCES routine (id),
-    CONSTRAINT fk_routine_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
+    CONSTRAINT fk_workout_template_exercise_template FOREIGN KEY (workout_template_id)  REFERENCES workout_template (id),
+    CONSTRAINT fk_workout_template_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS routine_set (
+CREATE TABLE IF NOT EXISTS workout_template_set (
     id                      BINARY(16)   NOT NULL,
-    routine_exercise_id     BINARY(16)   NOT NULL,
+    workout_template_exercise_id     BINARY(16)   NOT NULL,
     order_index             INTEGER      NOT NULL,
     default_weight          DECIMAL(6,2) NOT NULL DEFAULT 0,
     target_reps             INTEGER      NOT NULL DEFAULT 0,
@@ -166,42 +166,42 @@ CREATE TABLE IF NOT EXISTS routine_set (
     created_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_routine_set_routine_exercise FOREIGN KEY (routine_exercise_id) REFERENCES routine_exercise (id)
+    CONSTRAINT fk_workout_template_set_workout_template_exercise FOREIGN KEY (workout_template_exercise_id) REFERENCES workout_template_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 워크아웃(완료된 운동 세션) 계층: workout → workout_exercise → workout_set.
+-- 워크아웃(완료된 운동 세션) 계층: workout_history → workout_history_exercise → workout_history_set.
 -- 세트 weight·reps 는 항상 기록(NOT NULL), duration/rest 는 기본 0.
--- routine_id 는 어떤 루틴으로 시작한 세션인지의 참조. 빈 운동이면 NULL.
+-- workout_template_id 는 어떤 루틴으로 시작한 세션인지의 참조. 빈 운동이면 NULL.
 -- 루틴이 삭제돼도 세션 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
-CREATE TABLE IF NOT EXISTS workout (
+CREATE TABLE IF NOT EXISTS workout_history (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,
-    routine_id              BINARY(16),
+    workout_template_id              BINARY(16),
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
     active_duration_seconds INTEGER     NOT NULL,
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_user    FOREIGN KEY (user_id)    REFERENCES users (id),
-    CONSTRAINT fk_workout_routine FOREIGN KEY (routine_id) REFERENCES routine (id) ON DELETE SET NULL
+    CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES users (id),
+    CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS workout_exercise (
+CREATE TABLE IF NOT EXISTS workout_history_exercise (
     id          BINARY(16)  NOT NULL,
-    workout_id  BINARY(16)  NOT NULL,
+    workout_history_id  BINARY(16)  NOT NULL,
     exercise_id BINARY(16)  NOT NULL,
     order_index INTEGER     NOT NULL,
     created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_exercise_workout  FOREIGN KEY (workout_id)  REFERENCES workout (id),
-    CONSTRAINT fk_workout_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
+    CONSTRAINT fk_workout_history_exercise_history  FOREIGN KEY (workout_history_id)  REFERENCES workout_history (id),
+    CONSTRAINT fk_workout_history_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS workout_set (
+CREATE TABLE IF NOT EXISTS workout_history_set (
     id                  BINARY(16)   NOT NULL,
-    workout_exercise_id BINARY(16)   NOT NULL,
+    workout_history_exercise_id BINARY(16)   NOT NULL,
     order_index         INTEGER      NOT NULL,
     weight              DECIMAL(6,2) NOT NULL,
     reps                INTEGER      NOT NULL,
@@ -210,5 +210,5 @@ CREATE TABLE IF NOT EXISTS workout_set (
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_set_workout_exercise FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercise (id)
+    CONSTRAINT fk_workout_history_set_workout_history_exercise FOREIGN KEY (workout_history_exercise_id) REFERENCES workout_history_exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
