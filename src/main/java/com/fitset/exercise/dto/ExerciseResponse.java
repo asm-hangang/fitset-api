@@ -25,9 +25,10 @@ public record ExerciseResponse(
     public static ExerciseResponse from(
             Exercise exercise,
             Map<UUID, Muscle> muscles,
-            InnerEquipmentResponse equipment,
+            Equipment equipment,
             String thumbnailUrl,
-            String videoUrl
+            String videoUrl,
+            String equipmentThumbnailUrl
     ) {
         return new ExerciseResponse(
                 exercise.getId(),
@@ -36,7 +37,7 @@ public record ExerciseResponse(
                 exercise.getExerciseType(),
                 toMuscleRefs(exercise, MuscleRole.PRIMARY, muscles),
                 toMuscleRefs(exercise, MuscleRole.SECONDARY, muscles),
-                equipment,
+                InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl),
                 thumbnailUrl,
                 videoUrl);
     }

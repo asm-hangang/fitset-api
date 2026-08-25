@@ -27,6 +27,7 @@ class ExerciseServiceTest {
 
     private static final String THUMBNAIL_KEY = "thumbnails/barbell-bench-press.webp";
     private static final String VIDEO_KEY = "videos/barbell-bench-press.mp4";
+    private static final String EQUIPMENT_THUMBNAIL_KEY = "equipments/barbell.webp";
 
     @Mock
     ExerciseReader exerciseReader;
@@ -71,6 +72,8 @@ class ExerciseServiceTest {
             assertThat(items).hasSize(1);
             assertThat(items.getFirst().thumbnailUrl()).isEqualTo("https://cdn.test/" + THUMBNAIL_KEY);
             assertThat(items.getFirst().equipment().name()).isEqualTo("바벨");
+            assertThat(items.getFirst().equipment().thumbnailUrl())
+                    .isEqualTo("https://cdn.test/" + EQUIPMENT_THUMBNAIL_KEY);
         }
 
         @Test
@@ -101,6 +104,8 @@ class ExerciseServiceTest {
             // then
             assertThat(response.instructions()).hasSize(2);
             assertThat(response.videoUrl()).isEqualTo("https://cdn.test/" + VIDEO_KEY);
+            assertThat(response.equipment().thumbnailUrl())
+                    .isEqualTo("https://cdn.test/" + EQUIPMENT_THUMBNAIL_KEY);
         }
     }
 }

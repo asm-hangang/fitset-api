@@ -62,9 +62,10 @@ public class ExerciseService {
         return ExerciseResponse.from(
                 exercise,
                 muscles,
-                ExerciseResponse.InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl(equipment)),
+                equipment,
                 mediaUrlFactory.url(exercise.getThumbnailKey()),
-                mediaUrlFactory.url(exercise.getVideoKey()));
+                mediaUrlFactory.url(exercise.getVideoKey()),
+                mediaUrlFactory.url(equipment.getThumbnailKey()));
     }
 
     private ExerciseDetailResponse toDetailResponse(
@@ -75,13 +76,10 @@ public class ExerciseService {
         return ExerciseDetailResponse.from(
                 exercise,
                 muscles,
-                ExerciseDetailResponse.InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl(equipment)),
+                equipment,
                 mediaUrlFactory.url(exercise.getThumbnailKey()),
-                mediaUrlFactory.url(exercise.getVideoKey()));
-    }
-
-    private String equipmentThumbnailUrl(Equipment equipment) {
-        return mediaUrlFactory.url(equipment.getThumbnailKey());
+                mediaUrlFactory.url(exercise.getVideoKey()),
+                mediaUrlFactory.url(equipment.getThumbnailKey()));
     }
 
     private Set<UUID> muscleIdsOf(Collection<Exercise> exercises) {
