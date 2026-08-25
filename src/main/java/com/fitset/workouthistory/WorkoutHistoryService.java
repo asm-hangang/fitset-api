@@ -6,6 +6,8 @@ import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouthistory.domain.WorkoutHistory;
 import com.fitset.workouthistory.domain.WorkoutExerciseHistory;
+import com.fitset.workouthistory.domain.WorkoutMonth;
+import com.fitset.workouthistory.dto.WorkoutCalendarDayResponse;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerExerciseRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerSetRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
@@ -14,6 +16,7 @@ import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
 import com.fitset.workouttemplate.WorkoutTemplateValidator;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,9 +34,23 @@ public class WorkoutHistoryService {
     private final ExerciseReader exerciseReader;
     private final WorkoutTemplateValidator workoutTemplateValidator;
 
-    public CursorSlice<WorkoutHistorySummaryResponse> getWorkoutHistories(UUID loginUserId, String cursor, int limit) {
-        return workoutHistoryFinder.findPageOwnedBy(loginUserId, PageQuery.of(cursor, limit))
+    public CursorSlice<WorkoutHistorySummaryResponse> getWorkoutHistories(
+            UUID loginUserId,
+            String yearMonth,
+            String cursor,
+            int limit
+    ) {
+        WorkoutMonth month = yearMonth == null ? null : WorkoutMonth.of(yearMonth);
+
+        return workoutHistoryFinder.findPageOwnedBy(loginUserId, month, PageQuery.of(cursor, limit))
                 .map(WorkoutHistorySummaryResponse::from);
+    }
+
+    public List<WorkoutCalendarDayResponse> getWorkoutCalendar(UUID loginUserId, String yearMonth) {
+        WorkoutMonth month = WorkoutMonth.of(yearMonth);
+
+        return WorkoutCalendarDayResponse.from(
+                workoutHistoryRepository.findAllByUserIdInRange(loginUserId, month.startInclusive(), month.endExclusive()));
     }
 
     public WorkoutHistoryDetailResponse getWorkoutHistory(UUID loginUserId, UUID workoutHistoryId) {

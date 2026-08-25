@@ -11,6 +11,7 @@ import com.fitset.common.page.Cursor;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.workouthistory.domain.WorkoutHistory;
+import com.fitset.workouthistory.domain.WorkoutMonth;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -53,7 +54,7 @@ class WorkoutHistoryFinderTest {
             given(workoutHistoryRepository.findPageByUserId(eq(ownerId), any())).willReturn(세션_페이지(ownerId, 2, false));
 
             // when
-            workoutHistoryFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
+            workoutHistoryFinder.findPageOwnedBy(ownerId, null, PageQuery.of(null, 2));
 
             // then
             then(workoutHistoryRepository).should()
@@ -69,7 +70,7 @@ class WorkoutHistoryFinderTest {
                     .willReturn(세션_페이지(ownerId, 0, false));
 
             // when
-            workoutHistoryFinder.findPageOwnedBy(ownerId, PageQuery.of(cursor.encode(), 2));
+            workoutHistoryFinder.findPageOwnedBy(ownerId, null, PageQuery.of(cursor.encode(), 2));
 
             // then
             then(workoutHistoryRepository).should()
@@ -84,11 +85,46 @@ class WorkoutHistoryFinderTest {
             given(workoutHistoryRepository.findPageByUserId(eq(ownerId), any())).willReturn(세션_페이지(ownerId, 2, true));
 
             // when
-            CursorSlice<WorkoutHistory> page = workoutHistoryFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
+            CursorSlice<WorkoutHistory> page = workoutHistoryFinder.findPageOwnedBy(ownerId, null, PageQuery.of(null, 2));
 
             // then
             assertThat(page.items()).hasSize(2);
             assertThat(page.hasNext()).isTrue();
+        }
+
+        @Test
+        void 달을_주면_그_달_범위로_읽는다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            WorkoutMonth month = WorkoutMonth.of("2026-07");
+            given(workoutHistoryRepository.findPageByUserIdInRange(eq(ownerId), any(), any(), any()))
+                    .willReturn(세션_페이지(ownerId, 2, false));
+
+            // when
+            workoutHistoryFinder.findPageOwnedBy(ownerId, month, PageQuery.of(null, 2));
+
+            // then
+            then(workoutHistoryRepository).should()
+                    .findPageByUserIdInRange(eq(ownerId), eq(month.startInclusive()), eq(month.endExclusive()),
+                            argThat(pageable -> pageable.getPageSize() == 2));
+        }
+
+        @Test
+        void 달과_커서를_함께_주면_그_달_안에서_이어_읽는다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            WorkoutMonth month = WorkoutMonth.of("2026-07");
+            Cursor cursor = new Cursor(Instant.parse("2026-07-10T09:00:00Z"), UUID.randomUUID());
+            given(workoutHistoryRepository.findNextPageByUserIdInRange(eq(ownerId), any(), any(), any(), any(), any()))
+                    .willReturn(세션_페이지(ownerId, 0, false));
+
+            // when
+            workoutHistoryFinder.findPageOwnedBy(ownerId, month, PageQuery.of(cursor.encode(), 2));
+
+            // then
+            then(workoutHistoryRepository).should()
+                    .findNextPageByUserIdInRange(eq(ownerId), eq(month.startInclusive()), eq(month.endExclusive()),
+                            eq(cursor.sortedAt()), eq(cursor.id()), argThat(pageable -> pageable.getPageSize() == 2));
         }
 
         @Test
@@ -98,7 +134,7 @@ class WorkoutHistoryFinderTest {
             given(workoutHistoryRepository.findPageByUserId(eq(ownerId), any())).willReturn(세션_페이지(ownerId, 0, false));
 
             // when
-            CursorSlice<WorkoutHistory> page = workoutHistoryFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
+            CursorSlice<WorkoutHistory> page = workoutHistoryFinder.findPageOwnedBy(ownerId, null, PageQuery.of(null, 2));
 
             // then
             assertThat(page.items()).isEmpty();
