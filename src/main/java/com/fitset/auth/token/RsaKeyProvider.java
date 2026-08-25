@@ -1,5 +1,6 @@
-package com.fitset.auth.infra;
+package com.fitset.auth.token;
 
+import com.fitset.auth.token._config.TokenProperties;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;

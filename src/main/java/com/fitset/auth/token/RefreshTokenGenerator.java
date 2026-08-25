@@ -1,4 +1,4 @@
-package com.fitset.auth.infra;
+package com.fitset.auth.token;
 
 import java.time.Instant;
 

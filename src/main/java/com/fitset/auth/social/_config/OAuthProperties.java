@@ -1,4 +1,4 @@
-package com.fitset.auth.infra;
+package com.fitset.auth.social._config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

@@ -34,7 +34,7 @@ routine/
 ```
 
 - **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator` 가 산다
-- **`infra/` 는 `auth/` 에만 있다.** jjwt·`RestClient` 를 물고 있는 코드와 그 포트(`AccessTokenProvider`·`OAuthTokenVerifier`·`RefreshTokenGenerator`)를 여기 가둔다. 외부 기술이 사는 자리가 한 폴더로 보인다
+- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** jjwt·`RestClient` 를 물고 있는 코드는 `auth/social/`(공급자에게 물어 사용자를 알아낸다)과 `auth/token/`(토큰을 만들고 읽는다)에 나눠 산다. 포트(`OAuthTokenVerifier`·`AccessTokenProvider`·`RefreshTokenGenerator`)와 그 구현은 같은 폴더에 둔다
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
 
 ### 기술 격리
@@ -42,7 +42,7 @@ routine/
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
 - `service/`·`implement/`·`domain/` 은 `org.springframework.web..`·`http..` 를 참조하지 않는다
-- 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 `auth/infra/` 안에서만 산다
+- 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 `auth/token/`·`auth/social/` 안에서만 산다
 
 ---
 
@@ -60,14 +60,14 @@ graph LR;
     B -.->|책임 없는 단순 접근| D;
 ```
 
-**계층이 곧 폴더다.** `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다. **`service/` 는 `repository/` 를 건너뛰어 쓸 수 있다** — 아래 §Implement 를 언제 거치나 참고.
+**계층이 곧 폴더다.** `controller/` → `service/` → `implement/` → `repository/`·`auth/social/`·`auth/token/` 순서로 참조가 흐른다. **`service/` 는 `repository/` 를 건너뛰어 쓸 수 있다** — 아래 §Implement 를 언제 거치나 참고.
 
 | 계층 | 자리 | 하는 일 | 예 |
 | --- | --- | --- | --- |
 | Controller | `controller/` `@RestController` | HTTP 진입점 | `RoutineController` (9개) |
 | Business | `service/` `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `RoutineService` (9개) |
 | Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineValidator` (15개) |
-| Data Access | `repository/` · `infra/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
+| Data Access | `repository/` · `auth/social/` · `auth/token/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
 
 ### Implement 를 언제 거치나
 
@@ -98,7 +98,7 @@ graph LR;
 - **구현 계층은 서비스를 거꾸로 참조하지 않는다.** 참조 방향은 역류하지 않는다
 - **서비스는 다른 서비스를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 구현 계층에서 한다
 - **도메인·비즈니스는 웹 기술을 모른다.** `org.springframework.web..`·`http..` 참조 금지
-- **도메인·비즈니스는 토큰 기술을 모른다.** `io.jsonwebtoken..` 참조 금지 — jjwt 는 `auth/infra/` 안에서만 산다
+- **도메인·비즈니스는 토큰 기술을 모른다.** `io.jsonwebtoken..` 참조 금지 — jjwt 는 `auth/token/`·`auth/social/` 안에서만 산다
 
 ### 호출 흐름
 

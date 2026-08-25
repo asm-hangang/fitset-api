@@ -1,4 +1,4 @@
-package com.fitset.auth.verifier.dto;
+package com.fitset.auth.social.dto;
 public record SocialUser(
         String providerUserId,
         String email

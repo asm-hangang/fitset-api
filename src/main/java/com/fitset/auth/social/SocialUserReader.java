@@ -1,7 +1,6 @@
-package com.fitset.auth.verifier;
+package com.fitset.auth.social;
 
-import com.fitset.auth.infra.OAuthTokenVerifier;
-import com.fitset.auth.verifier.dto.SocialUser;
+import com.fitset.auth.social.dto.SocialUser;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;

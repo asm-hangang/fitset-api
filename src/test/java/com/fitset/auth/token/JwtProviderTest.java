@@ -1,8 +1,9 @@
-package com.fitset.auth.infra;
+package com.fitset.auth.token;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fitset.auth.token._config.TokenProperties;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 

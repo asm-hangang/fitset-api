@@ -10,13 +10,13 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.auth.AuthService;
 import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.verifier.dto.SocialUser;
+import com.fitset.auth.social.dto.SocialUser;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.AuthTokenManager;
-import com.fitset.auth.verifier.SocialUserReader;
+import com.fitset.auth.social.SocialUserReader;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;

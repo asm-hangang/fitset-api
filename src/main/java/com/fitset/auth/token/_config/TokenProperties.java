@@ -1,4 +1,4 @@
-package com.fitset.auth.infra;
+package com.fitset.auth.token._config;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

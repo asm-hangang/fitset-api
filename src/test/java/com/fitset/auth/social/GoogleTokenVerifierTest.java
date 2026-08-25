@@ -1,11 +1,12 @@
-package com.fitset.auth.infra;
+package com.fitset.auth.social;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.fitset.auth.verifier.dto.SocialUser;
+import com.fitset.auth.social._config.OAuthProperties;
+import com.fitset.auth.social.dto.SocialUser;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import io.jsonwebtoken.Jwts;
