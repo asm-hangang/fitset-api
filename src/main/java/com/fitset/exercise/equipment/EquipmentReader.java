@@ -1,5 +1,7 @@
 package com.fitset.exercise.equipment;
 
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import com.fitset.exercise.equipment.domain.Equipment;
 import java.util.Collection;
 import java.util.List;
@@ -21,12 +23,22 @@ public class EquipmentReader {
         return equipmentRepository.findAll();
     }
 
+    public Equipment read(UUID equipmentId) {
+        return equipmentRepository.findById(equipmentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.EQUIPMENT_NOT_FOUND));
+    }
+
     public Map<UUID, Equipment> readAllByIds(Collection<UUID> equipmentIds) {
         Set<UUID> distinctIds = Set.copyOf(equipmentIds);
         if (distinctIds.isEmpty()) {
             return Map.of();
         }
-        return equipmentRepository.findAllByIdIn(distinctIds).stream()
+
+        Map<UUID, Equipment> equipments = equipmentRepository.findAllByIdIn(distinctIds).stream()
                 .collect(Collectors.toMap(Equipment::getId, Function.identity()));
+        if (equipments.size() != distinctIds.size()) {
+            throw new BusinessException(ErrorCode.EQUIPMENT_NOT_FOUND);
+        }
+        return equipments;
     }
 }

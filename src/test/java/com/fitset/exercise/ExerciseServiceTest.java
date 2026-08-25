@@ -91,9 +91,9 @@ class ExerciseServiceTest {
             // given
             UUID equipmentId = UUID.randomUUID();
             Exercise benchPress = ExerciseFixture.benchPress(equipmentId);
-            Map<UUID, Equipment> barbell = barbellById(equipmentId);
+            Equipment barbell = EquipmentFixture.barbellWithId(equipmentId);
             given(exerciseReader.read(any())).willReturn(benchPress);
-            given(equipmentReader.readAllByIds(any())).willReturn(barbell);
+            given(equipmentReader.read(any())).willReturn(barbell);
 
             // when
             ExerciseDetailResponse response = service.getExercise(UUID.randomUUID());

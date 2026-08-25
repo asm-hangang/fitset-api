@@ -44,9 +44,9 @@ public class ExerciseService {
     public ExerciseDetailResponse getExercise(UUID exerciseId) {
         Exercise exercise = exerciseReader.read(exerciseId);
         Map<UUID, Muscle> muscles = muscleReader.readAllByIds(exercise.muscleIds());
-        Map<UUID, Equipment> equipments = equipmentReader.readAllByIds(Set.of(exercise.getEquipmentId()));
+        Equipment equipment = equipmentReader.read(exercise.getEquipmentId());
 
-        return toDetailResponse(exercise, muscles, equipments.get(exercise.getEquipmentId()));
+        return toDetailResponse(exercise, muscles, equipment);
     }
 
     public List<SimilarExerciseResponse> getSimilarExercises(UUID exerciseId, int limit) {
