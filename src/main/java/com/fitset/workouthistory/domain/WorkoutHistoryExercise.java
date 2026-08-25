@@ -1,6 +1,6 @@
 package com.fitset.workouthistory.domain;
 
-import com.fitset.common.BaseEntity;
+import com.fitset.common.domain.BaseEntity;
 import java.math.BigDecimal;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;

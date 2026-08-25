@@ -1,6 +1,6 @@
 package com.fitset.common;
 
-import java.util.List;
+import com.fitset.common.dto.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -12,6 +12,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.List;
+
+// TODO: 어떤 상황에서 발생하는 에러인지 알 수 없음
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {

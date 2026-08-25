@@ -1,7 +1,7 @@
 package com.fitset.user.controller;
 
-import com.fitset.auth.controller.LoginUser;
-import com.fitset.common.ListResponse;
+import com.fitset._resolver.LoginUser;
+import com.fitset.common.dto.ListApiResponse;
 import com.fitset.user.dto.BodyWeightHistoryCreateRequest;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.service.BodyWeightHistoryService;
@@ -42,8 +42,8 @@ public class BodyWeightHistoryController {
 
     @Operation(summary = "체중 기록 목록", description = "본인 체중 기록 전건을 측정일 최신순으로 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ListResponse<BodyWeightHistoryResponse>> getLogs(@LoginUser UUID loginUserId) {
-        return ResponseEntity.ok(ListResponse.of(bodyWeightHistoryService.getLogs(loginUserId)));
+    public ResponseEntity<ListApiResponse<BodyWeightHistoryResponse>> getLogs(@LoginUser UUID loginUserId) {
+        return ResponseEntity.ok(ListApiResponse.of(bodyWeightHistoryService.getLogs(loginUserId)));
     }
 
     @Operation(summary = "체중 기록 삭제", description = "체중 기록 1건을 삭제한다. 본인 소유만.")

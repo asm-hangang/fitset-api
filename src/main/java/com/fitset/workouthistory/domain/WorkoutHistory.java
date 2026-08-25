@@ -2,7 +2,7 @@ package com.fitset.workouthistory.domain;
 
 import static java.util.Objects.requireNonNull;
 
-import com.fitset.common.BaseEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import jakarta.persistence.CascadeType;

@@ -1,6 +1,6 @@
 package com.fitset.user.controller;
 
-import com.fitset.auth.controller.LoginUser;
+import com.fitset._resolver.LoginUser;
 import com.fitset.user.dto.UserProfileRequest;
 import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.service.UserProfileService;

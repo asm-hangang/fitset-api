@@ -1,4 +1,4 @@
-package com.fitset.auth.controller;
+package com.fitset._resolver;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

@@ -1,7 +1,7 @@
 package com.fitset.workouthistory.controller;
 
-import com.fitset.auth.controller.LoginUser;
-import com.fitset.common.ListResponse;
+import com.fitset._resolver.LoginUser;
+import com.fitset.common.dto.ListApiResponse;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryDetailResponse;
 import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
@@ -33,10 +33,10 @@ public class WorkoutHistoryController {
 
     @Operation(summary = "세션 이력 목록 조회", description = "본인 소유 워크아웃을 최신순으로 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ListResponse<WorkoutHistorySummaryResponse>> getWorkoutHistories(
+    public ResponseEntity<ListApiResponse<WorkoutHistorySummaryResponse>> getWorkoutHistories(
             @LoginUser UUID loginUserId
     ) {
-        return ResponseEntity.ok(ListResponse.of(workoutHistoryService.getWorkoutHistories(loginUserId)));
+        return ResponseEntity.ok(ListApiResponse.of(workoutHistoryService.getWorkoutHistories(loginUserId)));
     }
 
     @Operation(summary = "세션 상세 조회", description = "워크아웃 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")

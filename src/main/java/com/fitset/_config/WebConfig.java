@@ -1,4 +1,4 @@
-package com.fitset.common;
+package com.fitset._config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,6 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+    // TODO: controller 자체에 붙이기
     private static final String VERSIONED_PREFIX = "/api/v";
     private static final String BASE_PACKAGE = "com.fitset";
     private static final int VERSION_SEGMENT_INDEX = 1;

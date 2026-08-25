@@ -1,8 +1,7 @@
 package com.fitset.workouttemplate.controller;
 
-import com.fitset.auth.controller.LoginUser;
-import com.fitset.common.ApiResponse;
-import com.fitset.common.ListResponse;
+import com.fitset._resolver.LoginUser;
+import com.fitset.common.dto.ListApiResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
@@ -34,10 +33,10 @@ public class WorkoutTemplateController {
 
     @Operation(summary = "루틴 목록 조회", description = "본인 소유 루틴 전체를 최근 수정 순으로 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ListResponse<WorkoutTemplateSummaryResponse>> getWorkoutTemplates(
+    public ResponseEntity<ListApiResponse<WorkoutTemplateSummaryResponse>> getWorkoutTemplates(
             @LoginUser UUID loginUserId
     ) {
-        return ResponseEntity.ok(ListResponse.of(workoutTemplateService.getWorkoutTemplates(loginUserId)));
+        return ResponseEntity.ok(ListApiResponse.of(workoutTemplateService.getWorkoutTemplates(loginUserId)));
     }
 
     @Operation(

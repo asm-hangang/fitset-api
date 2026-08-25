@@ -8,14 +8,15 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.auth.AuthService;
 import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.verifier.dto.SocialUser;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.implement.AuthTokenManager;
-import com.fitset.auth.implement.SocialUserReader;
+import com.fitset.auth.AuthTokenManager;
+import com.fitset.auth.verifier.SocialUserReader;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
@@ -23,7 +24,7 @@ import com.fitset.user.domain.RegisteredUser;
 import com.fitset.user.domain.User;
 import com.fitset.user.implement.UserProfileReader;
 import com.fitset.user.implement.UserRegistrar;
-import java.util.Optional;
+
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

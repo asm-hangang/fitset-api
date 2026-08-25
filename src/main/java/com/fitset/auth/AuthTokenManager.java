@@ -1,16 +1,16 @@
-package com.fitset.auth.implement;
+package com.fitset.auth;
 
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.infra.AccessTokenProvider;
 import com.fitset.auth.infra.RefreshTokenGenerator;
-import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor

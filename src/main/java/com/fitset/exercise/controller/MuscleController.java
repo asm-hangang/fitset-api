@@ -1,6 +1,6 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.common.ListResponse;
+import com.fitset.common.dto.ListApiResponse;
 import com.fitset.exercise.dto.MuscleResponse;
 import com.fitset.exercise.service.MuscleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,7 +21,7 @@ public class MuscleController {
 
     @Operation(summary = "근육 그룹 목록 조회", description = "근육 그룹 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ListResponse<MuscleResponse>> getMuscles() {
-        return ResponseEntity.ok(ListResponse.of(muscleService.getMuscles()));
+    public ResponseEntity<ListApiResponse<MuscleResponse>> getMuscles() {
+        return ResponseEntity.ok(ListApiResponse.of(muscleService.getMuscles()));
     }
 }

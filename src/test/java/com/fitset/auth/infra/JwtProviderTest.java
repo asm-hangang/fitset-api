@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+
 import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

@@ -1,8 +1,12 @@
-package com.fitset.common;
+package com.fitset.common.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fitset.common.FieldErrorDetail;
+import com.fitset.common.TraceIdHolder;
+
 import java.util.List;
 
+// TODO: traceid 설명 추가
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ApiResponse<T>(String traceId, T data, ApiError error) {
 

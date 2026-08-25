@@ -1,7 +1,8 @@
-package com.fitset.auth.controller;
+package com.fitset._resolver;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+
 import java.util.UUID;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;

@@ -1,4 +1,4 @@
-package com.fitset.common;
+package com.fitset._config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -37,6 +37,7 @@ public class OpenApiConfig {
 
     private void wrapSuccessResponses(Operation operation) {
         ApiResponses responses = operation.getResponses();
+        // TODO: Objects.isNull 고려
         if (responses == null) {
             return;
         }
@@ -50,6 +51,10 @@ public class OpenApiConfig {
         });
     }
 
+    /**
+     * @param data
+     * @return
+     */
     private Schema<?> wrapped(Schema<?> data) {
         return new ObjectSchema()
                 .addProperty("traceId", new StringSchema())

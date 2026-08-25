@@ -1,4 +1,4 @@
-package com.fitset.common;
+package com.fitset._config;
 
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.config.MeterFilter;

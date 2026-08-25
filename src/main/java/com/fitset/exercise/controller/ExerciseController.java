@@ -1,7 +1,6 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.common.ApiResponse;
-import com.fitset.common.ListResponse;
+import com.fitset.common.dto.ListApiResponse;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
 import com.fitset.exercise.dto.SimilarExerciseResponse;
@@ -28,8 +27,8 @@ public class ExerciseController {
 
     @Operation(summary = "운동 종목 목록 조회", description = "운동 종목 라이브러리 전체 목록을 조회한다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ListResponse<ExerciseResponse>> getExercises() {
-        return ResponseEntity.ok(ListResponse.of(exerciseService.getExercises()));
+    public ResponseEntity<ListApiResponse<ExerciseResponse>> getExercises() {
+        return ResponseEntity.ok(ListApiResponse.of(exerciseService.getExercises()));
     }
 
     @Operation(
@@ -56,10 +55,10 @@ public class ExerciseController {
                         responseCode = "404", description = "존재하지 않는 종목 (EXERCISE_NOT_FOUND)")
             })
     @GetMapping(path = "/{exerciseId}/similar", version = "1")
-    public ResponseEntity<ListResponse<SimilarExerciseResponse>> getSimilarExercises(
+    public ResponseEntity<ListApiResponse<SimilarExerciseResponse>> getSimilarExercises(
             @Parameter(description = "운동 종목 ID", required = true) @PathVariable UUID exerciseId,
             @Parameter(description = "최대 반환 개수") @RequestParam(defaultValue = "5") int limit
     ) {
-        return ResponseEntity.ok(ListResponse.of(exerciseService.getSimilarExercises(exerciseId, limit)));
+        return ResponseEntity.ok(ListApiResponse.of(exerciseService.getSimilarExercises(exerciseId, limit)));
     }
 }

@@ -1,10 +1,10 @@
-package com.fitset.auth.controller;
+package com.fitset.auth;
 
+import com.fitset._resolver.LoginUser;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// TODO: pull path 작성
 @Tag(name = "인증", description = "소셜 로그인·토큰 재발급·로그아웃 API")
 @RestController
 @RequestMapping("/auth")

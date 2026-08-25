@@ -1,6 +1,6 @@
 package com.fitset.workouthistory.domain;
 
-import com.fitset.common.BaseEntity;
+import com.fitset.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

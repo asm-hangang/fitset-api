@@ -1,4 +1,4 @@
-package com.fitset.auth.repository;
+package com.fitset.auth;
 
 import com.fitset.auth.domain.RefreshToken;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.fitset.auth.controller;
+package com.fitset._resolver;
 
 import com.fitset.auth.infra.AccessTokenProvider;
 import com.fitset.common.BusinessException;

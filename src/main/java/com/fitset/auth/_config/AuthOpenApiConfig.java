@@ -1,6 +1,7 @@
-package com.fitset.auth.controller;
+package com.fitset.auth._config;
 
-import com.fitset.common.OpenApiConfig;
+import com.fitset._config.OpenApiConfig;
+import com.fitset._resolver.LoginUser;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import java.util.Arrays;
 import org.springdoc.core.customizers.OperationCustomizer;

@@ -1,23 +1,23 @@
-package com.fitset.auth.service;
+package com.fitset.auth;
 
 import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.implement.AuthTokenManager;
-import com.fitset.auth.implement.SocialUserReader;
+import com.fitset.auth.verifier.SocialUserReader;
+import com.fitset.auth.verifier.dto.SocialUser;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
 import com.fitset.user.domain.RegisteredUser;
 import com.fitset.user.implement.UserProfileReader;
 import com.fitset.user.implement.UserRegistrar;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -58,7 +58,7 @@ public class AuthService {
     }
 
     private void validatePrivacyConsent(LoginRequest request) {
-        if (!Boolean.TRUE.equals(request.agreedToPrivacyPolicy())) {
+        if (!request.agreedToPrivacyPolicy()) {
             throw new BusinessException(ErrorCode.PRIVACY_CONSENT_REQUIRED);
         }
     }

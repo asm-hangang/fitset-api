@@ -1,12 +1,16 @@
 package com.fitset.auth.infra;
 
-import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.verifier.dto.SocialUser;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
 import java.math.BigInteger;
 import java.security.Key;
 import java.security.KeyFactory;
@@ -15,9 +19,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 
 @Component
 public class GoogleTokenVerifier implements OAuthTokenVerifier {

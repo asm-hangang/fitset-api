@@ -1,6 +1,6 @@
 package com.fitset;
 
-import com.fitset.auth.controller.JwtAuthenticationFilter;
+import com.fitset._resolver.JwtAuthenticationFilter;
 import com.fitset.auth.infra.AccessTokenProvider;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
