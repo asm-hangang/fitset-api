@@ -132,16 +132,15 @@ public record AuthToken(
 
 ```java
 @RestController
-@RequestMapping("/api/v1/exercises")
+@RequestMapping("/exercises")
 @RequiredArgsConstructor
 public class ExerciseController {
 
-    private final ExerciseQueryService exerciseQueryService;
+    private final ExerciseService exerciseService;
 
-    @GetMapping
-    public ResponseEntity<PageResponse<ExerciseResponse>> getExercises(
-            @Valid ExerciseSearchRequest request) {
-        return ResponseEntity.ok(exerciseQueryService.search(request));
+    @GetMapping(version = "1")
+    public ResponseEntity<ListApiResponse<ExerciseResponse>> getExercises() {
+        return ResponseEntity.ok(ListApiResponse.of(exerciseService.getExercises()));
     }
 }
 ```
@@ -155,11 +154,11 @@ public class ExerciseController {
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
   - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
-  - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newRoutine`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
+  - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newWorkoutTemplate`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
-  - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`routine`·`workout`은 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
+  - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`workouttemplate`·`workouthistory`는 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
   - **책임이 생기는 접근만 구현 역할을 거친다.** 없으면 예외를 던지는 조회·사전조건 검증·여러 단계를 묶는 읽기와 쓰기가 그렇다. `save`·`delete`·`flush`처럼 지킬 규칙이 없는 호출은 Repository를 직접 부른다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
@@ -177,16 +176,17 @@ public class ExerciseController {
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)   // 클래스 기본: 읽기 전용
-public class RoutineCommandService {
+public class WorkoutTemplateService {
 
-    private final RoutineRepository routineRepository;
+    private final WorkoutTemplateReader workoutTemplateReader;
+    private final WorkoutTemplateRepository workoutTemplateRepository;
 
     @Transactional   // 변경 메서드만 오버라이드
-    public RoutineResponse rename(UUID routineId, UUID userId, RenameRoutineRequest request) {
-        Routine routine = routineRepository.findById(routineId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
-        routine.rename(userId, request.name());   // 규칙 검증은 도메인이 수행
-        return RoutineResponse.from(routine);      // 응답은 DTO로
+    public void deleteWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
+        WorkoutTemplate workoutTemplate = workoutTemplateReader.read(workoutTemplateId);  // 없으면 ROUTINE_NOT_FOUND
+        workoutTemplate.verifyOwner(loginUserId);            // 규칙 검증은 도메인이 수행
+
+        workoutTemplateRepository.delete(workoutTemplate);   // 지킬 규칙 없는 호출은 리포지토리 직접
     }
 }
 ```
@@ -224,7 +224,7 @@ public class RoutineCommandService {
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Routine {
+public class WorkoutTemplate {
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)   // 시퀀셜(시간순) UUID
@@ -232,17 +232,17 @@ public class Routine {
     private UUID ownerId;
     private String name;
 
-    private Routine(UUID ownerId, String name) {
+    private WorkoutTemplate(UUID ownerId, String name) {
         this.ownerId = ownerId;
         this.name = name;
     }
 
     // 생성은 정적 팩토리로만. 이름에 의도를 드러내고 불변식을 검증한다.
-    public static Routine create(UUID ownerId, String name) {
+    public static WorkoutTemplate create(UUID ownerId, String name) {
         if (ownerId == null || name == null || name.isBlank() || name.length() > 100) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new Routine(ownerId, name);
+        return new WorkoutTemplate(ownerId, name);
     }
 
     public void rename(UUID requesterId, String newName) {
@@ -282,13 +282,13 @@ public class Routine {
 
 ```java
 // 마커 인터페이스만 상속하고, 쓰는 메서드만 선언한다.
-public interface RoutineRepository extends Repository<Routine, UUID> {
+public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, UUID> {
 
-    Optional<Routine> findById(UUID id);
+    Optional<WorkoutTemplate> findById(UUID id);
 
-    List<Routine> findByOwnerId(UUID ownerId);
+    List<WorkoutTemplate> findByOwnerId(UUID ownerId);
 
-    Routine save(Routine routine);
+    WorkoutTemplate save(WorkoutTemplate workoutTemplate);
 }
 ```
 
@@ -393,16 +393,16 @@ public class GlobalExceptionHandler {
 
 - **네이밍**
   - 요청 `XxxRequest`, 응답 `XxxResponse`. 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
-  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `RoutineDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `RoutineCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
+  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `WorkoutTemplateDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `WorkoutTemplateCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).
   - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다 — 필드가 늘거나 검증 애너테이션이 붙을 때 줄바꿈부터 하지 않도록, 처음부터 같은 모양으로 둔다.
 
 ```java
-public record WorkoutExercisePlan(
+public record InnerExerciseRequest(
         UUID exerciseId,
-        List<WorkoutSetPlan> sets
+        List<InnerSetRequest> sets
 ) {
 }
 ```
@@ -413,16 +413,16 @@ public record WorkoutExercisePlan(
 
 ```java
 // 요청 — 검증은 여기에만
-public record RenameRoutineRequest(
+public record RenameWorkoutTemplateRequest(
         @NotBlank @Size(max = 100) String name) {}
 
 // 응답 — 변환은 정적 팩토리로
-public record RoutineResponse(
+public record WorkoutTemplateResponse(
         UUID id,
         String name
 ) {
-    public static RoutineResponse from(Routine routine) {
-        return new RoutineResponse(routine.getId(), routine.getName());
+    public static WorkoutTemplateResponse from(WorkoutTemplate workoutTemplate) {
+        return new WorkoutTemplateResponse(workoutTemplate.getId(), workoutTemplate.getName());
     }
 }
 ```
