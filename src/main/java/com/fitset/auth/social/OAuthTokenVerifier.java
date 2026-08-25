@@ -6,5 +6,5 @@ public interface OAuthTokenVerifier {
 
     boolean supports(AuthProvider provider);
 
-    SocialUser verify(String providerToken);
+    SocialIdentity verify(String providerToken);
 }

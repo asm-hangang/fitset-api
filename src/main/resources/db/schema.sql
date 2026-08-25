@@ -15,7 +15,7 @@
 
 SET NAMES utf8mb4;
 
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS social_user (
     id               BINARY(16)   NOT NULL,
     provider         VARCHAR(20)  NOT NULL,
     provider_user_id VARCHAR(255) NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at       DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_users_provider_identity (provider, provider_user_id)
+    UNIQUE KEY uk_social_user_provider_identity (provider, provider_user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_profile (
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS user_profile (
     updated_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_profile_user (user_id),
-    CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES users (id)
+    CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS body_weight_history (
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS body_weight_history (
     created_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_body_weight_history_user FOREIGN KEY (user_id) REFERENCES users (id)
+    CONSTRAINT fk_body_weight_history_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS refresh_token (
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS refresh_token (
     updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_refresh_token_user (user_id),
-    CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES users (id)
+    CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS equipment (
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS user_avoided_muscle (
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_avoided_muscle (user_id, muscle_id),
-    CONSTRAINT fk_user_avoided_muscle_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_user_avoided_muscle_user FOREIGN KEY (user_id) REFERENCES social_user (id),
     CONSTRAINT fk_user_avoided_muscle_muscle FOREIGN KEY (muscle_id) REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS workout_template (
     created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES users (id)
+    CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS workout_template_exercise (
@@ -184,7 +184,7 @@ CREATE TABLE IF NOT EXISTS workout_history (
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES users (id),
+    CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 

@@ -1,6 +1,6 @@
 package com.fitset.auth.dto;
 
-import com.fitset.user.domain.User;
+import com.fitset.user.domain.SocialUser;
 import java.util.UUID;
 
 public record LoginResponse(
@@ -18,7 +18,7 @@ public record LoginResponse(
             String accessToken,
             String refreshToken,
             long accessTokenExpiresIn,
-            User user,
+            SocialUser user,
             boolean isNewUser,
             boolean hasProfile
     ) {
@@ -32,7 +32,7 @@ public record LoginResponse(
             String email
     ) {
 
-        public static InnerUserResponse from(User user) {
+        public static InnerUserResponse from(SocialUser user) {
             return new InnerUserResponse(user.getId(), user.getProvider().name(), user.getEmail());
         }
     }

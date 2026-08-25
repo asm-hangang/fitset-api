@@ -10,18 +10,18 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.auth.AuthService;
 import com.fitset.auth.token.AuthToken;
-import com.fitset.auth.social.SocialUser;
+import com.fitset.auth.social.SocialIdentity;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.token.AuthTokenManager;
-import com.fitset.auth.social.SocialUserVerifier;
+import com.fitset.auth.social.SocialIdentityVerifier;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
 import com.fitset.user.domain.RegisteredUser;
-import com.fitset.user.domain.User;
+import com.fitset.user.domain.SocialUser;
 import com.fitset.user.implement.UserProfileReader;
 import com.fitset.user.implement.UserRegistrar;
 
@@ -39,7 +39,7 @@ import org.mockito.quality.Strictness;
 class AuthServiceTest {
 
     @Mock
-    SocialUserVerifier socialUserVerifier;
+    SocialIdentityVerifier socialIdentityVerifier;
 
     @Mock
     UserRegistrar userRegistrar;
@@ -53,11 +53,11 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(socialUserVerifier, userRegistrar, userProfileReader, authTokenManager);
+        return new AuthService(socialIdentityVerifier, userRegistrar, userProfileReader, authTokenManager);
     }
 
-    private static User 사용자(UUID id) {
-        User user = mock(User.class);
+    private static SocialUser 사용자(UUID id) {
+        SocialUser user = mock(SocialUser.class);
         given(user.getId()).willReturn(id);
         given(user.getProvider()).willReturn(AuthProvider.KAKAO);
         given(user.getEmail()).willReturn("user@example.com");
@@ -138,8 +138,8 @@ class AuthServiceTest {
         }
 
         private void 소셜_검증_통과() {
-            given(socialUserVerifier.verify(AuthProvider.KAKAO, "token"))
-                    .willReturn(new SocialUser("kakao-123", "user@example.com"));
+            given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
+                    .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
         }
 
         private void 토큰_발급_스텁(UUID userId, String accessToken, String refreshToken) {

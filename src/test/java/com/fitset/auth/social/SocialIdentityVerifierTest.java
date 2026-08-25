@@ -18,12 +18,12 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class SocialUserVerifierTest {
+class SocialIdentityVerifierTest {
 
     @Mock
     OAuthTokenVerifier kakaoVerifier;
 
-    SocialUserVerifier socialUserVerifier;
+    SocialIdentityVerifier socialIdentityVerifier;
 
     @Nested
     class 공급자에_맞는_검증기를_골라_사용자를_알아낸다 {
@@ -31,25 +31,25 @@ class SocialUserVerifierTest {
         @Test
         void 지원하는_공급자면_검증기가_돌려준_사용자를_반환한다() {
             // given
-            socialUserVerifier = new SocialUserVerifier(List.of(kakaoVerifier));
+            socialIdentityVerifier = new SocialIdentityVerifier(List.of(kakaoVerifier));
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
-            given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
+            given(kakaoVerifier.verify("token")).willReturn(new SocialIdentity("kakao-123", "user@example.com"));
 
             // when
-            SocialUser socialUser = socialUserVerifier.verify(AuthProvider.KAKAO, "token");
+            SocialIdentity socialIdentity = socialIdentityVerifier.verify(AuthProvider.KAKAO, "token");
 
             // then
-            assertThat(socialUser.providerUserId()).isEqualTo("kakao-123");
+            assertThat(socialIdentity.providerUserId()).isEqualTo("kakao-123");
         }
 
         @Test
         void 지원하는_검증기가_없으면_AUTH_PROVIDER_UNSUPPORTED_예외() {
             // given
-            socialUserVerifier = new SocialUserVerifier(List.of(kakaoVerifier));
+            socialIdentityVerifier = new SocialIdentityVerifier(List.of(kakaoVerifier));
             given(kakaoVerifier.supports(AuthProvider.GOOGLE)).willReturn(false);
 
             // when & then
-            assertThatThrownBy(() -> socialUserVerifier.verify(AuthProvider.GOOGLE, "token"))
+            assertThatThrownBy(() -> socialIdentityVerifier.verify(AuthProvider.GOOGLE, "token"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);

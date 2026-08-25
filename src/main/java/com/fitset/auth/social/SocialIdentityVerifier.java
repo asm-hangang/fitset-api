@@ -9,11 +9,11 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class SocialUserVerifier {
+public class SocialIdentityVerifier {
 
     private final List<OAuthTokenVerifier> tokenVerifiers;
 
-    public SocialUser verify(AuthProvider provider, String providerToken) {
+    public SocialIdentity verify(AuthProvider provider, String providerToken) {
         return verifierFor(provider).verify(providerToken);
     }
 

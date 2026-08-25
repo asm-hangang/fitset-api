@@ -41,7 +41,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     }
 
     @Override
-    public SocialUser verify(String idToken) {
+    public SocialIdentity verify(String idToken) {
         try {
             Claims claims = Jwts.parser()
                     .keyLocator(this::locatePublicKey)
@@ -50,7 +50,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
                     .getPayload();
             validateIssuer(claims.getIssuer());
             validateAudience(claims.getAudience());
-            return new SocialUser(claims.getSubject(), claims.get("email", String.class));
+            return new SocialIdentity(claims.getSubject(), claims.get("email", String.class));
         } catch (BusinessException e) {
             throw e;
         } catch (RuntimeException e) {

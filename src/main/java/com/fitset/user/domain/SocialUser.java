@@ -13,10 +13,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "users")
+@Table(name = "social_user")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class User extends BaseEntity {
+public class SocialUser extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -28,13 +28,13 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private String email;
 
-    private User(AuthProvider provider, String providerUserId, String email) {
+    private SocialUser(AuthProvider provider, String providerUserId, String email) {
         this.provider = requireNonNull(provider);
         this.providerUserId = requireNonNull(providerUserId);
         this.email = requireNonNull(email);
     }
 
-    public static User create(AuthProvider provider, String providerUserId, String email) {
-        return new User(provider, providerUserId, email);
+    public static SocialUser create(AuthProvider provider, String providerUserId, String email) {
+        return new SocialUser(provider, providerUserId, email);
     }
 }

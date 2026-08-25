@@ -59,7 +59,7 @@ class GoogleTokenVerifierTest {
             String idToken = idToken("https://accounts.google.com", CLIENT_ID);
 
             // when
-            SocialUser social = verifier().verify(idToken);
+            SocialIdentity social = verifier().verify(idToken);
 
             // then
             assertThat(social.providerUserId()).isEqualTo("google-sub-1");

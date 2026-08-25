@@ -34,7 +34,7 @@ Enum workout_goal {
 
 // ── 유저 ─────────────────────────────────────────────
 
-Table users {
+Table social_user {
   id               binary(16)   [pk]
   provider         varchar(20)  [not null, note: 'KAKAO·GOOGLE (AuthProvider)']
   provider_user_id varchar(255) [not null]
@@ -43,13 +43,13 @@ Table users {
   updated_at       datetime(6)  [not null, default: `now(6)`]
 
   indexes {
-    (provider, provider_user_id) [unique, name: 'uk_users_provider_identity']
+    (provider, provider_user_id) [unique, name: 'uk_social_user_provider_identity']
   }
 }
 
 Table user_profile {
   id                binary(16)       [pk]
-  user_id           binary(16)       [not null, ref: - users.id, note: '1:1']
+  user_id           binary(16)       [not null, ref: - social_user.id, note: '1:1']
   nickname          varchar(255)     [not null]
   profile_image_url varchar(500)     [not null]
   gender            gender           [not null]
@@ -67,7 +67,7 @@ Table user_profile {
 
 Table user_avoided_muscle {
   id         binary(16)  [pk]
-  user_id    binary(16)  [not null, ref: > users.id]
+  user_id    binary(16)  [not null, ref: > social_user.id]
   muscle_id  binary(16)  [not null, ref: > muscle.id]
   created_at datetime(6) [not null, default: `now(6)`]
   updated_at datetime(6) [not null, default: `now(6)`]
@@ -79,7 +79,7 @@ Table user_avoided_muscle {
 
 Table refresh_token {
   id          binary(16)   [pk]
-  user_id     binary(16)   [not null, ref: - users.id, note: '유저당 1건(재발급 시 교체)']
+  user_id     binary(16)   [not null, ref: - social_user.id, note: '유저당 1건(재발급 시 교체)']
   token_value varchar(255) [not null]
   expires_at  datetime(6)  [not null]
   created_at  datetime(6)  [not null, default: `now(6)`]
@@ -92,7 +92,7 @@ Table refresh_token {
 
 Table body_weight_history {
   id          binary(16)    [pk]
-  user_id     binary(16)    [not null, ref: > users.id]
+  user_id     binary(16)    [not null, ref: > social_user.id]
   weight      decimal(5,2)  [not null]
   measured_at datetime(6)   [not null, note: '측정 시각. 하루 여러 건 허용(유니크 제약 없음)']
   created_at  datetime(6)   [not null, default: `now(6)`]
@@ -151,7 +151,7 @@ Table exercise_muscle {
 
 Table workout_template {
   id              binary(16)   [pk]
-  user_id         binary(16)   [not null, ref: > users.id]
+  user_id         binary(16)   [not null, ref: > social_user.id]
   name            varchar(255) [not null]
   is_ai_generated boolean      [not null, note: 'AI 로 생성된 루틴 여부. MySQL BIT(1)']
   created_at      datetime(6)  [not null, default: `now(6)`]
@@ -184,7 +184,7 @@ Table workout_template_set {
 
 Table workout_history {
   id                      binary(16)  [pk]
-  user_id                 binary(16)  [not null, ref: > users.id]
+  user_id                 binary(16)  [not null, ref: > social_user.id]
   workout_template_id              binary(16)  [ref: > workout_template.id, note: '시작한 루틴(빈 운동이면 NULL). ON DELETE SET NULL — 루틴이 삭제돼도 세션 기록은 남는다']
   started_at              datetime(6) [not null]
   ended_at                datetime(6) [not null]

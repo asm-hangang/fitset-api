@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class UserTest {
+class SocialUserTest {
 
     @Nested
     class 소셜_사용자를_생성할_수_있다 {
@@ -14,7 +14,7 @@ class UserTest {
         @Test
         void 유효한_식별자로_생성하면_필드가_채워진다() {
             // when
-            User user = User.create(AuthProvider.KAKAO, "kakao-123", "user@example.com");
+            SocialUser user = SocialUser.create(AuthProvider.KAKAO, "kakao-123", "user@example.com");
 
             // then
             assertThat(user.getProvider()).isEqualTo(AuthProvider.KAKAO);
@@ -25,7 +25,7 @@ class UserTest {
         @Test
         void 이메일이_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> User.create(AuthProvider.GOOGLE, "google-456", null))
+            assertThatThrownBy(() -> SocialUser.create(AuthProvider.GOOGLE, "google-456", null))
                     .isInstanceOf(NullPointerException.class);
         }
 
@@ -33,7 +33,7 @@ class UserTest {
         @Test
         void providerUserId가_없으면_생성할_수_없다() {
             // when & then
-            assertThatThrownBy(() -> User.create(AuthProvider.KAKAO, null, "user@example.com"))
+            assertThatThrownBy(() -> SocialUser.create(AuthProvider.KAKAO, null, "user@example.com"))
                     .isInstanceOf(NullPointerException.class);
         }
     }

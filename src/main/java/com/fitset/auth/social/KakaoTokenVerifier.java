@@ -28,7 +28,7 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
     }
 
     @Override
-    public SocialUser verify(String providerToken) {
+    public SocialIdentity verify(String providerToken) {
         Map<?, ?> body = fetchUserInfo(providerToken);
         Object id = body.get("id");
         if (id == null) {
@@ -38,7 +38,7 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
         if (body.get("kakao_account") instanceof Map<?, ?> account && account.get("email") != null) {
             email = account.get("email").toString();
         }
-        return new SocialUser(String.valueOf(id), email);
+        return new SocialIdentity(String.valueOf(id), email);
     }
 
     private Map<?, ?> fetchUserInfo(String providerToken) {

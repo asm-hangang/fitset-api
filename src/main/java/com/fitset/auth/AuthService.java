@@ -4,8 +4,8 @@ import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.social.SocialUser;
-import com.fitset.auth.social.SocialUserVerifier;
+import com.fitset.auth.social.SocialIdentity;
+import com.fitset.auth.social.SocialIdentityVerifier;
 import com.fitset.auth.token.AuthToken;
 import com.fitset.auth.token.AuthTokenManager;
 import com.fitset.common.BusinessException;
@@ -27,7 +27,7 @@ public class AuthService {
 
     private static final String TOKEN_TYPE = "Bearer";
 
-    private final SocialUserVerifier socialUserVerifier;
+    private final SocialIdentityVerifier socialIdentityVerifier;
     private final UserRegistrar userRegistrar;
     private final UserProfileReader userProfileReader;
     private final AuthTokenManager authTokenManager;
@@ -37,9 +37,9 @@ public class AuthService {
         validatePrivacyConsent(request);
 
         AuthProvider provider = AuthProvider.from(request.provider());
-        SocialUser socialUser = socialUserVerifier.verify(provider, request.providerToken());
+        SocialIdentity socialIdentity = socialIdentityVerifier.verify(provider, request.providerToken());
         RegisteredUser registeredUser = userRegistrar.findOrRegister(
-                provider, socialUser.providerUserId(), socialUser.email());
+                provider, socialIdentity.providerUserId(), socialIdentity.email());
         AuthToken token = authTokenManager.issue(registeredUser.user().getId());
 
         return createLoginResponse(registeredUser, token);

@@ -37,7 +37,7 @@ workouttemplate/
 ```
 
 - **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxValidator` 가 산다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`)
-- **`auth/` 만 계층 폴더를 두지 않는다.** 하는 일로 나눈다 — `social/`(공급자에게 물어 사용자를 알아낸다)·`token/`(토큰을 만들고 읽는다). 각 폴더의 진입점은 하나뿐이고(`SocialUserVerifier`·`AuthTokenManager`) `AuthService` 는 그 둘만 안다
+- **`auth/` 만 계층 폴더를 두지 않는다.** 하는 일로 나눈다 — `social/`(공급자에게 물어 사용자를 알아낸다)·`token/`(토큰을 만들고 읽는다). 각 폴더의 진입점은 하나뿐이고(`SocialIdentityVerifier`·`AuthTokenManager`) `AuthService` 는 그 둘만 안다
 - **외부 기술을 기술 이름의 폴더에 모으지 않는다.** jjwt·`RestClient` 를 물고 있는 코드도 위 두 폴더에 하는 일을 따라 나눠 산다. `infra/` 처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다(`OAuthTokenVerifier`)
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
 

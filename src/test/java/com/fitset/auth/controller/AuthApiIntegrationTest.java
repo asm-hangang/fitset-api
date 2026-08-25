@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.auth.social.OAuthTokenVerifier;
-import com.fitset.auth.social.SocialUser;
+import com.fitset.auth.social.SocialIdentity;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.user.domain.AuthProvider;
 import com.jayway.jsonpath.JsonPath;
@@ -28,7 +28,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     void setUp() {
         BDDMockito.given(kakaoTokenVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
         BDDMockito.given(kakaoTokenVerifier.verify(BDDMockito.anyString()))
-                .willReturn(new SocialUser("kakao-123", "user@example.com"));
+                .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
     }
 
     private String login() throws Exception {

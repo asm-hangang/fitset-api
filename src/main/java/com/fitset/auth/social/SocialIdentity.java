@@ -1,5 +1,5 @@
 package com.fitset.auth.social;
-public record SocialUser(
+public record SocialIdentity(
         String providerUserId,
         String email
 ) {

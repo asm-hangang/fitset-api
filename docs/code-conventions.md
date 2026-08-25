@@ -16,8 +16,8 @@ src/main/java/com/fitset
 │   ├── _config/      AuthConfig · AuthOpenApiConfig
 │   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
 │   ├── social/       소셜 로그인으로 사용자를 알아낸다
-│   │                 SocialUserVerifier ← 진입점
-│   │                 SocialUser · OAuthTokenVerifier · Kakao·GoogleTokenVerifier
+│   │                 SocialIdentityVerifier ← 진입점
+│   │                 SocialIdentity · OAuthTokenVerifier · Kakao·GoogleTokenVerifier
 │   └── token/        토큰을 만들고 읽는다
 │                     AuthTokenManager ← 진입점
 │                     AuthToken · RefreshToken · RefreshTokenRepository
