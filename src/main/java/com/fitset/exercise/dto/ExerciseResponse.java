@@ -1,11 +1,11 @@
 package com.fitset.exercise.dto;
 
 import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.exercise.equipment.domain.Equipment;
+import com.fitset.exercise.muscle.domain.Muscle;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

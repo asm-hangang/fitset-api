@@ -1,6 +1,6 @@
 package com.fitset.fixture.exercise;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.muscle.domain.Muscle;
 import java.util.List;
 
 public final class MuscleFixture {

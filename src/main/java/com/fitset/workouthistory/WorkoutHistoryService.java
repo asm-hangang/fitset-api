@@ -1,15 +1,15 @@
 package com.fitset.workouthistory;
 
+import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.implement.ExerciseReader;
-import com.fitset.workouttemplate.WorkoutTemplateValidator;
 import com.fitset.workouthistory.domain.WorkoutHistory;
 import com.fitset.workouthistory.domain.WorkoutHistoryExercise;
-import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerExerciseRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerSetRequest;
+import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryDetailResponse;
 import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
+import com.fitset.workouttemplate.WorkoutTemplateValidator;
 
 import java.math.BigDecimal;
 import java.util.List;

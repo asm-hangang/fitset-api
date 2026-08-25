@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.muscle.domain.Muscle;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.user.UserPersister;
 import java.util.List;

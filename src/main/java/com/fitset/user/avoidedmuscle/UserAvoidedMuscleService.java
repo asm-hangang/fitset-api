@@ -1,7 +1,7 @@
 package com.fitset.user.avoidedmuscle;
 
-import com.fitset.exercise.domain.Muscle;
-import com.fitset.exercise.implement.MuscleReader;
+import com.fitset.exercise.muscle.MuscleReader;
+import com.fitset.exercise.muscle.domain.Muscle;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleResponse;
 import java.util.List;

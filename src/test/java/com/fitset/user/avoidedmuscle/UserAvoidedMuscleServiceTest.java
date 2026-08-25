@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.implement.MuscleReader;
+import com.fitset.exercise.muscle.MuscleReader;
 import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleResponse;

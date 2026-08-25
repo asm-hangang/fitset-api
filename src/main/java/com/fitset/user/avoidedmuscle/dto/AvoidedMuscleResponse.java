@@ -1,6 +1,6 @@
 package com.fitset.user.avoidedmuscle.dto;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.muscle.domain.Muscle;
 import java.util.UUID;
 
 public record AvoidedMuscleResponse(

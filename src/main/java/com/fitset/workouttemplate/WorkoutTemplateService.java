@@ -1,12 +1,12 @@
 package com.fitset.workouttemplate;
 
+import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
-import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExerciseRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
+import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 
