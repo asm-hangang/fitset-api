@@ -1,9 +1,9 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.Gender;
-import com.fitset.user.domain.Level;
-import com.fitset.user.domain.UserProfile;
-import com.fitset.user.domain.WorkoutGoal;
+import com.fitset.user.profile.domain.Gender;
+import com.fitset.user.profile.domain.Level;
+import com.fitset.user.profile.domain.UserProfile;
+import com.fitset.user.profile.domain.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;

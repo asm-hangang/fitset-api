@@ -2,7 +2,7 @@ package com.fitset.exercise.domain;
 
 import static java.util.Objects.requireNonNull;
 
-import com.fitset.common.BaseEntity;
+import com.fitset.common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

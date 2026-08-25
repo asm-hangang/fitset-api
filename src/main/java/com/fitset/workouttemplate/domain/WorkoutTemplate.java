@@ -2,7 +2,7 @@ package com.fitset.workouttemplate.domain;
 
 import static java.util.Objects.requireNonNull;
 
-import com.fitset.common.BaseEntity;
+import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import jakarta.persistence.CascadeType;
@@ -36,7 +36,7 @@ public class WorkoutTemplate extends BaseEntity {
 
     @OneToMany(mappedBy = "workoutTemplate", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
-    private List<WorkoutTemplateExercise> exercises = new ArrayList<>();
+    private List<WorkoutExerciseTemplate> exercises = new ArrayList<>();
 
     private WorkoutTemplate(UUID userId, String name, boolean aiGenerated) {
         this.userId = requireNonNull(userId);
@@ -55,8 +55,8 @@ public class WorkoutTemplate extends BaseEntity {
     }
 
     // 순서는 컬렉션이 정한다. 호출자가 orderIndex 를 넘기지 않으므로 어긋날 수 없다.
-    public WorkoutTemplateExercise addExercise(UUID exerciseId) {
-        WorkoutTemplateExercise exercise = new WorkoutTemplateExercise(this, exerciseId, exercises.size());
+    public WorkoutExerciseTemplate addExercise(UUID exerciseId) {
+        WorkoutExerciseTemplate exercise = new WorkoutExerciseTemplate(this, exerciseId, exercises.size());
         exercises.add(exercise);
         return exercise;
     }
@@ -66,7 +66,7 @@ public class WorkoutTemplate extends BaseEntity {
     }
 
     public List<UUID> exerciseIds() {
-        return exercises.stream().map(WorkoutTemplateExercise::getExerciseId).distinct().toList();
+        return exercises.stream().map(WorkoutExerciseTemplate::getExerciseId).distinct().toList();
     }
 
     public void verifyOwner(UUID userId) {

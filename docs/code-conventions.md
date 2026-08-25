@@ -6,56 +6,64 @@
 
 ## 패키지 구조
 
-**단일 모듈이다.** feature 로 먼저 나누고, 그 안을 계층으로 나눈다.
+**단일 모듈이다.** feature 로 먼저 나누고, 큰 feature 는 하위 개념으로 한 번 더 나눈다. 계층은 폴더가 아니라 클래스 이름으로 드러난다.
 
 ```
 src/main/java/com/fitset
-├── auth/
-│   ├── controller/   AuthController · JwtAuthenticationFilter · LoginUser · AuthConfig
-│   ├── service/      AuthService
-│   ├── implement/    AuthTokenManager · SocialUserReader
-│   ├── repository/   RefreshTokenRepository
+├── _config/          MetricsConfig · OpenApiConfig · WebConfig — 전역 설정
+├── _resolver/        JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
+├── auth/             AuthController · AuthService
+│   ├── _config/      AuthConfig · AuthOpenApiConfig
 │   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
-│   ├── domain/       AuthToken · RefreshToken · SocialUser
-│   └── infra/        포트 — AccessTokenProvider · OAuthTokenVerifier · RefreshTokenGenerator
-│                     구현 — JwtProvider · RsaKeyProvider · Kakao·GoogleTokenVerifier …
-├── user/             controller · service · implement · repository · dto · domain
-├── exercise/         (같은 모양)
-├── routine/          (같은 모양)
-├── workout/          (같은 모양)
-└── common/           ApiResponse · BusinessException · TraceIdFilter … — 계층을 두지 않는다
+│   ├── account/      누구인지
+│   │                 SocialUser · RegisteredUser · AuthProvider
+│   │                 UserRegistrar · UserRepository
+│   ├── social/       공급자에게 물어 사용자를 알아낸다
+│   │                 SocialIdentityVerifier ← 진입점
+│   │                 SocialIdentity · OAuthTokenVerifier · Kakao·GoogleTokenVerifier
+│   └── token/        토큰을 만들고 읽는다
+│                     AuthTokenManager ← 진입점
+│                     AuthToken · RefreshToken · RefreshTokenRepository
+│                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
+├── user/             profile/ · bodyweight/ · avoidedmuscle/
+├── exercise/         Exercise 코어 + muscle/ · equipment/
+├── workouttemplate/  Controller · Service · Reader · Validator · Repository + domain/ · dto/
+├── workouthistory/   (같은 모양)
+└── common/           ApiResponse · BusinessException · TraceIdFilter … — feature 가 아니다
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
-- **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle`은 `exercise`의, `profile`·`bodyweight`·`avoidedmuscle`은 `user`의 계층 폴더 안에 이름으로 구분되어 섞인다.
-- **`service/`와 `implement/`를 가른다.** `service/`에는 유스케이스를 조율하는 `XxxService`만, `implement/`에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`가 산다.
-- **`infra/`는 외부 기술이 사는 자리다.** 지금은 `auth/`에만 있다(jjwt·`RestClient`). 새 외부 연동이 생기면 그 feature의 `infra/`에 넣는다.
-- **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth/controller`에 있다).
+- **계층 폴더를 두지 않는다.** `controller/`·`service/`·`implement/`·`repository/` 는 파지 않는다. 무슨 계층인지는 클래스 이름이 이미 말한다. 폴더로 남기는 것은 `domain/` 과 `dto/` 뿐이다.
+- **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `exercise`의 `muscle`·`equipment`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다.
+- **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
+- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
+- **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
 ### 기술 격리
 
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- **`service/`·`implement/`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
-- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/infra/` 안에서만 쓴다.
+- **`XxxService`·구현 역할·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
+- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/token/`·`auth/social/` 안에서만 쓴다.
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
-- **포트 구현이 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
+- **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
+- **구현 클래스가 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
 
-**계층이 곧 폴더다** — `controller/` → `service/` → `implement/` → `repository/`·`infra/` 순서로 참조가 흐른다.
+**계층은 폴더가 아니라 이름이다** — `XxxController` → `XxxService` → `XxxReader`·`XxxValidator` → `XxxRepository`·외부 기술 어댑터 순서로 참조가 흐른다.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
-| Presentation | `controller/` `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
-| Business | `service/` `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
-| **Implement** | `implement/` `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
-| Data Access | `repository/` · `infra/` | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+| Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
+| Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
+| **Implement** | `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| Data Access | 스프링 데이터 · `@Component` | `XxxRepository` · 외부 기술 어댑터 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
-`implement/` 는 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `infra/` 의 `@Component` 가 각자 등록한다.
+구현 역할은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 외부 기술 어댑터는 `auth/social/`·`auth/token/` 의 `@Component` 가 각자 등록한다.
 
-- **`@Service` 는 리포지토리를 직접 쓸 수 있다.** 단 **책임이 생기면 `implement/` 를 거친다** — 없으면 예외를 던지는 조회(`read`), 사전조건 검증(`verify*`), 여러 단계를 묶는 읽기·쓰기, 조립 규칙이 그렇다. `save`·`delete`·`flush` 나 결과를 그대로 쓰는 `findAll` 은 서비스가 리포지토리를 직접 부른다.
+- **`@Service` 는 리포지토리를 직접 쓸 수 있다.** 단 **책임이 생기면 구현 역할을 거친다** — 없으면 예외를 던지는 조회(`read`), 사전조건 검증(`verify*`), 여러 단계를 묶는 읽기·쓰기, 조립 규칙이 그렇다. `save`·`delete`·`flush` 나 결과를 그대로 쓰는 `findAll` 은 서비스가 리포지토리를 직접 부른다.
 - **리포지토리 호출 한 줄을 그대로 감싸는 `XxxWriter`·`XxxReader` 는 두지 않는다.** 지키는 것 없이 간접 계층만 늘린다. 책임이 하나도 없는 구현 클래스는 지우고 호출자가 리포지토리를 직접 쓰게 한다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
 - **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
@@ -124,16 +132,15 @@ public record AuthToken(
 
 ```java
 @RestController
-@RequestMapping("/api/v1/exercises")
+@RequestMapping("/exercises")
 @RequiredArgsConstructor
 public class ExerciseController {
 
-    private final ExerciseQueryService exerciseQueryService;
+    private final ExerciseService exerciseService;
 
-    @GetMapping
-    public ResponseEntity<PageResponse<ExerciseResponse>> getExercises(
-            @Valid ExerciseSearchRequest request) {
-        return ResponseEntity.ok(exerciseQueryService.search(request));
+    @GetMapping(version = "1")
+    public ResponseEntity<ListApiResponse<ExerciseResponse>> getExercises() {
+        return ResponseEntity.ok(ListApiResponse.of(exerciseService.getExercises()));
     }
 }
 ```
@@ -147,12 +154,12 @@ public class ExerciseController {
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
   - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
-  - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newRoutine`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
+  - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newWorkoutTemplate`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
-  - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`routine`·`workout`은 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
-  - **책임이 생기는 접근만 `implement/`를 거친다.** 없으면 예외를 던지는 조회·사전조건 검증·여러 단계를 묶는 읽기와 쓰기가 그렇다. `save`·`delete`·`flush`처럼 지킬 규칙이 없는 호출은 Repository를 직접 부른다.
+  - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`workouttemplate`·`workouthistory`는 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
+  - **책임이 생기는 접근만 구현 역할을 거친다.** 없으면 예외를 던지는 조회·사전조건 검증·여러 단계를 묶는 읽기와 쓰기가 그렇다. `save`·`delete`·`flush`처럼 지킬 규칙이 없는 호출은 Repository를 직접 부른다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
@@ -169,16 +176,17 @@ public class ExerciseController {
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)   // 클래스 기본: 읽기 전용
-public class RoutineCommandService {
+public class WorkoutTemplateService {
 
-    private final RoutineRepository routineRepository;
+    private final WorkoutTemplateReader workoutTemplateReader;
+    private final WorkoutTemplateRepository workoutTemplateRepository;
 
     @Transactional   // 변경 메서드만 오버라이드
-    public RoutineResponse rename(UUID routineId, UUID userId, RenameRoutineRequest request) {
-        Routine routine = routineRepository.findById(routineId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
-        routine.rename(userId, request.name());   // 규칙 검증은 도메인이 수행
-        return RoutineResponse.from(routine);      // 응답은 DTO로
+    public void deleteWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
+        WorkoutTemplate workoutTemplate = workoutTemplateReader.read(workoutTemplateId);  // 없으면 ROUTINE_NOT_FOUND
+        workoutTemplate.verifyOwner(loginUserId);            // 규칙 검증은 도메인이 수행
+
+        workoutTemplateRepository.delete(workoutTemplate);   // 지킬 규칙 없는 호출은 리포지토리 직접
     }
 }
 ```
@@ -216,7 +224,7 @@ public class RoutineCommandService {
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Routine {
+public class WorkoutTemplate {
 
     @Id
     @UuidGenerator(style = UuidGenerator.Style.TIME)   // 시퀀셜(시간순) UUID
@@ -224,17 +232,17 @@ public class Routine {
     private UUID ownerId;
     private String name;
 
-    private Routine(UUID ownerId, String name) {
+    private WorkoutTemplate(UUID ownerId, String name) {
         this.ownerId = ownerId;
         this.name = name;
     }
 
     // 생성은 정적 팩토리로만. 이름에 의도를 드러내고 불변식을 검증한다.
-    public static Routine create(UUID ownerId, String name) {
+    public static WorkoutTemplate create(UUID ownerId, String name) {
         if (ownerId == null || name == null || name.isBlank() || name.length() > 100) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new Routine(ownerId, name);
+        return new WorkoutTemplate(ownerId, name);
     }
 
     public void rename(UUID requesterId, String newName) {
@@ -274,13 +282,13 @@ public class Routine {
 
 ```java
 // 마커 인터페이스만 상속하고, 쓰는 메서드만 선언한다.
-public interface RoutineRepository extends Repository<Routine, UUID> {
+public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, UUID> {
 
-    Optional<Routine> findById(UUID id);
+    Optional<WorkoutTemplate> findById(UUID id);
 
-    List<Routine> findByOwnerId(UUID ownerId);
+    List<WorkoutTemplate> findByOwnerId(UUID ownerId);
 
-    Routine save(Routine routine);
+    WorkoutTemplate save(WorkoutTemplate workoutTemplate);
 }
 ```
 
@@ -385,16 +393,16 @@ public class GlobalExceptionHandler {
 
 - **네이밍**
   - 요청 `XxxRequest`, 응답 `XxxResponse`. 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
-  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `RoutineDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `RoutineCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
+  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `WorkoutTemplateDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `WorkoutTemplateCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).
   - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다 — 필드가 늘거나 검증 애너테이션이 붙을 때 줄바꿈부터 하지 않도록, 처음부터 같은 모양으로 둔다.
 
 ```java
-public record WorkoutExercisePlan(
+public record InnerExerciseRequest(
         UUID exerciseId,
-        List<WorkoutSetPlan> sets
+        List<InnerSetRequest> sets
 ) {
 }
 ```
@@ -405,16 +413,16 @@ public record WorkoutExercisePlan(
 
 ```java
 // 요청 — 검증은 여기에만
-public record RenameRoutineRequest(
+public record RenameWorkoutTemplateRequest(
         @NotBlank @Size(max = 100) String name) {}
 
 // 응답 — 변환은 정적 팩토리로
-public record RoutineResponse(
+public record WorkoutTemplateResponse(
         UUID id,
         String name
 ) {
-    public static RoutineResponse from(Routine routine) {
-        return new RoutineResponse(routine.getId(), routine.getName());
+    public static WorkoutTemplateResponse from(WorkoutTemplate workoutTemplate) {
+        return new WorkoutTemplateResponse(workoutTemplate.getId(), workoutTemplate.getName());
     }
 }
 ```

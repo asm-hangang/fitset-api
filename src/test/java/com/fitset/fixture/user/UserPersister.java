@@ -1,9 +1,9 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.BodyWeightHistory;
-import com.fitset.user.domain.User;
-import com.fitset.user.domain.UserAvoidedMuscle;
-import com.fitset.user.domain.UserProfile;
+import com.fitset.auth.account.SocialUser;
+import com.fitset.user.avoidedmuscle.domain.UserAvoidedMuscle;
+import com.fitset.user.bodyweight.domain.BodyWeightHistory;
+import com.fitset.user.profile.domain.UserProfile;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 
@@ -12,7 +12,7 @@ public final class UserPersister {
     private UserPersister() {}
 
     public static UUID persistUser(EntityManager em) {
-        User user = UserFixture.user();
+        SocialUser user = UserFixture.user();
         em.persist(user);
 
         em.flush();

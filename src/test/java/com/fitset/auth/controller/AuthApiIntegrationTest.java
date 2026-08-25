@@ -5,10 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.auth.domain.SocialUser;
-import com.fitset.auth.infra.OAuthTokenVerifier;
+import com.fitset.auth.account.AuthProvider;
+import com.fitset.auth.social.OAuthTokenVerifier;
+import com.fitset.auth.social.SocialIdentity;
 import com.fitset.fixture.user.UserPersister;
-import com.fitset.user.domain.AuthProvider;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +28,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     void setUp() {
         BDDMockito.given(kakaoTokenVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
         BDDMockito.given(kakaoTokenVerifier.verify(BDDMockito.anyString()))
-                .willReturn(new SocialUser("kakao-123", "user@example.com"));
+                .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
     }
 
     private String login() throws Exception {

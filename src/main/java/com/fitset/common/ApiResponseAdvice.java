@@ -1,5 +1,6 @@
 package com.fitset.common;
 
+import com.fitset.common.dto.ApiResponse;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;

@@ -3,8 +3,8 @@ package com.fitset.workouttemplate.dto;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
-import com.fitset.workouttemplate.domain.WorkoutTemplateSet;
+import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
+import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -36,14 +36,14 @@ public record WorkoutTemplateDetailResponse(
             List<InnerSetResponse> sets
     ) {
 
-        public static InnerExerciseResponse of(WorkoutTemplateExercise workoutTemplateExercise, Exercise exercise) {
+        public static InnerExerciseResponse of(WorkoutExerciseTemplate workoutExerciseTemplate, Exercise exercise) {
             return new InnerExerciseResponse(
-                    workoutTemplateExercise.getId(),
+                    workoutExerciseTemplate.getId(),
                     exercise.getId(),
                     exercise.getName(),
                     exercise.getExerciseType(),
-                    workoutTemplateExercise.getOrderIndex(),
-                    workoutTemplateExercise.getSets().stream().map(InnerSetResponse::from).toList());
+                    workoutExerciseTemplate.getOrderIndex(),
+                    workoutExerciseTemplate.getSets().stream().map(InnerSetResponse::from).toList());
         }
     }
 
@@ -55,13 +55,13 @@ public record WorkoutTemplateDetailResponse(
             int targetDurationSeconds
     ) {
 
-        public static InnerSetResponse from(WorkoutTemplateSet set) {
+        public static InnerSetResponse from(WorkoutExerciseSetTemplate set) {
             return new InnerSetResponse(
                     set.getId(),
                     set.getOrderIndex(),
                     set.getDefaultWeight(),
                     set.getTargetReps(),
-                    set.getTargetDurationSeconds());
+                    set.getTargetDuration());
         }
     }
 }

@@ -3,7 +3,7 @@ package com.fitset.fixture.exercise;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.equipment.domain.Equipment;
 import java.util.List;
 import java.util.UUID;
 

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -127,14 +128,14 @@ class WorkoutHistoryTest {
         void 일시정지한_만큼_실제_운동_시간이_줄어든다() {
             WorkoutHistory workoutHistory = workoutHistory(STARTED, ENDED, 300);
 
-            assertThat(workoutHistory.activeDurationSeconds()).isEqualTo(ELAPSED_SECONDS - 300);
+            assertThat(workoutHistory.activeDuration()).isEqualTo(ELAPSED_SECONDS - 300);
         }
 
         @Test
         void 멈추지_않았으면_경과_시간_전체가_실제_운동_시간이다() {
             WorkoutHistory workoutHistory = workoutHistory(STARTED, ENDED, 0);
 
-            assertThat(workoutHistory.activeDurationSeconds()).isEqualTo(ELAPSED_SECONDS);
+            assertThat(workoutHistory.activeDuration()).isEqualTo(ELAPSED_SECONDS);
         }
 
         @Test
@@ -143,7 +144,7 @@ class WorkoutHistoryTest {
 
             workoutHistory.replaceSnapshot(null, STARTED, ENDED, 900);
 
-            assertThat(workoutHistory.activeDurationSeconds()).isEqualTo(ELAPSED_SECONDS - 900);
+            assertThat(workoutHistory.activeDuration()).isEqualTo(ELAPSED_SECONDS - 900);
         }
     }
 

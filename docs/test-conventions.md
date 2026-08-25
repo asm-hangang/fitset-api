@@ -13,7 +13,7 @@
 
 ```java
 // Domain
-class RoutineTest {
+class WorkoutTemplateTest {
 
     @Nested
     class 사용자는_루틴_이름을_수정할_수_있다 {
@@ -34,22 +34,24 @@ class RoutineTest {
 
 // Service
 @ExtendWith(MockitoExtension.class)
-class RoutineCommandServiceTest {
+class WorkoutTemplateServiceTest {
 
-    @Mock RoutineRepository routineRepository;
-    @InjectMocks RoutineCommandService service;
+    @Mock WorkoutTemplateReader workoutTemplateReader;
+    @Mock WorkoutTemplateRepository workoutTemplateRepository;
+    @InjectMocks WorkoutTemplateService service;
 
     @Nested
-    class 사용자는_루틴_이름을_수정할_수_있다 {
+    class 사용자는_루틴을_삭제할_수_있다 {
 
         @Test
         void 존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외() {
             // given
-            given(routineRepository.findById(any())).willReturn(Optional.empty());
+            given(workoutTemplateReader.read(any()))
+                    .willThrow(new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
 
             // when & then
             assertThatThrownBy(() ->
-                    service.rename(UUID.randomUUID(), UUID.randomUUID(), new RenameRoutineRequest("x")))
+                    service.deleteWorkoutTemplate(UUID.randomUUID(), UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class);
         }
     }
@@ -100,7 +102,7 @@ class ExerciseApiIntegrationTest {
 - 단언은 **AssertJ**(`assertThat`)로 통일한다. 예외는 `assertThatThrownBy`.
 
 ```java
-class RoutineCommandServiceTest {
+class WorkoutTemplateServiceTest {
 
     @Nested
     class 사용자는_루틴을_삭제할_수_있다 {
@@ -170,7 +172,7 @@ public final class ExercisePersister {
 
 ```java
 // 단위 테스트 — DB 없이
-given(exerciseQueryService.getExerciseEntity(any())).willReturn(ExerciseFixture.benchPress());
+given(exerciseReader.read(any())).willReturn(ExerciseFixture.benchPress());
 
 // 통합 테스트 — 저장이 필요할 때
 Exercise bench = ExercisePersister.persistBenchPress(em);
@@ -194,7 +196,7 @@ src/test/java/com/fitset/
         └── ExercisePersister.java               // 저장 전담 (통합 전용)
 ```
 
-**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 `controller/` 에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
+**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 패키지에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
 
 **요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 도메인이 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
 

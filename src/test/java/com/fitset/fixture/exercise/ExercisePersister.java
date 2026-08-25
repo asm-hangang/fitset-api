@@ -1,10 +1,10 @@
 package com.fitset.fixture.exercise;
 
-import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.exercise.equipment.domain.Equipment;
+import com.fitset.exercise.muscle.domain.Muscle;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 

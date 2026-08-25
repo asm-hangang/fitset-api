@@ -3,8 +3,8 @@ package com.fitset.workouthistory.dto;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workouthistory.domain.WorkoutHistory;
-import com.fitset.workouthistory.domain.WorkoutHistoryExercise;
-import com.fitset.workouthistory.domain.WorkoutHistorySet;
+import com.fitset.workouthistory.domain.WorkoutExerciseHistory;
+import com.fitset.workouthistory.domain.WorkoutExerciseSetHistory;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -27,8 +27,8 @@ public record WorkoutHistoryDetailResponse(
                 workoutHistory.getWorkoutTemplateId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getPauseSeconds(),
-                workoutHistory.activeDurationSeconds(),
+                workoutHistory.getPause(),
+                workoutHistory.activeDuration(),
                 workoutHistory.getExercises().stream()
                         .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());
@@ -43,14 +43,14 @@ public record WorkoutHistoryDetailResponse(
             List<InnerSetResponse> sets
     ) {
 
-        public static InnerExerciseResponse of(WorkoutHistoryExercise workoutHistoryExercise, Exercise exercise) {
+        public static InnerExerciseResponse of(WorkoutExerciseHistory workoutExerciseHistory, Exercise exercise) {
             return new InnerExerciseResponse(
-                    workoutHistoryExercise.getId(),
+                    workoutExerciseHistory.getId(),
                     exercise.getId(),
                     exercise.getName(),
                     exercise.getExerciseType(),
-                    workoutHistoryExercise.getOrderIndex(),
-                    workoutHistoryExercise.getSets().stream().map(InnerSetResponse::from).toList());
+                    workoutExerciseHistory.getOrderIndex(),
+                    workoutExerciseHistory.getSets().stream().map(InnerSetResponse::from).toList());
         }
     }
 
@@ -63,14 +63,14 @@ public record WorkoutHistoryDetailResponse(
             int restSeconds
     ) {
 
-        public static InnerSetResponse from(WorkoutHistorySet set) {
+        public static InnerSetResponse from(WorkoutExerciseSetHistory set) {
             return new InnerSetResponse(
                     set.getId(),
                     set.getOrderIndex(),
                     set.getWeight(),
                     set.getReps(),
-                    set.getDurationSeconds(),
-                    set.getRestSeconds());
+                    set.getDuration(),
+                    set.getRest());
         }
     }
 }
