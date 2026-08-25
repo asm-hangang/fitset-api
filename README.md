@@ -12,29 +12,33 @@
 
 ```
 src/main/java/com/fitset
-├── auth/          인증·온보딩
-├── user/          사용자 · 프로필 · 체중 기록 · 기피 근육
-├── exercise/      종목 라이브러리 · 장비 · 근육
-├── routine/       루틴 (운동 템플릿)
-├── workout/       워크아웃 (운동 세션)
-└── common/        공통 응답·예외·베이스 엔티티 — feature 가 아니라서 계층을 두지 않는다
+├── _config/            전역 설정 — MetricsConfig · OpenApiConfig · WebConfig
+├── _resolver/          인증 필터 · 로그인 사용자 리졸버
+├── auth/               인증·온보딩
+├── user/               사용자 · 프로필 · 체중 기록 · 기피 근육
+├── exercise/           종목 라이브러리 · 장비 · 근육
+├── workouttemplate/    운동 템플릿 (루틴)
+├── workouthistory/     운동 기록 (세션)
+└── common/             공통 응답·예외·베이스 엔티티 — feature 가 아니라서 계층을 두지 않는다
 ```
 
 feature 를 열면 계층이 보인다.
 
 ```
-routine/
-├── controller/    RoutineController                          HTTP 진입점
-├── service/       RoutineService                @Service     유스케이스
-├── implement/     RoutineReader · RoutineWriter  @Component  구현·규칙
-│                  RoutineValidator               @Component
-├── repository/    RoutineRepository                          DB 접근
-├── dto/           RoutineCommitRequest · RoutineDetailResponse · RoutineSummaryResponse
-└── domain/        Routine · RoutineExercise · RoutineSet     엔티티
+workouttemplate/
+├── controller/    WorkoutTemplateController                  HTTP 진입점
+├── service/       WorkoutTemplateService        @Service     유스케이스
+├── implement/     WorkoutTemplateReader         @Component   구현·규칙
+│                  WorkoutTemplateValidator      @Component
+├── repository/    WorkoutTemplateRepository                  DB 접근
+├── dto/           WorkoutTemplateCommitRequest · WorkoutTemplateDetailResponse
+│                  WorkoutTemplateSummaryResponse
+└── domain/        WorkoutTemplate · WorkoutTemplateExercise · WorkoutTemplateSet
 ```
 
-- **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator` 가 산다
-- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** jjwt·`RestClient` 를 물고 있는 코드는 `auth/social/`(공급자에게 물어 사용자를 알아낸다)과 `auth/token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다(`OAuthTokenVerifier`)
+- **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxValidator` 가 산다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`)
+- **`auth/` 만 계층 폴더를 두지 않는다.** 하는 일로 나눈다 — `social/`(공급자에게 물어 사용자를 알아낸다)·`token/`(토큰을 만들고 읽는다). 각 폴더의 진입점은 하나뿐이고(`SocialUserVerifier`·`AuthTokenManager`) `AuthService` 는 그 둘만 안다
+- **외부 기술을 기술 이름의 폴더에 모으지 않는다.** jjwt·`RestClient` 를 물고 있는 코드도 위 두 폴더에 하는 일을 따라 나눠 산다. `infra/` 처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다(`OAuthTokenVerifier`)
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
 
 ### 기술 격리
@@ -52,22 +56,22 @@ routine/
 graph LR;
     C["Controller<br/>@RestController<br/>controller/"];
     B["Business<br/>service/ @Service<br/>유스케이스 조율 · 트랜잭션 경계 · DTO 조립"];
-    I["Implement<br/>implement/ @Component<br/>Reader · Writer · Manager · Validator"];
-    D["Data Access<br/>Repository · 토큰 포트 · 외부 공급자"];
+    I["Implement<br/>implement/ @Component<br/>Reader · Writer · Validator"];
+    D["Data Access<br/>Repository · 토큰 · 외부 공급자"];
     C --> B;
     B --> I;
     I --> D;
     B -.->|책임 없는 단순 접근| D;
 ```
 
-**계층이 곧 폴더다.** `controller/` → `service/` → `implement/` → `repository/`·`auth/social/`·`auth/token/` 순서로 참조가 흐른다. **`service/` 는 `repository/` 를 건너뛰어 쓸 수 있다** — 아래 §Implement 를 언제 거치나 참고.
+**계층이 곧 폴더다**(`auth/` 는 예외). `controller/` → `service/` → `implement/` → `repository/`·`auth/social/`·`auth/token/` 순서로 참조가 흐른다. **`service/` 는 `repository/` 를 건너뛰어 쓸 수 있다** — 아래 §Implement 를 언제 거치나 참고.
 
 | 계층 | 자리 | 하는 일 | 예 |
 | --- | --- | --- | --- |
-| Controller | `controller/` `@RestController` | HTTP 진입점 | `RoutineController` (9개) |
-| Business | `service/` `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `RoutineService` (9개) |
-| Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineValidator` (15개) |
-| Data Access | `repository/` · `auth/social/` · `auth/token/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`JwtProvider` (13개) |
+| Controller | `controller/` `@RestController` | HTTP 진입점 | `WorkoutTemplateController` (9개) |
+| Business | `service/` `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `WorkoutTemplateService` (9개) |
+| Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `WorkoutTemplateReader`·`WorkoutTemplateValidator` (14개) |
+| Data Access | `repository/` · `auth/social/`·`auth/token/` 의 어댑터 | DB·외부 공급자·토큰 기술 | `WorkoutTemplateRepository`·`JwtProvider` (리포지토리 10 · 어댑터 6) |
 
 ### Implement 를 언제 거치나
 
@@ -75,8 +79,8 @@ graph LR;
 
 | 리포지토리 직접 | `implement/` 를 거친다 |
 | --- | --- |
-| `save`·`delete`·`flush` | 없으면 예외를 던지는 조회 — `RoutineReader.read` 의 `orElseThrow(ROUTINE_NOT_FOUND)` |
-| 결과를 그대로 쓰는 `findAll` | 사전조건 검증 — `RoutineValidator.verifyExistsIfPresent` |
+| `save`·`delete`·`flush` | 없으면 예외를 던지는 조회 — `WorkoutTemplateReader.read` 의 `orElseThrow(ROUTINE_NOT_FOUND)` |
+| 결과를 그대로 쓰는 `findAll` | 사전조건 검증 — `WorkoutTemplateValidator.verifyExistsIfPresent` |
 | | 여러 단계를 묶는 읽기·쓰기 — `UserRegistrar.findOrRegister` |
 | | 조립 규칙 — `MediaUrlFactory.url` |
 
@@ -104,18 +108,16 @@ graph LR;
 
 ```mermaid
 graph LR;
-    RC["RoutineController<br/>controller/"];
-    RS["RoutineService<br/>@Service"];
-    RR["RoutineReader<br/>@Component"];
-    RW["RoutineWriter<br/>@Component"];
-    RP["RoutineRepository"];
+    WC["WorkoutTemplateController<br/>controller/"];
+    WS["WorkoutTemplateService<br/>@Service"];
+    WR["WorkoutTemplateReader<br/>@Component"];
+    WP["WorkoutTemplateRepository"];
     DB[(MySQL)];
-    RC --> RS;
-    RS --> RR;
-    RS --> RW;
-    RR --> RP;
-    RW --> RP;
-    RP --> DB;
+    WC --> WS;
+    WS --> WR;
+    WS -.->|save · delete · flush| WP;
+    WR --> WP;
+    WP --> DB;
 ```
 
 ---
