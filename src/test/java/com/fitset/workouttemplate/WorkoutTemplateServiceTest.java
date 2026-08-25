@@ -14,8 +14,8 @@ import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
-import com.fitset.workouttemplate.domain.WorkoutTemplateSet;
+import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
+import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExerciseRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
@@ -194,7 +194,7 @@ class WorkoutTemplateServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             WorkoutTemplate workoutTemplate = WorkoutTemplate.create(ownerId, "예전 루틴", false);
-            WorkoutTemplateExercise previous = workoutTemplate.addExercise(UUID.randomUUID());
+            WorkoutExerciseTemplate previous = workoutTemplate.addExercise(UUID.randomUUID());
             previous.addSet(new BigDecimal("40.00"), 8, 0);
             previous.addSet(new BigDecimal("40.00"), 8, 0);
             given(workoutTemplateReader.read(any())).willReturn(workoutTemplate);
@@ -258,7 +258,7 @@ class WorkoutTemplateServiceTest {
             // then
             ArgumentCaptor<WorkoutTemplate> captor = ArgumentCaptor.forClass(WorkoutTemplate.class);
             then(workoutTemplateRepository).should().save(captor.capture());
-            WorkoutTemplateSet stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
+            WorkoutExerciseSetTemplate stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
             assertThat(stored.getTargetReps()).isZero();
             assertThat(stored.getTargetDuration()).isZero();

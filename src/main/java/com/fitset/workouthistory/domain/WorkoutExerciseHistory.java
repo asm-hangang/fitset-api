@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.domain;
+package com.fitset.workouthistory.domain;
 
 import com.fitset.common.domain.BaseEntity;
 import java.math.BigDecimal;
@@ -17,17 +17,18 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
-@Table(name = "workout_template_exercise")
+@Table(name = "workout_exercise_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutTemplateExercise extends BaseEntity {
+public class WorkoutExerciseHistory extends BaseEntity {
 
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_template_id", nullable = false)
-    private WorkoutTemplate workoutTemplate;
+    @JoinColumn(name = "workout_history_id", nullable = false)
+    private WorkoutHistory workoutHistory;
 
     @Column(name = "exercise_id", nullable = false)
     private UUID exerciseId;
@@ -35,18 +36,19 @@ public class WorkoutTemplateExercise extends BaseEntity {
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
-    @OneToMany(mappedBy = "workoutTemplateExercise", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @BatchSize(size = 100)
+    @OneToMany(mappedBy = "workoutExerciseHistory", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("orderIndex ASC")
-    private List<WorkoutTemplateSet> sets = new ArrayList<>();
+    private List<WorkoutExerciseSetHistory> sets = new ArrayList<>();
 
-    WorkoutTemplateExercise(WorkoutTemplate workoutTemplate, UUID exerciseId, int orderIndex) {
-        this.workoutTemplate = workoutTemplate;
+    WorkoutExerciseHistory(WorkoutHistory workoutHistory, UUID exerciseId, int orderIndex) {
+        this.workoutHistory = workoutHistory;
         this.exerciseId = exerciseId;
         this.orderIndex = orderIndex;
     }
 
-    public WorkoutTemplateSet addSet(BigDecimal defaultWeight, int targetReps, int targetDuration) {
-        WorkoutTemplateSet set = new WorkoutTemplateSet(this, sets.size(), defaultWeight, targetReps, targetDuration);
+    public WorkoutExerciseSetHistory addSet(BigDecimal weight, int reps, int duration, int rest) {
+        WorkoutExerciseSetHistory set = new WorkoutExerciseSetHistory(this, sets.size(), weight, reps, duration, rest);
         sets.add(set);
         return set;
     }

@@ -33,7 +33,7 @@ workouttemplate/
 ├── repository/    WorkoutTemplateRepository                  DB 접근
 ├── dto/           WorkoutTemplateCommitRequest · WorkoutTemplateDetailResponse
 │                  WorkoutTemplateSummaryResponse
-└── domain/        WorkoutTemplate · WorkoutTemplateExercise · WorkoutTemplateSet
+└── domain/        WorkoutTemplate · WorkoutExerciseTemplate · WorkoutExerciseSetTemplate
 ```
 
 - **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxValidator` 가 산다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`)

@@ -3,7 +3,7 @@ package com.fitset.workouthistory;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouthistory.domain.WorkoutHistory;
-import com.fitset.workouthistory.domain.WorkoutHistoryExercise;
+import com.fitset.workouthistory.domain.WorkoutExerciseHistory;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerExerciseRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerSetRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
@@ -90,7 +90,7 @@ public class WorkoutHistoryService {
     // 생략된 필드는 0 으로 채운다. 요청이 비워 둘 수 있다는 사실은 이 경계에서 끝난다.
     private void addExercises(WorkoutHistory workoutHistory, WorkoutHistoryCommitRequest request) {
         for (InnerExerciseRequest exercise : request.exercises()) {
-            WorkoutHistoryExercise added = workoutHistory.addExercise(exercise.exerciseId());
+            WorkoutExerciseHistory added = workoutHistory.addExercise(exercise.exerciseId());
             for (InnerSetRequest set : exercise.sets()) {
                 added.addSet(
                         set.weight() == null ? BigDecimal.ZERO : set.weight(),

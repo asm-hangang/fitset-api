@@ -2,7 +2,7 @@ package com.fitset.fixture.workouthistory;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouthistory.domain.WorkoutHistory;
-import com.fitset.workouthistory.domain.WorkoutHistoryExercise;
+import com.fitset.workouthistory.domain.WorkoutExerciseHistory;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerExerciseRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerSetRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
@@ -30,7 +30,7 @@ public final class WorkoutHistoryFixture {
             Instant endedAt
     ) {
         WorkoutHistory workoutHistory = WorkoutHistory.create(userId, workoutTemplateId, startedAt, endedAt, 300);
-        WorkoutHistoryExercise added = workoutHistory.addExercise(exercise.getId());
+        WorkoutExerciseHistory added = workoutHistory.addExercise(exercise.getId());
         added.addSet(new BigDecimal("60.00"), 10, 45, 90);
         added.addSet(new BigDecimal("60.00"), 8, 40, 0);
         return workoutHistory;

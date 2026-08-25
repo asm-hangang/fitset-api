@@ -2,7 +2,7 @@ package com.fitset.fixture.workouttemplate;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
+import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExerciseRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
@@ -24,7 +24,7 @@ public final class WorkoutTemplateFixture {
 
     private static WorkoutTemplate workoutTemplate(UUID userId, String name, UUID exerciseId, int setCount) {
         WorkoutTemplate workoutTemplate = WorkoutTemplate.create(userId, name, false);
-        WorkoutTemplateExercise exercise = workoutTemplate.addExercise(exerciseId);
+        WorkoutExerciseTemplate exercise = workoutTemplate.addExercise(exerciseId);
         for (int i = 0; i < setCount; i++) {
             exercise.addSet(new BigDecimal("60.00"), 10, 0);
         }

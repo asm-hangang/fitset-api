@@ -158,7 +158,7 @@ Table workout_template {
   updated_at      datetime(6)  [not null, default: `now(6)`]
 }
 
-Table workout_template_exercise {
+Table workout_exercise_template {
   id          binary(16)  [pk]
   workout_template_id  binary(16)  [not null, ref: > workout_template.id]
   exercise_id binary(16)  [not null, ref: > exercise.id, note: 'DB FK 는 있으나 엔티티는 UUID 값으로만 참조']
@@ -167,9 +167,9 @@ Table workout_template_exercise {
   updated_at  datetime(6) [not null, default: `now(6)`]
 }
 
-Table workout_template_set {
+Table workout_exercise_set_template {
   id                      binary(16)   [pk]
-  workout_template_exercise_id     binary(16)   [not null, ref: > workout_template_exercise.id]
+  workout_exercise_template_id     binary(16)   [not null, ref: > workout_exercise_template.id]
   order_index             int          [not null, note: '세트 순서(0-based)']
   default_weight          decimal(6,2) [not null, default: 0, note: '0=미지정']
   target_reps             int          [not null, default: 0, note: '0=미지정']
@@ -193,7 +193,7 @@ Table workout_history {
   updated_at              datetime(6) [not null, default: `now(6)`]
 }
 
-Table workout_history_exercise {
+Table workout_exercise_history {
   id          binary(16)  [pk]
   workout_history_id  binary(16)  [not null, ref: > workout_history.id]
   exercise_id binary(16)  [not null, ref: > exercise.id, note: 'DB FK 는 있으나 엔티티는 UUID 값으로만 참조']
@@ -202,9 +202,9 @@ Table workout_history_exercise {
   updated_at  datetime(6) [not null, default: `now(6)`]
 }
 
-Table workout_history_set {
+Table workout_exercise_set_history {
   id                  binary(16)   [pk]
-  workout_history_exercise_id binary(16)   [not null, ref: > workout_history_exercise.id]
+  workout_exercise_history_id binary(16)   [not null, ref: > workout_exercise_history.id]
 
   order_index         int          [not null, note: '세트 순서(0-based)']
 

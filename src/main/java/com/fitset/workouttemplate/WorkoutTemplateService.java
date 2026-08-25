@@ -3,7 +3,7 @@ package com.fitset.workouttemplate;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
+import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExerciseRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
@@ -84,7 +84,7 @@ public class WorkoutTemplateService {
     // 생략된 필드는 0 으로 채운다. 요청이 비워 둘 수 있다는 사실은 이 경계에서 끝난다.
     private void addExercises(WorkoutTemplate workoutTemplate, WorkoutTemplateCommitRequest request) {
         for (InnerExerciseRequest exercise : request.exercises()) {
-            WorkoutTemplateExercise added = workoutTemplate.addExercise(exercise.exerciseId());
+            WorkoutExerciseTemplate added = workoutTemplate.addExercise(exercise.exerciseId());
             for (InnerSetRequest set : exercise.sets()) {
                 added.addSet(
                         set.defaultWeight() == null ? BigDecimal.ZERO : set.defaultWeight(),

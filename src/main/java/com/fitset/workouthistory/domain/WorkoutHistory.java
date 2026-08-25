@@ -46,7 +46,7 @@ public class WorkoutHistory extends BaseEntity {
     @BatchSize(size = 100)
     @OneToMany(mappedBy = "workoutHistory", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
-    private List<WorkoutHistoryExercise> exercises = new ArrayList<>();
+    private List<WorkoutExerciseHistory> exercises = new ArrayList<>();
 
     private WorkoutHistory(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int pause) {
         this.userId = requireNonNull(userId);
@@ -94,8 +94,8 @@ public class WorkoutHistory extends BaseEntity {
         return (int) Duration.between(startedAt, endedAt).toSeconds();
     }
 
-    public WorkoutHistoryExercise addExercise(UUID exerciseId) {
-        WorkoutHistoryExercise exercise = new WorkoutHistoryExercise(this, exerciseId, exercises.size());
+    public WorkoutExerciseHistory addExercise(UUID exerciseId) {
+        WorkoutExerciseHistory exercise = new WorkoutExerciseHistory(this, exerciseId, exercises.size());
         exercises.add(exercise);
         return exercise;
     }
@@ -105,7 +105,7 @@ public class WorkoutHistory extends BaseEntity {
     }
 
     public List<UUID> exerciseIds() {
-        return exercises.stream().map(WorkoutHistoryExercise::getExerciseId).distinct().toList();
+        return exercises.stream().map(WorkoutExerciseHistory::getExerciseId).distinct().toList();
     }
 
     public void verifyOwner(UUID userId) {

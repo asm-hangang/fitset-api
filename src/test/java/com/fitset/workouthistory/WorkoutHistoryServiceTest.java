@@ -14,8 +14,8 @@ import com.fitset.common.ErrorCode;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.workouthistory.domain.WorkoutHistory;
-import com.fitset.workouthistory.domain.WorkoutHistoryExercise;
-import com.fitset.workouthistory.domain.WorkoutHistorySet;
+import com.fitset.workouthistory.domain.WorkoutExerciseHistory;
+import com.fitset.workouthistory.domain.WorkoutExerciseSetHistory;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerExerciseRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerSetRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
@@ -69,7 +69,7 @@ class WorkoutHistoryServiceTest {
     private WorkoutHistory workoutHistoryOf(UUID ownerId, UUID workoutTemplateId) {
         WorkoutHistory workoutHistory = WorkoutHistory.create(ownerId, workoutTemplateId, Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"), 300);
-        WorkoutHistoryExercise exercise = workoutHistory.addExercise(UUID.randomUUID());
+        WorkoutExerciseHistory exercise = workoutHistory.addExercise(UUID.randomUUID());
         exercise.addSet(new BigDecimal("60.00"), 10, 45, 90);
         exercise.addSet(new BigDecimal("60.00"), 8, 40, 0);
         return workoutHistory;
@@ -306,7 +306,7 @@ class WorkoutHistoryServiceTest {
             // then
             ArgumentCaptor<WorkoutHistory> captor = ArgumentCaptor.forClass(WorkoutHistory.class);
             then(workoutHistoryRepository).should().save(captor.capture());
-            WorkoutHistorySet stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
+            WorkoutExerciseSetHistory stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getWeight()).isEqualByComparingTo(BigDecimal.ZERO);
             assertThat(stored.getReps()).isZero();
             assertThat(stored.getDuration()).isZero();

@@ -13,14 +13,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "workout_template_set")
+@Table(name = "workout_exercise_set_template")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutTemplateSet extends BaseEntity {
+public class WorkoutExerciseSetTemplate extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_template_exercise_id", nullable = false)
-    private WorkoutTemplateExercise workoutTemplateExercise;
+    @JoinColumn(name = "workout_exercise_template_id", nullable = false)
+    private WorkoutExerciseTemplate workoutExerciseTemplate;
 
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
@@ -34,14 +34,14 @@ public class WorkoutTemplateSet extends BaseEntity {
     @Column(name = "target_duration", nullable = false)
     private int targetDuration;
 
-    WorkoutTemplateSet(
-            WorkoutTemplateExercise workoutTemplateExercise,
+    WorkoutExerciseSetTemplate(
+            WorkoutExerciseTemplate workoutExerciseTemplate,
             int orderIndex,
             BigDecimal defaultWeight,
             int targetReps,
             int targetDuration
     ) {
-        this.workoutTemplateExercise = workoutTemplateExercise;
+        this.workoutExerciseTemplate = workoutExerciseTemplate;
         this.orderIndex = orderIndex;
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;

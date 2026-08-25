@@ -13,14 +13,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "workout_history_set")
+@Table(name = "workout_exercise_set_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutHistorySet extends BaseEntity {
+public class WorkoutExerciseSetHistory extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "workout_history_exercise_id", nullable = false)
-    private WorkoutHistoryExercise workoutHistoryExercise;
+    @JoinColumn(name = "workout_exercise_history_id", nullable = false)
+    private WorkoutExerciseHistory workoutExerciseHistory;
 
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
@@ -37,15 +37,15 @@ public class WorkoutHistorySet extends BaseEntity {
     @Column(name = "rest", nullable = false)
     private int rest;
 
-    WorkoutHistorySet(
-            WorkoutHistoryExercise workoutHistoryExercise,
+    WorkoutExerciseSetHistory(
+            WorkoutExerciseHistory workoutExerciseHistory,
             int orderIndex,
             BigDecimal weight,
             int reps,
             int duration,
             int rest
     ) {
-        this.workoutHistoryExercise = workoutHistoryExercise;
+        this.workoutExerciseHistory = workoutExerciseHistory;
         this.orderIndex = orderIndex;
         this.weight = weight;
         this.reps = reps;
