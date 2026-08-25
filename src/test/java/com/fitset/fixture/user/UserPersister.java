@@ -1,7 +1,7 @@
 package com.fitset.fixture.user;
 
+import com.fitset.auth.account.SocialUser;
 import com.fitset.user.domain.BodyWeightHistory;
-import com.fitset.user.domain.SocialUser;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.domain.UserProfile;
 import jakarta.persistence.EntityManager;

@@ -1,6 +1,6 @@
 package com.fitset.auth.social;
 
-import com.fitset.user.domain.AuthProvider;
+import com.fitset.auth.account.AuthProvider;
 
 public interface OAuthTokenVerifier {
 

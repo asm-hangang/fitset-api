@@ -1,6 +1,6 @@
 package com.fitset.auth.dto;
 
-import com.fitset.user.domain.SocialUser;
+import com.fitset.auth.account.SocialUser;
 import java.util.UUID;
 
 public record LoginResponse(

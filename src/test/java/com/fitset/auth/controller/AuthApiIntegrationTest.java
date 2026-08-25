@@ -5,10 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
+import com.fitset.auth.account.AuthProvider;
 import com.fitset.auth.social.OAuthTokenVerifier;
 import com.fitset.auth.social.SocialIdentity;
 import com.fitset.fixture.user.UserPersister;
-import com.fitset.user.domain.AuthProvider;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

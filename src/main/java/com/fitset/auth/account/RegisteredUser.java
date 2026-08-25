@@ -1,4 +1,4 @@
-package com.fitset.user.domain;
+package com.fitset.auth.account;
 public record RegisteredUser(
         SocialUser user,
         boolean isNew

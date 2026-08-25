@@ -1,9 +1,9 @@
 package com.fitset.auth.social;
 
+import com.fitset.auth.account.AuthProvider;
 import com.fitset.auth.social._config.OAuthProperties;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.domain.AuthProvider;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;

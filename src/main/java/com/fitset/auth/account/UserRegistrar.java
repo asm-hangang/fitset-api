@@ -1,9 +1,5 @@
-package com.fitset.user.implement;
+package com.fitset.auth.account;
 
-import com.fitset.user.domain.AuthProvider;
-import com.fitset.user.domain.RegisteredUser;
-import com.fitset.user.domain.SocialUser;
-import com.fitset.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

@@ -1,7 +1,5 @@
-package com.fitset.user.repository;
+package com.fitset.auth.account;
 
-import com.fitset.user.domain.AuthProvider;
-import com.fitset.user.domain.SocialUser;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;

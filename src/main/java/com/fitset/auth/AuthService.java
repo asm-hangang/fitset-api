@@ -1,5 +1,8 @@
 package com.fitset.auth;
 
+import com.fitset.auth.account.AuthProvider;
+import com.fitset.auth.account.RegisteredUser;
+import com.fitset.auth.account.UserRegistrar;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
@@ -10,10 +13,7 @@ import com.fitset.auth.token.AuthToken;
 import com.fitset.auth.token.AuthTokenManager;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.domain.AuthProvider;
-import com.fitset.user.domain.RegisteredUser;
 import com.fitset.user.implement.UserProfileReader;
-import com.fitset.user.implement.UserRegistrar;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

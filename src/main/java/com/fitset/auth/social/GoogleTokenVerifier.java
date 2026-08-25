@@ -1,9 +1,9 @@
 package com.fitset.auth.social;
 
+import com.fitset.auth.account.AuthProvider;
 import com.fitset.auth.social._config.OAuthProperties;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.domain.AuthProvider;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;

@@ -1,8 +1,8 @@
 package com.fitset.auth.social;
 
+import com.fitset.auth.account.AuthProvider;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.domain.AuthProvider;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
