@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.common.page.CursorSlice;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
@@ -39,6 +41,9 @@ class WorkoutTemplateServiceTest {
     WorkoutTemplateReader workoutTemplateReader;
 
     @Mock
+    WorkoutTemplateFinder workoutTemplateFinder;
+
+    @Mock
     WorkoutTemplateRepository workoutTemplateRepository;
 
     @Mock
@@ -64,29 +69,39 @@ class WorkoutTemplateServiceTest {
     class 사용자는_본인_루틴_목록을_조회할_수_있다 {
 
         @Test
-        void 최근_수정순으로_요약을_반환한다() {
+        void 찾아온_페이지를_요약으로_바꿔_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutTemplateReader.readAllOwnedBy(ownerId))
-                    .willReturn(List.of(WorkoutTemplateFixture.workoutTemplateNamed(ownerId, "가슴·삼두 루틴 A"),
-                            WorkoutTemplateFixture.workoutTemplateNamed(ownerId, "등 루틴 B")));
+            given(workoutTemplateFinder.findPageOwnedBy(eq(ownerId), any()))
+                    .willReturn(new CursorSlice<>(
+                            List.of(WorkoutTemplateFixture.workoutTemplateNamed(ownerId, "가슴·삼두 루틴 A"),
+                                    WorkoutTemplateFixture.workoutTemplateNamed(ownerId, "등 루틴 B")),
+                            true,
+                            "다음커서"));
 
             // when
-            List<WorkoutTemplateSummaryResponse> responses = service.getWorkoutTemplates(ownerId);
+            CursorSlice<WorkoutTemplateSummaryResponse> page = service.getWorkoutTemplates(ownerId, null, 20);
 
             // then
-            assertThat(responses).extracting(WorkoutTemplateSummaryResponse::name)
+            assertThat(page.items()).extracting(WorkoutTemplateSummaryResponse::name)
                     .containsExactly("가슴·삼두 루틴 A", "등 루틴 B");
+            assertThat(page.hasNext()).isTrue();
+            assertThat(page.lastCursor()).isEqualTo("다음커서");
         }
 
         @Test
-        void 루틴이_없으면_빈_목록을_반환한다() {
+        void 루틴이_없으면_빈_페이지를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutTemplateReader.readAllOwnedBy(ownerId)).willReturn(List.of());
+            given(workoutTemplateFinder.findPageOwnedBy(eq(ownerId), any()))
+                    .willReturn(new CursorSlice<>(List.of(), false, null));
 
-            // when & then
-            assertThat(service.getWorkoutTemplates(ownerId)).isEmpty();
+            // when
+            CursorSlice<WorkoutTemplateSummaryResponse> page = service.getWorkoutTemplates(ownerId, null, 20);
+
+            // then
+            assertThat(page.items()).isEmpty();
+            assertThat(page.hasNext()).isFalse();
         }
     }
 
