@@ -1,5 +1,7 @@
 package com.fitset.workouttemplate;
 
+import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageQuery;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -11,7 +13,6 @@ import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -24,13 +25,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkoutTemplateService {
 
     private final WorkoutTemplateReader workoutTemplateReader;
+    private final WorkoutTemplateFinder workoutTemplateFinder;
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final ExerciseReader exerciseReader;
 
-    public List<WorkoutTemplateSummaryResponse> getWorkoutTemplates(UUID loginUserId) {
-        return workoutTemplateReader.readAllOwnedBy(loginUserId).stream()
-                .map(WorkoutTemplateSummaryResponse::from)
-                .toList();
+    public CursorSlice<WorkoutTemplateSummaryResponse> getWorkoutTemplates(UUID loginUserId, String cursor, int limit) {
+        return workoutTemplateFinder.findPageOwnedBy(loginUserId, PageQuery.of(cursor, limit))
+                .map(WorkoutTemplateSummaryResponse::from);
     }
 
     public WorkoutTemplateDetailResponse getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {

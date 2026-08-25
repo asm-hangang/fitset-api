@@ -11,10 +11,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.workouthistory.WorkoutHistoryFixture;
 import com.fitset.fixture.workouthistory.WorkoutHistoryPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.workouthistory.domain.WorkoutHistory;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -216,7 +221,8 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
                     .andExpect(jsonPath("$.data.items[0].pauseSeconds").value(300))
-                    .andExpect(jsonPath("$.data.items[0].activeDurationSeconds").value(3600));
+                    .andExpect(jsonPath("$.data.items[0].activeDurationSeconds").value(3600))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
         }
 
         @Test
@@ -224,7 +230,8 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(0));
+                    .andExpect(jsonPath("$.data.items.length()").value(0))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
         }
 
         @Test
@@ -232,6 +239,201 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    @Nested
+    class 사용자는_운동_기록을_월별로_볼_수_있다 {
+
+        @Test
+        void 달을_주면_그_달_기록만_반환() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            세션을_저장한다(ownerId, bench, "2026-07-03T09:00:00Z");
+            세션을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z");
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-03T09:00:00Z"));
+        }
+
+        @Test
+        void 달_안에서도_커서로_이어_받는다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            세션을_저장한다(ownerId, bench, "2026-07-03T09:00:00Z");
+            세션을_저장한다(ownerId, bench, "2026-07-04T09:00:00Z");
+            세션을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z"); // 다른 달은 커서를 넘겨도 섞이지 않아야 한다
+
+            String body = mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-04T09:00:00Z"))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(true))
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            String lastCursor = JsonPath.read(body, "$.data.page.lastCursor");
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
+                            .param("cursor", lastCursor)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-03T09:00:00Z"))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+
+        @Test
+        void UTC_로는_전달_말이어도_KST_기준_달로_잡힌다() throws Exception {
+            // given — KST 로는 2026년 7월 1일 오전 8시에 한 운동
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            세션을_저장한다(ownerId, bench, "2026-06-30T23:00:00Z");
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.data.items.length()").value(1));
+            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-06")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.data.items.length()").value(0));
+        }
+
+        @Test
+        void 달_표기가_어긋나면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026년 7월")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+    }
+
+    @Nested
+    class 사용자는_한_달_운동_달력을_조회할_수_있다 {
+
+        @Test
+        void 운동한_날만_날짜_오름차순_집계로_반환() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            세션을_저장한다(ownerId, bench, "2026-07-05T09:00:00Z");
+            세션을_저장한다(ownerId, bench, "2026-07-03T09:00:00Z");
+            세션을_저장한다(ownerId, bench, "2026-07-03T13:00:00Z");
+            세션을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z"); // 다른 달은 빠져야 한다
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/calendar").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.traceId").exists())
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.items[0].date").value("2026-07-03"))
+                    .andExpect(jsonPath("$.data.items[0].workoutCount").value(2))
+                    .andExpect(jsonPath("$.data.items[0].totalActiveDurationSeconds").value(6600))
+                    .andExpect(jsonPath("$.data.items[1].date").value("2026-07-05"))
+                    .andExpect(jsonPath("$.data.items[1].workoutCount").value(1));
+        }
+
+        @Test
+        void 그_달에_운동이_없으면_빈_배열() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts/calendar").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items").isArray())
+                    .andExpect(jsonPath("$.data.items.length()").value(0));
+        }
+
+        @Test
+        void 달을_주지_않으면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts/calendar")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts/calendar").param("yearMonth", "2026-07"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    private void 세션을_저장한다(UUID ownerId, Exercise exercise, String startedAt) {
+        WorkoutHistoryPersister.persistBenchHistoryAt(em, ownerId, null, exercise,
+                Instant.parse(startedAt), Instant.parse(startedAt).plus(1, ChronoUnit.HOURS));
+    }
+
+    @Nested
+    class 사용자는_세션_목록을_커서로_이어_받을_수_있다 {
+
+        @Test
+        void 첫_페이지는_limit_만큼_시작_최신순으로_주고_다음_커서를_함께_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            세션_셋을_저장한다(ownerId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("limit", "2")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-05T09:00:00Z"))
+                    .andExpect(jsonPath("$.data.items[1].startedAt").value("2026-07-04T09:00:00Z"))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(true))
+                    .andExpect(jsonPath("$.data.page.lastCursor").isNotEmpty());
+        }
+
+        @Test
+        void 받은_커서를_넘기면_그_다음부터_이어_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            세션_셋을_저장한다(ownerId);
+            String lastCursor = 첫_페이지_커서(ownerId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("limit", "2").param("cursor", lastCursor)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-03T09:00:00Z"))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+
+        @Test
+        void 커서가_깨졌으면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts").param("cursor", "망가진커서")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void limit_이_허용_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts").param("limit", "0")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        private void 세션_셋을_저장한다(UUID ownerId) {
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            for (int day = 0; day < 3; day++) {
+                WorkoutHistoryPersister.persistBenchHistoryAt(em, ownerId, null, bench,
+                        WorkoutHistoryFixture.STARTED_AT.plus(day, ChronoUnit.DAYS),
+                        WorkoutHistoryFixture.ENDED_AT.plus(day, ChronoUnit.DAYS));
+            }
+        }
+
+        private String 첫_페이지_커서(UUID ownerId) throws Exception {
+            String body = mockMvc.perform(get("/api/v1/workouts").param("limit", "2")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            return JsonPath.read(body, "$.data.page.lastCursor");
         }
     }
 

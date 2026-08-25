@@ -22,6 +22,10 @@ public final class WorkoutTemplateFixture {
         return workoutTemplate(userId, name, UUID.randomUUID(), 1);
     }
 
+    public static WorkoutTemplate workoutTemplateNamed(UUID userId, Exercise exercise, String name) {
+        return workoutTemplate(userId, name, exercise.getId(), 1);
+    }
+
     private static WorkoutTemplate workoutTemplate(UUID userId, String name, UUID exerciseId, int setCount) {
         WorkoutTemplate workoutTemplate = WorkoutTemplate.create(userId, name, false);
         WorkoutExerciseTemplate exercise = workoutTemplate.addExercise(exerciseId);

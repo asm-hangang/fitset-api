@@ -5,17 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.common.page.CursorSlice;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.workouthistory.domain.WorkoutHistory;
 import com.fitset.workouthistory.domain.WorkoutExerciseHistory;
 import com.fitset.workouthistory.domain.WorkoutExerciseSetHistory;
+import com.fitset.workouthistory.dto.WorkoutCalendarDayResponse;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerExerciseRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest.InnerSetRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
@@ -24,6 +27,7 @@ import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
 import com.fitset.workouttemplate.WorkoutTemplateValidator;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -39,6 +43,9 @@ class WorkoutHistoryServiceTest {
 
     @Mock
     WorkoutHistoryReader workoutHistoryReader;
+
+    @Mock
+    WorkoutHistoryFinder workoutHistoryFinder;
 
     @Mock
     WorkoutHistoryRepository workoutHistoryRepository;
@@ -84,28 +91,78 @@ class WorkoutHistoryServiceTest {
     class 사용자는_본인_세션_목록을_조회할_수_있다 {
 
         @Test
-        void 시작_최신순으로_요약을_반환한다() {
+        void 찾아온_페이지를_요약으로_바꿔_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutHistoryReader.readAllOwnedBy(ownerId))
-                    .willReturn(List.of(workoutHistoryOf(ownerId, null), workoutHistoryOf(ownerId, null)));
+            given(workoutHistoryFinder.findPageOwnedBy(eq(ownerId), any(), any()))
+                    .willReturn(new CursorSlice<>(
+                            List.of(workoutHistoryOf(ownerId, null), workoutHistoryOf(ownerId, null)), true, "다음커서"));
 
             // when
-            List<WorkoutHistorySummaryResponse> responses = service.getWorkoutHistories(ownerId);
+            CursorSlice<WorkoutHistorySummaryResponse> page = service.getWorkoutHistories(ownerId, null, null, 20);
 
             // then
-            assertThat(responses).hasSize(2);
-            assertThat(responses.getFirst().activeDurationSeconds()).isEqualTo(3600);
+            assertThat(page.items()).hasSize(2);
+            assertThat(page.items().getFirst().activeDurationSeconds()).isEqualTo(3600);
+            assertThat(page.hasNext()).isTrue();
+            assertThat(page.lastCursor()).isEqualTo("다음커서");
         }
 
         @Test
-        void 세션이_없으면_빈_목록을_반환한다() {
+        void 세션이_없으면_빈_페이지를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutHistoryReader.readAllOwnedBy(ownerId)).willReturn(List.of());
+            given(workoutHistoryFinder.findPageOwnedBy(eq(ownerId), any(), any()))
+                    .willReturn(new CursorSlice<>(List.of(), false, null));
 
-            // when & then
-            assertThat(service.getWorkoutHistories(ownerId)).isEmpty();
+            // when
+            CursorSlice<WorkoutHistorySummaryResponse> page = service.getWorkoutHistories(ownerId, null, null, 20);
+
+            // then
+            assertThat(page.items()).isEmpty();
+            assertThat(page.hasNext()).isFalse();
+        }
+    }
+
+    @Nested
+    class 사용자는_월별_운동_달력을_조회할_수_있다 {
+
+        @Test
+        void 그_달의_세션을_날짜별_집계로_반환한다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            given(workoutHistoryRepository.findAllByUserIdInRange(eq(ownerId), any(), any()))
+                    .willReturn(List.of(workoutHistoryOf(ownerId, null)));
+
+            // when
+            List<WorkoutCalendarDayResponse> days = service.getWorkoutCalendar(ownerId, "2026-07");
+
+            // then
+            assertThat(days).hasSize(1);
+            assertThat(days.getFirst().date()).isEqualTo(LocalDate.of(2026, 7, 3));
+            assertThat(days.getFirst().workoutCount()).isEqualTo(1);
+        }
+
+        @Test
+        void KST_기준으로_달_범위를_넘긴다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            given(workoutHistoryRepository.findAllByUserIdInRange(eq(ownerId), any(), any())).willReturn(List.of());
+
+            // when
+            service.getWorkoutCalendar(ownerId, "2026-07");
+
+            // then
+            then(workoutHistoryRepository).should().findAllByUserIdInRange(
+                    ownerId, Instant.parse("2026-06-30T15:00:00Z"), Instant.parse("2026-07-31T15:00:00Z"));
+        }
+
+        @Test
+        void 달_표기가_어긋나면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> service.getWorkoutCalendar(UUID.randomUUID(), "2026년 7월"))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
         }
     }
 

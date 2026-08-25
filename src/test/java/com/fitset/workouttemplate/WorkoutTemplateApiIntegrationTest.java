@@ -13,6 +13,8 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -98,7 +100,8 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items[0].name").value("가슴·삼두 루틴 A"))
                     .andExpect(jsonPath("$.data.items[0].isAiGenerated").value(false))
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
-                    .andExpect(jsonPath("$.data.items[0].updatedAt").exists());
+                    .andExpect(jsonPath("$.data.items[0].updatedAt").exists())
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
         }
 
         @Test
@@ -106,7 +109,75 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(0));
+                    .andExpect(jsonPath("$.data.items.length()").value(0))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+    }
+
+    @Nested
+    class 사용자는_루틴_목록을_커서로_이어_받을_수_있다 {
+
+        @Test
+        void 첫_페이지는_limit_만큼_최근_수정순으로_주고_다음_커서를_함께_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            루틴_셋을_저장한다(ownerId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/routines").param("limit", "2")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.items[0].name").value("루틴 3"))
+                    .andExpect(jsonPath("$.data.items[1].name").value("루틴 2"))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(true))
+                    .andExpect(jsonPath("$.data.page.lastCursor").isNotEmpty());
+        }
+
+        @Test
+        void 받은_커서를_넘기면_그_다음부터_이어_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            루틴_셋을_저장한다(ownerId);
+            String lastCursor = 첫_페이지_커서(ownerId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/routines").param("limit", "2").param("cursor", lastCursor)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].name").value("루틴 1"))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+
+        @Test
+        void 커서가_깨졌으면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/routines").param("cursor", "망가진커서")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void limit_이_허용_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/routines").param("limit", "101")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        private void 루틴_셋을_저장한다(UUID ownerId) {
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutTemplatePersister.persistTemplateNamed(em, ownerId, bench, "루틴 1");
+            WorkoutTemplatePersister.persistTemplateNamed(em, ownerId, bench, "루틴 2");
+            WorkoutTemplatePersister.persistTemplateNamed(em, ownerId, bench, "루틴 3");
+        }
+
+        private String 첫_페이지_커서(UUID ownerId) throws Exception {
+            String body = mockMvc.perform(get("/api/v1/routines").param("limit", "2")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            return JsonPath.read(body, "$.data.page.lastCursor");
         }
     }
 
