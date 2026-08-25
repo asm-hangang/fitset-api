@@ -1,6 +1,6 @@
 package com.fitset.fixture.user;
 
-import com.fitset.user.domain.UserAvoidedMuscle;
+import com.fitset.user.avoidedmuscle.domain.UserAvoidedMuscle;
 import java.util.UUID;
 
 public final class UserAvoidedMuscleFixture {

@@ -13,7 +13,7 @@ import com.fitset.auth.token.AuthToken;
 import com.fitset.auth.token.AuthTokenManager;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.implement.UserProfileReader;
+import com.fitset.user.profile.UserProfileReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
