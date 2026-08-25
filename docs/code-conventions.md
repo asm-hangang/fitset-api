@@ -27,15 +27,17 @@ src/main/java/com/fitset
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             profile/ · bodyweight/ · avoidedmuscle/
 ├── exercise/         Exercise 코어 + muscle/ · equipment/
-├── workouttemplate/  Controller · Service · Reader · Validator · Repository + domain/ · dto/
+├── workouttemplate/  Controller · Service · Reader · Finder · Validator · Repository + domain/ · dto/
 ├── workouthistory/   (같은 모양)
-└── common/           ApiResponse · BusinessException · TraceIdFilter … — feature 가 아니다
+└── common/           BusinessException · TraceIdFilter … — feature 가 아니다
+    ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
+    └── page/         Cursor · PageQuery · CursorSlice — 커서 페이지네이션
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **계층 폴더를 두지 않는다.** `controller/`·`service/`·`implement/`·`repository/` 는 파지 않는다. 무슨 계층인지는 클래스 이름이 이미 말한다. 폴더로 남기는 것은 `domain/` 과 `dto/` 뿐이다.
 - **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `exercise`의 `muscle`·`equipment`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다.
-- **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
+- **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
@@ -58,7 +60,7 @@ src/main/java/com/fitset
 | --- | --- | --- | --- |
 | Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
 | Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
-| **Implement** | `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
+| **Implement** | `@Component` | `XxxReader` · `XxxWriter` · `XxxFinder` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
 | Data Access | 스프링 데이터 · `@Component` | `XxxRepository` · 외부 기술 어댑터 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
 구현 역할은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 외부 기술 어댑터는 `auth/social/`·`auth/token/` 의 `@Component` 가 각자 등록한다.
@@ -118,7 +120,7 @@ public record AuthToken(
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
   - 반환 타입은 **`ResponseEntity<T>`** 로 통일한다(`T`는 응답 DTO). 상태 코드는 `ResponseEntity`로 명시한다(§4 상태 코드 규약).
   - **공통 래퍼(`ApiResponse<T>`)는 컨트롤러에서 감싸지 않는다.** `ApiResponseAdvice`가 응답 본문을 `traceId` + `data`로 감싼다. 손으로 감싸면 빠뜨려도 컴파일러가 잡지 못한다.
-  - 목록은 `ListResponse.of(...)`로 감싸 반환한다 → `data.items`로 직렬화된다.
+  - 목록은 Controller가 감싼다. 전건 목록은 `ListApiResponse.of(...)`, 커서 페이지네이션 목록은 `PageApiResponse.of(...)` → `data.items`(+`data.page`)로 직렬화된다.
 - **하지 말 것**
   - 비즈니스 로직·트랜잭션·엔티티 직접 접근. 엔티티를 응답에 그대로 노출 금지 → 반드시 DTO로 변환.
   - Service를 거치지 않고 Repository 직접 호출 금지.
@@ -270,14 +272,16 @@ public class WorkoutTemplate {
   - 어댑터 위임 보일러플레이트 없이도 원치 않는 메서드 노출을 막는다.
 - **해야 할 일**
   - `Repository<T, UUID>`를 상속하고 도메인 언어의 메서드만 선언(`findById`, `findByOwnerId`, `save` 등 쓰는 것만).
-  - 복잡·동적 조회(검색·필터·커서 페이지네이션)는 커스텀 인터페이스(`XxxRepositoryCustom`) + `XxxRepositoryImpl`로 분리해 QueryDSL/`EntityManager`로 구현.
+  - 파생 쿼리로 표현되지 않는 조회는 인터페이스에 `@Query`(JPQL)로 선언한다. 커서 페이지네이션의 `(정렬키, id)` 비교가 그렇다. QueryDSL은 도입하지 않았다.
+  - 런타임에 조건을 조립해야 하는 동적 조회(검색·필터)가 생기면 그때 `XxxRepositoryCustom` + `XxxRepositoryImpl`로 분리해 `EntityManager`로 구현한다.
 - **하지 말 것**
   - `JpaRepository`/`CrudRepository` 상속 금지(전체 CRUD가 열림).
   - 비즈니스 판단(권한·상태) 금지 → Service/Domain 몫.
   - 엔티티를 넘어선 가공·DTO 조립을 넣지 않는다(프로젝션 조회는 예외).
 - **규칙**
   - 인터페이스명 `XxxRepository`. 커스텀 조회는 `XxxRepositoryCustom` + `XxxRepositoryImpl`.
-  - 커서 페이지네이션은 `lastCursor` 기준(응답 규약과 일치).
+  - 커서 페이지네이션은 `lastCursor` 기준(응답 규약과 일치). 정렬키와 `id`를 함께 비교해 정렬키가 같은 행을 가른다.
+  - 커서 조회는 `Slice<T>` + `Pageable` 로 선언한다. 한 건 넘겨 읽어 다음 페이지 유무를 판단하는 일을 스프링 데이터가 대신한다.
   - `findById` 등 Optional 반환은 Service에서 존재 검증 후 예외 변환.
 
 ```java
@@ -429,10 +433,11 @@ public record WorkoutTemplateResponse(
 
 ## 7. 공통 응답 래퍼
 
-- 모든 응답은 `common.response`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
-- **감싸는 주체는 `common.web.ApiResponseAdvice`다.** 성공 응답은 Controller가 반환한 본문을 advice가 감싸고, 오류 응답은 `GlobalExceptionHandler`가 `ApiResponse.error(...)`로 직접 만든다(이미 감싼 응답은 advice가 건드리지 않는다).
-- 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListResponse<T>`**(`items`), 커서 페이지네이션 목록은 **`PageResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
-- **`ListResponse`/`PageResponse` 래핑은 Controller에서 한다.** Service는 목록을 **`List<T>`** 로 반환하고, Controller가 `ListResponse.of(...)`로 감싸 반환한다. Service가 응답 래퍼 타입을 반환하지 않는다.
+- 모든 응답은 `common.dto`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
+- **감싸는 주체는 `common.ApiResponseAdvice`다.** 성공 응답은 Controller가 반환한 본문을 advice가 감싸고, 오류 응답은 `GlobalExceptionHandler`가 `ApiResponse.error(...)`로 직접 만든다(이미 감싼 응답은 advice가 건드리지 않는다).
+- 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`), 커서 페이지네이션 목록은 **`PageApiResponse<T>`**(`items` + `page{hasNext, lastCursor}`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
+- **래핑은 Controller에서 한다.** Service는 전건 목록이면 **`List<T>`**, 커서 목록이면 **`CursorSlice<T>`** 를 반환하고, Controller가 `ListApiResponse.of(...)`·`PageApiResponse.of(...)`로 감싼다. Service가 응답 래퍼 타입을 반환하지 않는다.
+- **커서 목록의 한 페이지는 `XxxFinder`가 만든다.** `PageQuery`(커서 + limit)를 받아 리포지토리에서 `Slice<엔티티>`를 읽는다 — 한 건 넘겨 읽어 `hasNext`를 판단하는 일은 스프링 데이터가 한다. Finder는 거기에 마지막 항목으로 만든 `lastCursor`를 붙여 `CursorSlice<엔티티>`로 돌려준다. 어떤 필드가 정렬키인지는 Finder만 안다. Service는 `CursorSlice.map` 으로 응답 DTO로 바꾸기만 한다.
 - 정적 팩토리 `ApiResponse.ok(data)`·`ApiResponse.error(code, message[, details])`는 advice와 예외 핸들러가 쓴다. Controller에서는 호출하지 않는다.
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 
@@ -446,9 +451,14 @@ public record ApiResponse<T>(
     public static <T> ApiResponse<T> error(String code, String message) { /* ... */ }
 }
 
-public record ListResponse<T>(List<T> items) {}                // 전건 목록(페이지네이션 없음)
-public record PageResponse<T>(List<T> items, PageInfo page) {}  // 커서 페이지네이션 목록
-public record PageInfo(boolean hasNext, String lastCursor) {}
+public record ListApiResponse<T>(List<T> items) {}   // 전건 목록(페이지네이션 없음)
+
+public record PageApiResponse<T>(                    // 커서 페이지네이션 목록
+        List<T> items,
+        InnerPage page
+) {
+    public record InnerPage(boolean hasNext, String lastCursor) {}
+}
 ```
 
 ---
