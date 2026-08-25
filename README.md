@@ -34,7 +34,7 @@ routine/
 ```
 
 - **`service/` 와 `implement/` 를 가른다.** `service/` 에는 유스케이스를 조율하는 `XxxService` 만, `implement/` 에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator` 가 산다
-- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** jjwt·`RestClient` 를 물고 있는 코드는 `auth/social/`(공급자에게 물어 사용자를 알아낸다)과 `auth/token/`(토큰을 만들고 읽는다)에 나눠 산다. 포트(`OAuthTokenVerifier`·`AccessTokenProvider`·`RefreshTokenGenerator`)와 그 구현은 같은 폴더에 둔다
+- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** jjwt·`RestClient` 를 물고 있는 코드는 `auth/social/`(공급자에게 물어 사용자를 알아낸다)과 `auth/token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다(`OAuthTokenVerifier`)
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle` 은 `exercise` 의, `profile`·`bodyweight`·`avoidedmuscle` 은 `user` 의 계층 폴더 안에 섞인다
 
 ### 기술 격리
@@ -67,7 +67,7 @@ graph LR;
 | Controller | `controller/` `@RestController` | HTTP 진입점 | `RoutineController` (9개) |
 | Business | `service/` `@Service` | 유스케이스 조율, 트랜잭션 경계, DTO 조립 | `RoutineService` (9개) |
 | Implement | `implement/` `@Component` | 상세 구현 로직, 규칙 소유, 재사용 | `RoutineReader`·`RoutineValidator` (15개) |
-| Data Access | `repository/` · `auth/social/` · `auth/token/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`AccessTokenProvider` (13개) |
+| Data Access | `repository/` · `auth/social/` · `auth/token/` | DB·외부 공급자·토큰 기술 | `RoutineRepository`·`JwtProvider` (13개) |
 
 ### Implement 를 언제 거치나
 

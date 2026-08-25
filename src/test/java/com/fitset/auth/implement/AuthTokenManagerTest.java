@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset.auth.AuthTokenManager;
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
-import com.fitset.auth.token.AccessTokenProvider;
+import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.auth.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
@@ -42,7 +42,7 @@ class AuthTokenManagerTest {
     RefreshTokenGenerator refreshTokenGenerator;
 
     @Mock
-    AccessTokenProvider accessTokenProvider;
+    JwtProvider jwtProvider;
 
     @InjectMocks
     AuthTokenManager authTokenManager;
@@ -51,8 +51,8 @@ class AuthTokenManagerTest {
     void setUp() {
         given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
         given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
-        given(accessTokenProvider.createAccessToken(any())).willReturn("access-jwt");
-        given(accessTokenProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+        given(jwtProvider.createAccessToken(any())).willReturn("access-jwt");
+        given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
     }
 
     @Nested

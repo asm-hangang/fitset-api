@@ -1,7 +1,7 @@
 package com.fitset;
 
 import com.fitset._resolver.JwtAuthenticationFilter;
-import com.fitset.auth.token.AccessTokenProvider;
+import com.fitset.auth.token.JwtProvider;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +24,7 @@ public abstract class ApiIntegrationTestSupport {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Autowired
-    private AccessTokenProvider accessTokenProvider;
+    private JwtProvider jwtProvider;
 
     @Autowired
     protected EntityManager em;
@@ -39,6 +39,6 @@ public abstract class ApiIntegrationTestSupport {
     }
 
     protected String bearer(UUID userId) {
-        return "Bearer " + accessTokenProvider.createAccessToken(userId);
+        return "Bearer " + jwtProvider.createAccessToken(userId);
     }
 }

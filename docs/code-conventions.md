@@ -20,7 +20,7 @@ src/main/java/com/fitset
 │   ├── social/       소셜 로그인으로 사용자를 알아낸다
 │   │                 OAuthTokenVerifier · Kakao·GoogleTokenVerifier · SocialUserReader · dto/SocialUser
 │   └── token/        토큰을 만들고 읽는다
-│                     AccessTokenProvider · JwtProvider · RsaKeyProvider · RefreshTokenGenerator
+│                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             controller · service · implement · repository · dto · domain
 ├── exercise/         (같은 모양)
 ├── routine/          (같은 모양)
@@ -31,7 +31,7 @@ src/main/java/com/fitset
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle`은 `exercise`의, `profile`·`bodyweight`·`avoidedmuscle`은 `user`의 계층 폴더 안에 이름으로 구분되어 섞인다.
 - **`service/`와 `implement/`를 가른다.** `service/`에는 유스케이스를 조율하는 `XxxService`만, `implement/`에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`가 산다.
-- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 포트와 그 구현은 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
+- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth/controller`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
@@ -42,7 +42,8 @@ src/main/java/com/fitset
 - **`service/`·`implement/`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/token/`·`auth/social/` 안에서만 쓴다.
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
-- **포트 구현이 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
+- **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
+- **구현 클래스가 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
 
@@ -53,9 +54,9 @@ src/main/java/com/fitset
 | Presentation | `controller/` `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
 | Business | `service/` `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 · DTO 조립 |
 | **Implement** | `implement/` `@Component` | `XxxReader` · `XxxWriter` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
-| Data Access | `repository/` · `auth/social/` · `auth/token/` | `XxxRepository` · 기술 포트 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+| Data Access | `repository/` · `auth/social/` · `auth/token/` | `XxxRepository` · 외부 기술 어댑터 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
-`implement/` 는 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 포트 구현은 `auth/social/`·`auth/token/` 의 `@Component` 가 각자 등록한다.
+`implement/` 는 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 외부 기술 어댑터는 `auth/social/`·`auth/token/` 의 `@Component` 가 각자 등록한다.
 
 - **`@Service` 는 리포지토리를 직접 쓸 수 있다.** 단 **책임이 생기면 `implement/` 를 거친다** — 없으면 예외를 던지는 조회(`read`), 사전조건 검증(`verify*`), 여러 단계를 묶는 읽기·쓰기, 조립 규칙이 그렇다. `save`·`delete`·`flush` 나 결과를 그대로 쓰는 `findAll` 은 서비스가 리포지토리를 직접 부른다.
 - **리포지토리 호출 한 줄을 그대로 감싸는 `XxxWriter`·`XxxReader` 는 두지 않는다.** 지키는 것 없이 간접 계층만 늘린다. 책임이 하나도 없는 구현 클래스는 지우고 호출자가 리포지토리를 직접 쓰게 한다.

@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 @Component
-public class JwtProvider implements AccessTokenProvider {
+public class JwtProvider {
 
     private final RsaKeyProvider keyProvider;
     private final Duration accessTokenTtl;
@@ -22,7 +22,6 @@ public class JwtProvider implements AccessTokenProvider {
         this.accessTokenTtl = properties.accessTokenTtl();
     }
 
-    @Override
     public String createAccessToken(UUID userId) {
         Instant now = Instant.now();
         return Jwts.builder()
@@ -34,7 +33,6 @@ public class JwtProvider implements AccessTokenProvider {
                 .compact();
     }
 
-    @Override
     public UUID parseUserId(String token) {
         try {
             String subject = Jwts.parser().verifyWith(keyProvider.publicKey()).build()
@@ -45,7 +43,6 @@ public class JwtProvider implements AccessTokenProvider {
         }
     }
 
-    @Override
     public long getAccessTokenTtlSeconds() {
         return accessTokenTtl.toSeconds();
     }

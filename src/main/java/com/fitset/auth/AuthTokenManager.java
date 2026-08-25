@@ -2,7 +2,7 @@ package com.fitset.auth;
 
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
-import com.fitset.auth.token.AccessTokenProvider;
+import com.fitset.auth.token.JwtProvider;
 import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -16,15 +16,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthTokenManager {
 
-    private final AccessTokenProvider accessTokenProvider;
+    private final JwtProvider jwtProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;
     private final RefreshTokenRepository refreshTokenRepository;
 
     public AuthToken issue(UUID userId) {
         return new AuthToken(
-                accessTokenProvider.createAccessToken(userId),
+                jwtProvider.createAccessToken(userId),
                 issueRefreshToken(userId),
-                accessTokenProvider.getAccessTokenTtlSeconds());
+                jwtProvider.getAccessTokenTtlSeconds());
     }
 
     public AuthToken reissue(String refreshTokenValue) {
@@ -36,9 +36,9 @@ public class AuthTokenManager {
         storedToken.rotate(rotated, refreshTokenGenerator.expiresAt());
 
         return new AuthToken(
-                accessTokenProvider.createAccessToken(storedToken.getUserId()),
+                jwtProvider.createAccessToken(storedToken.getUserId()),
                 rotated,
-                accessTokenProvider.getAccessTokenTtlSeconds());
+                jwtProvider.getAccessTokenTtlSeconds());
     }
 
     public void revoke(UUID userId) {
