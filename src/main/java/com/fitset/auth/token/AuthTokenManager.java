@@ -1,9 +1,5 @@
-package com.fitset.auth;
+package com.fitset.auth.token;
 
-import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.domain.RefreshToken;
-import com.fitset.auth.token.JwtProvider;
-import com.fitset.auth.token.RefreshTokenGenerator;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import lombok.RequiredArgsConstructor;

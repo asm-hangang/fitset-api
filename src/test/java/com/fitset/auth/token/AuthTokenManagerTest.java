@@ -1,4 +1,4 @@
-package com.fitset.auth.implement;
+package com.fitset.auth.token;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,12 +7,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.auth.AuthTokenManager;
-import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.domain.RefreshToken;
-import com.fitset.auth.token.JwtProvider;
-import com.fitset.auth.token.RefreshTokenGenerator;
-import com.fitset.auth.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 

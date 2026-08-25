@@ -10,16 +10,17 @@
 
 ```
 src/main/java/com/fitset
-├── auth/
-│   ├── controller/   AuthController · JwtAuthenticationFilter · LoginUser · AuthConfig
-│   ├── service/      AuthService
-│   ├── implement/    AuthTokenManager
-│   ├── repository/   RefreshTokenRepository
+├── _config/          MetricsConfig · OpenApiConfig · WebConfig — 전역 설정
+├── _resolver/        JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
+├── auth/             AuthController · AuthService — 계층 폴더를 두지 않는다
+│   ├── _config/      AuthConfig · AuthOpenApiConfig
 │   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
-│   ├── domain/       AuthToken · RefreshToken
 │   ├── social/       소셜 로그인으로 사용자를 알아낸다
-│   │                 OAuthTokenVerifier · Kakao·GoogleTokenVerifier · SocialUserVerifier · SocialUser
+│   │                 SocialUserVerifier ← 진입점
+│   │                 SocialUser · OAuthTokenVerifier · Kakao·GoogleTokenVerifier
 │   └── token/        토큰을 만들고 읽는다
+│                     AuthTokenManager ← 진입점
+│                     AuthToken · RefreshToken · RefreshTokenRepository
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             controller · service · implement · repository · dto · domain
 ├── exercise/         (같은 모양)
@@ -32,7 +33,7 @@ src/main/java/com/fitset
 - **하위 개념은 폴더를 더 파지 않는다.** `equipment`·`muscle`은 `exercise`의, `profile`·`bodyweight`·`avoidedmuscle`은 `user`의 계층 폴더 안에 이름으로 구분되어 섞인다.
 - **`service/`와 `implement/`를 가른다.** `service/`에는 유스케이스를 조율하는 `XxxService`만, `implement/`에는 그 서비스가 재사용하는 `XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`가 산다.
 - **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
-- **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정·필터를 여기 두지 않는다(`AuthConfig`·`JwtAuthenticationFilter`는 `auth/controller`에 있다).
+- **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
 ### 기술 격리

@@ -1,4 +1,4 @@
-package com.fitset.auth.domain;
+package com.fitset.auth.token;
 
 import static java.util.Objects.requireNonNull;
 

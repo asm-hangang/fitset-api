@@ -1,4 +1,4 @@
-package com.fitset.auth.domain;
+package com.fitset.auth.token;
 public record AuthToken(
         String accessToken,
         String refreshToken,

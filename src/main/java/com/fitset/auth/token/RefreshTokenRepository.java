@@ -1,6 +1,5 @@
-package com.fitset.auth;
+package com.fitset.auth.token;
 
-import com.fitset.auth.domain.RefreshToken;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;

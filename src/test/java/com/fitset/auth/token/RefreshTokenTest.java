@@ -1,4 +1,4 @@
-package com.fitset.auth.domain;
+package com.fitset.auth.token;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
