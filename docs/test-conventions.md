@@ -194,7 +194,7 @@ src/test/java/com/fitset/
         └── ExercisePersister.java               // 저장 전담 (통합 전용)
 ```
 
-**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 `controller/` 에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
+**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 패키지에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
 
 **요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 도메인이 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
 
