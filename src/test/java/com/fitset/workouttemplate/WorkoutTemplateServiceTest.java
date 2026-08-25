@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.service;
+package com.fitset.workouttemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -13,9 +13,6 @@ import com.fitset.common.ErrorCode;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
-import com.fitset.workouttemplate.WorkoutTemplateReader;
-import com.fitset.workouttemplate.WorkoutTemplateRepository;
-import com.fitset.workouttemplate.WorkoutTemplateService;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
 import com.fitset.workouttemplate.domain.WorkoutTemplateSet;

@@ -1,4 +1,4 @@
-package com.fitset.workouthistory.controller;
+package com.fitset.workouthistory;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,10 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
-import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.fixture.workouthistory.WorkoutHistoryPersister;
-import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.workouthistory.domain.WorkoutHistory;
+import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

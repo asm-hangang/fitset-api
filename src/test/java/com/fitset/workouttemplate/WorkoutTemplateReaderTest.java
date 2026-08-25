@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.implement;
+package com.fitset.workouttemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,9 +8,7 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
-import com.fitset.workouttemplate.WorkoutTemplateReader;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.WorkoutTemplateRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

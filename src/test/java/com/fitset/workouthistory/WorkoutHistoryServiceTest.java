@@ -1,4 +1,4 @@
-package com.fitset.workouthistory.service;
+package com.fitset.workouthistory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -13,9 +13,6 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.workouthistory.WorkoutHistoryReader;
-import com.fitset.workouthistory.WorkoutHistoryRepository;
-import com.fitset.workouthistory.WorkoutHistoryService;
 import com.fitset.workouthistory.domain.WorkoutHistory;
 import com.fitset.workouthistory.domain.WorkoutHistoryExercise;
 import com.fitset.workouthistory.domain.WorkoutHistorySet;

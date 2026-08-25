@@ -1,4 +1,4 @@
-package com.fitset.workouthistory.implement;
+package com.fitset.workouthistory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,9 +7,7 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.workouthistory.WorkoutHistoryReader;
 import com.fitset.workouthistory.domain.WorkoutHistory;
-import com.fitset.workouthistory.WorkoutHistoryRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;

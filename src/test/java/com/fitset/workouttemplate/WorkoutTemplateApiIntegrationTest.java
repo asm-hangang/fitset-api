@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.controller;
+package com.fitset.workouttemplate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
