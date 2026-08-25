@@ -263,7 +263,7 @@ class WorkoutTemplateServiceTest {
             WorkoutTemplateSet stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
             assertThat(stored.getTargetReps()).isZero();
-            assertThat(stored.getTargetDurationSeconds()).isZero();
+            assertThat(stored.getTargetDuration()).isZero();
         }
 
         @Test

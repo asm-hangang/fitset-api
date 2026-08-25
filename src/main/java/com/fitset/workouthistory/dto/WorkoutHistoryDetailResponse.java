@@ -27,8 +27,8 @@ public record WorkoutHistoryDetailResponse(
                 workoutHistory.getWorkoutTemplateId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getPauseSeconds(),
-                workoutHistory.activeDurationSeconds(),
+                workoutHistory.getPause(),
+                workoutHistory.activeDuration(),
                 workoutHistory.getExercises().stream()
                         .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());
@@ -69,8 +69,8 @@ public record WorkoutHistoryDetailResponse(
                     set.getOrderIndex(),
                     set.getWeight(),
                     set.getReps(),
-                    set.getDurationSeconds(),
-                    set.getRestSeconds());
+                    set.getDuration(),
+                    set.getRest());
         }
     }
 }

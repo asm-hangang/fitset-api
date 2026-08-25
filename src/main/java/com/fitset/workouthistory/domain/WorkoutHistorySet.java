@@ -31,26 +31,26 @@ public class WorkoutHistorySet extends BaseEntity {
     @Column(nullable = false)
     private int reps;
 
-    @Column(name = "duration_seconds", nullable = false)
-    private int durationSeconds;
+    @Column(name = "duration", nullable = false)
+    private int duration;
 
-    @Column(name = "rest_seconds", nullable = false)
-    private int restSeconds;
+    @Column(name = "rest", nullable = false)
+    private int rest;
 
     WorkoutHistorySet(
             WorkoutHistoryExercise workoutHistoryExercise,
             int orderIndex,
             BigDecimal weight,
             int reps,
-            int durationSeconds,
-            int restSeconds
+            int duration,
+            int rest
     ) {
         this.workoutHistoryExercise = workoutHistoryExercise;
         this.orderIndex = orderIndex;
         this.weight = weight;
         this.reps = reps;
-        this.durationSeconds = durationSeconds;
-        this.restSeconds = restSeconds;
+        this.duration = duration;
+        this.rest = rest;
     }
 
 }

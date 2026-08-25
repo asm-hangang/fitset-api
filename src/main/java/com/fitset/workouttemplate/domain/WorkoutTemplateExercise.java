@@ -45,8 +45,8 @@ public class WorkoutTemplateExercise extends BaseEntity {
         this.orderIndex = orderIndex;
     }
 
-    public WorkoutTemplateSet addSet(BigDecimal defaultWeight, int targetReps, int targetDurationSeconds) {
-        WorkoutTemplateSet set = new WorkoutTemplateSet(this, sets.size(), defaultWeight, targetReps, targetDurationSeconds);
+    public WorkoutTemplateSet addSet(BigDecimal defaultWeight, int targetReps, int targetDuration) {
+        WorkoutTemplateSet set = new WorkoutTemplateSet(this, sets.size(), defaultWeight, targetReps, targetDuration);
         sets.add(set);
         return set;
     }

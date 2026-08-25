@@ -31,21 +31,21 @@ public class WorkoutTemplateSet extends BaseEntity {
     @Column(name = "target_reps", nullable = false)
     private int targetReps;
 
-    @Column(name = "target_duration_seconds", nullable = false)
-    private int targetDurationSeconds;
+    @Column(name = "target_duration", nullable = false)
+    private int targetDuration;
 
     WorkoutTemplateSet(
             WorkoutTemplateExercise workoutTemplateExercise,
             int orderIndex,
             BigDecimal defaultWeight,
             int targetReps,
-            int targetDurationSeconds
+            int targetDuration
     ) {
         this.workoutTemplateExercise = workoutTemplateExercise;
         this.orderIndex = orderIndex;
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;
-        this.targetDurationSeconds = targetDurationSeconds;
+        this.targetDuration = targetDuration;
     }
 
 }

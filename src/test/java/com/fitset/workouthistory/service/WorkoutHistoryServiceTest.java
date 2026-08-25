@@ -311,8 +311,8 @@ class WorkoutHistoryServiceTest {
             WorkoutHistorySet stored = captor.getValue().getExercises().getFirst().getSets().getFirst();
             assertThat(stored.getWeight()).isEqualByComparingTo(BigDecimal.ZERO);
             assertThat(stored.getReps()).isZero();
-            assertThat(stored.getDurationSeconds()).isZero();
-            assertThat(stored.getRestSeconds()).isZero();
+            assertThat(stored.getDuration()).isZero();
+            assertThat(stored.getRest()).isZero();
         }
 
         @Test

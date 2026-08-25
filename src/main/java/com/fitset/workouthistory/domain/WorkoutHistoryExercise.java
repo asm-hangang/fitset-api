@@ -47,8 +47,8 @@ public class WorkoutHistoryExercise extends BaseEntity {
         this.orderIndex = orderIndex;
     }
 
-    public WorkoutHistorySet addSet(BigDecimal weight, int reps, int durationSeconds, int restSeconds) {
-        WorkoutHistorySet set = new WorkoutHistorySet(this, sets.size(), weight, reps, durationSeconds, restSeconds);
+    public WorkoutHistorySet addSet(BigDecimal weight, int reps, int duration, int rest) {
+        WorkoutHistorySet set = new WorkoutHistorySet(this, sets.size(), weight, reps, duration, rest);
         sets.add(set);
         return set;
     }

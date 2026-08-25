@@ -61,7 +61,7 @@ public record WorkoutTemplateDetailResponse(
                     set.getOrderIndex(),
                     set.getDefaultWeight(),
                     set.getTargetReps(),
-                    set.getTargetDurationSeconds());
+                    set.getTargetDuration());
         }
     }
 }
