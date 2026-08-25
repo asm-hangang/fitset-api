@@ -1,6 +1,5 @@
 package com.fitset.auth.social;
 
-import com.fitset.auth.social.dto.SocialUser;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
@@ -10,11 +9,11 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class SocialUserReader {
+public class SocialUserVerifier {
 
     private final List<OAuthTokenVerifier> tokenVerifiers;
 
-    public SocialUser read(AuthProvider provider, String providerToken) {
+    public SocialUser verify(AuthProvider provider, String providerToken) {
         return verifierFor(provider).verify(providerToken);
     }
 

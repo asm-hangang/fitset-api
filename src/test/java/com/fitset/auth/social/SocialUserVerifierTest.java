@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.auth.social.dto.SocialUser;
-import com.fitset.auth.social.OAuthTokenVerifier;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
@@ -20,25 +18,25 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class SocialUserReaderTest {
+class SocialUserVerifierTest {
 
     @Mock
     OAuthTokenVerifier kakaoVerifier;
 
-    SocialUserReader socialUserReader;
+    SocialUserVerifier socialUserVerifier;
 
     @Nested
-    class 공급자에_맞는_검증기를_골라_사용자를_읽는다 {
+    class 공급자에_맞는_검증기를_골라_사용자를_알아낸다 {
 
         @Test
         void 지원하는_공급자면_검증기가_돌려준_사용자를_반환한다() {
             // given
-            socialUserReader = new SocialUserReader(List.of(kakaoVerifier));
+            socialUserVerifier = new SocialUserVerifier(List.of(kakaoVerifier));
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
             given(kakaoVerifier.verify("token")).willReturn(new SocialUser("kakao-123", "user@example.com"));
 
             // when
-            SocialUser socialUser = socialUserReader.read(AuthProvider.KAKAO, "token");
+            SocialUser socialUser = socialUserVerifier.verify(AuthProvider.KAKAO, "token");
 
             // then
             assertThat(socialUser.providerUserId()).isEqualTo("kakao-123");
@@ -47,11 +45,11 @@ class SocialUserReaderTest {
         @Test
         void 지원하는_검증기가_없으면_AUTH_PROVIDER_UNSUPPORTED_예외() {
             // given
-            socialUserReader = new SocialUserReader(List.of(kakaoVerifier));
+            socialUserVerifier = new SocialUserVerifier(List.of(kakaoVerifier));
             given(kakaoVerifier.supports(AuthProvider.GOOGLE)).willReturn(false);
 
             // when & then
-            assertThatThrownBy(() -> socialUserReader.read(AuthProvider.GOOGLE, "token"))
+            assertThatThrownBy(() -> socialUserVerifier.verify(AuthProvider.GOOGLE, "token"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);

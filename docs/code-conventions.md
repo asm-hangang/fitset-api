@@ -18,7 +18,7 @@ src/main/java/com/fitset
 │   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
 │   ├── domain/       AuthToken · RefreshToken
 │   ├── social/       소셜 로그인으로 사용자를 알아낸다
-│   │                 OAuthTokenVerifier · Kakao·GoogleTokenVerifier · SocialUserReader · dto/SocialUser
+│   │                 OAuthTokenVerifier · Kakao·GoogleTokenVerifier · SocialUserVerifier · SocialUser
 │   └── token/        토큰을 만들고 읽는다
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             controller · service · implement · repository · dto · domain

@@ -10,13 +10,13 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.auth.AuthService;
 import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.social.dto.SocialUser;
+import com.fitset.auth.social.SocialUser;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.AuthTokenManager;
-import com.fitset.auth.social.SocialUserReader;
+import com.fitset.auth.social.SocialUserVerifier;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.AuthProvider;
@@ -39,7 +39,7 @@ import org.mockito.quality.Strictness;
 class AuthServiceTest {
 
     @Mock
-    SocialUserReader socialUserReader;
+    SocialUserVerifier socialUserVerifier;
 
     @Mock
     UserRegistrar userRegistrar;
@@ -53,7 +53,7 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(socialUserReader, userRegistrar, userProfileReader, authTokenManager);
+        return new AuthService(socialUserVerifier, userRegistrar, userProfileReader, authTokenManager);
     }
 
     private static User 사용자(UUID id) {
@@ -138,7 +138,7 @@ class AuthServiceTest {
         }
 
         private void 소셜_검증_통과() {
-            given(socialUserReader.read(AuthProvider.KAKAO, "token"))
+            given(socialUserVerifier.verify(AuthProvider.KAKAO, "token"))
                     .willReturn(new SocialUser("kakao-123", "user@example.com"));
         }
 

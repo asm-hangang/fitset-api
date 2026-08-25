@@ -5,8 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.auth.social.dto.SocialUser;
 import com.fitset.auth.social.OAuthTokenVerifier;
+import com.fitset.auth.social.SocialUser;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.user.domain.AuthProvider;
 import com.jayway.jsonpath.JsonPath;
