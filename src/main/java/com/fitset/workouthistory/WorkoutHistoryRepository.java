@@ -1,4 +1,4 @@
-package com.fitset.workouthistory.repository;
+package com.fitset.workouthistory;
 
 import com.fitset.workouthistory.domain.WorkoutHistory;
 import java.util.List;

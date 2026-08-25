@@ -13,6 +13,7 @@ import com.fitset.common.ErrorCode;
 import com.fitset.exercise.implement.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
+import com.fitset.workouttemplate.WorkoutTemplateService;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplateExercise;
 import com.fitset.workouttemplate.domain.WorkoutTemplateSet;
@@ -21,8 +22,8 @@ import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetReque
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
-import com.fitset.workouttemplate.implement.WorkoutTemplateReader;
-import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import com.fitset.workouttemplate.WorkoutTemplateReader;
+import com.fitset.workouttemplate.WorkoutTemplateRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

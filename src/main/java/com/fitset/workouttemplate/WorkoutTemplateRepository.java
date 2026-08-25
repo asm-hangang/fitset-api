@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.repository;
+package com.fitset.workouttemplate;
 
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import java.util.List;

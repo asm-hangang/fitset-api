@@ -1,11 +1,10 @@
-package com.fitset.workouttemplate.controller;
+package com.fitset.workouttemplate;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
-import com.fitset.workouttemplate.service.WorkoutTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

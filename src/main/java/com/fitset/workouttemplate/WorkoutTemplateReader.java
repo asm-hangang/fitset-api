@@ -1,9 +1,9 @@
-package com.fitset.workouttemplate.implement;
+package com.fitset.workouttemplate;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

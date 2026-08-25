@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.service;
+package com.fitset.workouttemplate;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.implement.ExerciseReader;
@@ -9,8 +9,7 @@ import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExercise
 import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
-import com.fitset.workouttemplate.implement.WorkoutTemplateReader;
-import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;

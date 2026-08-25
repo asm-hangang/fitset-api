@@ -9,8 +9,10 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import com.fitset.workouttemplate.WorkoutTemplateRepository;
 import java.util.UUID;
+
+import com.fitset.workouttemplate.WorkoutTemplateValidator;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

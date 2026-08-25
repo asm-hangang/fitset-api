@@ -1,11 +1,10 @@
-package com.fitset.workouthistory.controller;
+package com.fitset.workouthistory;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryDetailResponse;
 import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
-import com.fitset.workouthistory.service.WorkoutHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

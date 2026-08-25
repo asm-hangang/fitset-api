@@ -1,9 +1,9 @@
-package com.fitset.workouthistory.implement;
+package com.fitset.workouthistory;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.workouthistory.domain.WorkoutHistory;
-import com.fitset.workouthistory.repository.WorkoutHistoryRepository;
+
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
