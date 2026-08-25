@@ -1,5 +1,7 @@
 package com.fitset.workouthistory;
 
+import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageQuery;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouthistory.domain.WorkoutHistory;
@@ -12,7 +14,6 @@ import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
 import com.fitset.workouttemplate.WorkoutTemplateValidator;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,14 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkoutHistoryService {
 
     private final WorkoutHistoryReader workoutHistoryReader;
+    private final WorkoutHistoryFinder workoutHistoryFinder;
     private final WorkoutHistoryRepository workoutHistoryRepository;
     private final ExerciseReader exerciseReader;
     private final WorkoutTemplateValidator workoutTemplateValidator;
 
-    public List<WorkoutHistorySummaryResponse> getWorkoutHistories(UUID loginUserId) {
-        return workoutHistoryReader.readAllOwnedBy(loginUserId).stream()
-                .map(WorkoutHistorySummaryResponse::from)
-                .toList();
+    public CursorSlice<WorkoutHistorySummaryResponse> getWorkoutHistories(UUID loginUserId, String cursor, int limit) {
+        return workoutHistoryFinder.findPageOwnedBy(loginUserId, PageQuery.of(cursor, limit))
+                .map(WorkoutHistorySummaryResponse::from);
     }
 
     public WorkoutHistoryDetailResponse getWorkoutHistory(UUID loginUserId, UUID workoutHistoryId) {

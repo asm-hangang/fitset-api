@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.common.page.CursorSlice;
 import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.workouthistory.domain.WorkoutHistory;
@@ -39,6 +41,9 @@ class WorkoutHistoryServiceTest {
 
     @Mock
     WorkoutHistoryReader workoutHistoryReader;
+
+    @Mock
+    WorkoutHistoryFinder workoutHistoryFinder;
 
     @Mock
     WorkoutHistoryRepository workoutHistoryRepository;
@@ -84,28 +89,36 @@ class WorkoutHistoryServiceTest {
     class 사용자는_본인_세션_목록을_조회할_수_있다 {
 
         @Test
-        void 시작_최신순으로_요약을_반환한다() {
+        void 찾아온_페이지를_요약으로_바꿔_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutHistoryReader.readAllOwnedBy(ownerId))
-                    .willReturn(List.of(workoutHistoryOf(ownerId, null), workoutHistoryOf(ownerId, null)));
+            given(workoutHistoryFinder.findPageOwnedBy(eq(ownerId), any()))
+                    .willReturn(new CursorSlice<>(
+                            List.of(workoutHistoryOf(ownerId, null), workoutHistoryOf(ownerId, null)), true, "다음커서"));
 
             // when
-            List<WorkoutHistorySummaryResponse> responses = service.getWorkoutHistories(ownerId);
+            CursorSlice<WorkoutHistorySummaryResponse> page = service.getWorkoutHistories(ownerId, null, 20);
 
             // then
-            assertThat(responses).hasSize(2);
-            assertThat(responses.getFirst().activeDurationSeconds()).isEqualTo(3600);
+            assertThat(page.items()).hasSize(2);
+            assertThat(page.items().getFirst().activeDurationSeconds()).isEqualTo(3600);
+            assertThat(page.hasNext()).isTrue();
+            assertThat(page.lastCursor()).isEqualTo("다음커서");
         }
 
         @Test
-        void 세션이_없으면_빈_목록을_반환한다() {
+        void 세션이_없으면_빈_페이지를_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutHistoryReader.readAllOwnedBy(ownerId)).willReturn(List.of());
+            given(workoutHistoryFinder.findPageOwnedBy(eq(ownerId), any()))
+                    .willReturn(new CursorSlice<>(List.of(), false, null));
 
-            // when & then
-            assertThat(service.getWorkoutHistories(ownerId)).isEmpty();
+            // when
+            CursorSlice<WorkoutHistorySummaryResponse> page = service.getWorkoutHistories(ownerId, null, 20);
+
+            // then
+            assertThat(page.items()).isEmpty();
+            assertThat(page.hasNext()).isFalse();
         }
     }
 

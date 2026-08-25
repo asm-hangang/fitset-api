@@ -1,7 +1,7 @@
 package com.fitset.workouthistory;
 
 import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.ListApiResponse;
+import com.fitset.common.dto.PageApiResponse;
 import com.fitset.workouthistory.dto.WorkoutHistoryCommitRequest;
 import com.fitset.workouthistory.dto.WorkoutHistoryDetailResponse;
 import com.fitset.workouthistory.dto.WorkoutHistorySummaryResponse;
@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "워크아웃", description = "운동 세션 기록 CRUD API")
@@ -30,12 +31,17 @@ public class WorkoutHistoryController {
 
     private final WorkoutHistoryService workoutHistoryService;
 
-    @Operation(summary = "세션 이력 목록 조회", description = "본인 소유 워크아웃을 최신순으로 조회한다.")
+    @Operation(
+            summary = "세션 이력 목록 조회",
+            description = "본인 소유 워크아웃을 최신순으로 조회한다. 응답의 page.lastCursor 를 cursor 로 넘겨 다음 페이지를 잇는다.")
     @GetMapping(version = "1")
-    public ResponseEntity<ListApiResponse<WorkoutHistorySummaryResponse>> getWorkoutHistories(
-            @LoginUser UUID loginUserId
+    public ResponseEntity<PageApiResponse<WorkoutHistorySummaryResponse>> getWorkoutHistories(
+            @LoginUser UUID loginUserId,
+            @Parameter(description = "직전 응답의 page.lastCursor. 첫 페이지는 생략한다.")
+            @RequestParam(required = false) String cursor,
+            @Parameter(description = "페이지당 개수 (1~100)") @RequestParam(defaultValue = "20") int limit
     ) {
-        return ResponseEntity.ok(ListApiResponse.of(workoutHistoryService.getWorkoutHistories(loginUserId)));
+        return ResponseEntity.ok(PageApiResponse.of(workoutHistoryService.getWorkoutHistories(loginUserId, cursor, limit)));
     }
 
     @Operation(summary = "세션 상세 조회", description = "워크아웃 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")
