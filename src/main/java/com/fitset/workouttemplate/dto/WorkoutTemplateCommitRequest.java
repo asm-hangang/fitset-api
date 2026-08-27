@@ -29,7 +29,7 @@ public record WorkoutTemplateCommitRequest(
     public record InnerSetRequest(
             @PositiveOrZero BigDecimal defaultWeight,
             @PositiveOrZero Integer targetReps,
-            @PositiveOrZero Integer targetDurationSeconds
+            @PositiveOrZero Integer targetDuration
     ) {
     }
 }

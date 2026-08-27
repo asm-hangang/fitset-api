@@ -27,6 +27,7 @@
 | 날짜 단위 경계 | 저장·응답은 UTC지만, **'며칠·몇 월'로 끊는 조회는 KST(Asia/Seoul) 기준**이다. UTC 로 6월 30일 23시인 기록은 7월에 속한다. |
 | 식별자 | 모든 리소스 `id`는 **UUID 문자열** |
 | null 처리 | 값이 없어도 키를 **유지**하고 `null` 반환(키 생략 금지) |
+| 단위 | 필드명에 **단위 접미사를 붙이지 않는다**. 시간은 초, 무게는 kg, 키는 cm 로 고정한다. 예: `activeDuration`·`weight`·`height` |
 | 리소스 경로 | 복수형 **kebab-case** 명사 |
 
 **표기 형식 매핑**: 리소스 `routines`(kebab 복수) / 도메인·DB `routine`(snake 단수) / 에러 `ROUTINE_*`(UPPER_SNAKE). UI 표시명(한글 "루틴")만 별도.

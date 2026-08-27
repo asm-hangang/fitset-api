@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public record BodyWeightHistoryResponse(
         UUID id,
-        BigDecimal weightKg,
+        BigDecimal weight,
         Instant measuredAt
 ) {
 

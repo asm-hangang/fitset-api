@@ -29,8 +29,8 @@ public final class UserPersister {
         return profile;
     }
 
-    public static BodyWeightHistory persistHistory(EntityManager em, UUID userId, String weightKg, String measuredAt) {
-        BodyWeightHistory log = BodyWeightHistoryFixture.log(userId, weightKg, measuredAt);
+    public static BodyWeightHistory persistHistory(EntityManager em, UUID userId, String weight, String measuredAt) {
+        BodyWeightHistory log = BodyWeightHistoryFixture.log(userId, weight, measuredAt);
         em.persist(log);
 
         em.flush();

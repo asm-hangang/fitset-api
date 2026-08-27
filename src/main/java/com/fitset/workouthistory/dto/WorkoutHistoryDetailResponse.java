@@ -16,8 +16,8 @@ public record WorkoutHistoryDetailResponse(
         UUID routineId,
         Instant startedAt,
         Instant endedAt,
-        int pauseSeconds,
-        int activeDurationSeconds,
+        int pause,
+        int activeDuration,
         List<InnerExerciseResponse> exercises
 ) {
 
@@ -27,8 +27,8 @@ public record WorkoutHistoryDetailResponse(
                 workoutHistory.getWorkoutTemplateId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getPause(),
-                workoutHistory.activeDuration(),
+                workoutHistory.pause(),
+                workoutHistory.getActiveDuration(),
                 workoutHistory.getExercises().stream()
                         .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());
@@ -59,8 +59,8 @@ public record WorkoutHistoryDetailResponse(
             int orderIndex,
             BigDecimal weight,
             int reps,
-            int durationSeconds,
-            int restSeconds
+            int duration,
+            int rest
     ) {
 
         public static InnerSetResponse from(WorkoutExerciseSetHistory set) {

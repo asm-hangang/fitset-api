@@ -20,7 +20,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
     private String createBody() {
         return """
                 {
-                  "weightKg": 72.4,
+                  "weight": 72.4,
                   "measuredAt": "2026-07-25T07:30:00Z"
                 }""";
     }
@@ -37,13 +37,13 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.id").exists())
-                    .andExpect(jsonPath("$.data.weightKg").value(72.4))
+                    .andExpect(jsonPath("$.data.weight").value(72.4))
                     .andExpect(jsonPath("$.data.measuredAt").value("2026-07-25T07:30:00Z"));
         }
 
         @Test
-        void weightKg가_없으면_400_INVALID_REQUEST() throws Exception {
-            String body = createBody().replace("\"weightKg\": 72.4", "\"weightKg\": null");
+        void weight가_없으면_400_INVALID_REQUEST() throws Exception {
+            String body = createBody().replace("\"weight\": 72.4", "\"weight\": null");
 
             mockMvc.perform(post("/api/v1/body-weight-logs")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -54,8 +54,8 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void weightKg가_0_이하면_400_INVALID_REQUEST() throws Exception {
-            String body = createBody().replace("\"weightKg\": 72.4", "\"weightKg\": 0");
+        void weight가_0_이하면_400_INVALID_REQUEST() throws Exception {
+            String body = createBody().replace("\"weight\": 72.4", "\"weight\": 0");
 
             mockMvc.perform(post("/api/v1/body-weight-logs")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -91,8 +91,8 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items").isArray())
                     .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[0].weightKg").value(72.4))
-                    .andExpect(jsonPath("$.data.items[1].weightKg").value(73.1))
+                    .andExpect(jsonPath("$.data.items[0].weight").value(72.4))
+                    .andExpect(jsonPath("$.data.items[1].weight").value(73.1))
                     .andExpect(jsonPath("$.data.page").doesNotExist());
         }
 

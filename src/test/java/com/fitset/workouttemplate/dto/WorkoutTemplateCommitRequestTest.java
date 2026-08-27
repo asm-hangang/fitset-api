@@ -35,8 +35,8 @@ class WorkoutTemplateCommitRequestTest {
         return new InnerExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private static InnerSetRequest 세트(String weight, Integer reps, Integer durationSeconds) {
-        return new InnerSetRequest(weight == null ? null : new BigDecimal(weight), reps, durationSeconds);
+    private static InnerSetRequest 세트(String weight, Integer reps, Integer duration) {
+        return new InnerSetRequest(weight == null ? null : new BigDecimal(weight), reps, duration);
     }
 
     @Nested

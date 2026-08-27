@@ -85,7 +85,7 @@ class UserProfileTest {
         }
 
         @Test
-        void heightCm이_없으면_생성할_수_없다() {
+        void height가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> UserProfile.create(USER_ID,
                     NICKNAME, IMAGE_URL, Gender.MALE, BIRTH_DATE, null, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE))
@@ -154,7 +154,7 @@ class UserProfileTest {
 
 
         @Test
-        void heightCm이_없으면_생성할_수_없다() {
+        void height가_없으면_생성할_수_없다() {
             // given
             UserProfile profile = 기본_프로필();
 

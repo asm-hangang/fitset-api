@@ -17,6 +17,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        # 시각 컬럼을 JVM 기본 시간대가 아니라 항상 UTC 로 읽고 쓴다.
+        # 달력 집계가 SQL 에서 started_at 에 KST 오프셋을 더하므로, 저장된 값이 UTC 여야 서버 시간대와 무관하게 같은 날짜로 묶인다.
+        jdbc:
+          time_zone: UTC
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
 
 fitset:
   media:

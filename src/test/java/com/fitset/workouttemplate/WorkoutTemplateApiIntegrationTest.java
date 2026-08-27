@@ -190,7 +190,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     {
                       "exerciseId": "%s",
                       "sets": [
-                        { "defaultWeight": 60.0, "targetReps": 10, "targetDurationSeconds": null }
+                        { "defaultWeight": 60.0, "targetReps": 10, "targetDuration": null }
                       ]
                     }
                   ]
@@ -246,7 +246,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content(body))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].defaultWeight").value(0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetDurationSeconds").value(0));
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetDuration").value(0));
         }
 
         @Test

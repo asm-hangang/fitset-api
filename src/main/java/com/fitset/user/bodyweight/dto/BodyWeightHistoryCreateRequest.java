@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public record BodyWeightHistoryCreateRequest(
-        @NotNull @Positive BigDecimal weightKg,
+        @NotNull @Positive BigDecimal weight,
         @NotNull Instant measuredAt
 ) {
 }
