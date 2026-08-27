@@ -39,7 +39,7 @@ class WorkoutHistoryFinderTest {
         List<WorkoutHistory> content = IntStream.range(0, count)
                 .mapToObj(index -> WorkoutHistory.create(ownerId, null,
                         Instant.parse("2026-07-03T09:00:00Z").plusSeconds(index * 3600L),
-                        Instant.parse("2026-07-03T10:00:00Z").plusSeconds(index * 3600L), 300))
+                        Instant.parse("2026-07-03T10:00:00Z").plusSeconds(index * 3600L), 3300))
                 .toList();
         return new SliceImpl<>(content, PageRequest.ofSize(count == 0 ? 1 : count), hasNext);
     }

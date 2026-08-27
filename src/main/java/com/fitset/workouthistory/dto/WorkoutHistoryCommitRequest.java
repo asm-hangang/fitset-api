@@ -14,7 +14,7 @@ public record WorkoutHistoryCommitRequest(
         UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
-        @NotNull @PositiveOrZero Integer pauseSeconds,
+        @NotNull @PositiveOrZero Integer activeDurationSeconds,
         @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
 ) {
 

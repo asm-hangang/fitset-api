@@ -68,14 +68,14 @@ class WorkoutHistoryServiceTest {
                 workoutTemplateId,
                 Instant.parse("2026-07-03T09:00:00Z"),
                 Instant.parse("2026-07-03T10:05:00Z"),
-                300,
+                3600,
                 List.of(new InnerExerciseRequest(
                         exerciseId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90)))));
     }
 
     private WorkoutHistory workoutHistoryOf(UUID ownerId, UUID workoutTemplateId) {
         WorkoutHistory workoutHistory = WorkoutHistory.create(ownerId, workoutTemplateId, Instant.parse("2026-07-03T09:00:00Z"),
-                Instant.parse("2026-07-03T10:05:00Z"), 300);
+                Instant.parse("2026-07-03T10:05:00Z"), 3600);
         WorkoutExerciseHistory exercise = workoutHistory.addExercise(UUID.randomUUID());
         exercise.addSet(new BigDecimal("60.00"), 10, 45, 90);
         exercise.addSet(new BigDecimal("60.00"), 8, 40, 0);

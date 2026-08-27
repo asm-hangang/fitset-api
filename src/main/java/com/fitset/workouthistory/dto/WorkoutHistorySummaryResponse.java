@@ -18,8 +18,8 @@ public record WorkoutHistorySummaryResponse(
                 workoutHistory.getId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getPause(),
-                workoutHistory.activeDuration(),
+                workoutHistory.pause(),
+                workoutHistory.getActiveDuration(),
                 workoutHistory.exerciseCount());
     }
 }

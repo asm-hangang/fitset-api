@@ -38,7 +38,7 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                   "routineId": %s,
                   "startedAt": "2026-07-03T09:00:00Z",
                   "endedAt": "2026-07-03T10:05:00Z",
-                  "pauseSeconds": 300,
+                  "activeDurationSeconds": 3600,
                   "exercises": [
                     {
                       "exerciseId": "%s",
@@ -140,9 +140,9 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void pauseSeconds가_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
+        void activeDurationSeconds가_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            String body = commitBody(bench.getId()).replace("\"pauseSeconds\": 300", "\"pauseSeconds\": 3901");
+            String body = commitBody(bench.getId()).replace("\"activeDurationSeconds\": 3600", "\"activeDurationSeconds\": 3901");
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -333,7 +333,7 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].date").value("2026-07-03"))
                     .andExpect(jsonPath("$.data.items[0].workoutCount").value(2))
-                    .andExpect(jsonPath("$.data.items[0].totalActiveDurationSeconds").value(6600))
+                    .andExpect(jsonPath("$.data.items[0].totalActiveDurationSeconds").value(7200))
                     .andExpect(jsonPath("$.data.items[1].date").value("2026-07-05"))
                     .andExpect(jsonPath("$.data.items[1].workoutCount").value(1));
         }

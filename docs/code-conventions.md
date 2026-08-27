@@ -214,7 +214,7 @@ public class WorkoutTemplateService {
   - `@Setter` 전면 개방 금지. public 무인자 생성자 대신 `protected` 기본 생성자(JPA용).
   - `new`로 직접 생성하지 않는다 → 생성자는 감추고 팩토리로만 생성.
   - Repository·Service·웹 타입 의존 금지. 도메인은 순수하게 유지.
-  - **요청 DTO 도 받지 않는다.** 팩토리는 필드를 그대로 받는다(`Workout.create(userId, routineId, startedAt, endedAt, pauseSeconds)`). 요청을 받으면 엔티티가 와이어 포맷을 알게 되고, 생략 가능한 필드의 널 보정까지 떠안는다.
+  - **요청 DTO 도 받지 않는다.** 팩토리는 필드를 그대로 받는다(`Workout.create(userId, routineId, startedAt, endedAt, activeDurationSeconds)`). 요청을 받으면 엔티티가 와이어 포맷을 알게 되고, 생략 가능한 필드의 널 보정까지 떠안는다.
   - **널 보정은 도메인이 하지 않는다.** `targetReps` 가 없을 때 0 으로 채우는 것은 요청 계약의 일이다. 도메인은 non-null 만 받는다.
 - **규칙**
   - 생성자는 `protected`(JPA용) + `private` 전체 생성자. 외부 생성 경로는 팩토리 하나로 통일.

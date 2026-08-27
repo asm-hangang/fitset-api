@@ -31,6 +31,6 @@ public record WorkoutCalendarDayResponse(
         return new WorkoutCalendarDayResponse(
                 date,
                 workoutHistories.size(),
-                workoutHistories.stream().mapToInt(WorkoutHistory::activeDuration).sum());
+                workoutHistories.stream().mapToInt(WorkoutHistory::getActiveDuration).sum());
     }
 }

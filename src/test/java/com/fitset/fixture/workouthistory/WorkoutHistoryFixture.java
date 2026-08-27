@@ -15,6 +15,7 @@ public final class WorkoutHistoryFixture {
 
     public static final Instant STARTED_AT = Instant.parse("2026-07-03T09:00:00Z");
     public static final Instant ENDED_AT = Instant.parse("2026-07-03T10:05:00Z");
+    public static final int ACTIVE_DURATION_SECONDS = 3600;
 
     private WorkoutHistoryFixture() {}
 
@@ -29,7 +30,7 @@ public final class WorkoutHistoryFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        WorkoutHistory workoutHistory = WorkoutHistory.create(userId, workoutTemplateId, startedAt, endedAt, 300);
+        WorkoutHistory workoutHistory = WorkoutHistory.create(userId, workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
         WorkoutExerciseHistory added = workoutHistory.addExercise(exercise.getId());
         added.addSet(new BigDecimal("60.00"), 10, 45, 90);
         added.addSet(new BigDecimal("60.00"), 8, 40, 0);
@@ -46,7 +47,7 @@ public final class WorkoutHistoryFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        return new WorkoutHistoryCommitRequest(workoutTemplateId, startedAt, endedAt, 300,
+        return new WorkoutHistoryCommitRequest(workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
                 List.of(new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
                         new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))));

@@ -40,20 +40,20 @@ public class WorkoutHistory extends BaseEntity {
     @Column(name = "ended_at", nullable = false)
     private Instant endedAt;
 
-    @Column(name = "pause", nullable = false)
-    private int pause;
+    @Column(name = "active_duration", nullable = false)
+    private int activeDuration;
 
     @BatchSize(size = 100)
     @OneToMany(mappedBy = "workoutHistory", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
     private List<WorkoutExerciseHistory> exercises = new ArrayList<>();
 
-    private WorkoutHistory(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int pause) {
+    private WorkoutHistory(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
         this.userId = requireNonNull(userId);
         this.workoutTemplateId = workoutTemplateId;
         this.startedAt = requireNonNull(startedAt);
         this.endedAt = requireNonNull(endedAt);
-        this.pause = pause;
+        this.activeDuration = activeDuration;
     }
 
     public static WorkoutHistory create(
@@ -61,33 +61,33 @@ public class WorkoutHistory extends BaseEntity {
             UUID workoutTemplateId,
             Instant startedAt,
             Instant endedAt,
-            int pause
+            int activeDuration
     ) {
-        validateSession(startedAt, endedAt, pause);
-        return new WorkoutHistory(userId, workoutTemplateId, startedAt, endedAt, pause);
+        validateSession(startedAt, endedAt, activeDuration);
+        return new WorkoutHistory(userId, workoutTemplateId, startedAt, endedAt, activeDuration);
     }
 
-    public void replaceSnapshot(UUID workoutTemplateId, Instant startedAt, Instant endedAt, int pause) {
-        validateSession(startedAt, endedAt, pause);
+    public void replaceSnapshot(UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
+        validateSession(startedAt, endedAt, activeDuration);
         this.workoutTemplateId = workoutTemplateId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
-        this.pause = pause;
+        this.activeDuration = activeDuration;
         this.exercises.clear();
     }
 
-    private static void validateSession(Instant startedAt, Instant endedAt, int pause) {
+    private static void validateSession(Instant startedAt, Instant endedAt, int activeDuration) {
         if (requireNonNull(endedAt).isBefore(requireNonNull(startedAt))) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        if (pause > elapsedSeconds(startedAt, endedAt)) {
+        if (activeDuration > elapsedSeconds(startedAt, endedAt)) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
     }
 
-    // 순수 운동 시간은 저장하지 않고 유도한다. 함께 저장하면 경과 시간과 어긋난 값이 남을 수 있다.
-    public int activeDuration() {
-        return elapsedSeconds(startedAt, endedAt) - pause;
+    // 일시정지 시간은 저장하지 않고 유도한다. 함께 저장하면 경과 시간과 어긋난 값이 남을 수 있다.
+    public int pause() {
+        return elapsedSeconds(startedAt, endedAt) - activeDuration;
     }
 
     private static int elapsedSeconds(Instant startedAt, Instant endedAt) {

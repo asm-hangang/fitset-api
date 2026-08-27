@@ -27,8 +27,8 @@ public record WorkoutHistoryDetailResponse(
                 workoutHistory.getWorkoutTemplateId(),
                 workoutHistory.getStartedAt(),
                 workoutHistory.getEndedAt(),
-                workoutHistory.getPause(),
-                workoutHistory.activeDuration(),
+                workoutHistory.pause(),
+                workoutHistory.getActiveDuration(),
                 workoutHistory.getExercises().stream()
                         .map(exercise -> InnerExerciseResponse.of(exercise, exercises.get(exercise.getExerciseId())))
                         .toList());

@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS workout_history (
     workout_template_id              BINARY(16),
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
-    pause           INTEGER     NOT NULL,
+    active_duration         INTEGER     NOT NULL,
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),

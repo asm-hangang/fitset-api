@@ -12,8 +12,9 @@ import org.junit.jupiter.api.Test;
 
 class WorkoutCalendarDayResponseTest {
 
-    private static WorkoutHistory 세션(String startedAt, String endedAt, int pause) {
-        return WorkoutHistory.create(UUID.randomUUID(), null, Instant.parse(startedAt), Instant.parse(endedAt), pause);
+    private static WorkoutHistory 세션(String startedAt, String endedAt, int activeDuration) {
+        return WorkoutHistory.create(
+                UUID.randomUUID(), null, Instant.parse(startedAt), Instant.parse(endedAt), activeDuration);
     }
 
     @Nested
@@ -23,8 +24,8 @@ class WorkoutCalendarDayResponseTest {
         void 같은_날_세션은_개수와_시간을_합친다() {
             // given
             List<WorkoutHistory> workoutHistories = List.of(
-                    세션("2026-07-03T00:00:00Z", "2026-07-03T01:00:00Z", 300),
-                    세션("2026-07-03T09:00:00Z", "2026-07-03T10:00:00Z", 0));
+                    세션("2026-07-03T00:00:00Z", "2026-07-03T01:00:00Z", 3300),
+                    세션("2026-07-03T09:00:00Z", "2026-07-03T10:00:00Z", 3600));
 
             // when
             List<WorkoutCalendarDayResponse> days = WorkoutCalendarDayResponse.from(workoutHistories);
@@ -39,8 +40,8 @@ class WorkoutCalendarDayResponseTest {
         void 날짜_오름차순으로_돌려준다() {
             // given
             List<WorkoutHistory> workoutHistories = List.of(
-                    세션("2026-07-05T00:00:00Z", "2026-07-05T01:00:00Z", 0),
-                    세션("2026-07-03T00:00:00Z", "2026-07-03T01:00:00Z", 0));
+                    세션("2026-07-05T00:00:00Z", "2026-07-05T01:00:00Z", 3600),
+                    세션("2026-07-03T00:00:00Z", "2026-07-03T01:00:00Z", 3600));
 
             // when & then
             assertThat(WorkoutCalendarDayResponse.from(workoutHistories))
@@ -52,7 +53,7 @@ class WorkoutCalendarDayResponseTest {
         void UTC_로는_전날이어도_KST_날짜로_묶는다() {
             // given — KST 로는 7월 1일 오전 8시에 한 운동
             List<WorkoutHistory> workoutHistories = List.of(
-                    세션("2026-06-30T23:00:00Z", "2026-07-01T00:00:00Z", 0));
+                    세션("2026-06-30T23:00:00Z", "2026-07-01T00:00:00Z", 3600));
 
             // when & then
             assertThat(WorkoutCalendarDayResponse.from(workoutHistories).getFirst().date())
