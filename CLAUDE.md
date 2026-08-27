@@ -10,7 +10,20 @@
 - [API 기본 규약](docs/api-conventions.md) — 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답
 - [코드 컨벤션](docs/code-conventions.md) — Controller/Service/Domain/Repository 계층별 규칙, 예외·에러코드, DTO, 공통 응답 래퍼
 - [테스트 컨벤션](docs/test-conventions.md) — 단위·통합 테스트 전략, `@Nested` 유저스토리 구조, 한글 메서드명
-- [Git 컨벤션](docs/git-conventions.md) — 브랜치 전략(main 단일)·커밋 메시지·PR 규칙
+- [Git 컨벤션](docs/git-conventions.md) — 브랜치 전략(main 단일)·커밋 메시지·PR 규칙·라벨 체계
+
+## 작업 흐름
+
+작업은 항상 이 순서로 진행한다. 중간을 건너뛰지 않는다.
+
+1. **main 동기화** — `git switch main && git pull`. 항상 최신 `main` 에서 시작한다.
+2. **이슈 생성** — 본문은 이슈 템플릿(`.github/issue_template.md`)을 따라 `## 문제` 하나만 쓴다. 변경 방향·구현 세부는 넣지 않는다(그건 PR 이 할 말이다). `type:` 1개 + `in:` 최대 2개 라벨, 어사이니, 프로젝트(`fitset`)를 지정한다.
+3. **브랜치 생성** — `{type}/{이슈번호}-{영문 kebab-case}`. 예: `fix/102-equipment-not-found`.
+4. **PR 생성** — 제목은 커밋 규칙과 같은 형식(이슈 번호·Jira 키를 제목에 덧붙이지 않는다), 본문은 PR 템플릿. 관련 이슈는 **`Closes #N`** 으로 적어 실제 연결이 걸리게 한다. 어사이니·라벨·프로젝트(`fitset`)를 이슈와 같게 지정한다.
+5. **리뷰** — 리뷰어를 지정한다. 리뷰 반영 커밋도 같은 브랜치에 쌓는다.
+6. **CI** — PR 의 CI 가 green 인 것을 확인한다. 빨간 상태로 머지하지 않는다.
+7. **머지** — Squash and merge. 머지 후 토픽 브랜치는 삭제한다.
+8. **CD** — `main` 푸시로 도는 CD 가 배포까지 끝나는지 확인한다. **스키마가 바뀌는 변경은 배포 전에 운영 DB 에 적용해 둔다** — `schema.sql` 은 `CREATE TABLE IF NOT EXISTS` 라 기존 테이블에 효과가 없고, `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. 운영 데이터가 있으면 컬럼 추가·백필·제거를 나눠 무중단으로 넘긴다.
 
 ## 핵심 요약
 
@@ -19,4 +32,5 @@
 - 계층 의존은 안쪽으로만. 엔티티를 응답에 노출하지 않고 DTO로 변환.
 - 예외는 `BusinessException(ErrorCode)`로 통일, 변환은 `@RestControllerAdvice`.
 - 커밋: `{영문 type}: {한글 설명} (FIT-xx)`. main 단일 브랜치 + Squash merge.
+- 이슈·PR 은 어사이니·라벨(`type:` 1개 + `in:` 최대 2개)·프로젝트(`fitset`)를 항상 지정. 이슈 본문은 `## 문제` 하나만.
 - 주석은 코드로 설명이 안 되는 '왜'에만 단다. 코드가 드러내는 '무엇'을 반복하지 않는다.
