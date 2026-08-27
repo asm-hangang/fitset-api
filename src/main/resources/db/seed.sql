@@ -1,6 +1,7 @@
 -- FitSet 운동 라이브러리 시드 데이터 (출처: metadata.ko.json, 206 종목)
--- 앱 부팅 시 Spring SQL init(spring.sql.init) 이 local·prod 에서 자동 실행한다.
+-- local 에서만 부팅 시 Spring SQL init(spring.sql.init) 이 자동 실행한다.
 --   (defer-datasource-initialization=true 로 Hibernate 스키마 처리 이후 실행)
+-- prod 는 자동 실행하지 않는다 — 운영 DB 에 직접 적용한다.
 -- thumbnail_key·video_key=저장소 객체 키(디렉토리·확장자 포함) / name=한글 / instructions=한글, stepOrder 1부터
 -- 중복 실행 안전: 유니크 제약(thumbnail_key, uk_exercise_muscle)으로 기존 행을 걸러낸다.
 --   - exercise/exercise_muscle: INSERT IGNORE 로 기존 행은 건너뜀

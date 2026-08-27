@@ -12,7 +12,7 @@
 
 ```
 src/main/java/com/fitset
-├── _config/            전역 설정 — MetricsConfig · OpenApiConfig · WebConfig
+├── _config/            전역 설정 — OpenApiConfig · WebConfig
 ├── _resolver/          인증 필터 · 로그인 사용자 리졸버
 ├── auth/               인증·온보딩
 │   ├── account/        누구인지 — SocialUser · UserRegistrar · UserRepository
