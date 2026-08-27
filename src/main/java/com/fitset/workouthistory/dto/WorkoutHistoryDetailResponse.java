@@ -16,8 +16,8 @@ public record WorkoutHistoryDetailResponse(
         UUID routineId,
         Instant startedAt,
         Instant endedAt,
-        int pauseSeconds,
-        int activeDurationSeconds,
+        int pause,
+        int activeDuration,
         List<InnerExerciseResponse> exercises
 ) {
 
@@ -59,8 +59,8 @@ public record WorkoutHistoryDetailResponse(
             int orderIndex,
             BigDecimal weight,
             int reps,
-            int durationSeconds,
-            int restSeconds
+            int duration,
+            int rest
     ) {
 
         public static InnerSetResponse from(WorkoutExerciseSetHistory set) {

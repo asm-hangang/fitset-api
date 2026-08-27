@@ -49,8 +49,8 @@ public class WorkoutHistoryService {
     public List<WorkoutCalendarDayResponse> getWorkoutCalendar(UUID loginUserId, String yearMonth) {
         WorkoutMonth month = WorkoutMonth.of(yearMonth);
 
-        return WorkoutCalendarDayResponse.from(
-                workoutHistoryRepository.findAllByUserIdInRange(loginUserId, month.startInclusive(), month.endExclusive()));
+        return workoutHistoryRepository.findCalendarByUserIdInRange(
+                loginUserId, month.startInclusive(), month.endExclusive());
     }
 
     public WorkoutHistoryDetailResponse getWorkoutHistory(UUID loginUserId, UUID workoutHistoryId) {
@@ -94,14 +94,14 @@ public class WorkoutHistoryService {
 
     private WorkoutHistory newWorkoutHistory(UUID userId, WorkoutHistoryCommitRequest request) {
         WorkoutHistory workoutHistory = WorkoutHistory.create(userId, request.routineId(), request.startedAt(), request.endedAt(),
-                request.activeDurationSeconds());
+                request.activeDuration());
         addExercises(workoutHistory, request);
         return workoutHistory;
     }
 
     private void replaceSnapshot(WorkoutHistory workoutHistory, WorkoutHistoryCommitRequest request) {
         workoutHistory.replaceSnapshot(request.routineId(), request.startedAt(), request.endedAt(),
-                request.activeDurationSeconds());
+                request.activeDuration());
         addExercises(workoutHistory, request);
     }
 
@@ -113,8 +113,8 @@ public class WorkoutHistoryService {
                 added.addSet(
                         set.weight() == null ? BigDecimal.ZERO : set.weight(),
                         set.reps() == null ? 0 : set.reps(),
-                        set.durationSeconds() == null ? 0 : set.durationSeconds(),
-                        set.restSeconds() == null ? 0 : set.restSeconds());
+                        set.duration() == null ? 0 : set.duration(),
+                        set.rest() == null ? 0 : set.rest());
             }
         }
     }

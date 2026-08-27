@@ -23,7 +23,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                   "profileImageUrl": "https://cdn.fitset.app/profiles/p1.webp",
                   "gender": "MALE",
                   "birthDate": "1998-03-21",
-                  "heightCm": 175.5,
+                  "height": 175.5,
                   "workoutGoal": "HYPERTROPHY",
                   "level": "INTERMEDIATE"
                 }""";
@@ -47,7 +47,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.profileImageUrl").value("https://cdn.fitset.app/profiles/p1.webp"))
                     .andExpect(jsonPath("$.data.gender").value("MALE"))
                     .andExpect(jsonPath("$.data.birthDate").value("1998-03-21"))
-                    .andExpect(jsonPath("$.data.heightCm").value(175.5))
+                    .andExpect(jsonPath("$.data.height").value(175.5))
                     .andExpect(jsonPath("$.data.workoutGoal").value("HYPERTROPHY"))
                     .andExpect(jsonPath("$.data.level").value("INTERMEDIATE"));
         }
@@ -92,7 +92,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.id").exists())
                     .andExpect(jsonPath("$.data.nickname").value("헬창러"))
-                    .andExpect(jsonPath("$.data.heightCm").value(175.5));
+                    .andExpect(jsonPath("$.data.height").value(175.5));
         }
 
         @Test
@@ -140,9 +140,9 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void heightCm이_없으면_400_INVALID_REQUEST() throws Exception {
+        void height가_없으면_400_INVALID_REQUEST() throws Exception {
             // given
-            String body = profileBody().replace("\"heightCm\": 175.5", "\"heightCm\": null");
+            String body = profileBody().replace("\"height\": 175.5", "\"height\": null");
 
             // when & then
             mockMvc.perform(post("/api/v1/users/me/profile")

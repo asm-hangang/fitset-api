@@ -1,6 +1,6 @@
 Project fitset_app_01_04 {
   database_type: 'MySQL'
-  Note: '현재 구현된 스키마(src/main/resources/db/schema.sql + JPA 엔티티) 기준 ERD. 식별자는 BINARY(16) UUID(Hibernate @UuidGenerator TIME), PK 컬럼명은 전 테이블 id. 완료된 운동 기록은 workout_history 계층, 운동 템플릿은 workout_template 계층. 순서 컬럼은 order_index(0-based), 시간 컬럼은 단위 접미사 없이 초 단위 int(active_duration·duration·rest·target_duration). enum 은 MySQL 네이티브 ENUM 이며 값은 대문자(Hibernate EnumType.STRING). 문자열은 utf8mb4_unicode_ci. created_at/updated_at 은 BaseTimeEntity 가 값을 채우며, DB DEFAULT 는 컬럼을 명시하지 않는 seed INSERT 를 위한 보루다. ON UPDATE CURRENT_TIMESTAMP 는 쓰지 않는다(Hibernate 가 쓴 updated_at 을 DB 가 덮어써 값이 어긋난다). 성능용 보조 인덱스는 이 문서에서 다루지 않고 유니크 제약만 표기한다.'
+  Note: '현재 구현된 스키마(src/main/resources/db/schema.sql + JPA 엔티티) 기준 ERD. 식별자는 BINARY(16) UUID(Hibernate @UuidGenerator TIME), PK 컬럼명은 전 테이블 id. 완료된 운동 기록은 workout_history 계층, 운동 템플릿은 workout_template 계층. 순서 컬럼은 order_index(0-based), 시간 컬럼은 단위 접미사 없이 초 단위 int(active_duration·duration·rest·target_duration). enum 은 MySQL 네이티브 ENUM 이며 값은 대문자(Hibernate EnumType.STRING). 문자열은 utf8mb4_unicode_ci. 시각 컬럼은 서버 시간대와 무관하게 UTC 로 저장한다(hibernate.jdbc.time_zone=UTC + preferred_instant_jdbc_type=TIMESTAMP). 달력 집계가 SQL 에서 KST 오프셋을 더해 날짜를 끊으므로 저장값이 UTC 여야 한다. created_at/updated_at 은 BaseTimeEntity 가 값을 채우며, DB DEFAULT 는 컬럼을 명시하지 않는 seed INSERT 를 위한 보루다. ON UPDATE CURRENT_TIMESTAMP 는 쓰지 않는다(Hibernate 가 쓴 updated_at 을 DB 가 덮어써 값이 어긋난다). 성능용 보조 인덱스는 이 문서에서 다루지 않고 유니크 제약만 표기한다.'
 }
 
 Enum muscle_role {

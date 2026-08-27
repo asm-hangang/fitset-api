@@ -30,17 +30,17 @@ class WorkoutHistoryCommitRequestTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private static WorkoutHistoryCommitRequest 요청(int activeDurationSeconds, List<InnerExerciseRequest> exercises) {
-        return new WorkoutHistoryCommitRequest(null, STARTED, ENDED, activeDurationSeconds, exercises);
+    private static WorkoutHistoryCommitRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises) {
+        return new WorkoutHistoryCommitRequest(null, STARTED, ENDED, activeDuration, exercises);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {
         return new InnerExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private static InnerSetRequest 세트(String weight, Integer reps, Integer durationSeconds, Integer restSeconds) {
+    private static InnerSetRequest 세트(String weight, Integer reps, Integer duration, Integer rest) {
         return new InnerSetRequest(
-                weight == null ? null : new BigDecimal(weight), reps, durationSeconds, restSeconds);
+                weight == null ? null : new BigDecimal(weight), reps, duration, rest);
     }
 
     private static InnerSetRequest 기본_세트() {

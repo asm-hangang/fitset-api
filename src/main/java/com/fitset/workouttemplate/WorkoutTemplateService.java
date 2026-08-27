@@ -90,7 +90,7 @@ public class WorkoutTemplateService {
                 added.addSet(
                         set.defaultWeight() == null ? BigDecimal.ZERO : set.defaultWeight(),
                         set.targetReps() == null ? 0 : set.targetReps(),
-                        set.targetDurationSeconds() == null ? 0 : set.targetDurationSeconds());
+                        set.targetDuration() == null ? 0 : set.targetDuration());
             }
         }
     }

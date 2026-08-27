@@ -13,7 +13,7 @@ public record UserProfileRequest(
         @NotBlank String profileImageUrl,
         @NotNull Gender gender,
         @NotNull LocalDate birthDate,
-        @NotNull BigDecimal heightCm,
+        @NotNull BigDecimal height,
         @NotNull WorkoutGoal workoutGoal,
         @NotNull Level level
 ) {

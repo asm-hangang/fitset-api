@@ -14,7 +14,7 @@ public record UserProfileResponse(
         String profileImageUrl,
         Gender gender,
         LocalDate birthDate,
-        BigDecimal heightCm,
+        BigDecimal height,
         WorkoutGoal workoutGoal,
         Level level
 ) {

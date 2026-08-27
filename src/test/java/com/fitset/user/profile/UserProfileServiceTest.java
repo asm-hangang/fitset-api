@@ -61,7 +61,7 @@ class UserProfileServiceTest {
             // then
             assertThat(response.nickname()).isEqualTo("헬창러");
             assertThat(response.gender()).isEqualTo(Gender.MALE);
-            assertThat(response.heightCm()).isEqualByComparingTo(new BigDecimal("175.5"));
+            assertThat(response.height()).isEqualByComparingTo(new BigDecimal("175.5"));
         }
     }
 

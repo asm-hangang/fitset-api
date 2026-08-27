@@ -8,8 +8,8 @@ public record WorkoutHistorySummaryResponse(
         UUID id,
         Instant startedAt,
         Instant endedAt,
-        int pauseSeconds,
-        int activeDurationSeconds,
+        int pause,
+        int activeDuration,
         int exerciseCount
 ) {
 

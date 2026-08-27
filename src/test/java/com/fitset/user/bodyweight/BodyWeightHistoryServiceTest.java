@@ -55,7 +55,7 @@ class BodyWeightHistoryServiceTest {
                     USER_ID, new BodyWeightHistoryCreateRequest(new BigDecimal("72.40"), MEASURED_AT));
 
             // then
-            assertThat(response.weightKg()).isEqualByComparingTo(new BigDecimal("72.40"));
+            assertThat(response.weight()).isEqualByComparingTo(new BigDecimal("72.40"));
             assertThat(response.measuredAt()).isEqualTo(MEASURED_AT);
         }
     }
@@ -74,7 +74,7 @@ class BodyWeightHistoryServiceTest {
 
             // then
             assertThat(responses).hasSize(2);
-            assertThat(responses.getFirst().weightKg()).isEqualByComparingTo(new BigDecimal("72.40"));
+            assertThat(responses.getFirst().weight()).isEqualByComparingTo(new BigDecimal("72.40"));
         }
 
         @Test

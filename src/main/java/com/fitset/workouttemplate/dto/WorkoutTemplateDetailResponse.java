@@ -52,7 +52,7 @@ public record WorkoutTemplateDetailResponse(
             int orderIndex,
             BigDecimal defaultWeight,
             int targetReps,
-            int targetDurationSeconds
+            int targetDuration
     ) {
 
         public static InnerSetResponse from(WorkoutExerciseSetTemplate set) {

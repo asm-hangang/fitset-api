@@ -19,8 +19,8 @@ class WorkoutHistoryTest {
     private static final int ELAPSED_SECONDS = 3900;
     private static final int ACTIVE_SECONDS = 3600;
 
-    private WorkoutHistory workoutHistory(Instant startedAt, Instant endedAt, int activeDurationSeconds) {
-        return WorkoutHistory.create(UUID.randomUUID(), null, startedAt, endedAt, activeDurationSeconds);
+    private WorkoutHistory workoutHistory(Instant startedAt, Instant endedAt, int activeDuration) {
+        return WorkoutHistory.create(UUID.randomUUID(), null, startedAt, endedAt, activeDuration);
     }
 
     @Nested
@@ -92,19 +92,19 @@ class WorkoutHistoryTest {
 
         // 세션 내내 멈춰 있었으면 0 이 정상이다.
         @Test
-        void activeDurationSeconds가_0이면_통과한다() {
+        void activeDuration이_0이면_통과한다() {
             assertThatCode(() -> workoutHistory(STARTED, ENDED, 0))
                     .doesNotThrowAnyException();
         }
 
         @Test
-        void activeDurationSeconds가_경과_시간과_같으면_통과한다() {
+        void activeDuration이_경과_시간과_같으면_통과한다() {
             assertThatCode(() -> workoutHistory(STARTED, ENDED, ELAPSED_SECONDS))
                     .doesNotThrowAnyException();
         }
 
         @Test
-        void activeDurationSeconds가_경과_시간을_넘으면_INVALID_REQUEST() {
+        void activeDuration이_경과_시간을_넘으면_INVALID_REQUEST() {
             assertThatThrownBy(() -> workoutHistory(STARTED, ENDED, ELAPSED_SECONDS + 1))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")

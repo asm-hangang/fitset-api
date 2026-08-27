@@ -41,7 +41,7 @@ class BodyWeightHistoryTest {
         }
 
         @Test
-        void weightKg가_없으면_생성할_수_없다() {
+        void weight가_없으면_생성할_수_없다() {
             // when & then
             assertThatThrownBy(() -> BodyWeightHistory.create(USER_ID, null, MEASURED_AT))
                     .isInstanceOf(NullPointerException.class);

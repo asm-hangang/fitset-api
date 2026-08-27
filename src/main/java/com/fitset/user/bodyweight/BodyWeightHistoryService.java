@@ -19,7 +19,7 @@ public class BodyWeightHistoryService {
 
     @Transactional
     public BodyWeightHistoryResponse createHistory(UUID userId, BodyWeightHistoryCreateRequest request) {
-        BodyWeightHistory log = BodyWeightHistory.create(userId, request.weightKg(), request.measuredAt());
+        BodyWeightHistory log = BodyWeightHistory.create(userId, request.weight(), request.measuredAt());
 
         return BodyWeightHistoryResponse.from(bodyWeightHistoryRepository.save(log));
     }

@@ -41,11 +41,11 @@ public class UserProfileService {
 
     private UserProfile newProfile(UUID userId, UserProfileRequest request) {
         return UserProfile.create(userId, request.nickname(), request.profileImageUrl(), request.gender(),
-                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
+                request.birthDate(), request.height(), request.workoutGoal(), request.level());
     }
 
     private void replaceSnapshot(UserProfile profile, UserProfileRequest request) {
         profile.replaceSnapshot(request.nickname(), request.profileImageUrl(), request.gender(),
-                request.birthDate(), request.heightCm(), request.workoutGoal(), request.level());
+                request.birthDate(), request.height(), request.workoutGoal(), request.level());
     }
 }

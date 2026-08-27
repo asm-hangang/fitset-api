@@ -103,7 +103,7 @@ class WorkoutHistoryServiceTest {
 
             // then
             assertThat(page.items()).hasSize(2);
-            assertThat(page.items().getFirst().activeDurationSeconds()).isEqualTo(3600);
+            assertThat(page.items().getFirst().activeDuration()).isEqualTo(3600);
             assertThat(page.hasNext()).isTrue();
             assertThat(page.lastCursor()).isEqualTo("다음커서");
         }
@@ -127,33 +127,33 @@ class WorkoutHistoryServiceTest {
     @Nested
     class 사용자는_월별_운동_달력을_조회할_수_있다 {
 
+        // 집계는 DB 가 한다. 서비스는 달 범위만 정해 넘긴다.
         @Test
-        void 그_달의_세션을_날짜별_집계로_반환한다() {
+        void 그_달의_날짜별_집계를_그대로_반환한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutHistoryRepository.findAllByUserIdInRange(eq(ownerId), any(), any()))
-                    .willReturn(List.of(workoutHistoryOf(ownerId, null)));
+            WorkoutCalendarDayResponse day = new WorkoutCalendarDayResponse(LocalDate.of(2026, 7, 3), 1, 3600);
+            given(workoutHistoryRepository.findCalendarByUserIdInRange(eq(ownerId), any(), any()))
+                    .willReturn(List.of(day));
 
             // when
             List<WorkoutCalendarDayResponse> days = service.getWorkoutCalendar(ownerId, "2026-07");
 
             // then
-            assertThat(days).hasSize(1);
-            assertThat(days.getFirst().date()).isEqualTo(LocalDate.of(2026, 7, 3));
-            assertThat(days.getFirst().workoutCount()).isEqualTo(1);
+            assertThat(days).containsExactly(day);
         }
 
         @Test
         void KST_기준으로_달_범위를_넘긴다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutHistoryRepository.findAllByUserIdInRange(eq(ownerId), any(), any())).willReturn(List.of());
+            given(workoutHistoryRepository.findCalendarByUserIdInRange(eq(ownerId), any(), any())).willReturn(List.of());
 
             // when
             service.getWorkoutCalendar(ownerId, "2026-07");
 
             // then
-            then(workoutHistoryRepository).should().findAllByUserIdInRange(
+            then(workoutHistoryRepository).should().findCalendarByUserIdInRange(
                     ownerId, Instant.parse("2026-06-30T15:00:00Z"), Instant.parse("2026-07-31T15:00:00Z"));
         }
 
@@ -263,7 +263,7 @@ class WorkoutHistoryServiceTest {
             ArgumentCaptor<WorkoutHistory> captor = ArgumentCaptor.forClass(WorkoutHistory.class);
             then(workoutHistoryRepository).should().save(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(ownerId);
-            assertThat(response.activeDurationSeconds()).isEqualTo(3600);
+            assertThat(response.activeDuration()).isEqualTo(3600);
             assertThat(response.exercises().getFirst().sets()).hasSize(1);
         }
 

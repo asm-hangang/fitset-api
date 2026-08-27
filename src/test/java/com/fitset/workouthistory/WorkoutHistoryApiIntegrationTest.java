@@ -38,12 +38,12 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                   "routineId": %s,
                   "startedAt": "2026-07-03T09:00:00Z",
                   "endedAt": "2026-07-03T10:05:00Z",
-                  "activeDurationSeconds": 3600,
+                  "activeDuration": 3600,
                   "exercises": [
                     {
                       "exerciseId": "%s",
                       "sets": [
-                        { "weight": 62.5, "reps": 10, "durationSeconds": 45, "restSeconds": 90 }
+                        { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 }
                       ]
                     }
                   ]
@@ -66,14 +66,14 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(header().string(HttpHeaders.LOCATION,
                             org.hamcrest.Matchers.containsString("/api/v1/workouts/")))
                     .andExpect(jsonPath("$.data.id").exists())
-                    .andExpect(jsonPath("$.data.pauseSeconds").value(300))
-                    .andExpect(jsonPath("$.data.activeDurationSeconds").value(3600))
+                    .andExpect(jsonPath("$.data.pause").value(300))
+                    .andExpect(jsonPath("$.data.activeDuration").value(3600))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseName").value("바벨 벤치프레스"))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].weight").value(62.5))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].reps").value(10))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].restSeconds").value(90));
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].rest").value(90));
         }
 
         @Test
@@ -140,9 +140,9 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void activeDurationSeconds가_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
+        void activeDuration이_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            String body = commitBody(bench.getId()).replace("\"activeDurationSeconds\": 3600", "\"activeDurationSeconds\": 3901");
+            String body = commitBody(bench.getId()).replace("\"activeDuration\": 3600", "\"activeDuration\": 3901");
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -220,8 +220,8 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
-                    .andExpect(jsonPath("$.data.items[0].pauseSeconds").value(300))
-                    .andExpect(jsonPath("$.data.items[0].activeDurationSeconds").value(3600))
+                    .andExpect(jsonPath("$.data.items[0].pause").value(300))
+                    .andExpect(jsonPath("$.data.items[0].activeDuration").value(3600))
                     .andExpect(jsonPath("$.data.page.hasNext").value(false));
         }
 
@@ -333,9 +333,25 @@ class WorkoutHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].date").value("2026-07-03"))
                     .andExpect(jsonPath("$.data.items[0].workoutCount").value(2))
-                    .andExpect(jsonPath("$.data.items[0].totalActiveDurationSeconds").value(7200))
+                    .andExpect(jsonPath("$.data.items[0].totalActiveDuration").value(7200))
                     .andExpect(jsonPath("$.data.items[1].date").value("2026-07-05"))
                     .andExpect(jsonPath("$.data.items[1].workoutCount").value(1));
+        }
+
+        // 날짜를 끊는 기준이 SQL 로 옮겨갔으니 경계도 DB 에 물어 확인한다.
+        @Test
+        void UTC_로는_전달_말일이어도_KST_날짜로_묶는다() throws Exception {
+            // given — KST 로는 7월 1일 오전 8시에 한 운동
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            세션을_저장한다(ownerId, bench, "2026-06-30T23:00:00Z");
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/calendar").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].date").value("2026-07-01"));
         }
 
         @Test
