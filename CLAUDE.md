@@ -23,8 +23,8 @@
 5. **리뷰** — 리뷰어를 지정한다. 리뷰 반영 커밋도 같은 브랜치에 쌓는다.
 6. **CI** — PR 의 CI 가 green 인 것을 확인한다. 빨간 상태로 머지하지 않는다.
 7. **머지** — Squash and merge. 머지 후 토픽 브랜치는 삭제한다.
-8. **stage 배포** — `main` 푸시로 도는 CD 가 이미지를 ECR 에 올리고(태그=커밋 SHA) `fitset-infra` 의 `gitops/charts/core-api/values-stage.yaml` 태그를 갱신한다. ArgoCD 가 그걸 받아 stage 에 반영한다.
-9. **프로모션** — prod 는 stage 에서 검증한 **그 태그를** `values-prod.yaml` 로 옮겨 배포한다. 재빌드하지 않는다. **스키마가 바뀌는 변경은 배포 전에 해당 환경 DB 에 직접 적용해 둔다** — 부팅 시 스키마 자동 실행은 없고 `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. `src/main/resources/db/schema.sql` 은 현재 스키마를 적어 두는 참고 파일이지 적용 수단이 아니므로 함께 갱신한다. 운영 데이터가 있으면 컬럼 추가·백필·제거를 나눠 무중단으로 넘긴다.
+8. **stage 배포** — `main` 푸시로 도는 CD 가 이미지를 ECR 에 올리고(태그=커밋 SHA) `fitset-gitops` 의 `gitops/workloads/core-api/overlays/stage/kustomization.yaml` 에 있는 `images[].newTag` 를 갱신한다. ArgoCD 가 그걸 받아 stage 에 반영한다.
+9. **프로모션** — prod 는 stage 에서 검증한 **그 태그를** `overlays/prod/kustomization.yaml` 로 옮겨 배포한다. 재빌드하지 않는다. **스키마가 바뀌는 변경은 배포 전에 해당 환경 DB 에 직접 적용해 둔다** — 부팅 시 스키마 자동 실행은 없고 `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. `src/main/resources/db/schema.sql` 은 현재 스키마를 적어 두는 참고 파일이지 적용 수단이 아니므로 함께 갱신한다. 운영 데이터가 있으면 컬럼 추가·백필·제거를 나눠 무중단으로 넘긴다.
 
 ## 핵심 요약
 

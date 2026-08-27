@@ -16,8 +16,8 @@ permissions:
 env:
   AWS_REGION: ap-northeast-2
   ECR_REPOSITORY: fitset-api
-  INFRA_REPOSITORY: asm-hangang/fitset-infra
-  VALUES_FILE: gitops/charts/core-api/values-stage.yaml
+  GITOPS_REPOSITORY: asm-hangang/fitset-gitops
+  OVERLAY_FILE: gitops/workloads/core-api/overlays/stage/kustomization.yaml
 
 jobs:
   deploy:
@@ -55,46 +55,49 @@ jobs:
         id: timer-build
         run: echo "built=$(date +%s)" >> "$GITHUB_OUTPUT"
 
-      - name: 인프라 저장소 토큰 확인
+      - name: gitops 저장소 토큰 확인
         id: token-check
         env:
-          INFRA_REPO_TOKEN: ${{ secrets.INFRA_REPO_TOKEN }}
+          GITOPS_REPO_TOKEN: ${{ secrets.GITOPS_REPO_TOKEN }}
         run: |
           # 이미지는 이미 ECR 에 올라갔다. 여기서 멈춰도 태그만 수동으로 옮기면 배포된다.
-          if [ -z "$INFRA_REPO_TOKEN" ]; then
-            echo "::error::INFRA_REPO_TOKEN 시크릿이 없다. $INFRA_REPOSITORY 에 contents:write 권한을 가진 토큰을 등록해야 stage 태그가 자동 갱신된다."
+          if [ -z "$GITOPS_REPO_TOKEN" ]; then
+            echo "::error::GITOPS_REPO_TOKEN 시크릿이 없다. $GITOPS_REPOSITORY 에 contents:write 권한을 가진 토큰을 등록해야 stage 태그가 자동 갱신된다."
             exit 1
           fi
 
-      - name: Checkout infra repo
+      - name: Checkout gitops repo
         uses: actions/checkout@v4
         with:
-          repository: ${{ env.INFRA_REPOSITORY }}
-          token: ${{ secrets.INFRA_REPO_TOKEN }}
-          path: infra
+          repository: ${{ env.GITOPS_REPOSITORY }}
+          token: ${{ secrets.GITOPS_REPO_TOKEN }}
+          path: gitops
 
-      - name: stage image.tag 갱신
+      - name: stage 이미지 태그 갱신
         id: bump
-        working-directory: infra
+        working-directory: gitops
         run: |
-          # 줄 위치가 아니라 개수로 검증한다. 차트 구조가 바뀌어 tag 줄이 늘거나
-          # 사라지면, 엉뚱한 줄을 덮어쓰는 대신 여기서 멈추게 한다.
-          COUNT=$(grep -cE '^  tag: ' "$VALUES_FILE" || true)
+          # kustomize edit set image 는 쓰지 않는다. 파일을 통째로 재포맷하면서
+          # 주석을 전부 날려, 매 배포마다 무관한 diff 가 쌓인다.
+          #
+          # 줄 위치가 아니라 개수로 검증한다. 오버레이 구조가 바뀌어 newTag 줄이
+          # 늘거나 사라지면, 엉뚱한 줄을 덮어쓰는 대신 여기서 멈추게 한다.
+          COUNT=$(grep -cE '^    newTag: ' "$OVERLAY_FILE" || true)
           if [ "$COUNT" != "1" ]; then
-            echo "::error::$VALUES_FILE 의 'tag:' 줄이 ${COUNT}개다. 자동 갱신을 멈춘다."
+            echo "::error::$OVERLAY_FILE 의 'newTag:' 줄이 ${COUNT}개다. 자동 갱신을 멈춘다."
             exit 1
           fi
 
-          sed -i -E "s|^(  tag: ).*|\1\"${GITHUB_SHA}\"|" "$VALUES_FILE"
+          sed -i -E "s|^(    newTag: ).*|\1\"${GITHUB_SHA}\"|" "$OVERLAY_FILE"
 
-          if git diff --quiet -- "$VALUES_FILE"; then
+          if git diff --quiet -- "$OVERLAY_FILE"; then
             echo "이미 같은 태그다 — 커밋 생략"
             exit 0
           fi
 
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$VALUES_FILE"
+          git add "$OVERLAY_FILE"
           git commit -m "chore: stage 이미지 태그를 ${GITHUB_SHA:0:7} 로 갱신"
 
           # 다른 앱의 CD 가 같은 순간에 푸시하면 non-fast-forward 로 막힌다. 재시도한다.
@@ -103,7 +106,7 @@ jobs:
             echo "푸시 실패 — 재시도 $i"
             git pull --rebase --autostash
           done
-          echo "::error::$VALUES_FILE 푸시에 3회 실패했다."
+          echo "::error::$OVERLAY_FILE 푸시에 3회 실패했다."
           exit 1
 
       - name: 배포 결과 수집
@@ -153,7 +156,7 @@ jobs:
             EMOJI=":rotating_light:"; HEADLINE="stage 반영 실패"; COLOR="#d73a4a"
             STAGE="배포 준비"
             [ "$BUILD_OUTCOME" = "failure" ] && STAGE="이미지 빌드"
-            [ "$TOKEN_OUTCOME" = "failure" ] && STAGE="인프라 저장소 토큰 확인"
+            [ "$TOKEN_OUTCOME" = "failure" ] && STAGE="gitops 저장소 토큰 확인"
             [ "$BUMP_OUTCOME" = "failure" ] && STAGE="stage 태그 갱신"
           fi
 
