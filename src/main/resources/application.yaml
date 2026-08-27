@@ -51,9 +51,8 @@ springdoc:
     path: /api/swagger-ui.html
 
 management:
-  # 관리 엔드포인트를 API 와 다른 포트로 뺀다. 외부에 여는 문은 8080 하나로 유지한다.
-  server:
-    port: 8081
+  # API 와 같은 8080 에 둔다. Ingress 가 /api/* 와 /.well-known/jwks.json 만 라우팅하므로
+  # /actuator 는 클러스터 밖으로 나가지 않는다 — 포트를 가르면 차트만 복잡해진다.
   endpoints:
     web:
       exposure:

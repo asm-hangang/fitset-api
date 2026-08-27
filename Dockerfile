@@ -24,6 +24,5 @@ COPY --from=build /app/build/libs/*-SNAPSHOT.jar app.jar
 # 비루트 실행 (별도 사용자 생성 없이 숫자 UID/GID 사용)
 USER 1000:1000
 
-# 8080 은 API, 8081 은 관리 엔드포인트(헬스)
-EXPOSE 8080 8081
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
