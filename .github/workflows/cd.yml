@@ -1,202 +1,208 @@
-name: CD
+# CD 비활성화. 아래 내용은 전부 주석이다.
+#
+# stage 를 받을 준비가 아직 안 됐다 — GITOPS_REPO_TOKEN 시크릿, stage RDS 초기화,
+# /fitset/stage/db/url SSM 파라미터가 모두 미등록이라 main 에 머지해도 태그 갱신 단계에서
+# 실패한다. 준비가 끝나면 이 주석을 걷어내 그대로 되살린다.
 
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-concurrency:
-  group: cd-fitset-api
-  cancel-in-progress: false
-
-permissions:
-  id-token: write   # OIDC 로 AWS 역할 assume
-  contents: read
-
-env:
-  AWS_REGION: ap-northeast-2
-  ECR_REPOSITORY: fitset-api
-  GITOPS_REPOSITORY: asm-hangang/fitset-gitops
-  OVERLAY_FILE: gitops/workloads/core-api/overlays/stage/kustomization.yaml
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: 소요 시간 측정 시작
-        id: timer
-        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: arn:aws:iam::729743892772:role/fitset-github-deploy-role
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to Amazon ECR
-        id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build & push image (amd64, tagged by commit SHA)
-        id: build
-        env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
-        run: |
-          # GitOps 는 배포본을 태그로 되짚는다. 움직이는 latest 태그를 붙이면
-          # values 에 적힌 태그와 실제로 뜬 이미지가 갈라질 수 있어 SHA 만 단다.
-          IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
-          docker build --platform linux/amd64 -t "$IMAGE" .
-          docker push "$IMAGE"
-          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
-
-      - name: 이미지 빌드 종료 시각
-        id: timer-build
-        run: echo "built=$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      - name: gitops 저장소 토큰 확인
-        id: token-check
-        env:
-          GITOPS_REPO_TOKEN: ${{ secrets.GITOPS_REPO_TOKEN }}
-        run: |
-          # 이미지는 이미 ECR 에 올라갔다. 여기서 멈춰도 태그만 수동으로 옮기면 배포된다.
-          if [ -z "$GITOPS_REPO_TOKEN" ]; then
-            echo "::error::GITOPS_REPO_TOKEN 시크릿이 없다. $GITOPS_REPOSITORY 에 contents:write 권한을 가진 토큰을 등록해야 stage 태그가 자동 갱신된다."
-            exit 1
-          fi
-
-      - name: Checkout gitops repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ env.GITOPS_REPOSITORY }}
-          token: ${{ secrets.GITOPS_REPO_TOKEN }}
-          path: gitops
-
-      - name: stage 이미지 태그 갱신
-        id: bump
-        working-directory: gitops
-        run: |
-          # kustomize edit set image 는 쓰지 않는다. 파일을 통째로 재포맷하면서
-          # 주석을 전부 날려, 매 배포마다 무관한 diff 가 쌓인다.
-          #
-          # 줄 위치가 아니라 개수로 검증한다. 오버레이 구조가 바뀌어 newTag 줄이
-          # 늘거나 사라지면, 엉뚱한 줄을 덮어쓰는 대신 여기서 멈추게 한다.
-          COUNT=$(grep -cE '^    newTag: ' "$OVERLAY_FILE" || true)
-          if [ "$COUNT" != "1" ]; then
-            echo "::error::$OVERLAY_FILE 의 'newTag:' 줄이 ${COUNT}개다. 자동 갱신을 멈춘다."
-            exit 1
-          fi
-
-          sed -i -E "s|^(    newTag: ).*|\1\"${GITHUB_SHA}\"|" "$OVERLAY_FILE"
-
-          if git diff --quiet -- "$OVERLAY_FILE"; then
-            echo "이미 같은 태그다 — 커밋 생략"
-            exit 0
-          fi
-
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$OVERLAY_FILE"
-          git commit -m "chore: stage 이미지 태그를 ${GITHUB_SHA:0:7} 로 갱신"
-
-          # 다른 앱의 CD 가 같은 순간에 푸시하면 non-fast-forward 로 막힌다. 재시도한다.
-          for i in 1 2 3; do
-            git push && exit 0
-            echo "푸시 실패 — 재시도 $i"
-            git pull --rebase --autostash
-          done
-          echo "::error::$OVERLAY_FILE 푸시에 3회 실패했다."
-          exit 1
-
-      - name: 배포 결과 수집
-        id: result
-        if: always()
-        run: echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      - name: 핏봇 배포 결과 알림
-        if: always()
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          JOB_STATUS: ${{ job.status }}
-          START_TS: ${{ steps.timer.outputs.start }}
-          BUILT_TS: ${{ steps.timer-build.outputs.built }}
-          END_TS: ${{ steps.result.outputs.end }}
-          BUILD_OUTCOME: ${{ steps.build.outcome }}
-          BUMP_OUTCOME: ${{ steps.bump.outcome }}
-          TOKEN_OUTCOME: ${{ steps.token-check.outcome }}
-        run: |
-          # 웹훅 미설정 상태에서 배포 자체를 실패로 만들지 않는다
-          if [ -z "$SLACK_WEBHOOK_URL" ]; then
-            echo "SLACK_WEBHOOK_URL 미설정 — 알림 생략"
-            exit 0
-          fi
-
-          fmt() {  # 초 → "12분 54초"
-            if [ "$1" -lt 60 ]; then printf '%d초' "$1"; else printf '%d분 %d초' $(( $1 / 60 )) $(( $1 % 60 )); fi
-          }
-
-          NOW=$(date +%s)
-          START=${START_TS:-$NOW}
-          END=${END_TS:-$NOW}
-          TOTAL=$(fmt $(( END - START )))
-
-          # 빌드 전에 깨지면 단계별 내역 자체가 없다
-          BREAKDOWN=""
-          if [ -n "$BUILT_TS" ]; then
-            BREAKDOWN="이미지 빌드 $(fmt $(( BUILT_TS - START )))"
-            if [ "$END" -gt "$BUILT_TS" ]; then
-              BREAKDOWN="$BREAKDOWN  ·  태그 갱신 $(fmt $(( END - BUILT_TS )))"
-            fi
-          fi
-
-          if [ "$JOB_STATUS" = "success" ]; then
-            EMOJI=":rocket:"; HEADLINE="stage 반영 요청 완료"; COLOR="#2eb886"; STAGE=""
-          else
-            EMOJI=":rotating_light:"; HEADLINE="stage 반영 실패"; COLOR="#d73a4a"
-            STAGE="배포 준비"
-            [ "$BUILD_OUTCOME" = "failure" ] && STAGE="이미지 빌드"
-            [ "$TOKEN_OUTCOME" = "failure" ] && STAGE="gitops 저장소 토큰 확인"
-            [ "$BUMP_OUTCOME" = "failure" ] && STAGE="stage 태그 갱신"
-          fi
-
-          jq -n \
-            --arg emoji "$EMOJI" \
-            --arg headline "$HEADLINE" \
-            --arg color "$COLOR" \
-            --arg subject "$(git log -1 --pretty=%s)" \
-            --arg sha "${GITHUB_SHA:0:7}" \
-            --arg shaurl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
-            --arg runurl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --arg actor "$GITHUB_ACTOR" \
-            --arg total "$TOTAL" \
-            --arg breakdown "$BREAKDOWN" \
-            --arg branch "$GITHUB_REF_NAME" \
-            --arg run "$GITHUB_RUN_NUMBER" \
-            --arg stage "$STAGE" \
-            '
-            def field($label; $value): { type: "mrkdwn", text: ("*" + $label + "*\n" + $value) };
-            {
-              text: ($headline + " — fitset-api " + $sha + " (" + $total + ")"),
-              attachments: [{
-                color: $color,
-                blocks: [
-                  { type: "header",
-                    text: { type: "plain_text", text: ($emoji + " " + $headline + " · fitset-api"), emoji: true } },
-                  { type: "section",
-                    text: { type: "mrkdwn", text: ("<" + $shaurl + "|`" + $sha + "`>  " + $subject) } },
-                  { type: "section",
-                    fields: ( [ field("소요 시간"; $total), field("이미지 태그"; $sha) ]
-                              + (if $breakdown == "" then [] else [ field("단계별"; $breakdown) ] end)
-                              + (if $stage == "" then [] else [ field("실패 단계"; $stage) ] end)
-                              + [ field("배포자"; $actor) ] ) },
-                  { type: "actions",
-                    elements: [ { type: "button",
-                                  text: { type: "plain_text", text: "실행 로그 보기" },
-                                  url: $runurl } ] },
-                  { type: "context",
-                    elements: [ { type: "mrkdwn", text: ("`" + $branch + "` 브랜치  ·  실행 #" + $run + "  ·  ArgoCD 동기화는 별도로 확인한다") } ] }
-                ]
-              }]
-            }' \
-            | curl -sS --fail-with-body -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
+# name: CD
+#
+# on:
+#   push:
+#     branches: [main]
+#   workflow_dispatch:
+#
+# concurrency:
+#   group: cd-fitset-api
+#   cancel-in-progress: false
+#
+# permissions:
+#   id-token: write   # OIDC 로 AWS 역할 assume
+#   contents: read
+#
+# env:
+#   AWS_REGION: ap-northeast-2
+#   ECR_REPOSITORY: fitset-api
+#   GITOPS_REPOSITORY: asm-hangang/fitset-gitops
+#   OVERLAY_FILE: gitops/workloads/core-api/overlays/stage/kustomization.yaml
+#
+# jobs:
+#   deploy:
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v4
+#
+#       - name: 소요 시간 측정 시작
+#         id: timer
+#         run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+#
+#       - name: Configure AWS credentials (OIDC)
+#         uses: aws-actions/configure-aws-credentials@v4
+#         with:
+#           role-to-assume: arn:aws:iam::729743892772:role/fitset-github-deploy-role
+#           aws-region: ${{ env.AWS_REGION }}
+#
+#       - name: Login to Amazon ECR
+#         id: ecr
+#         uses: aws-actions/amazon-ecr-login@v2
+#
+#       - name: Build & push image (amd64, tagged by commit SHA)
+#         id: build
+#         env:
+#           REGISTRY: ${{ steps.ecr.outputs.registry }}
+#         run: |
+#           # GitOps 는 배포본을 태그로 되짚는다. 움직이는 latest 태그를 붙이면
+#           # values 에 적힌 태그와 실제로 뜬 이미지가 갈라질 수 있어 SHA 만 단다.
+#           IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
+#           docker build --platform linux/amd64 -t "$IMAGE" .
+#           docker push "$IMAGE"
+#           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+#
+#       - name: 이미지 빌드 종료 시각
+#         id: timer-build
+#         run: echo "built=$(date +%s)" >> "$GITHUB_OUTPUT"
+#
+#       - name: gitops 저장소 토큰 확인
+#         id: token-check
+#         env:
+#           GITOPS_REPO_TOKEN: ${{ secrets.GITOPS_REPO_TOKEN }}
+#         run: |
+#           # 이미지는 이미 ECR 에 올라갔다. 여기서 멈춰도 태그만 수동으로 옮기면 배포된다.
+#           if [ -z "$GITOPS_REPO_TOKEN" ]; then
+#             echo "::error::GITOPS_REPO_TOKEN 시크릿이 없다. $GITOPS_REPOSITORY 에 contents:write 권한을 가진 토큰을 등록해야 stage 태그가 자동 갱신된다."
+#             exit 1
+#           fi
+#
+#       - name: Checkout gitops repo
+#         uses: actions/checkout@v4
+#         with:
+#           repository: ${{ env.GITOPS_REPOSITORY }}
+#           token: ${{ secrets.GITOPS_REPO_TOKEN }}
+#           path: gitops
+#
+#       - name: stage 이미지 태그 갱신
+#         id: bump
+#         working-directory: gitops
+#         run: |
+#           # kustomize edit set image 는 쓰지 않는다. 파일을 통째로 재포맷하면서
+#           # 주석을 전부 날려, 매 배포마다 무관한 diff 가 쌓인다.
+#           #
+#           # 줄 위치가 아니라 개수로 검증한다. 오버레이 구조가 바뀌어 newTag 줄이
+#           # 늘거나 사라지면, 엉뚱한 줄을 덮어쓰는 대신 여기서 멈추게 한다.
+#           COUNT=$(grep -cE '^    newTag: ' "$OVERLAY_FILE" || true)
+#           if [ "$COUNT" != "1" ]; then
+#             echo "::error::$OVERLAY_FILE 의 'newTag:' 줄이 ${COUNT}개다. 자동 갱신을 멈춘다."
+#             exit 1
+#           fi
+#
+#           sed -i -E "s|^(    newTag: ).*|\1\"${GITHUB_SHA}\"|" "$OVERLAY_FILE"
+#
+#           if git diff --quiet -- "$OVERLAY_FILE"; then
+#             echo "이미 같은 태그다 — 커밋 생략"
+#             exit 0
+#           fi
+#
+#           git config user.name  "github-actions[bot]"
+#           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+#           git add "$OVERLAY_FILE"
+#           git commit -m "chore: stage 이미지 태그를 ${GITHUB_SHA:0:7} 로 갱신"
+#
+#           # 다른 앱의 CD 가 같은 순간에 푸시하면 non-fast-forward 로 막힌다. 재시도한다.
+#           for i in 1 2 3; do
+#             git push && exit 0
+#             echo "푸시 실패 — 재시도 $i"
+#             git pull --rebase --autostash
+#           done
+#           echo "::error::$OVERLAY_FILE 푸시에 3회 실패했다."
+#           exit 1
+#
+#       - name: 배포 결과 수집
+#         id: result
+#         if: always()
+#         run: echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
+#
+#       - name: 핏봇 배포 결과 알림
+#         if: always()
+#         env:
+#           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+#           JOB_STATUS: ${{ job.status }}
+#           START_TS: ${{ steps.timer.outputs.start }}
+#           BUILT_TS: ${{ steps.timer-build.outputs.built }}
+#           END_TS: ${{ steps.result.outputs.end }}
+#           BUILD_OUTCOME: ${{ steps.build.outcome }}
+#           BUMP_OUTCOME: ${{ steps.bump.outcome }}
+#           TOKEN_OUTCOME: ${{ steps.token-check.outcome }}
+#         run: |
+#           # 웹훅 미설정 상태에서 배포 자체를 실패로 만들지 않는다
+#           if [ -z "$SLACK_WEBHOOK_URL" ]; then
+#             echo "SLACK_WEBHOOK_URL 미설정 — 알림 생략"
+#             exit 0
+#           fi
+#
+#           fmt() {  # 초 → "12분 54초"
+#             if [ "$1" -lt 60 ]; then printf '%d초' "$1"; else printf '%d분 %d초' $(( $1 / 60 )) $(( $1 % 60 )); fi
+#           }
+#
+#           NOW=$(date +%s)
+#           START=${START_TS:-$NOW}
+#           END=${END_TS:-$NOW}
+#           TOTAL=$(fmt $(( END - START )))
+#
+#           # 빌드 전에 깨지면 단계별 내역 자체가 없다
+#           BREAKDOWN=""
+#           if [ -n "$BUILT_TS" ]; then
+#             BREAKDOWN="이미지 빌드 $(fmt $(( BUILT_TS - START )))"
+#             if [ "$END" -gt "$BUILT_TS" ]; then
+#               BREAKDOWN="$BREAKDOWN  ·  태그 갱신 $(fmt $(( END - BUILT_TS )))"
+#             fi
+#           fi
+#
+#           if [ "$JOB_STATUS" = "success" ]; then
+#             EMOJI=":rocket:"; HEADLINE="stage 반영 요청 완료"; COLOR="#2eb886"; STAGE=""
+#           else
+#             EMOJI=":rotating_light:"; HEADLINE="stage 반영 실패"; COLOR="#d73a4a"
+#             STAGE="배포 준비"
+#             [ "$BUILD_OUTCOME" = "failure" ] && STAGE="이미지 빌드"
+#             [ "$TOKEN_OUTCOME" = "failure" ] && STAGE="gitops 저장소 토큰 확인"
+#             [ "$BUMP_OUTCOME" = "failure" ] && STAGE="stage 태그 갱신"
+#           fi
+#
+#           jq -n \
+#             --arg emoji "$EMOJI" \
+#             --arg headline "$HEADLINE" \
+#             --arg color "$COLOR" \
+#             --arg subject "$(git log -1 --pretty=%s)" \
+#             --arg sha "${GITHUB_SHA:0:7}" \
+#             --arg shaurl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
+#             --arg runurl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+#             --arg actor "$GITHUB_ACTOR" \
+#             --arg total "$TOTAL" \
+#             --arg breakdown "$BREAKDOWN" \
+#             --arg branch "$GITHUB_REF_NAME" \
+#             --arg run "$GITHUB_RUN_NUMBER" \
+#             --arg stage "$STAGE" \
+#             '
+#             def field($label; $value): { type: "mrkdwn", text: ("*" + $label + "*\n" + $value) };
+#             {
+#               text: ($headline + " — fitset-api " + $sha + " (" + $total + ")"),
+#               attachments: [{
+#                 color: $color,
+#                 blocks: [
+#                   { type: "header",
+#                     text: { type: "plain_text", text: ($emoji + " " + $headline + " · fitset-api"), emoji: true } },
+#                   { type: "section",
+#                     text: { type: "mrkdwn", text: ("<" + $shaurl + "|`" + $sha + "`>  " + $subject) } },
+#                   { type: "section",
+#                     fields: ( [ field("소요 시간"; $total), field("이미지 태그"; $sha) ]
+#                               + (if $breakdown == "" then [] else [ field("단계별"; $breakdown) ] end)
+#                               + (if $stage == "" then [] else [ field("실패 단계"; $stage) ] end)
+#                               + [ field("배포자"; $actor) ] ) },
+#                   { type: "actions",
+#                     elements: [ { type: "button",
+#                                   text: { type: "plain_text", text: "실행 로그 보기" },
+#                                   url: $runurl } ] },
+#                   { type: "context",
+#                     elements: [ { type: "mrkdwn", text: ("`" + $branch + "` 브랜치  ·  실행 #" + $run + "  ·  ArgoCD 동기화는 별도로 확인한다") } ] }
+#                 ]
+#               }]
+#             }' \
+#             | curl -sS --fail-with-body -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
