@@ -1,9 +1,7 @@
 server:
-  tomcat:
-    # 톰캣 스레드 풀 메트릭(tomcat_threads_*)은 MBean 레지스트리를 켜야 나온다.
-    # 웹 계층 포화를 보는 지표라 커넥션 풀·CPU 만으로는 대체되지 않는다.
-    mbeanregistry:
-      enabled: true
+  # SIGTERM 을 받으면 진행 중인 요청을 마치고 종료한다.
+  # 롤링 업데이트마다 처리 중이던 요청이 끊기는 것을 막는다.
+  shutdown: graceful
 
 spring:
   application:
@@ -11,6 +9,10 @@ spring:
 
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
+
+  lifecycle:
+    # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
+    timeout-per-shutdown-phase: 20s
 
   jpa:
     open-in-view: false
@@ -28,7 +30,7 @@ fitset:
   media:
     base-url: https://dtcevtkuvdwt9.cloudfront.net
   jwt:
-    # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 ECS 태스크 정의가 SSM Parameter Store에서 주입.
+    # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 배포 환경이 시크릿으로 주입.
     # 미주입 시(로컬·테스트) 기동 시 키페어를 생성한다.
     private-key: ${JWT_PRIVATE_KEY:}
     key-id: ${JWT_KEY_ID:}
@@ -49,27 +51,17 @@ springdoc:
     path: /api/swagger-ui.html
 
 management:
+  # API 와 같은 8080 에 둔다. Ingress 가 /api/* 와 /.well-known/jwks.json 만 라우팅하므로
+  # /actuator 는 클러스터 밖으로 나가지 않는다 — 포트를 가르면 차트만 복잡해진다.
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: health
   endpoint:
     health:
       show-details: never
-  metrics:
-    tags:
-      application: ${spring.application.name}
-      environment: ${SPRING_PROFILES_ACTIVE:local}
-    distribution:
-      # 버킷을 내보내 Grafana 에서 histogram_quantile 로 분위수를 계산한다.
-      # 인스턴스별 사전계산값(percentiles)과 달리 태스크를 늘려도 합산할 수 있다.
-      percentiles-histogram:
-        http.server.requests: true
-        # 진행 중 요청 수를 보는 지표라 분포가 필요 없다. 켜두면 버킷만 늘어난다.
-        http.server.requests.active: false
-      # 기본 범위(1ms~30s)는 엔드포인트당 버킷을 69개 만든다. 무료 티어의 활성
-      # 시리즈 한도를 아끼기 위해 실제 관심 구간으로 좁힌다.
-      minimum-expected-value:
-        http.server.requests: 10ms
-      maximum-expected-value:
-        http.server.requests: 10s
+      # /actuator/health/liveness · /actuator/health/readiness 를 나눠 노출한다.
+      # 두 그룹 모두 애플리케이션 상태만 보고 DB 는 보지 않는다 — DB 는 모든 인스턴스가
+      # 같은 대상을 보므로, readiness 에 넣으면 순단에 전체가 한꺼번에 트래픽에서 빠진다.
+      probes:
+        enabled: true

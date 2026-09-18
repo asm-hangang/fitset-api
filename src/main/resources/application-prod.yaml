@@ -8,17 +8,6 @@ spring:
 
   jpa:
     hibernate:
+      # 스키마는 운영 DB 에 직접 적용해 관리한다. 부팅은 매핑과 실제 스키마가 맞는지 검증만 한다.
       ddl-auto: validate
-    # schema.sql·seed.sql 을 Hibernate 검증(validate) '이전'에 실행하도록 지연하지 않는다.
-    # → 부팅 시 스키마 생성 후 validate 가 통과하므로 배포 전 수동 DDL 적용이 불필요하다.
-    defer-datasource-initialization: false
     show-sql: false
-
-  # 부팅 시 스키마·시드 자동 실행
-  # (schema: CREATE TABLE IF NOT EXISTS / seed: INSERT IGNORE → 매 부팅 안전).
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:db/schema.sql
-      data-locations: classpath:db/seed.sql
-      encoding: UTF-8
