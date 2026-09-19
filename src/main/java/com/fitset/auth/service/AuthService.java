@@ -1,0 +1,56 @@
+package com.fitset.auth.service;
+
+import com.fitset.auth.domain.AuthProvider;
+import com.fitset.auth.domain.AuthToken;
+import com.fitset.auth.domain.LoginResult;
+import com.fitset.auth.domain.RegisteredUser;
+import com.fitset.auth.domain.SocialIdentity;
+import com.fitset.auth.dto.LoginRequest;
+import com.fitset.auth.dto.TokenRefreshRequest;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
+import com.fitset.user.service.UserProfileReader;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AuthService {
+
+    private final SocialIdentityVerifier socialIdentityVerifier;
+    private final UserRegistrar userRegistrar;
+    private final UserProfileReader userProfileReader;
+    private final AuthTokenManager authTokenManager;
+
+    @Transactional
+    public LoginResult login(LoginRequest request) {
+        verifyPrivacyConsent(request);
+
+        AuthProvider provider = AuthProvider.from(request.provider());
+        SocialIdentity socialIdentity = socialIdentityVerifier.verify(provider, request.providerToken());
+        RegisteredUser registeredUser = userRegistrar.findOrRegister(
+                provider, socialIdentity.providerUserId(), socialIdentity.email());
+        AuthToken token = authTokenManager.issue(registeredUser.user().id());
+
+        return new LoginResult(registeredUser, token, userProfileReader.exists(registeredUser.user().id()));
+    }
+
+    @Transactional
+    public AuthToken refresh(TokenRefreshRequest request) {
+        return authTokenManager.reissue(request.refreshToken());
+    }
+
+    @Transactional
+    public void logout(UUID loginUserId) {
+        authTokenManager.revoke(loginUserId);
+    }
+
+    private void verifyPrivacyConsent(LoginRequest request) {
+        if (!request.agreedToPrivacyPolicy()) {
+            throw new BusinessException(ErrorCode.PRIVACY_CONSENT_REQUIRED);
+        }
+    }
+}

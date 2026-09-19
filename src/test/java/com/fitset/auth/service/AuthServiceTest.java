@@ -5,22 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.auth.AuthService;
-import com.fitset.auth.account.AuthProvider;
-import com.fitset.auth.account.RegisteredUser;
-import com.fitset.auth.account.SocialUser;
-import com.fitset.auth.account.UserRegistrar;
+import com.fitset.auth.domain.AuthProvider;
+import com.fitset.auth.domain.RegisteredUser;
+import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.dto.LoginRequest;
-import com.fitset.auth.dto.LoginResponse;
+import com.fitset.auth.domain.LoginResult;
 import com.fitset.auth.dto.TokenRefreshRequest;
-import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.social.SocialIdentity;
-import com.fitset.auth.social.SocialIdentityVerifier;
-import com.fitset.auth.token.AuthToken;
-import com.fitset.auth.token.AuthTokenManager;
+import com.fitset.auth.domain.SocialIdentity;
+import com.fitset.auth.domain.AuthToken;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.user.service.UserProfileReader;
@@ -57,11 +51,7 @@ class AuthServiceTest {
     }
 
     private static SocialUser 사용자(UUID id) {
-        SocialUser user = mock(SocialUser.class);
-        given(user.getId()).willReturn(id);
-        given(user.getProvider()).willReturn(AuthProvider.KAKAO);
-        given(user.getEmail()).willReturn("user@example.com");
-        return user;
+        return new SocialUser(id, AuthProvider.KAKAO, "kakao-123", "user@example.com");
     }
 
     @Nested
@@ -92,15 +82,14 @@ class AuthServiceTest {
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
-            LoginResponse response = authService.login(new LoginRequest("kakao", "token", true));
+            LoginResult result = authService.login(new LoginRequest("kakao", "token", true));
 
             // then
-            assertThat(response.accessToken()).isEqualTo("access-jwt");
-            assertThat(response.refreshToken()).isEqualTo("refresh-opaque");
-            assertThat(response.tokenType()).isEqualTo("Bearer");
-            assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
-            assertThat(response.isNewUser()).isTrue();
-            assertThat(response.user().id()).isEqualTo(userId);
+            assertThat(result.token().accessToken()).isEqualTo("access-jwt");
+            assertThat(result.token().refreshToken()).isEqualTo("refresh-opaque");
+            assertThat(result.token().accessTokenExpiresIn()).isEqualTo(900L);
+            assertThat(result.registeredUser().isNew()).isTrue();
+            assertThat(result.registeredUser().user().id()).isEqualTo(userId);
         }
 
         @Test
@@ -115,10 +104,10 @@ class AuthServiceTest {
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
-            LoginResponse response = authService.login(new LoginRequest("kakao", "token", true));
+            LoginResult result = authService.login(new LoginRequest("kakao", "token", true));
 
             // then
-            assertThat(response.isNewUser()).isFalse();
+            assertThat(result.registeredUser().isNew()).isFalse();
         }
 
         @Test
@@ -172,13 +161,12 @@ class AuthServiceTest {
                     .willReturn(new AuthToken("new-access-jwt", "new-refresh", 900L));
 
             // when
-            TokenResponse response = authService.refresh(new TokenRefreshRequest("old-refresh"));
+            AuthToken token = authService.refresh(new TokenRefreshRequest("old-refresh"));
 
             // then
-            assertThat(response.accessToken()).isEqualTo("new-access-jwt");
-            assertThat(response.refreshToken()).isEqualTo("new-refresh");
-            assertThat(response.tokenType()).isEqualTo("Bearer");
-            assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
+            assertThat(token.accessToken()).isEqualTo("new-access-jwt");
+            assertThat(token.refreshToken()).isEqualTo("new-refresh");
+            assertThat(token.accessTokenExpiresIn()).isEqualTo(900L);
         }
     }
 

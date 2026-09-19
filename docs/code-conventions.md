@@ -12,19 +12,12 @@
 src/main/java/com/fitset
 ├── _config/          MetricsConfig · OpenApiConfig · WebConfig — 전역 설정
 ├── _resolver/        JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
-├── auth/             AuthController · AuthService
-│   ├── _config/      AuthConfig · AuthOpenApiConfig
-│   ├── dto/          LoginRequest · LoginResponse · TokenRefreshRequest · TokenResponse
-│   ├── account/      누구인지
-│   │                 SocialUser · RegisteredUser · AuthProvider
-│   │                 UserRegistrar · UserRepository
-│   ├── social/       공급자에게 물어 사용자를 알아낸다
-│   │                 SocialIdentityVerifier ← 진입점
-│   │                 SocialIdentity · OAuthTokenVerifier · Kakao·GoogleTokenVerifier
-│   └── token/        토큰을 만들고 읽는다
-│                     AuthTokenManager ← 진입점
-│                     AuthToken · RefreshToken · RefreshTokenRepository
-│                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
+├── auth/             controller/ · service/ · repository/ + domain/ · dto/ · entity/
+│   ├── client/       공급자에게 물어보는 기술 — RestClient
+│   │                 OAuthTokenVerifier · Kakao·GoogleTokenVerifier · OAuthClientConfig
+│   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
+│   │                 JwtProvider · RsaKeyProvider · TokenProperties
+│   └── _config/      AuthConfig · AuthOpenApiConfig
 ├── user/             controller/ · service/ · repository/ + domain/ · dto/ · entity/
 │                     프로필·체중 기록·기피 근육을 한 폴더에서 본다
 ├── exercise/         controller/ · service/ · repository/ + domain/ · dto/ · entity/
@@ -38,9 +31,9 @@ src/main/java/com/fitset
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `service/` 에 `XxxService` 와 함께 둔다** — 한 유스케이스를 고치는 동안 오가는 클래스가 한 폴더에 모인다. 테스트도 같은 모양으로 둔다.
-- **feature 안을 하위 개념으로 더 나누지 않는다.** 계층 폴더 여섯 개면 충분하다 — 하위 개념까지 폴더로 가르면 한 기능을 고치는 동안 오가는 폴더만 늘고, 어디까지가 한 덩어리인지도 사람마다 다르게 읽힌다. `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `social/`·`token/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
+- **feature 안을 하위 개념으로 더 나누지 않는다.** 계층 폴더 여섯 개면 충분하다 — 하위 개념까지 폴더로 가르면 한 기능을 고치는 동안 오가는 폴더만 늘고, 어디까지가 한 덩어리인지도 사람마다 다르게 읽힌다. `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
-- **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
+- **외부 기술을 담는 폴더는 그 기술 이름으로 짓는다.** `auth/client/` 에 `RestClient` 로 공급자에게 물어보는 코드가, `auth/jwt/` 에 jjwt 로 토큰을 만들고 읽는 코드가 산다. 폴더 이름이 곧 "여기 들어가면 이 기술을 만난다"는 경고판이라, 기술이 새는지 한눈에 보인다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
@@ -49,7 +42,7 @@ src/main/java/com/fitset
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
 - **`XxxService`·구현 역할·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
-- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/token/`·`auth/social/` 안에서만 쓴다.
+- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/jwt/`·`auth/client/` 안에서만 쓴다(`auth/client/` 는 구글 id_token 을 파싱한다).
 - **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **구현 클래스가 직접 빈이 된다.** `@Component` + 생성자 주입으로 등록하고, `@ConfigurationProperties` record는 진입점의 `@ConfigurationPropertiesScan`이 활성화한다.
@@ -65,7 +58,7 @@ src/main/java/com/fitset
 | **Implement** | `@Component` | `XxxReader` · `XxxWriter` · `XxxFinder` · `XxxValidator` · `XxxManager` | 상세 구현 로직. 규칙을 소유하고 여러 유스케이스가 재사용한다 |
 | Data Access | 스프링 데이터 · `@Component` | `XxxRepository` · 외부 기술 어댑터 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 
-구현 역할은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 외부 기술 어댑터는 `auth/social/`·`auth/token/` 의 `@Component` 가 각자 등록한다.
+구현 역할은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 외부 기술 어댑터는 `auth/client/`·`auth/jwt/` 의 `@Component` 가 각자 등록한다.
 
 - **`@Service` 는 리포지토리를 직접 쓰지 않는다.** 자원 접근은 전부 구현 역할을 거친다 — 조회는 `XxxReader`·`XxxFinder`, 저장·삭제는 `XxxManager`·`XxxWriter`, 사전조건 검증은 `XxxValidator` 다. 한 테이블에 무엇이 일어나는지 그 feature 의 구현 역할만 읽으면 다 드러나고, 조회 조건이나 저장 순서가 바뀔 때 고칠 자리도 한 곳이다.
 - **호출 한 줄을 감싸는 것처럼 보여도 구현 역할을 거친다.** 지금 지킬 규칙이 없다는 이유로 서비스가 리포지토리를 직접 부르기 시작하면, 규칙이 생기는 날 호출 지점이 이미 흩어져 있다.
@@ -184,7 +177,7 @@ public class ExerciseController implements ExerciseApi {
   - **다른 도메인에 넘겨주려고 위임만 하는 메서드를 `XxxService` 에 만들지 않는다.** 남이 쓸 접근이면 그 feature 의 구현 역할에 두고, 호출자가 그 구현 역할을 직접 주입한다. 서비스를 우회로로 쓰면 한 유스케이스의 입구가 둘이 된다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
-  - **공개 메서드 이름은 `get`·`create`·`update`·`delete` 네 가지로 시작한다.** 서비스는 유스케이스의 입구라 바깥이 무엇을 하려는지가 이름에 드러나야 한다. `read*` 는 자원을 읽어 오는 구현 역할(`XxxReader`·`XxxFinder`)의 말이므로 서비스에 쓰지 않고, 전체 교체도 `replace*` 대신 `update*` 로 적는다(PUT 이 전체 교체라는 사실은 HTTP 메서드가 말한다).
+  - **공개 메서드 이름은 `get`·`create`·`update`·`delete` 네 가지로 시작한다.** 서비스는 유스케이스의 입구라 바깥이 무엇을 하려는지가 이름에 드러나야 한다. `read*` 는 자원을 읽어 오는 구현 역할(`XxxReader`·`XxxFinder`)의 말이므로 서비스에 쓰지 않고, 전체 교체도 `replace*` 대신 `update*` 로 적는다(PUT 이 전체 교체라는 사실은 HTTP 메서드가 말한다). **자원 CRUD 가 아닌 동작은 그 동작 이름을 쓴다**(`login`·`logout`) — `createLogin` 은 무엇을 만드는지 말하지 못한다.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
   - 입력은 커맨드(`NewXxx`)나 식별자, 출력은 도메인 모델. 생성은 **만들어진 식별자만** 돌려주고, 전체 교체는 아무것도 돌려주지 않는다.
   - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.** 이름 붙인 의도와 기계적 조립이 같은 높이로 섞이면 무엇을 하는 코드인지 읽히지 않는다. **규칙·검증처럼 이름이 필요한 것만** private 메서드로 떼고, 조회·조립은 같은 평면에 남긴다. 단순 조회까지 이름을 붙여 계층을 만들지 않는다.
