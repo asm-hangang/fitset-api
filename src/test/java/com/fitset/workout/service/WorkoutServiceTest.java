@@ -18,9 +18,11 @@ import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.component.ExerciseSetHistoryFinder;
 import com.fitset.workout.component.PersonalRecordFinder;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
+import com.fitset.workout.domain.ExerciseSetHistory;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
@@ -58,6 +60,9 @@ class WorkoutServiceTest {
 
     @Mock
     PersonalRecordFinder personalRecordFinder;
+
+    @Mock
+    ExerciseSetHistoryFinder exerciseSetHistoryFinder;
 
     @InjectMocks
     WorkoutService service;
@@ -111,6 +116,35 @@ class WorkoutServiceTest {
         @Test
         void 달_표기가_어긋나면_INVALID_REQUEST_예외() {
             assertThatThrownBy(() -> service.getWorkouts(UUID.randomUUID(), "2026년 7월", 0, 20))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    class 사용자는_종목별_세트_기록을_조회할_수_있다 {
+
+        @Test
+        void 찾아온_페이지를_그대로_돌려준다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            UUID exerciseId = UUID.randomUUID();
+            PageSlice<ExerciseSetHistory> found = new PageSlice<>(List.of(new ExerciseSetHistory(
+                    UUID.randomUUID(), Instant.now(), 0, null, 10, null, 60)), true);
+            given(exerciseSetHistoryFinder.findPageOwnedBy(eq(ownerId), eq(exerciseId), any())).willReturn(found);
+
+            // when
+            PageSlice<ExerciseSetHistory> page = service.getExerciseSetHistories(ownerId, exerciseId, 0, 20);
+
+            // then
+            assertThat(page).isSameAs(found);
+        }
+
+        @Test
+        void limit_이_범위를_벗어나면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() ->
+                    service.getExerciseSetHistories(UUID.randomUUID(), UUID.randomUUID(), 0, 101))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);

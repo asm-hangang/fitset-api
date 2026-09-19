@@ -5,6 +5,7 @@ import com.fitset.common.dto.PageApiResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.CreateWorkoutResponse;
+import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,6 +32,16 @@ public interface WorkoutApi {
     ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준)", required = true) String yearMonth
+    );
+
+    @Operation(
+            summary = "종목별 세트 기록 조회",
+            description = "한 종목으로 기록한 세트를 남긴 시각 역순으로 조회한다. 그 종목의 최고 기록인 세트는 personalRecord 가 true 다. 본인 기록만.")
+    PageApiResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
+            UUID loginUserId,
+            @Parameter(description = "종목 ID", required = true) UUID exerciseId,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
 
     @Operation(summary = "운동 기록 상세 조회", description = "운동 기록 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")
