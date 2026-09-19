@@ -24,6 +24,8 @@ src/main/java/com/fitset
 │                     종목·근육·장비를 한 폴더에서 본다
 ├── workout/          controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
 ├── workouttemplate/  controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
+├── stats/            controller/ · service/ · component/ · repository/ + domain/ · dto/
+│                     기간으로 접어 읽는 집계. 제 테이블이 없어 entity/ 가 없다
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
     └── page/         PageQuery · PageSlice — 페이지네이션
@@ -305,8 +307,11 @@ public class WorkoutEntity extends BaseEntity {
   - 어댑터 위임 보일러플레이트 없이도 원치 않는 메서드 노출을 막는다.
 - **해야 할 일**
   - `Repository<T, UUID>`를 상속하고 도메인 언어의 메서드만 선언(`findById`, `findByOwnerId`, `save` 등 쓰는 것만).
-  - 파생 쿼리로 표현되지 않는 조회는 인터페이스에 `@Query`(JPQL)로 선언한다. 목록의 `(정렬키, id)` 정렬이나 달력 집계가 그렇다. QueryDSL은 도입하지 않았다.
-  - 런타임에 조건을 조립해야 하는 동적 조회(검색·필터)가 생기면 그때 `XxxRepositoryCustom` + `XxxRepositoryImpl`로 분리해 `EntityManager`로 구현한다.
+  - 파생 쿼리로 표현되지 않는 조회는 인터페이스에 `@Query`(JPQL)로 선언한다. 목록의 `(정렬키, id)` 정렬이나 달력 집계가 그렇다.
+  - 런타임에 조건을 조립해야 하는 동적 조회(검색·필터)가 생기면 `XxxRepositoryCustom` + `XxxRepositoryImpl`로 분리해 **QueryDSL**(`JPAQueryFactory`)로 구현한다.
+  - **제 테이블이 없는 읽기 전용 집계는 스프링 데이터 인터페이스 없이 `@Repository` 클래스로 두고 QueryDSL 로 쓴다**(`stats/repository/WorkoutStatsRepository`). 선언한 메서드만 열리는 것은 마커 인터페이스와 같고, 남의 엔티티를 접어 읽을 뿐이라 소유할 엔티티가 없다.
+  - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈춰 최신 JDK·Jakarta 대응이 끊겼다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
+  - **JPA 연관관계가 아닌 식별자 컬럼으로 잇는 조인은 QueryDSL 이 맡는다.** `join(Q엔티티).on(...)` 로 적는다 — JPQL 로는 중첩 서브쿼리가 되어 무엇을 세는 쿼리인지 읽히지 않는다.
 - **하지 말 것**
   - `JpaRepository`/`CrudRepository` 상속 금지(전체 CRUD가 열림).
   - 비즈니스 판단(권한·상태) 금지 → Service/Domain 몫.
