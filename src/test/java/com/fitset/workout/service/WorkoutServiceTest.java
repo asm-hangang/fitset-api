@@ -14,17 +14,14 @@ import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workout.component.PersonalRecordManager;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
-import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workouttemplate.component.WorkoutTemplateValidator;
 import java.time.Instant;
@@ -50,9 +47,6 @@ class WorkoutServiceTest {
 
     @Mock
     ExerciseValidator exerciseValidator;
-
-    @Mock
-    ExerciseReader exerciseReader;
 
     @Mock
     WorkoutManager workoutManager;
@@ -199,7 +193,6 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
-            given(workoutManager.save(command)).willReturn(운동_기록(ownerId, null));
 
             // when
             service.createWorkout(command);
@@ -227,7 +220,6 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, UUID.randomUUID());
-            given(workoutManager.save(command)).willReturn(운동_기록(ownerId, null));
 
             // when & then — 루틴은 존재만 확인하고 소유자는 보지 않는다
             assertThatCode(() -> service.createWorkout(command)).doesNotThrowAnyException();
@@ -237,31 +229,25 @@ class WorkoutServiceTest {
         void 유효한_요청이면_저장하고_만들어진_식별자를_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
+            UUID workoutId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
-            Workout saved = 운동_기록(ownerId, null);
-            given(workoutManager.save(command)).willReturn(saved);
+            given(workoutManager.save(command)).willReturn(workoutId);
 
             // when & then
-            assertThat(service.createWorkout(command).id()).isEqualTo(saved.id());
+            assertThat(service.createWorkout(command).id()).isEqualTo(workoutId);
         }
 
         @Test
-        void 저장한_운동_기록을_종목마다_최고_기록과_견준다() {
+        void 저장한_뒤_그_종목들의_최고_기록을_다시_세운다() {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
-            Workout saved = 운동_기록(ownerId, null);
-            WorkoutExercise exercise = saved.exercises().getFirst();
-            given(workoutManager.save(command)).willReturn(saved);
-            given(exerciseReader.readAllByIds(any()))
-                    .willReturn(ExerciseFixture.exercisesOf(List.of(exercise.exerciseId())));
 
             // when
             service.createWorkout(command);
 
             // then
-            then(personalRecordManager).should()
-                    .apply(ownerId, exercise, ExerciseType.WEIGHT_AND_REPS);
+            then(personalRecordManager).should().renew(ownerId, command.exerciseIds());
         }
     }
 

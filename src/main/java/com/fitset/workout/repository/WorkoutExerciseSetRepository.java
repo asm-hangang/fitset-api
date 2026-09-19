@@ -13,8 +13,6 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
 
     WorkoutExerciseSetEntity save(WorkoutExerciseSetEntity workoutExerciseSet);
 
-    void flush();
-
     @Query("""
             select s from WorkoutExerciseSetEntity s
             where s.workoutExerciseId in (

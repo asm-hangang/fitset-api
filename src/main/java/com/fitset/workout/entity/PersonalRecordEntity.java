@@ -50,10 +50,6 @@ public class PersonalRecordEntity extends BaseEntity {
         replaceBest(exerciseType, setId, score);
     }
 
-    public boolean isBeatenBy(ExerciseType exerciseType, BigDecimal score) {
-        return score.compareTo(score(exerciseType)) > 0;
-    }
-
     public void replaceBest(ExerciseType exerciseType, UUID setId, BigDecimal score) {
         this.setId = setId;
         this.estimatedOneRepMax = exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
@@ -61,14 +57,11 @@ public class PersonalRecordEntity extends BaseEntity {
         this.duration = exerciseType == ExerciseType.DURATION ? score.intValue() : null;
     }
 
-    public void raiseOneRepMax(BigDecimal candidate) {
-        if (candidate == null || (oneRepMax != null && candidate.compareTo(oneRepMax) <= 0)) {
-            return;
-        }
-        this.oneRepMax = candidate;
+    public void replaceOneRepMax(BigDecimal oneRepMax) {
+        this.oneRepMax = oneRepMax;
     }
 
-    private BigDecimal score(ExerciseType exerciseType) {
+    public BigDecimal score(ExerciseType exerciseType) {
         return switch (exerciseType) {
             case WEIGHT_AND_REPS -> estimatedOneRepMax;
             case REPS_ONLY -> BigDecimal.valueOf(reps);

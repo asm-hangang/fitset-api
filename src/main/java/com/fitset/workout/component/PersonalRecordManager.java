@@ -12,7 +12,6 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.PersonalRecordScore;
-import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.entity.PersonalRecordEntity;
 import com.fitset.workout.entity.WorkoutEntity;
@@ -42,15 +41,15 @@ public class PersonalRecordManager {
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final ExerciseReader exerciseReader;
 
-    public Optional<PersonalRecord> apply(UUID userId, WorkoutExercise exercise, ExerciseType exerciseType) {
-        return renew(userId, exercise.exerciseId(), exerciseType, exercise.sets());
-    }
-
-    public void recalculate(UUID userId, Set<UUID> exerciseIds) {
+    public List<PersonalRecord> renew(UUID userId, Set<UUID> exerciseIds) {
         Map<UUID, List<WorkoutExerciseSet>> setsByExerciseId = findSetsByExerciseId(userId, exerciseIds);
         Map<UUID, ExerciseType> typeByExerciseId = exerciseTypesOf(setsByExerciseId.keySet());
-        setsByExerciseId.forEach((exerciseId, sets) ->
-                renew(userId, exerciseId, typeByExerciseId.get(exerciseId), sets));
+
+        return setsByExerciseId.entrySet().stream()
+                .map(entry -> renew(userId, entry.getKey(),
+                        typeByExerciseId.get(entry.getKey()), entry.getValue()))
+                .flatMap(Optional::stream)
+                .toList();
     }
 
     public void deleteAll(UUID userId, Set<UUID> exerciseIds) {
@@ -80,13 +79,13 @@ public class PersonalRecordManager {
             return Optional.of(saveFirst(userId, exerciseId, exerciseType, best, score, oneRepMax));
         }
 
-        record.raiseOneRepMax(oneRepMax);
-        if (!record.isBeatenBy(exerciseType, score)) {
-            return Optional.empty();
-        }
+        BigDecimal previousScore = record.score(exerciseType);
         record.replaceBest(exerciseType, best.id(), score);
+        record.replaceOneRepMax(oneRepMax);
 
-        return Optional.of(toPersonalRecord(record, exerciseType, best));
+        return score.compareTo(previousScore) > 0
+                ? Optional.of(toPersonalRecord(record, exerciseType, best))
+                : Optional.empty();
     }
 
     private PersonalRecord saveFirst(
@@ -99,7 +98,7 @@ public class PersonalRecordManager {
     ) {
         PersonalRecordEntity record =
                 new PersonalRecordEntity(userId, exerciseId, exerciseType, best.id(), score);
-        record.raiseOneRepMax(oneRepMax);
+        record.replaceOneRepMax(oneRepMax);
 
         return toPersonalRecord(personalRecordRepository.save(record), exerciseType, best);
     }

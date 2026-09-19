@@ -6,8 +6,6 @@ import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
 import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercise;
-import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.entity.WorkoutEntity;
 import com.fitset.workout.entity.WorkoutExerciseEntity;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
@@ -15,7 +13,6 @@ import com.fitset.workout.entity.WorkoutExerciseSetEntity;
 import com.fitset.workout.repository.WorkoutExerciseRepository;
 import com.fitset.workout.repository.WorkoutExerciseSetRepository;
 import com.fitset.workout.repository.WorkoutRepository;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,14 +26,13 @@ public class WorkoutManager {
     private final WorkoutExerciseRepository workoutExerciseRepository;
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
 
-    public Workout save(NewWorkout newWorkout) {
+    public UUID save(NewWorkout newWorkout) {
         WorkoutEntity entity = workoutRepository.save(new WorkoutEntity(
                 newWorkout.userId(), newWorkout.workoutTemplateId(),
                 newWorkout.startedAt(), newWorkout.endedAt(), newWorkout.activeDuration()));
+        saveExercises(entity.getId(), newWorkout.exercises());
 
-        return new Workout(entity.getId(), newWorkout.userId(), newWorkout.workoutTemplateId(),
-                newWorkout.startedAt(), newWorkout.endedAt(), newWorkout.activeDuration(),
-                saveExercises(entity.getId(), newWorkout.exercises()));
+        return entity.getId();
     }
 
     public void update(UUID workoutId, NewWorkout newWorkout) {
@@ -53,29 +49,21 @@ public class WorkoutManager {
         workoutRepository.deleteById(workout.id());
     }
 
-    private List<WorkoutExercise> saveExercises(UUID workoutId, List<NewWorkoutExercise> exercises) {
-        List<WorkoutExercise> saved = new ArrayList<>();
+    private void saveExercises(UUID workoutId, List<NewWorkoutExercise> exercises) {
+        int orderIndex = 0;
         for (NewWorkoutExercise exercise : exercises) {
             WorkoutExerciseEntity entity = workoutExerciseRepository.save(
-                    new WorkoutExerciseEntity(workoutId, exercise.exerciseId(), saved.size()));
-            saved.add(new WorkoutExercise(entity.getId(), exercise.exerciseId(),
-                    saveSets(entity.getId(), exercise.sets())));
+                    new WorkoutExerciseEntity(workoutId, exercise.exerciseId(), orderIndex++));
+            saveSets(entity.getId(), exercise.sets());
         }
-        workoutExerciseSetRepository.flush();
-
-        return saved;
     }
 
-    private List<WorkoutExerciseSet> saveSets(UUID workoutExerciseId, List<NewWorkoutSet> sets) {
-        List<WorkoutExerciseSet> saved = new ArrayList<>();
+    private void saveSets(UUID workoutExerciseId, List<NewWorkoutSet> sets) {
+        int orderIndex = 0;
         for (NewWorkoutSet set : sets) {
-            WorkoutExerciseSetEntity entity = workoutExerciseSetRepository.save(new WorkoutExerciseSetEntity(
-                    workoutExerciseId, saved.size(), set.weight(), set.reps(), set.duration(), set.rest()));
-            saved.add(new WorkoutExerciseSet(
-                    entity.getId(), entity.getWeight(), entity.getReps(), entity.getDuration(), entity.getRest()));
+            workoutExerciseSetRepository.save(new WorkoutExerciseSetEntity(
+                    workoutExerciseId, orderIndex++, set.weight(), set.reps(), set.duration(), set.rest()));
         }
-
-        return saved;
     }
 
     private void deleteExercises(UUID workoutId) {

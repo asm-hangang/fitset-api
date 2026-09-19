@@ -1,27 +1,19 @@
 package com.fitset.workout.service;
 
-import static java.util.stream.Collectors.toMap;
-
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workout.component.PersonalRecordManager;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.CreatedWorkout;
 import com.fitset.workout.domain.NewWorkout;
-import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workouttemplate.component.WorkoutTemplateValidator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +28,6 @@ public class WorkoutService {
     private final WorkoutFinder workoutFinder;
     private final WorkoutTemplateValidator workoutTemplateValidator;
     private final ExerciseValidator exerciseValidator;
-    private final ExerciseReader exerciseReader;
     private final WorkoutManager workoutManager;
     private final PersonalRecordManager personalRecordManager;
 
@@ -69,9 +60,10 @@ public class WorkoutService {
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
         exerciseValidator.verifyAllExist(newWorkout.exerciseIds());
 
-        Workout saved = workoutManager.save(newWorkout);
+        UUID workoutId = workoutManager.save(newWorkout);
 
-        return new CreatedWorkout(saved.id(), renewPersonalRecords(saved));
+        return new CreatedWorkout(workoutId,
+                personalRecordManager.renew(newWorkout.userId(), newWorkout.exerciseIds()));
     }
 
     @Transactional
@@ -84,7 +76,7 @@ public class WorkoutService {
         Set<UUID> affectedExerciseIds = exerciseIdsBeforeAndAfter(workout, newWorkout);
         personalRecordManager.deleteAll(loginUserId, affectedExerciseIds);
         workoutManager.update(workout.id(), newWorkout);
-        personalRecordManager.recalculate(loginUserId, affectedExerciseIds);
+        personalRecordManager.renew(loginUserId, affectedExerciseIds);
     }
 
     @Transactional
@@ -95,22 +87,7 @@ public class WorkoutService {
         Set<UUID> affectedExerciseIds = workout.exerciseIds();
         personalRecordManager.deleteAll(loginUserId, affectedExerciseIds);
         workoutManager.delete(workout);
-        personalRecordManager.recalculate(loginUserId, affectedExerciseIds);
-    }
-
-    private List<PersonalRecord> renewPersonalRecords(Workout workout) {
-        Map<UUID, ExerciseType> typeByExerciseId = exerciseTypesOf(workout.exerciseIds());
-
-        return workout.exercises().stream()
-                .map(exercise -> personalRecordManager.apply(
-                        workout.userId(), exercise, typeByExerciseId.get(exercise.exerciseId())))
-                .flatMap(Optional::stream)
-                .toList();
-    }
-
-    private Map<UUID, ExerciseType> exerciseTypesOf(Set<UUID> exerciseIds) {
-        return exerciseReader.readAllByIds(exerciseIds).stream()
-                .collect(toMap(Exercise::id, Exercise::exerciseType));
+        personalRecordManager.renew(loginUserId, affectedExerciseIds);
     }
 
     private Set<UUID> exerciseIdsBeforeAndAfter(Workout workout, NewWorkout newWorkout) {
