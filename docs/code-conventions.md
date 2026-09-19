@@ -1,7 +1,7 @@
 # FitSet 코드 컨벤션 (계층별)
 
 > 스택: Spring Boot 4.1 · Java 25 · base package `com.fitset`
-> 아키텍처: Controller → Service → Domain / Repository 의 단방향 의존.
+> 아키텍처: Controller → Service → 구현 역할 → Domain / Repository 의 단방향 의존.
 > 각 계층은 아래 책임만 지고, 바깥 계층으로 의존하지 않는다.
 
 ## 패키지 구조
@@ -27,7 +27,7 @@ src/main/java/com/fitset
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             profile/ · bodyweight/ · avoidedmuscle/
 ├── exercise/         Exercise 코어 + muscle/ · equipment/
-├── workout/          controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
+├── workout/          controller/ · service/ · repository/ + domain/ · dto/ · entity/
 ├── workouttemplate/  (workout 과 같은 모양으로 옮겨 간다)
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
@@ -35,7 +35,7 @@ src/main/java/com/fitset
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
-- **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`component/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. `component/` 에는 서비스가 재사용하는 구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)이 산다. 테스트도 같은 모양으로 둔다.
+- **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `service/` 에 `XxxService` 와 함께 둔다** — 한 유스케이스를 고치는 동안 오가는 클래스가 한 폴더에 모인다. 테스트도 같은 모양으로 둔다.
 - **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `exercise`의 `muscle`·`equipment`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다.
 - **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
@@ -65,8 +65,8 @@ src/main/java/com/fitset
 
 구현 역할은 `@Component` 로 등록한다. 리포지토리는 스프링 데이터가, 외부 기술 어댑터는 `auth/social/`·`auth/token/` 의 `@Component` 가 각자 등록한다.
 
-- **`@Service` 는 리포지토리를 직접 쓸 수 있다.** 단 **책임이 생기면 구현 역할을 거친다** — 없으면 예외를 던지는 조회(`read`), 사전조건 검증(`verify*`), 여러 단계를 묶는 읽기·쓰기, 조립 규칙이 그렇다. `save`·`delete`·`flush` 나 결과를 그대로 쓰는 `findAll` 은 서비스가 리포지토리를 직접 부른다.
-- **리포지토리 호출 한 줄을 그대로 감싸는 `XxxWriter`·`XxxReader` 는 두지 않는다.** 지키는 것 없이 간접 계층만 늘린다. 책임이 하나도 없는 구현 클래스는 지우고 호출자가 리포지토리를 직접 쓰게 한다.
+- **`@Service` 는 리포지토리를 직접 쓰지 않는다.** 자원 접근은 전부 구현 역할을 거친다 — 조회는 `XxxReader`·`XxxFinder`, 저장·삭제는 `XxxManager`·`XxxWriter`, 사전조건 검증은 `XxxValidator` 다. 한 테이블에 무엇이 일어나는지 그 feature 의 구현 역할만 읽으면 다 드러나고, 조회 조건이나 저장 순서가 바뀔 때 고칠 자리도 한 곳이다.
+- **호출 한 줄을 감싸는 것처럼 보여도 구현 역할을 거친다.** 지금 지킬 규칙이 없다는 이유로 서비스가 리포지토리를 직접 부르기 시작하면, 규칙이 생기는 날 호출 지점이 이미 흩어져 있다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않고, 재사용은 Implement 계층에서 한다.
 - **Implement 끼리는 서로 참조할 수 있다.** 이 예외가 도구 클래스의 재사용을 늘린다.
 - **`XxxReader` 는 값을 돌려주는 메서드만 갖는다.** 조회로 답이 나오는 존재 검증은 조회가 맡는다 — `readAllByIds` 가 못 찾은 id 를 만나면 그 자리에서 예외를 던지지, 앞에서 `count` 로 한 번 더 세지 않는다. 돌려줄 값이 없는 사전조건(`verifyExistsIfPresent`·`verifyNotExists`)만 **`XxxValidator`** 로 가른다.
@@ -76,7 +76,7 @@ src/main/java/com/fitset
 
 아래 §1~§4의 계층별 책임 규칙은 그대로 지킨다.
 
-원칙: **의존 방향은 항상 안쪽으로**. Controller는 Service를, Service는 Domain·Repository를 알지만, Domain은 어떤 상위 계층도 모른다.
+원칙: **의존 방향은 항상 안쪽으로**. Controller는 Service를, Service는 Domain·구현 역할을, 구현 역할은 Domain·Repository를 알지만, Domain은 어떤 상위 계층도 모른다.
 
 ---
 
@@ -167,19 +167,19 @@ public class ExerciseController implements ExerciseApi {
 
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
-  - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, **도메인 모델을 반환**한다. 응답 DTO 조립은 Controller 가 한다.
-  - **다른 feature 의 값이 필요하면 그 feature 의 Service·Validator 를 부른다.** 종목 실물은 `ExerciseService.readExercises`, 존재만 확인하면 되는 자리는 `ExerciseValidator.verifyAllExist` 다.
+  - 구현 역할로 도메인 모델을 가져와 그 도메인 메서드를 호출하고, **도메인 모델을 반환**한다. 응답 DTO 조립은 Controller 가 한다.
+  - **다른 feature 의 값이 필요하면 그 feature 의 구현 역할을 부른다.** 종목 실물은 `ExerciseReader.readExercises`, 존재만 확인하면 되는 자리는 `ExerciseValidator.verifyAllExist` 다. 다른 `XxxService` 는 부르지 않는다.
   - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newWorkoutTemplate`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다.
-  - **같은 BC 안이라면 다른 도메인의 Repository를 직접 주입·호출한다(읽기·쓰기 모두).** Service는 유스케이스를 조율하는 자리고, `exercise`·`user`·`workouttemplate`·`workout`는 하나의 바운디드 컨텍스트 안 애그리거트다. 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다.
-  - **책임이 생기는 접근만 구현 역할을 거친다.** 없으면 예외를 던지는 조회·사전조건 검증·여러 단계를 묶는 읽기와 쓰기가 그렇다. `save`·`delete`·`flush`처럼 지킬 규칙이 없는 호출은 Repository를 직접 부른다.
+  - **같은 BC 안이라면 다른 feature 의 구현 역할을 직접 주입·호출한다(읽기·쓰기 모두).** `exercise`·`user`·`workouttemplate`·`workout` 는 하나의 바운디드 컨텍스트 안 애그리거트라, 한 유스케이스를 여러 서비스에 흩지 말고 한자리에서 조율한다. 남의 테이블도 그 feature 의 구현 역할을 지나서 만진다.
+  - **자원 접근은 전부 구현 역할을 거친다.** `save`·`delete`·`flush` 처럼 지금은 지킬 규칙이 없는 호출도 마찬가지다 — 서비스에는 리포지토리를 주입하지 않는다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
   - **JPA 엔티티를 반환하지 않는다.** 트랜잭션 밖으로 새지 않게 도메인 모델로 바꿔 내보낸다.
-  - **다른 도메인에 넘겨주려고 위임만 하는 메서드를 만들지 않는다.** Repository 호출을 그대로 감싸기만 하는 `getXxxEntities`·`existsByXxx`는 지키는 것 없이 간접 계층만 늘린다. 호출자가 Repository를 직접 쓰게 하고, 그런 메서드는 호출자가 사라지면 지운다.
+  - **다른 도메인에 넘겨주려고 위임만 하는 메서드를 `XxxService` 에 만들지 않는다.** 남이 쓸 접근이면 그 feature 의 구현 역할에 두고, 호출자가 그 구현 역할을 직접 주입한다. 서비스를 우회로로 쓰면 한 유스케이스의 입구가 둘이 된다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
@@ -194,14 +194,14 @@ public class ExerciseController implements ExerciseApi {
 public class WorkoutTemplateService {
 
     private final WorkoutTemplateReader workoutTemplateReader;
-    private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final WorkoutTemplateManager workoutTemplateManager;
 
     @Transactional   // 변경 메서드만 오버라이드
     public void deleteWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
         WorkoutTemplate workoutTemplate = workoutTemplateReader.read(workoutTemplateId);  // 없으면 ROUTINE_NOT_FOUND
-        workoutTemplate.verifyOwner(loginUserId);            // 규칙 검증은 도메인이 수행
+        workoutTemplate.verifyOwner(loginUserId);               // 규칙 검증은 도메인이 수행
 
-        workoutTemplateRepository.delete(workoutTemplate);   // 지킬 규칙 없는 호출은 리포지토리 직접
+        workoutTemplateManager.delete(workoutTemplate.id());    // 자원 접근은 구현 역할이 맡는다
     }
 }
 ```
@@ -212,7 +212,7 @@ public class WorkoutTemplateService {
 
 **책임**: 비즈니스 규칙과 불변식(invariant)을 스스로 지킨다.
 
-**도메인 모델과 JPA 엔티티를 나눈다.** 도메인은 규칙을 말하는 `record`(`domain/`), 엔티티는 테이블을 말하는 `@Entity`(`entity/`) 다. 둘을 잇는 조립은 `component/` 가 맡는다. 엔티티가 도메인을 모르므로 의존이 한 방향으로만 흐른다.
+**도메인 모델과 JPA 엔티티를 나눈다.** 도메인은 규칙을 말하는 `record`(`domain/`), 엔티티는 테이블을 말하는 `@Entity`(`entity/`) 다. 둘을 잇는 조립은 `service/` 의 구현 역할이 맡는다. 엔티티가 도메인을 모르므로 의존이 한 방향으로만 흐른다.
 
 ### 3.1 도메인 모델 (record)
 
@@ -265,7 +265,7 @@ public record NewWorkout(
   - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 영속화 전에는 `id` 가 `null` 이다.
   - 연관관계는 지연 로딩(`FetchType.LAZY`) 기본. 양방향은 꼭 필요할 때만.
 - **하지 말 것**
-  - **도메인 변환 메서드를 두지 않는다.** `of(도메인)`·`toXxx()` 를 엔티티에 두지 않는다 — 엔티티는 `domain` 패키지를 import 하지 않는다. 엔티티 ↔ 도메인 조립은 `component/` 가 한다.
+  - **도메인 변환 메서드를 두지 않는다.** `of(도메인)`·`toXxx()` 를 엔티티에 두지 않는다 — 엔티티는 `domain` 패키지를 import 하지 않는다. 엔티티 ↔ 도메인 조립은 `service/` 의 구현 역할이 한다.
   - `@Setter` 전면 개방 금지.
   - 요청 DTO 를 받지 않는다. 요청을 받으면 엔티티가 와이어 포맷을 알게 된다.
 
@@ -318,7 +318,8 @@ public class WorkoutEntity extends BaseEntity {
   - 인터페이스명 `XxxRepository`. 커스텀 조회는 `XxxRepositoryCustom` + `XxxRepositoryImpl`.
   - 커서 페이지네이션은 `lastCursor` 기준(응답 규약과 일치). 정렬키와 `id`를 함께 비교해 정렬키가 같은 행을 가른다.
   - 커서 조회는 `Slice<T>` + `Pageable` 로 선언한다. 한 건 넘겨 읽어 다음 페이지 유무를 판단하는 일을 스프링 데이터가 대신한다.
-  - `findById` 등 Optional 반환은 Service에서 존재 검증 후 예외 변환.
+  - `findById` 등 Optional 반환은 구현 역할(`XxxReader`·`XxxFinder`)에서 존재 검증 후 예외 변환.
+  - **호출자는 구현 역할뿐이다.** `XxxService`·`XxxController` 는 리포지토리를 주입하지 않는다.
 
 ```java
 // 마커 인터페이스만 상속하고, 쓰는 메서드만 선언한다.

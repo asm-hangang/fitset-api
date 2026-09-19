@@ -16,8 +16,6 @@ import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.exercise.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.workout.component.WorkoutFinder;
-import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
