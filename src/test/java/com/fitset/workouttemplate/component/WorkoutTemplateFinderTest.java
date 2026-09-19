@@ -64,7 +64,7 @@ class WorkoutTemplateFinderTest {
     }
 
     private void 하위_행_없음() {
-        given(workoutExerciseTemplateRepository.findByWorkoutTemplateIdInOrderByOrderIndexAsc(anyCollection()))
+        given(workoutExerciseTemplateRepository.findByWorkoutTemplateIdInOrderBySortOrderAsc(anyCollection()))
                 .willReturn(List.of());
         given(workoutExerciseSetTemplateRepository.findByWorkoutTemplateIds(anyCollection()))
                 .willReturn(List.of());

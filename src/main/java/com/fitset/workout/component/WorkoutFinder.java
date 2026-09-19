@@ -56,7 +56,7 @@ public class WorkoutFinder {
         }
         List<UUID> workoutIds = entities.stream().map(WorkoutEntity::getId).toList();
         List<WorkoutExerciseEntity> exerciseRows =
-                workoutExerciseRepository.findByWorkoutIdInOrderByOrderIndexAsc(workoutIds);
+                workoutExerciseRepository.findByWorkoutIdInOrderBySortOrderAsc(workoutIds);
         Map<UUID, List<WorkoutExerciseEntity>> exercisesByWorkoutId =
                 exerciseRows.stream().collect(groupingBy(WorkoutExerciseEntity::getWorkoutId));
         Map<UUID, List<WorkoutExerciseSetEntity>> setsByWorkoutExerciseId =

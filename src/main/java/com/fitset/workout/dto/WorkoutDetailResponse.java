@@ -56,14 +56,14 @@ public record WorkoutDetailResponse(
                 workout.pause(),
                 workout.activeDuration(),
                 orderedBy(workout.exercises(),
-                        (exercise, orderIndex) -> InnerExerciseResponse.of(
-                                exercise, exerciseById.get(exercise.exerciseId()), orderIndex,
+                        (exercise, sortOrder) -> InnerExerciseResponse.of(
+                                exercise, exerciseById.get(exercise.exerciseId()), sortOrder,
                                 personalRecordSetIds)));
     }
 
     private static <T, R> List<R> orderedBy(List<T> items, BiFunction<T, Integer, R> mapper) {
         return IntStream.range(0, items.size())
-                .mapToObj(orderIndex -> mapper.apply(items.get(orderIndex), orderIndex))
+                .mapToObj(sortOrder -> mapper.apply(items.get(sortOrder), sortOrder))
                 .toList();
     }
 
@@ -72,14 +72,14 @@ public record WorkoutDetailResponse(
             UUID exerciseId,
             String exerciseName,
             ExerciseType exerciseType,
-            int orderIndex,
+            int sortOrder,
             List<InnerSetResponse> sets
     ) {
 
         public static InnerExerciseResponse of(
                 WorkoutExercise workoutExercise,
                 Exercise exercise,
-                int orderIndex,
+                int sortOrder,
                 Set<UUID> personalRecordSetIds
         ) {
             return new InnerExerciseResponse(
@@ -87,15 +87,15 @@ public record WorkoutDetailResponse(
                     exercise.id(),
                     exercise.name(),
                     exercise.exerciseType(),
-                    orderIndex,
-                    orderedBy(workoutExercise.sets(), (set, setOrderIndex) -> InnerSetResponse.of(
-                            set, setOrderIndex, personalRecordSetIds.contains(set.id()))));
+                    sortOrder,
+                    orderedBy(workoutExercise.sets(), (set, setSortOrder) -> InnerSetResponse.of(
+                            set, setSortOrder, personalRecordSetIds.contains(set.id()))));
         }
     }
 
     public record InnerSetResponse(
             UUID id,
-            int orderIndex,
+            int sortOrder,
             BigDecimal weight,
             Integer reps,
             Integer duration,
@@ -103,8 +103,8 @@ public record WorkoutDetailResponse(
             boolean personalRecord
     ) {
 
-        public static InnerSetResponse of(WorkoutExerciseSet set, int orderIndex, boolean personalRecord) {
-            return new InnerSetResponse(set.id(), orderIndex, set.weight(), set.reps(),
+        public static InnerSetResponse of(WorkoutExerciseSet set, int sortOrder, boolean personalRecord) {
+            return new InnerSetResponse(set.id(), sortOrder, set.weight(), set.reps(),
                     set.duration(), set.rest(), personalRecord);
         }
     }

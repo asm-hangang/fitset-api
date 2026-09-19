@@ -70,7 +70,7 @@ class ExerciseSetHistoryFinderIntegrationTest extends ApiIntegrationTestSupport 
 
             // then
             assertThat(page.items()).singleElement()
-                    .extracting(ExerciseSetHistory::orderIndex, ExerciseSetHistory::weight,
+                    .extracting(ExerciseSetHistory::sortOrder, ExerciseSetHistory::weight,
                             ExerciseSetHistory::reps, ExerciseSetHistory::rest)
                     .containsExactly(0, new BigDecimal("60.00"), 10, 60);
             assertThat(page.items().getFirst().createdAt()).isNotNull();

@@ -13,7 +13,7 @@ public interface WorkoutExerciseRepository extends Repository<WorkoutExerciseEnt
 
     WorkoutExerciseEntity save(WorkoutExerciseEntity workoutExercise);
 
-    List<WorkoutExerciseEntity> findByWorkoutIdInOrderByOrderIndexAsc(Collection<UUID> workoutIds);
+    List<WorkoutExerciseEntity> findByWorkoutIdInOrderBySortOrderAsc(Collection<UUID> workoutIds);
 
     @Modifying
     @Query("delete from WorkoutExerciseEntity e where e.workoutId = :workoutId")

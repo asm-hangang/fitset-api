@@ -8,7 +8,7 @@ import java.util.UUID;
 public record ExerciseSetHistoryResponse(
         UUID id,
         Instant createdAt,
-        int orderIndex,
+        int sortOrder,
         BigDecimal weight,
         Integer reps,
         Integer duration,
@@ -17,7 +17,7 @@ public record ExerciseSetHistoryResponse(
 ) {
 
     public static ExerciseSetHistoryResponse of(ExerciseSetHistory history, boolean personalRecord) {
-        return new ExerciseSetHistoryResponse(history.id(), history.createdAt(), history.orderIndex(),
+        return new ExerciseSetHistoryResponse(history.id(), history.createdAt(), history.sortOrder(),
                 history.weight(), history.reps(), history.duration(), history.rest(), personalRecord);
     }
 }

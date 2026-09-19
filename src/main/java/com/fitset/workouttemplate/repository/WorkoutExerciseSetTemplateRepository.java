@@ -18,7 +18,7 @@ public interface WorkoutExerciseSetTemplateRepository extends Repository<Workout
             where s.workoutExerciseTemplateId in (
                       select e.id from WorkoutExerciseTemplateEntity e
                       where e.workoutTemplateId in :workoutTemplateIds)
-            order by s.orderIndex asc
+            order by s.sortOrder asc
             """)
     List<WorkoutExerciseSetTemplateEntity> findByWorkoutTemplateIds(
             @Param("workoutTemplateIds") Collection<UUID> workoutTemplateIds);

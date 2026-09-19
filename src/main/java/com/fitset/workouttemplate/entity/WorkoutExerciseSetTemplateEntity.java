@@ -19,8 +19,8 @@ public class WorkoutExerciseSetTemplateEntity extends BaseEntity {
     @Column(name = "workout_exercise_template_id", nullable = false)
     private UUID workoutExerciseTemplateId;
 
-    @Column(name = "order_index", nullable = false)
-    private int orderIndex;
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
 
     @Column(name = "default_weight", nullable = false, precision = 6, scale = 2)
     private BigDecimal defaultWeight;
@@ -33,13 +33,13 @@ public class WorkoutExerciseSetTemplateEntity extends BaseEntity {
 
     public WorkoutExerciseSetTemplateEntity(
             UUID workoutExerciseTemplateId,
-            int orderIndex,
+            int sortOrder,
             BigDecimal defaultWeight,
             int targetReps,
             int targetDuration
     ) {
         this.workoutExerciseTemplateId = workoutExerciseTemplateId;
-        this.orderIndex = orderIndex;
+        this.sortOrder = sortOrder;
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;
         this.targetDuration = targetDuration;

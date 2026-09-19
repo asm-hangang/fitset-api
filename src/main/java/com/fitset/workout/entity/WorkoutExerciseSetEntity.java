@@ -26,8 +26,8 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
     @Column(name = "exercise_id", nullable = false)
     private UUID exerciseId;
 
-    @Column(name = "order_index", nullable = false)
-    private int orderIndex;
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
 
     @Column(name = "weight", precision = 6, scale = 2)
     private BigDecimal weight;
@@ -48,7 +48,7 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
             UUID workoutExerciseId,
             UUID userId,
             UUID exerciseId,
-            int orderIndex,
+            int sortOrder,
             BigDecimal weight,
             Integer reps,
             Integer duration,
@@ -57,7 +57,7 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
         this.workoutExerciseId = workoutExerciseId;
         this.userId = userId;
         this.exerciseId = exerciseId;
-        this.orderIndex = orderIndex;
+        this.sortOrder = sortOrder;
         this.weight = weight;
         this.reps = reps;
         this.duration = duration;

@@ -49,7 +49,7 @@ public class WorkoutTemplateFinder {
         List<UUID> workoutTemplateIds = entities.stream().map(WorkoutTemplateEntity::getId).toList();
         Map<UUID, List<WorkoutExerciseTemplateEntity>> exercisesByWorkoutTemplateId =
                 workoutExerciseTemplateRepository
-                        .findByWorkoutTemplateIdInOrderByOrderIndexAsc(workoutTemplateIds).stream()
+                        .findByWorkoutTemplateIdInOrderBySortOrderAsc(workoutTemplateIds).stream()
                         .collect(groupingBy(WorkoutExerciseTemplateEntity::getWorkoutTemplateId));
         Map<UUID, List<WorkoutExerciseSetTemplateEntity>> setsByWorkoutExerciseTemplateId =
                 workoutExerciseSetTemplateRepository.findByWorkoutTemplateIds(workoutTemplateIds).stream()

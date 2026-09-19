@@ -21,12 +21,12 @@ public class WorkoutExerciseTemplateEntity extends BaseEntity {
     @Column(name = "exercise_id", nullable = false)
     private UUID exerciseId;
 
-    @Column(name = "order_index", nullable = false)
-    private int orderIndex;
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
 
-    public WorkoutExerciseTemplateEntity(UUID workoutTemplateId, UUID exerciseId, int orderIndex) {
+    public WorkoutExerciseTemplateEntity(UUID workoutTemplateId, UUID exerciseId, int sortOrder) {
         this.workoutTemplateId = workoutTemplateId;
         this.exerciseId = exerciseId;
-        this.orderIndex = orderIndex;
+        this.sortOrder = sortOrder;
     }
 }
