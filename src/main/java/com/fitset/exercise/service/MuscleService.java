@@ -1,5 +1,6 @@
 package com.fitset.exercise.service;
 
+import com.fitset.exercise.component.MuscleReader;
 import com.fitset.exercise.domain.Muscle;
 import java.util.Collection;
 import java.util.List;

@@ -10,7 +10,9 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.service.MuscleValidator;
+import com.fitset.exercise.component.MuscleValidator;
+import com.fitset.user.component.UserAvoidedMuscleReader;
+import com.fitset.user.component.UserAvoidedMuscleWriter;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

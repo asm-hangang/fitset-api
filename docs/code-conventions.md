@@ -6,32 +6,32 @@
 
 ## 패키지 구조
 
-**단일 모듈이다.** feature 로 먼저 나누고, 큰 feature 는 하위 개념으로 한 번 더 나눈다. 계층은 폴더가 아니라 클래스 이름으로 드러난다.
+**단일 모듈이다.** feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다. 폴더와 클래스 이름이 같은 계층을 가리킨다.
 
 ```
 src/main/java/com/fitset
 ├── _config/          MetricsConfig · OpenApiConfig · WebConfig — 전역 설정
 ├── _resolver/        JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
-├── auth/             controller/ · service/ · repository/ + domain/ · dto/ · entity/
+├── auth/             controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
 │   ├── client/       공급자에게 물어보는 기술 — RestClient
 │   │                 OAuthTokenVerifier · Kakao·GoogleTokenVerifier · OAuthClientConfig
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
 │   │                 JwtProvider · RsaKeyProvider · TokenProperties
 │   └── _config/      AuthConfig · AuthOpenApiConfig
-├── user/             controller/ · service/ · repository/ + domain/ · dto/ · entity/
+├── user/             controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
 │                     프로필·체중 기록·기피 근육을 한 폴더에서 본다
-├── exercise/         controller/ · service/ · repository/ + domain/ · dto/ · entity/
+├── exercise/         controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
 │                     종목·근육·장비를 한 폴더에서 본다
-├── workout/          controller/ · service/ · repository/ + domain/ · dto/ · entity/
-├── workouttemplate/  controller/ · service/ · repository/ + domain/ · dto/ · entity/
+├── workout/          controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
+├── workouttemplate/  controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
     └── page/         Cursor · PageQuery · CursorSlice — 커서 페이지네이션
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
-- **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `service/` 에 `XxxService` 와 함께 둔다** — 한 유스케이스를 고치는 동안 오가는 클래스가 한 폴더에 모인다. 테스트도 같은 모양으로 둔다.
-- **feature 안을 하위 개념으로 더 나누지 않는다.** 계층 폴더 여섯 개면 충분하다 — 하위 개념까지 폴더로 가르면 한 기능을 고치는 동안 오가는 폴더만 늘고, 어디까지가 한 덩어리인지도 사람마다 다르게 읽힌다. `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
+- **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`component/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **`service/` 에는 `XxxService` 만 두고, 구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `component/` 에 둔다** — 폴더를 열었을 때 유스케이스 입구와 재사용 부품이 바로 갈린다. 테스트도 같은 모양으로 둔다.
+- **feature 안을 하위 개념으로 더 나누지 않는다.** 계층 폴더 일곱 개면 충분하다 — 하위 개념까지 폴더로 가르면 한 기능을 고치는 동안 오가는 폴더만 늘고, 어디까지가 한 덩어리인지도 사람마다 다르게 읽힌다. `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 그 기술 이름으로 짓는다.** `auth/client/` 에 `RestClient` 로 공급자에게 물어보는 코드가, `auth/jwt/` 에 jjwt 로 토큰을 만들고 읽는 코드가 산다. 폴더 이름이 곧 "여기 들어가면 이 기술을 만난다"는 경고판이라, 기술이 새는지 한눈에 보인다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
@@ -49,7 +49,7 @@ src/main/java/com/fitset
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다** — 협력자를 감추지 말고 생성자로 받으면(예: `RestClient`) 같은 생성자로 목을 넘길 수 있다.
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`). 우리 클래스는 `@Component`로 등록한다.
 
-**계층은 폴더가 아니라 이름이다** — `XxxController` → `XxxService` → `XxxReader`·`XxxValidator` → `XxxRepository`·외부 기술 어댑터 순서로 참조가 흐른다.
+**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → `XxxReader`·`XxxValidator` → `XxxRepository`·외부 기술 어댑터.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
@@ -208,7 +208,7 @@ public class WorkoutTemplateService {
 
 **책임**: 비즈니스 규칙과 불변식(invariant)을 스스로 지킨다.
 
-**도메인 모델과 JPA 엔티티를 나눈다.** 도메인은 규칙을 말하는 `record`(`domain/`), 엔티티는 테이블을 말하는 `@Entity`(`entity/`) 다. 둘을 잇는 조립은 `service/` 의 구현 역할이 맡는다. 엔티티가 도메인을 모르므로 의존이 한 방향으로만 흐른다.
+**도메인 모델과 JPA 엔티티를 나눈다.** 도메인은 규칙을 말하는 `record`(`domain/`), 엔티티는 테이블을 말하는 `@Entity`(`entity/`) 다. 둘을 잇는 조립은 `component/` 의 구현 역할이 맡는다. 엔티티가 도메인을 모르므로 의존이 한 방향으로만 흐른다.
 
 ### 3.1 도메인 모델 (record)
 
@@ -262,7 +262,7 @@ public record NewWorkout(
   - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 영속화 전에는 `id` 가 `null` 이다.
   - 연관관계는 지연 로딩(`FetchType.LAZY`) 기본. 양방향은 꼭 필요할 때만.
 - **하지 말 것**
-  - **도메인 변환 메서드를 두지 않는다.** `of(도메인)`·`toXxx()` 를 엔티티에 두지 않는다 — 엔티티는 `domain` 패키지를 import 하지 않는다. 엔티티 ↔ 도메인 조립은 `service/` 의 구현 역할이 한다.
+  - **도메인 변환 메서드를 두지 않는다.** `of(도메인)`·`toXxx()` 를 엔티티에 두지 않는다 — 엔티티는 `domain` 패키지를 import 하지 않는다. 엔티티 ↔ 도메인 조립은 `component/` 의 구현 역할이 한다.
   - `@Setter` 전면 개방 금지.
   - 요청 DTO 를 받지 않는다. 요청을 받으면 엔티티가 와이어 포맷을 알게 된다.
 

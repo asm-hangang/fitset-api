@@ -185,8 +185,9 @@ src/test/java/com/fitset/
 │   ├── domain/
 │   │   └── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
 │   ├── service/
-│   │   ├── ExerciseServiceTest.java             // 서비스 단위
-│   │   └── ExerciseReaderTest.java              // 구현 역할 단위 — 같은 폴더에 산다
+│   │   └── ExerciseServiceTest.java             // 서비스 단위
+│   ├── component/
+│   │   └── ExerciseReaderTest.java              // 구현 역할 단위
 │   └── controller/
 │       └── ExerciseApiIntegrationTest.java      // 통합
 └── fixture/                                     // 단위·통합이 공유

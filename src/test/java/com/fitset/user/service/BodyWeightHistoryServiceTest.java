@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
+import com.fitset.user.component.BodyWeightHistoryManager;
+import com.fitset.user.component.BodyWeightHistoryReader;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.NewBodyWeightHistory;
 import java.math.BigDecimal;

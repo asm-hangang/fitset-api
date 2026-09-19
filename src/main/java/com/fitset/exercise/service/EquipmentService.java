@@ -1,5 +1,6 @@
 package com.fitset.exercise.service;
 
+import com.fitset.exercise.component.EquipmentReader;
 import com.fitset.exercise.domain.Equipment;
 import java.util.Collection;
 import java.util.List;

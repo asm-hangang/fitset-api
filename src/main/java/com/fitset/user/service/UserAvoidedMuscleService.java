@@ -1,6 +1,8 @@
 package com.fitset.user.service;
 
-import com.fitset.exercise.service.MuscleValidator;
+import com.fitset.exercise.component.MuscleValidator;
+import com.fitset.user.component.UserAvoidedMuscleReader;
+import com.fitset.user.component.UserAvoidedMuscleWriter;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
