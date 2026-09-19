@@ -23,7 +23,7 @@ import com.fitset.auth.token.AuthToken;
 import com.fitset.auth.token.AuthTokenManager;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.profile.UserProfileReader;
+import com.fitset.user.service.UserProfileReader;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

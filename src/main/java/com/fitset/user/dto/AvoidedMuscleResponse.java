@@ -1,0 +1,14 @@
+package com.fitset.user.dto;
+
+import com.fitset.exercise.domain.Muscle;
+import java.util.UUID;
+
+public record AvoidedMuscleResponse(
+        UUID muscleId,
+        String name
+) {
+
+    public static AvoidedMuscleResponse from(Muscle muscle) {
+        return new AvoidedMuscleResponse(muscle.id(), muscle.name());
+    }
+}

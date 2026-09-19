@@ -25,9 +25,10 @@ src/main/java/com/fitset
 │                     AuthTokenManager ← 진입점
 │                     AuthToken · RefreshToken · RefreshTokenRepository
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
-├── user/             profile/ · bodyweight/ · avoidedmuscle/
+├── user/             controller/ · service/ · repository/ + domain/ · dto/ · entity/
+│                     프로필·체중 기록·기피 근육을 한 폴더에서 본다
 ├── exercise/         controller/ · service/ · repository/ + domain/ · dto/ · entity/
-│                     종목·근육·장비를 한 폴더에서 본다 — 서로를 참조한다
+│                     종목·근육·장비를 한 폴더에서 본다
 ├── workout/          controller/ · service/ · repository/ + domain/ · dto/ · entity/
 ├── workouttemplate/  controller/ · service/ · repository/ + domain/ · dto/ · entity/
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
@@ -37,7 +38,7 @@ src/main/java/com/fitset
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `service/` 에 `XxxService` 와 함께 둔다** — 한 유스케이스를 고치는 동안 오가는 클래스가 한 폴더에 모인다. 테스트도 같은 모양으로 둔다.
-- **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다. 거꾸로 **서로 참조하면 나누지 않는다** — 종목·근육·장비는 종목 응답을 만들 때 늘 함께 읽히므로 `exercise` 한 폴더에 둔다.
+- **feature 안을 하위 개념으로 더 나누지 않는다.** 계층 폴더 여섯 개면 충분하다 — 하위 개념까지 폴더로 가르면 한 기능을 고치는 동안 오가는 폴더만 늘고, 어디까지가 한 덩어리인지도 사람마다 다르게 읽힌다. `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `social/`·`token/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
