@@ -1,7 +1,6 @@
 package com.fitset.workout.entity;
 
 import com.fitset.common.domain.BaseEntity;
-import com.fitset.exercise.domain.ExerciseType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -26,46 +25,23 @@ public class PersonalRecordEntity extends BaseEntity {
     @Column(name = "workout_exercise_set_history_id", nullable = false)
     private UUID setId;
 
-    @Column(name = "estimated_one_rep_max", precision = 6, scale = 2)
-    private BigDecimal estimatedOneRepMax;
-
-    @Column(name = "reps")
-    private Integer reps;
-
-    @Column(name = "duration")
-    private Integer duration;
+    @Column(name = "score", nullable = false, precision = 10, scale = 2)
+    private BigDecimal score;
 
     @Column(name = "one_rep_max", precision = 6, scale = 2)
     private BigDecimal oneRepMax;
 
-    public PersonalRecordEntity(
-            UUID userId,
-            UUID exerciseId,
-            ExerciseType exerciseType,
-            UUID setId,
-            BigDecimal score
-    ) {
+    public PersonalRecordEntity(UUID userId, UUID exerciseId, UUID setId, BigDecimal score, BigDecimal oneRepMax) {
         this.userId = userId;
         this.exerciseId = exerciseId;
-        replaceBest(exerciseType, setId, score);
-    }
-
-    public void replaceBest(ExerciseType exerciseType, UUID setId, BigDecimal score) {
         this.setId = setId;
-        this.estimatedOneRepMax = exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
-        this.reps = exerciseType == ExerciseType.REPS_ONLY ? score.intValue() : null;
-        this.duration = exerciseType == ExerciseType.DURATION ? score.intValue() : null;
-    }
-
-    public void replaceOneRepMax(BigDecimal oneRepMax) {
+        this.score = score;
         this.oneRepMax = oneRepMax;
     }
 
-    public BigDecimal score(ExerciseType exerciseType) {
-        return switch (exerciseType) {
-            case WEIGHT_AND_REPS -> estimatedOneRepMax;
-            case REPS_ONLY -> BigDecimal.valueOf(reps);
-            case DURATION -> BigDecimal.valueOf(duration);
-        };
+    public void replaceBest(UUID setId, BigDecimal score, BigDecimal oneRepMax) {
+        this.setId = setId;
+        this.score = score;
+        this.oneRepMax = oneRepMax;
     }
 }

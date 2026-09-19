@@ -2,9 +2,6 @@ package com.fitset.workout.component;
 
 import static java.util.Comparator.comparing;
 import static java.util.Comparator.naturalOrder;
-import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.mapping;
-import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.component.ExerciseReader;
@@ -14,15 +11,10 @@ import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.PersonalRecordScore;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.entity.PersonalRecordEntity;
-import com.fitset.workout.entity.WorkoutEntity;
-import com.fitset.workout.entity.WorkoutExerciseEntity;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
 import com.fitset.workout.repository.PersonalRecordRepository;
-import com.fitset.workout.repository.WorkoutExerciseRepository;
 import com.fitset.workout.repository.WorkoutExerciseSetRepository;
-import com.fitset.workout.repository.WorkoutRepository;
 import java.math.BigDecimal;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,18 +28,12 @@ import org.springframework.stereotype.Component;
 public class PersonalRecordManager {
 
     private final PersonalRecordRepository personalRecordRepository;
-    private final WorkoutRepository workoutRepository;
-    private final WorkoutExerciseRepository workoutExerciseRepository;
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final ExerciseReader exerciseReader;
 
     public List<PersonalRecord> renew(UUID userId, Set<UUID> exerciseIds) {
-        Map<UUID, List<WorkoutExerciseSet>> setsByExerciseId = findSetsByExerciseId(userId, exerciseIds);
-        Map<UUID, ExerciseType> typeByExerciseId = exerciseTypesOf(setsByExerciseId.keySet());
-
-        return setsByExerciseId.entrySet().stream()
-                .map(entry -> renew(userId, entry.getKey(),
-                        typeByExerciseId.get(entry.getKey()), entry.getValue()))
+        return exerciseTypesOf(exerciseIds).entrySet().stream()
+                .map(exercise -> renew(userId, exercise.getKey(), exercise.getValue()))
                 .flatMap(Optional::stream)
                 .toList();
     }
@@ -59,15 +45,8 @@ public class PersonalRecordManager {
         personalRecordRepository.deleteByUserIdAndExerciseIdIn(userId, exerciseIds);
     }
 
-    private Optional<PersonalRecord> renew(
-            UUID userId,
-            UUID exerciseId,
-            ExerciseType exerciseType,
-            List<WorkoutExerciseSet> sets
-    ) {
-        List<WorkoutExerciseSet> recordableSets = sets.stream()
-                .filter(set -> PersonalRecordScore.isRecordable(exerciseType, set))
-                .toList();
+    private Optional<PersonalRecord> renew(UUID userId, UUID exerciseId, ExerciseType exerciseType) {
+        List<WorkoutExerciseSet> recordableSets = findRecordableSets(userId, exerciseId, exerciseType);
         if (recordableSets.isEmpty()) {
             return Optional.empty();
         }
@@ -76,31 +55,28 @@ public class PersonalRecordManager {
         BigDecimal oneRepMax = heaviestSingleRepOf(exerciseType, recordableSets);
         PersonalRecordEntity record = findRecord(userId, exerciseId).orElse(null);
         if (record == null) {
-            return Optional.of(saveFirst(userId, exerciseId, exerciseType, best, score, oneRepMax));
+            personalRecordRepository.save(
+                    new PersonalRecordEntity(userId, exerciseId, best.id(), score, oneRepMax));
+            return Optional.of(toPersonalRecord(exerciseId, exerciseType, best, score, oneRepMax));
         }
 
-        BigDecimal previousScore = record.score(exerciseType);
-        record.replaceBest(exerciseType, best.id(), score);
-        record.replaceOneRepMax(oneRepMax);
+        BigDecimal previousScore = record.getScore();
+        record.replaceBest(best.id(), score, oneRepMax);
 
         return score.compareTo(previousScore) > 0
-                ? Optional.of(toPersonalRecord(record, exerciseType, best))
+                ? Optional.of(toPersonalRecord(exerciseId, exerciseType, best, score, oneRepMax))
                 : Optional.empty();
     }
 
-    private PersonalRecord saveFirst(
+    private List<WorkoutExerciseSet> findRecordableSets(
             UUID userId,
             UUID exerciseId,
-            ExerciseType exerciseType,
-            WorkoutExerciseSet best,
-            BigDecimal score,
-            BigDecimal oneRepMax
+            ExerciseType exerciseType
     ) {
-        PersonalRecordEntity record =
-                new PersonalRecordEntity(userId, exerciseId, exerciseType, best.id(), score);
-        record.replaceOneRepMax(oneRepMax);
-
-        return toPersonalRecord(personalRecordRepository.save(record), exerciseType, best);
+        return workoutExerciseSetRepository.findByUserIdAndExerciseId(userId, exerciseId).stream()
+                .map(PersonalRecordManager::toWorkoutExerciseSet)
+                .filter(set -> PersonalRecordScore.isRecordable(exerciseType, set))
+                .toList();
     }
 
     private WorkoutExerciseSet highestOf(ExerciseType exerciseType, List<WorkoutExerciseSet> sets) {
@@ -121,42 +97,21 @@ public class PersonalRecordManager {
                 .orElse(null);
     }
 
-    private Map<UUID, List<WorkoutExerciseSet>> findSetsByExerciseId(UUID userId, Set<UUID> exerciseIds) {
-        if (exerciseIds.isEmpty()) {
-            return Map.of();
-        }
-        List<UUID> workoutIds = workoutRepository.findByUserId(userId).stream()
-                .map(WorkoutEntity::getId)
-                .toList();
-        if (workoutIds.isEmpty()) {
-            return Map.of();
-        }
-        Map<UUID, UUID> exerciseIdBySetGroupId = workoutExerciseRepository
-                .findByWorkoutIdInAndExerciseIdIn(workoutIds, exerciseIds).stream()
-                .collect(toMap(WorkoutExerciseEntity::getId, WorkoutExerciseEntity::getExerciseId));
-        if (exerciseIdBySetGroupId.isEmpty()) {
-            return Map.of();
-        }
-
-        return workoutExerciseSetRepository.findByWorkoutExerciseIdIn(exerciseIdBySetGroupId.keySet()).stream()
-                .collect(groupingBy(
-                        set -> exerciseIdBySetGroupId.get(set.getWorkoutExerciseId()),
-                        mapping(PersonalRecordManager::toWorkoutExerciseSet, toList())));
-    }
-
     private static WorkoutExerciseSet toWorkoutExerciseSet(WorkoutExerciseSetEntity entity) {
         return new WorkoutExerciseSet(entity.getId(), entity.getWeight(),
                 entity.getReps(), entity.getDuration(), entity.getRest());
     }
 
     private PersonalRecord toPersonalRecord(
-            PersonalRecordEntity record,
+            UUID exerciseId,
             ExerciseType exerciseType,
-            WorkoutExerciseSet best
+            WorkoutExerciseSet best,
+            BigDecimal score,
+            BigDecimal oneRepMax
     ) {
-        return new PersonalRecord(record.getExerciseId(), exerciseType,
+        return new PersonalRecord(exerciseId, exerciseType,
                 best.weight(), best.reps(), best.duration(),
-                record.getEstimatedOneRepMax(), record.getOneRepMax());
+                exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null, oneRepMax);
     }
 
     private Optional<PersonalRecordEntity> findRecord(UUID userId, UUID exerciseId) {
@@ -164,7 +119,7 @@ public class PersonalRecordManager {
                 .findFirst();
     }
 
-    private Map<UUID, ExerciseType> exerciseTypesOf(Collection<UUID> exerciseIds) {
+    private Map<UUID, ExerciseType> exerciseTypesOf(Set<UUID> exerciseIds) {
         return exerciseReader.readAllByIds(exerciseIds).stream()
                 .collect(toMap(Exercise::id, Exercise::exerciseType));
     }

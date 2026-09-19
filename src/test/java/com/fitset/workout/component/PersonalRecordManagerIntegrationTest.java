@@ -93,7 +93,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(renewed).hasSize(1);
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getEstimatedOneRepMax, PersonalRecordEntity::getSetId)
+                    .extracting(PersonalRecordEntity::getScore, PersonalRecordEntity::getSetId)
                     .containsExactly(new BigDecimal("116.67"), 첫_세트_id(workoutId));
         }
 
@@ -110,7 +110,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(renewed).hasSize(1);
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getEstimatedOneRepMax)
+                    .extracting(PersonalRecordEntity::getScore)
                     .isEqualTo(new BigDecimal("140.00"));
         }
 
@@ -127,7 +127,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(renewed).isEmpty();
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getEstimatedOneRepMax)
+                    .extracting(PersonalRecordEntity::getScore)
                     .isEqualTo(new BigDecimal("116.67"));
         }
     }
@@ -195,8 +195,8 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(pullUp)).get()
-                    .extracting(PersonalRecordEntity::getReps, PersonalRecordEntity::getEstimatedOneRepMax)
-                    .containsExactly(15, null);
+                    .extracting(PersonalRecordEntity::getScore)
+                    .isEqualTo(new BigDecimal("15.00"));
         }
 
         @Test
@@ -212,8 +212,8 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(plank)).get()
-                    .extracting(PersonalRecordEntity::getDuration)
-                    .isEqualTo(90);
+                    .extracting(PersonalRecordEntity::getScore)
+                    .isEqualTo(new BigDecimal("90.00"));
         }
 
         @Test
@@ -249,7 +249,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getSetId, PersonalRecordEntity::getEstimatedOneRepMax)
+                    .extracting(PersonalRecordEntity::getSetId, PersonalRecordEntity::getScore)
                     .containsExactly(첫_세트_id(first), new BigDecimal("116.67"));
         }
 

@@ -22,7 +22,16 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
     List<WorkoutExerciseSetEntity> findByWorkoutIds(
             @Param("workoutIds") Collection<UUID> workoutIds);
 
-    List<WorkoutExerciseSetEntity> findByWorkoutExerciseIdIn(Collection<UUID> workoutExerciseIds);
+    @Query("""
+            select s from WorkoutExerciseSetEntity s, WorkoutExerciseEntity e, WorkoutEntity w
+            where s.workoutExerciseId = e.id
+              and e.workoutId = w.id
+              and w.userId = :userId
+              and e.exerciseId = :exerciseId
+            """)
+    List<WorkoutExerciseSetEntity> findByUserIdAndExerciseId(
+            @Param("userId") UUID userId,
+            @Param("exerciseId") UUID exerciseId);
 
     @Modifying
     @Query("""

@@ -15,9 +15,6 @@ public interface WorkoutExerciseRepository extends Repository<WorkoutExerciseEnt
 
     List<WorkoutExerciseEntity> findByWorkoutIdInOrderByOrderIndexAsc(Collection<UUID> workoutIds);
 
-    List<WorkoutExerciseEntity> findByWorkoutIdInAndExerciseIdIn(
-            Collection<UUID> workoutIds, Collection<UUID> exerciseIds);
-
     @Modifying
     @Query("delete from WorkoutExerciseEntity e where e.workoutId = :workoutId")
     void deleteByWorkoutId(@Param("workoutId") UUID workoutId);

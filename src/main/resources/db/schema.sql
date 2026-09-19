@@ -214,15 +214,13 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 종목별 개인 최고 기록. estimated_one_rep_max/reps/duration 은 종목 유형별 비교 기준이라 셋 중 하나만 채운다.
+-- 종목별 개인 최고 기록. score 는 종목 유형별 비교 기준값(추정 1RM / 횟수 / 시간)이다.
 CREATE TABLE IF NOT EXISTS workout_personal_record (
-    id          BINARY(16)   NOT NULL,
-    user_id     BINARY(16)   NOT NULL,
-    exercise_id BINARY(16)   NOT NULL,
+    id          BINARY(16)    NOT NULL,
+    user_id     BINARY(16)    NOT NULL,
+    exercise_id BINARY(16)    NOT NULL,
     workout_exercise_set_history_id BINARY(16) NOT NULL,
-    estimated_one_rep_max DECIMAL(6, 2),
-    reps        INTEGER,
-    duration    INTEGER,
+    score       DECIMAL(10, 2) NOT NULL,
     one_rep_max DECIMAL(6, 2),
     created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
