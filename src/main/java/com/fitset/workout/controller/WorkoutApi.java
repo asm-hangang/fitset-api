@@ -1,0 +1,57 @@
+package com.fitset.workout.controller;
+
+import com.fitset.common.dto.ListApiResponse;
+import com.fitset.common.dto.PageApiResponse;
+import com.fitset.workout.dto.WorkoutCalendarDayResponse;
+import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.dto.CreateWorkoutResponse;
+import com.fitset.workout.dto.WorkoutDetailResponse;
+import com.fitset.workout.dto.WorkoutSummaryResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
+
+@Tag(name = "워크아웃", description = "운동 기록 CRUD API")
+public interface WorkoutApi {
+
+    @Operation(
+            summary = "운동 기록 목록 조회",
+            description = "본인 운동 기록을 최신순으로 조회한다. 응답의 page.lastCursor 를 cursor 로 넘겨 다음 페이지를 잇는다.")
+    PageApiResponse<WorkoutSummaryResponse> getWorkouts(
+            UUID loginUserId,
+            @Parameter(description = "조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간.") String yearMonth,
+            @Parameter(description = "직전 응답의 page.lastCursor. 첫 페이지는 생략한다.") String cursor,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
+    @Operation(
+            summary = "월별 운동 달력 조회",
+            description = "한 달 동안 운동한 날을 날짜별 집계로 조회한다. 날짜 경계는 KST 기준이다.")
+    ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
+            UUID loginUserId,
+            @Parameter(description = "조회할 달 (yyyy-MM, KST 기준)", required = true) String yearMonth
+    );
+
+    @Operation(summary = "운동 기록 상세 조회", description = "운동 기록 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")
+    WorkoutDetailResponse getWorkout(
+            UUID loginUserId,
+            @Parameter(description = "운동 기록 ID", required = true) UUID workoutId
+    );
+
+    @Operation(summary = "운동 기록 저장", description = "완료한 운동을 종목·세트까지 통째로 기록하고 만들어진 식별자를 돌려준다.")
+    CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request);
+
+    @Operation(summary = "운동 기록 전체 수정", description = "운동 기록을 통째로 교체한다(종목·세트 전량 삭제 후 재삽입). 본문 없이 204 로 답한다. 본인 소유만.")
+    void updateWorkout(
+            UUID loginUserId,
+            @Parameter(description = "운동 기록 ID", required = true) UUID workoutId,
+            CreateWorkoutRequest request
+    );
+
+    @Operation(summary = "운동 기록 삭제", description = "운동 기록과 하위 종목·세트를 삭제한다. 본인 소유만.")
+    void deleteWorkout(
+            UUID loginUserId,
+            @Parameter(description = "운동 기록 ID", required = true) UUID workoutId
+    );
+}

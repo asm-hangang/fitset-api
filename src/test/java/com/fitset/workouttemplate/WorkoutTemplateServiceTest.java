@@ -62,7 +62,7 @@ class WorkoutTemplateServiceTest {
 
     private void 종목_조회_스텁() {
         given(exerciseReader.readAllByIds(anyCollection()))
-                .willAnswer(call -> ExerciseFixture.exerciseMapOf(call.getArgument(0)));
+                .willAnswer(call -> ExerciseFixture.exercisesOf(call.getArgument(0)));
     }
 
     @Nested

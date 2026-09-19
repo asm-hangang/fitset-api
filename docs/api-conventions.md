@@ -55,7 +55,7 @@
 | 코드 | 사용 |
 | --- | --- |
 | 200 OK | 조회·수정 성공 |
-| 201 Created | 리소스 생성 성공 (`Location` 헤더 동반) |
+| 201 Created | 리소스 생성 성공 |
 | 204 No Content | 삭제 등 본문 없는 성공 |
 | 400 Bad Request | 검증 실패 (`INVALID_REQUEST`) |
 | 401 Unauthorized | 인증 실패·토큰 만료 |

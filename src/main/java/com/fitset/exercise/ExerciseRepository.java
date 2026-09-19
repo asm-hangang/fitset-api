@@ -19,5 +19,7 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
 
     List<Exercise> findAllByIdIn(Collection<UUID> ids);
 
+    long countByIdIn(Collection<UUID> ids);
+
     Optional<Exercise> findById(UUID id);
 }

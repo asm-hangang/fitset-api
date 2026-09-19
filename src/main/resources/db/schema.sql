@@ -170,10 +170,10 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_template (
     CONSTRAINT fk_workout_exercise_set_template_parent FOREIGN KEY (workout_exercise_template_id) REFERENCES workout_exercise_template (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 워크아웃(완료된 운동 세션) 계층: workout_history → workout_exercise_history → workout_exercise_set_history.
+-- 워크아웃(완료한 운동 기록) 계층: workout_history → workout_exercise_history → workout_exercise_set_history.
 -- 세트 weight·reps 는 항상 기록(NOT NULL), duration/rest 는 기본 0.
--- workout_template_id 는 어떤 루틴으로 시작한 세션인지의 참조. 빈 운동이면 NULL.
--- 루틴이 삭제돼도 세션 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
+-- workout_template_id 는 어떤 루틴으로 시작한 운동 기록인지의 참조. 빈 운동이면 NULL.
+-- 루틴이 삭제돼도 운동 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
 CREATE TABLE IF NOT EXISTS workout_history (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,

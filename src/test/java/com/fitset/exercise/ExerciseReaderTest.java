@@ -45,19 +45,19 @@ class ExerciseReaderTest {
         }
 
         @Test
-        void 빈_식별자_묶음이면_조회하지_않고_빈_맵을_반환한다() {
+        void 빈_식별자_묶음이면_조회하지_않고_빈_목록을_반환한다() {
             assertThat(exerciseReader.readAllByIds(List.of())).isEmpty();
         }
 
         @Test
-        void 식별자_묶음을_식별자_기준_맵으로_반환한다() {
+        void 찾은_종목을_그대로_반환한다() {
             // given
             UUID exerciseId = UUID.randomUUID();
             List<Exercise> exercises = ExerciseFixture.exercisesOf(List.of(exerciseId));
             given(exerciseRepository.findAllByIdIn(any())).willReturn(exercises);
 
             // when & then
-            assertThat(exerciseReader.readAllByIds(Set.of(exerciseId))).containsOnlyKeys(exerciseId);
+            assertThat(exerciseReader.readAllByIds(Set.of(exerciseId))).isEqualTo(exercises);
         }
 
         @Test
