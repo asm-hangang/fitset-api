@@ -1,44 +1,39 @@
 package com.fitset.fixture.workouttemplate;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutExerciseTemplate;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutSetTemplate;
+import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
-import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExerciseRequest;
-import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
-import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest;
+import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 public final class WorkoutTemplateFixture {
 
+    public static final String CHEST_TEMPLATE_NAME = "가슴·삼두 루틴 A";
+
+    private static final Instant UPDATED_AT = Instant.parse("2026-07-03T09:00:00Z");
+
     private WorkoutTemplateFixture() {}
 
-    public static WorkoutTemplate chestTemplate(UUID userId, Exercise exercise) {
-        return workoutTemplate(userId, "가슴·삼두 루틴 A", exercise.getId(), 2);
-    }
-
     public static WorkoutTemplate workoutTemplateNamed(UUID userId, String name) {
-        return workoutTemplate(userId, name, UUID.randomUUID(), 1);
+        return new WorkoutTemplate(UUID.randomUUID(), userId, name, false, UPDATED_AT,
+                List.of(new WorkoutExerciseTemplate(UUID.randomUUID(), UUID.randomUUID(), List.of(
+                        new WorkoutExerciseSetTemplate(UUID.randomUUID(), new BigDecimal("60.00"), 10, 0)))));
     }
 
-    public static WorkoutTemplate workoutTemplateNamed(UUID userId, Exercise exercise, String name) {
-        return workoutTemplate(userId, name, exercise.getId(), 1);
+    public static NewWorkoutTemplate chestNewWorkoutTemplate(UUID userId, Exercise exercise) {
+        return newWorkoutTemplate(userId, CHEST_TEMPLATE_NAME, exercise.getId());
     }
 
-    private static WorkoutTemplate workoutTemplate(UUID userId, String name, UUID exerciseId, int setCount) {
-        WorkoutTemplate workoutTemplate = WorkoutTemplate.create(userId, name, false);
-        WorkoutExerciseTemplate exercise = workoutTemplate.addExercise(exerciseId);
-        for (int i = 0; i < setCount; i++) {
-            exercise.addSet(new BigDecimal("60.00"), 10, 0);
-        }
-        return workoutTemplate;
-    }
-
-    public static WorkoutTemplateCommitRequest chestTemplateRequest(UUID exerciseId) {
-        return new WorkoutTemplateCommitRequest("가슴·삼두 루틴 A", false, List.of(
-                new InnerExerciseRequest(exerciseId, List.of(
-                        new InnerSetRequest(new BigDecimal("60.00"), 10, null),
-                        new InnerSetRequest(new BigDecimal("60.00"), 10, null)))));
+    public static NewWorkoutTemplate newWorkoutTemplate(UUID userId, String name, UUID exerciseId) {
+        return new NewWorkoutTemplate(userId, name, false,
+                List.of(new NewWorkoutExerciseTemplate(exerciseId, List.of(
+                        new NewWorkoutSetTemplate(new BigDecimal("60.00"), 10, 0),
+                        new NewWorkoutSetTemplate(new BigDecimal("60.00"), 8, 0)))));
     }
 }

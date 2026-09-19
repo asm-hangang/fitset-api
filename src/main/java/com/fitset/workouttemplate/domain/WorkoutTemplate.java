@@ -1,72 +1,29 @@
 package com.fitset.workouttemplate.domain;
 
-import static java.util.Objects.requireNonNull;
+import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.common.domain.BaseEntity;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.Table;
-import java.util.ArrayList;
+import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
-@Entity
-@Table(name = "workout_template")
-@Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutTemplate extends BaseEntity {
-
-
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
-
-    @Column(nullable = false)
-    private String name;
-
-    @Column(name = "is_ai_generated", nullable = false)
-    private boolean aiGenerated;
-
-    @OneToMany(mappedBy = "workoutTemplate", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("orderIndex ASC")
-    private List<WorkoutExerciseTemplate> exercises = new ArrayList<>();
-
-    private WorkoutTemplate(UUID userId, String name, boolean aiGenerated) {
-        this.userId = requireNonNull(userId);
-        this.name = requireNonNull(name);
-        this.aiGenerated = aiGenerated;
-    }
-
-    public static WorkoutTemplate create(UUID userId, String name, boolean aiGenerated) {
-        return new WorkoutTemplate(userId, name, aiGenerated);
-    }
-
-    public void replaceSnapshot(String name, boolean aiGenerated) {
-        this.name = requireNonNull(name);
-        this.aiGenerated = aiGenerated;
-        this.exercises.clear();
-    }
-
-    // 순서는 컬렉션이 정한다. 호출자가 orderIndex 를 넘기지 않으므로 어긋날 수 없다.
-    public WorkoutExerciseTemplate addExercise(UUID exerciseId) {
-        WorkoutExerciseTemplate exercise = new WorkoutExerciseTemplate(this, exerciseId, exercises.size());
-        exercises.add(exercise);
-        return exercise;
-    }
+public record WorkoutTemplate(
+        UUID id,
+        UUID userId,
+        String name,
+        boolean aiGenerated,
+        Instant updatedAt,
+        List<WorkoutExerciseTemplate> exercises
+) {
 
     public int exerciseCount() {
         return exercises.size();
     }
 
-    public List<UUID> exerciseIds() {
-        return exercises.stream().map(WorkoutExerciseTemplate::getExerciseId).distinct().toList();
+    public Set<UUID> exerciseIds() {
+        return exercises.stream().map(WorkoutExerciseTemplate::exerciseId).collect(toUnmodifiableSet());
     }
 
     public void verifyOwner(UUID userId) {

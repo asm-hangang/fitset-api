@@ -1,8 +1,8 @@
-package com.fitset.workouttemplate;
+package com.fitset.workouttemplate.service;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-
+import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

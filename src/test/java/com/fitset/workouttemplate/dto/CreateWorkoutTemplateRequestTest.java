@@ -2,8 +2,10 @@ package com.fitset.workouttemplate.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerExerciseRequest;
-import com.fitset.workouttemplate.dto.WorkoutTemplateCommitRequest.InnerSetRequest;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutSetTemplate;
+import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest.InnerExerciseRequest;
+import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest.InnerSetRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
@@ -18,7 +20,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 값 범위·개수 규칙은 도메인이 아니라 요청 계약이 지킨다. 그 계약이 실제로 거르는지 확인한다.
  */
-class WorkoutTemplateCommitRequestTest {
+class CreateWorkoutTemplateRequestTest {
 
     // 메시지 보간은 확인 대상이 아니라 EL 구현 없이 돌린다.
     private static final Validator VALIDATOR = Validation.byDefaultProvider()
@@ -27,8 +29,8 @@ class WorkoutTemplateCommitRequestTest {
             .buildValidatorFactory()
             .getValidator();
 
-    private static WorkoutTemplateCommitRequest 요청(List<InnerExerciseRequest> exercises) {
-        return new WorkoutTemplateCommitRequest("가슴·삼두 루틴 A", false, exercises);
+    private static CreateWorkoutTemplateRequest 요청(List<InnerExerciseRequest> exercises) {
+        return new CreateWorkoutTemplateRequest("가슴·삼두 루틴 A", false, exercises);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {
@@ -71,8 +73,7 @@ class WorkoutTemplateCommitRequestTest {
 
         @Test
         void 세트가_100개를_초과하면_거른다() {
-            List<InnerSetRequest> tooMany =
-                    Collections.nCopies(101, 세트("60.00", 10, null));
+            List<InnerSetRequest> tooMany = Collections.nCopies(101, 세트("60.00", 10, null));
 
             assertThat(VALIDATOR.validate(요청(List.of(종목(tooMany))))).isNotEmpty();
         }
@@ -107,10 +108,39 @@ class WorkoutTemplateCommitRequestTest {
 
         @Test
         void 이름이_비면_거른다() {
-            WorkoutTemplateCommitRequest request =
-                    new WorkoutTemplateCommitRequest(" ", false, List.of(종목(List.of(세트("60.00", 10, null)))));
+            CreateWorkoutTemplateRequest request = new CreateWorkoutTemplateRequest(
+                    " ", false, List.of(종목(List.of(세트("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
+        }
+    }
+
+    @Nested
+    class 생략된_값은_커맨드로_옮길_때_채운다 {
+
+        @Test
+        void 보내지_않은_계획값은_0으로_채운다() {
+            // given
+            CreateWorkoutTemplateRequest request = 요청(List.of(종목(List.of(세트(null, null, null)))));
+
+            // when
+            NewWorkoutTemplate newWorkoutTemplate = request.toNewWorkoutTemplate(UUID.randomUUID());
+
+            // then
+            NewWorkoutSetTemplate set = newWorkoutTemplate.exercises().getFirst().sets().getFirst();
+            assertThat(set.defaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(set.targetReps()).isZero();
+            assertThat(set.targetDuration()).isZero();
+        }
+
+        @Test
+        void isAiGenerated가_null이면_false로_채운다() {
+            // given
+            CreateWorkoutTemplateRequest request = new CreateWorkoutTemplateRequest(
+                    "가슴·삼두 루틴 A", null, List.of(종목(List.of(세트("60.00", 10, null)))));
+
+            // when & then
+            assertThat(request.toNewWorkoutTemplate(UUID.randomUUID()).aiGenerated()).isFalse();
         }
     }
 }

@@ -101,11 +101,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
-            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplate.getId(), bench.getId()));
+            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplate.id(), bench.getId()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.routineId").value(workoutTemplate.getId().toString()));
+                    .andExpect(jsonPath("$.data.routineId").value(workoutTemplate.id().toString()));
         }
 
         @Test
@@ -128,7 +128,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(workoutTemplate.getId(), bench.getId())))
+                            .content(commitBody(workoutTemplate.id(), bench.getId())))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.workoutId").exists());
         }
