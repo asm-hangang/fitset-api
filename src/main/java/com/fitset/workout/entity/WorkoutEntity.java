@@ -1,9 +1,6 @@
 package com.fitset.workout.entity;
 
 import com.fitset.common.domain.BaseEntity;
-import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercise;
-import java.util.List;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -34,7 +31,7 @@ public class WorkoutEntity extends BaseEntity {
     @Column(name = "active_duration", nullable = false)
     private int activeDuration;
 
-    WorkoutEntity(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
+    public WorkoutEntity(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
         this.userId = userId;
         this.workoutTemplateId = workoutTemplateId;
         this.startedAt = startedAt;
@@ -42,19 +39,10 @@ public class WorkoutEntity extends BaseEntity {
         this.activeDuration = activeDuration;
     }
 
-    public static WorkoutEntity of(Workout workout) {
-        return new WorkoutEntity(workout.userId(), workout.workoutTemplateId(),
-                workout.startedAt(), workout.endedAt(), workout.activeDuration());
-    }
-
-    public Workout toWorkout(List<WorkoutExercise> exercises) {
-        return new Workout(getId(), userId, workoutTemplateId, startedAt, endedAt, activeDuration, exercises);
-    }
-
-    public void apply(Workout workout) {
-        this.workoutTemplateId = workout.workoutTemplateId();
-        this.startedAt = workout.startedAt();
-        this.endedAt = workout.endedAt();
-        this.activeDuration = workout.activeDuration();
+    public void apply(UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
+        this.workoutTemplateId = workoutTemplateId;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDuration = activeDuration;
     }
 }

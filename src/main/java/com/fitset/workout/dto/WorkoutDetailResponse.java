@@ -1,5 +1,8 @@
 package com.fitset.workout.dto;
 
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workout.domain.WorkoutExercise;
@@ -8,6 +11,7 @@ import com.fitset.workout.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.stream.IntStream;
@@ -22,7 +26,14 @@ public record WorkoutDetailResponse(
         List<InnerExerciseResponse> exercises
 ) {
 
-    public static WorkoutDetailResponse of(Workout workout) {
+    public static WorkoutDetailResponse of(Workout workout, List<Exercise> exercises) {
+        Map<UUID, Exercise> exerciseById = exercises.stream()
+                .collect(toMap(Exercise::getId, identity()));
+
+        return of(workout, exerciseById);
+    }
+
+    private static WorkoutDetailResponse of(Workout workout, Map<UUID, Exercise> exerciseById) {
         return new WorkoutDetailResponse(
                 workout.id(),
                 workout.workoutTemplateId(),
@@ -30,10 +41,11 @@ public record WorkoutDetailResponse(
                 workout.endedAt(),
                 workout.pause(),
                 workout.activeDuration(),
-                orderedBy(workout.exercises(), InnerExerciseResponse::of));
+                orderedBy(workout.exercises(),
+                        (exercise, orderIndex) -> InnerExerciseResponse.of(
+                                exercise, exerciseById.get(exercise.exerciseId()), orderIndex)));
     }
 
-    // 순번은 도메인이 들고 있지 않다. 담긴 순서가 곧 순번이다.
     private static <T, R> List<R> orderedBy(List<T> items, BiFunction<T, Integer, R> mapper) {
         return IntStream.range(0, items.size())
                 .mapToObj(orderIndex -> mapper.apply(items.get(orderIndex), orderIndex))
@@ -49,12 +61,12 @@ public record WorkoutDetailResponse(
             List<InnerSetResponse> sets
     ) {
 
-        public static InnerExerciseResponse of(WorkoutExercise workoutExercise, int orderIndex) {
+        public static InnerExerciseResponse of(WorkoutExercise workoutExercise, Exercise exercise, int orderIndex) {
             return new InnerExerciseResponse(
                     workoutExercise.id(),
-                    workoutExercise.exercise().getId(),
-                    workoutExercise.exercise().getName(),
-                    workoutExercise.exercise().getExerciseType(),
+                    exercise.getId(),
+                    exercise.getName(),
+                    exercise.getExerciseType(),
                     orderIndex,
                     orderedBy(workoutExercise.sets(), InnerSetResponse::of));
         }

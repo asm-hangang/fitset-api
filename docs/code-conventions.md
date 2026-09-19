@@ -27,15 +27,15 @@ src/main/java/com/fitset
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             profile/ · bodyweight/ · avoidedmuscle/
 ├── exercise/         Exercise 코어 + muscle/ · equipment/
-├── workouttemplate/  Controller · Service · Reader · Finder · Validator · Repository + domain/ · dto/
-├── workout/          (같은 모양)
+├── workout/          controller/ · service/ · component/ · repository/ + domain/ · dto/ · entity/
+├── workouttemplate/  (workout 과 같은 모양으로 옮겨 간다)
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
     └── page/         Cursor · PageQuery · CursorSlice — 커서 페이지네이션
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
-- **계층 폴더를 두지 않는다.** `controller/`·`service/`·`implement/`·`repository/` 는 파지 않는다. 무슨 계층인지는 클래스 이름이 이미 말한다. 폴더로 남기는 것은 `domain/` 과 `dto/` 뿐이다.
+- **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`component/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. `component/` 에는 서비스가 재사용하는 구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)이 산다. 테스트도 같은 모양으로 둔다.
 - **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `exercise`의 `muscle`·`equipment`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다.
 - **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
@@ -118,31 +118,43 @@ public record AuthToken(
 - **해야 할 일**
   - 요청 매핑, `@Valid`로 요청 DTO 검증, Service 호출, 응답 DTO 반환.
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
-  - 반환 타입은 **`ResponseEntity<T>`** 로 통일한다(`T`는 응답 DTO). 상태 코드는 `ResponseEntity`로 명시한다(§4 상태 코드 규약).
+  - 반환 타입은 **응답 DTO 그대로** 둔다. 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다(§4 상태 코드 규약).
   - **공통 래퍼(`ApiResponse<T>`)는 컨트롤러에서 감싸지 않는다.** `ApiResponseAdvice`가 응답 본문을 `traceId` + `data`로 감싼다. 손으로 감싸면 빠뜨려도 컴파일러가 잡지 못한다.
   - 목록은 Controller가 감싼다. 전건 목록은 `ListApiResponse.of(...)`, 커서 페이지네이션 목록은 `PageApiResponse.of(...)` → `data.items`(+`data.page`)로 직렬화된다.
 - **하지 말 것**
   - 비즈니스 로직·트랜잭션·엔티티 직접 접근. 엔티티를 응답에 그대로 노출 금지 → 반드시 DTO로 변환.
   - Service를 거치지 않고 Repository 직접 호출 금지.
-  - 반환 타입을 원시 DTO로 두지 않는다 → 항상 `ResponseEntity`로 감싼다.
+  - 응답을 `ResponseEntity`로 감싸지 않는다 → 상태 코드는 `@ResponseStatus`가 말한다.
 - **규칙**
-  - 클래스명 `XxxController`, `@RestController` + `@RequestMapping("/api/v1/...")`.
+  - 클래스명 `XxxController`, `@RestController`. 경로는 클래스에 묶지 않고 **핸들러마다 전체 경로**를 적는다.
   - 요청 본문은 `record` DTO로 받는다. 검증 애너테이션은 DTO에 둔다.
-  - 상태 코드는 `ResponseEntity.ok(...)`·`ResponseEntity.status(CREATED)` 등으로 명시한다. 생성은 `Location` 헤더를 함께 반환.
+  - 상태 코드는 `@ResponseStatus`로 **모든 핸들러에** 명시한다(조회 200, 생성 201, 본문 없는 성공 204).
+  - **생성은 만들어진 리소스 식별자만 돌려준다**(`CreateWorkoutResponse(workoutId)`). 만든 것 전체가 필요하면 그 식별자로 상세를 다시 조회한다.
+  - **전체 교체(PUT)는 응답 본문을 주지 않는다** → `void` + 204.
+  - **스웨거 애너테이션은 `XxxApi` 인터페이스로 분리**하고 컨트롤러가 구현한다. 인터페이스에는 `@Tag`·`@Operation`·`@Parameter` 만, 컨트롤러에는 매핑과 `@PathVariable`·`@RequestParam`·`@RequestBody`·`@Valid` 만 둔다(파라미터 애너테이션은 인터페이스에서 상속되지 않는다).
+  - **여러 feature 의 값을 합치는 일은 컨트롤러가 한다.** 운동 기록 상세는 `WorkoutService` 에서 기록을, `ExerciseService` 에서 종목을 받아 응답 DTO 에서 합친다.
   - 예외는 던지기만 하고, 변환은 `@RestControllerAdvice`가 전담한다(try-catch 지양).
   - 컨트롤러 반환 타입이 곧 OpenAPI 스키마이므로, 문서의 래퍼는 `OpenApiConfig`의 `OpenApiCustomizer`가 맞춘다.
 
 ```java
+@Tag(name = "종목", description = "운동 종목 조회 API")
+public interface ExerciseApi {
+
+    @Operation(summary = "종목 목록 조회", description = "전체 종목을 돌려준다.")
+    ListApiResponse<ExerciseResponse> getExercises();
+}
+
 @RestController
-@RequestMapping("/exercises")
 @RequiredArgsConstructor
-public class ExerciseController {
+public class ExerciseController implements ExerciseApi {
 
     private final ExerciseService exerciseService;
 
-    @GetMapping(version = "1")
-    public ResponseEntity<ListApiResponse<ExerciseResponse>> getExercises() {
-        return ResponseEntity.ok(ListApiResponse.of(exerciseService.getExercises()));
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping(path = "/exercises", version = "1")
+    public ListApiResponse<ExerciseResponse> getExercises() {
+        return ListApiResponse.of(exerciseService.getExercises());
     }
 }
 ```
@@ -155,7 +167,8 @@ public class ExerciseController {
 
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
-  - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, 결과를 **응답 DTO로 조립해 반환**한다.
+  - Repository로 엔티티를 가져와 도메인 메서드를 호출하고, **도메인 모델을 반환**한다. 응답 DTO 조립은 Controller 가 한다.
+  - **다른 feature 의 값이 필요하면 그 feature 의 Service·Validator 를 부른다.** 종목 실물은 `ExerciseService.readExercises`, 존재만 확인하면 되는 자리는 `ExerciseValidator.verifyAllExist` 다.
   - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newWorkoutTemplate`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
@@ -165,12 +178,12 @@ public class ExerciseController {
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → Domain으로 내린다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
-  - 엔티티를 반환하지 않는다 → 트랜잭션 밖으로 새지 않게 응답 DTO로 변환.
+  - **JPA 엔티티를 반환하지 않는다.** 트랜잭션 밖으로 새지 않게 도메인 모델로 바꿔 내보낸다.
   - **다른 도메인에 넘겨주려고 위임만 하는 메서드를 만들지 않는다.** Repository 호출을 그대로 감싸기만 하는 `getXxxEntities`·`existsByXxx`는 지키는 것 없이 간접 계층만 늘린다. 호출자가 Repository를 직접 쓰게 하고, 그런 메서드는 호출자가 사라지면 지운다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
-  - 입력은 요청 DTO, 출력은 응답 DTO. 엔티티 → DTO 변환은 응답 DTO의 정적 팩토리(`from`)에 둔다.
+  - 입력은 커맨드(`NewXxx`)나 식별자, 출력은 도메인 모델. 생성은 **만들어진 식별자만** 돌려주고, 전체 교체는 아무것도 돌려주지 않는다.
   - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.** 이름 붙인 의도와 기계적 조립이 같은 높이로 섞이면 무엇을 하는 코드인지 읽히지 않는다. **규칙·검증처럼 이름이 필요한 것만** private 메서드로 떼고, 조회·조립은 같은 평면에 남긴다. 단순 조회까지 이름을 붙여 계층을 만들지 않는다.
   - **헬퍼 이름은 동작과 일치시킨다.** `findAllExisting`은 "존재하는 것만 골라온다"로 읽히므로 없으면 예외를 던지는 메서드에 쓰면 안 된다 → `verifyAllExist`. 검증 메서드는 값을 겸해 반환하지 않는다. 반환값을 겸하면 규칙이 그 뒤에 숨는다.
 
@@ -195,66 +208,89 @@ public class WorkoutTemplateService {
 
 ---
 
-## 3. Domain (엔티티 · 값객체)
+## 3. Domain (도메인 모델 · JPA 엔티티)
 
 **책임**: 비즈니스 규칙과 불변식(invariant)을 스스로 지킨다.
 
-이 원칙이 §2의 "다른 도메인 Repository 직접 접근 허용"을 떠받친다. 생성·상태 전이가 반드시 도메인 메서드를 지나므로, Repository로 바로 저장해도 우회되는 검증이 없다. **규칙을 Service로 올리기 시작하면 그 전제가 깨진다.**
+**도메인 모델과 JPA 엔티티를 나눈다.** 도메인은 규칙을 말하는 `record`(`domain/`), 엔티티는 테이블을 말하는 `@Entity`(`entity/`) 다. 둘을 잇는 조립은 `component/` 가 맡는다. 엔티티가 도메인을 모르므로 의존이 한 방향으로만 흐른다.
+
+### 3.1 도메인 모델 (record)
 
 - **해야 할 일**
-  - 엔티티 생성은 **정적 팩토리 메서드**(`create`)로 한다. 필수값 검증·UUID 할당을 생성 시점에 강제.
-  - 상태 변경은 의미 있는 메서드로 노출(`rename`, `complete`, `replaceSnapshot`). setter 대신 행위 메서드.
-  - **자식은 루트를 거쳐서만 생긴다.** 루트를 먼저 만들고 `workout.addExercise(exerciseId)` · `exercise.addSet(...)` 로 붙인다. 자식의 생성자는 package-private 이라 밖에서 만들 수 없고, `orderIndex` 는 컬렉션 크기로 자기 채번하므로 호출자가 순서를 어긋나게 할 수 없다.
-  - 불변식은 엔티티 안에서 검증(예: 소유자 확인, 상태 전이 가능 여부).
-  - **존재 여부는 생성자에서 `requireNonNull` 로 막는다.** `if (a == null || b == null ...) throw` 로 필드를 나열하지 않는다. 값이 없는 것은 호출자의 잘못이지 사용자 입력 오류가 아니다(입력 검증은 요청 DTO 의 `@Valid` 가 맡는다).
-  - **요청 DTO 가 이미 검증한 값을 도메인에서 다시 검증하지 않는다.** 빈 문자열·범위는 `@NotBlank`·`@Positive` 가 맡는다. 도메인은 자기 전제(존재 여부)와 **요청으로 표현할 수 없는 규칙**(교차 필드·상태 전이·소유자)만 본다.
-  - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 타입만 늘고 얻는 게 없다. 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`User.provider` → `AuthProvider`) — 잘못된 값 자체가 표현 불가능해진다.
-  - 값 묶음은 값객체(record 또는 `@Embeddable`)로 표현.
+  - 값과 규칙만 담는 `record` 로 쓴다. **아직 저장되지 않은 값은 `NewXxx` 커맨드로 따로 둔다**(`NewWorkout`) — id 가 있는 값과 없는 값을 타입으로 가른다.
+  - **요청으로 표현할 수 없는 규칙만** 검증한다(교차 필드·상태 전이·소유자). `NewWorkout` 이 시작·종료 시각의 앞뒤와 실제 운동 시간을 보는 것이 그렇다.
+  - 파생값은 저장하지 않고 계산한다(`Workout.pause()`). 함께 저장하면 원본과 어긋난 값이 남는다.
+  - 자식은 식별자로 가리킨다(`WorkoutExercise.exerciseId`). 다른 애그리거트의 실물을 품지 않는다 — 실물을 붙이는 일은 응답을 만들 때 한 번만 한다.
+  - 생성은 **생성자**로 한다. 문자열 파싱처럼 이름이 필요한 변환은 정적 팩토리 대신 그 타입을 받는 생성자를 더한다(`new WorkoutMonth("2026-07")`).
 - **하지 말 것**
-  - `@Setter` 전면 개방 금지. public 무인자 생성자 대신 `protected` 기본 생성자(JPA용).
-  - `new`로 직접 생성하지 않는다 → 생성자는 감추고 팩토리로만 생성.
-  - Repository·Service·웹 타입 의존 금지. 도메인은 순수하게 유지.
-  - **요청 DTO 도 받지 않는다.** 팩토리는 필드를 그대로 받는다(`Workout.create(userId, routineId, startedAt, endedAt, activeDuration)`). 요청을 받으면 엔티티가 와이어 포맷을 알게 되고, 생략 가능한 필드의 널 보정까지 떠안는다.
-  - **널 보정은 도메인이 하지 않는다.** `targetReps` 가 없을 때 0 으로 채우는 것은 요청 계약의 일이다. 도메인은 non-null 만 받는다.
+  - **널검사를 두지 않는다.** `requireNonNull` 로 필드를 훑지 않는다. 값이 없는 것은 호출자의 잘못이고, 입력 검증은 요청 DTO 의 `@Valid` 가 이미 맡는다.
+  - **방어적 복사를 하지 않는다.** `List.copyOf` 로 컬렉션을 다시 뜨지 않는다.
+  - **널 보정을 하지 않는다.** 생략된 값을 0 으로 채우는 것은 요청 계약의 일이다. 도메인은 채워진 값만 받는다.
+  - **요청 DTO 가 이미 검증한 값을 다시 검증하지 않는다.** 빈 문자열·범위는 `@NotBlank`·`@PositiveOrZero` 가 맡는다.
+  - JPA·Repository·웹 타입 의존 금지.
+  - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 타입만 늘고 얻는 게 없다. 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`AuthProvider`) — 잘못된 값 자체가 표현 불가능해진다.
 - **규칙**
-  - 생성자는 `protected`(JPA용) + `private` 전체 생성자. 외부 생성 경로는 팩토리 하나로 통일.
-  - 식별자는 UUID이며 **JPA가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**를 쓴다: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 시간순 정렬이 되어 인덱스 지역성이 좋다. 팩토리에서 id를 수동 할당하지 않으며, 영속화 전에는 `id`가 `null`이다.
+  - **컴포넌트는 한 줄에 하나씩 쓴다**(§6 DTO 와 같다). 개수가 적어도 마찬가지다.
+  - 규칙 위반은 `BusinessException(ErrorCode)` 로 표현한다.
+
+```java
+// 저장 전 — id 가 없고, 시간 규칙은 여기서 끝난다
+public record NewWorkout(
+        UUID userId,
+        UUID workoutTemplateId,
+        Instant startedAt,
+        Instant endedAt,
+        int activeDuration,
+        List<NewWorkoutExercise> exercises
+) {
+
+    public NewWorkout {
+        validateSession(startedAt, endedAt, activeDuration);
+    }
+
+    public record NewWorkoutExercise(
+            UUID exerciseId,
+            List<NewWorkoutSet> sets
+    ) {
+    }
+}
+```
+
+### 3.2 JPA 엔티티
+
+- **해야 할 일**
+  - 클래스명 `XxxEntity`, 위치는 `entity/`. 테이블 매핑과 자기 필드만 안다.
+  - 생성자는 `public` + **자기 필드만** 받는다. JPA 용 기본 생성자는 `protected`.
+  - 상태 변경은 의미 있는 메서드 하나로 노출한다(`apply(...)`). 인자는 도메인 타입이 아니라 원시 필드로 받는다.
+  - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`. 영속화 전에는 `id` 가 `null` 이다.
   - 연관관계는 지연 로딩(`FetchType.LAZY`) 기본. 양방향은 꼭 필요할 때만.
-  - 도메인 규칙 위반은 도메인 예외 또는 `BusinessException`으로 표현.
+- **하지 말 것**
+  - **도메인 변환 메서드를 두지 않는다.** `of(도메인)`·`toXxx()` 를 엔티티에 두지 않는다 — 엔티티는 `domain` 패키지를 import 하지 않는다. 엔티티 ↔ 도메인 조립은 `component/` 가 한다.
+  - `@Setter` 전면 개방 금지.
+  - 요청 DTO 를 받지 않는다. 요청을 받으면 엔티티가 와이어 포맷을 알게 된다.
 
 ```java
 @Entity
+@Table(name = "workout_history")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutTemplate {
+public class WorkoutEntity extends BaseEntity {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)   // 시퀀셜(시간순) UUID
-    private UUID id;
-    private UUID ownerId;
-    private String name;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
-    private WorkoutTemplate(UUID ownerId, String name) {
-        this.ownerId = ownerId;
-        this.name = name;
+    public WorkoutEntity(UUID userId, Instant startedAt, Instant endedAt, int activeDuration) {
+        this.userId = userId;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDuration = activeDuration;
     }
 
-    // 생성은 정적 팩토리로만. 이름에 의도를 드러내고 불변식을 검증한다.
-    public static WorkoutTemplate create(UUID ownerId, String name) {
-        if (ownerId == null || name == null || name.isBlank() || name.length() > 100) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        return new WorkoutTemplate(ownerId, name);
-    }
-
-    public void rename(UUID requesterId, String newName) {
-        if (!ownerId.equals(requesterId)) {
-            throw new BusinessException(ErrorCode.ROUTINE_FORBIDDEN);
-        }
-        if (newName == null || newName.isBlank() || newName.length() > 100) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
-        }
-        this.name = newName;
+    // 교체는 통째로. 도메인 타입이 아니라 필드를 받는다.
+    public void apply(Instant startedAt, Instant endedAt, int activeDuration) {
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDuration = activeDuration;
     }
 }
 ```
@@ -396,7 +432,9 @@ public class GlobalExceptionHandler {
 **책임**: 계층 경계를 넘나드는 데이터 전달. 엔티티를 대신해 외부와 주고받는다.
 
 - **네이밍**
-  - 요청 `XxxRequest`, 응답 `XxxResponse`. 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
+  - **요청 이름은 동작으로 시작한다** — `CreateWorkoutRequest`·`CreateWorkoutTemplateRequest`. 무엇을 하는 요청인지가 먼저 읽힌다.
+  - 응답은 담긴 내용으로 이름 짓는다(`WorkoutDetailResponse`·`WorkoutSummaryResponse`). 한 응답을 여러 엔드포인트가 함께 쓰므로 동작을 이름에 박으면 거짓말이 된다. 다만 **한 동작에만 쓰이는 응답은 동작을 앞에 둔다**(`CreateWorkoutResponse`).
+  - 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
   - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `WorkoutTemplateDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `WorkoutTemplateCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
@@ -412,7 +450,8 @@ public record InnerExerciseRequest(
 ```
   - **요청 DTO에만** 검증 애너테이션(`@NotBlank`, `@Size` 등)을 둔다.
   - 응답 DTO는 **엔티티 → DTO 변환을 정적 팩토리 `from`** 에 둔다. 엔티티를 응답에 그대로 노출하지 않는다.
-  - **요청 DTO 는 도메인을 모른다.** 값과 검증 계약만 갖고, 엔티티로 옮기는 일은 서비스가 한다. 생략된 필드의 널 보정도 서비스에서 끝나므로 요청이 비워 둘 수 있다는 사실이 도메인까지 넘어가지 않는다.
+  - **요청 DTO 가 커맨드로 옮긴다.** `toNewWorkout(userId)` 처럼 요청을 `NewXxx` 로 바꾸는 일은 요청 DTO 가 맡는다. **생략된 필드의 널 보정도 여기서 끝난다** — 요청이 비워 둘 수 있다는 사실이 도메인까지 넘어가지 않는다.
+  - **생성 응답은 식별자만 담는다.** 만든 것 전체가 필요하면 그 식별자로 상세를 다시 조회한다.
   - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
 
 ```java

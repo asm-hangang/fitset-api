@@ -1,13 +1,14 @@
-package com.fitset.workout;
+package com.fitset.workout.component;
 
 import static java.util.stream.Collectors.groupingBy;
 
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import com.fitset.common.page.Cursor;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.ExerciseReader;
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.WorkoutCalendarDay;
+import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutMonth;
@@ -15,16 +16,17 @@ import com.fitset.workout.entity.WorkoutExerciseEntity;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
 import com.fitset.workout.entity.WorkoutEntity;
 
+import com.fitset.workout.repository.WorkoutExerciseRepository;
+import com.fitset.workout.repository.WorkoutExerciseSetRepository;
+import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 
-/** 흩어진 세 테이블을 한 애그리거트로 올려 주는 자리. 세션을 도메인으로 읽는 길은 여기뿐이다. */
 @Component
 @RequiredArgsConstructor
 public class WorkoutFinder {
@@ -32,10 +34,11 @@ public class WorkoutFinder {
     private final WorkoutRepository workoutRepository;
     private final WorkoutExerciseRepository workoutExerciseRepository;
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
-    private final ExerciseReader exerciseReader;
 
-    public Optional<Workout> find(UUID workoutId) {
-        return workoutRepository.findById(workoutId).map(entity -> readAll(List.of(entity)).getFirst());
+    public Workout read(UUID workoutId) {
+        return workoutRepository.findById(workoutId)
+                .map(entity -> readAll(List.of(entity)).getFirst())
+                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
     }
 
     public List<WorkoutCalendarDay> findCalendarOwnedBy(UUID userId, WorkoutMonth month) {
@@ -43,7 +46,6 @@ public class WorkoutFinder {
                 userId, month.startInclusive(), month.endExclusive());
     }
 
-    // month 가 없으면 전체 기간이다.
     public CursorSlice<Workout> findPageOwnedBy(UUID userId, WorkoutMonth month, PageQuery query) {
         CursorSlice<WorkoutEntity> page = CursorSlice.of(fetch(userId, month, query), WorkoutFinder::cursorOf);
 
@@ -62,16 +64,20 @@ public class WorkoutFinder {
         Map<UUID, List<WorkoutExerciseSetEntity>> setsByWorkoutExerciseId =
                 workoutExerciseSetRepository.findByWorkoutIds(workoutIds).stream()
                         .collect(groupingBy(WorkoutExerciseSetEntity::getWorkoutExerciseId));
-        Map<UUID, Exercise> exerciseById = exerciseReader.readAllByIds(
-                exerciseRows.stream().map(WorkoutExerciseEntity::getExerciseId).distinct().toList());
-
         return entities.stream()
-                .map(entity -> entity.toWorkout(exercisesByWorkoutId.getOrDefault(entity.getId(), List.of()).stream()
-                        .map(exercise -> exercise.toWorkoutExercise(
-                                exerciseById.get(exercise.getExerciseId()),
-                                setsOf(setsByWorkoutExerciseId, exercise)))
+                .map(entity -> toWorkout(entity, exercisesByWorkoutId.getOrDefault(entity.getId(), List.of()).stream()
+                        .map(exercise -> toWorkoutExercise(exercise, setsOf(setsByWorkoutExerciseId, exercise)))
                         .toList()))
                 .toList();
+    }
+
+    private Workout toWorkout(WorkoutEntity entity, List<WorkoutExercise> exercises) {
+        return new Workout(entity.getId(), entity.getUserId(), entity.getWorkoutTemplateId(),
+                entity.getStartedAt(), entity.getEndedAt(), entity.getActiveDuration(), exercises);
+    }
+
+    private WorkoutExercise toWorkoutExercise(WorkoutExerciseEntity entity, List<WorkoutExerciseSet> sets) {
+        return new WorkoutExercise(entity.getId(), entity.getExerciseId(), sets);
     }
 
     private List<WorkoutExerciseSet> setsOf(
@@ -79,7 +85,8 @@ public class WorkoutFinder {
             WorkoutExerciseEntity exercise
     ) {
         return setsByWorkoutExerciseId.getOrDefault(exercise.getId(), List.of()).stream()
-                .map(WorkoutExerciseSetEntity::toWorkoutExerciseSet)
+                .map(set -> new WorkoutExerciseSet(
+                        set.getId(), set.getWeight(), set.getReps(), set.getDuration(), set.getRest()))
                 .toList();
     }
 

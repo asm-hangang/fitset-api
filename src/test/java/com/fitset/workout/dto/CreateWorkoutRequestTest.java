@@ -2,8 +2,8 @@ package com.fitset.workout.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerSetRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest.InnerExerciseRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest.InnerSetRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 값 범위·개수 규칙은 도메인이 아니라 요청 계약이 지킨다. 그 계약이 실제로 거르는지 확인한다.
  */
-class WorkoutCommitRequestTest {
+class CreateWorkoutRequestTest {
 
     private static final Validator VALIDATOR = Validation.byDefaultProvider()
             .configure()
@@ -30,8 +30,8 @@ class WorkoutCommitRequestTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private static WorkoutCommitRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises) {
-        return new WorkoutCommitRequest(null, STARTED, ENDED, activeDuration, exercises);
+    private static CreateWorkoutRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises) {
+        return new CreateWorkoutRequest(null, STARTED, ENDED, activeDuration, exercises);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {
@@ -48,7 +48,7 @@ class WorkoutCommitRequestTest {
     }
 
     @Nested
-    class 세션은_종목을_1개_이상_100개_이하로_가진다 {
+    class 운동_기록은_종목을_1개_이상_100개_이하로_가진다 {
 
         @Test
         void 종목이_비면_거른다() {

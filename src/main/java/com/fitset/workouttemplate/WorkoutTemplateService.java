@@ -1,5 +1,8 @@
 package com.fitset.workouttemplate;
 
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.exercise.ExerciseReader;
@@ -13,6 +16,7 @@ import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -38,12 +42,12 @@ public class WorkoutTemplateService {
         WorkoutTemplate workoutTemplate = workoutTemplateReader.read(workoutTemplateId);
         workoutTemplate.verifyOwner(loginUserId);
 
-        return WorkoutTemplateDetailResponse.from(workoutTemplate, exerciseReader.readAllByIds(workoutTemplate.exerciseIds()));
+        return WorkoutTemplateDetailResponse.from(workoutTemplate, exercisesById(workoutTemplate.exerciseIds()));
     }
 
     @Transactional
     public WorkoutTemplateDetailResponse createWorkoutTemplate(UUID loginUserId, WorkoutTemplateCommitRequest request) {
-        Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
+        Map<UUID, Exercise> exercises = exercisesById(request.exerciseIds());
 
         WorkoutTemplate workoutTemplate = newWorkoutTemplate(loginUserId, request);
         workoutTemplateRepository.save(workoutTemplate);
@@ -55,7 +59,7 @@ public class WorkoutTemplateService {
     public WorkoutTemplateDetailResponse replaceWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId, WorkoutTemplateCommitRequest request) {
         WorkoutTemplate workoutTemplate = workoutTemplateReader.read(workoutTemplateId);
         workoutTemplate.verifyOwner(loginUserId);
-        Map<UUID, Exercise> exercises = exerciseReader.readAllByIds(request.exerciseIds());
+        Map<UUID, Exercise> exercises = exercisesById(request.exerciseIds());
 
         replaceSnapshot(workoutTemplate, request);
         workoutTemplateRepository.flush();
@@ -69,6 +73,11 @@ public class WorkoutTemplateService {
         workoutTemplate.verifyOwner(loginUserId);
 
         workoutTemplateRepository.delete(workoutTemplate);
+    }
+
+    private Map<UUID, Exercise> exercisesById(Collection<UUID> exerciseIds) {
+        return exerciseReader.readAllByIds(exerciseIds).stream()
+                .collect(toMap(Exercise::getId, identity()));
     }
 
     private WorkoutTemplate newWorkoutTemplate(UUID userId, WorkoutTemplateCommitRequest request) {

@@ -1,7 +1,6 @@
 package com.fitset.workout.entity;
 
 import com.fitset.common.domain.BaseEntity;
-import com.fitset.workout.domain.WorkoutExerciseSet;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -35,7 +34,7 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
     @Column(name = "rest", nullable = false)
     private int rest;
 
-    WorkoutExerciseSetEntity(
+    public WorkoutExerciseSetEntity(
             UUID workoutExerciseId,
             int orderIndex,
             BigDecimal weight,
@@ -49,14 +48,5 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
         this.reps = reps;
         this.duration = duration;
         this.rest = rest;
-    }
-
-    public static WorkoutExerciseSetEntity of(UUID workoutExerciseId, WorkoutExerciseSet set, int orderIndex) {
-        return new WorkoutExerciseSetEntity(
-                workoutExerciseId, orderIndex, set.weight(), set.reps(), set.duration(), set.rest());
-    }
-
-    public WorkoutExerciseSet toWorkoutExerciseSet() {
-        return new WorkoutExerciseSet(getId(), weight, reps, duration, rest);
     }
 }

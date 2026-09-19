@@ -1,9 +1,10 @@
 package com.fitset.workout.dto;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.workout.domain.WorkoutExercise;
-import com.fitset.workout.domain.WorkoutExerciseSet;
-import com.fitset.workout.domain.Workout;
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
+import com.fitset.workout.domain.NewWorkout;
+import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
+import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -12,10 +13,10 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
-public record WorkoutCommitRequest(
+public record CreateWorkoutRequest(
         UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
@@ -23,13 +24,13 @@ public record WorkoutCommitRequest(
         @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
 ) {
 
-    public List<UUID> exerciseIds() {
-        return exercises.stream().map(InnerExerciseRequest::exerciseId).distinct().toList();
+    public Set<UUID> exerciseIds() {
+        return exercises.stream().map(InnerExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public Workout toWorkout(UUID userId, Map<UUID, Exercise> exerciseById) {
-        return new Workout(null, userId, routineId, startedAt, endedAt, activeDuration,
-                exercises.stream().map(exercise -> exercise.toWorkoutExercise(exerciseById.get(exercise.exerciseId()))).toList());
+    public NewWorkout toNewWorkout(UUID userId) {
+        return new NewWorkout(userId, routineId, startedAt, endedAt, activeDuration,
+                exercises.stream().map(InnerExerciseRequest::toNewWorkoutExercise).toList());
     }
 
     public record InnerExerciseRequest(
@@ -37,12 +38,11 @@ public record WorkoutCommitRequest(
             @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets
     ) {
 
-        WorkoutExercise toWorkoutExercise(Exercise exercise) {
-            return new WorkoutExercise(null, exercise, sets.stream().map(InnerSetRequest::toWorkoutExerciseSet).toList());
+        NewWorkoutExercise toNewWorkoutExercise() {
+            return new NewWorkoutExercise(exerciseId, sets.stream().map(InnerSetRequest::toNewWorkoutSet).toList());
         }
     }
 
-    // 생략된 측정값은 0 으로 채운다. 요청이 비워 둘 수 있다는 사실은 이 경계에서 끝난다.
     public record InnerSetRequest(
             @PositiveOrZero BigDecimal weight,
             @PositiveOrZero Integer reps,
@@ -50,9 +50,8 @@ public record WorkoutCommitRequest(
             @PositiveOrZero Integer rest
     ) {
 
-        WorkoutExerciseSet toWorkoutExerciseSet() {
-            return new WorkoutExerciseSet(
-                    null,
+        NewWorkoutSet toNewWorkoutSet() {
+            return new NewWorkoutSet(
                     weight == null ? BigDecimal.ZERO : weight,
                     reps == null ? 0 : reps,
                     duration == null ? 0 : duration,

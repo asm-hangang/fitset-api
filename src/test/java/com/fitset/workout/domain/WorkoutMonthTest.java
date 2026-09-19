@@ -17,17 +17,17 @@ class WorkoutMonthTest {
 
         @Test
         void 시작은_KST_1일_0시이고_UTC_로는_전달_마지막날_15시다() {
-            assertThat(WorkoutMonth.of("2026-07").startInclusive()).isEqualTo(Instant.parse("2026-06-30T15:00:00Z"));
+            assertThat(new WorkoutMonth("2026-07").startInclusive()).isEqualTo(Instant.parse("2026-06-30T15:00:00Z"));
         }
 
         @Test
         void 끝은_다음달_KST_1일_0시_직전까지다() {
-            assertThat(WorkoutMonth.of("2026-07").endExclusive()).isEqualTo(Instant.parse("2026-07-31T15:00:00Z"));
+            assertThat(new WorkoutMonth("2026-07").endExclusive()).isEqualTo(Instant.parse("2026-07-31T15:00:00Z"));
         }
 
         @Test
         void 해를_넘겨도_다음해_1월로_이어진다() {
-            assertThat(WorkoutMonth.of("2026-12").endExclusive()).isEqualTo(Instant.parse("2026-12-31T15:00:00Z"));
+            assertThat(new WorkoutMonth("2026-12").endExclusive()).isEqualTo(Instant.parse("2026-12-31T15:00:00Z"));
         }
     }
 
@@ -50,7 +50,7 @@ class WorkoutMonthTest {
 
         @Test
         void 형식이_어긋나면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> WorkoutMonth.of("2026년 7월"))
+            assertThatThrownBy(() -> new WorkoutMonth("2026년 7월"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
@@ -58,7 +58,7 @@ class WorkoutMonthTest {
 
         @Test
         void 값이_없으면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> WorkoutMonth.of(null))
+            assertThatThrownBy(() -> new WorkoutMonth((String) null))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);

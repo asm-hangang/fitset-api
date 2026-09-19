@@ -1,11 +1,9 @@
-package com.fitset.workout;
+package com.fitset.workout.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -14,12 +12,15 @@ import static org.mockito.BDDMockito.willThrow;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
-import com.fitset.exercise.ExerciseReader;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.workout.domain.WorkoutCalendarDay;
+import com.fitset.exercise.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.component.WorkoutFinder;
+import com.fitset.workout.component.WorkoutManager;
+import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workouttemplate.WorkoutTemplateValidator;
 import java.time.Instant;
@@ -38,16 +39,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class WorkoutServiceTest {
 
     @Mock
-    WorkoutReader workoutReader;
-
-    @Mock
     WorkoutFinder workoutFinder;
 
     @Mock
-    ExerciseReader exerciseReader;
+    WorkoutTemplateValidator workoutTemplateValidator;
 
     @Mock
-    WorkoutTemplateValidator workoutTemplateValidator;
+    ExerciseValidator exerciseValidator;
 
     @Mock
     WorkoutManager workoutManager;
@@ -59,23 +57,23 @@ class WorkoutServiceTest {
         return ExerciseFixture.exercisesOf(List.of(UUID.randomUUID())).getFirst();
     }
 
-    private Workout 세션(UUID ownerId, UUID workoutTemplateId) {
+    private Workout 운동_기록(UUID ownerId, UUID workoutTemplateId) {
         return WorkoutFixture.benchWorkout(ownerId, workoutTemplateId, 종목());
     }
 
-    private void 저장은_받은_애그리거트를_돌려준다() {
-        given(workoutManager.save(any())).willAnswer(returnsFirstArg());
+    private NewWorkout 커밋(UUID ownerId, UUID workoutTemplateId) {
+        return WorkoutFixture.benchNewWorkout(ownerId, workoutTemplateId, 종목());
     }
 
     @Nested
-    class 사용자는_본인_세션_목록을_조회할_수_있다 {
+    class 사용자는_본인_운동_기록_목록을_조회할_수_있다 {
 
         @Test
         void 찾아온_페이지를_그대로_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
             CursorSlice<Workout> found =
-                    new CursorSlice<>(List.of(세션(ownerId, null)), true, "다음커서");
+                    new CursorSlice<>(List.of(운동_기록(ownerId, null)), true, "다음커서");
             given(workoutFinder.findPageOwnedBy(eq(ownerId), any(), any())).willReturn(found);
 
             // when
@@ -156,58 +154,40 @@ class WorkoutServiceTest {
     }
 
     @Nested
-    class 사용자는_본인_세션_상세를_조회할_수_있다 {
+    class 사용자는_본인_운동_기록_상세를_조회할_수_있다 {
 
         @Test
-        void 소유자가_요청하면_세션을_돌려준다() {
+        void 소유자가_요청하면_운동_기록을_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Workout workout = 세션(ownerId, null);
-            given(workoutReader.read(any())).willReturn(workout);
+            Workout workout = 운동_기록(ownerId, null);
+            given(workoutFinder.read(any())).willReturn(workout);
 
             // when & then
             assertThat(service.getWorkout(ownerId, UUID.randomUUID())).isSameAs(workout);
         }
 
         @Test
-        void 타인의_세션이면_WORKOUT_FORBIDDEN_예외() {
+        void 타인의_운동_기록이면_WORKOUT_FORBIDDEN_예외() {
             // given
-            Workout workout = 세션(UUID.randomUUID(), null);
-            given(workoutReader.read(any())).willReturn(workout);
+            Workout workout = 운동_기록(UUID.randomUUID(), null);
+            given(workoutFinder.read(any())).willReturn(workout);
 
             // when & then
             assertThatThrownBy(() -> service.getWorkout(UUID.randomUUID(), UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
-            then(exerciseReader).shouldHaveNoInteractions();
         }
     }
 
     @Nested
-    class 사용자는_세션을_커밋할_수_있다 {
-
-        @Test
-        void 존재하지_않는_exerciseId면_EXERCISE_NOT_FOUND_예외() {
-            // given
-            given(exerciseReader.readAllByIds(anyCollection()))
-                    .willThrow(new BusinessException(ErrorCode.EXERCISE_NOT_FOUND));
-
-            // when & then
-            assertThatThrownBy(() -> service.readExercises(List.of(UUID.randomUUID())))
-                    .isInstanceOf(BusinessException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ErrorCode.EXERCISE_NOT_FOUND);
-            then(workoutManager).shouldHaveNoInteractions();
-        }
+    class 사용자는_운동_기록을_커밋할_수_있다 {
 
         @Test
         void workoutTemplateId가_없어도_커밋할_수_있다() {
-            // given
-            저장은_받은_애그리거트를_돌려준다();
-
             // when
-            service.createWorkout(세션(UUID.randomUUID(), null));
+            service.createWorkout(커밋(UUID.randomUUID(), null));
 
             // then — 지정하지 않은 루틴을 검증할지는 WorkoutTemplateValidator 가 판단한다
             then(workoutTemplateValidator).should().verifyExistsIfPresent(null);
@@ -221,7 +201,7 @@ class WorkoutServiceTest {
 
             // when & then
             assertThatThrownBy(() ->
-                    service.createWorkout(세션(UUID.randomUUID(), UUID.randomUUID())))
+                    service.createWorkout(커밋(UUID.randomUUID(), UUID.randomUUID())))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.ROUTINE_NOT_FOUND);
@@ -229,78 +209,67 @@ class WorkoutServiceTest {
 
         @Test
         void 타인의_루틴이어도_그대로_시작할_수_있다() {
-            // given
-            저장은_받은_애그리거트를_돌려준다();
-
             // when & then — 루틴은 존재만 확인하고 소유자는 보지 않는다
             assertThatCode(() ->
-                    service.createWorkout(세션(UUID.randomUUID(), UUID.randomUUID())))
+                    service.createWorkout(커밋(UUID.randomUUID(), UUID.randomUUID())))
                     .doesNotThrowAnyException();
         }
 
         @Test
-        void 유효한_요청이면_그대로_저장하고_돌려준다() {
+        void 유효한_요청이면_저장하고_만들어진_식별자를_돌려준다() {
             // given
-            저장은_받은_애그리거트를_돌려준다();
-            Workout workout = 세션(UUID.randomUUID(), null);
+            UUID workoutId = UUID.randomUUID();
+            NewWorkout command = 커밋(UUID.randomUUID(), null);
+            given(workoutManager.save(command)).willReturn(workoutId);
 
-            // when
-            Workout created = service.createWorkout(workout);
-
-            // then
-            then(workoutManager).should().save(workout);
-            assertThat(created).isSameAs(workout);
+            // when & then
+            assertThat(service.createWorkout(command)).isEqualTo(workoutId);
         }
     }
 
     @Nested
-    class 사용자는_세션을_전체_수정할_수_있다 {
+    class 사용자는_운동_기록을_전체_수정할_수_있다 {
 
         @Test
-        void 타인의_세션이면_소유자_검증에서_먼저_막는다() {
+        void 타인의_운동_기록이면_소유자_검증에서_먼저_막는다() {
             // given
-            Workout workout = 세션(UUID.randomUUID(), null);
-            given(workoutReader.read(any())).willReturn(workout);
+            Workout workout = 운동_기록(UUID.randomUUID(), null);
+            given(workoutFinder.read(any())).willReturn(workout);
 
             // when & then
-            Workout replacement = 세션(UUID.randomUUID(), null);
+            NewWorkout newWorkout = 커밋(UUID.randomUUID(), null);
 
-            // when & then
-            assertThatThrownBy(() -> service.replaceWorkout(UUID.randomUUID(), UUID.randomUUID(), replacement))
+            assertThatThrownBy(() -> service.updateWorkout(UUID.randomUUID(), UUID.randomUUID(), newWorkout))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
             then(workoutManager).shouldHaveNoInteractions();
         }
 
-        // 저장되는 것은 교체본이 아니라, 교체본을 받아들인 기존 세션이다
         @Test
-        void 소유자가_요청하면_기존_세션을_교체본으로_바꿔_저장한다() {
+        void 소유자가_요청하면_기존_운동_기록을_교체본으로_바꿔_저장한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Workout workout = 세션(ownerId, null);
-            Workout replacement = 세션(ownerId, null);
-            given(workoutReader.read(any())).willReturn(workout);
-            저장은_받은_애그리거트를_돌려준다();
+            Workout workout = 운동_기록(ownerId, null);
+            NewWorkout newWorkout = 커밋(ownerId, null);
+            given(workoutFinder.read(any())).willReturn(workout);
 
             // when
-            Workout replaced = service.replaceWorkout(ownerId, UUID.randomUUID(), replacement);
+            service.updateWorkout(ownerId, UUID.randomUUID(), newWorkout);
 
             // then
-            then(workoutManager).should().save(replaced);
-            assertThat(replaced.userId()).isEqualTo(workout.userId());
-            assertThat(replaced.exerciseIds()).isEqualTo(replacement.exerciseIds());
+            then(workoutManager).should().update(workout.id(), newWorkout);
         }
     }
 
     @Nested
-    class 사용자는_세션을_삭제할_수_있다 {
+    class 사용자는_운동_기록을_삭제할_수_있다 {
 
         @Test
-        void 타인의_세션이면_WORKOUT_FORBIDDEN_예외() {
+        void 타인의_운동_기록이면_WORKOUT_FORBIDDEN_예외() {
             // given
-            Workout workout = 세션(UUID.randomUUID(), null);
-            given(workoutReader.read(any())).willReturn(workout);
+            Workout workout = 운동_기록(UUID.randomUUID(), null);
+            given(workoutFinder.read(any())).willReturn(workout);
 
             // when & then
             assertThatThrownBy(() -> service.deleteWorkout(UUID.randomUUID(), UUID.randomUUID()))
@@ -310,11 +279,11 @@ class WorkoutServiceTest {
         }
 
         @Test
-        void 소유자가_요청하면_세션이_삭제된다() {
+        void 소유자가_요청하면_운동_기록이_삭제된다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Workout workout = 세션(ownerId, null);
-            given(workoutReader.read(any())).willReturn(workout);
+            Workout workout = 운동_기록(ownerId, null);
+            given(workoutFinder.read(any())).willReturn(workout);
 
             // when
             service.deleteWorkout(ownerId, UUID.randomUUID());

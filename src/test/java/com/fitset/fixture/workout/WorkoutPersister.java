@@ -1,14 +1,19 @@
 package com.fitset.fixture.workout;
 
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.domain.NewWorkout;
+import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
+import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
+import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
-import com.fitset.workout.domain.Workout;
+import com.fitset.workout.entity.WorkoutEntity;
 import com.fitset.workout.entity.WorkoutExerciseEntity;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
-import com.fitset.workout.entity.WorkoutEntity;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public final class WorkoutPersister {
@@ -38,23 +43,31 @@ public final class WorkoutPersister {
             Instant startedAt,
             Instant endedAt
     ) {
-        Workout workout =
-                WorkoutFixture.benchWorkout(userId, workoutTemplateId, exercise, startedAt, endedAt);
+        NewWorkout newWorkout =
+                WorkoutFixture.benchNewWorkout(userId, workoutTemplateId, exercise, startedAt, endedAt);
 
-        WorkoutEntity entity = WorkoutEntity.of(workout);
+        WorkoutEntity entity = new WorkoutEntity(newWorkout.userId(), newWorkout.workoutTemplateId(),
+                newWorkout.startedAt(), newWorkout.endedAt(), newWorkout.activeDuration());
         em.persist(entity);
-        for (WorkoutExercise workoutExercise : workout.exercises()) {
+        List<WorkoutExercise> exercises = new ArrayList<>();
+        for (NewWorkoutExercise newExercise : newWorkout.exercises()) {
             WorkoutExerciseEntity exerciseEntity =
-                    WorkoutExerciseEntity.of(entity.getId(), workoutExercise, 0);
+                    new WorkoutExerciseEntity(entity.getId(), newExercise.exerciseId(), exercises.size());
             em.persist(exerciseEntity);
-            int orderIndex = 0;
-            for (WorkoutExerciseSet set : workoutExercise.sets()) {
-                em.persist(WorkoutExerciseSetEntity.of(exerciseEntity.getId(), set, orderIndex++));
+            List<WorkoutExerciseSet> sets = new ArrayList<>();
+            for (NewWorkoutSet newSet : newExercise.sets()) {
+                WorkoutExerciseSetEntity setEntity = new WorkoutExerciseSetEntity(exerciseEntity.getId(),
+                        sets.size(), newSet.weight(), newSet.reps(), newSet.duration(), newSet.rest());
+                em.persist(setEntity);
+                sets.add(new WorkoutExerciseSet(setEntity.getId(), setEntity.getWeight(),
+                        setEntity.getReps(), setEntity.getDuration(), setEntity.getRest()));
             }
+            exercises.add(new WorkoutExercise(exerciseEntity.getId(), newExercise.exerciseId(), sets));
         }
 
         em.flush();
         em.clear();
-        return entity.toWorkout(workout.exercises());
+        return new Workout(entity.getId(), userId, workoutTemplateId,
+                startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS, exercises);
     }
 }

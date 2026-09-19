@@ -1,8 +1,11 @@
-package com.fitset.workout;
+package com.fitset.workout.component;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.ApiIntegrationTestSupport;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
@@ -37,39 +40,38 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
         return another;
     }
 
-    private Workout 저장된_세션(UUID ownerId, Exercise exercise) {
-        Workout saved =
-                workoutManager.save(WorkoutFixture.benchWorkout(ownerId, null, exercise));
+    private UUID 저장된_운동_기록(UUID ownerId, Exercise exercise) {
+        UUID workoutId = workoutManager.save(WorkoutFixture.benchNewWorkout(ownerId, null, exercise));
         em.flush();
         em.clear();
-        return saved;
+        return workoutId;
     }
 
     @Nested
-    class 세션을_저장하면_애그리거트_전체가_남는다 {
+    class 운동_기록을_저장하면_애그리거트_전체가_남는다 {
 
         @Test
-        void 저장_결과에_생성된_id_가_채워진다() {
+        void 다시_읽으면_종목과_세트에_생성된_id_가_채워져_있다() {
             // given
             Exercise bench = ExercisePersister.persistBenchPress(em);
 
             // when
-            Workout saved = 저장된_세션(UUID.randomUUID(), bench);
+            Workout found = workoutFinder.read(저장된_운동_기록(UUID.randomUUID(), bench));
 
             // then
-            assertThat(saved.id()).isNotNull();
-            assertThat(saved.exercises().getFirst().id()).isNotNull();
-            assertThat(saved.exercises().getFirst().sets().getFirst().id()).isNotNull();
+            assertThat(found.id()).isNotNull();
+            assertThat(found.exercises().getFirst().id()).isNotNull();
+            assertThat(found.exercises().getFirst().sets().getFirst().id()).isNotNull();
         }
 
         @Test
         void 다시_읽으면_종목과_세트가_담은_순서로_돌아온다() {
             // given
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            Workout saved = 저장된_세션(UUID.randomUUID(), bench);
+            UUID workoutId = 저장된_운동_기록(UUID.randomUUID(), bench);
 
             // when
-            Workout found = workoutFinder.find(saved.id()).orElseThrow();
+            Workout found = workoutFinder.read(workoutId);
 
             // then
             assertThat(found.exercises()).extracting(WorkoutExercise::exerciseId).containsExactly(bench.getId());
@@ -78,13 +80,16 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 없는_세션이면_비어_있다() {
-            assertThat(workoutFinder.find(UUID.randomUUID())).isEmpty();
+        void 없는_운동_기록이면_WORKOUT_NOT_FOUND_예외() {
+            assertThatThrownBy(() -> workoutFinder.read(UUID.randomUUID()))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.WORKOUT_NOT_FOUND);
         }
     }
 
     @Nested
-    class 세션을_교체하면_이전_종목이_남지_않는다 {
+    class 운동_기록을_교체하면_이전_종목이_남지_않는다 {
 
         @Test
         void 교체본의_종목만_남는다() {
@@ -92,39 +97,40 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
             Exercise bench = ExercisePersister.persistBenchPress(em);
             Exercise squat = 다른_종목(bench);
             UUID ownerId = UUID.randomUUID();
-            Workout saved = 저장된_세션(ownerId, bench);
+            UUID workoutId = 저장된_운동_기록(ownerId, bench);
 
             // when
-            Workout workout = workoutFinder.find(saved.id()).orElseThrow();
-            workoutManager.save(
-                    workout.replaceWith(WorkoutFixture.benchWorkout(ownerId, null, squat)));
+            workoutManager.update(workoutId, WorkoutFixture.benchNewWorkout(ownerId, null, squat));
             em.flush();
             em.clear();
 
             // then
-            Workout found = workoutFinder.find(saved.id()).orElseThrow();
+            Workout found = workoutFinder.read(workoutId);
             assertThat(found.exerciseIds()).containsExactly(squat.getId());
-            assertThat(세트_개수(saved.id())).isEqualTo(2);
+            assertThat(세트_개수(workoutId)).isEqualTo(2);
         }
     }
 
     @Nested
-    class 세션을_지우면_종목과_세트도_사라진다 {
+    class 운동_기록을_지우면_종목과_세트도_사라진다 {
 
         @Test
         void 하위_행이_남지_않는다() {
             // given
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            Workout saved = 저장된_세션(UUID.randomUUID(), bench);
+            UUID workoutId = 저장된_운동_기록(UUID.randomUUID(), bench);
 
             // when
-            workoutManager.delete(saved);
+            workoutManager.delete(workoutFinder.read(workoutId));
             em.flush();
             em.clear();
 
             // then
-            assertThat(workoutFinder.find(saved.id())).isEmpty();
-            assertThat(세트_개수(saved.id())).isZero();
+            assertThatThrownBy(() -> workoutFinder.read(workoutId))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.WORKOUT_NOT_FOUND);
+            assertThat(세트_개수(workoutId)).isZero();
         }
     }
 

@@ -1,4 +1,4 @@
-package com.fitset.workout;
+package com.fitset.workout.repository;
 
 import com.fitset.workout.entity.WorkoutExerciseEntity;
 import java.util.Collection;

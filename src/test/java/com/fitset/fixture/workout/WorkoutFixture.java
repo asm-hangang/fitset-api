@@ -1,12 +1,15 @@
 package com.fitset.fixture.workout;
 
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.domain.NewWorkout;
+import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
+import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
+import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
-import com.fitset.workout.domain.Workout;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerExerciseRequest;
-import com.fitset.workout.dto.WorkoutCommitRequest.InnerSetRequest;
-import com.fitset.workout.dto.WorkoutCommitRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest.InnerExerciseRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest.InnerSetRequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -21,33 +24,41 @@ public final class WorkoutFixture {
     private WorkoutFixture() {}
 
     public static Workout benchWorkout(UUID userId, UUID workoutTemplateId, Exercise exercise) {
-        return benchWorkout(userId, workoutTemplateId, exercise, STARTED_AT, ENDED_AT);
+        return new Workout(UUID.randomUUID(), userId, workoutTemplateId, STARTED_AT, ENDED_AT,
+                ACTIVE_DURATION_SECONDS,
+                List.of(new WorkoutExercise(UUID.randomUUID(), exercise.getId(), List.of(
+                        new WorkoutExerciseSet(UUID.randomUUID(), new BigDecimal("60.00"), 10, 45, 90),
+                        new WorkoutExerciseSet(UUID.randomUUID(), new BigDecimal("60.00"), 8, 40, 0)))));
     }
 
-    public static Workout benchWorkout(
+    public static NewWorkout benchNewWorkout(UUID userId, UUID workoutTemplateId, Exercise exercise) {
+        return benchNewWorkout(userId, workoutTemplateId, exercise, STARTED_AT, ENDED_AT);
+    }
+
+    public static NewWorkout benchNewWorkout(
             UUID userId,
             UUID workoutTemplateId,
             Exercise exercise,
             Instant startedAt,
             Instant endedAt
     ) {
-        return new Workout(null, userId, workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
-                List.of(new WorkoutExercise(null, exercise, List.of(
-                        new WorkoutExerciseSet(null, new BigDecimal("60.00"), 10, 45, 90),
-                        new WorkoutExerciseSet(null, new BigDecimal("60.00"), 8, 40, 0)))));
+        return new NewWorkout(userId, workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
+                List.of(new NewWorkoutExercise(exercise.getId(), List.of(
+                        new NewWorkoutSet(new BigDecimal("60.00"), 10, 45, 90),
+                        new NewWorkoutSet(new BigDecimal("60.00"), 8, 40, 0)))));
     }
 
-    public static WorkoutCommitRequest benchWorkoutRequest(UUID workoutTemplateId, UUID exerciseId) {
+    public static CreateWorkoutRequest benchWorkoutRequest(UUID workoutTemplateId, UUID exerciseId) {
         return benchWorkoutRequest(workoutTemplateId, exerciseId, STARTED_AT, ENDED_AT);
     }
 
-    public static WorkoutCommitRequest benchWorkoutRequest(
+    public static CreateWorkoutRequest benchWorkoutRequest(
             UUID workoutTemplateId,
             UUID exerciseId,
             Instant startedAt,
             Instant endedAt
     ) {
-        return new WorkoutCommitRequest(workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
+        return new CreateWorkoutRequest(workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
                 List.of(new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
                         new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))));
