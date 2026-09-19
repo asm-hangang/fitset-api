@@ -91,10 +91,9 @@ class ExerciseApiIntegrationTest {
 ## 3. 네이밍 · 구조
 
 - 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`.
-- **패키지는 `테스트종류 → 도메인 → 계층` 순으로 나눈다.** 최상위를 `unit`·`integration`·`fixture`로 가르고, 그 아래 도메인(`exercise` 등), 단위는 다시 계층(`domain`·`service`)으로 둔다. 프로덕션 패키지를 그대로 미러링하지 않는다.
-  - 단위: `com.fitset.unit.<도메인>.domain` / `com.fitset.unit.<도메인>.service`
-  - 통합: `com.fitset.integration.<도메인>`
-  - 픽스처: `com.fitset.fixture.<도메인>` (§5)
+- **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
+  - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`service`·`component`·`controller`
+  - 픽스처: `com.fitset.fixture.<feature>` (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
 - 테스트 메서드명은 **조건과 기대결과**가 드러나게: `존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외`.
@@ -185,8 +184,9 @@ src/test/java/com/fitset/
 │   ├── domain/
 │   │   └── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
 │   ├── service/
-│   │   ├── ExerciseServiceTest.java             // 서비스 단위
-│   │   └── ExerciseReaderTest.java              // 구현 역할 단위 — 같은 폴더에 산다
+│   │   └── ExerciseServiceTest.java             // 서비스 단위
+│   ├── component/
+│   │   └── ExerciseReaderTest.java              // 구현 역할 단위
 │   └── controller/
 │       └── ExerciseApiIntegrationTest.java      // 통합
 └── fixture/                                     // 단위·통합이 공유

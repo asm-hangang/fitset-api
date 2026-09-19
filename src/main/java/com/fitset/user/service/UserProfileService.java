@@ -1,5 +1,8 @@
 package com.fitset.user.service;
 
+import com.fitset.user.component.UserProfileManager;
+import com.fitset.user.component.UserProfileReader;
+import com.fitset.user.component.UserProfileValidator;
 import com.fitset.user.domain.NewUserProfile;
 import com.fitset.user.domain.UserProfile;
 import java.util.UUID;

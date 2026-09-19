@@ -1,5 +1,7 @@
 package com.fitset.exercise.service;
 
+import com.fitset.exercise.component.ExerciseReader;
+import com.fitset.exercise.component.SimilarExerciseFinder;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.SimilarExercise;
 import java.util.List;

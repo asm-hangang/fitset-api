@@ -2,12 +2,14 @@ package com.fitset.workout.service;
 
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.service.ExerciseValidator;
+import com.fitset.exercise.component.ExerciseValidator;
+import com.fitset.workout.component.WorkoutFinder;
+import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutMonth;
-import com.fitset.workouttemplate.service.WorkoutTemplateValidator;
+import com.fitset.workouttemplate.component.WorkoutTemplateValidator;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

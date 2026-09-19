@@ -1,0 +1,160 @@
+package com.fitset.auth.component;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+
+import com.fitset.auth.domain.AuthToken;
+import com.fitset.auth.entity.RefreshTokenEntity;
+import com.fitset.auth.jwt.JwtProvider;
+import com.fitset.auth.repository.RefreshTokenRepository;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class AuthTokenManagerTest {
+
+    @Mock
+    RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    RefreshTokenGenerator refreshTokenGenerator;
+
+    @Mock
+    JwtProvider jwtProvider;
+
+    @InjectMocks
+    AuthTokenManager authTokenManager;
+
+    @BeforeEach
+    void setUp() {
+        given(refreshTokenGenerator.generate()).willReturn("refresh-opaque");
+        given(refreshTokenGenerator.expiresAt()).willReturn(Instant.now().plus(30, ChronoUnit.DAYS));
+        given(jwtProvider.createAccessToken(any())).willReturn("access-jwt");
+        given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
+    }
+
+    @Nested
+    class 사용자당_refresh_토큰은_하나만_유지한다 {
+
+        @Test
+        void 처음_발급이면_새로_저장한다() {
+            // given
+            UUID userId = UUID.randomUUID();
+            given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
+
+            // when
+            AuthToken issued = authTokenManager.issue(userId);
+
+            // then
+            ArgumentCaptor<RefreshTokenEntity> captor = ArgumentCaptor.forClass(RefreshTokenEntity.class);
+            verify(refreshTokenRepository).save(captor.capture());
+            assertThat(captor.getValue().getUserId()).isEqualTo(userId);
+            assertThat(captor.getValue().getTokenValue()).isEqualTo("refresh-opaque");
+            assertThat(issued.refreshToken()).isEqualTo("refresh-opaque");
+            assertThat(issued.accessToken()).isEqualTo("access-jwt");
+        }
+
+        @Test
+        void 이미_있으면_저장하지_않고_회전한다() {
+            // given
+            UUID userId = UUID.randomUUID();
+            RefreshTokenEntity existing =
+                    new RefreshTokenEntity(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
+            given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
+
+            // when
+            authTokenManager.issue(userId);
+
+            // then
+            assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");
+            verify(refreshTokenRepository, never()).save(any(RefreshTokenEntity.class));
+        }
+    }
+
+    @Nested
+    class 재발급은_저장된_토큰을_확인하고_회전시킨다 {
+
+        @Test
+        void 저장되지_않은_토큰이면_AUTH_REFRESH_TOKEN_INVALID_예외() {
+            // given
+            given(refreshTokenRepository.findByTokenValue("bad-token")).willReturn(Optional.empty());
+
+            // when & then
+            assertThatThrownBy(() -> authTokenManager.reissue("bad-token"))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_INVALID);
+        }
+
+        @Test
+        void 만료된_토큰이면_AUTH_REFRESH_TOKEN_EXPIRED_예외() {
+            // given
+            RefreshTokenEntity expired = new RefreshTokenEntity(
+                    UUID.randomUUID(), "refresh-opaque", Instant.now().minus(1, ChronoUnit.DAYS));
+            given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
+
+            // when & then
+            assertThatThrownBy(() -> authTokenManager.reissue("refresh-opaque"))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
+        }
+
+        @Test
+        void 유효하면_저장된_토큰이_새_값으로_교체되고_소유자를_알려준다() {
+            // given
+            UUID userId = UUID.randomUUID();
+            Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
+            RefreshTokenEntity stored =
+                    new RefreshTokenEntity(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
+            given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
+            given(refreshTokenGenerator.generate()).willReturn("new-refresh");
+            given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
+
+            // when
+            AuthToken rotated = authTokenManager.reissue("old-refresh");
+
+            // then
+            assertThat(rotated.refreshToken()).isEqualTo("new-refresh");
+            assertThat(rotated.accessTokenExpiresIn()).isEqualTo(900L);
+            assertThat(stored.getTokenValue()).isEqualTo("new-refresh");
+            assertThat(stored.getExpiresAt()).isEqualTo(newExpiresAt);
+        }
+    }
+
+    @Nested
+    class 로그아웃하면_토큰을_폐기한다 {
+
+        @Test
+        void 사용자의_토큰을_삭제한다() {
+            // given
+            UUID userId = UUID.randomUUID();
+
+            // when
+            authTokenManager.revoke(userId);
+
+            // then
+            verify(refreshTokenRepository).deleteByUserId(userId);
+        }
+    }
+}
