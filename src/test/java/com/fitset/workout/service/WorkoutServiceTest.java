@@ -14,7 +14,7 @@ import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.exercise.ExerciseValidator;
+import com.fitset.exercise.service.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;

@@ -1,7 +1,7 @@
 package com.fitset.user.avoidedmuscle;
 
-import com.fitset.exercise.muscle.MuscleReader;
-import com.fitset.exercise.muscle.domain.Muscle;
+import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.service.MuscleReader;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleResponse;
 import java.util.List;
@@ -22,13 +22,13 @@ public class UserAvoidedMuscleService {
     public List<AvoidedMuscleResponse> getAvoidedMuscles(UUID userId) {
         List<UUID> muscleIds = userAvoidedMuscleReader.readMuscleIdsOwnedBy(userId);
 
-        return toResponses(muscleReader.readAllByIdsInOrder(muscleIds));
+        return toResponses(muscleReader.readAllByIds(muscleIds));
     }
 
     @Transactional
     public List<AvoidedMuscleResponse> replaceAvoidedMuscles(UUID userId, AvoidedMuscleReplaceRequest request) {
         List<UUID> muscleIds = request.muscleIds().stream().distinct().toList();
-        List<Muscle> muscles = muscleReader.readAllByIdsInOrder(muscleIds);
+        List<Muscle> muscles = muscleReader.readAllByIds(muscleIds);
 
         userAvoidedMuscleWriter.replaceAll(userId, muscleIds);
 

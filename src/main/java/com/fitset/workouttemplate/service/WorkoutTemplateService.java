@@ -2,7 +2,7 @@ package com.fitset.workouttemplate.service;
 
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.ExerciseValidator;
+import com.fitset.exercise.service.ExerciseValidator;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import java.util.UUID;

@@ -4,7 +4,7 @@ import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.common.dto.PageApiResponse;
 import com.fitset.common.page.CursorSlice;
-import com.fitset.exercise.ExerciseService;
+import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
@@ -67,7 +67,7 @@ public class WorkoutController implements WorkoutApi {
     ) {
         Workout workout = workoutService.getWorkout(loginUserId, workoutId);
 
-        return WorkoutDetailResponse.of(workout, exerciseService.readExercises(workout.exerciseIds()));
+        return WorkoutDetailResponse.of(workout, exerciseService.getExercises(workout.exerciseIds()));
     }
 
     @Override

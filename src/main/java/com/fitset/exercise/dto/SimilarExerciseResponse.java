@@ -9,6 +9,6 @@ public record SimilarExerciseResponse(
 ) {
 
     public static SimilarExerciseResponse from(Exercise exercise) {
-        return new SimilarExerciseResponse(exercise.getId(), exercise.getName());
+        return new SimilarExerciseResponse(exercise.id(), exercise.name());
     }
 }

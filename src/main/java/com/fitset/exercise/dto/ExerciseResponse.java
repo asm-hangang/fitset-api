@@ -1,11 +1,14 @@
 package com.fitset.exercise.dto;
 
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+
 import com.fitset.exercise.domain.Difficulty;
+import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.equipment.domain.Equipment;
-import com.fitset.exercise.muscle.domain.Muscle;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,24 +25,34 @@ public record ExerciseResponse(
         String videoUrl
 ) {
 
-    public static ExerciseResponse from(
+    public static List<ExerciseResponse> of(
+            List<Exercise> exercises,
+            List<Muscle> muscles,
+            List<Equipment> equipments
+    ) {
+        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::id, identity()));
+        Map<UUID, Equipment> equipmentById = equipments.stream().collect(toMap(Equipment::id, identity()));
+
+        return exercises.stream()
+                .map(exercise -> of(exercise, muscleById, equipmentById.get(exercise.equipmentId())))
+                .toList();
+    }
+
+    private static ExerciseResponse of(
             Exercise exercise,
             Map<UUID, Muscle> muscles,
-            Equipment equipment,
-            String thumbnailUrl,
-            String videoUrl,
-            String equipmentThumbnailUrl
+            Equipment equipment
     ) {
         return new ExerciseResponse(
-                exercise.getId(),
-                exercise.getName(),
-                exercise.getDifficulty(),
-                exercise.getExerciseType(),
+                exercise.id(),
+                exercise.name(),
+                exercise.difficulty(),
+                exercise.exerciseType(),
                 toMuscleRefs(exercise, MuscleRole.PRIMARY, muscles),
                 toMuscleRefs(exercise, MuscleRole.SECONDARY, muscles),
-                InnerEquipmentResponse.from(equipment, equipmentThumbnailUrl),
-                thumbnailUrl,
-                videoUrl);
+                InnerEquipmentResponse.from(equipment),
+                exercise.thumbnailUrl(),
+                exercise.videoUrl());
     }
 
     private static List<InnerMuscleResponse> toMuscleRefs(
@@ -59,7 +72,7 @@ public record ExerciseResponse(
     ) {
 
         public static InnerMuscleResponse from(Muscle muscle) {
-            return new InnerMuscleResponse(muscle.getId(), muscle.getName());
+            return new InnerMuscleResponse(muscle.id(), muscle.name());
         }
     }
 
@@ -69,11 +82,8 @@ public record ExerciseResponse(
             String thumbnailUrl
     ) {
 
-        public static InnerEquipmentResponse from(Equipment equipment, String thumbnailUrl) {
-            return new InnerEquipmentResponse(
-                    equipment.getId(),
-                    equipment.getName(),
-                    thumbnailUrl);
+        public static InnerEquipmentResponse from(Equipment equipment) {
+            return new InnerEquipmentResponse(equipment.id(), equipment.name(), equipment.thumbnailUrl());
         }
     }
 }

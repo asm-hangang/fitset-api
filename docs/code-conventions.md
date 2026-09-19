@@ -26,7 +26,8 @@ src/main/java/com/fitset
 │                     AuthToken · RefreshToken · RefreshTokenRepository
 │                     JwtProvider · RsaKeyProvider · RefreshTokenGenerator
 ├── user/             profile/ · bodyweight/ · avoidedmuscle/
-├── exercise/         Exercise 코어 + muscle/ · equipment/
+├── exercise/         controller/ · service/ · repository/ + domain/ · dto/ · entity/
+│                     종목·근육·장비를 한 폴더에서 본다 — 서로를 참조한다
 ├── workout/          controller/ · service/ · repository/ + domain/ · dto/ · entity/
 ├── workouttemplate/  controller/ · service/ · repository/ + domain/ · dto/ · entity/
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
@@ -36,7 +37,7 @@ src/main/java/com/fitset
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `service/` 에 `XxxService` 와 함께 둔다** — 한 유스케이스를 고치는 동안 오가는 클래스가 한 폴더에 모인다. 테스트도 같은 모양으로 둔다.
-- **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `exercise`의 `muscle`·`equipment`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다.
+- **서로 참조하지 않는 덩어리가 보이면 하위 개념으로 나눈다.** `user`의 `profile`·`bodyweight`·`avoidedmuscle`, `auth`의 `account`·`social`·`token`. 나눈 폴더의 진입점은 하나로 두어 바깥이 그것만 알게 한다. 거꾸로 **서로 참조하면 나누지 않는다** — 종목·근육·장비는 종목 응답을 만들 때 늘 함께 읽히므로 `exercise` 한 폴더에 둔다.
 - **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 기술이 아니라 하는 일로 이름 짓는다.** `auth/`의 jjwt·`RestClient`는 `social/`(공급자에게 물어 사용자를 알아낸다)과 `token/`(토큰을 만들고 읽는다)에 나눠 산다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
@@ -132,7 +133,7 @@ public record AuthToken(
   - **생성은 만들어진 리소스 식별자만 돌려준다**(`CreateWorkoutResponse(workoutId)`). 만든 것 전체가 필요하면 그 식별자로 상세를 다시 조회한다.
   - **전체 교체(PUT)는 응답 본문을 주지 않는다** → `void` + 204.
   - **스웨거 애너테이션은 `XxxApi` 인터페이스로 분리**하고 컨트롤러가 구현한다. 인터페이스에는 `@Tag`·`@Operation`·`@Parameter` 만, 컨트롤러에는 매핑과 `@PathVariable`·`@RequestParam`·`@RequestBody`·`@Valid` 만 둔다(파라미터 애너테이션은 인터페이스에서 상속되지 않는다).
-  - **여러 feature 의 값을 합치는 일은 컨트롤러가 한다.** 운동 기록 상세는 `WorkoutService` 에서 기록을, `ExerciseService` 에서 종목을 받아 응답 DTO 에서 합친다.
+  - **여러 feature 의 값을 합치는 일은 컨트롤러가 한다.** 운동 기록 상세는 `WorkoutService` 에서 기록을, `ExerciseService` 에서 종목을 받아 응답 DTO 에서 합친다. 종목 목록도 `ExerciseService`·`MuscleService`·`EquipmentService` 에서 각각 받아 컨트롤러가 합친다 — **`XxxService` 는 응답 DTO 를 돌려주지 않는다.**
   - 예외는 던지기만 하고, 변환은 `@RestControllerAdvice`가 전담한다(try-catch 지양).
   - 컨트롤러 반환 타입이 곧 OpenAPI 스키마이므로, 문서의 래퍼는 `OpenApiConfig`의 `OpenApiCustomizer`가 맞춘다.
 
@@ -168,7 +169,7 @@ public class ExerciseController implements ExerciseApi {
 - **해야 할 일**
   - Controller가 넘긴 **요청 DTO를 그대로 받아** 처리한다(Controller에서 개별 필드로 풀어 넘기지 않아도 된다).
   - 구현 역할로 도메인 모델을 가져와 그 도메인 메서드를 호출하고, **도메인 모델을 반환**한다. 응답 DTO 조립은 Controller 가 한다.
-  - **다른 feature 의 값이 필요하면 그 feature 의 구현 역할을 부른다.** 종목 실물은 `ExerciseReader.readExercises`, 존재만 확인하면 되는 자리는 `ExerciseValidator.verifyAllExist` 다. 다른 `XxxService` 는 부르지 않는다.
+  - **다른 feature 의 값이 필요하면 그 feature 의 구현 역할을 부른다.** 종목 실물은 `ExerciseReader.readAllByIds`, 존재만 확인하면 되는 자리는 `ExerciseValidator.verifyAllExist` 다. 다른 `XxxService` 는 부르지 않는다.
   - **요청 → 엔티티 조립은 서비스의 private 메서드가 맡는다**(`newWorkoutTemplate`·`replaceSnapshot`·`addExercises`). 요청 필드를 풀고 생략된 값을 채우는 일은 유스케이스 안쪽 사정이라 공개 API 로 내보내지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 검증을 다시 걸지 않는다 — 같은 계약을 두 자리에서 돌리지 않는다.
@@ -222,6 +223,7 @@ public class WorkoutTemplateService {
   - **요청으로 표현할 수 없는 규칙만** 검증한다(교차 필드·상태 전이·소유자). `NewWorkout` 이 시작·종료 시각의 앞뒤와 실제 운동 시간을 보는 것이 그렇다.
   - 파생값은 저장하지 않고 계산한다(`Workout.pause()`). 함께 저장하면 원본과 어긋난 값이 남는다.
   - 자식은 식별자로 가리킨다(`WorkoutExercise.exerciseId`). 다른 애그리거트의 실물을 품지 않는다 — 실물을 붙이는 일은 응답을 만들 때 한 번만 한다.
+  - **저장 형태가 아니라 쓰는 형태로 갖는다.** 미디어는 키(`thumbnails/bench.webp`)가 아니라 완성된 URL 을 담는다. 키를 URL 로 바꾸는 일은 엔티티를 도메인으로 조립하는 `XxxReader` 가 `MediaUrlFactory` 로 한 번만 하고, 그 뒤 계층은 붙일 기저 주소를 몰라도 된다. 키는 테이블을 말하는 엔티티에만 남는다.
   - 생성은 **생성자**로 한다. 문자열 파싱처럼 이름이 필요한 변환은 정적 팩토리 대신 그 타입을 받는 생성자를 더한다(`new WorkoutMonth("2026-07")`).
 - **하지 말 것**
   - **널검사를 두지 않는다.** `requireNonNull` 로 필드를 훑지 않는다. 값이 없는 것은 호출자의 잘못이고, 입력 검증은 요청 DTO 의 `@Valid` 가 이미 맡는다.

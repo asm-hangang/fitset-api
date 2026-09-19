@@ -2,7 +2,7 @@ package com.fitset.workout.service;
 
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.ExerciseValidator;
+import com.fitset.exercise.service.ExerciseValidator;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;

@@ -1,9 +1,9 @@
 package com.fitset.fixture.workouttemplate;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutSetTemplate;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -27,7 +27,7 @@ public final class WorkoutTemplateFixture {
     }
 
     public static NewWorkoutTemplate chestNewWorkoutTemplate(UUID userId, Exercise exercise) {
-        return newWorkoutTemplate(userId, CHEST_TEMPLATE_NAME, exercise.getId());
+        return newWorkoutTemplate(userId, CHEST_TEMPLATE_NAME, exercise.id());
     }
 
     public static NewWorkoutTemplate newWorkoutTemplate(UUID userId, String name, UUID exerciseId) {
