@@ -8,7 +8,6 @@ import java.util.UUID;
 public record PersonalRecordResponse(
         UUID exerciseId,
         ExerciseType exerciseType,
-        UUID workoutId,
         BigDecimal weight,
         int reps,
         int duration,
@@ -20,7 +19,6 @@ public record PersonalRecordResponse(
         return new PersonalRecordResponse(
                 personalRecord.exerciseId(),
                 personalRecord.exerciseType(),
-                personalRecord.workoutId(),
                 personalRecord.weight(),
                 personalRecord.reps(),
                 personalRecord.duration(),

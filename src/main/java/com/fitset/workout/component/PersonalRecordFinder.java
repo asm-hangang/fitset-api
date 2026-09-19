@@ -16,7 +16,6 @@ public class PersonalRecordFinder {
 
     private final PersonalRecordRepository personalRecordRepository;
 
-    /** 최고 기록을 쥐고 있는 세트들. 아직 기록이 없는 종목은 빠진다. */
     public Set<UUID> findRecordSetIdsOwnedBy(UUID userId, Collection<UUID> exerciseIds) {
         Set<UUID> distinctIds = Set.copyOf(exerciseIds);
         if (distinctIds.isEmpty()) {

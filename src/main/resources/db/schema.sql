@@ -214,11 +214,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 종목별 개인 최고 기록. (사용자, 종목) 한 행만 둔다.
--- estimated_one_rep_max/reps/duration 은 종목 유형별 비교 기준이라 셋 중 하나만 채운다
--- (WEIGHT_AND_REPS→추정 1RM, REPS_ONLY→횟수, DURATION→시간).
--- one_rep_max(실제 1회로 든 최대 중량)는 최고 기록 세트와 다른 세트에서 나올 수 있어 따로 둔다.
--- 세트가 지워지면 이 행도 믿을 수 없다 — 기록 수정·삭제 때 먼저 지우고 다시 세운다.
+-- 종목별 개인 최고 기록. estimated_one_rep_max/reps/duration 은 종목 유형별 비교 기준이라 셋 중 하나만 채운다.
 CREATE TABLE IF NOT EXISTS workout_personal_record (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,

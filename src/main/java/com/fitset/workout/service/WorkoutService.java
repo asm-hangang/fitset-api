@@ -16,7 +16,6 @@ import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
-import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workouttemplate.component.WorkoutTemplateValidator;
 import java.util.HashSet;
@@ -82,7 +81,7 @@ public class WorkoutService {
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
         exerciseValidator.verifyAllExist(newWorkout.exerciseIds());
 
-        Set<UUID> affectedExerciseIds = union(workout.exerciseIds(), newWorkout.exerciseIds());
+        Set<UUID> affectedExerciseIds = exerciseIdsBeforeAndAfter(workout, newWorkout);
         personalRecordManager.deleteAll(loginUserId, affectedExerciseIds);
         workoutManager.update(workout.id(), newWorkout);
         personalRecordManager.recalculate(loginUserId, affectedExerciseIds);
@@ -99,29 +98,24 @@ public class WorkoutService {
         personalRecordManager.recalculate(loginUserId, affectedExerciseIds);
     }
 
-    // 최고 기록은 종목마다 따로 선다. 방금 기록한 종목을 하나씩 견줘 갈아치운 것만 모은다.
     private List<PersonalRecord> renewPersonalRecords(Workout workout) {
-        Map<UUID, ExerciseType> typeByExerciseId = exerciseReader.readAllByIds(workout.exerciseIds()).stream()
-                .collect(toMap(Exercise::id, Exercise::exerciseType));
+        Map<UUID, ExerciseType> typeByExerciseId = exerciseTypesOf(workout.exerciseIds());
 
         return workout.exercises().stream()
-                .map(exercise -> personalRecordOf(workout, exercise, typeByExerciseId))
+                .map(exercise -> personalRecordManager.apply(
+                        workout.userId(), exercise, typeByExerciseId.get(exercise.exerciseId())))
                 .flatMap(Optional::stream)
                 .toList();
     }
 
-    private Optional<PersonalRecord> personalRecordOf(
-            Workout workout,
-            WorkoutExercise exercise,
-            Map<UUID, ExerciseType> typeByExerciseId
-    ) {
-        return personalRecordManager.apply(workout, exercise, typeByExerciseId.get(exercise.exerciseId()));
+    private Map<UUID, ExerciseType> exerciseTypesOf(Set<UUID> exerciseIds) {
+        return exerciseReader.readAllByIds(exerciseIds).stream()
+                .collect(toMap(Exercise::id, Exercise::exerciseType));
     }
 
-    // 최고 기록을 쥐고 있던 세트가 교체로 사라질 수 있어, 바뀌기 전과 후의 종목을 모두 다시 계산한다.
-    private Set<UUID> union(Set<UUID> before, Set<UUID> after) {
-        Set<UUID> exerciseIds = new HashSet<>(before);
-        exerciseIds.addAll(after);
+    private Set<UUID> exerciseIdsBeforeAndAfter(Workout workout, NewWorkout newWorkout) {
+        Set<UUID> exerciseIds = new HashSet<>(workout.exerciseIds());
+        exerciseIds.addAll(newWorkout.exerciseIds());
 
         return Set.copyOf(exerciseIds);
     }

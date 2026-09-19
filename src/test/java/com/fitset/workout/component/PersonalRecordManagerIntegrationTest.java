@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** 최고 기록은 세트 전체를 견줘야 정해진다. 실제 DB 에 쌓아 두고 확인한다. */
 class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
     @Autowired
@@ -69,7 +68,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     private Optional<PersonalRecord> 최고_기록을_갱신한다(Workout workout, Exercise exercise) {
-        return personalRecordManager.apply(workout, workout.exercises().getFirst(), exercise.exerciseType());
+        return personalRecordManager.apply(ownerId, workout.exercises().getFirst(), exercise.exerciseType());
     }
 
     private UUID 첫_세트_id(Workout workout) {
@@ -110,7 +109,6 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                     .isEqualTo(new BigDecimal("140.00"));
         }
 
-        // 넘어서야 기록이다. 같은 기록이면 먼저 세운 쪽이 그대로 남는다.
         @Test
         void 지난_기록과_같으면_아무것도_바뀌지_않는다() {
             // given
@@ -133,7 +131,6 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     @Nested
     class 중량_종목은_추정_1RM_과_실제_1RM_을_따로_남긴다 {
 
-        // 가장 무거운 세트가 최고 기록은 아니다.
         @Test
         void 가벼워도_많이_들었으면_그_세트가_최고_기록이_된다() {
             // given

@@ -584,7 +584,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.newPersonalRecords[0].estimatedOneRepMax").value(83.33));
         }
 
-        // 지난 기록을 넘지 못했으면 알릴 것이 없다.
         @Test
         void 지난_기록을_넘지_못하면_빈_목록이_온다() throws Exception {
             UUID userId = UUID.randomUUID();
@@ -619,7 +618,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.exercises[0].sets[1].personalRecord").value(true));
         }
 
-        // 기록이 사라졌으면 같은 무게가 다시 신기록이 된다. 남아 있었다면 동률이라 잡히지 않는다.
         @Test
         void 최고_기록을_쥔_운동을_지우면_같은_기록이_다시_신기록이_된다() throws Exception {
             UUID userId = UUID.randomUUID();
@@ -638,7 +636,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.newPersonalRecords.length()").value(1));
         }
 
-        // 120kg(140.00) 을 90kg(105.00) 으로 낮췄으니 그 사이인 100kg(116.67) 이 신기록이어야 한다.
         @Test
         void 기록을_낮춰_수정하면_최고_기록도_따라_내려간다() throws Exception {
             UUID userId = UUID.randomUUID();

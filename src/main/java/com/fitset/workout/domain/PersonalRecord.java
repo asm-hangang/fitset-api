@@ -7,7 +7,6 @@ import java.util.UUID;
 public record PersonalRecord(
         UUID exerciseId,
         ExerciseType exerciseType,
-        UUID workoutId,
         BigDecimal weight,
         int reps,
         int duration,

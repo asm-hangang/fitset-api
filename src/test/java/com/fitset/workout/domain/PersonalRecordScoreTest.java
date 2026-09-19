@@ -6,16 +6,14 @@ import static com.fitset.exercise.domain.ExerciseType.WEIGHT_AND_REPS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PersonalRecordScoreTest {
 
-    private PersonalRecordCandidate 세트(String weight, int reps, int duration) {
-        return new PersonalRecordCandidate(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                Instant.parse("2026-07-03T09:00:00Z"), new BigDecimal(weight), reps, duration);
+    private WorkoutExerciseSet 세트(String weight, int reps, int duration) {
+        return new WorkoutExerciseSet(UUID.randomUUID(), new BigDecimal(weight), reps, duration, 0);
     }
 
     @Nested
@@ -23,19 +21,16 @@ class PersonalRecordScoreTest {
 
         @Test
         void 여러_번_들었으면_Epley_공식으로_환산한다() {
-            // 80 x (1 + 10/30) = 106.666...
             assertThat(PersonalRecordScore.estimatedOneRepMax(new BigDecimal("80.00"), 10))
                     .isEqualByComparingTo("106.67");
         }
 
-        // 1회는 환산할 게 없다. 공식을 그대로 태우면 들지도 않은 무게가 기록에 남는다.
         @Test
         void 한_번_들었으면_그_중량_그대로다() {
             assertThat(PersonalRecordScore.estimatedOneRepMax(new BigDecimal("100.00"), 1))
                     .isEqualByComparingTo("100.00");
         }
 
-        // 최고 기록이 꼭 가장 무거운 세트는 아니다.
         @Test
         void 반복이_많으면_더_가벼운_중량이_더_높은_기록이_된다() {
             BigDecimal 저중량_고반복 = PersonalRecordScore.of(WEIGHT_AND_REPS, 세트("80.00", 10, 0));

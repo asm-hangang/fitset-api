@@ -26,7 +26,6 @@ public class PersonalRecordEntity extends BaseEntity {
     @Column(name = "workout_exercise_set_history_id", nullable = false)
     private UUID setId;
 
-    // 종목 유형마다 비교 기준이 달라, 아래 셋 중 그 종목의 기준 하나만 채운다.
     @Column(name = "estimated_one_rep_max", precision = 6, scale = 2)
     private BigDecimal estimatedOneRepMax;
 
@@ -36,31 +35,44 @@ public class PersonalRecordEntity extends BaseEntity {
     @Column(name = "duration")
     private Integer duration;
 
-    // 최고 기록 세트와 다른 세트에서 나올 수 있어 따로 둔다.
     @Column(name = "one_rep_max", precision = 6, scale = 2)
     private BigDecimal oneRepMax;
 
-    public PersonalRecordEntity(UUID userId, UUID exerciseId) {
+    public PersonalRecordEntity(
+            UUID userId,
+            UUID exerciseId,
+            ExerciseType exerciseType,
+            UUID setId,
+            BigDecimal score
+    ) {
         this.userId = userId;
         this.exerciseId = exerciseId;
+        replaceBest(exerciseType, setId, score);
     }
 
-    public BigDecimal score(ExerciseType exerciseType) {
-        return switch (exerciseType) {
-            case WEIGHT_AND_REPS -> estimatedOneRepMax;
-            case REPS_ONLY -> BigDecimal.valueOf(reps);
-            case DURATION -> BigDecimal.valueOf(duration);
-        };
+    public boolean isBeatenBy(ExerciseType exerciseType, BigDecimal score) {
+        return score.compareTo(score(exerciseType)) > 0;
     }
 
-    public void replaceBest(UUID setId, ExerciseType exerciseType, BigDecimal score) {
+    public void replaceBest(ExerciseType exerciseType, UUID setId, BigDecimal score) {
         this.setId = setId;
         this.estimatedOneRepMax = exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
         this.reps = exerciseType == ExerciseType.REPS_ONLY ? score.intValue() : null;
         this.duration = exerciseType == ExerciseType.DURATION ? score.intValue() : null;
     }
 
-    public void replaceOneRepMax(BigDecimal oneRepMax) {
-        this.oneRepMax = oneRepMax;
+    public void raiseOneRepMax(BigDecimal candidate) {
+        if (candidate == null || (oneRepMax != null && candidate.compareTo(oneRepMax) <= 0)) {
+            return;
+        }
+        this.oneRepMax = candidate;
+    }
+
+    private BigDecimal score(ExerciseType exerciseType) {
+        return switch (exerciseType) {
+            case WEIGHT_AND_REPS -> estimatedOneRepMax;
+            case REPS_ONLY -> BigDecimal.valueOf(reps);
+            case DURATION -> BigDecimal.valueOf(duration);
+        };
     }
 }

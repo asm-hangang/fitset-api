@@ -245,7 +245,6 @@ class WorkoutServiceTest {
             assertThat(service.createWorkout(command).id()).isEqualTo(saved.id());
         }
 
-        // 세트를 남긴 그 트랜잭션에서 최고 기록까지 갱신해야 저장 응답에 신기록을 담을 수 있다.
         @Test
         void 저장한_운동_기록을_종목마다_최고_기록과_견준다() {
             // given
@@ -262,7 +261,7 @@ class WorkoutServiceTest {
 
             // then
             then(personalRecordManager).should()
-                    .apply(saved, exercise, ExerciseType.WEIGHT_AND_REPS);
+                    .apply(ownerId, exercise, ExerciseType.WEIGHT_AND_REPS);
         }
     }
 

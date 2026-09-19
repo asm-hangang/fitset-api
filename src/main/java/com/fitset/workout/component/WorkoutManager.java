@@ -61,7 +61,6 @@ public class WorkoutManager {
             saved.add(new WorkoutExercise(entity.getId(), exercise.exerciseId(),
                     saveSets(entity.getId(), exercise.sets())));
         }
-        // 최고 기록이 세트를 참조한다. 세트가 DB 에 박히기 전에 참조하면 제약에 걸린다.
         workoutExerciseSetRepository.flush();
 
         return saved;

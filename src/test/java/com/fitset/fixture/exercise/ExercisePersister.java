@@ -63,12 +63,10 @@ public final class ExercisePersister {
         return persist(em, ExerciseFixture.squatEntity(equipmentId), equipmentId);
     }
 
-    /** 횟수만 남기는 맨몸 종목. */
     public static Exercise persistPullUp(EntityManager em, UUID equipmentId) {
         return persist(em, ExerciseFixture.pullUpEntity(equipmentId), equipmentId);
     }
 
-    /** 버틴 시간만 남기는 종목. */
     public static Exercise persistPlank(EntityManager em, UUID equipmentId) {
         return persist(em, ExerciseFixture.plankEntity(equipmentId), equipmentId);
     }
