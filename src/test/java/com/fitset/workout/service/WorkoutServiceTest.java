@@ -16,6 +16,7 @@ import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.component.PersonalRecordManager;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
@@ -49,6 +50,9 @@ class WorkoutServiceTest {
 
     @Mock
     WorkoutManager workoutManager;
+
+    @Mock
+    PersonalRecordManager personalRecordManager;
 
     @InjectMocks
     WorkoutService service;
@@ -186,8 +190,13 @@ class WorkoutServiceTest {
 
         @Test
         void workoutTemplateId가_없어도_커밋할_수_있다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, null);
+            given(workoutManager.save(command)).willReturn(운동_기록(ownerId, null));
+
             // when
-            service.createWorkout(커밋(UUID.randomUUID(), null));
+            service.createWorkout(command);
 
             // then — 지정하지 않은 루틴을 검증할지는 WorkoutTemplateValidator 가 판단한다
             then(workoutTemplateValidator).should().verifyExistsIfPresent(null);
@@ -209,21 +218,41 @@ class WorkoutServiceTest {
 
         @Test
         void 타인의_루틴이어도_그대로_시작할_수_있다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, UUID.randomUUID());
+            given(workoutManager.save(command)).willReturn(운동_기록(ownerId, null));
+
             // when & then — 루틴은 존재만 확인하고 소유자는 보지 않는다
-            assertThatCode(() ->
-                    service.createWorkout(커밋(UUID.randomUUID(), UUID.randomUUID())))
-                    .doesNotThrowAnyException();
+            assertThatCode(() -> service.createWorkout(command)).doesNotThrowAnyException();
         }
 
         @Test
         void 유효한_요청이면_저장하고_만들어진_식별자를_돌려준다() {
             // given
-            UUID workoutId = UUID.randomUUID();
-            NewWorkout command = 커밋(UUID.randomUUID(), null);
-            given(workoutManager.save(command)).willReturn(workoutId);
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, null);
+            Workout saved = 운동_기록(ownerId, null);
+            given(workoutManager.save(command)).willReturn(saved);
 
             // when & then
-            assertThat(service.createWorkout(command)).isEqualTo(workoutId);
+            assertThat(service.createWorkout(command).id()).isEqualTo(saved.id());
+        }
+
+        // 세트를 남긴 그 트랜잭션에서 최고 기록까지 갱신해야 저장 응답에 신기록을 담을 수 있다.
+        @Test
+        void 저장한_운동_기록으로_최고_기록을_갱신한다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, null);
+            Workout saved = 운동_기록(ownerId, null);
+            given(workoutManager.save(command)).willReturn(saved);
+
+            // when
+            service.createWorkout(command);
+
+            // then
+            then(personalRecordManager).should().apply(saved);
         }
     }
 

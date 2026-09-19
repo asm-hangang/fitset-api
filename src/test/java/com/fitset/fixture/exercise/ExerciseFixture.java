@@ -50,6 +50,18 @@ public final class ExerciseFixture {
                 List.of(new Instruction(1, "바를 어깨에 얹고 앉았다 일어선다.")));
     }
 
+    public static ExerciseEntity pullUpEntity(UUID equipmentId) {
+        return new ExerciseEntity("턱걸이", "thumbnails/pull-up.webp", "videos/pull-up.mp4",
+                Difficulty.INTERMEDIATE, ExerciseType.REPS_ONLY, equipmentId,
+                List.of(new Instruction(1, "바에 매달려 턱이 바를 넘도록 당긴다.")));
+    }
+
+    public static ExerciseEntity plankEntity(UUID equipmentId) {
+        return new ExerciseEntity("플랭크", "thumbnails/plank.webp", "videos/plank.mp4",
+                Difficulty.BEGINNER, ExerciseType.DURATION, equipmentId,
+                List.of(new Instruction(1, "팔꿈치로 상체를 받치고 몸을 일직선으로 버틴다.")));
+    }
+
     public static String url(String key) {
         return CDN_BASE_URL + "/" + key;
     }

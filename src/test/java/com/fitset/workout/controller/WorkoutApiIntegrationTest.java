@@ -553,4 +553,108 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.error.code").value("WORKOUT_NOT_FOUND"));
         }
     }
+
+    @Nested
+    class 사용자는_운동_기록에서_최고_기록을_확인할_수_있다 {
+
+        private String recordBody(UUID exerciseId, String sets) {
+            return """
+                    {
+                      "routineId": null,
+                      "startedAt": "2026-07-03T09:00:00Z",
+                      "endedAt": "2026-07-03T10:05:00Z",
+                      "activeDuration": 3600,
+                      "exercises": [ { "exerciseId": "%s", "sets": [ %s ] } ]
+                    }""".formatted(exerciseId, sets);
+        }
+
+        @Test
+        void 커밋_응답에_이번에_갈아치운_기록이_담긴다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.id())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.newPersonalRecords.length()").value(1))
+                    .andExpect(jsonPath("$.data.newPersonalRecords[0].exerciseId")
+                            .value(bench.id().toString()))
+                    .andExpect(jsonPath("$.data.newPersonalRecords[0].estimatedOneRepMax").value(83.33));
+        }
+
+        // 지난 기록을 넘지 못했으면 알릴 것이 없다.
+        @Test
+        void 지난_기록을_넘지_못하면_빈_목록이_온다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            커밋한다(userId, recordBody(bench.id(),
+                    """
+                            { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }"""));
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(recordBody(bench.id(),
+                                    """
+                                            { "weight": 80.0, "reps": 5, "duration": 0, "rest": 90 }""")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.newPersonalRecords").isEmpty());
+        }
+
+        @Test
+        void 상세에서_최고_기록인_세트에_표시가_붙는다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, recordBody(bench.id(),
+                    """
+                            { "weight": 60.0, "reps": 10, "duration": 0, "rest": 90 },
+                            { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }"""));
+
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].personalRecord").value(false))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[1].personalRecord").value(true));
+        }
+
+        // 최고 기록을 쥔 운동을 지우면 그 기록도 함께 사라져야 한다.
+        @Test
+        void 최고_기록을_쥔_운동을_지우면_기록도_사라진다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, commitBody(bench.id()));
+
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get("/api/v1/exercises/{exerciseId}/personal-record", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data").doesNotExist());
+        }
+
+        @Test
+        void 기록을_낮춰_수정하면_최고_기록도_따라_내려간다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, recordBody(bench.id(),
+                    """
+                            { "weight": 120.0, "reps": 5, "duration": 0, "rest": 90 }"""));
+
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(recordBody(bench.id(),
+                                    """
+                                            { "weight": 90.0, "reps": 5, "duration": 0, "rest": 90 }""")))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get("/api/v1/exercises/{exerciseId}/personal-record", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(jsonPath("$.data.estimatedOneRepMax").value(105.00));
+        }
+    }
 }

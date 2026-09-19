@@ -11,6 +11,7 @@ import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.CreateWorkoutResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
+import com.fitset.workout.service.PersonalRecordService;
 import com.fitset.workout.service.WorkoutService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -32,6 +33,7 @@ public class WorkoutController implements WorkoutApi {
 
     private final WorkoutService workoutService;
     private final ExerciseService exerciseService;
+    private final PersonalRecordService personalRecordService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -67,7 +69,9 @@ public class WorkoutController implements WorkoutApi {
     ) {
         Workout workout = workoutService.getWorkout(loginUserId, workoutId);
 
-        return WorkoutDetailResponse.of(workout, exerciseService.getExercises(workout.exerciseIds()));
+        return WorkoutDetailResponse.of(workout,
+                exerciseService.getExercises(workout.exerciseIds()),
+                personalRecordService.getPersonalRecords(loginUserId, workout.exerciseIds()));
     }
 
     @Override
@@ -77,7 +81,7 @@ public class WorkoutController implements WorkoutApi {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
-        return new CreateWorkoutResponse(workoutService.createWorkout(request.toNewWorkout(loginUserId)));
+        return CreateWorkoutResponse.of(workoutService.createWorkout(request.toNewWorkout(loginUserId)));
     }
 
     @Override

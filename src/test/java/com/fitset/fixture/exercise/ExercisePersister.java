@@ -60,7 +60,20 @@ public final class ExercisePersister {
 
     /** thumbnailKey 가 유일해야 해서 벤치프레스를 한 번 더 심을 수 없다. 두 번째 종목이 필요한 자리가 쓴다. */
     public static Exercise persistSquat(EntityManager em, UUID equipmentId) {
-        ExerciseEntity entity = ExerciseFixture.squatEntity(equipmentId);
+        return persist(em, ExerciseFixture.squatEntity(equipmentId), equipmentId);
+    }
+
+    /** 횟수만 남기는 맨몸 종목. */
+    public static Exercise persistPullUp(EntityManager em, UUID equipmentId) {
+        return persist(em, ExerciseFixture.pullUpEntity(equipmentId), equipmentId);
+    }
+
+    /** 버틴 시간만 남기는 종목. */
+    public static Exercise persistPlank(EntityManager em, UUID equipmentId) {
+        return persist(em, ExerciseFixture.plankEntity(equipmentId), equipmentId);
+    }
+
+    private static Exercise persist(EntityManager em, ExerciseEntity entity, UUID equipmentId) {
         em.persist(entity);
         em.flush();
         return new Exercise(entity.getId(), entity.getName(),
