@@ -1,51 +1,10 @@
 package com.fitset.exercise.domain;
 
-import static java.util.Objects.requireNonNull;
-
-import com.fitset.common.domain.BaseEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.util.UUID;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
-@Entity
-@Table(
-        name = "exercise_muscle",
-        uniqueConstraints =
-                @UniqueConstraint(
-                        name = "uk_exercise_muscle",
-                        columnNames = {"exercise_id", "muscle_id", "role"}))
-@Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ExerciseMuscle extends BaseEntity {
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "exercise_id", nullable = false)
-    private Exercise exercise;
-
-    @Column(name = "muscle_id", nullable = false)
-    private UUID muscleId;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private MuscleRole role;
-
-    private ExerciseMuscle(Exercise exercise, UUID muscleId, MuscleRole role) {
-        this.exercise = requireNonNull(exercise);
-        this.muscleId = requireNonNull(muscleId);
-        this.role = requireNonNull(role);
-    }
-
-    public static ExerciseMuscle create(Exercise exercise, UUID muscleId, MuscleRole role) {
-        return new ExerciseMuscle(exercise, muscleId, role);
-    }
+public record ExerciseMuscle(
+        UUID id,
+        UUID muscleId,
+        MuscleRole role
+) {
 }

@@ -1,48 +1,76 @@
 package com.fitset.fixture.exercise;
 
+import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.equipment.domain.Equipment;
-import com.fitset.exercise.muscle.domain.Muscle;
+import com.fitset.exercise.entity.EquipmentEntity;
+import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
+import com.fitset.exercise.entity.MuscleEntity;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.UUID;
 
-/** 종목-근육 조인은 {@code ExerciseMuscle} 이 단방향 소유 측이라 cascade 가 타지 않아 따로 저장한다. */
+/** 종목-근육 조인은 별도 테이블이라 종목과 함께 따로 심는다. 리더가 하는 조립을 픽스처가 그대로 따라 한다. */
 public final class ExercisePersister {
 
     private ExercisePersister() {}
 
     public static List<Equipment> persistDefaults(EntityManager em) {
-        List<Equipment> equipments = EquipmentFixture.defaults();
-        equipments.forEach(em::persist);
+        List<EquipmentEntity> entities = EquipmentFixture.defaultEntities();
+        entities.forEach(em::persist);
         em.flush();
-        return equipments;
+        return entities.stream()
+                .map(entity -> new Equipment(entity.getId(), entity.getName(), entity.getDescription(),
+                        ExerciseFixture.url(entity.getThumbnailKey())))
+                .toList();
     }
 
     public static List<Muscle> persistDefaultMuscles(EntityManager em) {
-        List<Muscle> muscles = MuscleFixture.defaults();
-        muscles.forEach(em::persist);
+        List<MuscleEntity> entities = MuscleFixture.defaultEntities();
+        entities.forEach(em::persist);
         em.flush();
-        return muscles;
+        return entities.stream()
+                .map(entity -> new Muscle(entity.getId(), entity.getName(), entity.getDescription(),
+                        ExerciseFixture.url(entity.getThumbnailKey())))
+                .toList();
     }
 
     public static Exercise persistBenchPress(EntityManager em) {
-        Equipment barbell = EquipmentFixture.barbell();
-        Muscle chest = MuscleFixture.chest();
-        Muscle triceps = MuscleFixture.triceps();
+        EquipmentEntity barbell = EquipmentFixture.barbellEntity();
+        MuscleEntity chest = MuscleFixture.chestEntity();
+        MuscleEntity triceps = MuscleFixture.tricepsEntity();
         em.persist(barbell);
         em.persist(chest);
         em.persist(triceps);
         em.flush();
 
-        Exercise exercise = ExerciseFixture.benchPress(barbell.getId());
-        em.persist(exercise);
-        em.persist(ExerciseMuscle.create(exercise, chest.getId(), MuscleRole.PRIMARY));
-        em.persist(ExerciseMuscle.create(exercise, triceps.getId(), MuscleRole.SECONDARY));
+        ExerciseEntity entity = ExerciseFixture.benchPressEntity(barbell.getId());
+        em.persist(entity);
+        List<ExerciseMuscle> muscles = List.of(
+                persistMuscle(em, entity.getId(), chest.getId(), MuscleRole.PRIMARY),
+                persistMuscle(em, entity.getId(), triceps.getId(), MuscleRole.SECONDARY));
 
         em.flush();
         em.clear();
-        return exercise;
+        return ExerciseFixture.benchPress(entity.getId(), barbell.getId(), muscles);
+    }
+
+    /** thumbnailKey 가 유일해야 해서 벤치프레스를 한 번 더 심을 수 없다. 두 번째 종목이 필요한 자리가 쓴다. */
+    public static Exercise persistSquat(EntityManager em, UUID equipmentId) {
+        ExerciseEntity entity = ExerciseFixture.squatEntity(equipmentId);
+        em.persist(entity);
+        em.flush();
+        return new Exercise(entity.getId(), entity.getName(),
+                ExerciseFixture.url(entity.getThumbnailKey()), ExerciseFixture.url(entity.getVideoKey()),
+                entity.getDifficulty(), entity.getExerciseType(), equipmentId, entity.getInstructions(), List.of());
+    }
+
+    private static ExerciseMuscle persistMuscle(EntityManager em, UUID exerciseId, UUID muscleId, MuscleRole role) {
+        ExerciseMuscleEntity entity = new ExerciseMuscleEntity(exerciseId, muscleId, role);
+        em.persist(entity);
+        return new ExerciseMuscle(entity.getId(), muscleId, role);
     }
 }

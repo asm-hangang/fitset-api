@@ -7,9 +7,6 @@ import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.workout.domain.WorkoutExercise;
@@ -29,16 +26,6 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
 
     @Autowired
     WorkoutFinder workoutFinder;
-
-    // thumbnailKey 가 유일해야 해서 벤치프레스를 한 번 더 심을 수 없다.
-    private Exercise 다른_종목(Exercise exercise) {
-        Exercise another = Exercise.create("바벨 스쿼트", "thumbnails/barbell-squat.webp", "videos/barbell-squat.mp4",
-                Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, exercise.getEquipmentId(),
-                List.of(new Instruction(1, "바를 어깨에 얹고 앉았다 일어선다.")));
-        em.persist(another);
-        em.flush();
-        return another;
-    }
 
     private UUID 저장된_운동_기록(UUID ownerId, Exercise exercise) {
         UUID workoutId = workoutManager.save(WorkoutFixture.benchNewWorkout(ownerId, null, exercise));
@@ -74,7 +61,7 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout found = workoutFinder.read(workoutId);
 
             // then
-            assertThat(found.exercises()).extracting(WorkoutExercise::exerciseId).containsExactly(bench.getId());
+            assertThat(found.exercises()).extracting(WorkoutExercise::exerciseId).containsExactly(bench.id());
             assertThat(found.exercises().getFirst().sets())
                     .extracting(WorkoutExerciseSet::reps).containsExactly(10, 8);
         }
@@ -95,7 +82,7 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
         void 교체본의_종목만_남는다() {
             // given
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            Exercise squat = 다른_종목(bench);
+            Exercise squat = ExercisePersister.persistSquat(em, bench.equipmentId());
             UUID ownerId = UUID.randomUUID();
             UUID workoutId = 저장된_운동_기록(ownerId, bench);
 
@@ -106,7 +93,7 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             Workout found = workoutFinder.read(workoutId);
-            assertThat(found.exerciseIds()).containsExactly(squat.getId());
+            assertThat(found.exerciseIds()).containsExactly(squat.id());
             assertThat(세트_개수(workoutId)).isEqualTo(2);
         }
     }

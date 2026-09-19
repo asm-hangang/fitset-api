@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.muscle.domain.Muscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.user.UserPersister;
 import java.util.List;
@@ -33,7 +33,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().id());
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -42,7 +42,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.items").isArray())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].muscleId").value(muscles.getFirst().getId().toString()))
+                    .andExpect(jsonPath("$.data.items[0].muscleId").value(muscles.getFirst().id().toString()))
                     .andExpect(jsonPath("$.data.items[0].name").value("가슴"));
         }
 
@@ -50,7 +50,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 타인의_설정은_보이지_않고_빈_배열() throws Exception {
             // given
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, UUID.randomUUID(), muscles.getFirst().getId());
+            UserPersister.persistAvoided(em, UUID.randomUUID(), muscles.getFirst().id());
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -81,7 +81,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(replaceBody(muscles.get(0).getId(), muscles.get(1).getId())))
+                            .content(replaceBody(muscles.get(0).id(), muscles.get(1).id())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(2));
         }
@@ -91,13 +91,13 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // given — 가슴만 설정된 상태에서 등으로 교체
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().id());
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(replaceBody(muscles.get(1).getId())))
+                            .content(replaceBody(muscles.get(1).id())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].name").value("등"));
@@ -114,7 +114,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().id());
 
             // when & then
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -136,7 +136,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(replaceBody(muscles.getFirst().getId(), muscles.getFirst().getId())))
+                            .content(replaceBody(muscles.getFirst().id(), muscles.getFirst().id())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1));
         }
@@ -156,13 +156,13 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // given — 가슴 설정 상태에서 유효 id + 없는 id 를 함께 보낸다
             UUID userId = UUID.randomUUID();
             List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().id());
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(replaceBody(muscles.get(1).getId(), UUID.randomUUID())))
+                            .content(replaceBody(muscles.get(1).id(), UUID.randomUUID())))
                     .andExpect(status().isNotFound());
 
             // then — 교체가 일어나지 않아 기존 설정 그대로다

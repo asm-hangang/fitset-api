@@ -26,7 +26,7 @@ public final class WorkoutFixture {
     public static Workout benchWorkout(UUID userId, UUID workoutTemplateId, Exercise exercise) {
         return new Workout(UUID.randomUUID(), userId, workoutTemplateId, STARTED_AT, ENDED_AT,
                 ACTIVE_DURATION_SECONDS,
-                List.of(new WorkoutExercise(UUID.randomUUID(), exercise.getId(), List.of(
+                List.of(new WorkoutExercise(UUID.randomUUID(), exercise.id(), List.of(
                         new WorkoutExerciseSet(UUID.randomUUID(), new BigDecimal("60.00"), 10, 45, 90),
                         new WorkoutExerciseSet(UUID.randomUUID(), new BigDecimal("60.00"), 8, 40, 0)))));
     }
@@ -43,7 +43,7 @@ public final class WorkoutFixture {
             Instant endedAt
     ) {
         return new NewWorkout(userId, workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
-                List.of(new NewWorkoutExercise(exercise.getId(), List.of(
+                List.of(new NewWorkoutExercise(exercise.id(), List.of(
                         new NewWorkoutSet(new BigDecimal("60.00"), 10, 45, 90),
                         new NewWorkoutSet(new BigDecimal("60.00"), 8, 40, 0)))));
     }

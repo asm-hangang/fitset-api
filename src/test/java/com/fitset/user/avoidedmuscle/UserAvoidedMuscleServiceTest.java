@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.muscle.MuscleReader;
+import com.fitset.exercise.service.MuscleReader;
 import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleReplaceRequest;
 import com.fitset.user.avoidedmuscle.dto.AvoidedMuscleResponse;
@@ -49,7 +49,7 @@ class UserAvoidedMuscleServiceTest {
         void 설정된_기피_근육을_반환한다() {
             // given
             given(userAvoidedMuscleReader.readMuscleIdsOwnedBy(USER_ID)).willReturn(List.of(CHEST_ID));
-            given(muscleReader.readAllByIdsInOrder(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
+            given(muscleReader.readAllByIds(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.getAvoidedMuscles(USER_ID);
@@ -63,7 +63,7 @@ class UserAvoidedMuscleServiceTest {
         void 설정이_없으면_빈_목록을_반환한다() {
             // given
             given(userAvoidedMuscleReader.readMuscleIdsOwnedBy(USER_ID)).willReturn(List.of());
-            given(muscleReader.readAllByIdsInOrder(List.of())).willReturn(List.of());
+            given(muscleReader.readAllByIds(List.of())).willReturn(List.of());
 
             // when & then
             assertThat(userAvoidedMuscleService.getAvoidedMuscles(USER_ID)).isEmpty();
@@ -76,7 +76,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 기존_설정을_삭제하고_요청받은_집합으로_교체한다() {
             // given
-            given(muscleReader.readAllByIdsInOrder(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
+            given(muscleReader.readAllByIds(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
@@ -91,7 +91,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 빈_배열이면_전체_해제하고_빈_목록을_반환한다() {
             // given
-            given(muscleReader.readAllByIdsInOrder(List.of())).willReturn(List.of());
+            given(muscleReader.readAllByIds(List.of())).willReturn(List.of());
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
@@ -105,7 +105,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 중복된_muscleId는_한_번만_반영한다() {
             // given
-            given(muscleReader.readAllByIdsInOrder(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
+            given(muscleReader.readAllByIds(List.of(CHEST_ID))).willReturn(List.of(MuscleFixture.chest()));
 
             // when
             List<AvoidedMuscleResponse> responses = userAvoidedMuscleService.replaceAvoidedMuscles(
@@ -119,7 +119,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 존재하지_않는_muscleId가_섞이면_MUSCLE_NOT_FOUND_예외이고_교체하지_않는다() {
             // given
-            given(muscleReader.readAllByIdsInOrder(anyList()))
+            given(muscleReader.readAllByIds(anyList()))
                     .willThrow(new BusinessException(ErrorCode.MUSCLE_NOT_FOUND));
 
             // when & then

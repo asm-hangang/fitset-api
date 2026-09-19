@@ -71,7 +71,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
+                            .content(commitBody(bench.id())))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.workoutId").exists());
         }
@@ -81,14 +81,14 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 커밋한_종목과_세트가_상세로_돌아온다() throws Exception {
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+            UUID workoutId = 커밋한다(userId, commitBody(bench.id()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.pause").value(300))
                     .andExpect(jsonPath("$.data.activeDuration").value(3600))
-                    .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
+                    .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.id().toString()))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseName").value("바벨 벤치프레스"))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].weight").value(62.5))
@@ -101,7 +101,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
-            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplate.id(), bench.getId()));
+            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplate.id(), bench.id()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -115,7 +115,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(UUID.randomUUID(), bench.getId())))
+                            .content(commitBody(UUID.randomUUID(), bench.id())))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
         }
@@ -128,7 +128,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(workoutTemplate.id(), bench.getId())))
+                            .content(commitBody(workoutTemplate.id(), bench.id())))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.workoutId").exists());
         }
@@ -146,7 +146,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void endedAt이_startedAt보다_이르면_400_INVALID_REQUEST() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            String body = commitBody(bench.getId())
+            String body = commitBody(bench.id())
                     .replace("\"endedAt\": \"2026-07-03T10:05:00Z\"", "\"endedAt\": \"2026-07-03T08:00:00Z\"");
 
             mockMvc.perform(post("/api/v1/workouts")
@@ -160,7 +160,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void activeDuration이_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            String body = commitBody(bench.getId()).replace("\"activeDuration\": 3600", "\"activeDuration\": 3901");
+            String body = commitBody(bench.id()).replace("\"activeDuration\": 3600", "\"activeDuration\": 3901");
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -483,7 +483,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", workout.id())
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
+                            .content(commitBody(bench.id())))
                     .andExpect(status().isNoContent());
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workout.id())
@@ -501,7 +501,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", workout.id())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
+                            .content(commitBody(bench.id())))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.error.code").value("WORKOUT_FORBIDDEN"));
         }
@@ -513,7 +513,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
+                            .content(commitBody(bench.id())))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("WORKOUT_NOT_FOUND"));
         }

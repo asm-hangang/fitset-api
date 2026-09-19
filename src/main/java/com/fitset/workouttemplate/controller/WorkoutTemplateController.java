@@ -3,7 +3,7 @@ package com.fitset.workouttemplate.controller;
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.PageApiResponse;
 import com.fitset.common.page.CursorSlice;
-import com.fitset.exercise.ExerciseService;
+import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateResponse;
@@ -54,7 +54,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
         WorkoutTemplate workoutTemplate = workoutTemplateService.getWorkoutTemplate(loginUserId, workoutTemplateId);
 
         return WorkoutTemplateDetailResponse.of(
-                workoutTemplate, exerciseService.readExercises(workoutTemplate.exerciseIds()));
+                workoutTemplate, exerciseService.getExercises(workoutTemplate.exerciseIds()));
     }
 
     @Override

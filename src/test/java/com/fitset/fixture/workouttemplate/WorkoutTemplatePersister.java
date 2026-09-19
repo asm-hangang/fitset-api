@@ -1,9 +1,9 @@
 package com.fitset.fixture.workouttemplate;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutSetTemplate;
+import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -31,7 +31,7 @@ public final class WorkoutTemplatePersister {
             String name
     ) {
         NewWorkoutTemplate newWorkoutTemplate =
-                WorkoutTemplateFixture.newWorkoutTemplate(userId, name, exercise.getId());
+                WorkoutTemplateFixture.newWorkoutTemplate(userId, name, exercise.id());
 
         WorkoutTemplateEntity entity = new WorkoutTemplateEntity(
                 newWorkoutTemplate.userId(), newWorkoutTemplate.name(), newWorkoutTemplate.aiGenerated());

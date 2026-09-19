@@ -28,7 +28,7 @@ public record WorkoutDetailResponse(
 
     public static WorkoutDetailResponse of(Workout workout, List<Exercise> exercises) {
         Map<UUID, Exercise> exerciseById = exercises.stream()
-                .collect(toMap(Exercise::getId, identity()));
+                .collect(toMap(Exercise::id, identity()));
 
         return of(workout, exerciseById);
     }
@@ -64,9 +64,9 @@ public record WorkoutDetailResponse(
         public static InnerExerciseResponse of(WorkoutExercise workoutExercise, Exercise exercise, int orderIndex) {
             return new InnerExerciseResponse(
                     workoutExercise.id(),
-                    exercise.getId(),
-                    exercise.getName(),
-                    exercise.getExerciseType(),
+                    exercise.id(),
+                    exercise.name(),
+                    exercise.exerciseType(),
                     orderIndex,
                     orderedBy(workoutExercise.sets(), InnerSetResponse::of));
         }

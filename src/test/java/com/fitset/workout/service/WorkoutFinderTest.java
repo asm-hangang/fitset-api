@@ -16,7 +16,6 @@ import com.fitset.common.page.PageQuery;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workout.entity.WorkoutEntity;
-import com.fitset.exercise.ExerciseReader;
 import com.fitset.workout.repository.WorkoutExerciseRepository;
 import com.fitset.workout.repository.WorkoutExerciseSetRepository;
 import com.fitset.workout.repository.WorkoutRepository;
@@ -46,9 +45,6 @@ class WorkoutFinderTest {
 
     @Mock
     WorkoutExerciseSetRepository workoutExerciseSetRepository;
-
-    @Mock
-    ExerciseReader exerciseReader;
 
     @InjectMocks
     WorkoutFinder workoutFinder;

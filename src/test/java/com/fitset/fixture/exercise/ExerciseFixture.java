@@ -1,48 +1,62 @@
 package com.fitset.fixture.exercise;
 
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
-
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
+import com.fitset.exercise.entity.ExerciseEntity;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 public final class ExerciseFixture {
 
+    /** src/test/resources/application.yaml 의 fitset.media.base-url 과 같은 값이다. */
+    public static final String CDN_BASE_URL = "https://cdn.test";
+
+    public static final String BENCH_PRESS_NAME = "바벨 벤치프레스";
+    public static final String BENCH_PRESS_THUMBNAIL_KEY = "thumbnails/barbell-bench-press.webp";
+    public static final String BENCH_PRESS_VIDEO_KEY = "videos/barbell-bench-press.mp4";
+    public static final String BENCH_PRESS_THUMBNAIL_URL = url(BENCH_PRESS_THUMBNAIL_KEY);
+    public static final String BENCH_PRESS_VIDEO_URL = url(BENCH_PRESS_VIDEO_KEY);
+
     private ExerciseFixture() {}
 
-    public static Exercise benchPress() {
-        return benchPress(UUID.randomUUID());
-    }
-
     public static Exercise benchPress(UUID equipmentId) {
-        return Exercise.create(
-                "바벨 벤치프레스",
-                "thumbnails/barbell-bench-press.webp",
-                "videos/barbell-bench-press.mp4",
-                Difficulty.INTERMEDIATE,
-                ExerciseType.WEIGHT_AND_REPS,
-                equipmentId,
-                List.of(
-                        new Instruction(1, "벤치에 누워 바를 어깨너비보다 약간 넓게 잡는다."),
-                        new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")));
+        return benchPress(UUID.randomUUID(), equipmentId, List.of());
     }
 
-    /** 호출부가 만든 종목 ID 를 미리 알 수 없어 인자로 받아 키를 맞춘다. 영속 전 엔티티는 id 가 null 이라 목으로 대신한다. */
+    public static Exercise benchPress(UUID id, UUID equipmentId, List<ExerciseMuscle> muscles) {
+        return new Exercise(id, BENCH_PRESS_NAME, BENCH_PRESS_THUMBNAIL_URL, BENCH_PRESS_VIDEO_URL,
+                Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, equipmentId, instructions(), muscles);
+    }
+
+    /** 호출부가 만든 종목 ID 로 실물을 맞춰 준다. 기록에 종목을 붙이는 자리가 이 형태를 쓴다. */
     public static List<Exercise> exercisesOf(Collection<UUID> exerciseIds) {
-        return exerciseIds.stream().distinct().map(ExerciseFixture::benchPressWithId).toList();
+        return exerciseIds.stream().distinct()
+                .map(id -> benchPress(id, UUID.randomUUID(), List.of()))
+                .toList();
     }
 
-    private static Exercise benchPressWithId(UUID id) {
-        Exercise exercise = mock(Exercise.class);
-        lenient().when(exercise.getId()).thenReturn(id);
-        lenient().when(exercise.movementToken()).thenReturn("barbell-bench-press");
-        lenient().when(exercise.getName()).thenReturn("바벨 벤치프레스");
-        lenient().when(exercise.getExerciseType()).thenReturn(ExerciseType.WEIGHT_AND_REPS);
-        return exercise;
+    public static ExerciseEntity benchPressEntity(UUID equipmentId) {
+        return new ExerciseEntity(BENCH_PRESS_NAME, BENCH_PRESS_THUMBNAIL_KEY, BENCH_PRESS_VIDEO_KEY,
+                Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, equipmentId, instructions());
+    }
+
+    public static ExerciseEntity squatEntity(UUID equipmentId) {
+        return new ExerciseEntity("바벨 스쿼트", "thumbnails/barbell-squat.webp", "videos/barbell-squat.mp4",
+                Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, equipmentId,
+                List.of(new Instruction(1, "바를 어깨에 얹고 앉았다 일어선다.")));
+    }
+
+    public static String url(String key) {
+        return CDN_BASE_URL + "/" + key;
+    }
+
+    public static List<Instruction> instructions() {
+        return List.of(
+                new Instruction(1, "벤치에 누워 바를 어깨너비보다 약간 넓게 잡는다."),
+                new Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다."));
     }
 }

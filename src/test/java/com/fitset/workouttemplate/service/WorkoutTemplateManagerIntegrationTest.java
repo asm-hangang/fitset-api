@@ -6,10 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Instruction;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
@@ -29,16 +26,6 @@ class WorkoutTemplateManagerIntegrationTest extends ApiIntegrationTestSupport {
 
     @Autowired
     WorkoutTemplateFinder workoutTemplateFinder;
-
-    // thumbnailKey 가 유일해야 해서 벤치프레스를 한 번 더 심을 수 없다.
-    private Exercise 다른_종목(Exercise exercise) {
-        Exercise another = Exercise.create("바벨 스쿼트", "thumbnails/barbell-squat.webp", "videos/barbell-squat.mp4",
-                Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, exercise.getEquipmentId(),
-                List.of(new Instruction(1, "바를 어깨에 얹고 앉았다 일어선다.")));
-        em.persist(another);
-        em.flush();
-        return another;
-    }
 
     private UUID 저장된_루틴(UUID ownerId, Exercise exercise) {
         UUID workoutTemplateId =
@@ -76,7 +63,7 @@ class WorkoutTemplateManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(found.exercises())
-                    .extracting(WorkoutExerciseTemplate::exerciseId).containsExactly(bench.getId());
+                    .extracting(WorkoutExerciseTemplate::exerciseId).containsExactly(bench.id());
             assertThat(found.exercises().getFirst().sets())
                     .extracting(WorkoutExerciseSetTemplate::targetReps).containsExactly(10, 8);
         }
@@ -97,7 +84,7 @@ class WorkoutTemplateManagerIntegrationTest extends ApiIntegrationTestSupport {
         void 교체본의_종목만_남는다() {
             // given
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            Exercise squat = 다른_종목(bench);
+            Exercise squat = ExercisePersister.persistSquat(em, bench.equipmentId());
             UUID ownerId = UUID.randomUUID();
             UUID workoutTemplateId = 저장된_루틴(ownerId, bench);
 
@@ -109,7 +96,7 @@ class WorkoutTemplateManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             WorkoutTemplate found = workoutTemplateFinder.read(workoutTemplateId);
-            assertThat(found.exerciseIds()).containsExactly(squat.getId());
+            assertThat(found.exerciseIds()).containsExactly(squat.id());
             assertThat(세트_개수(workoutTemplateId)).isEqualTo(2);
         }
     }

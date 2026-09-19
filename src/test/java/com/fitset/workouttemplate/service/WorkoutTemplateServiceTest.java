@@ -12,7 +12,7 @@ import static org.mockito.Mockito.never;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
-import com.fitset.exercise.ExerciseValidator;
+import com.fitset.exercise.service.ExerciseValidator;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
