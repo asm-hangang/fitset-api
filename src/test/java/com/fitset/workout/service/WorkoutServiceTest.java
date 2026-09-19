@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.times;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -243,7 +242,7 @@ class WorkoutServiceTest {
         }
 
         @Test
-        void 저장_전후의_기록을_견줘_갈아치운_것만_돌려준다() {
+        void 저장_전후의_최고_기록_세트를_견준다() {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
@@ -254,7 +253,8 @@ class WorkoutServiceTest {
             service.createWorkout(command);
 
             // then
-            then(personalRecordFinder).should(times(2)).findAllOwnedBy(eq(ownerId), any());
+            then(personalRecordFinder).should().findRecordSetIdsOwnedBy(eq(ownerId), any());
+            then(personalRecordFinder).should().findAllOwnedBy(eq(ownerId), any());
         }
     }
 

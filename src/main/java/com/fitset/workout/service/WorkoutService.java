@@ -1,7 +1,5 @@
 package com.fitset.workout.service;
 
-import static java.util.stream.Collectors.toMap;
-
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.exercise.component.ExerciseReader;
@@ -17,9 +15,8 @@ import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workouttemplate.component.WorkoutTemplateValidator;
-import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -65,11 +62,13 @@ public class WorkoutService {
     public CreatedWorkout createWorkout(NewWorkout newWorkout) {
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
         List<Exercise> exercises = exerciseReader.readAllByIds(newWorkout.exerciseIds());
-        Map<UUID, BigDecimal> previousRecords = recordValuesOf(newWorkout.userId(), exercises);
+        Set<UUID> previousRecordSetIds =
+                personalRecordFinder.findRecordSetIdsOwnedBy(newWorkout.userId(), exercises);
 
         UUID workoutId = workoutManager.save(newWorkout);
 
-        return new CreatedWorkout(workoutId, renewedRecords(newWorkout.userId(), exercises, previousRecords));
+        return new CreatedWorkout(workoutId,
+                renewedRecords(newWorkout.userId(), exercises, previousRecordSetIds));
     }
 
     @Transactional
@@ -90,24 +89,13 @@ public class WorkoutService {
         workoutManager.delete(workout);
     }
 
-    private Map<UUID, BigDecimal> recordValuesOf(UUID userId, List<Exercise> exercises) {
-        return personalRecordFinder.findAllOwnedBy(userId, exercises).stream()
-                .collect(toMap(PersonalRecord::exerciseId, PersonalRecord::recordValue));
-    }
-
     private List<PersonalRecord> renewedRecords(
             UUID userId,
             List<Exercise> exercises,
-            Map<UUID, BigDecimal> previousRecords
+            Set<UUID> previousRecordSetIds
     ) {
         return personalRecordFinder.findAllOwnedBy(userId, exercises).stream()
-                .filter(record -> beatsPrevious(record, previousRecords))
+                .filter(record -> !previousRecordSetIds.contains(record.setId()))
                 .toList();
-    }
-
-    private boolean beatsPrevious(PersonalRecord record, Map<UUID, BigDecimal> previousRecords) {
-        BigDecimal previousValue = previousRecords.get(record.exerciseId());
-
-        return previousValue == null || record.recordValue().compareTo(previousValue) > 0;
     }
 }

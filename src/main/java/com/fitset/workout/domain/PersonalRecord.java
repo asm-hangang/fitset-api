@@ -13,12 +13,4 @@ public record PersonalRecord(
         Integer duration,
         BigDecimal oneRepMax
 ) {
-
-    public BigDecimal recordValue() {
-        return switch (exerciseType) {
-            case WEIGHT_AND_REPS -> oneRepMax;
-            case REPS_ONLY -> BigDecimal.valueOf(reps);
-            case DURATION -> BigDecimal.valueOf(duration);
-        };
-    }
 }

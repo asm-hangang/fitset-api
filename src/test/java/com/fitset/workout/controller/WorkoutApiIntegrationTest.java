@@ -604,6 +604,22 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 같은_기록을_다시_세워도_신기록은_아니다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            String sameSet = """
+                    { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }""";
+            커밋한다(userId, recordBody(bench.id(), sameSet));
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(recordBody(bench.id(), sameSet)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.newPersonalRecords").isEmpty());
+        }
+
+        @Test
         void 맨몸_종목은_중량_없이_기록해도_그대로_돌아온다() throws Exception {
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);

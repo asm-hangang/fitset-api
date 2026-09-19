@@ -76,7 +76,7 @@ class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
 
             // when & then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::recordValue, PersonalRecord::setId)
+                    .extracting(PersonalRecord::oneRepMax, PersonalRecord::setId)
                     .containsExactly(new BigDecimal("116.67"), 첫_세트_id(workoutId));
         }
 
@@ -88,7 +88,7 @@ class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
 
             // when & then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::recordValue)
+                    .extracting(PersonalRecord::oneRepMax)
                     .isEqualTo(new BigDecimal("140.00"));
         }
 
@@ -179,7 +179,7 @@ class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::setId, PersonalRecord::recordValue)
+                    .extracting(PersonalRecord::setId, PersonalRecord::oneRepMax)
                     .containsExactly(첫_세트_id(first), new BigDecimal("116.67"));
         }
     }

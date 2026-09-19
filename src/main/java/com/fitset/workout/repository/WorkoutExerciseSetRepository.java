@@ -26,7 +26,7 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
     @Query("""
             select s from WorkoutExerciseSetEntity s
             where s.userId = :userId and s.exerciseId = :exerciseId and s.oneRepMax > 0
-            order by s.oneRepMax desc, s.id asc
+            order by s.oneRepMax desc, s.createdAt asc
             limit 1
             """)
     Optional<WorkoutExerciseSetEntity> findHeaviestByUserIdAndExerciseId(
@@ -36,7 +36,7 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
     @Query("""
             select s from WorkoutExerciseSetEntity s
             where s.userId = :userId and s.exerciseId = :exerciseId and s.reps > 0
-            order by s.reps desc, s.id asc
+            order by s.reps desc, s.createdAt asc
             limit 1
             """)
     Optional<WorkoutExerciseSetEntity> findMostRepeatedByUserIdAndExerciseId(
@@ -46,7 +46,7 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
     @Query("""
             select s from WorkoutExerciseSetEntity s
             where s.userId = :userId and s.exerciseId = :exerciseId and s.duration > 0
-            order by s.duration desc, s.id asc
+            order by s.duration desc, s.createdAt asc
             limit 1
             """)
     Optional<WorkoutExerciseSetEntity> findLongestByUserIdAndExerciseId(
