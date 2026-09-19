@@ -10,6 +10,7 @@ import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutTotal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
 
-    private static final StatsPeriod 칠월_첫째주 = new StatsPeriod("2026-07-01", "2026-07-07");
+    private static final StatsPeriod 칠월_첫째주 = new StatsPeriod(LocalDate.parse("2026-07-01"), LocalDate.parse("2026-07-07"));
 
     @Autowired
     WorkoutStatsDao workoutStatsDao;
@@ -107,7 +108,7 @@ class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
         void UTC_로_전날_밤이어도_KST_로_그_날이면_센다() {
             운동을_남긴다(ownerId, "2026-07-02T15:00:00Z");
 
-            StatsPeriod 칠월_삼일 = new StatsPeriod("2026-07-03", "2026-07-03");
+            StatsPeriod 칠월_삼일 = new StatsPeriod(LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-03"));
 
             assertThat(workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_삼일).workoutCount()).isEqualTo(1);
             assertThat(workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_삼일)).hasSize(1);
@@ -117,7 +118,7 @@ class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
         void KST_로_다음날이면_세지_않는다() {
             운동을_남긴다(ownerId, "2026-07-03T15:00:00Z");
 
-            StatsPeriod 칠월_삼일 = new StatsPeriod("2026-07-03", "2026-07-03");
+            StatsPeriod 칠월_삼일 = new StatsPeriod(LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-03"));
 
             assertThat(workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_삼일).workoutCount()).isZero();
             assertThat(workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_삼일)).isEmpty();

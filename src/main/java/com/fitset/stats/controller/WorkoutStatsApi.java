@@ -4,6 +4,7 @@ import com.fitset.stats.dto.WorkoutStatsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Tag(name = "통계", description = "운동 기록 통계 조회 API")
@@ -17,7 +18,7 @@ public interface WorkoutStatsApi {
                     muscleDistribution 의 setCount 는 주 자극 1.0 · 보조 자극 0.5 로 센 가중 세트 수여서 소수이고, 합이 totalSetCount 와 같지 않다.""")
     WorkoutStatsResponse getWorkoutStats(
             UUID loginUserId,
-            @Parameter(description = "시작 날짜 (yyyy-MM-dd, KST 기준. 포함)", required = true) String from,
-            @Parameter(description = "종료 날짜 (yyyy-MM-dd, KST 기준. 포함)", required = true) String to
+            @Parameter(description = "시작 날짜 (yyyy-MM-dd, KST 기준. 포함)", required = true) LocalDate from,
+            @Parameter(description = "종료 날짜 (yyyy-MM-dd, KST 기준. 포함)", required = true) LocalDate to
     );
 }

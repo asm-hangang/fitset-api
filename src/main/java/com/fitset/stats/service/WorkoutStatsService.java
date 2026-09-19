@@ -7,6 +7,7 @@ import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutStats;
 import com.fitset.stats.domain.WorkoutTotal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,7 @@ public class WorkoutStatsService {
     private final WorkoutStatsDao workoutStatsDao;
     private final ExerciseReader exerciseReader;
 
-    public WorkoutStats getWorkoutStats(UUID loginUserId, String from, String to) {
+    public WorkoutStats getWorkoutStats(UUID loginUserId, LocalDate from, LocalDate to) {
         StatsPeriod period = new StatsPeriod(from, to);
         WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(loginUserId, period);
         List<ExerciseVolume> volumes = workoutStatsDao.findExerciseVolumesOwnedBy(loginUserId, period);

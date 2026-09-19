@@ -18,6 +18,7 @@ import com.fitset.stats.domain.MuscleVolume;
 import com.fitset.stats.domain.WorkoutStats;
 import com.fitset.stats.domain.WorkoutTotal;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -54,7 +55,7 @@ class WorkoutStatsServiceTest {
                     .willReturn(List.of(ExerciseFixture.benchPress(benchId, UUID.randomUUID(),
                             List.of(new ExerciseMuscle(UUID.randomUUID(), chestId, MuscleRole.PRIMARY)))));
 
-            WorkoutStats stats = workoutStatsService.getWorkoutStats(loginUserId, "2026-07-03", "2026-07-09");
+            WorkoutStats stats = workoutStatsService.getWorkoutStats(loginUserId, LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
 
             assertThat(stats.workoutCount()).isEqualTo(2);
             assertThat(stats.totalSetCount()).isEqualTo(4);
@@ -69,7 +70,7 @@ class WorkoutStatsServiceTest {
             given(exerciseReader.readAllByIds(List.of())).willReturn(List.of());
 
             WorkoutStats stats =
-                    workoutStatsService.getWorkoutStats(UUID.randomUUID(), "2026-07-03", "2026-07-09");
+                    workoutStatsService.getWorkoutStats(UUID.randomUUID(), LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
 
             assertThat(stats.workoutCount()).isZero();
             assertThat(stats.muscleDistribution()).isEmpty();
@@ -78,7 +79,7 @@ class WorkoutStatsServiceTest {
         @Test
         void 기간이_잘못되면_조회하지_않고_INVALID_REQUEST_예외() {
             assertThatThrownBy(() ->
-                    workoutStatsService.getWorkoutStats(UUID.randomUUID(), "2026-07-09", "2026-07-03"))
+                    workoutStatsService.getWorkoutStats(UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
