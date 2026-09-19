@@ -8,14 +8,17 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.times;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.component.PersonalRecordFinder;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
@@ -45,10 +48,16 @@ class WorkoutServiceTest {
     WorkoutTemplateValidator workoutTemplateValidator;
 
     @Mock
+    ExerciseReader exerciseReader;
+
+    @Mock
     ExerciseValidator exerciseValidator;
 
     @Mock
     WorkoutManager workoutManager;
+
+    @Mock
+    PersonalRecordFinder personalRecordFinder;
 
     @InjectMocks
     WorkoutService service;
@@ -186,8 +195,12 @@ class WorkoutServiceTest {
 
         @Test
         void workoutTemplateId가_없어도_커밋할_수_있다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, null);
+
             // when
-            service.createWorkout(커밋(UUID.randomUUID(), null));
+            service.createWorkout(command);
 
             // then — 지정하지 않은 루틴을 검증할지는 WorkoutTemplateValidator 가 판단한다
             then(workoutTemplateValidator).should().verifyExistsIfPresent(null);
@@ -209,21 +222,39 @@ class WorkoutServiceTest {
 
         @Test
         void 타인의_루틴이어도_그대로_시작할_수_있다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, UUID.randomUUID());
+
             // when & then — 루틴은 존재만 확인하고 소유자는 보지 않는다
-            assertThatCode(() ->
-                    service.createWorkout(커밋(UUID.randomUUID(), UUID.randomUUID())))
-                    .doesNotThrowAnyException();
+            assertThatCode(() -> service.createWorkout(command)).doesNotThrowAnyException();
         }
 
         @Test
         void 유효한_요청이면_저장하고_만들어진_식별자를_돌려준다() {
             // given
+            UUID ownerId = UUID.randomUUID();
             UUID workoutId = UUID.randomUUID();
-            NewWorkout command = 커밋(UUID.randomUUID(), null);
+            NewWorkout command = 커밋(ownerId, null);
             given(workoutManager.save(command)).willReturn(workoutId);
 
             // when & then
-            assertThat(service.createWorkout(command)).isEqualTo(workoutId);
+            assertThat(service.createWorkout(command).id()).isEqualTo(workoutId);
+        }
+
+        @Test
+        void 저장_전후의_최고_기록_세트를_견준다() {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            NewWorkout command = 커밋(ownerId, null);
+            given(exerciseReader.readAllByIds(command.exerciseIds()))
+                    .willReturn(ExerciseFixture.exercisesOf(command.exerciseIds()));
+
+            // when
+            service.createWorkout(command);
+
+            // then
+            then(personalRecordFinder).should(times(2)).findAllOwnedBy(eq(ownerId), any());
         }
     }
 

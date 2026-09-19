@@ -6,8 +6,8 @@ import java.util.UUID;
 public record WorkoutExerciseSet(
         UUID id,
         BigDecimal weight,
-        int reps,
-        int duration,
+        Integer reps,
+        Integer duration,
         int rest
 ) {
 }

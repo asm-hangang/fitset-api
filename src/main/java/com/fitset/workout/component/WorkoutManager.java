@@ -13,7 +13,6 @@ import com.fitset.workout.entity.WorkoutExerciseSetEntity;
 import com.fitset.workout.repository.WorkoutExerciseRepository;
 import com.fitset.workout.repository.WorkoutExerciseSetRepository;
 import com.fitset.workout.repository.WorkoutRepository;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,7 +29,7 @@ public class WorkoutManager {
         WorkoutEntity entity = workoutRepository.save(new WorkoutEntity(
                 newWorkout.userId(), newWorkout.workoutTemplateId(),
                 newWorkout.startedAt(), newWorkout.endedAt(), newWorkout.activeDuration()));
-        saveExercises(entity.getId(), newWorkout.exercises());
+        saveExercises(entity.getId(), newWorkout);
 
         return entity.getId();
     }
@@ -41,7 +40,7 @@ public class WorkoutManager {
         entity.apply(newWorkout.workoutTemplateId(), newWorkout.startedAt(),
                 newWorkout.endedAt(), newWorkout.activeDuration());
         deleteExercises(workoutId);
-        saveExercises(workoutId, newWorkout.exercises());
+        saveExercises(workoutId, newWorkout);
     }
 
     public void delete(Workout workout) {
@@ -49,20 +48,21 @@ public class WorkoutManager {
         workoutRepository.deleteById(workout.id());
     }
 
-    private void saveExercises(UUID workoutId, List<NewWorkoutExercise> exercises) {
+    private void saveExercises(UUID workoutId, NewWorkout newWorkout) {
         int orderIndex = 0;
-        for (NewWorkoutExercise exercise : exercises) {
+        for (NewWorkoutExercise exercise : newWorkout.exercises()) {
             WorkoutExerciseEntity entity = workoutExerciseRepository.save(
                     new WorkoutExerciseEntity(workoutId, exercise.exerciseId(), orderIndex++));
-            saveSets(entity.getId(), exercise.sets());
+            saveSets(entity.getId(), newWorkout.userId(), exercise);
         }
     }
 
-    private void saveSets(UUID workoutExerciseId, List<NewWorkoutSet> sets) {
+    private void saveSets(UUID workoutExerciseId, UUID userId, NewWorkoutExercise exercise) {
         int orderIndex = 0;
-        for (NewWorkoutSet set : sets) {
+        for (NewWorkoutSet set : exercise.sets()) {
             workoutExerciseSetRepository.save(new WorkoutExerciseSetEntity(
-                    workoutExerciseId, orderIndex++, set.weight(), set.reps(), set.duration(), set.rest()));
+                    workoutExerciseId, userId, exercise.exerciseId(), orderIndex++,
+                    set.weight(), set.reps(), set.duration(), set.rest()));
         }
     }
 

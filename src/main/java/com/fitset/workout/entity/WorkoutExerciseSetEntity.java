@@ -1,6 +1,7 @@
 package com.fitset.workout.entity;
 
 import com.fitset.common.domain.BaseEntity;
+import com.fitset.workout.domain.OneRepMax;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -19,34 +20,48 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
     @Column(name = "workout_exercise_history_id", nullable = false)
     private UUID workoutExerciseId;
 
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
+    @Column(name = "exercise_id", nullable = false)
+    private UUID exerciseId;
+
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
-    @Column(name = "weight", nullable = false, precision = 6, scale = 2)
+    @Column(name = "weight", precision = 6, scale = 2)
     private BigDecimal weight;
 
-    @Column(nullable = false)
-    private int reps;
+    @Column(name = "reps")
+    private Integer reps;
 
-    @Column(name = "duration", nullable = false)
-    private int duration;
+    @Column(name = "duration")
+    private Integer duration;
 
     @Column(name = "rest", nullable = false)
     private int rest;
 
+    @Column(name = "one_rep_max", precision = 10, scale = 2)
+    private BigDecimal oneRepMax;
+
     public WorkoutExerciseSetEntity(
             UUID workoutExerciseId,
+            UUID userId,
+            UUID exerciseId,
             int orderIndex,
             BigDecimal weight,
-            int reps,
-            int duration,
+            Integer reps,
+            Integer duration,
             int rest
     ) {
         this.workoutExerciseId = workoutExerciseId;
+        this.userId = userId;
+        this.exerciseId = exerciseId;
         this.orderIndex = orderIndex;
         this.weight = weight;
         this.reps = reps;
         this.duration = duration;
         this.rest = rest;
+        this.oneRepMax = OneRepMax.of(weight, reps);
     }
 }

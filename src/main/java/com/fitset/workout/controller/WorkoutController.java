@@ -4,6 +4,7 @@ import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.common.dto.PageApiResponse;
 import com.fitset.common.page.CursorSlice;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
@@ -11,8 +12,10 @@ import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.CreateWorkoutResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
+import com.fitset.workout.service.PersonalRecordService;
 import com.fitset.workout.service.WorkoutService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,6 +35,7 @@ public class WorkoutController implements WorkoutApi {
 
     private final WorkoutService workoutService;
     private final ExerciseService exerciseService;
+    private final PersonalRecordService personalRecordService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -66,8 +70,10 @@ public class WorkoutController implements WorkoutApi {
             @PathVariable UUID workoutId
     ) {
         Workout workout = workoutService.getWorkout(loginUserId, workoutId);
+        List<Exercise> exercises = exerciseService.getExercises(workout.exerciseIds());
 
-        return WorkoutDetailResponse.of(workout, exerciseService.getExercises(workout.exerciseIds()));
+        return WorkoutDetailResponse.of(workout, exercises,
+                personalRecordService.getPersonalRecords(loginUserId, exercises));
     }
 
     @Override
@@ -77,7 +83,7 @@ public class WorkoutController implements WorkoutApi {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
-        return new CreateWorkoutResponse(workoutService.createWorkout(request.toNewWorkout(loginUserId)));
+        return CreateWorkoutResponse.of(workoutService.createWorkout(request.toNewWorkout(loginUserId)));
     }
 
     @Override

@@ -45,8 +45,8 @@ public record NewWorkout(
 
     public record NewWorkoutSet(
             BigDecimal weight,
-            int reps,
-            int duration,
+            Integer reps,
+            Integer duration,
             int rest
     ) {
     }
