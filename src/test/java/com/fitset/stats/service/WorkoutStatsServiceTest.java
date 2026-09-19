@@ -12,7 +12,7 @@ import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.stats.component.WorkoutStatsFinder;
+import com.fitset.stats.dao.WorkoutStatsDao;
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.MuscleVolume;
 import com.fitset.stats.domain.WorkoutStats;
@@ -31,7 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class WorkoutStatsServiceTest {
 
     @Mock
-    WorkoutStatsFinder workoutStatsFinder;
+    WorkoutStatsDao workoutStatsDao;
 
     @Mock
     ExerciseReader exerciseReader;
@@ -47,8 +47,8 @@ class WorkoutStatsServiceTest {
             UUID loginUserId = UUID.randomUUID();
             UUID benchId = UUID.randomUUID();
             UUID chestId = UUID.randomUUID();
-            given(workoutStatsFinder.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(2, 5400));
-            given(workoutStatsFinder.findExerciseVolumesOwnedBy(any(), any()))
+            given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(2, 5400));
+            given(workoutStatsDao.findExerciseVolumesOwnedBy(any(), any()))
                     .willReturn(List.of(new ExerciseVolume(benchId, 4, 40, new BigDecimal("2400.00"))));
             given(exerciseReader.readAllByIds(List.of(benchId)))
                     .willReturn(List.of(ExerciseFixture.benchPress(benchId, UUID.randomUUID(),
@@ -64,8 +64,8 @@ class WorkoutStatsServiceTest {
 
         @Test
         void 기록이_없으면_총량은_0_이고_분포는_비어_있다() {
-            given(workoutStatsFinder.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(0, 0));
-            given(workoutStatsFinder.findExerciseVolumesOwnedBy(any(), any())).willReturn(List.of());
+            given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(0, 0));
+            given(workoutStatsDao.findExerciseVolumesOwnedBy(any(), any())).willReturn(List.of());
             given(exerciseReader.readAllByIds(List.of())).willReturn(List.of());
 
             WorkoutStats stats =
@@ -83,7 +83,7 @@ class WorkoutStatsServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
 
-            verifyNoInteractions(workoutStatsFinder, exerciseReader);
+            verifyNoInteractions(workoutStatsDao, exerciseReader);
         }
     }
 }

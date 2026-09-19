@@ -1,4 +1,4 @@
-package com.fitset.stats.component;
+package com.fitset.stats.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,12 +17,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
+class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
 
     private static final StatsPeriod 칠월_첫째주 = new StatsPeriod("2026-07-01", "2026-07-07");
 
     @Autowired
-    WorkoutStatsFinder workoutStatsFinder;
+    WorkoutStatsDao workoutStatsDao;
 
     private UUID ownerId;
     private Exercise bench;
@@ -46,7 +46,7 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(ownerId, "2026-07-03T09:00:00Z");
             운동을_남긴다(ownerId, "2026-07-05T09:00:00Z");
 
-            WorkoutTotal total = workoutStatsFinder.findTotalOwnedBy(ownerId, 칠월_첫째주);
+            WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주);
 
             assertThat(total.workoutCount()).isEqualTo(2);
             assertThat(total.totalActiveDuration()).isEqualTo(7200);
@@ -54,7 +54,7 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기록이_없으면_0_이다() {
-            WorkoutTotal total = workoutStatsFinder.findTotalOwnedBy(ownerId, 칠월_첫째주);
+            WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주);
 
             assertThat(total.workoutCount()).isZero();
             assertThat(total.totalActiveDuration()).isZero();
@@ -64,7 +64,7 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
         void 남의_기록은_섞이지_않는다() {
             운동을_남긴다(UUID.randomUUID(), "2026-07-03T09:00:00Z");
 
-            assertThat(workoutStatsFinder.findTotalOwnedBy(ownerId, 칠월_첫째주).workoutCount()).isZero();
+            assertThat(workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주).workoutCount()).isZero();
         }
     }
 
@@ -76,7 +76,7 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(ownerId, "2026-07-03T09:00:00Z");
             운동을_남긴다(ownerId, "2026-07-05T09:00:00Z");
 
-            List<ExerciseVolume> volumes = workoutStatsFinder.findExerciseVolumesOwnedBy(ownerId, 칠월_첫째주);
+            List<ExerciseVolume> volumes = workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_첫째주);
 
             assertThat(volumes).singleElement()
                     .satisfies(volume -> {
@@ -89,14 +89,14 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기록이_없으면_빈_목록이다() {
-            assertThat(workoutStatsFinder.findExerciseVolumesOwnedBy(ownerId, 칠월_첫째주)).isEmpty();
+            assertThat(workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_첫째주)).isEmpty();
         }
 
         @Test
         void 남의_기록은_섞이지_않는다() {
             운동을_남긴다(UUID.randomUUID(), "2026-07-03T09:00:00Z");
 
-            assertThat(workoutStatsFinder.findExerciseVolumesOwnedBy(ownerId, 칠월_첫째주)).isEmpty();
+            assertThat(workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_첫째주)).isEmpty();
         }
     }
 
@@ -109,8 +109,8 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
 
             StatsPeriod 칠월_삼일 = new StatsPeriod("2026-07-03", "2026-07-03");
 
-            assertThat(workoutStatsFinder.findTotalOwnedBy(ownerId, 칠월_삼일).workoutCount()).isEqualTo(1);
-            assertThat(workoutStatsFinder.findExerciseVolumesOwnedBy(ownerId, 칠월_삼일)).hasSize(1);
+            assertThat(workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_삼일).workoutCount()).isEqualTo(1);
+            assertThat(workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_삼일)).hasSize(1);
         }
 
         @Test
@@ -119,8 +119,8 @@ class WorkoutStatsFinderIntegrationTest extends ApiIntegrationTestSupport {
 
             StatsPeriod 칠월_삼일 = new StatsPeriod("2026-07-03", "2026-07-03");
 
-            assertThat(workoutStatsFinder.findTotalOwnedBy(ownerId, 칠월_삼일).workoutCount()).isZero();
-            assertThat(workoutStatsFinder.findExerciseVolumesOwnedBy(ownerId, 칠월_삼일)).isEmpty();
+            assertThat(workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_삼일).workoutCount()).isZero();
+            assertThat(workoutStatsDao.findExerciseVolumesOwnedBy(ownerId, 칠월_삼일)).isEmpty();
         }
     }
 }

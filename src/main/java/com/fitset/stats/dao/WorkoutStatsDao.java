@@ -1,4 +1,4 @@
-package com.fitset.stats.repository;
+package com.fitset.stats.dao;
 
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.StatsPeriod;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class WorkoutStatsRepository {
+public class WorkoutStatsDao {
 
     private static final QWorkoutEntity WORKOUT = QWorkoutEntity.workoutEntity;
     private static final QWorkoutExerciseEntity WORKOUT_EXERCISE = QWorkoutExerciseEntity.workoutExerciseEntity;
@@ -33,7 +33,7 @@ public class WorkoutStatsRepository {
 
     private final JPAQueryFactory queryFactory;
 
-    public WorkoutTotal findTotalByUserIdInPeriod(UUID userId, StatsPeriod period) {
+    public WorkoutTotal findTotalOwnedBy(UUID userId, StatsPeriod period) {
         Tuple row = queryFactory
                 .select(WORKOUT_COUNT, TOTAL_ACTIVE_DURATION)
                 .from(WORKOUT)
@@ -43,7 +43,7 @@ public class WorkoutStatsRepository {
         return new WorkoutTotal(intOf(row.get(WORKOUT_COUNT)), intOf(row.get(TOTAL_ACTIVE_DURATION)));
     }
 
-    public List<ExerciseVolume> findExerciseVolumesByUserIdInPeriod(UUID userId, StatsPeriod period) {
+    public List<ExerciseVolume> findExerciseVolumesOwnedBy(UUID userId, StatsPeriod period) {
         return queryFactory
                 .select(EXERCISE_SET.exerciseId, SET_COUNT, TOTAL_REPS, VOLUME)
                 .from(EXERCISE_SET)
