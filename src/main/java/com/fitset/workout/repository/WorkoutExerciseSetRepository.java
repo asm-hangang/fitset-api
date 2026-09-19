@@ -28,7 +28,7 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
             where s.workoutExerciseId = e.id and e.workoutId = w.id
               and w.userId = :userId and e.exerciseId = :exerciseId
               and s.weight > 0 and s.reps > 0
-            order by case when s.reps <= 1 then s.weight else s.weight * (30 + s.reps) / 30 end desc, s.id asc
+            order by s.estimatedOneRepMax desc, s.id asc
             limit 1
             """)
     Optional<WorkoutExerciseSetEntity> findBestByEstimatedOneRepMax(

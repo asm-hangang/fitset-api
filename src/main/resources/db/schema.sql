@@ -208,6 +208,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     reps                INTEGER      NOT NULL,
     duration    INTEGER      NOT NULL,
     rest        INTEGER      NOT NULL,
+    estimated_one_rep_max DECIMAL(10,2) NOT NULL,
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
