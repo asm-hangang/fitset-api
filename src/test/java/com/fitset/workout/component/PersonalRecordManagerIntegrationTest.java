@@ -64,7 +64,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     private List<PersonalRecord> 최고_기록을_다시_센다(Exercise exercise) {
-        return personalRecordManager.renew(ownerId, Set.of(exercise.id()));
+        return personalRecordManager.renew(ownerId, List.of(exercise));
     }
 
     private Optional<PersonalRecordEntity> 최고_기록(Exercise exercise) {
@@ -133,7 +133,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Nested
-    class 중량_종목은_추정_1RM_과_실제_1RM_을_따로_남긴다 {
+    class 중량_종목은_추정_1RM_으로_견준다 {
 
         @Test
         void 가벼워도_많이_들었으면_그_세트가_최고_기록이_된다() {
@@ -150,33 +150,6 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                     .containsExactly(new BigDecimal("80.00"), 10, new BigDecimal("106.67"));
         }
 
-        @Test
-        void 실제로_한_번_들어_올린_중량은_따로_남는다() {
-            // given
-            운동을_남긴다(bench, 중량_세트("100.00", 1), 중량_세트("80.00", 10));
-
-            // when
-            최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getOneRepMax)
-                    .isEqualTo(new BigDecimal("100.00"));
-        }
-
-        @Test
-        void 한_번_들어_올린_적이_없으면_실제_1RM_은_비어_있다() {
-            // given
-            운동을_남긴다(bench, 중량_세트("80.00", 10));
-
-            // when
-            최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getOneRepMax)
-                    .isNull();
-        }
     }
 
     @Nested
@@ -243,7 +216,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             최고_기록을_다시_센다(bench);
 
             // when
-            personalRecordManager.deleteAll(ownerId, Set.of(bench.id()));
+            personalRecordManager.deleteAll(ownerId, List.of(bench));
             workoutManager.delete(workoutFinder.read(best));
             최고_기록을_다시_센다(bench);
 
@@ -260,7 +233,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             최고_기록을_다시_센다(bench);
 
             // when
-            personalRecordManager.deleteAll(ownerId, Set.of(bench.id()));
+            personalRecordManager.deleteAll(ownerId, List.of(bench));
             workoutManager.delete(workoutFinder.read(only));
             최고_기록을_다시_센다(bench);
 

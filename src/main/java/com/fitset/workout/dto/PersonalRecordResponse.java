@@ -11,8 +11,7 @@ public record PersonalRecordResponse(
         BigDecimal weight,
         int reps,
         int duration,
-        BigDecimal estimatedOneRepMax,
-        BigDecimal oneRepMax
+        BigDecimal estimatedOneRepMax
 ) {
 
     public static PersonalRecordResponse of(PersonalRecord personalRecord) {
@@ -22,7 +21,6 @@ public record PersonalRecordResponse(
                 personalRecord.weight(),
                 personalRecord.reps(),
                 personalRecord.duration(),
-                personalRecord.estimatedOneRepMax(),
-                personalRecord.oneRepMax());
+                personalRecord.estimatedOneRepMax());
     }
 }

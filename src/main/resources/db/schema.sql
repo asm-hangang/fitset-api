@@ -221,7 +221,6 @@ CREATE TABLE IF NOT EXISTS workout_personal_record (
     exercise_id BINARY(16)    NOT NULL,
     workout_exercise_set_history_id BINARY(16) NOT NULL,
     score       DECIMAL(10, 2) NOT NULL,
-    one_rep_max DECIMAL(6, 2),
     created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),

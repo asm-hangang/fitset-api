@@ -14,7 +14,7 @@ import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.exercise.component.ExerciseValidator;
+import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.component.PersonalRecordManager;
 import com.fitset.workout.component.WorkoutFinder;
@@ -46,7 +46,7 @@ class WorkoutServiceTest {
     WorkoutTemplateValidator workoutTemplateValidator;
 
     @Mock
-    ExerciseValidator exerciseValidator;
+    ExerciseReader exerciseReader;
 
     @Mock
     WorkoutManager workoutManager;
@@ -242,12 +242,14 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
+            List<Exercise> exercises = ExerciseFixture.exercisesOf(command.exerciseIds());
+            given(exerciseReader.readAllByIds(command.exerciseIds())).willReturn(exercises);
 
             // when
             service.createWorkout(command);
 
             // then
-            then(personalRecordManager).should().renew(ownerId, command.exerciseIds());
+            then(personalRecordManager).should().renew(ownerId, exercises);
         }
     }
 

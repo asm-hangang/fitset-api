@@ -2,7 +2,8 @@ package com.fitset.workout.service;
 
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.component.ExerciseValidator;
+import com.fitset.exercise.component.ExerciseReader;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.component.PersonalRecordManager;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
@@ -27,7 +28,7 @@ public class WorkoutService {
 
     private final WorkoutFinder workoutFinder;
     private final WorkoutTemplateValidator workoutTemplateValidator;
-    private final ExerciseValidator exerciseValidator;
+    private final ExerciseReader exerciseReader;
     private final WorkoutManager workoutManager;
     private final PersonalRecordManager personalRecordManager;
 
@@ -58,12 +59,11 @@ public class WorkoutService {
     @Transactional
     public CreatedWorkout createWorkout(NewWorkout newWorkout) {
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
-        exerciseValidator.verifyAllExist(newWorkout.exerciseIds());
+        List<Exercise> exercises = exerciseReader.readAllByIds(newWorkout.exerciseIds());
 
         UUID workoutId = workoutManager.save(newWorkout);
 
-        return new CreatedWorkout(workoutId,
-                personalRecordManager.renew(newWorkout.userId(), newWorkout.exerciseIds()));
+        return new CreatedWorkout(workoutId, personalRecordManager.renew(newWorkout.userId(), exercises));
     }
 
     @Transactional
@@ -71,12 +71,11 @@ public class WorkoutService {
         Workout workout = workoutFinder.read(workoutId);
         workout.verifyOwner(loginUserId);
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
-        exerciseValidator.verifyAllExist(newWorkout.exerciseIds());
+        List<Exercise> exercises = exerciseReader.readAllByIds(exerciseIdsBeforeAndAfter(workout, newWorkout));
 
-        Set<UUID> affectedExerciseIds = exerciseIdsBeforeAndAfter(workout, newWorkout);
-        personalRecordManager.deleteAll(loginUserId, affectedExerciseIds);
+        personalRecordManager.deleteAll(loginUserId, exercises);
         workoutManager.update(workout.id(), newWorkout);
-        personalRecordManager.renew(loginUserId, affectedExerciseIds);
+        personalRecordManager.renew(loginUserId, exercises);
     }
 
     @Transactional
@@ -84,10 +83,11 @@ public class WorkoutService {
         Workout workout = workoutFinder.read(workoutId);
         workout.verifyOwner(loginUserId);
 
-        Set<UUID> affectedExerciseIds = workout.exerciseIds();
-        personalRecordManager.deleteAll(loginUserId, affectedExerciseIds);
+        List<Exercise> exercises = exerciseReader.readAllByIds(workout.exerciseIds());
+
+        personalRecordManager.deleteAll(loginUserId, exercises);
         workoutManager.delete(workout);
-        personalRecordManager.renew(loginUserId, affectedExerciseIds);
+        personalRecordManager.renew(loginUserId, exercises);
     }
 
     private Set<UUID> exerciseIdsBeforeAndAfter(Workout workout, NewWorkout newWorkout) {

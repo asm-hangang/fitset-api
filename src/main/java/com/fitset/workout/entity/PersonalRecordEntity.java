@@ -28,20 +28,15 @@ public class PersonalRecordEntity extends BaseEntity {
     @Column(name = "score", nullable = false, precision = 10, scale = 2)
     private BigDecimal score;
 
-    @Column(name = "one_rep_max", precision = 6, scale = 2)
-    private BigDecimal oneRepMax;
-
-    public PersonalRecordEntity(UUID userId, UUID exerciseId, UUID setId, BigDecimal score, BigDecimal oneRepMax) {
+    public PersonalRecordEntity(UUID userId, UUID exerciseId, UUID setId, BigDecimal score) {
         this.userId = userId;
         this.exerciseId = exerciseId;
         this.setId = setId;
         this.score = score;
-        this.oneRepMax = oneRepMax;
     }
 
-    public void replaceBest(UUID setId, BigDecimal score, BigDecimal oneRepMax) {
+    public void replaceBest(UUID setId, BigDecimal score) {
         this.setId = setId;
         this.score = score;
-        this.oneRepMax = oneRepMax;
     }
 }

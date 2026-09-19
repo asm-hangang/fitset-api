@@ -10,7 +10,6 @@ public record PersonalRecord(
         BigDecimal weight,
         int reps,
         int duration,
-        BigDecimal estimatedOneRepMax,
-        BigDecimal oneRepMax
+        BigDecimal estimatedOneRepMax
 ) {
 }
