@@ -1,4 +1,4 @@
-package com.fitset.workout.component;
+package com.fitset.workout.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

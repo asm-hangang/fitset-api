@@ -8,7 +8,7 @@
 스프링 컨텍스트를 띄우지 않는 빠른 테스트. **Domain·Service의 로직**을 검증한다.
 
 - **Domain** — 순수 객체 테스트. 불변식·상태 전이·규칙 위반 예외를 검증한다.
-- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` Repository + `@InjectMocks` Service. Repository는 목킹하고, **유스케이스 흐름·예외 변환**을 검증한다(존재하지 않는 리소스 → `자원_NOT_FOUND` 등).
+- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` 구현 역할 + `@InjectMocks` Service. 서비스는 리포지토리를 모르므로 목으로 세우는 것은 `XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator` 이고, 검증 대상은 **유스케이스 흐름·예외 변환**이다(존재하지 않는 리소스 → `자원_NOT_FOUND` 등).
 - DB·웹 등 외부 의존은 목으로 대체한다. 실제 컨텍스트를 로드하지 않는다.
 
 ```java
@@ -37,7 +37,7 @@ class WorkoutTemplateTest {
 class WorkoutTemplateServiceTest {
 
     @Mock WorkoutTemplateReader workoutTemplateReader;
-    @Mock WorkoutTemplateRepository workoutTemplateRepository;
+    @Mock WorkoutTemplateManager workoutTemplateManager;
     @InjectMocks WorkoutTemplateService service;
 
     @Nested
@@ -185,9 +185,8 @@ src/test/java/com/fitset/
 │   ├── domain/
 │   │   └── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
 │   ├── service/
-│   │   └── ExerciseServiceTest.java             // 서비스 단위
-│   ├── implement/
-│   │   └── ExerciseReaderTest.java              // 구현 계층 단위
+│   │   ├── ExerciseServiceTest.java             // 서비스 단위
+│   │   └── ExerciseReaderTest.java              // 구현 역할 단위 — 같은 폴더에 산다
 │   └── controller/
 │       └── ExerciseApiIntegrationTest.java      // 통합
 └── fixture/                                     // 단위·통합이 공유

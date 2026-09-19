@@ -1,4 +1,4 @@
-package com.fitset.workout.component;
+package com.fitset.workout.service;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;

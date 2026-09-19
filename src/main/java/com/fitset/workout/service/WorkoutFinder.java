@@ -1,4 +1,4 @@
-package com.fitset.workout.component;
+package com.fitset.workout.service;
 
 import static java.util.stream.Collectors.groupingBy;
 
