@@ -53,27 +53,4 @@ class PersonalRecordScoreTest {
             assertThat(PersonalRecordScore.of(DURATION, 세트("0.00", 0, 90))).isEqualByComparingTo("90");
         }
     }
-
-    @Nested
-    class 비워_둔_세트는_기록으로_치지_않는다 {
-
-        @Test
-        void 중량_종목은_중량과_횟수가_모두_있어야_한다() {
-            assertThat(PersonalRecordScore.isRecordable(WEIGHT_AND_REPS, 세트("60.00", 0, 0))).isFalse();
-            assertThat(PersonalRecordScore.isRecordable(WEIGHT_AND_REPS, 세트("0.00", 10, 0))).isFalse();
-            assertThat(PersonalRecordScore.isRecordable(WEIGHT_AND_REPS, 세트("60.00", 10, 0))).isTrue();
-        }
-
-        @Test
-        void 맨몸_종목은_횟수만_본다() {
-            assertThat(PersonalRecordScore.isRecordable(REPS_ONLY, 세트("0.00", 0, 30))).isFalse();
-            assertThat(PersonalRecordScore.isRecordable(REPS_ONLY, 세트("0.00", 12, 0))).isTrue();
-        }
-
-        @Test
-        void 시간_종목은_버틴_시간만_본다() {
-            assertThat(PersonalRecordScore.isRecordable(DURATION, 세트("0.00", 12, 0))).isFalse();
-            assertThat(PersonalRecordScore.isRecordable(DURATION, 세트("0.00", 0, 60))).isTrue();
-        }
-    }
 }

@@ -20,12 +20,8 @@ public final class PersonalRecordScore {
         };
     }
 
-    public static boolean isRecordable(ExerciseType exerciseType, WorkoutExerciseSet set) {
-        return switch (exerciseType) {
-            case WEIGHT_AND_REPS -> set.weight().signum() > 0 && set.reps() > 0;
-            case REPS_ONLY -> set.reps() > 0;
-            case DURATION -> set.duration() > 0;
-        };
+    public static BigDecimal estimatedOneRepMaxOrNull(ExerciseType exerciseType, BigDecimal score) {
+        return exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
     }
 
     public static BigDecimal estimatedOneRepMax(BigDecimal weight, int reps) {
