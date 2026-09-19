@@ -68,6 +68,10 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                 .stream().findFirst();
     }
 
+    private Optional<PersonalRecord> 최고_기록을_갱신한다(Workout workout, Exercise exercise) {
+        return personalRecordManager.apply(workout, workout.exercises().getFirst(), exercise.exerciseType());
+    }
+
     private UUID 첫_세트_id(Workout workout) {
         return workout.exercises().getFirst().sets().getFirst().id();
     }
@@ -81,10 +85,10 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout workout = 운동을_남긴다(bench, 중량_세트("100.00", 5));
 
             // when
-            List<PersonalRecord> renewed = personalRecordManager.apply(workout);
+            Optional<PersonalRecord> renewed = 최고_기록을_갱신한다(workout, bench);
 
             // then
-            assertThat(renewed).hasSize(1);
+            assertThat(renewed).isPresent();
             assertThat(최고_기록(bench)).get()
                     .extracting(PersonalRecordEntity::getEstimatedOneRepMax, PersonalRecordEntity::getSetId)
                     .containsExactly(new BigDecimal("116.67"), 첫_세트_id(workout));
@@ -93,14 +97,14 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지난_기록을_넘어서면_갈아치우고_돌려준다() {
             // given
-            personalRecordManager.apply(운동을_남긴다(bench, 중량_세트("100.00", 5)));
+            최고_기록을_갱신한다(운동을_남긴다(bench, 중량_세트("100.00", 5)), bench);
             Workout better = 운동을_남긴다(bench, 중량_세트("120.00", 5));
 
             // when
-            List<PersonalRecord> renewed = personalRecordManager.apply(better);
+            Optional<PersonalRecord> renewed = 최고_기록을_갱신한다(better, bench);
 
             // then
-            assertThat(renewed).hasSize(1);
+            assertThat(renewed).isPresent();
             assertThat(최고_기록(bench)).get()
                     .extracting(PersonalRecordEntity::getEstimatedOneRepMax)
                     .isEqualTo(new BigDecimal("140.00"));
@@ -111,12 +115,12 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
         void 지난_기록과_같으면_아무것도_바뀌지_않는다() {
             // given
             Workout first = 운동을_남긴다(bench, 중량_세트("100.00", 5));
-            personalRecordManager.apply(first);
+            최고_기록을_갱신한다(first, bench);
             Workout same = 운동을_남긴다(bench, WorkoutFixture.STARTED_AT.plusSeconds(86400),
                     중량_세트("100.00", 5));
 
             // when
-            List<PersonalRecord> renewed = personalRecordManager.apply(same);
+            Optional<PersonalRecord> renewed = 최고_기록을_갱신한다(same, bench);
 
             // then
             assertThat(renewed).isEmpty();
@@ -136,10 +140,10 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout workout = 운동을_남긴다(bench, 중량_세트("100.00", 1), 중량_세트("80.00", 10));
 
             // when
-            List<PersonalRecord> renewed = personalRecordManager.apply(workout);
+            Optional<PersonalRecord> renewed = 최고_기록을_갱신한다(workout, bench);
 
             // then
-            assertThat(renewed).singleElement()
+            assertThat(renewed).get()
                     .extracting(PersonalRecord::weight, PersonalRecord::reps,
                             PersonalRecord::estimatedOneRepMax)
                     .containsExactly(new BigDecimal("80.00"), 10, new BigDecimal("106.67"));
@@ -151,7 +155,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout workout = 운동을_남긴다(bench, 중량_세트("100.00", 1), 중량_세트("80.00", 10));
 
             // when
-            personalRecordManager.apply(workout);
+            최고_기록을_갱신한다(workout, bench);
 
             // then
             assertThat(최고_기록(bench)).get()
@@ -165,7 +169,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout workout = 운동을_남긴다(bench, 중량_세트("80.00", 10));
 
             // when
-            personalRecordManager.apply(workout);
+            최고_기록을_갱신한다(workout, bench);
 
             // then
             assertThat(최고_기록(bench)).get()
@@ -186,7 +190,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                     new NewWorkoutSet(BigDecimal.ZERO, 15, 0, 60));
 
             // when
-            personalRecordManager.apply(workout);
+            최고_기록을_갱신한다(workout, pullUp);
 
             // then
             assertThat(최고_기록(pullUp)).get()
@@ -203,7 +207,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                     new NewWorkoutSet(BigDecimal.ZERO, 0, 90, 60));
 
             // when
-            personalRecordManager.apply(workout);
+            최고_기록을_갱신한다(workout, plank);
 
             // then
             assertThat(최고_기록(plank)).get()
@@ -217,7 +221,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout workout = 운동을_남긴다(bench, 중량_세트("0.00", 0));
 
             // when
-            List<PersonalRecord> renewed = personalRecordManager.apply(workout);
+            Optional<PersonalRecord> renewed = 최고_기록을_갱신한다(workout, bench);
 
             // then
             assertThat(renewed).isEmpty();
@@ -232,10 +236,10 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
         void 최고_기록을_쥐고_있던_운동을_지우면_그_전_기록으로_돌아간다() {
             // given
             Workout first = 운동을_남긴다(bench, 중량_세트("100.00", 5));
-            personalRecordManager.apply(first);
+            최고_기록을_갱신한다(first, bench);
             Workout best = 운동을_남긴다(bench, WorkoutFixture.STARTED_AT.plusSeconds(86400),
                     중량_세트("120.00", 5));
-            personalRecordManager.apply(best);
+            최고_기록을_갱신한다(best, bench);
 
             // when
             Set<UUID> affected = Set.of(bench.id());
@@ -253,7 +257,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
         void 남은_기록이_없으면_최고_기록도_사라진다() {
             // given
             Workout only = 운동을_남긴다(bench, 중량_세트("100.00", 5));
-            personalRecordManager.apply(only);
+            최고_기록을_갱신한다(only, bench);
 
             // when
             Set<UUID> affected = Set.of(bench.id());

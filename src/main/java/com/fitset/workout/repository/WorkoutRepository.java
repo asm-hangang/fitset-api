@@ -81,6 +81,8 @@ public interface WorkoutRepository extends Repository<WorkoutEntity, UUID> {
             @Param("endExclusive") Instant endExclusive
     );
 
+    List<WorkoutEntity> findByUserId(UUID userId);
+
     Optional<WorkoutEntity> findById(UUID id);
 
     WorkoutEntity save(WorkoutEntity workout);

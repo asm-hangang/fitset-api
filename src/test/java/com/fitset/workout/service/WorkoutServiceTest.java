@@ -14,14 +14,17 @@ import com.fitset.common.ErrorCode;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.workout.component.PersonalRecordManager;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
+import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutMonth;
 import com.fitset.workouttemplate.component.WorkoutTemplateValidator;
 import java.time.Instant;
@@ -47,6 +50,9 @@ class WorkoutServiceTest {
 
     @Mock
     ExerciseValidator exerciseValidator;
+
+    @Mock
+    ExerciseReader exerciseReader;
 
     @Mock
     WorkoutManager workoutManager;
@@ -241,18 +247,22 @@ class WorkoutServiceTest {
 
         // 세트를 남긴 그 트랜잭션에서 최고 기록까지 갱신해야 저장 응답에 신기록을 담을 수 있다.
         @Test
-        void 저장한_운동_기록으로_최고_기록을_갱신한다() {
+        void 저장한_운동_기록을_종목마다_최고_기록과_견준다() {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
             Workout saved = 운동_기록(ownerId, null);
+            WorkoutExercise exercise = saved.exercises().getFirst();
             given(workoutManager.save(command)).willReturn(saved);
+            given(exerciseReader.readAllByIds(any()))
+                    .willReturn(ExerciseFixture.exercisesOf(List.of(exercise.exerciseId())));
 
             // when
             service.createWorkout(command);
 
             // then
-            then(personalRecordManager).should().apply(saved);
+            then(personalRecordManager).should()
+                    .apply(saved, exercise, ExerciseType.WEIGHT_AND_REPS);
         }
     }
 

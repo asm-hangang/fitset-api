@@ -2,7 +2,6 @@ package com.fitset.workout.component;
 
 import static java.util.Comparator.comparing;
 import static java.util.Comparator.naturalOrder;
-import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
@@ -13,11 +12,17 @@ import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.PersonalRecordCandidate;
 import com.fitset.workout.domain.PersonalRecordScore;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.entity.PersonalRecordEntity;
+import com.fitset.workout.entity.WorkoutEntity;
+import com.fitset.workout.entity.WorkoutExerciseEntity;
 import com.fitset.workout.repository.PersonalRecordRepository;
+import com.fitset.workout.repository.WorkoutExerciseRepository;
 import com.fitset.workout.repository.WorkoutExerciseSetRepository;
+import com.fitset.workout.repository.WorkoutRepository;
 import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,12 +36,14 @@ import org.springframework.stereotype.Component;
 public class PersonalRecordManager {
 
     private final PersonalRecordRepository personalRecordRepository;
+    private final WorkoutRepository workoutRepository;
+    private final WorkoutExerciseRepository workoutExerciseRepository;
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final ExerciseReader exerciseReader;
 
-    /** 방금 남긴 운동으로 최고 기록을 갱신하고, 이번에 갈아치운 것만 돌려준다. */
-    public List<PersonalRecord> apply(Workout workout) {
-        return applyAll(workout.userId(), candidatesOf(workout));
+    /** 방금 남긴 종목 하나가 지난 기록을 넘었는지 본다. 넘었으면 갈아치운 기록을 돌려준다. */
+    public Optional<PersonalRecord> apply(Workout workout, WorkoutExercise exercise, ExerciseType exerciseType) {
+        return renew(workout.userId(), exercise.exerciseId(), exerciseType, candidatesOf(workout, exercise));
     }
 
     /**
@@ -47,7 +54,10 @@ public class PersonalRecordManager {
         if (exerciseIds.isEmpty()) {
             return;
         }
-        applyAll(userId, workoutExerciseSetRepository.findCandidatesByUserIdAndExerciseIds(userId, exerciseIds));
+        Map<UUID, List<PersonalRecordCandidate>> candidatesByExerciseId = findCandidates(userId, exerciseIds);
+        Map<UUID, ExerciseType> typeByExerciseId = typesOf(candidatesByExerciseId.keySet());
+        candidatesByExerciseId.forEach((exerciseId, candidates) ->
+                renew(userId, exerciseId, typeByExerciseId.get(exerciseId), candidates));
     }
 
     /** 세트를 지우기 전에 참조를 먼저 끊는다. */
@@ -58,29 +68,11 @@ public class PersonalRecordManager {
         personalRecordRepository.deleteByUserIdAndExerciseIdIn(userId, exerciseIds);
     }
 
-    private List<PersonalRecord> applyAll(UUID userId, List<PersonalRecordCandidate> candidates) {
-        if (candidates.isEmpty()) {
-            return List.of();
-        }
-        Map<UUID, List<PersonalRecordCandidate>> candidatesByExerciseId =
-                candidates.stream().collect(groupingBy(PersonalRecordCandidate::exerciseId));
-        Map<UUID, ExerciseType> typeByExerciseId = typesOf(candidatesByExerciseId.keySet());
-        Map<UUID, PersonalRecordEntity> currentByExerciseId =
-                currentByExerciseId(userId, candidatesByExerciseId.keySet());
-
-        List<PersonalRecord> renewed = new ArrayList<>();
-        candidatesByExerciseId.forEach((exerciseId, exerciseCandidates) ->
-                apply(userId, typeByExerciseId.get(exerciseId), exerciseCandidates,
-                        currentByExerciseId.get(exerciseId)).ifPresent(renewed::add));
-
-        return List.copyOf(renewed);
-    }
-
-    private Optional<PersonalRecord> apply(
+    private Optional<PersonalRecord> renew(
             UUID userId,
+            UUID exerciseId,
             ExerciseType exerciseType,
-            List<PersonalRecordCandidate> candidates,
-            PersonalRecordEntity current
+            List<PersonalRecordCandidate> candidates
     ) {
         List<PersonalRecordCandidate> recordable = candidates.stream()
                 .filter(candidate -> PersonalRecordScore.isRecordable(exerciseType, candidate))
@@ -90,11 +82,10 @@ public class PersonalRecordManager {
         }
         PersonalRecordCandidate best = bestOf(exerciseType, recordable);
         BigDecimal bestScore = PersonalRecordScore.of(exerciseType, best);
+        PersonalRecordEntity current = currentOf(userId, exerciseId);
         boolean renewed = current == null || bestScore.compareTo(current.score(exerciseType)) > 0;
 
-        PersonalRecordEntity entity = current == null
-                ? new PersonalRecordEntity(userId, best.exerciseId())
-                : current;
+        PersonalRecordEntity entity = current == null ? new PersonalRecordEntity(userId, exerciseId) : current;
         if (renewed) {
             entity.replaceBest(best.setId(), exerciseType, bestScore);
         }
@@ -133,6 +124,37 @@ public class PersonalRecordManager {
                 .orElseThrow();
     }
 
+    private List<PersonalRecordCandidate> candidatesOf(Workout workout, WorkoutExercise exercise) {
+        return exercise.sets().stream()
+                .map(set -> new PersonalRecordCandidate(set.id(), exercise.exerciseId(), workout.id(),
+                        workout.startedAt(), set.weight(), set.reps(), set.duration()))
+                .toList();
+    }
+
+    // 엔티티 사이에 연관이 없어 운동 -> 종목 -> 세트 순으로 짚어 내려간다.
+    private Map<UUID, List<PersonalRecordCandidate>> findCandidates(UUID userId, Set<UUID> exerciseIds) {
+        Map<UUID, Instant> startedAtByWorkoutId = workoutRepository.findByUserId(userId).stream()
+                .collect(toMap(WorkoutEntity::getId, WorkoutEntity::getStartedAt));
+        if (startedAtByWorkoutId.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, WorkoutExerciseEntity> exerciseByRowId = workoutExerciseRepository
+                .findByWorkoutIdInAndExerciseIdIn(startedAtByWorkoutId.keySet(), exerciseIds).stream()
+                .collect(toMap(WorkoutExerciseEntity::getId, row -> row));
+        if (exerciseByRowId.isEmpty()) {
+            return Map.of();
+        }
+
+        return workoutExerciseSetRepository.findByWorkoutExerciseIdIn(exerciseByRowId.keySet()).stream()
+                .map(set -> {
+                    WorkoutExerciseEntity row = exerciseByRowId.get(set.getWorkoutExerciseId());
+                    return new PersonalRecordCandidate(set.getId(), row.getExerciseId(), row.getWorkoutId(),
+                            startedAtByWorkoutId.get(row.getWorkoutId()),
+                            set.getWeight(), set.getReps(), set.getDuration());
+                })
+                .collect(groupingBy(PersonalRecordCandidate::exerciseId));
+    }
+
     private PersonalRecord toPersonalRecord(
             ExerciseType exerciseType,
             PersonalRecordCandidate best,
@@ -143,21 +165,14 @@ public class PersonalRecordManager {
                 entity.getEstimatedOneRepMax(), entity.getOneRepMax());
     }
 
-    private List<PersonalRecordCandidate> candidatesOf(Workout workout) {
-        return workout.exercises().stream()
-                .flatMap(exercise -> exercise.sets().stream()
-                        .map(set -> new PersonalRecordCandidate(set.id(), exercise.exerciseId(), workout.id(),
-                                workout.startedAt(), set.weight(), set.reps(), set.duration())))
-                .toList();
-    }
-
-    private Map<UUID, ExerciseType> typesOf(Set<UUID> exerciseIds) {
+    private Map<UUID, ExerciseType> typesOf(Collection<UUID> exerciseIds) {
         return exerciseReader.readAllByIds(exerciseIds).stream()
                 .collect(toMap(Exercise::id, Exercise::exerciseType));
     }
 
-    private Map<UUID, PersonalRecordEntity> currentByExerciseId(UUID userId, Set<UUID> exerciseIds) {
-        return personalRecordRepository.findByUserIdAndExerciseIdIn(userId, exerciseIds).stream()
-                .collect(toMap(PersonalRecordEntity::getExerciseId, identity()));
+    private PersonalRecordEntity currentOf(UUID userId, UUID exerciseId) {
+        return personalRecordRepository.findByUserIdAndExerciseIdIn(userId, Set.of(exerciseId)).stream()
+                .findFirst()
+                .orElse(null);
     }
 }

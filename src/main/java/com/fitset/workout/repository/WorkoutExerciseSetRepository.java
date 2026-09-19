@@ -1,6 +1,5 @@
 package com.fitset.workout.repository;
 
-import com.fitset.workout.domain.PersonalRecordCandidate;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
 import java.util.Collection;
 import java.util.List;
@@ -25,19 +24,7 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
     List<WorkoutExerciseSetEntity> findByWorkoutIds(
             @Param("workoutIds") Collection<UUID> workoutIds);
 
-    // 최고 기록을 처음부터 다시 세울 때 쓴다. 엔티티 사이에 연관이 없어 식별자로 맞붙인다.
-    @Query("""
-            select new com.fitset.workout.domain.PersonalRecordCandidate(
-                       s.id, e.exerciseId, e.workoutId, w.startedAt, s.weight, s.reps, s.duration)
-            from WorkoutExerciseSetEntity s, WorkoutExerciseEntity e, WorkoutEntity w
-            where s.workoutExerciseId = e.id
-              and e.workoutId = w.id
-              and w.userId = :userId
-              and e.exerciseId in :exerciseIds
-            """)
-    List<PersonalRecordCandidate> findCandidatesByUserIdAndExerciseIds(
-            @Param("userId") UUID userId,
-            @Param("exerciseIds") Collection<UUID> exerciseIds);
+    List<WorkoutExerciseSetEntity> findByWorkoutExerciseIdIn(Collection<UUID> workoutExerciseIds);
 
     @Modifying
     @Query("""
