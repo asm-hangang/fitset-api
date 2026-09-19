@@ -2,8 +2,9 @@ package com.fitset.workout.service;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.component.PersonalRecordFinder;
+import com.fitset.workout.domain.PersonalRecord;
 import java.util.Collection;
-import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,7 @@ public class PersonalRecordService {
 
     private final PersonalRecordFinder personalRecordFinder;
 
-    public Set<UUID> getPersonalRecordSetIds(UUID loginUserId, Collection<Exercise> exercises) {
-        return personalRecordFinder.findRecordSetIdsOwnedBy(loginUserId, exercises);
+    public List<PersonalRecord> getPersonalRecords(UUID loginUserId, Collection<Exercise> exercises) {
+        return personalRecordFinder.findAllOwnedBy(loginUserId, exercises);
     }
 }

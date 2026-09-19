@@ -2,9 +2,11 @@ package com.fitset.workout.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
@@ -30,10 +32,13 @@ public record WorkoutDetailResponse(
     public static WorkoutDetailResponse of(
             Workout workout,
             List<Exercise> exercises,
-            Set<UUID> personalRecordSetIds
+            List<PersonalRecord> personalRecords
     ) {
         Map<UUID, Exercise> exerciseById = exercises.stream()
                 .collect(toMap(Exercise::id, identity()));
+        Set<UUID> personalRecordSetIds = personalRecords.stream()
+                .map(PersonalRecord::setId)
+                .collect(toUnmodifiableSet());
 
         return of(workout, exerciseById, personalRecordSetIds);
     }

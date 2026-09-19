@@ -1,7 +1,5 @@
 package com.fitset.workout.component;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
@@ -9,7 +7,6 @@ import com.fitset.workout.repository.WorkoutExerciseSetRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,12 +22,6 @@ public class PersonalRecordFinder {
                 .map(exercise -> findOwnedBy(userId, exercise))
                 .flatMap(Optional::stream)
                 .toList();
-    }
-
-    public Set<UUID> findRecordSetIdsOwnedBy(UUID userId, Collection<Exercise> exercises) {
-        return findAllOwnedBy(userId, exercises).stream()
-                .map(PersonalRecord::setId)
-                .collect(toUnmodifiableSet());
     }
 
     private Optional<PersonalRecord> findOwnedBy(UUID userId, Exercise exercise) {

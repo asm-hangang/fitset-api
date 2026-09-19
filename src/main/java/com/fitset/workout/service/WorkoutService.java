@@ -1,5 +1,7 @@
 package com.fitset.workout.service;
 
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.exercise.component.ExerciseReader;
@@ -62,13 +64,13 @@ public class WorkoutService {
     public CreatedWorkout createWorkout(NewWorkout newWorkout) {
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
         List<Exercise> exercises = exerciseReader.readAllByIds(newWorkout.exerciseIds());
-        Set<UUID> previousRecordSetIds =
-                personalRecordFinder.findRecordSetIdsOwnedBy(newWorkout.userId(), exercises);
+        List<PersonalRecord> previousRecords =
+                personalRecordFinder.findAllOwnedBy(newWorkout.userId(), exercises);
 
         UUID workoutId = workoutManager.save(newWorkout);
 
         return new CreatedWorkout(workoutId,
-                renewedRecords(newWorkout.userId(), exercises, previousRecordSetIds));
+                renewedRecords(newWorkout.userId(), exercises, previousRecords));
     }
 
     @Transactional
@@ -92,10 +94,14 @@ public class WorkoutService {
     private List<PersonalRecord> renewedRecords(
             UUID userId,
             List<Exercise> exercises,
-            Set<UUID> previousRecordSetIds
+            List<PersonalRecord> previousRecords
     ) {
+        Set<UUID> previousSetIds = previousRecords.stream()
+                .map(PersonalRecord::setId)
+                .collect(toUnmodifiableSet());
+
         return personalRecordFinder.findAllOwnedBy(userId, exercises).stream()
-                .filter(record -> !previousRecordSetIds.contains(record.setId()))
+                .filter(record -> !previousSetIds.contains(record.setId()))
                 .toList();
     }
 }

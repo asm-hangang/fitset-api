@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.times;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -253,8 +254,7 @@ class WorkoutServiceTest {
             service.createWorkout(command);
 
             // then
-            then(personalRecordFinder).should().findRecordSetIdsOwnedBy(eq(ownerId), any());
-            then(personalRecordFinder).should().findAllOwnedBy(eq(ownerId), any());
+            then(personalRecordFinder).should(times(2)).findAllOwnedBy(eq(ownerId), any());
         }
     }
 
