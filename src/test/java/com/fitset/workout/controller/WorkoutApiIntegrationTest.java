@@ -226,6 +226,96 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Nested
+    class 사용자는_종목별_세트_기록을_조회할_수_있다 {
+
+        // 기록 시각 내림차순이라 나중에 남긴 세트가 앞에 온다. 최고 기록은 60kg 10회 쪽이다.
+        @Test
+        void 그_종목의_세트만_최고_기록_표시와_함께_200으로_돌아온다() throws Exception {
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise squat = ExercisePersister.persistSquat(em, bench.equipmentId());
+            WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            WorkoutPersister.persistBenchWorkout(em, ownerId, squat);
+
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.traceId").exists())
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.items[0].createdAt").exists())
+                    .andExpect(jsonPath("$.data.items[0].orderIndex").value(1))
+                    .andExpect(jsonPath("$.data.items[0].weight").value(60.00))
+                    .andExpect(jsonPath("$.data.items[0].reps").value(8))
+                    .andExpect(jsonPath("$.data.items[0].personalRecord").value(false))
+                    .andExpect(jsonPath("$.data.items[1].reps").value(10))
+                    .andExpect(jsonPath("$.data.items[1].personalRecord").value(true))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+
+        @Test
+        void 타인의_세트는_섞이지_않는다() throws Exception {
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkout(em, UUID.randomUUID(), bench);
+
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items").isEmpty());
+        }
+
+        @Test
+        void page를_올리면_다음_페이지로_이어진다() throws Exception {
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, null, bench,
+                    WorkoutFixture.STARTED_AT.plus(1, ChronoUnit.DAYS),
+                    WorkoutFixture.ENDED_AT.plus(1, ChronoUnit.DAYS));
+
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
+                            .param("page", "0")
+                            .param("limit", "2"))
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
+
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
+                            .param("page", "1")
+                            .param("limit", "2"))
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+
+        @Test
+        void 존재하지_않는_종목이면_404_EXERCISE_NOT_FOUND() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", UUID.randomUUID())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("EXERCISE_NOT_FOUND"));
+        }
+
+        @Test
+        void limit이_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.id())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .param("limit", "101"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", UUID.randomUUID()))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    @Nested
     class 사용자는_본인_운동_기록_목록을_조회할_수_있다 {
 
         @Test

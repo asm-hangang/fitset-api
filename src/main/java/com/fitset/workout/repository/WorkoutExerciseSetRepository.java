@@ -1,10 +1,13 @@
 package com.fitset.workout.repository;
 
+import com.fitset.workout.domain.ExerciseSetHistory;
 import com.fitset.workout.entity.WorkoutExerciseSetEntity;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -22,6 +25,18 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
             """)
     List<WorkoutExerciseSetEntity> findByWorkoutIds(
             @Param("workoutIds") Collection<UUID> workoutIds);
+
+    @Query("""
+            select new com.fitset.workout.domain.ExerciseSetHistory(
+                       s.id, s.createdAt, s.orderIndex, s.weight, s.reps, s.duration, s.rest)
+            from WorkoutExerciseSetEntity s
+            where s.userId = :userId and s.exerciseId = :exerciseId
+            order by s.createdAt desc, s.id desc
+            """)
+    Slice<ExerciseSetHistory> findPageByUserIdAndExerciseId(
+            @Param("userId") UUID userId,
+            @Param("exerciseId") UUID exerciseId,
+            Pageable pageable);
 
     @Query("""
             select s from WorkoutExerciseSetEntity s

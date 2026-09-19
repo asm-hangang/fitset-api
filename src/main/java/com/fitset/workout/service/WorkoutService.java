@@ -7,10 +7,12 @@ import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.workout.component.ExerciseSetHistoryFinder;
 import com.fitset.workout.component.PersonalRecordFinder;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.CreatedWorkout;
+import com.fitset.workout.domain.ExerciseSetHistory;
 import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.Workout;
@@ -35,6 +37,7 @@ public class WorkoutService {
     private final ExerciseValidator exerciseValidator;
     private final WorkoutManager workoutManager;
     private final PersonalRecordFinder personalRecordFinder;
+    private final ExerciseSetHistoryFinder exerciseSetHistoryFinder;
 
     public PageSlice<Workout> getWorkouts(
             UUID loginUserId,
@@ -45,6 +48,15 @@ public class WorkoutService {
         WorkoutMonth month = yearMonth == null ? null : new WorkoutMonth(yearMonth);
 
         return workoutFinder.findPageOwnedBy(loginUserId, month, PageQuery.of(page, limit));
+    }
+
+    public PageSlice<ExerciseSetHistory> getExerciseSetHistories(
+            UUID loginUserId,
+            UUID exerciseId,
+            int page,
+            int limit
+    ) {
+        return exerciseSetHistoryFinder.findPageOwnedBy(loginUserId, exerciseId, PageQuery.of(page, limit));
     }
 
     public List<WorkoutCalendarDay> getWorkoutCalendar(UUID loginUserId, String yearMonth) {

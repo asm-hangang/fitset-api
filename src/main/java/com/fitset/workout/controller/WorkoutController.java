@@ -1,21 +1,27 @@
 package com.fitset.workout.controller;
 
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.common.dto.PageApiResponse;
 import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseService;
+import com.fitset.workout.domain.ExerciseSetHistory;
+import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.CreateWorkoutResponse;
+import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.service.PersonalRecordService;
 import com.fitset.workout.service.WorkoutService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -60,6 +66,30 @@ public class WorkoutController implements WorkoutApi {
     ) {
         return ListApiResponse.of(workoutService.getWorkoutCalendar(loginUserId, yearMonth)
                 .stream().map(WorkoutCalendarDayResponse::of).toList());
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping(path = "/workouts/exercises/{exerciseId}/sets", version = "1")
+    public PageApiResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID exerciseId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        Exercise exercise = exerciseService.getExercise(exerciseId);
+        PageSlice<ExerciseSetHistory> slice =
+                workoutService.getExerciseSetHistories(loginUserId, exerciseId, page, limit);
+        Set<UUID> personalRecordSetIds = personalRecordSetIds(loginUserId, exercise);
+
+        return PageApiResponse.of(slice.map(history ->
+                ExerciseSetHistoryResponse.of(history, personalRecordSetIds.contains(history.id()))));
+    }
+
+    private Set<UUID> personalRecordSetIds(UUID loginUserId, Exercise exercise) {
+        return personalRecordService.getPersonalRecords(loginUserId, List.of(exercise)).stream()
+                .map(PersonalRecord::setId)
+                .collect(toUnmodifiableSet());
     }
 
     @Override
