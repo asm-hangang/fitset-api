@@ -1,9 +1,11 @@
 package com.fitset.fixture.user;
 
 import com.fitset.auth.account.SocialUser;
-import com.fitset.user.avoidedmuscle.domain.UserAvoidedMuscle;
-import com.fitset.user.bodyweight.domain.BodyWeightHistory;
-import com.fitset.user.profile.domain.UserProfile;
+import com.fitset.user.entity.UserAvoidedMuscleEntity;
+import com.fitset.user.domain.BodyWeightHistory;
+import com.fitset.user.entity.BodyWeightHistoryEntity;
+import com.fitset.user.domain.UserProfile;
+import com.fitset.user.entity.UserProfileEntity;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 
@@ -21,29 +23,34 @@ public final class UserPersister {
     }
 
     public static UserProfile persistProfile(EntityManager em, UUID userId) {
-        UserProfile profile = UserProfileFixture.profile(userId);
-        em.persist(profile);
+        UserProfileEntity entity = UserProfileFixture.profileEntity(userId);
+        em.persist(entity);
 
         em.flush();
         em.clear();
-        return profile;
+        return new UserProfile(entity.getId(), entity.getUserId(), entity.getNickname(),
+                entity.getProfileImageUrl(), entity.getGender(), entity.getBirthDate(),
+                entity.getHeight(), entity.getWorkoutGoal(), entity.getLevel());
     }
 
-    public static BodyWeightHistory persistHistory(EntityManager em, UUID userId, String weight, String measuredAt) {
-        BodyWeightHistory log = BodyWeightHistoryFixture.log(userId, weight, measuredAt);
-        em.persist(log);
+    public static BodyWeightHistory persistBodyWeightHistory(
+            EntityManager em,
+            UUID userId,
+            String weight,
+            String measuredAt
+    ) {
+        BodyWeightHistoryEntity entity = BodyWeightHistoryFixture.bodyWeightHistoryEntity(userId, weight, measuredAt);
+        em.persist(entity);
 
         em.flush();
         em.clear();
-        return log;
+        return new BodyWeightHistory(entity.getId(), entity.getUserId(), entity.getWeight(), entity.getMeasuredAt());
     }
 
-    public static UserAvoidedMuscle persistAvoided(EntityManager em, UUID userId, UUID muscleId) {
-        UserAvoidedMuscle avoided = UserAvoidedMuscleFixture.avoided(userId, muscleId);
-        em.persist(avoided);
+    public static void persistAvoided(EntityManager em, UUID userId, UUID muscleId) {
+        em.persist(new UserAvoidedMuscleEntity(userId, muscleId));
 
         em.flush();
         em.clear();
-        return avoided;
     }
 }
