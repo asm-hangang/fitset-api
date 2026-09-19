@@ -10,8 +10,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.common.page.Cursor;
-import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.entity.WorkoutTemplateEntity;
@@ -47,7 +46,7 @@ class WorkoutTemplateFinderTest {
     @InjectMocks
     WorkoutTemplateFinder workoutTemplateFinder;
 
-    // 영속 전 엔티티는 id·updatedAt 이 null 이라, 커서를 만드는 값만 목으로 채운다.
+    // 영속 전 엔티티는 id·updatedAt 이 null 이라, 도메인에 실리는 값만 목으로 채운다.
     private static WorkoutTemplateEntity 루틴_행(UUID ownerId, String name) {
         WorkoutTemplateEntity entity = mock(WorkoutTemplateEntity.class);
         lenient().when(entity.getId()).thenReturn(UUID.randomUUID());
@@ -75,7 +74,7 @@ class WorkoutTemplateFinderTest {
     class 사용자는_본인_루틴_목록을_페이지로_받는다 {
 
         @Test
-        void 커서가_없으면_첫_페이지를_limit_만큼_읽는다() {
+        void 첫_페이지는_limit_만큼_읽는다() {
             // given
             UUID ownerId = UUID.randomUUID();
             Slice<WorkoutTemplateEntity> found = 루틴_페이지(ownerId, 2, false);
@@ -83,7 +82,7 @@ class WorkoutTemplateFinderTest {
             하위_행_없음();
 
             // when
-            workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
+            workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
 
             // then
             then(workoutTemplateRepository).should()
@@ -91,20 +90,19 @@ class WorkoutTemplateFinderTest {
         }
 
         @Test
-        void 커서가_있으면_그_뒤부터_읽는다() {
+        void 페이지_번호를_주면_그_페이지를_읽는다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Cursor cursor = new Cursor(Instant.parse("2026-07-03T09:00:00Z"), UUID.randomUUID());
-            given(workoutTemplateRepository.findNextPageByUserId(eq(ownerId), any(), any(), any()))
+            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any()))
                     .willReturn(루틴_페이지(ownerId, 0, false));
 
             // when
-            workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(cursor.encode(), 2));
+            workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(3, 2));
 
             // then
             then(workoutTemplateRepository).should()
-                    .findNextPageByUserId(eq(ownerId), eq(cursor.sortedAt()), eq(cursor.id()),
-                            argThat(pageable -> pageable.getPageSize() == 2));
+                    .findPageByUserId(eq(ownerId),
+                            argThat(pageable -> pageable.getPageNumber() == 3 && pageable.getPageSize() == 2));
         }
 
         @Test
@@ -116,7 +114,7 @@ class WorkoutTemplateFinderTest {
             하위_행_없음();
 
             // when
-            CursorSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
+            PageSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
 
             // then
             assertThat(page.items()).hasSize(2);
@@ -124,18 +122,18 @@ class WorkoutTemplateFinderTest {
         }
 
         @Test
-        void 루틴이_없으면_다음_커서도_없다() {
+        void 루틴이_없으면_빈_페이지다() {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any()))
                     .willReturn(루틴_페이지(ownerId, 0, false));
 
             // when
-            CursorSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
+            PageSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
 
             // then
             assertThat(page.items()).isEmpty();
-            assertThat(page.lastCursor()).isNull();
+            assertThat(page.hasNext()).isFalse();
         }
     }
 }

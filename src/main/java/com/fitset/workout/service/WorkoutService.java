@@ -2,8 +2,8 @@ package com.fitset.workout.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
+import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
@@ -36,15 +36,15 @@ public class WorkoutService {
     private final WorkoutManager workoutManager;
     private final PersonalRecordFinder personalRecordFinder;
 
-    public CursorSlice<Workout> getWorkouts(
+    public PageSlice<Workout> getWorkouts(
             UUID loginUserId,
             String yearMonth,
-            String cursor,
+            int page,
             int limit
     ) {
         WorkoutMonth month = yearMonth == null ? null : new WorkoutMonth(yearMonth);
 
-        return workoutFinder.findPageOwnedBy(loginUserId, month, PageQuery.of(cursor, limit));
+        return workoutFinder.findPageOwnedBy(loginUserId, month, PageQuery.of(page, limit));
     }
 
     public List<WorkoutCalendarDay> getWorkoutCalendar(UUID loginUserId, String yearMonth) {

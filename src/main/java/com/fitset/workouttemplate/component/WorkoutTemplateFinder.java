@@ -4,9 +4,8 @@ import static java.util.stream.Collectors.groupingBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.Cursor;
-import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
+import com.fitset.common.page.PageSlice;
 import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -20,8 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -38,11 +35,11 @@ public class WorkoutTemplateFinder {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
     }
 
-    public CursorSlice<WorkoutTemplate> findPageOwnedBy(UUID userId, PageQuery query) {
-        CursorSlice<WorkoutTemplateEntity> page =
-                CursorSlice.of(fetch(userId, query), WorkoutTemplateFinder::cursorOf);
+    public PageSlice<WorkoutTemplate> findPageOwnedBy(UUID userId, PageQuery query) {
+        PageSlice<WorkoutTemplateEntity> page =
+                PageSlice.of(workoutTemplateRepository.findPageByUserId(userId, query.toPageRequest()));
 
-        return new CursorSlice<>(readAll(page.items()), page.hasNext(), page.lastCursor());
+        return new PageSlice<>(readAll(page.items()), page.hasNext());
     }
 
     private List<WorkoutTemplate> readAll(List<WorkoutTemplateEntity> entities) {
@@ -91,16 +88,4 @@ public class WorkoutTemplateFinder {
                 .toList();
     }
 
-    private Slice<WorkoutTemplateEntity> fetch(UUID userId, PageQuery query) {
-        PageRequest pageRequest = PageRequest.ofSize(query.limit());
-        if (!query.hasCursor()) {
-            return workoutTemplateRepository.findPageByUserId(userId, pageRequest);
-        }
-        Cursor cursor = query.cursor();
-        return workoutTemplateRepository.findNextPageByUserId(userId, cursor.sortedAt(), cursor.id(), pageRequest);
-    }
-
-    private static Cursor cursorOf(WorkoutTemplateEntity workoutTemplate) {
-        return new Cursor(workoutTemplate.getUpdatedAt(), workoutTemplate.getId());
-    }
 }
