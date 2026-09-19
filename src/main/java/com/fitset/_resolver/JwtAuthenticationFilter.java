@@ -1,6 +1,6 @@
 package com.fitset._resolver;
 
-import com.fitset.auth.token.JwtProvider;
+import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.common.BusinessException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

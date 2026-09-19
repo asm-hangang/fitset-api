@@ -1,7 +1,7 @@
 package com.fitset;
 
 import com.fitset._resolver.JwtAuthenticationFilter;
-import com.fitset.auth.token.JwtProvider;
+import com.fitset.auth.jwt.JwtProvider;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

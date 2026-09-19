@@ -5,9 +5,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.auth.account.AuthProvider;
-import com.fitset.auth.social.OAuthTokenVerifier;
-import com.fitset.auth.social.SocialIdentity;
+import com.fitset.auth.domain.AuthProvider;
+import com.fitset.auth.client.OAuthTokenVerifier;
+import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.fixture.user.UserPersister;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
@@ -43,12 +43,12 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     class 사용자는_소셜_로그인을_할_수_있다 {
 
         @Test
-        void 최초_로그인이면_201과_토큰_및_사용자_요약() throws Exception {
+        void 최초_로그인이면_200과_토큰_및_사용자_요약이고_isNewUser_가_true() throws Exception {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
-                    .andExpect(status().isCreated())
+                    .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
                     .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
