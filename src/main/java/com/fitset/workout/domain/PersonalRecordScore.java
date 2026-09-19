@@ -12,16 +12,12 @@ public final class PersonalRecordScore {
 
     private PersonalRecordScore() {}
 
-    public static BigDecimal of(ExerciseType exerciseType, WorkoutExerciseSet set) {
+    public static BigDecimal of(ExerciseType exerciseType, BigDecimal weight, int reps, int duration) {
         return switch (exerciseType) {
-            case WEIGHT_AND_REPS -> estimatedOneRepMax(set.weight(), set.reps());
-            case REPS_ONLY -> BigDecimal.valueOf(set.reps());
-            case DURATION -> BigDecimal.valueOf(set.duration());
+            case WEIGHT_AND_REPS -> estimatedOneRepMax(weight, reps);
+            case REPS_ONLY -> BigDecimal.valueOf(reps);
+            case DURATION -> BigDecimal.valueOf(duration);
         };
-    }
-
-    public static BigDecimal estimatedOneRepMaxOrNull(ExerciseType exerciseType, BigDecimal score) {
-        return exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
     }
 
     public static BigDecimal estimatedOneRepMax(BigDecimal weight, int reps) {

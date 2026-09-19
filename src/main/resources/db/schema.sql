@@ -200,34 +200,22 @@ CREATE TABLE IF NOT EXISTS workout_exercise_history (
     CONSTRAINT fk_workout_exercise_history_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록을 조인 없이 한 인덱스로 찾으려고 둔다.
+-- score 는 그 종목 기준 비교값(추정 1RM / 횟수 / 시간)이라 종목 유형이 바뀌면 다시 채워야 한다.
 CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     id                  BINARY(16)   NOT NULL,
     workout_exercise_history_id BINARY(16)   NOT NULL,
+    user_id             BINARY(16)   NOT NULL,
+    exercise_id         BINARY(16)   NOT NULL,
     order_index         INTEGER      NOT NULL,
     weight              DECIMAL(6,2) NOT NULL,
     reps                INTEGER      NOT NULL,
     duration    INTEGER      NOT NULL,
     rest        INTEGER      NOT NULL,
-    estimated_one_rep_max DECIMAL(10,2) NOT NULL,
+    score       DECIMAL(10,2) NOT NULL,
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
+    KEY idx_workout_exercise_set_history_record (user_id, exercise_id, score),
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
--- 종목별 개인 최고 기록. score 는 종목 유형별 비교 기준값(추정 1RM / 횟수 / 시간)이다.
-CREATE TABLE IF NOT EXISTS workout_personal_record (
-    id          BINARY(16)    NOT NULL,
-    user_id     BINARY(16)    NOT NULL,
-    exercise_id BINARY(16)    NOT NULL,
-    workout_exercise_set_history_id BINARY(16) NOT NULL,
-    score       DECIMAL(10, 2) NOT NULL,
-    created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_workout_personal_record (user_id, exercise_id),
-    CONSTRAINT fk_workout_personal_record_user     FOREIGN KEY (user_id)     REFERENCES social_user (id),
-    CONSTRAINT fk_workout_personal_record_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id),
-    CONSTRAINT fk_workout_personal_record_set      FOREIGN KEY (workout_exercise_set_history_id)
-        REFERENCES workout_exercise_set_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

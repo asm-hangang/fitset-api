@@ -10,26 +10,20 @@ import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
 import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
 import com.fitset.workout.domain.PersonalRecord;
-import com.fitset.workout.entity.PersonalRecordEntity;
-import com.fitset.workout.repository.PersonalRecordRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
+class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
 
     @Autowired
-    PersonalRecordManager personalRecordManager;
-
-    @Autowired
-    PersonalRecordRepository personalRecordRepository;
+    PersonalRecordFinder personalRecordFinder;
 
     @Autowired
     WorkoutManager workoutManager;
@@ -53,8 +47,9 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     private UUID 운동을_남긴다(Exercise exercise, Instant startedAt, NewWorkoutSet... sets) {
         UUID workoutId = workoutManager.save(new NewWorkout(ownerId, null, startedAt,
                 startedAt.plusSeconds(3600), WorkoutFixture.ACTIVE_DURATION_SECONDS,
-                List.of(new NewWorkoutExercise(exercise.id(), List.of(sets)))));
+                List.of(new NewWorkoutExercise(exercise.id(), List.of(sets)))), List.of(exercise));
         em.flush();
+        em.clear();
 
         return workoutId;
     }
@@ -63,16 +58,8 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
         return 운동을_남긴다(exercise, WorkoutFixture.STARTED_AT, sets);
     }
 
-    private List<PersonalRecord> 최고_기록을_다시_센다(Exercise exercise) {
-        return personalRecordManager.renew(ownerId, List.of(exercise));
-    }
-
-    private Optional<PersonalRecordEntity> 최고_기록(Exercise exercise) {
-        em.flush();
-        em.clear();
-
-        return personalRecordRepository.findByUserIdAndExerciseIdIn(ownerId, Set.of(exercise.id()))
-                .stream().findFirst();
+    private Optional<PersonalRecord> 최고_기록(Exercise exercise) {
+        return personalRecordFinder.findAllOwnedBy(ownerId, List.of(exercise)).stream().findFirst();
     }
 
     private UUID 첫_세트_id(UUID workoutId) {
@@ -80,55 +67,53 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Nested
-    class 운동을_기록하면_종목별_최고_기록이_남는다 {
+    class 종목별_최고_기록은_남긴_세트에서_바로_나온다 {
 
         @Test
-        void 처음_해_본_종목이면_최고_기록이_새로_생긴다() {
+        void 세트가_하나뿐이면_그_세트가_최고_기록이다() {
             // given
             UUID workoutId = 운동을_남긴다(bench, 중량_세트("100.00", 5));
 
-            // when
-            List<PersonalRecord> renewed = 최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(renewed).hasSize(1);
+            // when & then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getScore, PersonalRecordEntity::getSetId)
+                    .extracting(PersonalRecord::score, PersonalRecord::setId)
                     .containsExactly(new BigDecimal("116.67"), 첫_세트_id(workoutId));
         }
 
         @Test
-        void 지난_기록을_넘어서면_갈아치우고_돌려준다() {
+        void 여러_운동에_걸쳐_있어도_가장_높은_세트를_고른다() {
             // given
             운동을_남긴다(bench, 중량_세트("100.00", 5));
-            최고_기록을_다시_센다(bench);
             운동을_남긴다(bench, WorkoutFixture.STARTED_AT.plusSeconds(86400), 중량_세트("120.00", 5));
 
-            // when
-            List<PersonalRecord> renewed = 최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(renewed).hasSize(1);
+            // when & then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getScore)
+                    .extracting(PersonalRecord::score)
                     .isEqualTo(new BigDecimal("140.00"));
         }
 
         @Test
-        void 지난_기록과_같으면_갈아치운_기록이_없다() {
+        void 기록한_적이_없으면_비어_있다() {
+            assertThat(최고_기록(bench)).isEmpty();
+        }
+
+        @Test
+        void 비워_둔_세트뿐이면_최고_기록이_없다() {
+            // given
+            운동을_남긴다(bench, 중량_세트("0.00", 0));
+
+            // when & then
+            assertThat(최고_기록(bench)).isEmpty();
+        }
+
+        @Test
+        void 남의_기록은_섞이지_않는다() {
             // given
             운동을_남긴다(bench, 중량_세트("100.00", 5));
-            최고_기록을_다시_센다(bench);
-            운동을_남긴다(bench, WorkoutFixture.STARTED_AT.plusSeconds(86400), 중량_세트("100.00", 5));
+            ownerId = UUID.randomUUID();
 
-            // when
-            List<PersonalRecord> renewed = 최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(renewed).isEmpty();
-            assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getScore)
-                    .isEqualTo(new BigDecimal("116.67"));
+            // when & then
+            assertThat(최고_기록(bench)).isEmpty();
         }
     }
 
@@ -140,16 +125,11 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // given
             운동을_남긴다(bench, 중량_세트("100.00", 1), 중량_세트("80.00", 10));
 
-            // when
-            List<PersonalRecord> renewed = 최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(renewed).singleElement()
-                    .extracting(PersonalRecord::weight, PersonalRecord::reps,
-                            PersonalRecord::estimatedOneRepMax)
+            // when & then
+            assertThat(최고_기록(bench)).get()
+                    .extracting(PersonalRecord::weight, PersonalRecord::reps, PersonalRecord::estimatedOneRepMax)
                     .containsExactly(new BigDecimal("80.00"), 10, new BigDecimal("106.67"));
         }
-
     }
 
     @Nested
@@ -163,13 +143,10 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                     new NewWorkoutSet(BigDecimal.ZERO, 12, 0, 60),
                     new NewWorkoutSet(BigDecimal.ZERO, 15, 0, 60));
 
-            // when
-            최고_기록을_다시_센다(pullUp);
-
-            // then
+            // when & then
             assertThat(최고_기록(pullUp)).get()
-                    .extracting(PersonalRecordEntity::getScore)
-                    .isEqualTo(new BigDecimal("15.00"));
+                    .extracting(PersonalRecord::reps, PersonalRecord::estimatedOneRepMax)
+                    .containsExactly(15, null);
         }
 
         @Test
@@ -180,65 +157,30 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
                     new NewWorkoutSet(BigDecimal.ZERO, 0, 60, 60),
                     new NewWorkoutSet(BigDecimal.ZERO, 0, 90, 60));
 
-            // when
-            최고_기록을_다시_센다(plank);
-
-            // then
+            // when & then
             assertThat(최고_기록(plank)).get()
-                    .extracting(PersonalRecordEntity::getScore)
-                    .isEqualTo(new BigDecimal("90.00"));
-        }
-
-        @Test
-        void 비워_둔_세트뿐이면_최고_기록이_생기지_않는다() {
-            // given
-            운동을_남긴다(bench, 중량_세트("0.00", 0));
-
-            // when
-            List<PersonalRecord> renewed = 최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(renewed).isEmpty();
-            assertThat(최고_기록(bench)).isEmpty();
+                    .extracting(PersonalRecord::duration)
+                    .isEqualTo(90);
         }
     }
 
     @Nested
-    class 기록이_사라지면_최고_기록을_다시_세운다 {
+    class 기록이_사라지면_최고_기록도_따라_사라진다 {
 
         @Test
         void 최고_기록을_쥐고_있던_운동을_지우면_그_전_기록으로_돌아간다() {
             // given
             UUID first = 운동을_남긴다(bench, 중량_세트("100.00", 5));
-            최고_기록을_다시_센다(bench);
             UUID best = 운동을_남긴다(bench, WorkoutFixture.STARTED_AT.plusSeconds(86400),
                     중량_세트("120.00", 5));
-            최고_기록을_다시_센다(bench);
 
             // when
-            personalRecordManager.deleteAll(ownerId, List.of(bench));
             workoutManager.delete(workoutFinder.read(best));
-            최고_기록을_다시_센다(bench);
 
             // then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecordEntity::getSetId, PersonalRecordEntity::getScore)
+                    .extracting(PersonalRecord::setId, PersonalRecord::score)
                     .containsExactly(첫_세트_id(first), new BigDecimal("116.67"));
-        }
-
-        @Test
-        void 남은_기록이_없으면_최고_기록도_사라진다() {
-            // given
-            UUID only = 운동을_남긴다(bench, 중량_세트("100.00", 5));
-            최고_기록을_다시_센다(bench);
-
-            // when
-            personalRecordManager.deleteAll(ownerId, List.of(bench));
-            workoutManager.delete(workoutFinder.read(only));
-            최고_기록을_다시_센다(bench);
-
-            // then
-            assertThat(최고_기록(bench)).isEmpty();
         }
     }
 }

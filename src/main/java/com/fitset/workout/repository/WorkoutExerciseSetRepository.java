@@ -24,38 +24,12 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
             @Param("workoutIds") Collection<UUID> workoutIds);
 
     @Query("""
-            select s from WorkoutExerciseSetEntity s, WorkoutExerciseEntity e, WorkoutEntity w
-            where s.workoutExerciseId = e.id and e.workoutId = w.id
-              and w.userId = :userId and e.exerciseId = :exerciseId
-              and s.weight > 0 and s.reps > 0
-            order by s.estimatedOneRepMax desc, s.id asc
+            select s from WorkoutExerciseSetEntity s
+            where s.userId = :userId and s.exerciseId = :exerciseId and s.score > 0
+            order by s.score desc, s.id asc
             limit 1
             """)
-    Optional<WorkoutExerciseSetEntity> findBestByEstimatedOneRepMax(
-            @Param("userId") UUID userId,
-            @Param("exerciseId") UUID exerciseId);
-
-    @Query("""
-            select s from WorkoutExerciseSetEntity s, WorkoutExerciseEntity e, WorkoutEntity w
-            where s.workoutExerciseId = e.id and e.workoutId = w.id
-              and w.userId = :userId and e.exerciseId = :exerciseId
-              and s.reps > 0
-            order by s.reps desc, s.id asc
-            limit 1
-            """)
-    Optional<WorkoutExerciseSetEntity> findBestByReps(
-            @Param("userId") UUID userId,
-            @Param("exerciseId") UUID exerciseId);
-
-    @Query("""
-            select s from WorkoutExerciseSetEntity s, WorkoutExerciseEntity e, WorkoutEntity w
-            where s.workoutExerciseId = e.id and e.workoutId = w.id
-              and w.userId = :userId and e.exerciseId = :exerciseId
-              and s.duration > 0
-            order by s.duration desc, s.id asc
-            limit 1
-            """)
-    Optional<WorkoutExerciseSetEntity> findBestByDuration(
+    Optional<WorkoutExerciseSetEntity> findBestByUserIdAndExerciseId(
             @Param("userId") UUID userId,
             @Param("exerciseId") UUID exerciseId);
 

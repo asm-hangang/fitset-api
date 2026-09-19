@@ -4,6 +4,7 @@ import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.common.dto.PageApiResponse;
 import com.fitset.common.page.CursorSlice;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
@@ -14,6 +15,7 @@ import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.service.PersonalRecordService;
 import com.fitset.workout.service.WorkoutService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -68,10 +70,10 @@ public class WorkoutController implements WorkoutApi {
             @PathVariable UUID workoutId
     ) {
         Workout workout = workoutService.getWorkout(loginUserId, workoutId);
+        List<Exercise> exercises = exerciseService.getExercises(workout.exerciseIds());
 
-        return WorkoutDetailResponse.of(workout,
-                exerciseService.getExercises(workout.exerciseIds()),
-                personalRecordService.getPersonalRecordSetIds(loginUserId, workout.exerciseIds()));
+        return WorkoutDetailResponse.of(workout, exercises,
+                personalRecordService.getPersonalRecordSetIds(loginUserId, exercises));
     }
 
     @Override

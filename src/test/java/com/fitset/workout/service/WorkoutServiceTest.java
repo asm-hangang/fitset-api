@@ -16,7 +16,7 @@ import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.exercise.component.ExerciseReader;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.workout.component.PersonalRecordManager;
+import com.fitset.workout.component.PersonalRecordFinder;
 import com.fitset.workout.component.WorkoutFinder;
 import com.fitset.workout.component.WorkoutManager;
 import com.fitset.workout.domain.NewWorkout;
@@ -52,7 +52,7 @@ class WorkoutServiceTest {
     WorkoutManager workoutManager;
 
     @Mock
-    PersonalRecordManager personalRecordManager;
+    PersonalRecordFinder personalRecordFinder;
 
     @InjectMocks
     WorkoutService service;
@@ -231,14 +231,14 @@ class WorkoutServiceTest {
             UUID ownerId = UUID.randomUUID();
             UUID workoutId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
-            given(workoutManager.save(command)).willReturn(workoutId);
+            given(workoutManager.save(eq(command), any())).willReturn(workoutId);
 
             // when & then
             assertThat(service.createWorkout(command).id()).isEqualTo(workoutId);
         }
 
         @Test
-        void 저장한_뒤_그_종목들의_최고_기록을_다시_세운다() {
+        void 저장한_종목들로_세트를_남긴다() {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
@@ -249,7 +249,7 @@ class WorkoutServiceTest {
             service.createWorkout(command);
 
             // then
-            then(personalRecordManager).should().renew(ownerId, exercises);
+            then(workoutManager).should().save(command, exercises);
         }
     }
 
@@ -284,7 +284,7 @@ class WorkoutServiceTest {
             service.updateWorkout(ownerId, UUID.randomUUID(), newWorkout);
 
             // then
-            then(workoutManager).should().update(workout.id(), newWorkout);
+            then(workoutManager).should().update(eq(workout.id()), eq(newWorkout), any());
         }
     }
 

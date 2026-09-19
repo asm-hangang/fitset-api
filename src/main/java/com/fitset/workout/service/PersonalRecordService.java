@@ -1,5 +1,6 @@
 package com.fitset.workout.service;
 
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.component.PersonalRecordFinder;
 import java.util.Collection;
 import java.util.Set;
@@ -15,7 +16,7 @@ public class PersonalRecordService {
 
     private final PersonalRecordFinder personalRecordFinder;
 
-    public Set<UUID> getPersonalRecordSetIds(UUID loginUserId, Collection<UUID> exerciseIds) {
-        return personalRecordFinder.findRecordSetIdsOwnedBy(loginUserId, exerciseIds);
+    public Set<UUID> getPersonalRecordSetIds(UUID loginUserId, Collection<Exercise> exercises) {
+        return personalRecordFinder.findRecordSetIdsOwnedBy(loginUserId, exercises);
     }
 }

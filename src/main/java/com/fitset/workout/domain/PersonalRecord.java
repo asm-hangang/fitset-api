@@ -7,9 +7,14 @@ import java.util.UUID;
 public record PersonalRecord(
         UUID exerciseId,
         ExerciseType exerciseType,
+        UUID setId,
         BigDecimal weight,
         int reps,
         int duration,
-        BigDecimal estimatedOneRepMax
+        BigDecimal score
 ) {
+
+    public BigDecimal estimatedOneRepMax() {
+        return exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
+    }
 }

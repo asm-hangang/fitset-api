@@ -56,7 +56,8 @@ public final class WorkoutPersister {
             em.persist(exerciseEntity);
             List<WorkoutExerciseSet> sets = new ArrayList<>();
             for (NewWorkoutSet newSet : newExercise.sets()) {
-                WorkoutExerciseSetEntity setEntity = new WorkoutExerciseSetEntity(exerciseEntity.getId(),
+                WorkoutExerciseSetEntity setEntity = new WorkoutExerciseSetEntity(
+                        exerciseEntity.getId(), userId, exercise.exerciseType(), newExercise.exerciseId(),
                         sets.size(), newSet.weight(), newSet.reps(), newSet.duration(), newSet.rest());
                 em.persist(setEntity);
                 sets.add(new WorkoutExerciseSet(setEntity.getId(), setEntity.getWeight(),
