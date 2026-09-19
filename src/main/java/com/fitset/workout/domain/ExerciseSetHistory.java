@@ -7,7 +7,7 @@ import java.util.UUID;
 public record ExerciseSetHistory(
         UUID id,
         Instant createdAt,
-        int orderIndex,
+        int sortOrder,
         BigDecimal weight,
         Integer reps,
         Integer duration,

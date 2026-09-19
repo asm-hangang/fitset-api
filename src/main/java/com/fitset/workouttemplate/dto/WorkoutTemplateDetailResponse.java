@@ -38,13 +38,13 @@ public record WorkoutTemplateDetailResponse(
                 workoutTemplate.name(),
                 workoutTemplate.aiGenerated(),
                 orderedBy(workoutTemplate.exercises(),
-                        (exercise, orderIndex) -> InnerExerciseResponse.of(
-                                exercise, exerciseById.get(exercise.exerciseId()), orderIndex)));
+                        (exercise, sortOrder) -> InnerExerciseResponse.of(
+                                exercise, exerciseById.get(exercise.exerciseId()), sortOrder)));
     }
 
     private static <T, R> List<R> orderedBy(List<T> items, BiFunction<T, Integer, R> mapper) {
         return IntStream.range(0, items.size())
-                .mapToObj(orderIndex -> mapper.apply(items.get(orderIndex), orderIndex))
+                .mapToObj(sortOrder -> mapper.apply(items.get(sortOrder), sortOrder))
                 .toList();
     }
 
@@ -53,36 +53,36 @@ public record WorkoutTemplateDetailResponse(
             UUID exerciseId,
             String exerciseName,
             ExerciseType exerciseType,
-            int orderIndex,
+            int sortOrder,
             List<InnerSetResponse> sets
     ) {
 
         public static InnerExerciseResponse of(
                 WorkoutExerciseTemplate workoutExerciseTemplate,
                 Exercise exercise,
-                int orderIndex
+                int sortOrder
         ) {
             return new InnerExerciseResponse(
                     workoutExerciseTemplate.id(),
                     exercise.id(),
                     exercise.name(),
                     exercise.exerciseType(),
-                    orderIndex,
+                    sortOrder,
                     orderedBy(workoutExerciseTemplate.sets(), InnerSetResponse::of));
         }
     }
 
     public record InnerSetResponse(
             UUID id,
-            int orderIndex,
+            int sortOrder,
             BigDecimal defaultWeight,
             int targetReps,
             int targetDuration
     ) {
 
-        public static InnerSetResponse of(WorkoutExerciseSetTemplate set, int orderIndex) {
+        public static InnerSetResponse of(WorkoutExerciseSetTemplate set, int sortOrder) {
             return new InnerSetResponse(
-                    set.id(), orderIndex, set.defaultWeight(), set.targetReps(), set.targetDuration());
+                    set.id(), sortOrder, set.defaultWeight(), set.targetReps(), set.targetDuration());
         }
     }
 }

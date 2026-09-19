@@ -49,19 +49,19 @@ public class WorkoutManager {
     }
 
     private void saveExercises(UUID workoutId, NewWorkout newWorkout) {
-        int orderIndex = 0;
+        int sortOrder = 0;
         for (NewWorkoutExercise exercise : newWorkout.exercises()) {
             WorkoutExerciseEntity entity = workoutExerciseRepository.save(
-                    new WorkoutExerciseEntity(workoutId, exercise.exerciseId(), orderIndex++));
+                    new WorkoutExerciseEntity(workoutId, exercise.exerciseId(), sortOrder++));
             saveSets(entity.getId(), newWorkout.userId(), exercise);
         }
     }
 
     private void saveSets(UUID workoutExerciseId, UUID userId, NewWorkoutExercise exercise) {
-        int orderIndex = 0;
+        int sortOrder = 0;
         for (NewWorkoutSet set : exercise.sets()) {
             workoutExerciseSetRepository.save(new WorkoutExerciseSetEntity(
-                    workoutExerciseId, userId, exercise.exerciseId(), orderIndex++,
+                    workoutExerciseId, userId, exercise.exerciseId(), sortOrder++,
                     set.weight(), set.reps(), set.duration(), set.rest()));
         }
     }

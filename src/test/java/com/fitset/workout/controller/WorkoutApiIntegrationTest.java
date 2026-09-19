@@ -243,7 +243,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.traceId").exists())
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].createdAt").exists())
-                    .andExpect(jsonPath("$.data.items[0].orderIndex").value(1))
+                    .andExpect(jsonPath("$.data.items[0].sortOrder").value(1))
                     .andExpect(jsonPath("$.data.items[0].weight").value(60.00))
                     .andExpect(jsonPath("$.data.items[0].reps").value(8))
                     .andExpect(jsonPath("$.data.items[0].personalRecord").value(false))

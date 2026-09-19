@@ -83,7 +83,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.name").value("새 루틴"))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.id().toString()))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
-                    .andExpect(jsonPath("$.data.exercises[0].orderIndex").value(0))
+                    .andExpect(jsonPath("$.data.exercises[0].sortOrder").value(0))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].targetReps").value(10));
         }
 
@@ -170,11 +170,11 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.isAiGenerated").value(false))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.id().toString()))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseName").value("바벨 벤치프레스"))
-                    .andExpect(jsonPath("$.data.exercises[0].orderIndex").value(0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].orderIndex").value(0))
+                    .andExpect(jsonPath("$.data.exercises[0].sortOrder").value(0))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].sortOrder").value(0))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].defaultWeight").value(60.0))
                     .andExpect(jsonPath("$.data.exercises[0].sets[0].targetReps").value(10))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[1].orderIndex").value(1));
+                    .andExpect(jsonPath("$.data.exercises[0].sets[1].sortOrder").value(1));
         }
 
         @Test

@@ -13,7 +13,7 @@ public interface WorkoutExerciseTemplateRepository extends Repository<WorkoutExe
 
     WorkoutExerciseTemplateEntity save(WorkoutExerciseTemplateEntity workoutExerciseTemplate);
 
-    List<WorkoutExerciseTemplateEntity> findByWorkoutTemplateIdInOrderByOrderIndexAsc(
+    List<WorkoutExerciseTemplateEntity> findByWorkoutTemplateIdInOrderBySortOrderAsc(
             Collection<UUID> workoutTemplateIds);
 
     @Modifying
