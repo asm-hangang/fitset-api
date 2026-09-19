@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate;
+package com.fitset.workouttemplate.service;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,8 +9,8 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
 import java.util.UUID;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,7 +57,8 @@ class WorkoutTemplateValidatorTest {
             given(workoutTemplateRepository.existsById(any())).willReturn(true);
 
             // when & then
-            assertThatCode(() -> workoutTemplateValidator.verifyExistsIfPresent(UUID.randomUUID())).doesNotThrowAnyException();
+            assertThatCode(() -> workoutTemplateValidator.verifyExistsIfPresent(UUID.randomUUID()))
+                    .doesNotThrowAnyException();
         }
     }
 }

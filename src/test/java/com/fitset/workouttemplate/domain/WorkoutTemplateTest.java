@@ -17,7 +17,8 @@ class WorkoutTemplateTest {
 
         @Test
         void 소유자가_아니면_ROUTINE_FORBIDDEN_예외() {
-            WorkoutTemplate workoutTemplate = WorkoutTemplateFixture.workoutTemplateNamed(UUID.randomUUID(), "가슴·삼두 루틴 A");
+            WorkoutTemplate workoutTemplate =
+                    WorkoutTemplateFixture.workoutTemplateNamed(UUID.randomUUID(), "가슴·삼두 루틴 A");
 
             assertThatThrownBy(() -> workoutTemplate.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)

@@ -1,17 +1,23 @@
-package com.fitset.workouttemplate;
+package com.fitset.workouttemplate.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 
 import com.fitset.common.page.Cursor;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
-import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.fitset.workouttemplate.entity.WorkoutTemplateEntity;
+import com.fitset.workouttemplate.repository.WorkoutExerciseSetTemplateRepository;
+import com.fitset.workouttemplate.repository.WorkoutExerciseTemplateRepository;
+import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,14 +38,37 @@ class WorkoutTemplateFinderTest {
     @Mock
     WorkoutTemplateRepository workoutTemplateRepository;
 
+    @Mock
+    WorkoutExerciseTemplateRepository workoutExerciseTemplateRepository;
+
+    @Mock
+    WorkoutExerciseSetTemplateRepository workoutExerciseSetTemplateRepository;
+
     @InjectMocks
     WorkoutTemplateFinder workoutTemplateFinder;
 
-    private static Slice<WorkoutTemplate> 루틴_페이지(UUID ownerId, int count, boolean hasNext) {
-        List<WorkoutTemplate> content = IntStream.range(0, count)
-                .mapToObj(index -> WorkoutTemplateFixture.workoutTemplateNamed(ownerId, "루틴 " + index))
+    // 영속 전 엔티티는 id·updatedAt 이 null 이라, 커서를 만드는 값만 목으로 채운다.
+    private static WorkoutTemplateEntity 루틴_행(UUID ownerId, String name) {
+        WorkoutTemplateEntity entity = mock(WorkoutTemplateEntity.class);
+        lenient().when(entity.getId()).thenReturn(UUID.randomUUID());
+        lenient().when(entity.getUserId()).thenReturn(ownerId);
+        lenient().when(entity.getName()).thenReturn(name);
+        lenient().when(entity.getUpdatedAt()).thenReturn(Instant.parse("2026-07-03T09:00:00Z"));
+        return entity;
+    }
+
+    private static Slice<WorkoutTemplateEntity> 루틴_페이지(UUID ownerId, int count, boolean hasNext) {
+        List<WorkoutTemplateEntity> content = IntStream.range(0, count)
+                .mapToObj(index -> 루틴_행(ownerId, "루틴 " + index))
                 .toList();
         return new SliceImpl<>(content, PageRequest.ofSize(count == 0 ? 1 : count), hasNext);
+    }
+
+    private void 하위_행_없음() {
+        given(workoutExerciseTemplateRepository.findByWorkoutTemplateIdInOrderByOrderIndexAsc(anyCollection()))
+                .willReturn(List.of());
+        given(workoutExerciseSetTemplateRepository.findByWorkoutTemplateIds(anyCollection()))
+                .willReturn(List.of());
     }
 
     @Nested
@@ -49,7 +78,9 @@ class WorkoutTemplateFinderTest {
         void 커서가_없으면_첫_페이지를_limit_만큼_읽는다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any())).willReturn(루틴_페이지(ownerId, 2, false));
+            Slice<WorkoutTemplateEntity> found = 루틴_페이지(ownerId, 2, false);
+            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any())).willReturn(found);
+            하위_행_없음();
 
             // when
             workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
@@ -80,7 +111,9 @@ class WorkoutTemplateFinderTest {
         void 다음_페이지가_있는지는_슬라이스가_말한_대로_전한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any())).willReturn(루틴_페이지(ownerId, 2, true));
+            Slice<WorkoutTemplateEntity> found = 루틴_페이지(ownerId, 2, true);
+            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any())).willReturn(found);
+            하위_행_없음();
 
             // when
             CursorSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
@@ -94,7 +127,8 @@ class WorkoutTemplateFinderTest {
         void 루틴이_없으면_다음_커서도_없다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any())).willReturn(루틴_페이지(ownerId, 0, false));
+            given(workoutTemplateRepository.findPageByUserId(eq(ownerId), any()))
+                    .willReturn(루틴_페이지(ownerId, 0, false));
 
             // when
             CursorSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(null, 2));
