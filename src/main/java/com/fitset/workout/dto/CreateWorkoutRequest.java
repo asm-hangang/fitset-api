@@ -51,11 +51,7 @@ public record CreateWorkoutRequest(
     ) {
 
         NewWorkoutSet toNewWorkoutSet() {
-            return new NewWorkoutSet(
-                    weight == null ? BigDecimal.ZERO : weight,
-                    reps == null ? 0 : reps,
-                    duration == null ? 0 : duration,
-                    rest == null ? 0 : rest);
+            return new NewWorkoutSet(weight, reps, duration, rest == null ? 0 : rest);
         }
     }
 }

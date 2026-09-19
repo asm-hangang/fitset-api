@@ -1,5 +1,6 @@
 package com.fitset.workout.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -600,6 +601,24 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                                             { "weight": 80.0, "reps": 5, "duration": 0, "rest": 90 }""")))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.newPersonalRecords").isEmpty());
+        }
+
+        @Test
+        void 맨몸_종목은_중량_없이_기록해도_그대로_돌아온다() throws Exception {
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise pullUp = ExercisePersister.persistPullUp(em, bench.equipmentId());
+            UUID workoutId = 커밋한다(userId, recordBody(pullUp.id(),
+                    """
+                            { "reps": 15, "rest": 90 }"""));
+
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].reps").value(15))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].weight").value(nullValue()))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].duration").value(nullValue()))
+                    .andExpect(jsonPath("$.data.exercises[0].sets[0].personalRecord").value(true));
         }
 
         @Test

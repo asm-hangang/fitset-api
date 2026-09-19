@@ -202,17 +202,18 @@ CREATE TABLE IF NOT EXISTS workout_exercise_history (
 
 -- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록을 조인 없이 한 인덱스로 찾으려고 둔다.
 -- one_rep_max 는 weight/reps 를 Epley 공식으로 환산한 추정치다. 종목 유형별 기록 조회가 인덱스를 타도록 셋을 나눠 건다.
+-- weight/reps/duration 은 그 종목에 해당하는 것만 채운다. 비워 둔 것과 0 을 기록한 것은 다르다.
 CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     id                  BINARY(16)   NOT NULL,
     workout_exercise_history_id BINARY(16)   NOT NULL,
     user_id             BINARY(16)   NOT NULL,
     exercise_id         BINARY(16)   NOT NULL,
     order_index         INTEGER      NOT NULL,
-    weight              DECIMAL(6,2) NOT NULL,
-    reps                INTEGER      NOT NULL,
-    duration    INTEGER      NOT NULL,
+    weight              DECIMAL(6,2),
+    reps                INTEGER,
+    duration    INTEGER,
     rest        INTEGER      NOT NULL,
-    one_rep_max DECIMAL(10,2) NOT NULL,
+    one_rep_max DECIMAL(10,2),
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),

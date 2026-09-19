@@ -92,8 +92,8 @@ public record WorkoutDetailResponse(
             UUID id,
             int orderIndex,
             BigDecimal weight,
-            int reps,
-            int duration,
+            Integer reps,
+            Integer duration,
             int rest,
             boolean personalRecord
     ) {

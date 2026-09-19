@@ -29,19 +29,19 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
-    @Column(name = "weight", nullable = false, precision = 6, scale = 2)
+    @Column(name = "weight", precision = 6, scale = 2)
     private BigDecimal weight;
 
-    @Column(nullable = false)
-    private int reps;
+    @Column(name = "reps")
+    private Integer reps;
 
-    @Column(name = "duration", nullable = false)
-    private int duration;
+    @Column(name = "duration")
+    private Integer duration;
 
     @Column(name = "rest", nullable = false)
     private int rest;
 
-    @Column(name = "one_rep_max", nullable = false, precision = 10, scale = 2)
+    @Column(name = "one_rep_max", precision = 10, scale = 2)
     private BigDecimal oneRepMax;
 
     public WorkoutExerciseSetEntity(
@@ -50,8 +50,8 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
             UUID exerciseId,
             int orderIndex,
             BigDecimal weight,
-            int reps,
-            int duration,
+            Integer reps,
+            Integer duration,
             int rest
     ) {
         this.workoutExerciseId = workoutExerciseId;

@@ -100,7 +100,7 @@ class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 비워_둔_세트뿐이면_최고_기록이_없다() {
             // given
-            운동을_남긴다(bench, 중량_세트("0.00", 0));
+            운동을_남긴다(bench, new NewWorkoutSet(null, null, null, 60));
 
             // when & then
             assertThat(최고_기록(bench)).isEmpty();
@@ -140,13 +140,13 @@ class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
             // given
             Exercise pullUp = ExercisePersister.persistPullUp(em, bench.equipmentId());
             운동을_남긴다(pullUp,
-                    new NewWorkoutSet(BigDecimal.ZERO, 12, 0, 60),
-                    new NewWorkoutSet(BigDecimal.ZERO, 15, 0, 60));
+                    new NewWorkoutSet(null, 12, null, 60),
+                    new NewWorkoutSet(null, 15, null, 60));
 
             // when & then
             assertThat(최고_기록(pullUp)).get()
-                    .extracting(PersonalRecord::reps)
-                    .isEqualTo(15);
+                    .extracting(PersonalRecord::reps, PersonalRecord::weight, PersonalRecord::oneRepMax)
+                    .containsExactly(15, null, null);
         }
 
         @Test
@@ -154,13 +154,13 @@ class PersonalRecordFinderIntegrationTest extends ApiIntegrationTestSupport {
             // given
             Exercise plank = ExercisePersister.persistPlank(em, bench.equipmentId());
             운동을_남긴다(plank,
-                    new NewWorkoutSet(BigDecimal.ZERO, 0, 60, 60),
-                    new NewWorkoutSet(BigDecimal.ZERO, 0, 90, 60));
+                    new NewWorkoutSet(null, null, 60, 60),
+                    new NewWorkoutSet(null, null, 90, 60));
 
             // when & then
             assertThat(최고_기록(plank)).get()
-                    .extracting(PersonalRecord::duration)
-                    .isEqualTo(90);
+                    .extracting(PersonalRecord::duration, PersonalRecord::reps)
+                    .containsExactly(90, null);
         }
     }
 

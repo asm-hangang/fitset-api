@@ -11,7 +11,10 @@ public final class OneRepMax {
 
     private OneRepMax() {}
 
-    public static BigDecimal of(BigDecimal weight, int reps) {
+    public static BigDecimal of(BigDecimal weight, Integer reps) {
+        if (weight == null || reps == null) {
+            return null;
+        }
         if (needsNoConversion(reps)) {
             return weight.setScale(SCALE, RoundingMode.HALF_UP);
         }

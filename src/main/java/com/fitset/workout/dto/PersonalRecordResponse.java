@@ -9,8 +9,8 @@ public record PersonalRecordResponse(
         UUID exerciseId,
         ExerciseType exerciseType,
         BigDecimal weight,
-        int reps,
-        int duration,
+        Integer reps,
+        Integer duration,
         BigDecimal oneRepMax
 ) {
 
