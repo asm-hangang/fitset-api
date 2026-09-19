@@ -7,7 +7,7 @@ import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutMonth;
-import com.fitset.workouttemplate.WorkoutTemplateValidator;
+import com.fitset.workouttemplate.service.WorkoutTemplateValidator;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -12,12 +12,12 @@ public record WorkoutTemplateSummaryResponse(
         Instant updatedAt
 ) {
 
-    public static WorkoutTemplateSummaryResponse from(WorkoutTemplate workoutTemplate) {
+    public static WorkoutTemplateSummaryResponse of(WorkoutTemplate workoutTemplate) {
         return new WorkoutTemplateSummaryResponse(
-                workoutTemplate.getId(),
-                workoutTemplate.getName(),
-                workoutTemplate.isAiGenerated(),
+                workoutTemplate.id(),
+                workoutTemplate.name(),
+                workoutTemplate.aiGenerated(),
                 workoutTemplate.exerciseCount(),
-                workoutTemplate.getUpdatedAt());
+                workoutTemplate.updatedAt());
     }
 }

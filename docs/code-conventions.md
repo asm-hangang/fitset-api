@@ -28,7 +28,7 @@ src/main/java/com/fitset
 ├── user/             profile/ · bodyweight/ · avoidedmuscle/
 ├── exercise/         Exercise 코어 + muscle/ · equipment/
 ├── workout/          controller/ · service/ · repository/ + domain/ · dto/ · entity/
-├── workouttemplate/  (workout 과 같은 모양으로 옮겨 간다)
+├── workouttemplate/  controller/ · service/ · repository/ + domain/ · dto/ · entity/
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
     └── page/         Cursor · PageQuery · CursorSlice — 커서 페이지네이션
@@ -182,6 +182,7 @@ public class ExerciseController implements ExerciseApi {
   - **다른 도메인에 넘겨주려고 위임만 하는 메서드를 `XxxService` 에 만들지 않는다.** 남이 쓸 접근이면 그 feature 의 구현 역할에 두고, 호출자가 그 구현 역할을 직접 주입한다. 서비스를 우회로로 쓰면 한 유스케이스의 입구가 둘이 된다.
 - **규칙**
   - 클래스명 `XxxService`. 조회 부담이 크면 `XxxQueryService` / `XxxCommandService`로 분리 가능.
+  - **공개 메서드 이름은 `get`·`create`·`update`·`delete` 네 가지로 시작한다.** 서비스는 유스케이스의 입구라 바깥이 무엇을 하려는지가 이름에 드러나야 한다. `read*` 는 자원을 읽어 오는 구현 역할(`XxxReader`·`XxxFinder`)의 말이므로 서비스에 쓰지 않고, 전체 교체도 `replace*` 대신 `update*` 로 적는다(PUT 이 전체 교체라는 사실은 HTTP 메서드가 말한다).
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
   - 입력은 커맨드(`NewXxx`)나 식별자, 출력은 도메인 모델. 생성은 **만들어진 식별자만** 돌려주고, 전체 교체는 아무것도 돌려주지 않는다.
   - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.** 이름 붙인 의도와 기계적 조립이 같은 높이로 섞이면 무엇을 하는 코드인지 읽히지 않는다. **규칙·검증처럼 이름이 필요한 것만** private 메서드로 떼고, 조회·조립은 같은 평면에 남긴다. 단순 조회까지 이름을 붙여 계층을 만들지 않는다.
@@ -436,7 +437,7 @@ public class GlobalExceptionHandler {
   - **요청 이름은 동작으로 시작한다** — `CreateWorkoutRequest`·`CreateWorkoutTemplateRequest`. 무엇을 하는 요청인지가 먼저 읽힌다.
   - 응답은 담긴 내용으로 이름 짓는다(`WorkoutDetailResponse`·`WorkoutSummaryResponse`). 한 응답을 여러 엔드포인트가 함께 쓰므로 동작을 이름에 박으면 거짓말이 된다. 다만 **한 동작에만 쓰이는 응답은 동작을 앞에 둔다**(`CreateWorkoutResponse`).
   - 목록 아이템도 `XxxResponse`를 쓰고, 단건 상세는 `XxxDetailResponse`로 구분한다.
-  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `WorkoutTemplateDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `WorkoutTemplateCommitRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
+  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — 예: `WorkoutTemplateDetailResponse`의 `InnerExerciseResponse`·`InnerSetResponse`, `CreateWorkoutTemplateRequest`의 `InnerExerciseRequest`·`InnerSetRequest`. 최상위 DTO와 그 안에 감싸인 하위 구조를 이름만으로 구분하기 위함.
   - 위치는 각 도메인 패키지 하위 `dto`.
 - **규칙**
   - 모두 **`record`** 로 정의(불변).

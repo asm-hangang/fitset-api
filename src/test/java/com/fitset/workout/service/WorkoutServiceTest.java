@@ -20,7 +20,7 @@ import com.fitset.workout.domain.NewWorkout;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutMonth;
-import com.fitset.workouttemplate.WorkoutTemplateValidator;
+import com.fitset.workouttemplate.service.WorkoutTemplateValidator;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
