@@ -3,7 +3,7 @@ package com.fitset.workout.controller;
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.common.dto.PageApiResponse;
-import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workout.domain.Workout;
@@ -43,12 +43,12 @@ public class WorkoutController implements WorkoutApi {
     public PageApiResponse<WorkoutSummaryResponse> getWorkouts(
             @LoginUser UUID loginUserId,
             @RequestParam(required = false) String yearMonth,
-            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        CursorSlice<Workout> page = workoutService.getWorkouts(loginUserId, yearMonth, cursor, limit);
+        PageSlice<Workout> slice = workoutService.getWorkouts(loginUserId, yearMonth, page, limit);
 
-        return PageApiResponse.of(page.map(WorkoutSummaryResponse::of));
+        return PageApiResponse.of(slice.map(WorkoutSummaryResponse::of));
     }
 
     @Override

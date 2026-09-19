@@ -77,25 +77,25 @@
 }
 ```
 
-### 목록 성공 (커서 페이지네이션)
+### 목록 성공 (페이지네이션)
 ```json
 {
   "traceId": "01JXYZ",
   "data": {
     "items": [ { "id": "550e8400-..." } ],
-    "page": { "hasNext": true, "lastCursor": "eyJ..." }
+    "page": { "hasNext": true }
   }
 }
 ```
 
-목록 요청은 쿼리 파라미터 `cursor`·`limit` 을 받는다.
+목록 요청은 쿼리 파라미터 `page`·`limit` 을 받는다.
 
 | 파라미터 | 필수 | 설명 |
 | --- | --- | --- |
-| `cursor` | N | 직전 응답의 `page.lastCursor`. 첫 페이지는 생략한다. 클라이언트가 해석하지 않는 불투명 문자열이다. |
+| `page` | N | 0 부터 시작하는 페이지 번호. 기본 0. 음수면 `400 INVALID_REQUEST`. |
 | `limit` | N | 페이지당 개수. 기본 20, 범위 1~100. 벗어나면 `400 INVALID_REQUEST`. |
 
-마지막 페이지면 `hasNext` 는 `false`, 목록이 비면 `lastCursor` 는 `null` 이다.
+`page` 를 하나씩 올려 다음 페이지를 잇고, 마지막 페이지면 `hasNext` 가 `false` 다. 전체 개수·전체 페이지 수는 내려주지 않는다 — 쓰는 곳이 없어 count 쿼리를 피한다.
 
 ### 오류
 ```json

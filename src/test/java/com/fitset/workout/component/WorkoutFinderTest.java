@@ -10,8 +10,7 @@ import static org.mockito.BDDMockito.then;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.Cursor;
-import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutMonth;
@@ -79,13 +78,13 @@ class WorkoutFinderTest {
     class 사용자는_본인_운동_기록_목록을_페이지로_받는다 {
 
         @Test
-        void 커서가_없으면_첫_페이지를_limit_만큼_읽는다() {
+        void 첫_페이지는_limit_만큼_읽는다() {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutRepository.findPageByUserId(eq(ownerId), any())).willReturn(운동_기록_페이지(ownerId, 2, false));
 
             // when
-            workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(null, 2));
+            workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(0, 2));
 
             // then
             then(workoutRepository).should()
@@ -93,20 +92,18 @@ class WorkoutFinderTest {
         }
 
         @Test
-        void 커서가_있으면_그_뒤부터_읽는다() {
+        void 페이지_번호를_주면_그_페이지를_읽는다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            Cursor cursor = new Cursor(Instant.parse("2026-07-03T09:00:00Z"), UUID.randomUUID());
-            given(workoutRepository.findNextPageByUserId(eq(ownerId), any(), any(), any()))
-                    .willReturn(운동_기록_페이지(ownerId, 0, false));
+            given(workoutRepository.findPageByUserId(eq(ownerId), any())).willReturn(운동_기록_페이지(ownerId, 0, false));
 
             // when
-            workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(cursor.encode(), 2));
+            workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(3, 2));
 
             // then
             then(workoutRepository).should()
-                    .findNextPageByUserId(eq(ownerId), eq(cursor.sortedAt()), eq(cursor.id()),
-                            argThat(pageable -> pageable.getPageSize() == 2));
+                    .findPageByUserId(eq(ownerId),
+                            argThat(pageable -> pageable.getPageNumber() == 3 && pageable.getPageSize() == 2));
         }
 
         @Test
@@ -116,7 +113,7 @@ class WorkoutFinderTest {
             given(workoutRepository.findPageByUserId(eq(ownerId), any())).willReturn(운동_기록_페이지(ownerId, 2, true));
 
             // when
-            CursorSlice<Workout> page = workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(null, 2));
+            PageSlice<Workout> page = workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(0, 2));
 
             // then
             assertThat(page.items()).hasSize(2);
@@ -132,7 +129,7 @@ class WorkoutFinderTest {
                     .willReturn(운동_기록_페이지(ownerId, 2, false));
 
             // when
-            workoutFinder.findPageOwnedBy(ownerId, month, PageQuery.of(null, 2));
+            workoutFinder.findPageOwnedBy(ownerId, month, PageQuery.of(0, 2));
 
             // then
             then(workoutRepository).should()
@@ -141,35 +138,17 @@ class WorkoutFinderTest {
         }
 
         @Test
-        void 달과_커서를_함께_주면_그_달_안에서_이어_읽는다() {
-            // given
-            UUID ownerId = UUID.randomUUID();
-            WorkoutMonth month = new WorkoutMonth("2026-07");
-            Cursor cursor = new Cursor(Instant.parse("2026-07-10T09:00:00Z"), UUID.randomUUID());
-            given(workoutRepository.findNextPageByUserIdInRange(eq(ownerId), any(), any(), any(), any(), any()))
-                    .willReturn(운동_기록_페이지(ownerId, 0, false));
-
-            // when
-            workoutFinder.findPageOwnedBy(ownerId, month, PageQuery.of(cursor.encode(), 2));
-
-            // then
-            then(workoutRepository).should()
-                    .findNextPageByUserIdInRange(eq(ownerId), eq(month.startInclusive()), eq(month.endExclusive()),
-                            eq(cursor.sortedAt()), eq(cursor.id()), argThat(pageable -> pageable.getPageSize() == 2));
-        }
-
-        @Test
-        void 운동_기록이_없으면_다음_커서도_없다() {
+        void 운동_기록이_없으면_빈_페이지다() {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutRepository.findPageByUserId(eq(ownerId), any())).willReturn(운동_기록_페이지(ownerId, 0, false));
 
             // when
-            CursorSlice<Workout> page = workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(null, 2));
+            PageSlice<Workout> page = workoutFinder.findPageOwnedBy(ownerId, null, PageQuery.of(0, 2));
 
             // then
             assertThat(page.items()).isEmpty();
-            assertThat(page.lastCursor()).isNull();
+            assertThat(page.hasNext()).isFalse();
         }
     }
 }

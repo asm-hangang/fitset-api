@@ -4,9 +4,8 @@ import static java.util.stream.Collectors.groupingBy;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.Cursor;
-import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
+import com.fitset.common.page.PageSlice;
 import com.fitset.workout.domain.WorkoutCalendarDay;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
@@ -23,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 
@@ -46,10 +44,10 @@ public class WorkoutFinder {
                 userId, month.startInclusive(), month.endExclusive());
     }
 
-    public CursorSlice<Workout> findPageOwnedBy(UUID userId, WorkoutMonth month, PageQuery query) {
-        CursorSlice<WorkoutEntity> page = CursorSlice.of(fetch(userId, month, query), WorkoutFinder::cursorOf);
+    public PageSlice<Workout> findPageOwnedBy(UUID userId, WorkoutMonth month, PageQuery query) {
+        PageSlice<WorkoutEntity> page = PageSlice.of(fetch(userId, month, query));
 
-        return new CursorSlice<>(readAll(page.items()), page.hasNext(), page.lastCursor());
+        return new PageSlice<>(readAll(page.items()), page.hasNext());
     }
 
     private List<Workout> readAll(List<WorkoutEntity> entities) {
@@ -91,37 +89,10 @@ public class WorkoutFinder {
     }
 
     private Slice<WorkoutEntity> fetch(UUID userId, WorkoutMonth month, PageQuery query) {
-        PageRequest pageRequest = PageRequest.ofSize(query.limit());
         if (month == null) {
-            return fetchAllPeriod(userId, query, pageRequest);
+            return workoutRepository.findPageByUserId(userId, query.toPageRequest());
         }
-        return fetchInMonth(userId, month, query, pageRequest);
-    }
-
-    private Slice<WorkoutEntity> fetchAllPeriod(UUID userId, PageQuery query, PageRequest pageRequest) {
-        if (!query.hasCursor()) {
-            return workoutRepository.findPageByUserId(userId, pageRequest);
-        }
-        Cursor cursor = query.cursor();
-        return workoutRepository.findNextPageByUserId(userId, cursor.sortedAt(), cursor.id(), pageRequest);
-    }
-
-    private Slice<WorkoutEntity> fetchInMonth(
-            UUID userId,
-            WorkoutMonth month,
-            PageQuery query,
-            PageRequest pageRequest
-    ) {
-        if (!query.hasCursor()) {
-            return workoutRepository.findPageByUserIdInRange(
-                    userId, month.startInclusive(), month.endExclusive(), pageRequest);
-        }
-        Cursor cursor = query.cursor();
-        return workoutRepository.findNextPageByUserIdInRange(
-                userId, month.startInclusive(), month.endExclusive(), cursor.sortedAt(), cursor.id(), pageRequest);
-    }
-
-    private static Cursor cursorOf(WorkoutEntity workout) {
-        return new Cursor(workout.getStartedAt(), workout.getId());
+        return workoutRepository.findPageByUserIdInRange(
+                userId, month.startInclusive(), month.endExclusive(), query.toPageRequest());
     }
 }

@@ -12,7 +12,7 @@ import static org.mockito.Mockito.times;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.exercise.component.ExerciseReader;
@@ -81,12 +81,11 @@ class WorkoutServiceTest {
         void 찾아온_페이지를_그대로_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            CursorSlice<Workout> found =
-                    new CursorSlice<>(List.of(운동_기록(ownerId, null)), true, "다음커서");
+            PageSlice<Workout> found = new PageSlice<>(List.of(운동_기록(ownerId, null)), true);
             given(workoutFinder.findPageOwnedBy(eq(ownerId), any(), any())).willReturn(found);
 
             // when
-            CursorSlice<Workout> page = service.getWorkouts(ownerId, null, null, 20);
+            PageSlice<Workout> page = service.getWorkouts(ownerId, null, 0, 20);
 
             // then
             assertThat(page).isSameAs(found);
@@ -98,10 +97,10 @@ class WorkoutServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutFinder.findPageOwnedBy(eq(ownerId), any(), any()))
-                    .willReturn(new CursorSlice<>(List.of(), false, null));
+                    .willReturn(new PageSlice<>(List.of(), false));
 
             // when
-            service.getWorkouts(ownerId, "2026-07", null, 20);
+            service.getWorkouts(ownerId, "2026-07", 0, 20);
 
             // then
             ArgumentCaptor<WorkoutMonth> captor = ArgumentCaptor.forClass(WorkoutMonth.class);
@@ -111,7 +110,7 @@ class WorkoutServiceTest {
 
         @Test
         void 달_표기가_어긋나면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> service.getWorkouts(UUID.randomUUID(), "2026년 7월", null, 20))
+            assertThatThrownBy(() -> service.getWorkouts(UUID.randomUUID(), "2026년 7월", 0, 20))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);

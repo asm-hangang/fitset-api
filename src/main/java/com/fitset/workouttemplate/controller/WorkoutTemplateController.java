@@ -2,7 +2,7 @@ package com.fitset.workouttemplate.controller;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.PageApiResponse;
-import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
@@ -36,12 +36,12 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
     @GetMapping(path = "/routines", version = "1")
     public PageApiResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             @LoginUser UUID loginUserId,
-            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        CursorSlice<WorkoutTemplate> page = workoutTemplateService.getWorkoutTemplates(loginUserId, cursor, limit);
+        PageSlice<WorkoutTemplate> slice = workoutTemplateService.getWorkoutTemplates(loginUserId, page, limit);
 
-        return PageApiResponse.of(page.map(WorkoutTemplateSummaryResponse::of));
+        return PageApiResponse.of(slice.map(WorkoutTemplateSummaryResponse::of));
     }
 
     @Override

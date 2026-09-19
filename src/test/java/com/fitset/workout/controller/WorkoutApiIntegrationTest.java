@@ -281,24 +281,22 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 달_안에서도_커서로_이어_받는다() throws Exception {
+        void 달_안에서도_다음_페이지로_이어_받는다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             운동_기록을_저장한다(ownerId, bench, "2026-07-03T09:00:00Z");
             운동_기록을_저장한다(ownerId, bench, "2026-07-04T09:00:00Z");
-            운동_기록을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z"); // 다른 달은 커서를 넘겨도 섞이지 않아야 한다
+            운동_기록을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z"); // 다른 달은 페이지를 넘겨도 섞이지 않아야 한다
 
-            String body = mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
+            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-04T09:00:00Z"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(true))
-                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-            String lastCursor = JsonPath.read(body, "$.data.page.lastCursor");
+                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
-                            .param("cursor", lastCursor)
+                            .param("page", "1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
@@ -404,10 +402,10 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Nested
-    class 사용자는_운동_기록_목록을_커서로_이어_받을_수_있다 {
+    class 사용자는_운동_기록_목록을_페이지로_이어_받을_수_있다 {
 
         @Test
-        void 첫_페이지는_limit_만큼_시작_최신순으로_주고_다음_커서를_함께_준다() throws Exception {
+        void 첫_페이지는_limit_만큼_시작_최신순으로_준다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
             운동_기록_셋을_저장한다(ownerId);
@@ -419,19 +417,17 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-05T09:00:00Z"))
                     .andExpect(jsonPath("$.data.items[1].startedAt").value("2026-07-04T09:00:00Z"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(true))
-                    .andExpect(jsonPath("$.data.page.lastCursor").isNotEmpty());
+                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
         }
 
         @Test
-        void 받은_커서를_넘기면_그_다음부터_이어_준다() throws Exception {
+        void 다음_페이지_번호를_넘기면_그_다음부터_이어_준다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
             운동_기록_셋을_저장한다(ownerId);
-            String lastCursor = 첫_페이지_커서(ownerId);
 
             // when & then
-            mockMvc.perform(get("/api/v1/workouts").param("limit", "2").param("cursor", lastCursor)
+            mockMvc.perform(get("/api/v1/workouts").param("limit", "2").param("page", "1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
@@ -440,8 +436,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 커서가_깨졌으면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts").param("cursor", "망가진커서")
+        void page_가_음수면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/workouts").param("page", "-1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
@@ -462,13 +458,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                         WorkoutFixture.STARTED_AT.plus(day, ChronoUnit.DAYS),
                         WorkoutFixture.ENDED_AT.plus(day, ChronoUnit.DAYS));
             }
-        }
-
-        private String 첫_페이지_커서(UUID ownerId) throws Exception {
-            String body = mockMvc.perform(get("/api/v1/workouts").param("limit", "2")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
-                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-            return JsonPath.read(body, "$.data.page.lastCursor");
         }
     }
 

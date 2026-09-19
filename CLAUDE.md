@@ -28,7 +28,7 @@
 
 ## 핵심 요약
 
-- 응답은 `traceId` + `data`(목록은 `data.items`+`data.page{hasNext,lastCursor}`) / 실패는 `error`.
+- 응답은 `traceId` + `data`(목록은 `data.items`+`data.page{hasNext}`) / 실패는 `error`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
 - 계층 의존은 안쪽으로만. 엔티티를 응답에 노출하지 않고 DTO로 변환.
 - 예외는 `BusinessException(ErrorCode)`로 통일, 변환은 `@RestControllerAdvice`.

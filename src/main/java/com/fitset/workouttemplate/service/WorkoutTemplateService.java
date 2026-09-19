@@ -1,7 +1,7 @@
 package com.fitset.workouttemplate.service;
 
-import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
+import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.workouttemplate.component.WorkoutTemplateFinder;
 import com.fitset.workouttemplate.component.WorkoutTemplateManager;
@@ -21,8 +21,8 @@ public class WorkoutTemplateService {
     private final WorkoutTemplateManager workoutTemplateManager;
     private final ExerciseValidator exerciseValidator;
 
-    public CursorSlice<WorkoutTemplate> getWorkoutTemplates(UUID loginUserId, String cursor, int limit) {
-        return workoutTemplateFinder.findPageOwnedBy(loginUserId, PageQuery.of(cursor, limit));
+    public PageSlice<WorkoutTemplate> getWorkoutTemplates(UUID loginUserId, int page, int limit) {
+        return workoutTemplateFinder.findPageOwnedBy(loginUserId, PageQuery.of(page, limit));
     }
 
     public WorkoutTemplate getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {

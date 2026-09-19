@@ -2,23 +2,25 @@ package com.fitset.common.page;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import org.springframework.data.domain.PageRequest;
 
 public record PageQuery(
-        Cursor cursor,
+        int page,
         int limit
 ) {
 
+    private static final int MIN_PAGE = 0;
     private static final int MIN_LIMIT = 1;
     private static final int MAX_LIMIT = 100;
 
-    public static PageQuery of(String encodedCursor, int limit) {
-        if (limit < MIN_LIMIT || limit > MAX_LIMIT) {
+    public static PageQuery of(int page, int limit) {
+        if (page < MIN_PAGE || limit < MIN_LIMIT || limit > MAX_LIMIT) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
-        return new PageQuery(encodedCursor == null ? null : Cursor.decode(encodedCursor), limit);
+        return new PageQuery(page, limit);
     }
 
-    public boolean hasCursor() {
-        return cursor != null;
+    public PageRequest toPageRequest() {
+        return PageRequest.of(page, limit);
     }
 }

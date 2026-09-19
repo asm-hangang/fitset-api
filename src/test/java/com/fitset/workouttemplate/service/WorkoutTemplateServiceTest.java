@@ -11,7 +11,7 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.CursorSlice;
+import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import com.fitset.workouttemplate.component.WorkoutTemplateFinder;
@@ -59,16 +59,15 @@ class WorkoutTemplateServiceTest {
         void 찾아온_페이지를_그대로_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            CursorSlice<WorkoutTemplate> found = new CursorSlice<>(List.of(루틴(ownerId)), true, "다음커서");
+            PageSlice<WorkoutTemplate> found = new PageSlice<>(List.of(루틴(ownerId)), true);
             given(workoutTemplateFinder.findPageOwnedBy(eq(ownerId), any())).willReturn(found);
 
             // when
-            CursorSlice<WorkoutTemplate> page = service.getWorkoutTemplates(ownerId, null, 20);
+            PageSlice<WorkoutTemplate> page = service.getWorkoutTemplates(ownerId, 0, 20);
 
             // then
             assertThat(page.items()).hasSize(1);
             assertThat(page.hasNext()).isTrue();
-            assertThat(page.lastCursor()).isEqualTo("다음커서");
         }
 
         @Test
@@ -76,10 +75,10 @@ class WorkoutTemplateServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutTemplateFinder.findPageOwnedBy(eq(ownerId), any()))
-                    .willReturn(new CursorSlice<>(List.of(), false, null));
+                    .willReturn(new PageSlice<>(List.of(), false));
 
             // when
-            CursorSlice<WorkoutTemplate> page = service.getWorkoutTemplates(ownerId, null, 20);
+            PageSlice<WorkoutTemplate> page = service.getWorkoutTemplates(ownerId, 0, 20);
 
             // then
             assertThat(page.items()).isEmpty();

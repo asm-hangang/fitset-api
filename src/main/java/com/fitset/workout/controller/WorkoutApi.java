@@ -17,11 +17,11 @@ public interface WorkoutApi {
 
     @Operation(
             summary = "운동 기록 목록 조회",
-            description = "본인 운동 기록을 최신순으로 조회한다. 응답의 page.lastCursor 를 cursor 로 넘겨 다음 페이지를 잇는다.")
+            description = "본인 운동 기록을 최신순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
     PageApiResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간.") String yearMonth,
-            @Parameter(description = "직전 응답의 page.lastCursor. 첫 페이지는 생략한다.") String cursor,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
             @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
 

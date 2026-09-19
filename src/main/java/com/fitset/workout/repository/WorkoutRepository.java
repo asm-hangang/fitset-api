@@ -24,19 +24,6 @@ public interface WorkoutRepository extends Repository<WorkoutEntity, UUID> {
     @Query("""
             select h from WorkoutEntity h
             where h.userId = :userId
-              and (h.startedAt < :startedAt or (h.startedAt = :startedAt and h.id < :id))
-            order by h.startedAt desc, h.id desc
-            """)
-    Slice<WorkoutEntity> findNextPageByUserId(
-            @Param("userId") UUID userId,
-            @Param("startedAt") Instant startedAt,
-            @Param("id") UUID id,
-            Pageable pageable
-    );
-
-    @Query("""
-            select h from WorkoutEntity h
-            where h.userId = :userId
               and h.startedAt >= :startInclusive and h.startedAt < :endExclusive
             order by h.startedAt desc, h.id desc
             """)
@@ -44,22 +31,6 @@ public interface WorkoutRepository extends Repository<WorkoutEntity, UUID> {
             @Param("userId") UUID userId,
             @Param("startInclusive") Instant startInclusive,
             @Param("endExclusive") Instant endExclusive,
-            Pageable pageable
-    );
-
-    @Query("""
-            select h from WorkoutEntity h
-            where h.userId = :userId
-              and h.startedAt >= :startInclusive and h.startedAt < :endExclusive
-              and (h.startedAt < :startedAt or (h.startedAt = :startedAt and h.id < :id))
-            order by h.startedAt desc, h.id desc
-            """)
-    Slice<WorkoutEntity> findNextPageByUserIdInRange(
-            @Param("userId") UUID userId,
-            @Param("startInclusive") Instant startInclusive,
-            @Param("endExclusive") Instant endExclusive,
-            @Param("startedAt") Instant startedAt,
-            @Param("id") UUID id,
             Pageable pageable
     );
 
