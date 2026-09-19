@@ -1,8 +1,7 @@
 package com.fitset.workout.entity;
 
 import com.fitset.common.domain.BaseEntity;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.workout.domain.PersonalRecordScore;
+import com.fitset.workout.domain.OneRepMax;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -42,13 +41,12 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
     @Column(name = "rest", nullable = false)
     private int rest;
 
-    @Column(name = "score", nullable = false, precision = 10, scale = 2)
-    private BigDecimal score;
+    @Column(name = "one_rep_max", nullable = false, precision = 10, scale = 2)
+    private BigDecimal oneRepMax;
 
     public WorkoutExerciseSetEntity(
             UUID workoutExerciseId,
             UUID userId,
-            ExerciseType exerciseType,
             UUID exerciseId,
             int orderIndex,
             BigDecimal weight,
@@ -64,6 +62,6 @@ public class WorkoutExerciseSetEntity extends BaseEntity {
         this.reps = reps;
         this.duration = duration;
         this.rest = rest;
-        this.score = PersonalRecordScore.of(exerciseType, weight, reps, duration);
+        this.oneRepMax = OneRepMax.of(weight, reps);
     }
 }

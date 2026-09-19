@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_history (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록을 조인 없이 한 인덱스로 찾으려고 둔다.
--- score 는 그 종목 기준 비교값(추정 1RM / 횟수 / 시간)이라 종목 유형이 바뀌면 다시 채워야 한다.
+-- one_rep_max 는 weight/reps 를 Epley 공식으로 환산한 추정치다. 종목 유형별 기록 조회가 인덱스를 타도록 셋을 나눠 건다.
 CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     id                  BINARY(16)   NOT NULL,
     workout_exercise_history_id BINARY(16)   NOT NULL,
@@ -212,10 +212,12 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     reps                INTEGER      NOT NULL,
     duration    INTEGER      NOT NULL,
     rest        INTEGER      NOT NULL,
-    score       DECIMAL(10,2) NOT NULL,
+    one_rep_max DECIMAL(10,2) NOT NULL,
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_workout_exercise_set_history_record (user_id, exercise_id, score),
+    KEY idx_workout_exercise_set_history_one_rep_max (user_id, exercise_id, one_rep_max),
+    KEY idx_workout_exercise_set_history_reps (user_id, exercise_id, reps),
+    KEY idx_workout_exercise_set_history_duration (user_id, exercise_id, duration),
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

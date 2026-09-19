@@ -25,11 +25,31 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
 
     @Query("""
             select s from WorkoutExerciseSetEntity s
-            where s.userId = :userId and s.exerciseId = :exerciseId and s.score > 0
-            order by s.score desc, s.id asc
+            where s.userId = :userId and s.exerciseId = :exerciseId and s.oneRepMax > 0
+            order by s.oneRepMax desc, s.id asc
             limit 1
             """)
-    Optional<WorkoutExerciseSetEntity> findBestByUserIdAndExerciseId(
+    Optional<WorkoutExerciseSetEntity> findHeaviestByUserIdAndExerciseId(
+            @Param("userId") UUID userId,
+            @Param("exerciseId") UUID exerciseId);
+
+    @Query("""
+            select s from WorkoutExerciseSetEntity s
+            where s.userId = :userId and s.exerciseId = :exerciseId and s.reps > 0
+            order by s.reps desc, s.id asc
+            limit 1
+            """)
+    Optional<WorkoutExerciseSetEntity> findMostRepeatedByUserIdAndExerciseId(
+            @Param("userId") UUID userId,
+            @Param("exerciseId") UUID exerciseId);
+
+    @Query("""
+            select s from WorkoutExerciseSetEntity s
+            where s.userId = :userId and s.exerciseId = :exerciseId and s.duration > 0
+            order by s.duration desc, s.id asc
+            limit 1
+            """)
+    Optional<WorkoutExerciseSetEntity> findLongestByUserIdAndExerciseId(
             @Param("userId") UUID userId,
             @Param("exerciseId") UUID exerciseId);
 

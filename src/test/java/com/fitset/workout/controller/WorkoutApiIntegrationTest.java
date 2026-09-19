@@ -581,7 +581,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.newPersonalRecords.length()").value(1))
                     .andExpect(jsonPath("$.data.newPersonalRecords[0].exerciseId")
                             .value(bench.id().toString()))
-                    .andExpect(jsonPath("$.data.newPersonalRecords[0].estimatedOneRepMax").value(83.33));
+                    .andExpect(jsonPath("$.data.newPersonalRecords[0].oneRepMax").value(83.33));
         }
 
         @Test
@@ -659,7 +659,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                                     """
                                             { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }""")))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.data.newPersonalRecords[0].estimatedOneRepMax").value(116.67));
+                    .andExpect(jsonPath("$.data.newPersonalRecords[0].oneRepMax").value(116.67));
         }
     }
 }

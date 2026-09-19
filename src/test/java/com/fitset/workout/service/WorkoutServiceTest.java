@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.times;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
@@ -15,6 +16,7 @@ import com.fitset.common.page.CursorSlice;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.exercise.component.ExerciseReader;
+import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.component.PersonalRecordFinder;
 import com.fitset.workout.component.WorkoutFinder;
@@ -47,6 +49,9 @@ class WorkoutServiceTest {
 
     @Mock
     ExerciseReader exerciseReader;
+
+    @Mock
+    ExerciseValidator exerciseValidator;
 
     @Mock
     WorkoutManager workoutManager;
@@ -231,25 +236,25 @@ class WorkoutServiceTest {
             UUID ownerId = UUID.randomUUID();
             UUID workoutId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
-            given(workoutManager.save(eq(command), any())).willReturn(workoutId);
+            given(workoutManager.save(command)).willReturn(workoutId);
 
             // when & then
             assertThat(service.createWorkout(command).id()).isEqualTo(workoutId);
         }
 
         @Test
-        void 저장한_종목들로_세트를_남긴다() {
+        void 저장_전후의_기록을_견줘_갈아치운_것만_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
             NewWorkout command = 커밋(ownerId, null);
-            List<Exercise> exercises = ExerciseFixture.exercisesOf(command.exerciseIds());
-            given(exerciseReader.readAllByIds(command.exerciseIds())).willReturn(exercises);
+            given(exerciseReader.readAllByIds(command.exerciseIds()))
+                    .willReturn(ExerciseFixture.exercisesOf(command.exerciseIds()));
 
             // when
             service.createWorkout(command);
 
             // then
-            then(workoutManager).should().save(command, exercises);
+            then(personalRecordFinder).should(times(2)).findAllOwnedBy(eq(ownerId), any());
         }
     }
 
@@ -284,7 +289,7 @@ class WorkoutServiceTest {
             service.updateWorkout(ownerId, UUID.randomUUID(), newWorkout);
 
             // then
-            then(workoutManager).should().update(eq(workout.id()), eq(newWorkout), any());
+            then(workoutManager).should().update(workout.id(), newWorkout);
         }
     }
 

@@ -11,10 +11,14 @@ public record PersonalRecord(
         BigDecimal weight,
         int reps,
         int duration,
-        BigDecimal score
+        BigDecimal oneRepMax
 ) {
 
-    public BigDecimal estimatedOneRepMax() {
-        return exerciseType == ExerciseType.WEIGHT_AND_REPS ? score : null;
+    public BigDecimal recordValue() {
+        return switch (exerciseType) {
+            case WEIGHT_AND_REPS -> oneRepMax;
+            case REPS_ONLY -> BigDecimal.valueOf(reps);
+            case DURATION -> BigDecimal.valueOf(duration);
+        };
     }
 }

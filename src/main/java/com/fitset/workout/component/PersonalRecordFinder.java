@@ -34,12 +34,22 @@ public class PersonalRecordFinder {
     }
 
     private Optional<PersonalRecord> findOwnedBy(UUID userId, Exercise exercise) {
-        return workoutExerciseSetRepository.findBestByUserIdAndExerciseId(userId, exercise.id())
-                .map(set -> toPersonalRecord(exercise, set));
+        return findBestSet(userId, exercise).map(set -> toPersonalRecord(exercise, set));
+    }
+
+    private Optional<WorkoutExerciseSetEntity> findBestSet(UUID userId, Exercise exercise) {
+        return switch (exercise.exerciseType()) {
+            case WEIGHT_AND_REPS ->
+                    workoutExerciseSetRepository.findHeaviestByUserIdAndExerciseId(userId, exercise.id());
+            case REPS_ONLY ->
+                    workoutExerciseSetRepository.findMostRepeatedByUserIdAndExerciseId(userId, exercise.id());
+            case DURATION ->
+                    workoutExerciseSetRepository.findLongestByUserIdAndExerciseId(userId, exercise.id());
+        };
     }
 
     private PersonalRecord toPersonalRecord(Exercise exercise, WorkoutExerciseSetEntity set) {
         return new PersonalRecord(exercise.id(), exercise.exerciseType(), set.getId(),
-                set.getWeight(), set.getReps(), set.getDuration(), set.getScore());
+                set.getWeight(), set.getReps(), set.getDuration(), set.getOneRepMax());
     }
 }

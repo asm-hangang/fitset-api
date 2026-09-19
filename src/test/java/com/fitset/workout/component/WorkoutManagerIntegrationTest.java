@@ -28,7 +28,7 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
     WorkoutFinder workoutFinder;
 
     private UUID 저장된_운동_기록(UUID ownerId, Exercise exercise) {
-        UUID workoutId = workoutManager.save(WorkoutFixture.benchNewWorkout(ownerId, null, exercise), List.of(exercise));
+        UUID workoutId = workoutManager.save(WorkoutFixture.benchNewWorkout(ownerId, null, exercise));
         em.flush();
         em.clear();
         return workoutId;
@@ -87,7 +87,7 @@ class WorkoutManagerIntegrationTest extends ApiIntegrationTestSupport {
             UUID workoutId = 저장된_운동_기록(ownerId, bench);
 
             // when
-            workoutManager.update(workoutId, WorkoutFixture.benchNewWorkout(ownerId, null, squat), List.of(squat));
+            workoutManager.update(workoutId, WorkoutFixture.benchNewWorkout(ownerId, null, squat));
             em.flush();
             em.clear();
 

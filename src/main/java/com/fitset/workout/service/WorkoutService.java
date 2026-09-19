@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.common.page.CursorSlice;
 import com.fitset.common.page.PageQuery;
 import com.fitset.exercise.component.ExerciseReader;
+import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.component.PersonalRecordFinder;
 import com.fitset.workout.component.WorkoutFinder;
@@ -32,6 +33,7 @@ public class WorkoutService {
     private final WorkoutFinder workoutFinder;
     private final WorkoutTemplateValidator workoutTemplateValidator;
     private final ExerciseReader exerciseReader;
+    private final ExerciseValidator exerciseValidator;
     private final WorkoutManager workoutManager;
     private final PersonalRecordFinder personalRecordFinder;
 
@@ -63,11 +65,11 @@ public class WorkoutService {
     public CreatedWorkout createWorkout(NewWorkout newWorkout) {
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
         List<Exercise> exercises = exerciseReader.readAllByIds(newWorkout.exerciseIds());
-        Map<UUID, BigDecimal> previousScores = scoresOf(newWorkout.userId(), exercises);
+        Map<UUID, BigDecimal> previousRecords = recordValuesOf(newWorkout.userId(), exercises);
 
-        UUID workoutId = workoutManager.save(newWorkout, exercises);
+        UUID workoutId = workoutManager.save(newWorkout);
 
-        return new CreatedWorkout(workoutId, renewedRecords(newWorkout.userId(), exercises, previousScores));
+        return new CreatedWorkout(workoutId, renewedRecords(newWorkout.userId(), exercises, previousRecords));
     }
 
     @Transactional
@@ -75,9 +77,9 @@ public class WorkoutService {
         Workout workout = workoutFinder.read(workoutId);
         workout.verifyOwner(loginUserId);
         workoutTemplateValidator.verifyExistsIfPresent(newWorkout.workoutTemplateId());
-        List<Exercise> exercises = exerciseReader.readAllByIds(newWorkout.exerciseIds());
+        exerciseValidator.verifyAllExist(newWorkout.exerciseIds());
 
-        workoutManager.update(workout.id(), newWorkout, exercises);
+        workoutManager.update(workout.id(), newWorkout);
     }
 
     @Transactional
@@ -88,24 +90,24 @@ public class WorkoutService {
         workoutManager.delete(workout);
     }
 
-    private Map<UUID, BigDecimal> scoresOf(UUID userId, List<Exercise> exercises) {
+    private Map<UUID, BigDecimal> recordValuesOf(UUID userId, List<Exercise> exercises) {
         return personalRecordFinder.findAllOwnedBy(userId, exercises).stream()
-                .collect(toMap(PersonalRecord::exerciseId, PersonalRecord::score));
+                .collect(toMap(PersonalRecord::exerciseId, PersonalRecord::recordValue));
     }
 
     private List<PersonalRecord> renewedRecords(
             UUID userId,
             List<Exercise> exercises,
-            Map<UUID, BigDecimal> previousScores
+            Map<UUID, BigDecimal> previousRecords
     ) {
         return personalRecordFinder.findAllOwnedBy(userId, exercises).stream()
-                .filter(record -> beatsPrevious(record, previousScores))
+                .filter(record -> beatsPrevious(record, previousRecords))
                 .toList();
     }
 
-    private boolean beatsPrevious(PersonalRecord record, Map<UUID, BigDecimal> previousScores) {
-        BigDecimal previousScore = previousScores.get(record.exerciseId());
+    private boolean beatsPrevious(PersonalRecord record, Map<UUID, BigDecimal> previousRecords) {
+        BigDecimal previousValue = previousRecords.get(record.exerciseId());
 
-        return previousScore == null || record.score().compareTo(previousScore) > 0;
+        return previousValue == null || record.recordValue().compareTo(previousValue) > 0;
     }
 }
