@@ -39,17 +39,6 @@ public interface WorkoutExerciseSetRepository extends Repository<WorkoutExercise
             @Param("userId") UUID userId,
             @Param("exerciseIds") Collection<UUID> exerciseIds);
 
-    // 최고 기록이 가리키는 세트의 실제 값을 읽는다.
-    @Query("""
-            select new com.fitset.workout.domain.PersonalRecordCandidate(
-                       s.id, e.exerciseId, e.workoutId, w.startedAt, s.weight, s.reps, s.duration)
-            from WorkoutExerciseSetEntity s, WorkoutExerciseEntity e, WorkoutEntity w
-            where s.workoutExerciseId = e.id
-              and e.workoutId = w.id
-              and s.id in :setIds
-            """)
-    List<PersonalRecordCandidate> findCandidatesByIds(@Param("setIds") Collection<UUID> setIds);
-
     @Modifying
     @Query("""
             delete from WorkoutExerciseSetEntity s

@@ -71,7 +71,7 @@ public class WorkoutController implements WorkoutApi {
 
         return WorkoutDetailResponse.of(workout,
                 exerciseService.getExercises(workout.exerciseIds()),
-                personalRecordService.getPersonalRecords(loginUserId, workout.exerciseIds()));
+                personalRecordService.getPersonalRecordSetIds(loginUserId, workout.exerciseIds()));
     }
 
     @Override

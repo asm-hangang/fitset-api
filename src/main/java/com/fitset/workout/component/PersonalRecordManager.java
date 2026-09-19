@@ -138,7 +138,7 @@ public class PersonalRecordManager {
             PersonalRecordCandidate best,
             PersonalRecordEntity entity
     ) {
-        return new PersonalRecord(best.exerciseId(), exerciseType, best.setId(), best.workoutId(),
+        return new PersonalRecord(best.exerciseId(), exerciseType, best.workoutId(),
                 best.weight(), best.reps(), best.duration(),
                 entity.getEstimatedOneRepMax(), entity.getOneRepMax());
     }

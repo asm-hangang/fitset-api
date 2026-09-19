@@ -47,14 +47,8 @@ public class OpenApiConfig {
             }
             response.getContent().values().stream()
                     .filter(mediaType -> mediaType.getSchema() != null)
-                    .filter(mediaType -> !alreadyWrapped(mediaType.getSchema()))
                     .forEach(mediaType -> mediaType.setSchema(wrapped(mediaType.getSchema())));
         });
-    }
-
-    // ApiResponse 를 그대로 돌려주는 자리는 이미 감싼 모양이라, 한 번 더 감싸면 문서만 실제 응답과 어긋난다.
-    private boolean alreadyWrapped(Schema<?> schema) {
-        return schema.get$ref() != null && schema.get$ref().contains("/ApiResponse");
     }
 
     /**

@@ -11,6 +11,8 @@ import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
 import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
 import com.fitset.workout.domain.PersonalRecord;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.entity.PersonalRecordEntity;
+import com.fitset.workout.repository.PersonalRecordRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -29,7 +31,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
     PersonalRecordManager personalRecordManager;
 
     @Autowired
-    PersonalRecordFinder personalRecordFinder;
+    PersonalRecordRepository personalRecordRepository;
 
     @Autowired
     WorkoutManager workoutManager;
@@ -59,10 +61,15 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
         return 운동을_남긴다(exercise, WorkoutFixture.STARTED_AT, sets);
     }
 
-    private Optional<PersonalRecord> 최고_기록(Exercise exercise) {
+    private Optional<PersonalRecordEntity> 최고_기록(Exercise exercise) {
         em.flush();
         em.clear();
-        return personalRecordFinder.findAllOwnedBy(ownerId, Set.of(exercise.id())).stream().findFirst();
+        return personalRecordRepository.findByUserIdAndExerciseIdIn(ownerId, Set.of(exercise.id()))
+                .stream().findFirst();
+    }
+
+    private UUID 첫_세트_id(Workout workout) {
+        return workout.exercises().getFirst().sets().getFirst().id();
     }
 
     @Nested
@@ -79,8 +86,8 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(renewed).hasSize(1);
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::estimatedOneRepMax, PersonalRecord::workoutId)
-                    .containsExactly(new BigDecimal("116.67"), workout.id());
+                    .extracting(PersonalRecordEntity::getEstimatedOneRepMax, PersonalRecordEntity::getSetId)
+                    .containsExactly(new BigDecimal("116.67"), 첫_세트_id(workout));
         }
 
         @Test
@@ -95,7 +102,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(renewed).hasSize(1);
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::estimatedOneRepMax)
+                    .extracting(PersonalRecordEntity::getEstimatedOneRepMax)
                     .isEqualTo(new BigDecimal("140.00"));
         }
 
@@ -114,8 +121,8 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(renewed).isEmpty();
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::workoutId)
-                    .isEqualTo(first.id());
+                    .extracting(PersonalRecordEntity::getSetId)
+                    .isEqualTo(첫_세트_id(first));
         }
     }
 
@@ -129,10 +136,10 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
             Workout workout = 운동을_남긴다(bench, 중량_세트("100.00", 1), 중량_세트("80.00", 10));
 
             // when
-            personalRecordManager.apply(workout);
+            List<PersonalRecord> renewed = personalRecordManager.apply(workout);
 
             // then
-            assertThat(최고_기록(bench)).get()
+            assertThat(renewed).singleElement()
                     .extracting(PersonalRecord::weight, PersonalRecord::reps,
                             PersonalRecord::estimatedOneRepMax)
                     .containsExactly(new BigDecimal("80.00"), 10, new BigDecimal("106.67"));
@@ -148,7 +155,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::oneRepMax)
+                    .extracting(PersonalRecordEntity::getOneRepMax)
                     .isEqualTo(new BigDecimal("100.00"));
         }
 
@@ -162,7 +169,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::oneRepMax)
+                    .extracting(PersonalRecordEntity::getOneRepMax)
                     .isNull();
         }
     }
@@ -183,7 +190,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(pullUp)).get()
-                    .extracting(PersonalRecord::reps, PersonalRecord::estimatedOneRepMax)
+                    .extracting(PersonalRecordEntity::getReps, PersonalRecordEntity::getEstimatedOneRepMax)
                     .containsExactly(15, null);
         }
 
@@ -200,7 +207,7 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(plank)).get()
-                    .extracting(PersonalRecord::duration)
+                    .extracting(PersonalRecordEntity::getDuration)
                     .isEqualTo(90);
         }
 
@@ -238,8 +245,8 @@ class PersonalRecordManagerIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(최고_기록(bench)).get()
-                    .extracting(PersonalRecord::workoutId, PersonalRecord::estimatedOneRepMax)
-                    .containsExactly(first.id(), new BigDecimal("116.67"));
+                    .extracting(PersonalRecordEntity::getSetId, PersonalRecordEntity::getEstimatedOneRepMax)
+                    .containsExactly(첫_세트_id(first), new BigDecimal("116.67"));
         }
 
         @Test
