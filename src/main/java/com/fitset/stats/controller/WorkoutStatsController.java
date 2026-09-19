@@ -5,8 +5,10 @@ import com.fitset.exercise.service.MuscleService;
 import com.fitset.stats.domain.WorkoutStats;
 import com.fitset.stats.dto.WorkoutStatsResponse;
 import com.fitset.stats.service.WorkoutStatsService;
+import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,8 +27,8 @@ public class WorkoutStatsController implements WorkoutStatsApi {
     @GetMapping(path = "/workouts/stats", version = "1")
     public WorkoutStatsResponse getWorkoutStats(
             @LoginUser UUID loginUserId,
-            @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
         WorkoutStats stats = workoutStatsService.getWorkoutStats(loginUserId, from, to);
 

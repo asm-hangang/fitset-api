@@ -7,6 +7,7 @@ import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class WorkoutStatsTest {
 
-    private static final StatsPeriod PERIOD = new StatsPeriod("2026-07-03", "2026-07-09");
+    private static final StatsPeriod PERIOD = new StatsPeriod(LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
 
     @Nested
     class 종목별_집계를_더해_기간_총량이_된다 {
