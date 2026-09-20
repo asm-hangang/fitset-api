@@ -1,16 +1,16 @@
 package com.fitset.exercise.repository;
 
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.Muscle;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-public interface MuscleRepository extends Repository<MuscleEntity, UUID> {
+public interface MuscleRepository extends Repository<Muscle, UUID> {
 
-    List<MuscleEntity> findAll();
+    List<Muscle> findAll();
 
-    List<MuscleEntity> findAllByIdIn(Collection<UUID> ids);
+    List<Muscle> findAllByIdIn(Collection<UUID> ids);
 
     long countByIdIn(Collection<UUID> ids);
 }

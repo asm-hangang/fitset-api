@@ -5,15 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.component.MuscleValidator;
+import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.user.component.UserAvoidedMuscleReader;
 import com.fitset.user.component.UserAvoidedMuscleWriter;
+import com.fitset.user.dto.AvoidedMuscleResponse;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class UserAvoidedMuscleServiceTest {
     UserAvoidedMuscleWriter userAvoidedMuscleWriter;
 
     @Mock
-    MuscleValidator muscleValidator;
+    MuscleRepository muscleRepository;
 
     @InjectMocks
     UserAvoidedMuscleService userAvoidedMuscleService;
@@ -47,18 +48,22 @@ class UserAvoidedMuscleServiceTest {
         void 설정한_근육_식별자를_돌려준다() {
             // given
             given(userAvoidedMuscleReader.readMuscleIdsOwnedBy(USER_ID)).willReturn(List.of(CHEST_ID));
+            given(muscleRepository.findAllByIdIn(List.of(CHEST_ID)))
+                    .willReturn(List.of(MuscleFixture.chestEntity(CHEST_ID)));
 
             // when & then
-            assertThat(userAvoidedMuscleService.getAvoidedMuscleIds(USER_ID)).containsExactly(CHEST_ID);
+            assertThat(userAvoidedMuscleService.getAvoidedMuscles(USER_ID))
+                    .extracting(AvoidedMuscleResponse::muscleId).containsExactly(CHEST_ID);
         }
 
         @Test
         void 설정이_없으면_빈_목록을_돌려준다() {
             // given
             given(userAvoidedMuscleReader.readMuscleIdsOwnedBy(USER_ID)).willReturn(List.of());
+            given(muscleRepository.findAllByIdIn(List.of())).willReturn(List.of());
 
             // when & then
-            assertThat(userAvoidedMuscleService.getAvoidedMuscleIds(USER_ID)).isEmpty();
+            assertThat(userAvoidedMuscleService.getAvoidedMuscles(USER_ID)).isEmpty();
         }
     }
 
@@ -67,16 +72,21 @@ class UserAvoidedMuscleServiceTest {
 
         @Test
         void 존재를_확인한_뒤_통째로_교체한다() {
+            // given
+            given(muscleRepository.countByIdIn(Set.of(CHEST_ID))).willReturn(1L);
+
             // when
             userAvoidedMuscleService.updateAvoidedMuscles(USER_ID, List.of(CHEST_ID));
 
             // then
-            then(muscleValidator).should().verifyAllExist(List.of(CHEST_ID));
             then(userAvoidedMuscleWriter).should().replaceAll(USER_ID, List.of(CHEST_ID));
         }
 
         @Test
         void 빈_목록이면_전체_해제한다() {
+            // given
+            given(muscleRepository.countByIdIn(Set.of())).willReturn(0L);
+
             // when
             userAvoidedMuscleService.updateAvoidedMuscles(USER_ID, List.of());
 
@@ -87,8 +97,7 @@ class UserAvoidedMuscleServiceTest {
         @Test
         void 없는_근육이면_MUSCLE_NOT_FOUND_예외이고_교체하지_않는다() {
             // given
-            willThrow(new BusinessException(ErrorCode.MUSCLE_NOT_FOUND))
-                    .given(muscleValidator).verifyAllExist(any());
+            given(muscleRepository.countByIdIn(any())).willReturn(0L);
 
             // when & then
             assertThatThrownBy(() ->

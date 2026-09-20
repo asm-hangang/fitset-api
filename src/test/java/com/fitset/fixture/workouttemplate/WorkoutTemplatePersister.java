@@ -20,7 +20,7 @@ public final class WorkoutTemplatePersister {
             String name
     ) {
         WorkoutTemplate workoutTemplate =
-                WorkoutTemplateFixture.templateRequest(name, exercise.id()).toWorkoutTemplate(userId);
+                WorkoutTemplateFixture.templateRequest(name, exercise.getId()).toWorkoutTemplate(userId);
         em.persist(workoutTemplate);
         em.flush();
         em.clear();

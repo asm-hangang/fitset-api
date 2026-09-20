@@ -3,13 +3,17 @@ package com.fitset.exercise.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
+import com.fitset.exercise._config.MediaProperties;
 import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.exercise.dto.ExerciseResponse.InnerEquipmentResponse;
+import com.fitset.exercise.dto.ExerciseResponse.InnerMuscleResponse;
+import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -30,67 +34,24 @@ public record ExerciseDetailResponse(
 
     public static ExerciseDetailResponse of(
             Exercise exercise,
+            List<ExerciseMuscle> exerciseMuscles,
             List<Muscle> muscles,
-            Equipment equipment
+            Equipment equipment,
+            MediaProperties mediaProperties
     ) {
-        return of(exercise, muscles.stream().collect(toMap(Muscle::id, identity())), equipment);
-    }
+        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
 
-    private static ExerciseDetailResponse of(
-            Exercise exercise,
-            Map<UUID, Muscle> muscles,
-            Equipment equipment
-    ) {
         return new ExerciseDetailResponse(
-                exercise.id(),
-                exercise.name(),
-                exercise.difficulty(),
-                exercise.exerciseType(),
-                toMuscleRefs(exercise, MuscleRole.PRIMARY, muscles),
-                toMuscleRefs(exercise, MuscleRole.SECONDARY, muscles),
-                InnerEquipmentResponse.from(equipment),
-                toInstructions(exercise),
-                exercise.thumbnailUrl(),
-                exercise.videoUrl());
-    }
-
-    private static List<InnerMuscleResponse> toMuscleRefs(
-            Exercise exercise,
-            MuscleRole role,
-            Map<UUID, Muscle> muscles
-    ) {
-        return exercise.muscleIdsOf(role).stream()
-                .map(muscles::get)
-                .map(InnerMuscleResponse::from)
-                .toList();
-    }
-
-    private static List<InnerInstructionResponse> toInstructions(Exercise exercise) {
-        return exercise.instructions().stream()
-                .sorted(Comparator.comparingInt(Instruction::stepOrder))
-                .map(InnerInstructionResponse::from)
-                .toList();
-    }
-
-    public record InnerMuscleResponse(
-            UUID id,
-            String name
-    ) {
-
-        public static InnerMuscleResponse from(Muscle muscle) {
-            return new InnerMuscleResponse(muscle.id(), muscle.name());
-        }
-    }
-
-    public record InnerEquipmentResponse(
-            UUID id,
-            String name,
-            String thumbnailUrl
-    ) {
-
-        public static InnerEquipmentResponse from(Equipment equipment) {
-            return new InnerEquipmentResponse(equipment.id(), equipment.name(), equipment.thumbnailUrl());
-        }
+                exercise.getId(),
+                exercise.getName(),
+                exercise.getDifficulty(),
+                exercise.getExerciseType(),
+                InnerMuscleResponse.ofRole(exerciseMuscles, MuscleRole.PRIMARY, muscleById),
+                InnerMuscleResponse.ofRole(exerciseMuscles, MuscleRole.SECONDARY, muscleById),
+                InnerEquipmentResponse.of(equipment, mediaProperties),
+                InnerInstructionResponse.ofAll(exercise.getInstructions()),
+                mediaProperties.url(exercise.getThumbnailKey()),
+                mediaProperties.url(exercise.getVideoKey()));
     }
 
     public record InnerInstructionResponse(
@@ -98,8 +59,12 @@ public record ExerciseDetailResponse(
             String content
     ) {
 
-        public static InnerInstructionResponse from(Instruction instruction) {
-            return new InnerInstructionResponse(instruction.stepOrder(), instruction.content());
+        static List<InnerInstructionResponse> ofAll(List<Instruction> instructions) {
+            return instructions.stream()
+                    .sorted(Comparator.comparingInt(Instruction::stepOrder))
+                    .map(instruction ->
+                            new InnerInstructionResponse(instruction.stepOrder(), instruction.content()))
+                    .toList();
         }
     }
 }

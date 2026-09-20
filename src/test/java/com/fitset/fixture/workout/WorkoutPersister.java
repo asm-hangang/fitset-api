@@ -33,7 +33,7 @@ public final class WorkoutPersister {
             Instant endedAt
     ) {
         return persist(em, WorkoutFixture
-                .benchWorkoutRequest(workoutTemplateId, exercise.id(), startedAt, endedAt)
+                .benchWorkoutRequest(workoutTemplateId, exercise.getId(), startedAt, endedAt)
                 .toWorkout(userId));
     }
 
@@ -47,7 +47,7 @@ public final class WorkoutPersister {
     ) {
         Workout workout = new Workout(
                 userId, null, startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS);
-        workout.addExercise(exercise.id()).addSet(null, 10, null, 60);
+        workout.addExercise(exercise.getId()).addSet(null, 10, null, 60);
 
         persist(em, workout);
     }

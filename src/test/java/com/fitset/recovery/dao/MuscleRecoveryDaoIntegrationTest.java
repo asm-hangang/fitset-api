@@ -50,7 +50,7 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
 
             assertThat(loads).singleElement()
                     .satisfies(load -> {
-                        assertThat(load.exerciseId()).isEqualTo(bench.id());
+                        assertThat(load.exerciseId()).isEqualTo(bench.getId());
                         assertThat(load.endedAt()).isEqualTo(Instant.parse("2026-09-19T10:00:00Z"));
                         assertThat(load.setCount()).isEqualTo(2);
                     });

@@ -1,28 +1,67 @@
 package com.fitset.exercise.domain;
 
+import com.fitset.common.domain.BaseEntity;
+import com.fitset.exercise.domain.Difficulty;
+import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.exercise.domain.Instruction;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
 import java.util.List;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-public record Exercise(
-        UUID id,
-        String name,
-        String thumbnailUrl,
-        String videoUrl,
-        Difficulty difficulty,
-        ExerciseType exerciseType,
-        UUID equipmentId,
-        List<Instruction> instructions,
-        List<ExerciseMuscle> muscles
-) {
+@Entity
+@Table(name = "exercise")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Exercise extends BaseEntity {
 
-    public List<UUID> muscleIds() {
-        return muscles.stream().map(ExerciseMuscle::muscleId).toList();
-    }
+    @Column(nullable = false)
+    private String name;
 
-    public List<UUID> muscleIdsOf(MuscleRole role) {
-        return muscles.stream()
-                .filter(muscle -> muscle.role() == role)
-                .map(ExerciseMuscle::muscleId)
-                .toList();
+    @Column(nullable = false, unique = true)
+    private String thumbnailKey;
+
+    @Column(nullable = false)
+    private String videoKey;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Difficulty difficulty;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ExerciseType exerciseType;
+
+    @Column(name = "equipment_id", nullable = false)
+    private UUID equipmentId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "json")
+    private List<Instruction> instructions;
+
+    public Exercise(
+            String name,
+            String thumbnailKey,
+            String videoKey,
+            Difficulty difficulty,
+            ExerciseType exerciseType,
+            UUID equipmentId,
+            List<Instruction> instructions
+    ) {
+        this.name = name;
+        this.thumbnailKey = thumbnailKey;
+        this.videoKey = videoKey;
+        this.difficulty = difficulty;
+        this.exerciseType = exerciseType;
+        this.equipmentId = equipmentId;
+        this.instructions = instructions;
     }
 }

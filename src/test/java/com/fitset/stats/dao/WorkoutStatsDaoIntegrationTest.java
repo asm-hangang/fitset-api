@@ -81,7 +81,7 @@ class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
 
             assertThat(volumes).singleElement()
                     .satisfies(volume -> {
-                        assertThat(volume.exerciseId()).isEqualTo(bench.id());
+                        assertThat(volume.exerciseId()).isEqualTo(bench.getId());
                         assertThat(volume.setCount()).isEqualTo(4);
                         assertThat(volume.reps()).isEqualTo(36);
                         assertThat(volume.volume()).isEqualByComparingTo("2160.00");

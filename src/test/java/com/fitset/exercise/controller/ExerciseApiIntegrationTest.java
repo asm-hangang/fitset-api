@@ -22,10 +22,10 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
             Exercise exercise = ExercisePersister.persistBenchPress(em);
 
             // when & then
-            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.id()))
+            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.id").value(exercise.id().toString()))
+                    .andExpect(jsonPath("$.data.id").value(exercise.getId().toString()))
                     .andExpect(jsonPath("$.data.name").value("바벨 벤치프레스"))
                     .andExpect(jsonPath("$.data.difficulty").value("INTERMEDIATE"))
                     .andExpect(jsonPath("$.data.exerciseType").value("WEIGHT_AND_REPS"))

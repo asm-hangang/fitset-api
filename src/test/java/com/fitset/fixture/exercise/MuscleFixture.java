@@ -1,7 +1,6 @@
 package com.fitset.fixture.exercise;
 
 import com.fitset.exercise.domain.Muscle;
-import com.fitset.exercise.entity.MuscleEntity;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -18,50 +17,30 @@ public final class MuscleFixture {
 
     private MuscleFixture() {}
 
-    public static Muscle chest() {
-        return chest(UUID.randomUUID());
-    }
-
-    public static Muscle chest(UUID id) {
-        return new Muscle(id, "가슴", CHEST_DESCRIPTION, ExerciseFixture.url("muscles/chest.webp"),
-                CHEST_HALF_LIFE_HOURS);
-    }
-
-    public static Muscle back() {
-        return new Muscle(UUID.randomUUID(), "등", BACK_DESCRIPTION, ExerciseFixture.url("muscles/back.webp"),
-                BACK_HALF_LIFE_HOURS);
-    }
-
-    public static Muscle triceps(UUID id) {
-        return new Muscle(id, "삼두", TRICEPS_DESCRIPTION, ExerciseFixture.url("muscles/triceps.webp"),
-                TRICEPS_HALF_LIFE_HOURS);
-    }
-
-    public static MuscleEntity chestEntity(UUID id) {
+    public static Muscle chestEntity(UUID id) {
         return withId(chestEntity(), id);
     }
 
-    public static MuscleEntity tricepsEntity(UUID id) {
+    public static Muscle tricepsEntity(UUID id) {
         return withId(tricepsEntity(), id);
     }
 
-    /** 엔티티 식별자는 영속화 시점에 생기므로, DB 없이 도는 테스트에서는 심어 준다. */
-    private static MuscleEntity withId(MuscleEntity entity, UUID id) {
+    private static Muscle withId(Muscle entity, UUID id) {
         ReflectionTestUtils.setField(entity, "id", id);
 
         return entity;
     }
 
-    public static MuscleEntity chestEntity() {
-        return new MuscleEntity("muscles/chest.webp", "가슴", CHEST_DESCRIPTION, CHEST_HALF_LIFE_HOURS);
+    public static Muscle chestEntity() {
+        return new Muscle("muscles/chest.webp", "가슴", CHEST_DESCRIPTION, CHEST_HALF_LIFE_HOURS);
     }
 
-    public static MuscleEntity tricepsEntity() {
-        return new MuscleEntity("muscles/triceps.webp", "삼두", TRICEPS_DESCRIPTION, TRICEPS_HALF_LIFE_HOURS);
+    public static Muscle tricepsEntity() {
+        return new Muscle("muscles/triceps.webp", "삼두", TRICEPS_DESCRIPTION, TRICEPS_HALF_LIFE_HOURS);
     }
 
-    public static List<MuscleEntity> defaultEntities() {
+    public static List<Muscle> defaultEntities() {
         return List.of(chestEntity(),
-                new MuscleEntity("muscles/back.webp", "등", BACK_DESCRIPTION, BACK_HALF_LIFE_HOURS));
+                new Muscle("muscles/back.webp", "등", BACK_DESCRIPTION, BACK_HALF_LIFE_HOURS));
     }
 }

@@ -2,7 +2,6 @@ package com.fitset.user.controller;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
-import com.fitset.exercise.service.MuscleService;
 import com.fitset.user.dto.AvoidedMuscleResponse;
 import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.user.service.UserAvoidedMuscleService;
@@ -21,16 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AvoidedMuscleController implements AvoidedMuscleApi {
 
     private final UserAvoidedMuscleService userAvoidedMuscleService;
-    private final MuscleService muscleService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/users/me/avoided-muscles", version = "1")
     public ListApiResponse<AvoidedMuscleResponse> getAvoidedMuscles(@LoginUser UUID loginUserId) {
-        return ListApiResponse.of(
-                muscleService.getMuscles(userAvoidedMuscleService.getAvoidedMuscleIds(loginUserId)).stream()
-                        .map(AvoidedMuscleResponse::from)
-                        .toList());
+        return ListApiResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId));
     }
 
     @Override

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.fixture.exercise.MuscleFixture;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,19 +19,19 @@ class MuscleFatigueTest {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
 
-    private final MuscleEntity 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
-    private final MuscleEntity 삼두 = MuscleFixture.tricepsEntity(UUID.randomUUID());
+    private final Muscle 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
+    private final Muscle 삼두 = MuscleFixture.tricepsEntity(UUID.randomUUID());
 
-    private List<ExerciseMuscleEntity> 종목(UUID exerciseId, MuscleRole 가슴_역할, MuscleRole 삼두_역할) {
-        return List.of(new ExerciseMuscleEntity(exerciseId, 가슴.getId(), 가슴_역할),
-                new ExerciseMuscleEntity(exerciseId, 삼두.getId(), 삼두_역할));
+    private List<ExerciseMuscle> 종목(UUID exerciseId, MuscleRole 가슴_역할, MuscleRole 삼두_역할) {
+        return List.of(new ExerciseMuscle(exerciseId, 가슴.getId(), 가슴_역할),
+                new ExerciseMuscle(exerciseId, 삼두.getId(), 삼두_역할));
     }
 
     private ExerciseLoad 기록(UUID exerciseId, int setCount, Duration 지난_시간) {
         return new ExerciseLoad(exerciseId, NOW.minus(지난_시간), setCount);
     }
 
-    private double 남은_자극(List<MuscleFatigue> fatigues, MuscleEntity muscle) {
+    private double 남은_자극(List<MuscleFatigue> fatigues, Muscle muscle) {
         return fatigues.stream()
                 .filter(fatigue -> fatigue.muscleId().equals(muscle.getId()))
                 .findFirst()

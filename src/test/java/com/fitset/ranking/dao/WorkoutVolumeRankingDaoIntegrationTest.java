@@ -39,7 +39,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
     @BeforeEach
     void setUp() {
         bench = ExercisePersister.persistBenchPress(em);
-        pullUp = ExercisePersister.persistPullUp(em, bench.equipmentId());
+        pullUp = ExercisePersister.persistPullUp(em, bench.getEquipmentId());
     }
 
     private void 운동을_남긴다(UUID userId, String startedAt) {

@@ -2,8 +2,8 @@ package com.fitset.recovery.service;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.recovery.dao.MuscleRecoveryDao;
@@ -34,10 +34,10 @@ public class MuscleRecoveryService {
 
     public List<MuscleRecoveryResponse> getMuscleRecoveries(UUID loginUserId) {
         Instant now = Instant.now();
-        List<MuscleEntity> muscles = muscleRepository.findAll();
+        List<Muscle> muscles = muscleRepository.findAll();
         List<ExerciseLoad> loads =
                 muscleRecoveryDao.findExerciseLoadsOwnedBy(loginUserId, RecoveryWindow.of(muscles, now));
-        List<ExerciseMuscleEntity> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
         UserProfileEntity profile = userProfileRepository.findByUserId(loginUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
