@@ -15,7 +15,7 @@ import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.domain.UserVolume;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
-import com.fitset.user.component.UserProfileReader;
+import com.fitset.user.repository.UserProfileRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +33,7 @@ class WorkoutVolumeRankingServiceTest {
     WorkoutVolumeRankingDao workoutVolumeRankingDao;
 
     @Mock
-    UserProfileReader userProfileReader;
+    UserProfileRepository userProfileRepository;
 
     @InjectMocks
     WorkoutVolumeRankingService service;
@@ -49,9 +49,9 @@ class WorkoutVolumeRankingServiceTest {
             given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PaginationResponse<>(List.of(
                     new UserVolume(loginUserId, new BigDecimal("2160.00")),
                     new UserVolume(otherUserId, new BigDecimal("1080.00"))), true));
-            given(userProfileReader.readAllByUserIds(any())).willReturn(List.of(
-                    UserProfileFixture.profile(loginUserId, "일등"),
-                    UserProfileFixture.profile(otherUserId, "이등")));
+            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
+                    UserProfileFixture.profileEntity(loginUserId, "일등"),
+                    UserProfileFixture.profileEntity(otherUserId, "이등")));
 
             PaginationResponse<WorkoutVolumeRankingResponse> page =
                     service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 0, 20);
@@ -64,8 +64,8 @@ class WorkoutVolumeRankingServiceTest {
         void 다음_페이지는_앞_페이지_다음_번호로_이어진다() {
             given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PaginationResponse<>(
                     List.of(new UserVolume(loginUserId, new BigDecimal("500.00"))), false));
-            given(userProfileReader.readAllByUserIds(any()))
-                    .willReturn(List.of(UserProfileFixture.profile(loginUserId)));
+            given(userProfileRepository.findAllByUserIdIn(any()))
+                    .willReturn(List.of(UserProfileFixture.profileEntity(loginUserId)));
 
             PaginationResponse<WorkoutVolumeRankingResponse> page =
                     service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 2, 20);

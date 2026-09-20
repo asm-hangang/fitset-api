@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.ranking.domain.UserVolume;
-import com.fitset.user.domain.UserProfile;
+import com.fitset.user.entity.UserProfileEntity;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -20,9 +20,9 @@ class WorkoutVolumeRankingResponseTest {
             new UserVolume(firstUserId, new BigDecimal("2160.00")),
             new UserVolume(secondUserId, new BigDecimal("1080.00")));
 
-    private final List<UserProfile> profiles = List.of(
-            UserProfileFixture.profile(firstUserId, "일등"),
-            UserProfileFixture.profile(secondUserId, "이등"));
+    private final List<UserProfileEntity> profiles = List.of(
+            UserProfileFixture.profileEntity(firstUserId, "일등"),
+            UserProfileFixture.profileEntity(secondUserId, "이등"));
 
     @Nested
     class 순위는_조회된_차례대로_순번을_매긴다 {

@@ -4,15 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.stats.dao.WorkoutStatsDao;
 import com.fitset.stats.domain.ExerciseVolume;
@@ -57,10 +56,8 @@ class WorkoutStatsServiceTest {
                     .willReturn(List.of(new ExerciseVolume(benchId, 4, 40, new BigDecimal("2400.00"))));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
                     .willReturn(List.of(new ExerciseMuscleEntity(benchId, chestId, MuscleRole.PRIMARY)));
-            MuscleEntity chest = mock(MuscleEntity.class);
-            given(chest.getId()).willReturn(chestId);
-            given(chest.getName()).willReturn("가슴");
-            given(muscleRepository.findAllByIdIn(List.of(chestId))).willReturn(List.of(chest));
+            given(muscleRepository.findAllByIdIn(List.of(chestId)))
+                    .willReturn(List.of(MuscleFixture.chestEntity(chestId)));
 
             WorkoutStatsResponse stats = workoutStatsService.getWorkoutStats(
                     loginUserId, LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
