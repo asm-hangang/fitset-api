@@ -37,7 +37,7 @@ src/main/java/com/fitset
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **feature 안은 계층 폴더로 나눈다.** `controller/`·`service/`·`component/`·`repository/`, 그리고 `domain/`·`dto/`·`entity/`. **`service/` 에는 `XxxService` 만 두고, 구현 역할(`XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator`)은 `component/` 에 둔다** — 폴더를 열었을 때 유스케이스 입구와 재사용 부품이 바로 갈린다. 테스트도 같은 모양으로 둔다.
 - **feature 안을 하위 개념으로 더 나누지 않는다.** 계층 폴더 일곱 개면 충분하다 — 하위 개념까지 폴더로 가르면 한 기능을 고치는 동안 오가는 폴더만 늘고, 어디까지가 한 덩어리인지도 사람마다 다르게 읽힌다. `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
-- **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`SimilarExerciseFinder`·`MediaUrlFactory`).
+- **`XxxService`와 구현 역할을 가른다.** 유스케이스를 조율하는 것은 `XxxService` 하나, 그 서비스가 재사용하는 것은 `XxxReader`·`XxxWriter`·`XxxFinder`·`XxxValidator` 다. 이름은 하는 일을 따른다(`UserRegistrar`·`MediaUrlFactory`).
 - **외부 기술을 담는 폴더는 그 기술 이름으로 짓는다.** `auth/client/` 에 `RestClient` 로 공급자에게 물어보는 코드가, `auth/jwt/` 에 jjwt 로 토큰을 만들고 읽는 코드가 산다. 폴더 이름이 곧 "여기 들어가면 이 기술을 만난다"는 경고판이라, 기술이 새는지 한눈에 보인다. 인터페이스를 둔다면 그 구현과 같은 폴더에 둔다. `infra/`처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다 — 반박이 안 되는 이름은 결국 잡동사니가 된다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다(`AuthConfig`는 `auth/_config/`, `JwtAuthenticationFilter`는 `_resolver/`에 있다).
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
