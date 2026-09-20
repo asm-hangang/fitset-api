@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Nested;
@@ -50,7 +51,7 @@ class StatsPeriodTest {
             assertThatThrownBy(() -> new StatsPeriod(LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

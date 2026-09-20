@@ -13,7 +13,8 @@ import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
@@ -103,7 +104,7 @@ class AuthTokenManagerTest {
             assertThatThrownBy(() -> authTokenManager.reissue("bad-token"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_INVALID);
+                    .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID);
         }
 
         @Test
@@ -117,7 +118,7 @@ class AuthTokenManagerTest {
             assertThatThrownBy(() -> authTokenManager.reissue("refresh-opaque"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
+                    .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
         }
 
         @Test

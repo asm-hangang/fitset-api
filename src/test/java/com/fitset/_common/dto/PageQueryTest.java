@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class PageQueryTest {
             assertThatThrownBy(() -> PageQuery.of(-1, 20))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
@@ -36,7 +37,7 @@ class PageQueryTest {
             assertThatThrownBy(() -> PageQuery.of(0, 0))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
@@ -44,7 +45,7 @@ class PageQueryTest {
             assertThatThrownBy(() -> PageQuery.of(0, 101))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

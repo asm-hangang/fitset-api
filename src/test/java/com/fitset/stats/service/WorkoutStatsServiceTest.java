@@ -7,7 +7,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
@@ -89,7 +90,7 @@ class WorkoutStatsServiceTest {
                     workoutStatsService.getWorkoutStats(UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
 
             verifyNoInteractions(workoutStatsDao, exerciseMuscleRepository, muscleRepository);
         }

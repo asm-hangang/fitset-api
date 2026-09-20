@@ -31,7 +31,7 @@ class WorkoutTest {
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
         }
     }
 }
@@ -54,7 +54,7 @@ class WorkoutStatsServiceTest {
                     UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
 
             verifyNoInteractions(workoutStatsDao, exerciseMuscleRepository, muscleRepository);
         }

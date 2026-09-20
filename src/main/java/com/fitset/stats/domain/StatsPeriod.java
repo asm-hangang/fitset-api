@@ -1,7 +1,7 @@
 package com.fitset.stats.domain;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -15,7 +15,7 @@ public record StatsPeriod(
 
     public StatsPeriod {
         if (from.isAfter(to)) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            throw new ClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
 

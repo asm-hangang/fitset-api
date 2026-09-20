@@ -1,7 +1,7 @@
 package com.fitset.user.service;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.dto.CreateUserProfileRequest;
 import com.fitset.user.dto.UserProfileResponse;
@@ -25,7 +25,7 @@ public class UserProfileService {
     @Transactional
     public UUID createProfile(UUID loginUserId, CreateUserProfileRequest request) {
         if (userProfileRepository.existsByUserId(loginUserId)) {
-            throw new BusinessException(ErrorCode.PROFILE_ALREADY_EXISTS);
+            throw new ClientErrorException(ClientErrorCode.PROFILE_ALREADY_EXISTS);
         }
 
         return userProfileRepository.save(request.toUserProfile(loginUserId)).getId();
@@ -38,6 +38,6 @@ public class UserProfileService {
 
     private UserProfile readProfile(UUID loginUserId) {
         return userProfileRepository.findByUserId(loginUserId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
+                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
     }
 }

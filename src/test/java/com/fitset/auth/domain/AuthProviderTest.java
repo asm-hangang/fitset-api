@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class AuthProviderTest {
             assertThatThrownBy(() -> AuthProvider.from("apple"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+                    .isEqualTo(ClientErrorCode.AUTH_PROVIDER_UNSUPPORTED);
         }
     }
 }

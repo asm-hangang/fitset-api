@@ -3,8 +3,8 @@ package com.fitset.auth.component;
 import com.fitset.auth.client.OAuthTokenVerifier;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialIdentity;
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -23,6 +23,6 @@ public class SocialIdentityVerifier {
         return tokenVerifiers.stream()
                 .filter(verifier -> verifier.supports(provider))
                 .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_PROVIDER_UNSUPPORTED));
+                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.AUTH_PROVIDER_UNSUPPORTED));
     }
 }

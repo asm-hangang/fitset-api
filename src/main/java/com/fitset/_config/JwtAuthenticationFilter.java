@@ -2,6 +2,7 @@ package com.fitset._config;
 
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ClientErrorException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

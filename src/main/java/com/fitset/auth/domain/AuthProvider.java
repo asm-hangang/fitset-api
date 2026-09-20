@@ -1,7 +1,7 @@
 package com.fitset.auth.domain;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 
 public enum AuthProvider {
 
@@ -10,12 +10,12 @@ public enum AuthProvider {
 
     public static AuthProvider from(String value) {
         if (value == null) {
-            throw new BusinessException(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+            throw new ClientErrorException(ClientErrorCode.AUTH_PROVIDER_UNSUPPORTED);
         }
         try {
             return AuthProvider.valueOf(value.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+            throw new ClientErrorException(ClientErrorCode.AUTH_PROVIDER_UNSUPPORTED);
         }
     }
 }

@@ -7,7 +7,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -75,7 +76,7 @@ class GoogleTokenVerifierTest {
             assertThatThrownBy(() -> verifier().verify(idToken))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_TOKEN_INVALID);
+                    .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 

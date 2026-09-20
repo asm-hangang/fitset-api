@@ -8,7 +8,8 @@ import com.fitset.auth.client.OAuthTokenVerifier;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -54,7 +55,7 @@ class SocialIdentityVerifierTest {
             assertThatThrownBy(() -> socialIdentityVerifier.verify(AuthProvider.GOOGLE, "token"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+                    .isEqualTo(ClientErrorCode.AUTH_PROVIDER_UNSUPPORTED);
         }
     }
 }

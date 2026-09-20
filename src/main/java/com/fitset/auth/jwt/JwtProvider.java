@@ -1,7 +1,7 @@
 package com.fitset.auth.jwt;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import java.time.Duration;
@@ -38,7 +38,7 @@ public class JwtProvider {
                     .parseSignedClaims(token).getPayload().getSubject();
             return UUID.fromString(subject);
         } catch (JwtException | IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new ClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 

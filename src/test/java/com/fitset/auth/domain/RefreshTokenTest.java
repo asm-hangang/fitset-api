@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -30,7 +31,7 @@ class RefreshTokenTest {
             assertThatThrownBy(() -> token.verifyNotExpired(now))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
+                    .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
         }
 
         @Test

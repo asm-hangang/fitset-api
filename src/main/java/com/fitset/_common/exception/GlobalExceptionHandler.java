@@ -4,8 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.ErrorResponse;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,35 +18,41 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ApiError> handleBusiness(BusinessException e) {
-        ErrorCode code = e.getErrorCode();
-        return ResponseEntity.status(code.getStatus())
-                .body(new ApiError(code.name(), code.getMessage(), List.of()));
+    @ExceptionHandler(ClientErrorException.class)
+    public ResponseEntity<ApiError> handleClientError(ClientErrorException e) {
+        return clientError(e.getErrorCode(), List.of(), e);
+    }
+
+    @ExceptionHandler(ServerErrorException.class)
+    public ResponseEntity<ApiError> handleServerError(ServerErrorException e) {
+        return serverError(e.getErrorCode(), e);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException e) {
-        return invalidRequest(e.getBindingResult().getFieldErrors().stream()
+        List<FieldErrorDetail> details = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldErrorDetail::from)
-                .toList());
+                .toList();
+        return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
-        return invalidRequest(List.of(
-                FieldErrorDetail.of(e.getName(), e.getValue(), "값의 형식이 올바르지 않습니다.")));
+        List<FieldErrorDetail> details = List.of(
+                FieldErrorDetail.of(e.getName(), e.getValue(), "값의 형식이 올바르지 않습니다."));
+        return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException e) {
-        return invalidRequest(List.of(
-                FieldErrorDetail.of(e.getParameterName(), null, "필수 파라미터입니다.")));
+        List<FieldErrorDetail> details = List.of(
+                FieldErrorDetail.of(e.getParameterName(), null, "필수 파라미터입니다."));
+        return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiError> handleUnreadableBody() {
-        return invalidRequest(List.of());
+    public ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException e) {
+        return clientError(ClientErrorCode.INVALID_REQUEST, List.of(), e);
     }
 
     @ExceptionHandler(Exception.class)
@@ -55,18 +61,22 @@ public class GlobalExceptionHandler {
             HttpStatusCode status = errorResponse.getStatusCode();
             String code = (status instanceof HttpStatus httpStatus) ? httpStatus.name() : "ERROR";
             String detail = errorResponse.getBody().getDetail();
+            log.warn("[{}] {}", code, e.getMessage());
             return ResponseEntity.status(status)
                     .body(new ApiError(code, detail != null ? detail : code, List.of()));
         }
-        log.error("Unhandled exception", e);
-        ErrorCode errorCode = ErrorCode.INTERNAL_ERROR;
-        return ResponseEntity.status(errorCode.getStatus())
-                .body(new ApiError(errorCode.name(), errorCode.getMessage(), List.of()));
+        return serverError(ServerErrorCode.INTERNAL_ERROR, e);
     }
 
-    private ResponseEntity<ApiError> invalidRequest(List<FieldErrorDetail> details) {
-        ErrorCode code = ErrorCode.INVALID_REQUEST;
+    private ResponseEntity<ApiError> clientError(ErrorCode code, List<FieldErrorDetail> details, Exception e) {
+        log.warn("[{}] {}", code.name(), e.getMessage());
         return ResponseEntity.status(code.getStatus())
                 .body(new ApiError(code.name(), code.getMessage(), details));
+    }
+
+    private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e) {
+        log.error("[{}] {}", code.name(), e.getMessage(), e);
+        return ResponseEntity.status(code.getStatus())
+                .body(new ApiError(code.name(), code.getMessage(), List.of()));
     }
 }

@@ -13,7 +13,7 @@ src/main/java/com/fitset
 ├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig ·
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
 ├── _common/          feature 가 아닌 것들
-│   ├── exception/    BusinessException · ErrorCode · ApiError · FieldErrorDetail
+│   ├── exception/    ErrorCode(Client·Server) · BusinessException(Client·ServerErrorException) · ApiError · FieldErrorDetail
 │   │                 · GlobalExceptionHandler
 │   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
@@ -155,7 +155,7 @@ public class WorkoutController implements WorkoutApi {
   - **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다.** 다른 `XxxService` 는 부르지 않는다.
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다. 쓰기만 있는 서비스는 클래스에 `@Transactional` 하나로 끝낸다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 같은 계약을 다시 걸지 않는다.
-  - 존재하지 않는 리소스·권한 위반 등은 `BusinessException(ErrorCode)`로 던진다. 다른 테이블을 봐야 아는 사전조건(루틴·종목 존재)은 서비스가 `countByIdIn`·`existsById` 로 확인한다.
+  - 존재하지 않는 리소스·권한 위반 등은 `ClientErrorException(ClientErrorCode)`로 던진다. 다른 테이블을 봐야 아는 사전조건(루틴·종목 존재)은 서비스가 `countByIdIn`·`existsById` 로 확인한다.
 - **하지 말 것**
   - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → 그 값을 가진 엔티티로 내린다(§3).
   - 자료구조 조립(`toMap`·`groupingBy`)을 Service 에 쌓지 않는다 → 응답 DTO 로 내린다(§6).
@@ -179,7 +179,7 @@ public class WorkoutService {
 
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
+                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);          // 규칙은 값을 가진 엔티티가 지킨다
 
         workoutRepository.delete(workout);         // 자식은 cascade 가 함께 지운다
@@ -233,7 +233,7 @@ public class Workout extends BaseEntity {
 
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
-            throw new BusinessException(ErrorCode.WORKOUT_FORBIDDEN);
+            throw new ClientErrorException(ClientErrorCode.WORKOUT_FORBIDDEN);
         }
     }
 
@@ -286,45 +286,81 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
 
 ## 5. 예외 처리 · 에러 코드
 
-**원칙**: 모든 도메인/애플리케이션 예외는 `BusinessException` 하나로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다.
+**원칙**: 모든 도메인/애플리케이션 예외는 `BusinessException` 계열로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다. **클라이언트 잘못과 서버 잘못은 타입으로 갈라 둔다** — 핸들러가 상태 코드 숫자를 다시 해석하지 않고 로그 레벨을 정할 수 있어야 한다.
 
-### 5.1 ErrorCode (enum)
+```
+ErrorCode (interface)
+├── ClientErrorCode (enum, 4xx)
+└── ServerErrorCode (enum, 5xx)
 
-- 에러의 단일 원천. `code`(문자열) · HTTP 상태 · 기본 메시지를 한 곳에 정의한다.
+BusinessException (abstract)
+├── ClientErrorException(ClientErrorCode)  → 핸들러가 warn 로그
+└── ServerErrorException(ServerErrorCode)  → 핸들러가 error 로그 + 스택트레이스
+```
+
+### 5.1 ErrorCode · ClientErrorCode · ServerErrorCode
+
+- 에러의 단일 원천. `code`(enum 이름) · 상태 코드 · 기본 메시지를 한 곳에 정의한다.
 - 코드는 **`자원_문제`** (UPPER_SNAKE). 자원명은 리소스 네이밍을 그대로 대문자화(리소스 `routines` → `ROUTINE_*`).
-- 신규 에러는 이 enum에 추가하고, [api-conventions.md](./api-conventions.md)의 에러 코드 작성 규칙을 따른다.
+- 신규 에러는 **상태 코드에 맞는 enum 쪽에** 추가하고, [api-conventions.md](./api-conventions.md)의 에러 코드 작성 규칙을 따른다. 두 enum 에 같은 이름을 두지 않는다 — 응답의 `code` 는 enum 이름이라 겹치면 클라이언트가 구분할 수 없다.
 
 ```java
+public interface ErrorCode {
+
+    String name();
+
+    int getStatus();
+
+    String getMessage();
+}
+
 @Getter
 @RequiredArgsConstructor
-public enum ErrorCode {
+public enum ClientErrorCode implements ErrorCode {
 
-    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청값이 올바르지 않습니다."),
-    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증에 실패했습니다."),
-    ROUTINE_NOT_FOUND(HttpStatus.NOT_FOUND, "루틴을 찾을 수 없습니다."),
-    ROUTINE_FORBIDDEN(HttpStatus.FORBIDDEN, "루틴에 접근할 권한이 없습니다."),
-    EXERCISE_NOT_FOUND(HttpStatus.NOT_FOUND, "종목을 찾을 수 없습니다."),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.");
+    INVALID_REQUEST(400, "요청값이 올바르지 않습니다."),
+    UNAUTHORIZED(401, "인증에 실패했습니다."),
+    ROUTINE_NOT_FOUND(404, "루틴을 찾을 수 없습니다."),
+    ROUTINE_FORBIDDEN(403, "해당 루틴에 접근할 수 없습니다.");
 
-    private final HttpStatus status;
+    private final int status;
+    private final String message;
+}
+
+@Getter
+@RequiredArgsConstructor
+public enum ServerErrorCode implements ErrorCode {
+
+    INTERNAL_ERROR(500, "서버 내부 오류가 발생했습니다.");
+
+    private final int status;
     private final String message;
 }
 ```
 
-### 5.2 BusinessException
+### 5.2 BusinessException 계열
 
-- 비즈니스 규칙 위반을 나타내는 **단일 런타임 예외**. 항상 `ErrorCode`를 들고 다닌다.
-- Service·Domain은 이 예외만 던진다(계층마다 별도 예외 클래스를 만들지 않는다).
+- `BusinessException` 은 **추상 클래스**다. 직접 던지지 않고 `ClientErrorException`·`ServerErrorException` 중 하나를 던진다.
+- **Service·Domain 이 던지는 것은 대부분 `ClientErrorException`** 이다. 요청이 가리키는 리소스가 없거나, 남의 것이거나, 규칙에 어긋나는 경우다.
+- `ServerErrorException` 은 **서버 쪽 책임이라 알림·추적이 필요한 실패**에만 쓴다(외부 연동 실패, 복구 불가능한 내부 상태). 이걸 던지면 스택트레이스가 `error` 로 남는다.
+- 잡을 때는 `BusinessException` 으로 잡는다(계열 전체를 뜻한다).
 
 ```java
 @Getter
-public class BusinessException extends RuntimeException {
+public abstract class BusinessException extends RuntimeException {
 
     private final ErrorCode errorCode;
 
-    public BusinessException(ErrorCode errorCode) {
+    protected BusinessException(ErrorCode errorCode) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
+    }
+}
+
+public class ClientErrorException extends BusinessException {
+
+    public ClientErrorException(ClientErrorCode errorCode) {
+        super(errorCode);
     }
 }
 ```
@@ -332,34 +368,37 @@ public class BusinessException extends RuntimeException {
 ### 5.3 전역 예외 핸들러
 
 - `@RestControllerAdvice` 한 곳에서 예외 → 규약(api-conventions §5 오류 응답)의 `error` 포맷으로 변환한다.
+- **모든 응답은 로그를 남긴다.** 4xx 는 `warn`(메시지만), 5xx 는 `error`(스택트레이스까지). 로그 없이 나가는 응답이 있으면 장애를 사후에 추적할 수 없다.
 - 처리 대상:
-  - `BusinessException` → 해당 `ErrorCode`의 상태·코드로 응답.
+  - `ClientErrorException` → 해당 `ClientErrorCode`의 상태·코드로 응답 + `warn`.
+  - `ServerErrorException` → 해당 `ServerErrorCode`의 상태·코드로 응답 + `error`.
   - `MethodArgumentNotValidException`(`@Valid` 검증 실패) → `INVALID_REQUEST` + 필드별 `details`.
   - **요청값을 읽다 실패한 예외도 같이 `INVALID_REQUEST`(400)** + `details` 로 답한다. `MethodArgumentTypeMismatchException`(`@PathVariable UUID` 에 UUID 가 아닌 값, `page` 에 숫자가 아닌 값) · `MissingServletRequestParameterException`(필수 파라미터 누락) · `HttpMessageNotReadableException`(본문 JSON 파싱 실패)다. **핸들러를 두지 않으면 클라이언트 잘못이 서버 잘못으로 나간다** — 앞의 것은 `ErrorResponse` 를 구현하지 않아 catch-all 에 걸려 `500` 이 되고, 뒤의 둘은 `400` 이지만 `code` 가 규약에 없는 `BAD_REQUEST` 가 된다.
   - 그 외 미처리 예외 → `INTERNAL_ERROR`(500). 스택트레이스는 로그로만, 응답 본문에 노출 금지.
 
 ```java
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ApiError> handleBusiness(BusinessException e) {
-        ErrorCode code = e.getErrorCode();
+    @ExceptionHandler(ClientErrorException.class)
+    public ResponseEntity<ApiError> handleClientError(ClientErrorException e) {
+        return clientError(e.getErrorCode(), List.of(), e);
+    }
+
+    @ExceptionHandler(ServerErrorException.class)
+    public ResponseEntity<ApiError> handleServerError(ServerErrorException e) {
+        return serverError(e.getErrorCode(), e);
+    }
+
+    private ResponseEntity<ApiError> clientError(ErrorCode code, List<FieldErrorDetail> details, Exception e) {
+        log.warn("[{}] {}", code.name(), e.getMessage());
         return ResponseEntity.status(code.getStatus())
-                .body(new ApiError(code.name(), code.getMessage(), List.of()));
+                .body(new ApiError(code.name(), code.getMessage(), details));
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException e) {
-        return invalidRequest(e.getBindingResult().getFieldErrors().stream()
-                .map(FieldErrorDetail::from)
-                .toList());
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleUnexpected(Exception e) {
-        log.error("Unhandled exception", e);   // 상세는 로그로만
-        ErrorCode code = ErrorCode.INTERNAL_ERROR;
+    private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e) {
+        log.error("[{}] {}", code.name(), e.getMessage(), e);
         return ResponseEntity.status(code.getStatus())
                 .body(new ApiError(code.name(), code.getMessage(), List.of()));
     }
@@ -371,7 +410,7 @@ public class GlobalExceptionHandler {
 - 검증 실패는 항상 `INVALID_REQUEST`(400) + `details`에 필드별 사유.
 - 존재하지 않는 리소스는 `자원_NOT_FOUND`(404), 권한 위반은 `자원_FORBIDDEN`(403) 또는 공통 `FORBIDDEN`.
 - 예외 메시지는 사용자 노출용(한글)으로 간결하게. 민감정보·내부 구현 노출 금지.
-- 새 `ErrorCode` 추가 시 정본(api-conventions)과 동기화한다.
+- 새 에러 코드 추가 시 정본(api-conventions)과 동기화한다.
 
 ---
 
@@ -420,7 +459,7 @@ public static WorkoutDetailResponse of(
 ## 7. 응답 형식
 
 - **성공 응답은 봉투가 없다.** Controller 가 반환한 응답 DTO 가 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
-- 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다.
+- 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다. 4xx 는 `warn`, 5xx 는 `error` 로 로그가 남는다.
 - 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`), 페이지네이션 목록은 **`PaginationResponse<T>`**(`items` + `hasNext`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
 - 전건 목록은 Controller 가 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 Service 가 `PaginationResponse<T>` 를 그대로 반환**하고 Controller 는 넘겨 주기만 한다 — 한 페이지를 자르고 `hasNext` 를 판단하는 자리가 하나여야 해서다.
 - **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao` · 조회 전용 서비스)이 만든다.** `PageQuery`(page + limit)를 받아 한 건 더 읽고 `PaginationResponse<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
@@ -449,7 +488,7 @@ public record PaginationResponse<T>(                  // 페이지네이션 목�
 
 - **DTO는 record**로. 요청 DTO에만 검증 애너테이션을 둔다.
 - **엔티티 ↔ DTO 변환**은 DTO의 정적 팩토리(`of`·`ofAll`)에 둔다. 엔티티에 응답 직렬화 책임을 주지 않는다.
-- **예외**는 `BusinessException(ErrorCode)`로 통일한다(상세는 §5).
+- **예외**는 `BusinessException` 계열로 통일하고, 클라이언트 잘못은 `ClientErrorException`·서버 잘못은 `ServerErrorException` 으로 던진다(상세는 §5).
 - **프로덕션 코드에 주석을 달지 않는다.** 설명이 필요하다고 느끼면 이름이나 메서드 분리로 해결할 신호다. 남길 말은 커밋 메시지와 PR 본문에 쓴다. 예외는 테스트 컨벤션이 요구하는 주석이다.
 - **프레임워크가 하는 일을 손으로 다시 쓰지 않는다.** 파라미터 타입 변환·필수 검증은 스프링이(§1), PK 조회는 스프링 데이터가(§4) 한다. **일어날 수 없는 경우를 막지 않는다** — `@NotEmpty` 로 걸러진 입력에 빈 목록 가드를 또 두지 않는다.
 - **롬복**: `@RequiredArgsConstructor`, `@Getter`는 허용. `@Data`, 전역 `@Setter`는 금지.

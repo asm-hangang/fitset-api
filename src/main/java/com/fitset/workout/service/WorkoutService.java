@@ -1,7 +1,7 @@
 package com.fitset.workout.service;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.CreateWorkoutRequest;
@@ -31,7 +31,7 @@ public class WorkoutService {
 
     public void updateWorkout(UUID loginUserId, UUID workoutId, CreateWorkoutRequest request) {
         Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
+                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         verifyWorkoutTemplateExists(request.routineId());
         verifyExercisesExist(request.exerciseIds());
@@ -41,7 +41,7 @@ public class WorkoutService {
 
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.WORKOUT_NOT_FOUND));
+                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
 
         workoutRepository.delete(workout);
@@ -49,13 +49,13 @@ public class WorkoutService {
 
     private void verifyExercisesExist(Set<UUID> exerciseIds) {
         if (exerciseRepository.countByIdIn(exerciseIds) != exerciseIds.size()) {
-            throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
+            throw new ClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
         }
     }
 
     private void verifyWorkoutTemplateExists(UUID workoutTemplateId) {
         if (workoutTemplateId != null && !workoutTemplateRepository.existsById(workoutTemplateId)) {
-            throw new BusinessException(ErrorCode.ROUTINE_NOT_FOUND);
+            throw new ClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
         }
     }
 }

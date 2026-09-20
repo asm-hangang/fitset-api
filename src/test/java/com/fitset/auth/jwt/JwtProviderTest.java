@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -38,7 +39,7 @@ class JwtProviderTest {
             assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_TOKEN_INVALID);
+                    .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 

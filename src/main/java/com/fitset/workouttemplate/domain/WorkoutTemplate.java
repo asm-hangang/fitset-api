@@ -2,8 +2,8 @@ package com.fitset.workouttemplate.domain;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.ClientErrorCode;
+import com.fitset._common.exception.ClientErrorException;
 import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -46,7 +46,7 @@ public class WorkoutTemplate extends BaseEntity {
 
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
-            throw new BusinessException(ErrorCode.ROUTINE_FORBIDDEN);
+            throw new ClientErrorException(ClientErrorCode.ROUTINE_FORBIDDEN);
         }
     }
 
