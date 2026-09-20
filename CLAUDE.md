@@ -30,8 +30,10 @@
 
 - 응답은 `traceId` + `data`(목록은 `data.items`+`data.hasNext`) / 실패는 `error`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
-- 계층 의존은 안쪽으로만. 엔티티를 응답에 노출하지 않고 DTO로 변환.
+- 계층은 `controller` → `service` → `repository`/`dao` 넷. 구현 역할(`Reader`·`Manager`·`Finder`) 두지 않는다.
+- JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
+- 요청 DTO 가 엔티티를 만들고, 응답 DTO 가 조회 결과를 조립한다. 서비스는 응답 DTO 를 돌려준다.
 - 예외는 `BusinessException(ErrorCode)`로 통일, 변환은 `@RestControllerAdvice`.
 - 커밋: `{영문 type}: {한글 설명} (FIT-xx)`. main 단일 브랜치 + Squash merge.
 - 이슈·PR 은 어사이니·라벨(`type:` 1개 + `in:` 최대 2개)·프로젝트(`fitset`)를 항상 지정. 이슈 본문은 `## 문제` 하나만.
-- 주석은 코드로 설명이 안 되는 '왜'에만 단다. 코드가 드러내는 '무엇'을 반복하지 않는다.
+- 프로덕션 코드에 주석을 달지 않는다(테스트 컨벤션 주석만 예외). 두세 줄짜리 private 메서드도 만들지 않는다.

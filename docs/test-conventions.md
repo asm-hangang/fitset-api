@@ -5,54 +5,58 @@
 
 ## 1. 단위 테스트 (Unit)
 
-스프링 컨텍스트를 띄우지 않는 빠른 테스트. **Domain·Service의 로직**을 검증한다.
+스프링 컨텍스트를 띄우지 않는 빠른 테스트. **규칙과 계산**을 검증한다.
 
-- **Domain** — 순수 객체 테스트. 불변식·상태 전이·규칙 위반 예외를 검증한다.
-- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` 구현 역할 + `@InjectMocks` Service. 서비스는 리포지토리를 모르므로 목으로 세우는 것은 `XxxReader`·`XxxFinder`·`XxxManager`·`XxxValidator` 이고, 검증 대상은 **유스케이스 흐름·예외 변환**이다(존재하지 않는 리소스 → `자원_NOT_FOUND` 등).
+- **Domain(엔티티)** — 불변식·상태 전이·규칙 위반 예외를 검증한다. 생성자가 막는 것(`verifyPeriod`), 소유권(`verifyOwner`), 계산(1RM 환산)이 대상이다.
+- **DTO** — 요청 계약(§4 끝)과 응답 조립(총량 합산·순번 매기기)을 검증한다. 조립이 응답 DTO 로 내려왔으므로 그 테스트도 `dto` 패키지에 둔다.
+- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리** + `@InjectMocks` Service. 검증 대상은 **유스케이스 흐름·예외 변환**이다.
 - DB·웹 등 외부 의존은 목으로 대체한다. 실제 컨텍스트를 로드하지 않는다.
+
+**서비스 단위 테스트를 언제 쓰나.** 서비스가 조회를 여러 번 하고 그 결과를 DTO 에 넘기기만 하면, 목으로 세울 값이 늘기만 하고 검증하는 것은 흐름뿐이다. 그런 서비스는 **API 통합 테스트가 더 값이 있다.** 목으로 세울 것이 한두 개고 분기(예외 변환·사전조건)가 있는 서비스만 단위 테스트로 덮는다.
 
 ```java
 // Domain
-class WorkoutTemplateTest {
+class WorkoutTest {
 
     @Nested
-    class 사용자는_루틴_이름을_수정할_수_있다 {
+    class 사용자는_본인_운동_기록만_볼_수_있다 {
 
         @Test
-        void 소유자가_아니면_ROUTINE_FORBIDDEN_예외() {
+        void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
             // given
-            Routine routine = Routine.create(UUID.randomUUID(), "가슴 루틴");
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID())
+                    .toWorkout(UUID.randomUUID());
 
             // when & then
-            assertThatThrownBy(() -> routine.rename(UUID.randomUUID(), "등 루틴"))
+            assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.ROUTINE_FORBIDDEN);
+                    .isEqualTo(ErrorCode.WORKOUT_FORBIDDEN);
         }
     }
 }
 
-// Service
+// Service — 목으로 세우는 것은 리포지토리다
 @ExtendWith(MockitoExtension.class)
-class WorkoutTemplateServiceTest {
+class WorkoutStatsServiceTest {
 
-    @Mock WorkoutTemplateReader workoutTemplateReader;
-    @Mock WorkoutTemplateManager workoutTemplateManager;
-    @InjectMocks WorkoutTemplateService service;
+    @Mock WorkoutStatsDao workoutStatsDao;
+    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
+    @Mock MuscleRepository muscleRepository;
+    @InjectMocks WorkoutStatsService workoutStatsService;
 
     @Nested
-    class 사용자는_루틴을_삭제할_수_있다 {
+    class 사용자는_기간별_운동_통계를_조회할_수_있다 {
 
         @Test
-        void 존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외() {
-            // given
-            given(workoutTemplateReader.read(any()))
-                    .willThrow(new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
+        void 기간이_잘못되면_조회하지_않고_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> workoutStatsService.getWorkoutStats(
+                    UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
 
-            // when & then
-            assertThatThrownBy(() ->
-                    service.deleteWorkoutTemplate(UUID.randomUUID(), UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class);
+            verifyNoInteractions(workoutStatsDao, exerciseMuscleRepository, muscleRepository);
         }
     }
 }
@@ -65,7 +69,7 @@ class WorkoutTemplateServiceTest {
 - `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc`로 HTTP 진입점부터 끝까지 확인한다.
 - 검증할 것: 요청 매핑·검증 실패(`400 INVALID_REQUEST`)·응답 포맷(`traceId`·`data`/`error`)·상태 코드, 그리고 DB에 실제 반영되는지.
 - 모든 경우를 통합으로 덮지 않는다. **핵심 성공 경로와 주요 실패 케이스**만 최소한으로.
-- DB는 임베디드로 기본 구성하고, 실제 DB(PostgreSQL) 의존 기능은 Testcontainers 도입을 검토한다(별도 합의).
+- DB 는 H2 임베디드로 돈다(`src/test/resources/application.yaml`, `ddl-auto: create-drop`). 프로덕션은 MySQL 이므로, H2 가 흉내 내지 못하는 기능에 의존하는 쿼리가 생기면 Testcontainers 도입을 검토한다(별도 합의).
 
 ```java
 @SpringBootTest
@@ -92,7 +96,7 @@ class ExerciseApiIntegrationTest {
 
 - 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`service`·`component`·`controller`
+  - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`dto`·`service`·`dao`·`controller`
   - 픽스처: `com.fitset.fixture.<feature>` (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
@@ -131,72 +135,63 @@ class WorkoutTemplateServiceTest {
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
 
 - **위치**: 둘 다 `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
-- **소스셋은 하나다.** 둘 다 `src/test`에 산다. 갈라 두는 것은 클래스이지 소스셋이 아니다 — 구분은 아래 시그니처 규칙이 진다.
-- **`XxxFixture`는 순수 객체만 만든다.** `EntityManager`를 받지 않으며 DB를 건드리지 않는다. 그래야 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
-- **저장은 `XxxPersister`가 전담한다.** 도메인당 하나를 두고 `EntityManager`를 받아 `persistXxx(...)`로 저장한다. 연관 엔티티·`flush`·`clear`처럼 영속성 컨텍스트가 있어야 하는 일은 전부 여기 모은다.
-- **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 순수 객체다. 호출부만 보고 DB 접근 여부를 알 수 있어야 한다.
-- **생성은 도메인 팩토리로.** 엔티티는 `Xxx.create(...)` 정적 팩토리로 만든다. private 필드를 리플렉션으로 직접 채우지 않는다(도메인 불변식을 우회하지 않는다).
+- **소스셋은 하나다.** 둘 다 `src/test`에 산다. 갈라 두는 것은 클래스이지 소스셋이 아니다.
+- **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 DTO 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
+- **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.
+- **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 만들기만 한다.
+- **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 DTO 의 `toXxx(...)` 나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
+- **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다 — 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다.
 - **통합 테스트의 시드는 퍼시스터로.** 테스트 본문에서 `em.persist(...)`를 나열하지 않는다.
 
 리포지토리로 저장하지 않고 `Persister`를 두는 이유는, 이 프로젝트가 Spring Data 마커 `Repository`를 쓰고 필요한 메서드만 직접 선언하기 때문이다. 읽기 전용인 `Exercise`·`Equipment`·`Muscle` 리포지토리에는 `save`가 없고, 테스트 때문에 프로덕션 리포지토리에 `save`를 뚫지 않는다.
 
 ```java
-// 순수 객체 — 단위·통합 공용
-public final class ExerciseFixture {
+// 만들기만 — 단위·통합 공용
+public final class WorkoutFixture {
 
-    public static Exercise benchPress() {
-        return benchPress(EquipmentFixture.barbell());
-    }
+    public static CreateWorkoutRequest benchWorkoutRequest(UUID workoutTemplateId, UUID exerciseId) { ... }
 }
 
-// 저장 전담 — 통합 테스트 전용
-public final class ExercisePersister {
+// 저장 전담 — 통합 테스트 전용. 프로덕션과 같은 길로 만든다
+public final class WorkoutPersister {
 
-    public static Exercise persistBenchPress(EntityManager em) {
-        Equipment barbell = EquipmentFixture.barbell();
-        Muscle chest = MuscleFixture.chest();
-        em.persist(barbell);
-        em.persist(chest);
-
-        Exercise exercise = ExerciseFixture.benchPress(barbell);
-        em.persist(exercise);
-        em.persist(ExerciseMuscle.create(exercise, chest, MuscleRole.PRIMARY));
-
+    public static UUID persistBenchWorkoutAt(EntityManager em, UUID userId, ... ) {
+        Workout workout = WorkoutFixture
+                .benchWorkoutRequest(workoutTemplateId, exercise.getId(), startedAt, endedAt)
+                .toWorkout(userId);
+        em.persist(workout);
         em.flush();
         em.clear();
-        return exercise;
+
+        return workout.getId();
     }
 }
 ```
 
 ```java
 // 단위 테스트 — DB 없이
-given(exerciseReader.read(any())).willReturn(ExerciseFixture.benchPress());
+Workout workout = WorkoutFixture.benchWorkoutRequest(null, exerciseId).toWorkout(userId);
 
 // 통합 테스트 — 저장이 필요할 때
-Exercise bench = ExercisePersister.persistBenchPress(em);
+UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 ```
 
 ```
 src/test/java/com/fitset/
 ├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer
-├── exercise/                                    // 대상 클래스와 같은 패키지
+├── workout/                                     // 대상 클래스와 같은 패키지
 │   ├── domain/
-│   │   └── ExerciseTest.java                    // 도메인 단위(불변식·팩토리)
-│   ├── service/
-│   │   └── ExerciseServiceTest.java             // 서비스 단위
-│   ├── component/
-│   │   └── ExerciseReaderTest.java              // 구현 역할 단위
+│   │   └── WorkoutExerciseSetTest.java          // 엔티티 단위(1RM 환산)
+│   ├── dto/
+│   │   └── CreateWorkoutRequestTest.java        // 요청 계약
 │   └── controller/
-│       └── ExerciseApiIntegrationTest.java      // 통합
+│       └── WorkoutApiIntegrationTest.java       // 통합
 └── fixture/                                     // 단위·통합이 공유
-    └── exercise/
-        ├── ExerciseFixture.java                 // 순수 객체 — JPA 를 모른다
-        └── ExercisePersister.java               // 저장 전담 (통합 전용)
+    └── workout/
+        ├── WorkoutFixture.java                  // 만들기만 — EntityManager 를 받지 않는다
+        └── WorkoutPersister.java                // 저장 전담 (통합 전용)
 ```
 
-**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 통합 테스트는 대상 컨트롤러와 같은 패키지에 둔다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
+**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
 
-**요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 도메인이 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
-
-
+**요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 엔티티가 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
