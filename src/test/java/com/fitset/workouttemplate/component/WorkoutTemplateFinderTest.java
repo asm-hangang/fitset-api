@@ -10,7 +10,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.common.page.PageSlice;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.common.page.PageQuery;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.entity.WorkoutTemplateEntity;
@@ -114,7 +114,7 @@ class WorkoutTemplateFinderTest {
             하위_행_없음();
 
             // when
-            PageSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
+            PaginationResponse<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
 
             // then
             assertThat(page.items()).hasSize(2);
@@ -129,7 +129,7 @@ class WorkoutTemplateFinderTest {
                     .willReturn(루틴_페이지(ownerId, 0, false));
 
             // when
-            PageSlice<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
+            PaginationResponse<WorkoutTemplate> page = workoutTemplateFinder.findPageOwnedBy(ownerId, PageQuery.of(0, 2));
 
             // then
             assertThat(page.items()).isEmpty();

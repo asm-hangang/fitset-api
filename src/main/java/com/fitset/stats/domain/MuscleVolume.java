@@ -1,12 +1,10 @@
 package com.fitset.stats.domain;
 
 import static java.util.Comparator.comparing;
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.groupingBy;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,12 +19,13 @@ public record MuscleVolume(
 
     private static final BigDecimal SECONDARY_WEIGHT = new BigDecimal("0.5");
 
-    public static List<MuscleVolume> foldAll(List<ExerciseVolume> volumes, List<Exercise> exercises) {
-        Map<UUID, Exercise> exercisesById = exercises.stream().collect(toMap(Exercise::id, identity()));
+    public static List<MuscleVolume> foldAll(List<ExerciseVolume> volumes, List<ExerciseMuscleEntity> muscles) {
+        Map<UUID, List<ExerciseMuscleEntity>> musclesByExerciseId =
+                muscles.stream().collect(groupingBy(ExerciseMuscleEntity::getExerciseId));
         Map<UUID, MuscleVolume> byMuscleId = new LinkedHashMap<>();
         for (ExerciseVolume volume : volumes) {
-            for (ExerciseMuscle muscle : exercisesById.get(volume.exerciseId()).muscles()) {
-                byMuscleId.merge(muscle.muscleId(), attributedTo(volume, muscle), MuscleVolume::plus);
+            for (ExerciseMuscleEntity muscle : musclesByExerciseId.getOrDefault(volume.exerciseId(), List.of())) {
+                byMuscleId.merge(muscle.getMuscleId(), attributedTo(volume, muscle), MuscleVolume::plus);
             }
         }
 
@@ -35,10 +34,10 @@ public record MuscleVolume(
                 .toList();
     }
 
-    private static MuscleVolume attributedTo(ExerciseVolume volume, ExerciseMuscle muscle) {
-        BigDecimal weight = weightOf(muscle.role());
+    private static MuscleVolume attributedTo(ExerciseVolume volume, ExerciseMuscleEntity muscle) {
+        BigDecimal weight = weightOf(muscle.getRole());
 
-        return new MuscleVolume(muscle.muscleId(),
+        return new MuscleVolume(muscle.getMuscleId(),
                 BigDecimal.valueOf(volume.setCount()).multiply(weight),
                 volume.volume().multiply(weight));
     }

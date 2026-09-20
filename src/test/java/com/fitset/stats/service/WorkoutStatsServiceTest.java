@@ -8,14 +8,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.component.ExerciseReader;
-import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
+import com.fitset.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.stats.dao.WorkoutStatsDao;
 import com.fitset.stats.domain.ExerciseVolume;
-import com.fitset.stats.domain.MuscleVolume;
-import com.fitset.stats.domain.WorkoutStats;
+import com.fitset.stats.dto.WorkoutStatsResponse;
 import com.fitset.stats.domain.WorkoutTotal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -35,7 +35,10 @@ class WorkoutStatsServiceTest {
     WorkoutStatsDao workoutStatsDao;
 
     @Mock
-    ExerciseReader exerciseReader;
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleRepository muscleRepository;
 
     @InjectMocks
     WorkoutStatsService workoutStatsService;
@@ -51,26 +54,30 @@ class WorkoutStatsServiceTest {
             given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(2, 5400));
             given(workoutStatsDao.findExerciseVolumesOwnedBy(any(), any()))
                     .willReturn(List.of(new ExerciseVolume(benchId, 4, 40, new BigDecimal("2400.00"))));
-            given(exerciseReader.readAllByIds(List.of(benchId)))
-                    .willReturn(List.of(ExerciseFixture.benchPress(benchId, UUID.randomUUID(),
-                            List.of(new ExerciseMuscle(UUID.randomUUID(), chestId, MuscleRole.PRIMARY)))));
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
+                    .willReturn(List.of(new ExerciseMuscleEntity(benchId, chestId, MuscleRole.PRIMARY)));
+            given(muscleRepository.findAllByIdIn(List.of(chestId)))
+                    .willReturn(List.of(MuscleFixture.chestEntity(chestId)));
 
-            WorkoutStats stats = workoutStatsService.getWorkoutStats(loginUserId, LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
+            WorkoutStatsResponse stats = workoutStatsService.getWorkoutStats(
+                    loginUserId, LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
 
             assertThat(stats.workoutCount()).isEqualTo(2);
             assertThat(stats.totalSetCount()).isEqualTo(4);
             assertThat(stats.totalVolume()).isEqualByComparingTo("2400.00");
-            assertThat(stats.muscleDistribution()).extracting(MuscleVolume::muscleId).containsExactly(chestId);
+            assertThat(stats.muscleDistribution())
+                    .extracting(WorkoutStatsResponse.InnerMuscleVolumeResponse::name).containsExactly("가슴");
         }
 
         @Test
         void 기록이_없으면_총량은_0_이고_분포는_비어_있다() {
             given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(0, 0));
             given(workoutStatsDao.findExerciseVolumesOwnedBy(any(), any())).willReturn(List.of());
-            given(exerciseReader.readAllByIds(List.of())).willReturn(List.of());
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
+            given(muscleRepository.findAllByIdIn(List.of())).willReturn(List.of());
 
-            WorkoutStats stats =
-                    workoutStatsService.getWorkoutStats(UUID.randomUUID(), LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
+            WorkoutStatsResponse stats = workoutStatsService.getWorkoutStats(
+                    UUID.randomUUID(), LocalDate.parse("2026-07-03"), LocalDate.parse("2026-07-09"));
 
             assertThat(stats.workoutCount()).isZero();
             assertThat(stats.muscleDistribution()).isEmpty();
@@ -84,7 +91,7 @@ class WorkoutStatsServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.INVALID_REQUEST);
 
-            verifyNoInteractions(workoutStatsDao, exerciseReader);
+            verifyNoInteractions(workoutStatsDao, exerciseMuscleRepository, muscleRepository);
         }
     }
 }

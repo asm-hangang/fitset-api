@@ -8,14 +8,14 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.PageSlice;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.ranking.dao.WorkoutVolumeRankingDao;
-import com.fitset.ranking.domain.MyVolumeRank;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.domain.UserVolume;
-import com.fitset.ranking.domain.VolumeRank;
-import com.fitset.user.component.UserProfileReader;
+import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
+import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
+import com.fitset.user.repository.UserProfileRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +33,7 @@ class WorkoutVolumeRankingServiceTest {
     WorkoutVolumeRankingDao workoutVolumeRankingDao;
 
     @Mock
-    UserProfileReader userProfileReader;
+    UserProfileRepository userProfileRepository;
 
     @InjectMocks
     WorkoutVolumeRankingService service;
@@ -46,29 +46,31 @@ class WorkoutVolumeRankingServiceTest {
         @Test
         void 조회된_차례대로_순번과_프로필이_붙는다() {
             UUID otherUserId = UUID.randomUUID();
-            given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PageSlice<>(List.of(
+            given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PaginationResponse<>(List.of(
                     new UserVolume(loginUserId, new BigDecimal("2160.00")),
                     new UserVolume(otherUserId, new BigDecimal("1080.00"))), true));
-            given(userProfileReader.readAllByUserIds(any())).willReturn(List.of(
-                    UserProfileFixture.profile(loginUserId, "일등"),
-                    UserProfileFixture.profile(otherUserId, "이등")));
+            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
+                    UserProfileFixture.profileEntity(loginUserId, "일등"),
+                    UserProfileFixture.profileEntity(otherUserId, "이등")));
 
-            PageSlice<VolumeRank> page = service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 0, 20);
+            PaginationResponse<WorkoutVolumeRankingResponse> page =
+                    service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 0, 20);
 
-            assertThat(page.items()).extracting(VolumeRank::rank).containsExactly(1, 2);
+            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
             assertThat(page.hasNext()).isTrue();
         }
 
         @Test
         void 다음_페이지는_앞_페이지_다음_번호로_이어진다() {
-            given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PageSlice<>(
+            given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PaginationResponse<>(
                     List.of(new UserVolume(loginUserId, new BigDecimal("500.00"))), false));
-            given(userProfileReader.readAllByUserIds(any()))
-                    .willReturn(List.of(UserProfileFixture.profile(loginUserId)));
+            given(userProfileRepository.findAllByUserIdIn(any()))
+                    .willReturn(List.of(UserProfileFixture.profileEntity(loginUserId)));
 
-            PageSlice<VolumeRank> page = service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 2, 20);
+            PaginationResponse<WorkoutVolumeRankingResponse> page =
+                    service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 2, 20);
 
-            assertThat(page.items()).extracting(VolumeRank::rank).containsExactly(41);
+            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(41);
         }
 
         @Test
@@ -90,7 +92,7 @@ class WorkoutVolumeRankingServiceTest {
             given(workoutVolumeRankingDao.countParticipants(any())).willReturn(10);
             given(workoutVolumeRankingDao.countAhead(eq(loginUserId), any(), any())).willReturn(3);
 
-            MyVolumeRank rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
+            MyWorkoutVolumeRankResponse rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
 
             assertThat(rank.rank()).isEqualTo(4);
             assertThat(rank.volume()).isEqualByComparingTo("1080.00");
@@ -102,7 +104,7 @@ class WorkoutVolumeRankingServiceTest {
             given(workoutVolumeRankingDao.findVolumeOwnedBy(eq(loginUserId), any())).willReturn(null);
             given(workoutVolumeRankingDao.countParticipants(any())).willReturn(10);
 
-            MyVolumeRank rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
+            MyWorkoutVolumeRankResponse rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
 
             assertThat(rank.rank()).isNull();
             assertThat(rank.volume()).isEqualByComparingTo("0");

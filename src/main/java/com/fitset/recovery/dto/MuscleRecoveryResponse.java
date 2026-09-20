@@ -3,7 +3,7 @@ package com.fitset.recovery.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.entity.MuscleEntity;
 import com.fitset.recovery.domain.MuscleRecovery;
 import java.time.Instant;
 import java.util.Collection;
@@ -20,16 +20,18 @@ public record MuscleRecoveryResponse(
 
     public static List<MuscleRecoveryResponse> ofAll(
             List<MuscleRecovery> recoveries,
-            Collection<Muscle> muscles
+            Collection<MuscleEntity> muscles
     ) {
-        Map<UUID, Muscle> musclesById = muscles.stream().collect(toMap(Muscle::id, identity()));
+        Map<UUID, MuscleEntity> musclesById =
+                muscles.stream().collect(toMap(MuscleEntity::getId, identity()));
 
         return recoveries.stream()
                 .map(recovery -> of(recovery, musclesById.get(recovery.muscleId())))
                 .toList();
     }
 
-    private static MuscleRecoveryResponse of(MuscleRecovery recovery, Muscle muscle) {
-        return new MuscleRecoveryResponse(muscle.id(), muscle.name(), recovery.recoveryRate(), recovery.readyAt());
+    private static MuscleRecoveryResponse of(MuscleRecovery recovery, MuscleEntity muscle) {
+        return new MuscleRecoveryResponse(
+                muscle.getId(), muscle.getName(), recovery.recoveryRate(), recovery.readyAt());
     }
 }

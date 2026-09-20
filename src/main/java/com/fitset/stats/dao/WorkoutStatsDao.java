@@ -1,11 +1,12 @@
 package com.fitset.stats.dao;
 
+import static com.fitset.workout.domain.QWorkout.workout;
+import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
+import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
+
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutTotal;
-import com.fitset.workout.domain.QWorkout;
-import com.fitset.workout.domain.QWorkoutExercise;
-import com.fitset.workout.domain.QWorkoutExerciseSet;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
@@ -20,24 +21,20 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class WorkoutStatsDao {
 
-    private static final QWorkout WORKOUT = QWorkout.workout;
-    private static final QWorkoutExercise WORKOUT_EXERCISE = QWorkoutExercise.workoutExercise;
-    private static final QWorkoutExerciseSet EXERCISE_SET = QWorkoutExerciseSet.workoutExerciseSet;
-
-    private static final NumberExpression<Long> WORKOUT_COUNT = WORKOUT.count();
-    private static final NumberExpression<Long> TOTAL_ACTIVE_DURATION = WORKOUT.activeDuration.sumLong();
-    private static final NumberExpression<Long> SET_COUNT = EXERCISE_SET.count();
-    private static final NumberExpression<Long> TOTAL_REPS = EXERCISE_SET.reps.sumLong();
+    private static final NumberExpression<Long> WORKOUT_COUNT = workout.count();
+    private static final NumberExpression<Long> TOTAL_ACTIVE_DURATION = workout.activeDuration.sumLong();
+    private static final NumberExpression<Long> SET_COUNT = workoutExerciseSet.count();
+    private static final NumberExpression<Long> TOTAL_REPS = workoutExerciseSet.reps.sumLong();
     private static final NumberExpression<BigDecimal> VOLUME =
-            EXERCISE_SET.weight.multiply(EXERCISE_SET.reps).sumBigDecimal();
+            workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal();
 
     private final JPAQueryFactory queryFactory;
 
     public WorkoutTotal findTotalOwnedBy(UUID userId, StatsPeriod period) {
         Tuple row = queryFactory
                 .select(WORKOUT_COUNT, TOTAL_ACTIVE_DURATION)
-                .from(WORKOUT)
-                .where(WORKOUT.userId.eq(userId), startedIn(period))
+                .from(workout)
+                .where(workout.userId.eq(userId), startedIn(period))
                 .fetchOne();
 
         return new WorkoutTotal(intOf(row.get(WORKOUT_COUNT)), intOf(row.get(TOTAL_ACTIVE_DURATION)));
@@ -45,12 +42,12 @@ public class WorkoutStatsDao {
 
     public List<ExerciseVolume> findExerciseVolumesOwnedBy(UUID userId, StatsPeriod period) {
         return queryFactory
-                .select(EXERCISE_SET.exerciseId, SET_COUNT, TOTAL_REPS, VOLUME)
-                .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
-                .where(WORKOUT.userId.eq(userId), startedIn(period))
-                .groupBy(EXERCISE_SET.exerciseId)
+                .select(workoutExerciseSet.exerciseId, SET_COUNT, TOTAL_REPS, VOLUME)
+                .from(workoutExerciseSet)
+                .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
+                .join(workout).on(workout.id.eq(workoutExercise.workout.id))
+                .where(workout.userId.eq(userId), startedIn(period))
+                .groupBy(workoutExerciseSet.exerciseId)
                 .fetch().stream()
                 .map(this::toExerciseVolume)
                 .toList();
@@ -58,15 +55,15 @@ public class WorkoutStatsDao {
 
     private ExerciseVolume toExerciseVolume(Tuple row) {
         return new ExerciseVolume(
-                row.get(EXERCISE_SET.exerciseId),
+                row.get(workoutExerciseSet.exerciseId),
                 intOf(row.get(SET_COUNT)),
                 intOf(row.get(TOTAL_REPS)),
                 volumeOf(row.get(VOLUME)));
     }
 
     private BooleanExpression startedIn(StatsPeriod period) {
-        return WORKOUT.startedAt.goe(period.startInclusive())
-                .and(WORKOUT.startedAt.lt(period.endExclusive()));
+        return workout.startedAt.goe(period.startInclusive())
+                .and(workout.startedAt.lt(period.endExclusive()));
     }
 
     private int intOf(Number value) {

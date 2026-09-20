@@ -5,7 +5,7 @@ import static java.util.stream.Collectors.groupingBy;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.page.PageQuery;
-import com.fitset.common.page.PageSlice;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -35,11 +36,11 @@ public class WorkoutTemplateFinder {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
     }
 
-    public PageSlice<WorkoutTemplate> findPageOwnedBy(UUID userId, PageQuery query) {
-        PageSlice<WorkoutTemplateEntity> page =
-                PageSlice.of(workoutTemplateRepository.findPageByUserId(userId, query.toPageRequest()));
+    public PaginationResponse<WorkoutTemplate> findPageOwnedBy(UUID userId, PageQuery query) {
+        Slice<WorkoutTemplateEntity> page =
+                workoutTemplateRepository.findPageByUserId(userId, query.toPageRequest());
 
-        return new PageSlice<>(readAll(page.items()), page.hasNext());
+        return new PaginationResponse<>(readAll(page.getContent()), page.hasNext());
     }
 
     private List<WorkoutTemplate> readAll(List<WorkoutTemplateEntity> entities) {

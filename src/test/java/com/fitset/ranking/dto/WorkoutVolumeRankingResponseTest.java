@@ -1,16 +1,17 @@
-package com.fitset.ranking.domain;
+package com.fitset.ranking.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.user.domain.UserProfile;
+import com.fitset.ranking.domain.UserVolume;
+import com.fitset.user.entity.UserProfileEntity;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class VolumeRankTest {
+class WorkoutVolumeRankingResponseTest {
 
     private final UUID firstUserId = UUID.randomUUID();
     private final UUID secondUserId = UUID.randomUUID();
@@ -19,26 +20,26 @@ class VolumeRankTest {
             new UserVolume(firstUserId, new BigDecimal("2160.00")),
             new UserVolume(secondUserId, new BigDecimal("1080.00")));
 
-    private final List<UserProfile> profiles = List.of(
-            UserProfileFixture.profile(firstUserId, "일등"),
-            UserProfileFixture.profile(secondUserId, "이등"));
+    private final List<UserProfileEntity> profiles = List.of(
+            UserProfileFixture.profileEntity(firstUserId, "일등"),
+            UserProfileFixture.profileEntity(secondUserId, "이등"));
 
     @Nested
     class 순위는_조회된_차례대로_순번을_매긴다 {
 
         @Test
         void 첫_페이지는_1위부터_시작한다() {
-            List<VolumeRank> ranks = VolumeRank.ofAll(volumes, profiles, 1);
+            List<WorkoutVolumeRankingResponse> ranks = WorkoutVolumeRankingResponse.ofAll(volumes, profiles, 1);
 
-            assertThat(ranks).extracting(VolumeRank::rank).containsExactly(1, 2);
-            assertThat(ranks).extracting(rank -> rank.profile().nickname()).containsExactly("일등", "이등");
+            assertThat(ranks).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
+            assertThat(ranks).extracting(WorkoutVolumeRankingResponse::nickname).containsExactly("일등", "이등");
         }
 
         @Test
         void 다음_페이지는_앞_페이지_다음_번호로_이어진다() {
-            List<VolumeRank> ranks = VolumeRank.ofAll(volumes, profiles, 21);
+            List<WorkoutVolumeRankingResponse> ranks = WorkoutVolumeRankingResponse.ofAll(volumes, profiles, 21);
 
-            assertThat(ranks).extracting(VolumeRank::rank).containsExactly(21, 22);
+            assertThat(ranks).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(21, 22);
         }
 
         @Test
@@ -47,12 +48,12 @@ class VolumeRankTest {
                     new UserVolume(firstUserId, new BigDecimal("1080.00")),
                     new UserVolume(secondUserId, new BigDecimal("1080.00")));
 
-            assertThat(VolumeRank.ofAll(tied, profiles, 1)).extracting(VolumeRank::rank).containsExactly(1, 2);
+            assertThat(WorkoutVolumeRankingResponse.ofAll(tied, profiles, 1)).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
         }
 
         @Test
         void 조회된_것이_없으면_빈_목록이다() {
-            assertThat(VolumeRank.ofAll(List.of(), List.of(), 1)).isEmpty();
+            assertThat(WorkoutVolumeRankingResponse.ofAll(List.of(), List.of(), 1)).isEmpty();
         }
     }
 }

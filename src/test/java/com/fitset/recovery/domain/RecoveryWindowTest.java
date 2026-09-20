@@ -2,7 +2,7 @@ package com.fitset.recovery.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.entity.MuscleEntity;
 import com.fitset.fixture.exercise.MuscleFixture;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,7 +20,8 @@ class RecoveryWindowTest {
 
         @Test
         void 가장_긴_반감기의_여덟_배만큼_거슬러_올라간다() {
-            List<Muscle> muscles = List.of(MuscleFixture.chest(), MuscleFixture.triceps(UUID.randomUUID()));
+            List<MuscleEntity> muscles = List.of(
+                    MuscleFixture.chestEntity(), MuscleFixture.tricepsEntity());
 
             RecoveryWindow window = RecoveryWindow.of(muscles, NOW);
 

@@ -1,12 +1,11 @@
 package com.fitset.recovery.domain;
 
-import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
+import com.fitset.exercise.entity.MuscleEntity;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -25,30 +24,31 @@ public record MuscleFatigue(
 
     public static List<MuscleFatigue> foldAll(
             List<ExerciseLoad> loads,
-            List<Exercise> exercises,
-            List<Muscle> muscles,
+            List<ExerciseMuscleEntity> exerciseMuscles,
+            List<MuscleEntity> muscles,
             Instant now
     ) {
-        Map<UUID, Exercise> exercisesById = exercises.stream().collect(toMap(Exercise::id, identity()));
+        Map<UUID, List<ExerciseMuscleEntity>> musclesByExerciseId =
+                exerciseMuscles.stream().collect(groupingBy(ExerciseMuscleEntity::getExerciseId));
         Map<UUID, HalfLife> halfLivesByMuscleId = muscles.stream()
-                .collect(toMap(Muscle::id, MuscleFatigue::halfLifeOf));
+                .collect(toMap(MuscleEntity::getId, MuscleFatigue::halfLifeOf));
         Map<UUID, Double> remainingByMuscleId = new HashMap<>();
         for (ExerciseLoad load : loads) {
-            for (ExerciseMuscle muscle : exercisesById.get(load.exerciseId()).muscles()) {
-                remainingByMuscleId.merge(muscle.muscleId(),
-                        remainingOf(load, muscle.role(), halfLivesByMuscleId.get(muscle.muscleId()), now),
+            for (ExerciseMuscleEntity muscle : musclesByExerciseId.getOrDefault(load.exerciseId(), List.of())) {
+                remainingByMuscleId.merge(muscle.getMuscleId(),
+                        remainingOf(load, muscle.getRole(), halfLivesByMuscleId.get(muscle.getMuscleId()), now),
                         Double::sum);
             }
         }
 
         return muscles.stream()
-                .map(muscle -> new MuscleFatigue(muscle.id(), halfLifeOf(muscle),
-                        remainingByMuscleId.getOrDefault(muscle.id(), 0.0)))
+                .map(muscle -> new MuscleFatigue(muscle.getId(), halfLifeOf(muscle),
+                        remainingByMuscleId.getOrDefault(muscle.getId(), 0.0)))
                 .toList();
     }
 
-    private static HalfLife halfLifeOf(Muscle muscle) {
-        return new HalfLife(muscle.recoveryHalfLifeHours());
+    private static HalfLife halfLifeOf(MuscleEntity muscle) {
+        return new HalfLife(muscle.getRecoveryHalfLifeHours());
     }
 
     private static double remainingOf(ExerciseLoad load, MuscleRole role, HalfLife halfLife, Instant now) {

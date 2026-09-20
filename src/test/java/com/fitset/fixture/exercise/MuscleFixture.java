@@ -4,6 +4,7 @@ import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.entity.MuscleEntity;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class MuscleFixture {
 
@@ -34,6 +35,21 @@ public final class MuscleFixture {
     public static Muscle triceps(UUID id) {
         return new Muscle(id, "삼두", TRICEPS_DESCRIPTION, ExerciseFixture.url("muscles/triceps.webp"),
                 TRICEPS_HALF_LIFE_HOURS);
+    }
+
+    public static MuscleEntity chestEntity(UUID id) {
+        return withId(chestEntity(), id);
+    }
+
+    public static MuscleEntity tricepsEntity(UUID id) {
+        return withId(tricepsEntity(), id);
+    }
+
+    /** 엔티티 식별자는 영속화 시점에 생기므로, DB 없이 도는 테스트에서는 심어 준다. */
+    private static MuscleEntity withId(MuscleEntity entity, UUID id) {
+        ReflectionTestUtils.setField(entity, "id", id);
+
+        return entity;
     }
 
     public static MuscleEntity chestEntity() {
