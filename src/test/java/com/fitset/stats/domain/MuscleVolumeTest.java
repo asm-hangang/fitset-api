@@ -2,10 +2,8 @@ package com.fitset.stats.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -17,12 +15,8 @@ class MuscleVolumeTest {
     private static final UUID CHEST_ID = UUID.randomUUID();
     private static final UUID TRICEPS_ID = UUID.randomUUID();
 
-    private Exercise 종목(UUID exerciseId, ExerciseMuscle... muscles) {
-        return ExerciseFixture.benchPress(exerciseId, UUID.randomUUID(), List.of(muscles));
-    }
-
-    private ExerciseMuscle 근육(UUID muscleId, MuscleRole role) {
-        return new ExerciseMuscle(UUID.randomUUID(), muscleId, role);
+    private ExerciseMuscleEntity 근육(UUID exerciseId, UUID muscleId, MuscleRole role) {
+        return new ExerciseMuscleEntity(exerciseId, muscleId, role);
     }
 
     private ExerciseVolume 집계(UUID exerciseId, int setCount, int reps, String volume) {
@@ -38,7 +32,7 @@ class MuscleVolumeTest {
 
             List<MuscleVolume> folded = MuscleVolume.foldAll(
                     List.of(집계(benchId, 4, 40, "2400.00")),
-                    List.of(종목(benchId, 근육(CHEST_ID, MuscleRole.PRIMARY))));
+                    List.of(근육(benchId, CHEST_ID, MuscleRole.PRIMARY)));
 
             assertThat(folded).singleElement()
                     .satisfies(volume -> {
@@ -54,9 +48,8 @@ class MuscleVolumeTest {
 
             List<MuscleVolume> folded = MuscleVolume.foldAll(
                     List.of(집계(benchId, 4, 40, "2400.00")),
-                    List.of(종목(benchId,
-                            근육(CHEST_ID, MuscleRole.PRIMARY),
-                            근육(TRICEPS_ID, MuscleRole.SECONDARY))));
+                    List.of(근육(benchId, CHEST_ID, MuscleRole.PRIMARY),
+                            근육(benchId, TRICEPS_ID, MuscleRole.SECONDARY)));
 
             assertThat(folded).extracting(MuscleVolume::muscleId).containsExactly(CHEST_ID, TRICEPS_ID);
             assertThat(folded.get(1).setCount()).isEqualByComparingTo("2.0");
@@ -70,8 +63,8 @@ class MuscleVolumeTest {
 
             List<MuscleVolume> folded = MuscleVolume.foldAll(
                     List.of(집계(benchId, 4, 40, "2400.00"), 집계(flyId, 3, 36, "540.00")),
-                    List.of(종목(benchId, 근육(CHEST_ID, MuscleRole.PRIMARY)),
-                            종목(flyId, 근육(CHEST_ID, MuscleRole.PRIMARY))));
+                    List.of(근육(benchId, CHEST_ID, MuscleRole.PRIMARY),
+                            근육(flyId, CHEST_ID, MuscleRole.PRIMARY)));
 
             assertThat(folded).singleElement()
                     .satisfies(volume -> {
@@ -86,7 +79,7 @@ class MuscleVolumeTest {
 
             List<MuscleVolume> folded = MuscleVolume.foldAll(
                     List.of(집계(plankId, 3, 0, "0")),
-                    List.of(종목(plankId, 근육(CHEST_ID, MuscleRole.PRIMARY))));
+                    List.of(근육(plankId, CHEST_ID, MuscleRole.PRIMARY)));
 
             assertThat(folded).singleElement()
                     .satisfies(volume -> {
@@ -101,7 +94,7 @@ class MuscleVolumeTest {
 
             List<MuscleVolume> folded = MuscleVolume.foldAll(
                     List.of(집계(benchId, 4, 40, "2400.00")),
-                    List.of(종목(benchId)));
+                    List.of());
 
             assertThat(folded).isEmpty();
         }
@@ -117,8 +110,8 @@ class MuscleVolumeTest {
 
             List<MuscleVolume> folded = MuscleVolume.foldAll(
                     List.of(집계(benchId, 2, 20, "1200.00"), 집계(pushDownId, 5, 50, "750.00")),
-                    List.of(종목(benchId, 근육(CHEST_ID, MuscleRole.PRIMARY)),
-                            종목(pushDownId, 근육(TRICEPS_ID, MuscleRole.PRIMARY))));
+                    List.of(근육(benchId, CHEST_ID, MuscleRole.PRIMARY),
+                            근육(pushDownId, TRICEPS_ID, MuscleRole.PRIMARY)));
 
             assertThat(folded).extracting(MuscleVolume::muscleId).containsExactly(TRICEPS_ID, CHEST_ID);
         }

@@ -1,6 +1,6 @@
 package com.fitset.stats.domain;
 
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -19,7 +19,7 @@ public record WorkoutStats(
             StatsPeriod period,
             WorkoutTotal total,
             List<ExerciseVolume> volumes,
-            List<Exercise> exercises
+            List<ExerciseMuscleEntity> muscles
     ) {
         return new WorkoutStats(
                 period,
@@ -28,7 +28,7 @@ public record WorkoutStats(
                 volumes.stream().mapToInt(ExerciseVolume::setCount).sum(),
                 volumes.stream().mapToInt(ExerciseVolume::reps).sum(),
                 volumes.stream().map(ExerciseVolume::volume).reduce(BigDecimal.ZERO, BigDecimal::add),
-                MuscleVolume.foldAll(volumes, exercises));
+                MuscleVolume.foldAll(volumes, muscles));
     }
 
     public List<UUID> muscleIds() {

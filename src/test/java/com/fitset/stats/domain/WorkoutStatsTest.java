@@ -2,10 +2,8 @@ package com.fitset.stats.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,8 +26,7 @@ class WorkoutStatsTest {
             WorkoutStats stats = WorkoutStats.of(PERIOD, new WorkoutTotal(3, 5400),
                     List.of(new ExerciseVolume(benchId, 4, 40, new BigDecimal("2400.00")),
                             new ExerciseVolume(squatId, 5, 45, new BigDecimal("4500.00"))),
-                    List.of(ExerciseFixture.benchPress(benchId, UUID.randomUUID(), List.of()),
-                            ExerciseFixture.benchPress(squatId, UUID.randomUUID(), List.of())));
+                    List.of());
 
             assertThat(stats.workoutCount()).isEqualTo(3);
             assertThat(stats.totalActiveDuration()).isEqualTo(5400);
@@ -59,13 +56,10 @@ class WorkoutStatsTest {
             UUID benchId = UUID.randomUUID();
             UUID chestId = UUID.randomUUID();
             UUID tricepsId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.benchPress(benchId, UUID.randomUUID(), List.of(
-                    new ExerciseMuscle(UUID.randomUUID(), chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(UUID.randomUUID(), tricepsId, MuscleRole.SECONDARY)));
-
             WorkoutStats stats = WorkoutStats.of(PERIOD, new WorkoutTotal(1, 3600),
                     List.of(new ExerciseVolume(benchId, 4, 40, new BigDecimal("2400.00"))),
-                    List.of(bench));
+                    List.of(new ExerciseMuscleEntity(benchId, chestId, MuscleRole.PRIMARY),
+                            new ExerciseMuscleEntity(benchId, tricepsId, MuscleRole.SECONDARY)));
 
             assertThat(stats.muscleIds()).containsExactly(chestId, tricepsId);
         }

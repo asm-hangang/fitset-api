@@ -1,7 +1,7 @@
 package com.fitset.stats.service;
 
-import com.fitset.exercise.component.ExerciseReader;
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseMuscleEntity;
+import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.stats.dao.WorkoutStatsDao;
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.StatsPeriod;
@@ -20,15 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkoutStatsService {
 
     private final WorkoutStatsDao workoutStatsDao;
-    private final ExerciseReader exerciseReader;
+    private final ExerciseMuscleRepository exerciseMuscleRepository;
 
     public WorkoutStats getWorkoutStats(UUID loginUserId, LocalDate from, LocalDate to) {
         StatsPeriod period = new StatsPeriod(from, to);
         WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(loginUserId, period);
         List<ExerciseVolume> volumes = workoutStatsDao.findExerciseVolumesOwnedBy(loginUserId, period);
-        List<Exercise> exercises = exerciseReader.readAllByIds(
+        List<ExerciseMuscleEntity> muscles = exerciseMuscleRepository.findByExerciseIdIn(
                 volumes.stream().map(ExerciseVolume::exerciseId).toList());
 
-        return WorkoutStats.of(period, total, volumes, exercises);
+        return WorkoutStats.of(period, total, volumes, muscles);
     }
 }
