@@ -14,8 +14,9 @@ src/main/java/com/fitset
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
 ├── _common/          feature 가 아닌 것들
 │   ├── exception/    ApiError · FieldErrorDetail
-│   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode
+│   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode
 │   │   ├── custom/     FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException
+│   │   │               · FitsetInitializationException
 │   │   └── handler/    GlobalExceptionHandler
 │   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
@@ -294,13 +295,15 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
 _common/exception/
 ├── ApiError · FieldErrorDetail          응답 본문
 ├── errorcode/
-│   └── ErrorCode (interface)
-│       ├── ClientErrorCode (enum, 4xx)
-│       └── ServerErrorCode (enum, 5xx)
+│   ├── ErrorCode (interface)
+│   │   ├── ClientErrorCode (enum, 4xx)
+│   │   └── ServerErrorCode (enum, 5xx)
+│   └── InitializationErrorCode (enum)    HTTP 응답이 아니다 — ErrorCode 를 구현하지 않는다
 ├── custom/
-│   └── FitsetErrorResponseException (abstract)
-│       ├── FitsetClientErrorException(ClientErrorCode)  → 핸들러가 warn 로그
-│       └── FitsetServerErrorException(ServerErrorCode)  → 핸들러가 error 로그 + 스택트레이스
+│   ├── FitsetErrorResponseException (abstract)
+│   │   ├── FitsetClientErrorException(ClientErrorCode)  → 핸들러가 warn 로그
+│   │   └── FitsetServerErrorException(ServerErrorCode)  → 핸들러가 error 로그 + 스택트레이스
+│   └── FitsetInitializationException     기동을 멈춘다 — 핸들러를 거치지 않는다
 └── handler/
     └── GlobalExceptionHandler
 ```
@@ -414,7 +417,31 @@ public class GlobalExceptionHandler {
 }
 ```
 
-### 5.4 규칙 요약
+### 5.4 기동 실패 (InitializationErrorCode)
+
+- **설정값이 비면 요청을 받기 전에 기동을 멈춘다.** `@ConfigurationProperties` record 의 compact 생성자에서 검증하고 `FitsetInitializationException` 을 던진다.
+- 이건 **HTTP 에러가 아니다.** `InitializationErrorCode` 는 `ErrorCode` 를 구현하지 않고 상태 코드도 없다. `FitsetInitializationException` 도 `FitsetErrorResponseException` 을 상속하지 않는다 — 전역 핸들러가 잡을 일이 없다.
+- **선택값은 검증하지 않는다.** `fitset.jwt.private-key`·`key-id`(미주입 시 `RsaKeyProvider` 가 기동 시 키페어 생성) · `fitset.oauth.google.client-id`(미설정 시 `aud` 검증 생략)가 그렇다. 기본값이 있는 설정을 필수로 막으면 로컬 기동이 깨진다.
+
+```java
+@ConfigurationProperties(prefix = "fitset.media")
+public record MediaProperties(String baseUrl) {
+
+    public MediaProperties {
+        if (baseUrl == null || baseUrl.isBlank()) {
+            throw new FitsetInitializationException(InitializationErrorCode.MEDIA_BASE_URL_EMPTY);
+        }
+    }
+
+    public String url(String key) {
+        return baseUrl + "/" + key;
+    }
+}
+```
+
+**왜 필요한가.** 검증이 없으면 `base-url` 이 비어도 기동에 성공하고, 종목 API 가 `"null/key"` 를 이미지 URL 로 내보낸다. 에러가 어디에도 남지 않는다. 토큰 만료 기간이 비면 기동은 되고 **첫 로그인에서** `NPE` 로 500 이 난다. 둘 다 배포 직후가 아니라 한참 뒤에 드러난다.
+
+### 5.5 규칙 요약
 
 - 검증 실패는 항상 `INVALID_REQUEST`(400) + `details`에 필드별 사유.
 - 존재하지 않는 리소스는 `자원_NOT_FOUND`(404), 권한 위반은 `자원_FORBIDDEN`(403) 또는 공통 `FORBIDDEN`.

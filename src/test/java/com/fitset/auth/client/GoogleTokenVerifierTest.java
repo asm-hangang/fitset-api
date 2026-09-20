@@ -47,7 +47,9 @@ class GoogleTokenVerifierTest {
     }
 
     private GoogleTokenVerifier verifier() {
-        OAuthProperties properties = new OAuthProperties(null, new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
+        OAuthProperties properties = new OAuthProperties(
+                new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me"),
+                new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
         return new GoogleTokenVerifier(properties, restClient);
     }
 

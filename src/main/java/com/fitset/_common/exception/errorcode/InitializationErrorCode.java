@@ -1,0 +1,21 @@
+package com.fitset._common.exception.errorcode;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum InitializationErrorCode {
+
+    MEDIA_BASE_URL_EMPTY("미디어 base-url 이 입력되지 않았습니다"),
+
+    JWT_ACCESS_TOKEN_TTL_EMPTY("액세스 토큰 만료 기간이 입력되지 않았습니다"),
+    JWT_ACCESS_TOKEN_TTL_INVALID("액세스 토큰 만료 기간은 양수여야 합니다"),
+    JWT_REFRESH_TOKEN_TTL_EMPTY("리프레시 토큰 만료 기간이 입력되지 않았습니다"),
+    JWT_REFRESH_TOKEN_TTL_INVALID("리프레시 토큰 만료 기간은 양수여야 합니다"),
+
+    OAUTH_KAKAO_PROPERTIES_EMPTY("카카오 OAuth 구성 요소들이 입력되지 않았습니다"),
+    OAUTH_GOOGLE_PROPERTIES_EMPTY("구글 OAuth 구성 요소들이 입력되지 않았습니다");
+
+    private final String message;
+}
