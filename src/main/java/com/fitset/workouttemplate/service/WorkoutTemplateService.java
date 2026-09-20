@@ -32,11 +32,10 @@ public class WorkoutTemplateService {
             int page,
             int limit
     ) {
-        Slice<WorkoutTemplate> found =
-                workoutTemplateRepository.findPageByUserId(loginUserId, PageQuery.of(page, limit).toPageRequest());
+        Slice<WorkoutTemplateSummaryResponse> found = workoutTemplateRepository.findSummaryPageByUserId(
+                loginUserId, PageQuery.of(page, limit).toPageRequest());
 
-        return new PaginationResponse<>(
-                found.getContent().stream().map(WorkoutTemplateSummaryResponse::of).toList(), found.hasNext());
+        return new PaginationResponse<>(found.getContent(), found.hasNext());
     }
 
     public WorkoutTemplateDetailResponse getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
