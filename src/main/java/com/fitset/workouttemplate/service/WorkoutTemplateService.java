@@ -1,9 +1,9 @@
 package com.fitset.workouttemplate.service;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.common.dto.PaginationResponse;
-import com.fitset.common.page.PageQuery;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.dto.PaginationResponse;
+import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;

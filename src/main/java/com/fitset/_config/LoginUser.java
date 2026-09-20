@@ -1,4 +1,4 @@
-package com.fitset._resolver;
+package com.fitset._config;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

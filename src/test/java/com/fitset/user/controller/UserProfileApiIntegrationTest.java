@@ -41,15 +41,14 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.id").exists())
-                    .andExpect(jsonPath("$.data.nickname").value("헬창러"))
-                    .andExpect(jsonPath("$.data.profileImageUrl").value("https://cdn.fitset.app/profiles/p1.webp"))
-                    .andExpect(jsonPath("$.data.gender").value("MALE"))
-                    .andExpect(jsonPath("$.data.birthDate").value("1998-03-21"))
-                    .andExpect(jsonPath("$.data.height").value(175.5))
-                    .andExpect(jsonPath("$.data.workoutGoal").value("HYPERTROPHY"))
-                    .andExpect(jsonPath("$.data.level").value("INTERMEDIATE"));
+                    .andExpect(jsonPath("$.id").exists())
+                    .andExpect(jsonPath("$.nickname").value("헬창러"))
+                    .andExpect(jsonPath("$.profileImageUrl").value("https://cdn.fitset.app/profiles/p1.webp"))
+                    .andExpect(jsonPath("$.gender").value("MALE"))
+                    .andExpect(jsonPath("$.birthDate").value("1998-03-21"))
+                    .andExpect(jsonPath("$.height").value(175.5))
+                    .andExpect(jsonPath("$.workoutGoal").value("HYPERTROPHY"))
+                    .andExpect(jsonPath("$.level").value("INTERMEDIATE"));
         }
 
         @Test
@@ -57,7 +56,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/users/me/profile")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("PROFILE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
 
         @Test
@@ -69,14 +68,14 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/users/me/profile")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("PROFILE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
 
         @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(get("/api/v1/users/me/profile"))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -90,9 +89,8 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(profileBody()))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.profileId").exists())
-                    .andExpect(jsonPath("$.data.nickname").doesNotExist());
+                    .andExpect(jsonPath("$.profileId").exists())
+                    .andExpect(jsonPath("$.nickname").doesNotExist());
         }
 
         @Test
@@ -108,8 +106,8 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.nickname").value("헬창러"))
-                    .andExpect(jsonPath("$.data.height").value(175.5));
+                    .andExpect(jsonPath("$.nickname").value("헬창러"))
+                    .andExpect(jsonPath("$.height").value(175.5));
         }
 
         @Test
@@ -139,7 +137,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(profileBody()))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.error.code").value("PROFILE_ALREADY_EXISTS"));
+                    .andExpect(jsonPath("$.code").value("PROFILE_ALREADY_EXISTS"));
         }
 
         @Test
@@ -153,7 +151,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -167,7 +165,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -176,7 +174,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(profileBody()))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -212,7 +210,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.nickname").value("벌크왕"));
+                    .andExpect(jsonPath("$.nickname").value("벌크왕"));
         }
 
         @Test
@@ -222,7 +220,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(profileBody()))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("PROFILE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
 
         @Test
@@ -238,7 +236,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 }

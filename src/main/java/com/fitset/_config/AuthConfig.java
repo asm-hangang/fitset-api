@@ -1,8 +1,7 @@
-package com.fitset.auth._config;
+package com.fitset._config;
 
 import java.util.List;
 
-import com.fitset._resolver.LoginUserArgumentResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;

@@ -1,7 +1,7 @@
-package com.fitset.common.page;
+package com.fitset._common.dto;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import org.springframework.data.domain.PageRequest;
 
 public record PageQuery(

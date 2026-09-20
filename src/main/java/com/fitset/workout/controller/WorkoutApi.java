@@ -1,7 +1,7 @@
 package com.fitset.workout.controller;
 
-import com.fitset.common.dto.ListApiResponse;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset._common.dto.ListApiResponse;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;

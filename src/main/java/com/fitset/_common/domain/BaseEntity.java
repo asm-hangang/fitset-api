@@ -1,4 +1,4 @@
-package com.fitset.common.domain;
+package com.fitset._common.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Id;

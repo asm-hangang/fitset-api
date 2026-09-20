@@ -1,7 +1,7 @@
 package com.fitset.user.controller;
 
-import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.ListApiResponse;
+import com.fitset._config.LoginUser;
+import com.fitset._common.dto.ListApiResponse;
 import com.fitset.user.dto.AvoidedMuscleResponse;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
@@ -36,14 +36,14 @@ public class UserController implements UserApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/users/me/profile", version = "1")
+    @GetMapping("/api/v1/users/me/profile")
     public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
         return userProfileService.getProfile(loginUserId);
     }
 
     @Override
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping(path = "/users/me/profile", version = "1")
+    @PostMapping("/api/v1/users/me/profile")
     public CreateUserProfileResponse createProfile(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateUserProfileRequest request
@@ -53,7 +53,7 @@ public class UserController implements UserApi {
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PutMapping(path = "/users/me/profile", version = "1")
+    @PutMapping("/api/v1/users/me/profile")
     public void updateProfile(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateUserProfileRequest request
@@ -63,7 +63,7 @@ public class UserController implements UserApi {
 
     @Override
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping(path = "/body-weight-logs", version = "1")
+    @PostMapping("/api/v1/body-weight-logs")
     public CreateBodyWeightHistoryResponse createBodyWeightHistory(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateBodyWeightHistoryRequest request
@@ -74,14 +74,14 @@ public class UserController implements UserApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/body-weight-logs", version = "1")
+    @GetMapping("/api/v1/body-weight-logs")
     public ListApiResponse<BodyWeightHistoryResponse> getBodyWeightHistories(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(bodyWeightHistoryService.getBodyWeightHistories(loginUserId));
     }
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @DeleteMapping(path = "/body-weight-logs/{bodyWeightHistoryId}", version = "1")
+    @DeleteMapping("/api/v1/body-weight-logs/{bodyWeightHistoryId}")
     public void deleteBodyWeightHistory(
             @LoginUser UUID loginUserId,
             @PathVariable UUID bodyWeightHistoryId
@@ -91,14 +91,14 @@ public class UserController implements UserApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/users/me/avoided-muscles", version = "1")
+    @GetMapping("/api/v1/users/me/avoided-muscles")
     public ListApiResponse<AvoidedMuscleResponse> getAvoidedMuscles(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId));
     }
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PutMapping(path = "/users/me/avoided-muscles", version = "1")
+    @PutMapping("/api/v1/users/me/avoided-muscles")
     public void updateAvoidedMuscles(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody UpdateAvoidedMusclesRequest request

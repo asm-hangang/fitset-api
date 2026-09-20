@@ -1,6 +1,6 @@
 package com.fitset.exercise.dto;
 
-import com.fitset.exercise._config.MediaProperties;
+import com.fitset.exercise.domain.MediaProperties;
 import com.fitset.exercise.domain.Muscle;
 import java.util.List;
 import java.util.UUID;

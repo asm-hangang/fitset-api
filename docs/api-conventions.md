@@ -6,14 +6,15 @@
 | 항목 | 내용 |
 | --- | --- |
 | API 버전 | `v1` |
-| Base URL | 환경별 호스트 + `/api/v1` |
+| Base URL | 환경별 호스트 + `/api/v1` (버전은 매핑 경로에 직접 적는다) |
 | 인증 | Bearer Token (로그인 엔드포인트만 Public) |
 | Content-Type | `application/json; charset=utf-8` (성공·실패 공통) |
 
 ## 1. 공통 원칙
 
-- 모든 응답은 최상위에 **`traceId`** 를 포함한다.
-- 성공은 **`data`**, 목록은 **`data.items` + `data.hasNext`**, 실패는 **`error`**(`code`·`message`·`details`)에 담는다.
+- 성공 응답은 **응답 DTO 그 자체**다. 봉투로 감싸지 않는다.
+- 목록은 **`items`**, 페이지네이션 목록은 **`items` + `hasNext`** 를 최상위에 둔다.
+- 실패는 **`code`·`message`·`details`** 를 최상위에 둔다.
 - 비즈니스 에러코드는 `자원_문제` 형식(예: `USER_NOT_FOUND`).
 - 무게는 **kg 숫자**로만 저장·응답(단위 필드·변환 없음). 저장 타입 `DECIMAL(6,2)`.
 - 리소스명·도메인·DB·에러코드는 **동일한 리소스 네이밍**을 공유하고 표기 형식만 다르다.
@@ -69,22 +70,23 @@
 ### 단건 성공
 ```json
 {
-  "traceId": "01JXYZ",
-  "data": {
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "status": "COMPLETED"
-  }
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "COMPLETED"
+}
+```
+
+### 목록 성공
+```json
+{
+  "items": [ { "id": "550e8400-..." } ]
 }
 ```
 
 ### 목록 성공 (페이지네이션)
 ```json
 {
-  "traceId": "01JXYZ",
-  "data": {
-    "items": [ { "id": "550e8400-..." } ],
-    "hasNext": true
-  }
+  "items": [ { "id": "550e8400-..." } ],
+  "hasNext": true
 }
 ```
 
@@ -100,26 +102,20 @@
 ### 오류
 ```json
 {
-  "traceId": "01JXYZ",
-  "error": {
-    "code": "WORKOUT_NOT_FOUND",
-    "message": "운동 기록을 찾을 수 없습니다.",
-    "details": []
-  }
+  "code": "WORKOUT_NOT_FOUND",
+  "message": "운동 기록을 찾을 수 없습니다.",
+  "details": []
 }
 ```
 
 ### 필드 오류 (검증 실패)
 ```json
 {
-  "traceId": "01JXYZ",
-  "error": {
-    "code": "INVALID_REQUEST",
-    "message": "요청값이 올바르지 않습니다.",
-    "details": [
-      { "field": "exercises[0].sets", "value": [], "reason": "세트는 1개 이상이어야 합니다." }
-    ]
-  }
+  "code": "INVALID_REQUEST",
+  "message": "요청값이 올바르지 않습니다.",
+  "details": [
+    { "field": "exercises[0].sets", "value": [], "reason": "세트는 1개 이상이어야 합니다." }
+  ]
 }
 ```
 

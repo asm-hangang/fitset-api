@@ -6,9 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.ranking.dao.WorkoutVolumeRankingDao;
 import com.fitset.ranking.domain.RankingPeriod;

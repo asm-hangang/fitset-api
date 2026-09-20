@@ -48,14 +48,13 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
 
             통계를_조회한다("2026-07-01", "2026-07-07")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.period.from").value("2026-07-01"))
-                    .andExpect(jsonPath("$.data.period.to").value("2026-07-07"))
-                    .andExpect(jsonPath("$.data.workoutCount").value(1))
-                    .andExpect(jsonPath("$.data.totalActiveDuration").value(3600))
-                    .andExpect(jsonPath("$.data.totalSetCount").value(2))
-                    .andExpect(jsonPath("$.data.totalReps").value(18))
-                    .andExpect(jsonPath("$.data.totalVolume").value(1080.00));
+                    .andExpect(jsonPath("$.period.from").value("2026-07-01"))
+                    .andExpect(jsonPath("$.period.to").value("2026-07-07"))
+                    .andExpect(jsonPath("$.workoutCount").value(1))
+                    .andExpect(jsonPath("$.totalActiveDuration").value(3600))
+                    .andExpect(jsonPath("$.totalSetCount").value(2))
+                    .andExpect(jsonPath("$.totalReps").value(18))
+                    .andExpect(jsonPath("$.totalVolume").value(1080.00));
         }
 
         @Test
@@ -64,13 +63,13 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
 
             통계를_조회한다("2026-07-01", "2026-07-07")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.muscleDistribution.length()").value(2))
-                    .andExpect(jsonPath("$.data.muscleDistribution[0].name").value("가슴"))
-                    .andExpect(jsonPath("$.data.muscleDistribution[0].setCount").value(2.0))
-                    .andExpect(jsonPath("$.data.muscleDistribution[0].volume").value(1080.00))
-                    .andExpect(jsonPath("$.data.muscleDistribution[1].name").value("삼두"))
-                    .andExpect(jsonPath("$.data.muscleDistribution[1].setCount").value(1.0))
-                    .andExpect(jsonPath("$.data.muscleDistribution[1].volume").value(540.00));
+                    .andExpect(jsonPath("$.muscleDistribution.length()").value(2))
+                    .andExpect(jsonPath("$.muscleDistribution[0].name").value("가슴"))
+                    .andExpect(jsonPath("$.muscleDistribution[0].setCount").value(2.0))
+                    .andExpect(jsonPath("$.muscleDistribution[0].volume").value(1080.00))
+                    .andExpect(jsonPath("$.muscleDistribution[1].name").value("삼두"))
+                    .andExpect(jsonPath("$.muscleDistribution[1].setCount").value(1.0))
+                    .andExpect(jsonPath("$.muscleDistribution[1].volume").value(540.00));
         }
 
         @Test
@@ -79,9 +78,9 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
 
             통계를_조회한다("2026-08-01", "2026-08-07")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.workoutCount").value(0))
-                    .andExpect(jsonPath("$.data.totalVolume").value(0.00))
-                    .andExpect(jsonPath("$.data.muscleDistribution.length()").value(0));
+                    .andExpect(jsonPath("$.workoutCount").value(0))
+                    .andExpect(jsonPath("$.totalVolume").value(0.00))
+                    .andExpect(jsonPath("$.muscleDistribution.length()").value(0));
         }
     }
 
@@ -92,14 +91,14 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
         void 시작이_종료보다_뒤면_400_INVALID_REQUEST() throws Exception {
             통계를_조회한다("2026-07-07", "2026-07-01")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
         void 형식이_어긋나면_400_INVALID_REQUEST() throws Exception {
             통계를_조회한다("2026-07", "2026-07-07")
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -107,7 +106,7 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts/stats")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 }

@@ -4,8 +4,8 @@ import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
 
-import com.fitset.common.page.PageQuery;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset._common.dto.PageQuery;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
 import com.querydsl.core.Tuple;

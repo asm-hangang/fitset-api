@@ -12,21 +12,19 @@
 
 ```
 src/main/java/com/fitset
-├── _config/            전역 설정 — OpenApiConfig · QuerydslConfig · WebConfig
-├── _resolver/          인증 필터 · 로그인 사용자 리졸버
+├── _config/            전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig · 인증 필터 · 리졸버
+├── _common/            예외 · 베이스 엔티티 · 목록/페이지 응답 — feature 가 아니다
 ├── auth/               인증·온보딩
 │   ├── client/         공급자에게 물어보는 기술 — RestClient
 │   ├── jwt/            토큰을 만들고 읽는 기술 — jjwt
-│   ├── component/      규칙을 가진 협력자 — AuthTokenManager …
-│   └── _config/        AuthConfig · AuthOpenApiConfig
+│   └── component/      규칙을 가진 협력자 — AuthTokenManager …
 ├── user/               프로필·체중 기록·기피 근육을 한 폴더에서 본다
 ├── exercise/           종목·근육·장비를 한 폴더에서 본다
 ├── workout/            운동 기록 (세션)
 ├── workouttemplate/    운동 템플릿 (루틴)
 ├── stats/              기간별 통계 — 제 테이블이 없다
 ├── recovery/           부위별 회복도 — 제 테이블이 없다
-├── ranking/            사용자 간 볼륨 순위 — 제 테이블이 없다
-└── common/             공통 응답·예외·베이스 엔티티 — feature 가 아니다
+└── ranking/            사용자 간 볼륨 순위 — 제 테이블이 없다
 ```
 
 **feature 안은 네 개의 계층 폴더와 두 개의 모델 폴더로 나뉜다.**
@@ -147,7 +145,7 @@ src/test/java/com/fitset/
 | 문서 | 내용 |
 | --- | --- |
 | [API 기본 규약](docs/api-conventions.md) | 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답 |
-| [코드 컨벤션](docs/code-conventions.md) | 계층별 규칙, 예외·에러코드, DTO, 공통 응답 래퍼 |
+| [코드 컨벤션](docs/code-conventions.md) | 계층별 규칙, 예외·에러코드, DTO, 응답 형식 |
 | [테스트 컨벤션](docs/test-conventions.md) | 단위·통합 전략, `@Nested` 유저스토리 구조, 픽스처·퍼시스터 |
 | [Git 컨벤션](docs/git-conventions.md) | 브랜치 전략·커밋 메시지·PR 규칙 |
 

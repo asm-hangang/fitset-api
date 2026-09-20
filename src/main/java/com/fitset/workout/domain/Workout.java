@@ -2,9 +2,9 @@ package com.fitset.workout.domain;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.common.domain.BaseEntity;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

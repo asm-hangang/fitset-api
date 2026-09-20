@@ -2,8 +2,8 @@ package com.fitset.auth.client;
 
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialIdentity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;

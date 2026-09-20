@@ -1,6 +1,6 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.common.dto.ListApiResponse;
+import com.fitset._common.dto.ListApiResponse;
 import com.fitset.exercise.dto.EquipmentResponse;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
@@ -22,28 +22,28 @@ public class ExerciseController implements ExerciseApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/exercises", version = "1")
+    @GetMapping("/api/v1/exercises")
     public ListApiResponse<ExerciseResponse> getExercises() {
         return ListApiResponse.of(exerciseService.getExercises());
     }
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/exercises/{exerciseId}", version = "1")
+    @GetMapping("/api/v1/exercises/{exerciseId}")
     public ExerciseDetailResponse getExercise(@PathVariable UUID exerciseId) {
         return exerciseService.getExercise(exerciseId);
     }
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/muscles", version = "1")
+    @GetMapping("/api/v1/muscles")
     public ListApiResponse<MuscleResponse> getMuscles() {
         return ListApiResponse.of(exerciseService.getMuscles());
     }
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/equipments", version = "1")
+    @GetMapping("/api/v1/equipments")
     public ListApiResponse<EquipmentResponse> getEquipments() {
         return ListApiResponse.of(exerciseService.getEquipments());
     }

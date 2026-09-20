@@ -1,7 +1,6 @@
 package com.fitset.auth.domain;
 
-import com.fitset.auth.domain.AuthProvider;
-import com.fitset.common.domain.BaseEntity;
+import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

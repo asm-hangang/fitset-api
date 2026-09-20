@@ -1,6 +1,6 @@
 package com.fitset.auth.controller;
 
-import com.fitset._resolver.LoginUser;
+import com.fitset._config.LoginUser;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
@@ -23,21 +23,21 @@ public class AuthController implements AuthApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @PostMapping(path = "/auth/login", version = "1")
+    @PostMapping("/api/v1/auth/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return LoginResponse.of(authService.login(request));
     }
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @PostMapping(path = "/auth/token/refresh", version = "1")
+    @PostMapping("/api/v1/auth/token/refresh")
     public TokenResponse refresh(@Valid @RequestBody TokenRefreshRequest request) {
         return TokenResponse.from(authService.refresh(request));
     }
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PostMapping(path = "/auth/logout", version = "1")
+    @PostMapping("/api/v1/auth/logout")
     public void logout(@LoginUser UUID loginUserId) {
         authService.logout(loginUserId);
     }

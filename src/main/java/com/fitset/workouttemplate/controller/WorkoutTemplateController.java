@@ -1,7 +1,7 @@
 package com.fitset.workouttemplate.controller;
 
-import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset._config.LoginUser;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
@@ -29,7 +29,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/routines", version = "1")
+    @GetMapping("/api/v1/routines")
     public PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
@@ -40,7 +40,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/routines/{workoutTemplateId}", version = "1")
+    @GetMapping("/api/v1/routines/{workoutTemplateId}")
     public WorkoutTemplateDetailResponse getWorkoutTemplate(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutTemplateId
@@ -50,7 +50,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
 
     @Override
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping(path = "/routines", version = "1")
+    @PostMapping("/api/v1/routines")
     public CreateWorkoutTemplateResponse createWorkoutTemplate(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutTemplateRequest request
@@ -61,7 +61,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PutMapping(path = "/routines/{workoutTemplateId}", version = "1")
+    @PutMapping("/api/v1/routines/{workoutTemplateId}")
     public void updateWorkoutTemplate(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutTemplateId,
@@ -72,7 +72,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @DeleteMapping(path = "/routines/{workoutTemplateId}", version = "1")
+    @DeleteMapping("/api/v1/routines/{workoutTemplateId}")
     public void deleteWorkoutTemplate(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutTemplateId

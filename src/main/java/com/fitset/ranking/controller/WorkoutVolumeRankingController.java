@@ -1,7 +1,7 @@
 package com.fitset.ranking.controller;
 
-import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset._config.LoginUser;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
@@ -22,7 +22,7 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/rankings/workout-volume", version = "1")
+    @GetMapping("/api/v1/rankings/workout-volume")
     public PaginationResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
@@ -34,7 +34,7 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/rankings/workout-volume/me", version = "1")
+    @GetMapping("/api/v1/rankings/workout-volume/me")
     public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period

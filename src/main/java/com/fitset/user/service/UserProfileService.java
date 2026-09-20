@@ -1,7 +1,7 @@
 package com.fitset.user.service;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.dto.CreateUserProfileRequest;
 import com.fitset.user.dto.UserProfileResponse;

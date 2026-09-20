@@ -39,11 +39,10 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].muscleId").value(muscles.getFirst().getId().toString()))
-                    .andExpect(jsonPath("$.data.items[0].name").value("가슴"));
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].muscleId").value(muscles.getFirst().getId().toString()))
+                    .andExpect(jsonPath("$.items[0].name").value("가슴"));
         }
 
         @Test
@@ -56,14 +55,14 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items.length()").value(0));
+                    .andExpect(jsonPath("$.items.length()").value(0));
         }
 
         @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles"))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -87,7 +86,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // 설정한 결과는 조회로 확인한다
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.items.length()").value(2));
+                    .andExpect(jsonPath("$.items.length()").value(2));
         }
 
         @Test
@@ -107,8 +106,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].name").value("등"));
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].name").value("등"));
         }
 
         @Test
@@ -127,7 +126,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
 
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.items.length()").value(0));
+                    .andExpect(jsonPath("$.items.length()").value(0));
         }
 
         @Test
@@ -146,7 +145,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
 
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.items.length()").value(1));
+                    .andExpect(jsonPath("$.items.length()").value(1));
         }
 
         @Test
@@ -156,7 +155,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(replaceBody(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("MUSCLE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("MUSCLE_NOT_FOUND"));
         }
 
         @Test
@@ -176,8 +175,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // then — 교체가 일어나지 않아 기존 설정 그대로다
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].name").value("가슴"));
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].name").value("가슴"));
         }
 
         @Test
@@ -187,7 +186,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{}"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -196,7 +195,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"muscleIds\": []}"))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 }

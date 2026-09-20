@@ -24,10 +24,9 @@ class MuscleApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/muscles"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("가슴", "등")))
-                    .andExpect(jsonPath("$.data.items[*].thumbnailUrl",
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("가슴", "등")))
+                    .andExpect(jsonPath("$.items[*].thumbnailUrl",
                             hasItem("https://cdn.test/muscles/chest.webp")));
         }
     }

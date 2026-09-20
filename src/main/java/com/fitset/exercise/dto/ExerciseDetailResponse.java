@@ -3,7 +3,7 @@ package com.fitset.exercise.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise._config.MediaProperties;
+import com.fitset.exercise.domain.MediaProperties;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;

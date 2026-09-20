@@ -1,4 +1,4 @@
-package com.fitset.exercise._config;
+package com.fitset.exercise.domain;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

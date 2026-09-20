@@ -24,26 +24,25 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.id").value(exercise.getId().toString()))
-                    .andExpect(jsonPath("$.data.name").value("바벨 벤치프레스"))
-                    .andExpect(jsonPath("$.data.difficulty").value("INTERMEDIATE"))
-                    .andExpect(jsonPath("$.data.exerciseType").value("WEIGHT_AND_REPS"))
-                    .andExpect(jsonPath("$.data.primaryMuscles[0].name").value("가슴"))
-                    .andExpect(jsonPath("$.data.secondaryMuscles[0].name").value("삼두"))
-                    .andExpect(jsonPath("$.data.equipment.name").value("바벨"))
-                    .andExpect(jsonPath("$.data.equipment.thumbnailUrl").value("https://cdn.test/equipments/barbell.webp"))
-                    .andExpect(jsonPath("$.data.instructions[0].stepOrder").value(1))
-                    .andExpect(jsonPath("$.data.instructions[1].content").value("바를 가슴 중앙까지 내렸다가 밀어 올린다."))
-                    .andExpect(jsonPath("$.data.thumbnailUrl").value("https://cdn.test/thumbnails/barbell-bench-press.webp"))
-                    .andExpect(jsonPath("$.data.videoUrl").value("https://cdn.test/videos/barbell-bench-press.mp4"));
+                    .andExpect(jsonPath("$.id").value(exercise.getId().toString()))
+                    .andExpect(jsonPath("$.name").value("바벨 벤치프레스"))
+                    .andExpect(jsonPath("$.difficulty").value("INTERMEDIATE"))
+                    .andExpect(jsonPath("$.exerciseType").value("WEIGHT_AND_REPS"))
+                    .andExpect(jsonPath("$.primaryMuscles[0].name").value("가슴"))
+                    .andExpect(jsonPath("$.secondaryMuscles[0].name").value("삼두"))
+                    .andExpect(jsonPath("$.equipment.name").value("바벨"))
+                    .andExpect(jsonPath("$.equipment.thumbnailUrl").value("https://cdn.test/equipments/barbell.webp"))
+                    .andExpect(jsonPath("$.instructions[0].stepOrder").value(1))
+                    .andExpect(jsonPath("$.instructions[1].content").value("바를 가슴 중앙까지 내렸다가 밀어 올린다."))
+                    .andExpect(jsonPath("$.thumbnailUrl").value("https://cdn.test/thumbnails/barbell-bench-press.webp"))
+                    .andExpect(jsonPath("$.videoUrl").value("https://cdn.test/videos/barbell-bench-press.mp4"));
         }
 
         @Test
         void 존재하지_않는_종목이면_404_EXERCISE_NOT_FOUND() throws Exception {
             mockMvc.perform(get("/api/v1/exercises/{exerciseId}", UUID.randomUUID()))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("EXERCISE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("EXERCISE_NOT_FOUND"));
         }
     }
 
@@ -58,18 +57,17 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/exercises"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].name").value("바벨 벤치프레스"))
-                    .andExpect(jsonPath("$.data.items[0].difficulty").value("INTERMEDIATE"))
-                    .andExpect(jsonPath("$.data.items[0].exerciseType").value("WEIGHT_AND_REPS"))
-                    .andExpect(jsonPath("$.data.items[0].primaryMuscles[0].name").value("가슴"))
-                    .andExpect(jsonPath("$.data.items[0].secondaryMuscles[0].name").value("삼두"))
-                    .andExpect(jsonPath("$.data.items[0].equipment.name").value("바벨"))
-                    .andExpect(jsonPath("$.data.items[0].equipment.thumbnailUrl")
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].name").value("바벨 벤치프레스"))
+                    .andExpect(jsonPath("$.items[0].difficulty").value("INTERMEDIATE"))
+                    .andExpect(jsonPath("$.items[0].exerciseType").value("WEIGHT_AND_REPS"))
+                    .andExpect(jsonPath("$.items[0].primaryMuscles[0].name").value("가슴"))
+                    .andExpect(jsonPath("$.items[0].secondaryMuscles[0].name").value("삼두"))
+                    .andExpect(jsonPath("$.items[0].equipment.name").value("바벨"))
+                    .andExpect(jsonPath("$.items[0].equipment.thumbnailUrl")
                             .value("https://cdn.test/equipments/barbell.webp"))
-                    .andExpect(jsonPath("$.data.items[0].thumbnailUrl")
+                    .andExpect(jsonPath("$.items[0].thumbnailUrl")
                             .value("https://cdn.test/thumbnails/barbell-bench-press.webp"));
         }
     }

@@ -1,4 +1,4 @@
-package com.fitset.common.dto;
+package com.fitset._common.dto;
 
 import java.util.List;
 
