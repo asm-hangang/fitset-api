@@ -1,0 +1,108 @@
+package com.fitset.user.controller;
+
+import com.fitset._resolver.LoginUser;
+import com.fitset.common.dto.ListApiResponse;
+import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.dto.BodyWeightHistoryResponse;
+import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.user.dto.CreateUserProfileRequest;
+import com.fitset.user.dto.CreateUserProfileResponse;
+import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.user.dto.UserProfileResponse;
+import com.fitset.user.service.BodyWeightHistoryService;
+import com.fitset.user.service.UserAvoidedMuscleService;
+import com.fitset.user.service.UserProfileService;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+public class UserController implements UserApi {
+
+    private final UserProfileService userProfileService;
+    private final BodyWeightHistoryService bodyWeightHistoryService;
+    private final UserAvoidedMuscleService userAvoidedMuscleService;
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping(path = "/users/me/profile", version = "1")
+    public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
+        return userProfileService.getProfile(loginUserId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping(path = "/users/me/profile", version = "1")
+    public CreateUserProfileResponse createProfile(
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody CreateUserProfileRequest request
+    ) {
+        return new CreateUserProfileResponse(userProfileService.createProfile(loginUserId, request));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping(path = "/users/me/profile", version = "1")
+    public void updateProfile(
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody CreateUserProfileRequest request
+    ) {
+        userProfileService.updateProfile(loginUserId, request);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping(path = "/body-weight-logs", version = "1")
+    public CreateBodyWeightHistoryResponse createBodyWeightHistory(
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody CreateBodyWeightHistoryRequest request
+    ) {
+        return new CreateBodyWeightHistoryResponse(
+                bodyWeightHistoryService.createBodyWeightHistory(loginUserId, request));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping(path = "/body-weight-logs", version = "1")
+    public ListApiResponse<BodyWeightHistoryResponse> getBodyWeightHistories(@LoginUser UUID loginUserId) {
+        return ListApiResponse.of(bodyWeightHistoryService.getBodyWeightHistories(loginUserId));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @DeleteMapping(path = "/body-weight-logs/{bodyWeightHistoryId}", version = "1")
+    public void deleteBodyWeightHistory(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID bodyWeightHistoryId
+    ) {
+        bodyWeightHistoryService.deleteBodyWeightHistory(loginUserId, bodyWeightHistoryId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping(path = "/users/me/avoided-muscles", version = "1")
+    public ListApiResponse<AvoidedMuscleResponse> getAvoidedMuscles(@LoginUser UUID loginUserId) {
+        return ListApiResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping(path = "/users/me/avoided-muscles", version = "1")
+    public void updateAvoidedMuscles(
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody UpdateAvoidedMusclesRequest request
+    ) {
+        userAvoidedMuscleService.updateAvoidedMuscles(loginUserId, request.distinctMuscleIds());
+    }
+}
