@@ -2,8 +2,8 @@ package com.fitset.exercise.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.MediaProperties;
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
@@ -45,9 +45,9 @@ public class ExerciseService {
 
     public ExerciseDetailResponse getExercise(UUID exerciseId) {
         Exercise exercise = exerciseRepository.findById(exerciseId)
-                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
         Equipment equipment = equipmentRepository.findById(exercise.getEquipmentId())
-                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(exerciseId));
         List<Muscle> muscles = muscleRepository.findAllByIdIn(
                 exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));

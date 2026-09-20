@@ -3,9 +3,9 @@ package com.fitset.auth.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -37,7 +37,7 @@ class JwtProviderTest {
         void 위조된_토큰이면_AUTH_TOKEN_INVALID_예외() {
             // when & then
             assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
         }

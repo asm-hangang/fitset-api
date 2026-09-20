@@ -1,7 +1,7 @@
 package com.fitset.auth.domain;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,7 +36,7 @@ public class RefreshToken extends BaseEntity {
     // 회전은 값을 통째로 바꾼다. 한 사용자당 한 행만 두므로 새로 넣지 않고 덮어쓴다.
     public void verifyNotExpired(Instant now) {
         if (expiresAt.isBefore(now)) {
-            throw new ClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
         }
     }
 

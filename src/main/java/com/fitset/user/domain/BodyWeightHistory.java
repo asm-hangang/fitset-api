@@ -1,7 +1,7 @@
 package com.fitset.user.domain;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,7 +36,7 @@ public class BodyWeightHistory extends BaseEntity {
 
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
-            throw new ClientErrorException(ClientErrorCode.BODY_WEIGHT_LOG_FORBIDDEN);
+            throw new FitsetClientErrorException(ClientErrorCode.BODY_WEIGHT_LOG_FORBIDDEN);
         }
     }
 }

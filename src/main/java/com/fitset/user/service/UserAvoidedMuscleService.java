@@ -1,7 +1,7 @@
 package com.fitset.user.service;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.dto.AvoidedMuscleResponse;
@@ -42,7 +42,7 @@ public class UserAvoidedMuscleService {
     private void verifyMusclesExist(List<UUID> muscleIds) {
         Set<UUID> distinctIds = Set.copyOf(muscleIds);
         if (muscleRepository.countByIdIn(distinctIds) != distinctIds.size()) {
-            throw new ClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
+            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
         }
     }
 }

@@ -3,9 +3,9 @@ package com.fitset._common.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +27,7 @@ class PageQueryTest {
         @Test
         void page_가_음수면_INVALID_REQUEST_예외() {
             assertThatThrownBy(() -> PageQuery.of(-1, 20))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
@@ -35,7 +35,7 @@ class PageQueryTest {
         @Test
         void limit_이_1보다_작으면_INVALID_REQUEST_예외() {
             assertThatThrownBy(() -> PageQuery.of(0, 0))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
@@ -43,7 +43,7 @@ class PageQueryTest {
         @Test
         void limit_이_100을_넘으면_INVALID_REQUEST_예외() {
             assertThatThrownBy(() -> PageQuery.of(0, 101))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }

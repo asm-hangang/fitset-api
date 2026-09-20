@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
@@ -112,7 +112,7 @@ class MuscleRecoveryServiceTest {
             given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> muscleRecoveryService.getMuscleRecoveries(loginUserId))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
         }

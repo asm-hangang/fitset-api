@@ -18,9 +18,9 @@ import com.fitset.auth.domain.LoginResult;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthToken;
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.user.repository.UserProfileRepository;
 
 import java.util.UUID;
@@ -73,7 +73,7 @@ class AuthServiceTest {
 
             // when & then
             assertThatThrownBy(() -> authService.login(request))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.PRIVACY_CONSENT_REQUIRED);
         }
@@ -151,12 +151,12 @@ class AuthServiceTest {
         void 저장되지_않은_refresh_토큰이면_AUTH_REFRESH_TOKEN_INVALID_예외() {
             // given
             authService = authService();
-            willThrow(new ClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID))
+            willThrow(new FitsetClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID))
                     .given(authTokenManager).reissue("bad-token");
 
             // when & then
             assertThatThrownBy(() -> authService.refresh(new TokenRefreshRequest("bad-token")))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID);
         }

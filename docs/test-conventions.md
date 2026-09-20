@@ -29,7 +29,7 @@ class WorkoutTest {
 
             // when & then
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
         }
@@ -52,7 +52,7 @@ class WorkoutStatsServiceTest {
         void 기간이_잘못되면_조회하지_않고_INVALID_REQUEST_예외() {
             assertThatThrownBy(() -> workoutStatsService.getWorkoutStats(
                     UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
 

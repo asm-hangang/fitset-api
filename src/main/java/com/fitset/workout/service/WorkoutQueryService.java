@@ -5,8 +5,8 @@ import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
@@ -99,7 +99,7 @@ public class WorkoutQueryService {
                 .where(exercise.id.eq(exerciseId))
                 .fetchOne();
         if (found == null) {
-            throw new ClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
         }
         PageQuery query = PageQuery.of(page, limit);
         List<WorkoutExerciseSet> personalRecords = findBestSets(loginUserId, List.of(found));
@@ -122,7 +122,7 @@ public class WorkoutQueryService {
                 .where(workout.id.eq(workoutId))
                 .fetchOne();
         if (found == null) {
-            throw new ClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND);
+            throw new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND);
         }
         found.verifyOwner(loginUserId);
         List<Exercise> exercises = queryFactory

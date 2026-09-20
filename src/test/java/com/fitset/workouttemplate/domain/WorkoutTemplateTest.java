@@ -3,9 +3,9 @@ package com.fitset.workouttemplate.domain;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -25,7 +25,7 @@ class WorkoutTemplateTest {
             WorkoutTemplate workoutTemplate = 루틴(UUID.randomUUID());
 
             assertThatThrownBy(() -> workoutTemplate.verifyOwner(UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
         }

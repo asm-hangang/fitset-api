@@ -1,7 +1,7 @@
 package com.fitset.workouttemplate.service;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
@@ -40,7 +40,7 @@ public class WorkoutTemplateService {
 
     public WorkoutTemplateDetailResponse getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
         WorkoutTemplate found = workoutTemplateRepository.findById(workoutTemplateId)
-                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         found.verifyOwner(loginUserId);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(found.exerciseIds());
 
@@ -61,7 +61,7 @@ public class WorkoutTemplateService {
             CreateWorkoutTemplateRequest request
     ) {
         WorkoutTemplate workoutTemplate = workoutTemplateRepository.findById(workoutTemplateId)
-                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
         verifyExercisesExist(request.exerciseIds());
 
@@ -71,7 +71,7 @@ public class WorkoutTemplateService {
     @Transactional
     public void deleteWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
         WorkoutTemplate workoutTemplate = workoutTemplateRepository.findById(workoutTemplateId)
-                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
 
         workoutTemplateRepository.delete(workoutTemplate);
@@ -79,7 +79,7 @@ public class WorkoutTemplateService {
 
     private void verifyExercisesExist(Set<UUID> exerciseIds) {
         if (exerciseRepository.countByIdIn(exerciseIds) != exerciseIds.size()) {
-            throw new ClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
         }
     }
 }

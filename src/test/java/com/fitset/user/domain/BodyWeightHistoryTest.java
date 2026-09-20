@@ -3,9 +3,9 @@ package com.fitset.user.domain;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -23,7 +23,7 @@ class BodyWeightHistoryTest {
 
             // when & then
             assertThatThrownBy(() -> history.verifyOwner(UUID.randomUUID()))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.BODY_WEIGHT_LOG_FORBIDDEN);
         }

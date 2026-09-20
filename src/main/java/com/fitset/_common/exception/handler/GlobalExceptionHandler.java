@@ -1,5 +1,12 @@
-package com.fitset._common.exception;
+package com.fitset._common.exception.handler;
 
+import com.fitset._common.exception.ApiError;
+import com.fitset._common.exception.FieldErrorDetail;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetServerErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset._common.exception.errorcode.ErrorCode;
+import com.fitset._common.exception.errorcode.ServerErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -18,13 +25,13 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ClientErrorException.class)
-    public ResponseEntity<ApiError> handleClientError(ClientErrorException e) {
+    @ExceptionHandler(FitsetClientErrorException.class)
+    public ResponseEntity<ApiError> handleClientError(FitsetClientErrorException e) {
         return clientError(e.getErrorCode(), List.of(), e);
     }
 
-    @ExceptionHandler(ServerErrorException.class)
-    public ResponseEntity<ApiError> handleServerError(ServerErrorException e) {
+    @ExceptionHandler(FitsetServerErrorException.class)
+    public ResponseEntity<ApiError> handleServerError(FitsetServerErrorException e) {
         return serverError(e.getErrorCode(), e);
     }
 

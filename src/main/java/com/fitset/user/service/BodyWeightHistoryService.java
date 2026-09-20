@@ -1,7 +1,7 @@
 package com.fitset.user.service;
 
-import com.fitset._common.exception.ClientErrorCode;
-import com.fitset._common.exception.ClientErrorException;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
@@ -32,7 +32,7 @@ public class BodyWeightHistoryService {
     @Transactional
     public void deleteBodyWeightHistory(UUID loginUserId, UUID bodyWeightHistoryId) {
         BodyWeightHistory bodyWeightHistory = bodyWeightHistoryRepository.findById(bodyWeightHistoryId)
-                .orElseThrow(() -> new ClientErrorException(ClientErrorCode.BODY_WEIGHT_LOG_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.BODY_WEIGHT_LOG_NOT_FOUND));
         bodyWeightHistory.verifyOwner(loginUserId);
 
         bodyWeightHistoryRepository.delete(bodyWeightHistory);
