@@ -18,7 +18,7 @@ class BodyWeightHistoryTest {
         @Test
         void 소유자가_아니면_BODY_WEIGHT_LOG_FORBIDDEN_예외() {
             // given
-            BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40");
+            BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
             assertThatThrownBy(() -> history.verifyOwner(UUID.randomUUID()))
@@ -31,7 +31,7 @@ class BodyWeightHistoryTest {
         void 소유자가_요청하면_통과한다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(ownerId, "72.40");
+            BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(ownerId, "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
             assertThatCode(() -> history.verifyOwner(ownerId)).doesNotThrowAnyException();

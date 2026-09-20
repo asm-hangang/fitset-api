@@ -12,7 +12,7 @@ import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.component.UserProfileReader;
+import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class AuthService {
 
     private final SocialIdentityVerifier socialIdentityVerifier;
     private final UserRegistrar userRegistrar;
-    private final UserProfileReader userProfileReader;
+    private final UserProfileRepository userProfileRepository;
     private final AuthTokenManager authTokenManager;
 
     @Transactional
@@ -38,7 +38,7 @@ public class AuthService {
                 provider, socialIdentity.providerUserId(), socialIdentity.email());
         AuthToken token = authTokenManager.issue(registeredUser.user().id());
 
-        return new LoginResult(registeredUser, token, userProfileReader.exists(registeredUser.user().id()));
+        return new LoginResult(registeredUser, token, userProfileRepository.existsByUserId(registeredUser.user().id()));
     }
 
     @Transactional

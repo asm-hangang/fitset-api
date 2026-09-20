@@ -82,7 +82,7 @@ class MuscleRecoveryServiceTest {
             given(muscleRecoveryDao.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
             given(userProfileRepository.findByUserId(loginUserId))
-                    .willReturn(Optional.of(UserProfileFixture.profileEntity(loginUserId)));
+                    .willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
 
             List<MuscleRecoveryResponse> recoveries = muscleRecoveryService.getMuscleRecoveries(loginUserId);
 
@@ -96,7 +96,7 @@ class MuscleRecoveryServiceTest {
         void 방금_끝낸_운동은_친_부위의_회복도를_떨어뜨린다() {
             방금_끝낸_운동이_있다(UUID.randomUUID(), 7);
             given(userProfileRepository.findByUserId(loginUserId))
-                    .willReturn(Optional.of(UserProfileFixture.profileEntity(loginUserId)));
+                    .willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
 
             List<MuscleRecoveryResponse> recoveries = muscleRecoveryService.getMuscleRecoveries(loginUserId);
 

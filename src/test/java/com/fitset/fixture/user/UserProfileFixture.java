@@ -2,10 +2,9 @@ package com.fitset.fixture.user;
 
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
-import com.fitset.user.domain.NewUserProfile;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.domain.WorkoutGoal;
-import com.fitset.user.entity.UserProfileEntity;
+import com.fitset.user.domain.UserProfile;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -24,25 +23,7 @@ public final class UserProfileFixture {
     }
 
     public static UserProfile profile(UUID userId, String nickname) {
-        return new UserProfile(UUID.randomUUID(), userId, nickname, PROFILE_IMAGE_URL, Gender.MALE,
-                BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
-    }
-
-    public static NewUserProfile newProfile(UUID userId) {
-        return newProfile(userId, NICKNAME);
-    }
-
-    public static NewUserProfile newProfile(UUID userId, String nickname) {
-        return new NewUserProfile(userId, nickname, PROFILE_IMAGE_URL, Gender.MALE,
-                BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
-    }
-
-    public static UserProfileEntity profileEntity(UUID userId) {
-        return profileEntity(userId, NICKNAME);
-    }
-
-    public static UserProfileEntity profileEntity(UUID userId, String nickname) {
-        return new UserProfileEntity(userId, nickname, PROFILE_IMAGE_URL, Gender.MALE,
+        return new UserProfile(userId, nickname, PROFILE_IMAGE_URL, Gender.MALE,
                 BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
     }
 }

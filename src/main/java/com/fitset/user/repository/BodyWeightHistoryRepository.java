@@ -1,18 +1,18 @@
 package com.fitset.user.repository;
 
-import com.fitset.user.entity.BodyWeightHistoryEntity;
+import com.fitset.user.domain.BodyWeightHistory;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-public interface BodyWeightHistoryRepository extends Repository<BodyWeightHistoryEntity, UUID> {
+public interface BodyWeightHistoryRepository extends Repository<BodyWeightHistory, UUID> {
 
-    List<BodyWeightHistoryEntity> findAllByUserIdOrderByMeasuredAtDesc(UUID userId);
+    List<BodyWeightHistory> findAllByUserIdOrderByMeasuredAtDesc(UUID userId);
 
-    Optional<BodyWeightHistoryEntity> findById(UUID id);
+    Optional<BodyWeightHistory> findById(UUID id);
 
-    BodyWeightHistoryEntity save(BodyWeightHistoryEntity bodyWeightHistory);
+    BodyWeightHistory save(BodyWeightHistory bodyWeightHistory);
 
-    void deleteById(UUID id);
+    void delete(BodyWeightHistory bodyWeightHistory);
 }

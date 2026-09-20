@@ -50,8 +50,8 @@ class WorkoutVolumeRankingServiceTest {
                     new UserVolume(loginUserId, new BigDecimal("2160.00")),
                     new UserVolume(otherUserId, new BigDecimal("1080.00"))), true));
             given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
-                    UserProfileFixture.profileEntity(loginUserId, "일등"),
-                    UserProfileFixture.profileEntity(otherUserId, "이등")));
+                    UserProfileFixture.profile(loginUserId, "일등"),
+                    UserProfileFixture.profile(otherUserId, "이등")));
 
             PaginationResponse<WorkoutVolumeRankingResponse> page =
                     service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 0, 20);
@@ -65,7 +65,7 @@ class WorkoutVolumeRankingServiceTest {
             given(workoutVolumeRankingDao.findPage(any(), any())).willReturn(new PaginationResponse<>(
                     List.of(new UserVolume(loginUserId, new BigDecimal("500.00"))), false));
             given(userProfileRepository.findAllByUserIdIn(any()))
-                    .willReturn(List.of(UserProfileFixture.profileEntity(loginUserId)));
+                    .willReturn(List.of(UserProfileFixture.profile(loginUserId)));
 
             PaginationResponse<WorkoutVolumeRankingResponse> page =
                     service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 2, 20);

@@ -1,6 +1,6 @@
 package com.fitset.user.dto;
 
-import com.fitset.user.domain.NewBodyWeightHistory;
+import com.fitset.user.domain.BodyWeightHistory;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
@@ -12,7 +12,7 @@ public record CreateBodyWeightHistoryRequest(
         @NotNull Instant measuredAt
 ) {
 
-    public NewBodyWeightHistory toNewBodyWeightHistory(UUID userId) {
-        return new NewBodyWeightHistory(userId, weight, measuredAt);
+    public BodyWeightHistory toBodyWeightHistory(UUID userId) {
+        return new BodyWeightHistory(userId, weight, measuredAt);
     }
 }

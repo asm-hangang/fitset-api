@@ -20,7 +20,7 @@ import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.component.UserProfileReader;
+import com.fitset.user.repository.UserProfileRepository;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -42,7 +42,7 @@ class AuthServiceTest {
     UserRegistrar userRegistrar;
 
     @Mock
-    UserProfileReader userProfileReader;
+    UserProfileRepository userProfileRepository;
 
     @Mock
     AuthTokenManager authTokenManager;
@@ -50,7 +50,7 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(socialIdentityVerifier, userRegistrar, userProfileReader, authTokenManager);
+        return new AuthService(socialIdentityVerifier, userRegistrar, userProfileRepository, authTokenManager);
     }
 
     private static SocialUser 사용자(UUID id) {
@@ -123,7 +123,7 @@ class AuthServiceTest {
             given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
                     "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
-            given(userProfileReader.exists(userId)).willReturn(true);
+            given(userProfileRepository.existsByUserId(userId)).willReturn(true);
 
             // when & then
             assertThat(authService.login(new LoginRequest("kakao", "token", true)).hasProfile()).isTrue();

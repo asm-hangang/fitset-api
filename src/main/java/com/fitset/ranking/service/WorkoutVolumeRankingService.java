@@ -8,7 +8,7 @@ import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
-import com.fitset.user.entity.UserProfileEntity;
+import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,7 +34,7 @@ public class WorkoutVolumeRankingService {
         PageQuery pageQuery = PageQuery.of(page, limit);
         RankingWindow window = RankingWindow.of(period, Instant.now());
         PaginationResponse<UserVolume> volumes = workoutVolumeRankingDao.findPage(window, pageQuery);
-        List<UserProfileEntity> profiles = userProfileRepository.findAllByUserIdIn(
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(
                 volumes.items().stream().map(UserVolume::userId).toList());
 
         return new PaginationResponse<>(

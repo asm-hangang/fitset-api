@@ -26,7 +26,7 @@ public class UserProfileController implements UserProfileApi {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/users/me/profile", version = "1")
     public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
-        return UserProfileResponse.from(userProfileService.getProfile(loginUserId));
+        return userProfileService.getProfile(loginUserId);
     }
 
     @Override
@@ -37,7 +37,7 @@ public class UserProfileController implements UserProfileApi {
             @Valid @RequestBody CreateUserProfileRequest request
     ) {
         return new CreateUserProfileResponse(
-                userProfileService.createProfile(request.toNewUserProfile(loginUserId)));
+                userProfileService.createProfile(loginUserId, request));
     }
 
     @Override
@@ -47,6 +47,6 @@ public class UserProfileController implements UserProfileApi {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateUserProfileRequest request
     ) {
-        userProfileService.updateProfile(loginUserId, request.toNewUserProfile(loginUserId));
+        userProfileService.updateProfile(loginUserId, request);
     }
 }

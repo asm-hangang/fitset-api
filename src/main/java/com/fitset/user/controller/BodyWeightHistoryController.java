@@ -32,16 +32,14 @@ public class BodyWeightHistoryController implements BodyWeightHistoryApi {
             @Valid @RequestBody CreateBodyWeightHistoryRequest request
     ) {
         return new CreateBodyWeightHistoryResponse(
-                bodyWeightHistoryService.createBodyWeightHistory(request.toNewBodyWeightHistory(loginUserId)));
+                bodyWeightHistoryService.createBodyWeightHistory(loginUserId, request));
     }
 
     @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/body-weight-logs", version = "1")
     public ListApiResponse<BodyWeightHistoryResponse> getBodyWeightHistories(@LoginUser UUID loginUserId) {
-        return ListApiResponse.of(bodyWeightHistoryService.getBodyWeightHistories(loginUserId).stream()
-                .map(BodyWeightHistoryResponse::from)
-                .toList());
+        return ListApiResponse.of(bodyWeightHistoryService.getBodyWeightHistories(loginUserId));
     }
 
     @Override

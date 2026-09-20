@@ -1,19 +1,19 @@
 package com.fitset.user.repository;
 
-import com.fitset.user.entity.UserProfileEntity;
+import com.fitset.user.domain.UserProfile;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-public interface UserProfileRepository extends Repository<UserProfileEntity, UUID> {
+public interface UserProfileRepository extends Repository<UserProfile, UUID> {
 
-    Optional<UserProfileEntity> findByUserId(UUID userId);
+    Optional<UserProfile> findByUserId(UUID userId);
 
-    List<UserProfileEntity> findAllByUserIdIn(Collection<UUID> userIds);
+    List<UserProfile> findAllByUserIdIn(Collection<UUID> userIds);
 
     boolean existsByUserId(UUID userId);
 
-    UserProfileEntity save(UserProfileEntity userProfile);
+    UserProfile save(UserProfile userProfile);
 }

@@ -1,15 +1,15 @@
 package com.fitset.user.repository;
 
-import com.fitset.user.entity.UserAvoidedMuscleEntity;
+import com.fitset.user.domain.UserAvoidedMuscle;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-public interface UserAvoidedMuscleRepository extends Repository<UserAvoidedMuscleEntity, UUID> {
+public interface UserAvoidedMuscleRepository extends Repository<UserAvoidedMuscle, UUID> {
 
-    List<UserAvoidedMuscleEntity> findAllByUserId(UUID userId);
+    List<UserAvoidedMuscle> findAllByUserId(UUID userId);
 
-    List<UserAvoidedMuscleEntity> saveAll(Iterable<UserAvoidedMuscleEntity> avoidedMuscles);
+    List<UserAvoidedMuscle> saveAll(Iterable<UserAvoidedMuscle> avoidedMuscles);
 
     void deleteAllByUserId(UUID userId);
 }
