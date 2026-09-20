@@ -3,6 +3,15 @@ server:
   # 롤링 업데이트마다 처리 중이던 요청이 끊기는 것을 막는다.
   shutdown: graceful
 
+  # ALB 가 TLS 를 끊고 여기까지는 평문 HTTP 로 온다. 이 설정이 없으면 앱이 자기 스킴을
+  # http 로 알아, 생성하는 절대 URL 이 전부 http 가 된다 — Swagger UI 가 https 페이지에서
+  # http 요청을 쏴 브라우저가 Mixed Content 로 차단한다.
+  #
+  # X-Forwarded-* 를 무조건 신뢰하는 설정이라, 앱에 프록시를 거치지 않고 닿을 수 있으면
+  # 클라이언트가 스킴을 속일 수 있다. 여기서는 보안그룹이 8080 을 ALB 보안그룹에서 온
+  # 것만 받으므로 프록시 말고는 도달 경로가 없다.
+  forward-headers-strategy: framework
+
 spring:
   application:
     name: fitset-api
