@@ -1,4 +1,4 @@
-package com.fitset.common;
+package com.fitset.exception;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,9 +22,9 @@ class GlobalExceptionHandlerIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", "not-a-uuid")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"))
-                    .andExpect(jsonPath("$.error.details[0].field").value("workoutId"))
-                    .andExpect(jsonPath("$.error.details[0].value").value("not-a-uuid"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                    .andExpect(jsonPath("$.details[0].field").value("workoutId"))
+                    .andExpect(jsonPath("$.details[0].value").value("not-a-uuid"));
         }
 
         @Test
@@ -33,8 +33,8 @@ class GlobalExceptionHandlerIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .param("page", "abc"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"))
-                    .andExpect(jsonPath("$.error.details[0].field").value("page"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                    .andExpect(jsonPath("$.details[0].field").value("page"));
         }
     }
 
@@ -47,8 +47,8 @@ class GlobalExceptionHandlerIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .param("from", "2026-07-01"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"))
-                    .andExpect(jsonPath("$.error.details[0].field").value("to"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                    .andExpect(jsonPath("$.details[0].field").value("to"));
         }
 
         @Test
@@ -58,7 +58,7 @@ class GlobalExceptionHandlerIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{ not json"))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 }

@@ -47,10 +47,9 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
 
             회복도를_조회한다()
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[0].recoveryRate").value(100))
-                    .andExpect(jsonPath("$.data.items[0].readyAt").doesNotExist());
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].recoveryRate").value(100))
+                    .andExpect(jsonPath("$.items[0].readyAt").doesNotExist());
         }
 
         @Test
@@ -60,11 +59,11 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
 
             회복도를_조회한다()
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items[0].name").value("가슴"))
-                    .andExpect(jsonPath("$.data.items[0].recoveryRate").value(86))
-                    .andExpect(jsonPath("$.data.items[0].readyAt").exists())
-                    .andExpect(jsonPath("$.data.items[1].name").value("삼두"))
-                    .andExpect(jsonPath("$.data.items[1].recoveryRate").value(93));
+                    .andExpect(jsonPath("$.items[0].name").value("가슴"))
+                    .andExpect(jsonPath("$.items[0].recoveryRate").value(86))
+                    .andExpect(jsonPath("$.items[0].readyAt").exists())
+                    .andExpect(jsonPath("$.items[1].name").value("삼두"))
+                    .andExpect(jsonPath("$.items[1].recoveryRate").value(93));
         }
     }
 
@@ -75,7 +74,7 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
         void 온보딩_전이면_404_PROFILE_NOT_FOUND() throws Exception {
             회복도를_조회한다()
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("PROFILE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
 
         @Test

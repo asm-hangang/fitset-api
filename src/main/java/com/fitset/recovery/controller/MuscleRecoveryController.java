@@ -1,7 +1,7 @@
 package com.fitset.recovery.controller;
 
-import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.ListApiResponse;
+import com.fitset._config.LoginUser;
+import com.fitset.dto.ListApiResponse;
 import com.fitset.recovery.dto.MuscleRecoveryResponse;
 import com.fitset.recovery.service.MuscleRecoveryService;
 import java.util.List;
@@ -20,7 +20,7 @@ public class MuscleRecoveryController implements MuscleRecoveryApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/muscles/recovery", version = "1")
+    @GetMapping("/api/v1/muscles/recovery")
     public ListApiResponse<MuscleRecoveryResponse> getMuscleRecoveries(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(muscleRecoveryService.getMuscleRecoveries(loginUserId));
     }

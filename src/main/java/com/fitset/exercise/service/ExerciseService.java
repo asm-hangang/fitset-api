@@ -2,8 +2,8 @@ package com.fitset.exercise.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
 import com.fitset.exercise._config.MediaProperties;
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;

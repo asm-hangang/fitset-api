@@ -35,9 +35,8 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(createBody()))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.bodyWeightHistoryId").exists())
-                    .andExpect(jsonPath("$.data.weight").doesNotExist());
+                    .andExpect(jsonPath("$.bodyWeightHistoryId").exists())
+                    .andExpect(jsonPath("$.weight").doesNotExist());
         }
 
         @Test
@@ -53,8 +52,8 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items[0].weight").value(72.4))
-                    .andExpect(jsonPath("$.data.items[0].measuredAt").value("2026-07-25T07:30:00Z"));
+                    .andExpect(jsonPath("$.items[0].weight").value(72.4))
+                    .andExpect(jsonPath("$.items[0].measuredAt").value("2026-07-25T07:30:00Z"));
         }
 
         @Test
@@ -66,7 +65,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -78,7 +77,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -87,7 +86,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(createBody()))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -105,11 +104,11 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[0].weight").value(72.4))
-                    .andExpect(jsonPath("$.data.items[1].weight").value(73.1))
-                    .andExpect(jsonPath("$.data.hasNext").doesNotExist());
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].weight").value(72.4))
+                    .andExpect(jsonPath("$.items[1].weight").value(73.1))
+                    .andExpect(jsonPath("$.hasNext").doesNotExist());
         }
 
         @Test
@@ -117,15 +116,15 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/body-weight-logs")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(0));
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(0));
         }
 
         @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(get("/api/v1/body-weight-logs"))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -149,7 +148,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("BODY_WEIGHT_LOG_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("BODY_WEIGHT_LOG_NOT_FOUND"));
         }
 
         @Test
@@ -162,7 +161,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("BODY_WEIGHT_LOG_FORBIDDEN"));
+                    .andExpect(jsonPath("$.code").value("BODY_WEIGHT_LOG_FORBIDDEN"));
         }
     }
 }

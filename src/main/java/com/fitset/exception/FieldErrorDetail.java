@@ -1,4 +1,4 @@
-package com.fitset.common;
+package com.fitset.exception;
 
 import org.springframework.validation.FieldError;
 

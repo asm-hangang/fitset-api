@@ -1,6 +1,6 @@
 package com.fitset.user.domain;
 
-import com.fitset.common.domain.BaseEntity;
+import com.fitset.domain.BaseEntity;
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
 import com.fitset.user.domain.WorkoutGoal;

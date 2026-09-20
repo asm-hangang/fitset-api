@@ -24,11 +24,10 @@ class EquipmentApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/equipments"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[*].name", containsInAnyOrder("바벨", "덤벨")))
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("바벨", "덤벨")))
                     .andExpect(jsonPath(
-                            "$.data.items[*].thumbnailUrl", hasItem("https://cdn.test/equipments/barbell.webp")));
+                            "$.items[*].thumbnailUrl", hasItem("https://cdn.test/equipments/barbell.webp")));
         }
     }
 }

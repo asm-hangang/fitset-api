@@ -1,8 +1,8 @@
 package com.fitset.user.domain;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.common.domain.BaseEntity;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
+import com.fitset.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

@@ -1,8 +1,8 @@
 package com.fitset.workout.controller;
 
-import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.ListApiResponse;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset._config.LoginUser;
+import com.fitset.dto.ListApiResponse;
+import com.fitset.dto.PaginationResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
@@ -34,7 +34,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/workouts", version = "1")
+    @GetMapping("/api/v1/workouts")
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             @LoginUser UUID loginUserId,
             @RequestParam(required = false) YearMonth yearMonth,
@@ -46,7 +46,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/workouts/calendar", version = "1")
+    @GetMapping("/api/v1/workouts/calendar")
     public ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
             @LoginUser UUID loginUserId,
             @RequestParam YearMonth yearMonth
@@ -56,7 +56,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/workouts/exercises/{exerciseId}/sets", version = "1")
+    @GetMapping("/api/v1/workouts/exercises/{exerciseId}/sets")
     public PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
             @LoginUser UUID loginUserId,
             @PathVariable UUID exerciseId,
@@ -68,7 +68,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/workouts/{workoutId}", version = "1")
+    @GetMapping("/api/v1/workouts/{workoutId}")
     public WorkoutDetailResponse getWorkout(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId
@@ -78,7 +78,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping(path = "/workouts", version = "1")
+    @PostMapping("/api/v1/workouts")
     public WorkoutDetailResponse createWorkout(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
@@ -90,7 +90,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PutMapping(path = "/workouts/{workoutId}", version = "1")
+    @PutMapping("/api/v1/workouts/{workoutId}")
     public void updateWorkout(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId,
@@ -101,7 +101,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @DeleteMapping(path = "/workouts/{workoutId}", version = "1")
+    @DeleteMapping("/api/v1/workouts/{workoutId}")
     public void deleteWorkout(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId

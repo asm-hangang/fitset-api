@@ -1,4 +1,4 @@
-package com.fitset.common;
+package com.fitset.exception;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 public enum ErrorCode {
 
     INVALID_REQUEST(400, "요청값이 올바르지 않습니다."),
-    INVALID_API_VERSION(400, "API 버전이 올바르지 않습니다."),
     UNAUTHORIZED(401, "인증에 실패했습니다."),
     AUTH_PROVIDER_UNSUPPORTED(400, "지원하지 않는 소셜 로그인 공급자입니다."),
     AUTH_TOKEN_INVALID(401, "소셜 로그인 토큰이 유효하지 않습니다."),

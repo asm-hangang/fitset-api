@@ -6,8 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;

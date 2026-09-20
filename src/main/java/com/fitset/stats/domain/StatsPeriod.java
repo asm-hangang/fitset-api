@@ -1,7 +1,7 @@
 package com.fitset.stats.domain;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;

@@ -5,10 +5,10 @@ import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
-import com.fitset.common.dto.PaginationResponse;
-import com.fitset.common.page.PageQuery;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
+import com.fitset.dto.PaginationResponse;
+import com.fitset.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExerciseSet;

@@ -1,6 +1,4 @@
-package com.fitset.common.dto;
-
-import com.fitset.common.FieldErrorDetail;
+package com.fitset.exception;
 
 import java.util.List;
 

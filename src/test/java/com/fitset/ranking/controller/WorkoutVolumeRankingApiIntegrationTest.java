@@ -61,21 +61,20 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
             랭킹을_조회한다()
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[0].rank").value(1))
-                    .andExpect(jsonPath("$.data.items[0].nickname").value("일등"))
-                    .andExpect(jsonPath("$.data.items[0].volume").value(2160.00))
-                    .andExpect(jsonPath("$.data.items[1].rank").value(2))
-                    .andExpect(jsonPath("$.data.hasNext").value(false));
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].rank").value(1))
+                    .andExpect(jsonPath("$.items[0].nickname").value("일등"))
+                    .andExpect(jsonPath("$.items[0].volume").value(2160.00))
+                    .andExpect(jsonPath("$.items[1].rank").value(2))
+                    .andExpect(jsonPath("$.hasNext").value(false));
         }
 
         @Test
         void 기록이_없으면_200과_빈_목록() throws Exception {
             랭킹을_조회한다()
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(0));
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(0));
         }
 
         @Test
@@ -90,7 +89,7 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
                             .param("period", "DAILY")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 
@@ -106,9 +105,9 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
             내_순위를_조회한다()
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.rank").value(2))
-                    .andExpect(jsonPath("$.data.volume").value(1080.00))
-                    .andExpect(jsonPath("$.data.participantCount").value(2));
+                    .andExpect(jsonPath("$.rank").value(2))
+                    .andExpect(jsonPath("$.volume").value(1080.00))
+                    .andExpect(jsonPath("$.participantCount").value(2));
         }
 
         @Test
@@ -118,9 +117,9 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
             내_순위를_조회한다()
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.rank").value((Object) null))
-                    .andExpect(jsonPath("$.data.volume").value(0.00))
-                    .andExpect(jsonPath("$.data.participantCount").value(1));
+                    .andExpect(jsonPath("$.rank").value((Object) null))
+                    .andExpect(jsonPath("$.volume").value(0.00))
+                    .andExpect(jsonPath("$.participantCount").value(1));
         }
     }
 }

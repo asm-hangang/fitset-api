@@ -3,8 +3,8 @@ package com.fitset.workouttemplate.domain;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

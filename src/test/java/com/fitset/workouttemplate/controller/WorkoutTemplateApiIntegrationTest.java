@@ -29,7 +29,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        return UUID.fromString(JsonPath.read(response, "$.data.routineId"));
+        return UUID.fromString(JsonPath.read(response, "$.routineId"));
     }
 
     private String commitBody(UUID exerciseId) {
@@ -63,9 +63,8 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.getId())))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.routineId").exists())
-                    .andExpect(jsonPath("$.data.name").doesNotExist());
+                    .andExpect(jsonPath("$.routineId").exists())
+                    .andExpect(jsonPath("$.name").doesNotExist());
         }
 
         @Test
@@ -79,11 +78,11 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", routineId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.name").value("새 루틴"))
-                    .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
-                    .andExpect(jsonPath("$.data.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
-                    .andExpect(jsonPath("$.data.exercises[0].sortOrder").value(0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetReps").value(10));
+                    .andExpect(jsonPath("$.name").value("새 루틴"))
+                    .andExpect(jsonPath("$.exercises[0].exerciseId").value(bench.getId().toString()))
+                    .andExpect(jsonPath("$.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
+                    .andExpect(jsonPath("$.exercises[0].sortOrder").value(0))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].targetReps").value(10));
         }
 
         @Test
@@ -98,8 +97,8 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", routineId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].defaultWeight").value(0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetDuration").value(0));
+                    .andExpect(jsonPath("$.exercises[0].sets[0].defaultWeight").value(0))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].targetDuration").value(0));
         }
 
         @Test
@@ -109,7 +108,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("EXERCISE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("EXERCISE_NOT_FOUND"));
         }
 
         @Test
@@ -124,7 +123,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -136,7 +135,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -145,7 +144,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(UUID.randomUUID())))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -163,17 +162,16 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.id").value(workoutTemplateId.toString()))
-                    .andExpect(jsonPath("$.data.name").value("가슴·삼두 루틴 A"))
-                    .andExpect(jsonPath("$.data.isAiGenerated").value(false))
-                    .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.getId().toString()))
-                    .andExpect(jsonPath("$.data.exercises[0].exerciseName").value("바벨 벤치프레스"))
-                    .andExpect(jsonPath("$.data.exercises[0].sortOrder").value(0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].sortOrder").value(0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].defaultWeight").value(60.0))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[0].targetReps").value(10))
-                    .andExpect(jsonPath("$.data.exercises[0].sets[1].sortOrder").value(1));
+                    .andExpect(jsonPath("$.id").value(workoutTemplateId.toString()))
+                    .andExpect(jsonPath("$.name").value("가슴·삼두 루틴 A"))
+                    .andExpect(jsonPath("$.isAiGenerated").value(false))
+                    .andExpect(jsonPath("$.exercises[0].exerciseId").value(bench.getId().toString()))
+                    .andExpect(jsonPath("$.exercises[0].exerciseName").value("바벨 벤치프레스"))
+                    .andExpect(jsonPath("$.exercises[0].sortOrder").value(0))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].sortOrder").value(0))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].defaultWeight").value(60.0))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].targetReps").value(10))
+                    .andExpect(jsonPath("$.exercises[0].sets[1].sortOrder").value(1));
         }
 
         @Test
@@ -181,7 +179,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
         }
 
         @Test
@@ -195,14 +193,14 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
+                    .andExpect(jsonPath("$.code").value("ROUTINE_FORBIDDEN"));
         }
 
         @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", UUID.randomUUID()))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -220,23 +218,22 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             // when & then
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].name").value("가슴·삼두 루틴 A"))
-                    .andExpect(jsonPath("$.data.items[0].isAiGenerated").value(false))
-                    .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
-                    .andExpect(jsonPath("$.data.items[0].updatedAt").exists())
-                    .andExpect(jsonPath("$.data.hasNext").value(false));
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].name").value("가슴·삼두 루틴 A"))
+                    .andExpect(jsonPath("$.items[0].isAiGenerated").value(false))
+                    .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
+                    .andExpect(jsonPath("$.items[0].updatedAt").exists())
+                    .andExpect(jsonPath("$.hasNext").value(false));
         }
 
         @Test
         void 루틴이_없으면_빈_배열() throws Exception {
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items").isArray())
-                    .andExpect(jsonPath("$.data.items.length()").value(0))
-                    .andExpect(jsonPath("$.data.hasNext").value(false));
+                    .andExpect(jsonPath("$.items").isArray())
+                    .andExpect(jsonPath("$.items.length()").value(0))
+                    .andExpect(jsonPath("$.hasNext").value(false));
         }
     }
 
@@ -253,10 +250,10 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines").param("limit", "2")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.items[0].name").value("루틴 3"))
-                    .andExpect(jsonPath("$.data.items[1].name").value("루틴 2"))
-                    .andExpect(jsonPath("$.data.hasNext").value(true));
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].name").value("루틴 3"))
+                    .andExpect(jsonPath("$.items[1].name").value("루틴 2"))
+                    .andExpect(jsonPath("$.hasNext").value(true));
         }
 
         @Test
@@ -269,9 +266,9 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines").param("limit", "2").param("page", "1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.items.length()").value(1))
-                    .andExpect(jsonPath("$.data.items[0].name").value("루틴 1"))
-                    .andExpect(jsonPath("$.data.hasNext").value(false));
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].name").value("루틴 1"))
+                    .andExpect(jsonPath("$.hasNext").value(false));
         }
 
         @Test
@@ -279,7 +276,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines").param("page", "-1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -287,7 +284,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines").param("limit", "101")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         private void 루틴_셋을_저장한다(UUID ownerId) {
@@ -332,9 +329,9 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.name").value("새 루틴"))
-                    .andExpect(jsonPath("$.data.exercises.length()").value(1))
-                    .andExpect(jsonPath("$.data.exercises[0].sets.length()").value(1));
+                    .andExpect(jsonPath("$.name").value("새 루틴"))
+                    .andExpect(jsonPath("$.exercises.length()").value(1))
+                    .andExpect(jsonPath("$.exercises[0].sets.length()").value(1));
         }
 
         @Test
@@ -348,7 +345,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.getId())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
+                    .andExpect(jsonPath("$.code").value("ROUTINE_FORBIDDEN"));
         }
 
         @Test
@@ -360,7 +357,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.getId())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
         }
     }
 
@@ -389,7 +386,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
+                    .andExpect(jsonPath("$.code").value("ROUTINE_FORBIDDEN"));
         }
 
         @Test
@@ -397,7 +394,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.error.code").value("ROUTINE_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
         }
     }
 }

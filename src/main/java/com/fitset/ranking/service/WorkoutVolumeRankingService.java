@@ -1,7 +1,7 @@
 package com.fitset.ranking.service;
 
-import com.fitset.common.page.PageQuery;
-import com.fitset.common.dto.PaginationResponse;
+import com.fitset.dto.PageQuery;
+import com.fitset.dto.PaginationResponse;
 import com.fitset.ranking.dao.WorkoutVolumeRankingDao;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.domain.RankingWindow;

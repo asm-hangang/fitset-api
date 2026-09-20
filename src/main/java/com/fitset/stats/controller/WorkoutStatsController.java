@@ -1,6 +1,6 @@
 package com.fitset.stats.controller;
 
-import com.fitset._resolver.LoginUser;
+import com.fitset._config.LoginUser;
 import com.fitset.stats.dto.WorkoutStatsResponse;
 import com.fitset.stats.service.WorkoutStatsService;
 import java.time.LocalDate;
@@ -20,7 +20,7 @@ public class WorkoutStatsController implements WorkoutStatsApi {
 
     @Override
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/workouts/stats", version = "1")
+    @GetMapping("/api/v1/workouts/stats")
     public WorkoutStatsResponse getWorkoutStats(
             @LoginUser UUID loginUserId,
             @RequestParam LocalDate from,

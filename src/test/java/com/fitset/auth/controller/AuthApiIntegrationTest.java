@@ -49,13 +49,12 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content("""
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
-                    .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                    .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
-                    .andExpect(jsonPath("$.data.isNewUser").value(true))
-                    .andExpect(jsonPath("$.data.user.provider").value("KAKAO"))
-                    .andExpect(jsonPath("$.data.user.email").value("user@example.com"));
+                    .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                    .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                    .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                    .andExpect(jsonPath("$.isNewUser").value(true))
+                    .andExpect(jsonPath("$.user.provider").value("KAKAO"))
+                    .andExpect(jsonPath("$.user.email").value("user@example.com"));
         }
 
         @Test
@@ -65,7 +64,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content("""
                                     {"provider":"kakao","agreedToPrivacyPolicy":true}"""))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -75,7 +74,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content("""
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":false}"""))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("PRIVACY_CONSENT_REQUIRED"));
+                    .andExpect(jsonPath("$.code").value("PRIVACY_CONSENT_REQUIRED"));
         }
     }
 
@@ -88,13 +87,13 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
-                    .andExpect(jsonPath("$.data.hasProfile").value(false));
+                    .andExpect(jsonPath("$.hasProfile").value(false));
         }
 
         @Test
         void 프로필이_있으면_hasProfile은_true() throws Exception {
             // given — 가입만 시켜 둔 뒤 프로필을 만들고 다시 로그인한다
-            UUID userId = UUID.fromString(JsonPath.read(login(), "$.data.user.id"));
+            UUID userId = UUID.fromString(JsonPath.read(login(), "$.user.id"));
             UserPersister.persistProfile(em, userId);
 
             // when & then
@@ -102,8 +101,8 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
-                    .andExpect(jsonPath("$.data.isNewUser").value(false))
-                    .andExpect(jsonPath("$.data.hasProfile").value(true));
+                    .andExpect(jsonPath("$.isNewUser").value(false))
+                    .andExpect(jsonPath("$.hasProfile").value(true));
         }
 
         @Test
@@ -116,8 +115,8 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
-                    .andExpect(jsonPath("$.data.isNewUser").value(false))
-                    .andExpect(jsonPath("$.data.hasProfile").value(false));
+                    .andExpect(jsonPath("$.isNewUser").value(false))
+                    .andExpect(jsonPath("$.hasProfile").value(false));
         }
     }
 
@@ -127,15 +126,15 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 유효한_refresh_토큰이면_200과_새_토큰() throws Exception {
             // given
-            String refreshToken = JsonPath.read(login(), "$.data.refreshToken");
+            String refreshToken = JsonPath.read(login(), "$.refreshToken");
 
             // when & then
             mockMvc.perform(post("/api/v1/auth/token/refresh")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
-                    .andExpect(jsonPath("$.data.tokenType").value("Bearer"));
+                    .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                    .andExpect(jsonPath("$.tokenType").value("Bearer"));
         }
     }
 
@@ -145,7 +144,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 유효한_access_토큰이면_204() throws Exception {
             // given
-            String accessToken = JsonPath.read(login(), "$.data.accessToken");
+            String accessToken = JsonPath.read(login(), "$.accessToken");
 
             // when & then
             mockMvc.perform(post("/api/v1/auth/logout")

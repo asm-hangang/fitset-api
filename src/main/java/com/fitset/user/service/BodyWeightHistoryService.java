@@ -1,7 +1,7 @@
 package com.fitset.user.service;
 
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateBodyWeightHistoryRequest;

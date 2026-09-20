@@ -1,6 +1,6 @@
 package com.fitset.recovery.controller;
 
-import com.fitset.common.dto.ListApiResponse;
+import com.fitset.dto.ListApiResponse;
 import com.fitset.recovery.dto.MuscleRecoveryResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

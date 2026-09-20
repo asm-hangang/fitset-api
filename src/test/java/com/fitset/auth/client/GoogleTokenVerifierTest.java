@@ -7,8 +7,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fitset.auth.client.OAuthProperties;
 import com.fitset.auth.domain.SocialIdentity;
-import com.fitset.common.BusinessException;
-import com.fitset.common.ErrorCode;
+import com.fitset.exception.BusinessException;
+import com.fitset.exception.ErrorCode;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;

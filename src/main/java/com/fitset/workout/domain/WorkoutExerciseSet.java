@@ -1,6 +1,6 @@
 package com.fitset.workout.domain;
 
-import com.fitset.common.domain.BaseEntity;
+import com.fitset.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

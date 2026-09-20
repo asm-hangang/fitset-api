@@ -1,6 +1,6 @@
 package com.fitset.exercise.domain;
 
-import com.fitset.common.domain.BaseEntity;
+import com.fitset.domain.BaseEntity;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
