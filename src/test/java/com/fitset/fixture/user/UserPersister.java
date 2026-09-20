@@ -1,6 +1,6 @@
 package com.fitset.fixture.user;
 
-import com.fitset.auth.entity.SocialUserEntity;
+import com.fitset.auth.domain.SocialUser;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.BodyWeightHistory;
@@ -14,7 +14,7 @@ public final class UserPersister {
     private UserPersister() {}
 
     public static UUID persistUser(EntityManager em) {
-        SocialUserEntity user = UserFixture.userEntity();
+        SocialUser user = UserFixture.userEntity();
         em.persist(user);
 
         em.flush();

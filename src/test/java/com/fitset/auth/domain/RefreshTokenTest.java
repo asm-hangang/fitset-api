@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class RefreshTokenTest {
 
     private static RefreshToken 토큰(Instant expiresAt) {
-        return new RefreshToken(UUID.randomUUID(), UUID.randomUUID(), "refresh-token-value", expiresAt);
+        return new RefreshToken(UUID.randomUUID(), "refresh-token-value", expiresAt);
     }
 
     @Nested

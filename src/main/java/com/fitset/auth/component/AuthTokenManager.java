@@ -2,7 +2,7 @@ package com.fitset.auth.component;
 
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
-import com.fitset.auth.entity.RefreshTokenEntity;
+import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
@@ -28,15 +28,15 @@ public class AuthTokenManager {
     }
 
     public AuthToken reissue(String refreshTokenValue) {
-        RefreshTokenEntity entity = refreshTokenRepository.findByTokenValue(refreshTokenValue)
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenValue(refreshTokenValue)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_REFRESH_TOKEN_INVALID));
-        toRefreshToken(entity).verifyNotExpired(Instant.now());
+        refreshToken.verifyNotExpired(Instant.now());
 
         String rotated = refreshTokenGenerator.generate();
-        entity.apply(rotated, refreshTokenGenerator.expiresAt());
+        refreshToken.apply(rotated, refreshTokenGenerator.expiresAt());
 
         return new AuthToken(
-                jwtProvider.createAccessToken(entity.getUserId()),
+                jwtProvider.createAccessToken(refreshToken.getUserId()),
                 rotated,
                 jwtProvider.getAccessTokenTtlSeconds());
     }
@@ -51,13 +51,8 @@ public class AuthTokenManager {
 
         refreshTokenRepository.findByUserId(userId).ifPresentOrElse(
                 entity -> entity.apply(tokenValue, expiresAt),
-                () -> refreshTokenRepository.save(new RefreshTokenEntity(userId, tokenValue, expiresAt)));
+                () -> refreshTokenRepository.save(new RefreshToken(userId, tokenValue, expiresAt)));
 
         return tokenValue;
-    }
-
-    private RefreshToken toRefreshToken(RefreshTokenEntity entity) {
-        return new RefreshToken(
-                entity.getId(), entity.getUserId(), entity.getTokenValue(), entity.getExpiresAt());
     }
 }

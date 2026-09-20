@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -54,7 +55,10 @@ class AuthServiceTest {
     }
 
     private static SocialUser 사용자(UUID id) {
-        return new SocialUser(id, AuthProvider.KAKAO, "kakao-123", "user@example.com");
+        SocialUser user = new SocialUser(AuthProvider.KAKAO, "kakao-123", "user@example.com");
+        ReflectionTestUtils.setField(user, "id", id);
+
+        return user;
     }
 
     @Nested
@@ -92,7 +96,7 @@ class AuthServiceTest {
             assertThat(result.token().refreshToken()).isEqualTo("refresh-opaque");
             assertThat(result.token().accessTokenExpiresIn()).isEqualTo(900L);
             assertThat(result.registeredUser().isNew()).isTrue();
-            assertThat(result.registeredUser().user().id()).isEqualTo(userId);
+            assertThat(result.registeredUser().user().getId()).isEqualTo(userId);
         }
 
         @Test

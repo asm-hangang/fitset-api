@@ -36,9 +36,9 @@ public class AuthService {
         SocialIdentity socialIdentity = socialIdentityVerifier.verify(provider, request.providerToken());
         RegisteredUser registeredUser = userRegistrar.findOrRegister(
                 provider, socialIdentity.providerUserId(), socialIdentity.email());
-        AuthToken token = authTokenManager.issue(registeredUser.user().id());
+        AuthToken token = authTokenManager.issue(registeredUser.user().getId());
 
-        return new LoginResult(registeredUser, token, userProfileRepository.existsByUserId(registeredUser.user().id()));
+        return new LoginResult(registeredUser, token, userProfileRepository.existsByUserId(registeredUser.user().getId()));
     }
 
     @Transactional
