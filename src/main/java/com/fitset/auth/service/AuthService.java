@@ -10,8 +10,8 @@ import com.fitset.auth.domain.RegisteredUser;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.TokenRefreshRequest;
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +53,7 @@ public class AuthService {
 
     private void verifyPrivacyConsent(LoginRequest request) {
         if (!request.agreedToPrivacyPolicy()) {
-            throw new BusinessException(ErrorCode.PRIVACY_CONSENT_REQUIRED);
+            throw new FitsetClientErrorException(ClientErrorCode.PRIVACY_CONSENT_REQUIRED);
         }
     }
 }

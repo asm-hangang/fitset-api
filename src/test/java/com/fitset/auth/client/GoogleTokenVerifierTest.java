@@ -6,8 +6,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fitset.auth.domain.SocialIdentity;
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -46,7 +47,9 @@ class GoogleTokenVerifierTest {
     }
 
     private GoogleTokenVerifier verifier() {
-        OAuthProperties properties = new OAuthProperties(null, new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
+        OAuthProperties properties = new OAuthProperties(
+                new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me"),
+                new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
         return new GoogleTokenVerifier(properties, restClient);
     }
 
@@ -73,9 +76,9 @@ class GoogleTokenVerifierTest {
 
             // when & then
             assertThatThrownBy(() -> verifier().verify(idToken))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.AUTH_TOKEN_INVALID);
+                    .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 

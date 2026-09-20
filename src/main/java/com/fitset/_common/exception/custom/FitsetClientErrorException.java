@@ -1,0 +1,10 @@
+package com.fitset._common.exception.custom;
+
+import com.fitset._common.exception.errorcode.ClientErrorCode;
+
+public class FitsetClientErrorException extends FitsetErrorResponseException {
+
+    public FitsetClientErrorException(ClientErrorCode errorCode) {
+        super(errorCode);
+    }
+}

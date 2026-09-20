@@ -3,8 +3,9 @@ package com.fitset.auth.client;
 
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialIdentity;
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;
@@ -51,22 +52,22 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
             validateIssuer(claims.getIssuer());
             validateAudience(claims.getAudience());
             return new SocialIdentity(claims.getSubject(), claims.get("email", String.class));
-        } catch (BusinessException e) {
+        } catch (FitsetErrorResponseException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 
     private void validateIssuer(String issuer) {
         if (!VALID_ISSUERS.contains(issuer)) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 
     private void validateAudience(Set<String> audience) {
         if (clientId != null && !clientId.isBlank() && (audience == null || !audience.contains(clientId))) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 
@@ -88,7 +89,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     private Map<?, ?> fetchJwks() {
         Map<?, ?> jwks = restClient.get().uri(certsUri).retrieve().body(Map.class);
         if (jwks == null) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
         return jwks;
     }
@@ -99,7 +100,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
             BigInteger exponent = new BigInteger(1, Base64.getUrlDecoder().decode((String) jwk.get("e")));
             return KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(modulus, exponent));
         } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 }

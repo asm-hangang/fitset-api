@@ -6,8 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.ranking.dao.WorkoutVolumeRankingDao;
@@ -76,9 +77,9 @@ class WorkoutVolumeRankingServiceTest {
         @Test
         void 페이지_크기가_범위를_벗어나면_INVALID_REQUEST_예외() {
             assertThatThrownBy(() -> service.getWorkoutVolumeRanking(RankingPeriod.WEEKLY, 0, 101))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 

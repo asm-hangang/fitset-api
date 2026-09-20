@@ -1,7 +1,7 @@
 package com.fitset._config;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 
 import java.util.UUID;
 import org.springframework.core.MethodParameter;
@@ -31,7 +31,7 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
         Object userId = webRequest.getAttribute(
                 JwtAuthenticationFilter.USER_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         if (userId == null) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+            throw new FitsetClientErrorException(ClientErrorCode.UNAUTHORIZED);
         }
         return userId;
     }

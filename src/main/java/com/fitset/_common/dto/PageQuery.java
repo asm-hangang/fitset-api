@@ -1,7 +1,7 @@
 package com.fitset._common.dto;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import org.springframework.data.domain.PageRequest;
 
 public record PageQuery(
@@ -15,7 +15,7 @@ public record PageQuery(
 
     public static PageQuery of(int page, int limit) {
         if (page < MIN_PAGE || limit < MIN_LIMIT || limit > MAX_LIMIT) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
         return new PageQuery(page, limit);
     }

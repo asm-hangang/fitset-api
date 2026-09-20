@@ -1,4 +1,4 @@
-package com.fitset._common.exception;
+package com.fitset._common.exception.handler;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

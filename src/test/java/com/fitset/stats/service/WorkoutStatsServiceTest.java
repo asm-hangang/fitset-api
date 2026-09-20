@@ -6,8 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
@@ -87,9 +88,9 @@ class WorkoutStatsServiceTest {
         void 기간이_잘못되면_조회하지_않고_INVALID_REQUEST_예외() {
             assertThatThrownBy(() ->
                     workoutStatsService.getWorkoutStats(UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
 
             verifyNoInteractions(workoutStatsDao, exerciseMuscleRepository, muscleRepository);
         }

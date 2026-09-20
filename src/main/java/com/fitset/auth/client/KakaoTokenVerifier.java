@@ -2,8 +2,8 @@ package com.fitset.auth.client;
 
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialIdentity;
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
@@ -32,7 +32,7 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
         Map<?, ?> body = fetchUserInfo(providerToken);
         Object id = body.get("id");
         if (id == null) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
         String email = null;
         if (body.get("kakao_account") instanceof Map<?, ?> account && account.get("email") != null) {
@@ -49,11 +49,11 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
                     .retrieve()
                     .body(Map.class);
             if (body == null) {
-                throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+                throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
             }
             return body;
         } catch (RestClientException e) {
-            throw new BusinessException(ErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.fitset.recovery.service;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
@@ -40,7 +40,7 @@ public class MuscleRecoveryService {
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
         UserProfile profile = userProfileRepository.findByUserId(loginUserId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(
                 MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now),
                 RecoveryCapacity.of(profile.getLevel()), now);

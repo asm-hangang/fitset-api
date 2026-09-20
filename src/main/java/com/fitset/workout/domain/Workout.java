@@ -2,8 +2,8 @@ package com.fitset.workout.domain;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset._common.exception.BusinessException;
-import com.fitset._common.exception.ErrorCode;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -57,16 +57,16 @@ public class Workout extends BaseEntity {
 
     private static void verifyPeriod(Instant startedAt, Instant endedAt, int activeDuration) {
         if (endedAt.isBefore(startedAt)) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
         if (activeDuration > Duration.between(startedAt, endedAt).toSeconds()) {
-            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
 
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
-            throw new BusinessException(ErrorCode.WORKOUT_FORBIDDEN);
+            throw new FitsetClientErrorException(ClientErrorCode.WORKOUT_FORBIDDEN);
         }
     }
 
