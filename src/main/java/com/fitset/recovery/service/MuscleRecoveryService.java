@@ -35,7 +35,7 @@ public class MuscleRecoveryService {
                 muscleRecoveryDao.findExerciseLoadsOwnedBy(loginUserId, RecoveryWindow.of(muscles, now));
         List<Exercise> exercises = exerciseReader.readAllByIds(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
-        double capacity = RecoveryCapacity.of(userProfileReader.read(loginUserId).level());
+        RecoveryCapacity capacity = RecoveryCapacity.of(userProfileReader.read(loginUserId).level());
 
         return MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exercises, muscles, now), capacity, now);
     }

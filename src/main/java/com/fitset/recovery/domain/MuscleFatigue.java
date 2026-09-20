@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 public record MuscleFatigue(
         UUID muscleId,
-        int halfLifeHours,
+        HalfLife halfLife,
         double effectiveSets
 ) {
 
@@ -33,8 +33,8 @@ public record MuscleFatigue(
             Instant now
     ) {
         Map<UUID, Exercise> exercisesById = exercises.stream().collect(toMap(Exercise::id, identity()));
-        Map<UUID, Integer> halfLivesByMuscleId = muscles.stream()
-                .collect(toMap(Muscle::id, Muscle::recoveryHalfLifeHours));
+        Map<UUID, HalfLife> halfLivesByMuscleId = muscles.stream()
+                .collect(toMap(Muscle::id, MuscleFatigue::halfLifeOf));
         Map<UUID, Double> remainingByMuscleId = new HashMap<>();
         for (ExerciseLoad load : loads) {
             for (ExerciseMuscle muscle : exercisesById.get(load.exerciseId()).muscles()) {
@@ -46,15 +46,19 @@ public record MuscleFatigue(
 
         // 자극이 없었던 부위도 회복 상태를 말해야 하므로 전 부위를 그대로 돌려준다.
         return muscles.stream()
-                .map(muscle -> new MuscleFatigue(muscle.id(), muscle.recoveryHalfLifeHours(),
+                .map(muscle -> new MuscleFatigue(muscle.id(), halfLifeOf(muscle),
                         remainingByMuscleId.getOrDefault(muscle.id(), 0.0)))
                 .toList();
     }
 
-    private static double remainingOf(ExerciseLoad load, MuscleRole role, int halfLifeHours, Instant now) {
+    private static HalfLife halfLifeOf(Muscle muscle) {
+        return new HalfLife(muscle.recoveryHalfLifeHours());
+    }
+
+    private static double remainingOf(ExerciseLoad load, MuscleRole role, HalfLife halfLife, Instant now) {
         Duration elapsed = Duration.between(load.endedAt(), now);
 
-        return load.setCount() * weightOf(role) * FatigueDecay.remainingAfter(elapsed, halfLifeHours);
+        return load.setCount() * weightOf(role) * halfLife.remainingAfter(elapsed);
     }
 
     private static double weightOf(MuscleRole role) {

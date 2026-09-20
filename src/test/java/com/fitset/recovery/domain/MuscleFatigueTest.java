@@ -111,8 +111,9 @@ class MuscleFatigueTest {
         void 부위별_반감기를_그대로_들고_나온다() {
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), List.of(), List.of(가슴, 삼두), NOW);
 
-            assertThat(fatigues).extracting(MuscleFatigue::halfLifeHours)
-                    .containsExactly(MuscleFixture.CHEST_HALF_LIFE_HOURS, MuscleFixture.TRICEPS_HALF_LIFE_HOURS);
+            assertThat(fatigues).extracting(MuscleFatigue::halfLife)
+                    .containsExactly(new HalfLife(MuscleFixture.CHEST_HALF_LIFE_HOURS),
+                            new HalfLife(MuscleFixture.TRICEPS_HALF_LIFE_HOURS));
         }
     }
 }

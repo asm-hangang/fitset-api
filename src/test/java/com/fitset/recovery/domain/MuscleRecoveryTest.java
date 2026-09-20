@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 class MuscleRecoveryTest {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
-    private static final double CAPACITY = 10;
-    private static final int HALF_LIFE_HOURS = 24;
+    private static final RecoveryCapacity CAPACITY = new RecoveryCapacity(10);
+    private static final HalfLife HALF_LIFE = new HalfLife(24);
 
     private MuscleFatigue 남은_자극(UUID muscleId, double effectiveSets) {
-        return new MuscleFatigue(muscleId, HALF_LIFE_HOURS, effectiveSets);
+        return new MuscleFatigue(muscleId, HALF_LIFE, effectiveSets);
     }
 
     private MuscleRecovery 회복도(double effectiveSets) {
@@ -69,7 +69,7 @@ class MuscleRecoveryTest {
         void 회복도가_90_에_닿는_시각을_돌려준다() {
             MuscleRecovery recovery = 회복도(4);
 
-            assertThat(recovery.readyAt()).isEqualTo(NOW.plus(Duration.ofHours(HALF_LIFE_HOURS * 2)));
+            assertThat(recovery.readyAt()).isEqualTo(NOW.plus(HALF_LIFE.duration().multipliedBy(2)));
         }
 
         @Test
