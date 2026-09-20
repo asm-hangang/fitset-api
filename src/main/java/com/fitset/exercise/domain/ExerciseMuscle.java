@@ -1,4 +1,4 @@
-package com.fitset.exercise.entity;
+package com.fitset.exercise.domain;
 
 import com.fitset.common.domain.BaseEntity;
 import com.fitset.exercise.domain.MuscleRole;
@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
                         columnNames = {"exercise_id", "muscle_id", "role"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ExerciseMuscleEntity extends BaseEntity {
+public class ExerciseMuscle extends BaseEntity {
 
     @Column(name = "exercise_id", nullable = false)
     private UUID exerciseId;
@@ -34,7 +34,7 @@ public class ExerciseMuscleEntity extends BaseEntity {
     @Column(nullable = false)
     private MuscleRole role;
 
-    public ExerciseMuscleEntity(UUID exerciseId, UUID muscleId, MuscleRole role) {
+    public ExerciseMuscle(UUID exerciseId, UUID muscleId, MuscleRole role) {
         this.exerciseId = exerciseId;
         this.muscleId = muscleId;
         this.role = role;

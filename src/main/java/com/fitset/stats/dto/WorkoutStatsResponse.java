@@ -3,7 +3,7 @@ package com.fitset.stats.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.MuscleVolume;
 import com.fitset.stats.domain.StatsPeriod;
@@ -34,9 +34,9 @@ public record WorkoutStatsResponse(
             WorkoutTotal total,
             List<ExerciseVolume> volumes,
             List<MuscleVolume> muscleDistribution,
-            Collection<MuscleEntity> muscles
+            Collection<Muscle> muscles
     ) {
-        Map<UUID, MuscleEntity> musclesById = muscles.stream().collect(toMap(MuscleEntity::getId, identity()));
+        Map<UUID, Muscle> musclesById = muscles.stream().collect(toMap(Muscle::getId, identity()));
 
         return new WorkoutStatsResponse(
                 new InnerPeriodResponse(period.from(), period.to()),
@@ -68,7 +68,7 @@ public record WorkoutStatsResponse(
             BigDecimal volume
     ) {
 
-        static InnerMuscleVolumeResponse of(MuscleVolume volume, MuscleEntity muscle) {
+        static InnerMuscleVolumeResponse of(MuscleVolume volume, Muscle muscle) {
             return new InnerMuscleVolumeResponse(muscle.getId(), muscle.getName(),
                     scaled(volume.setCount(), SET_COUNT_SCALE),
                     scaled(volume.volume(), VOLUME_SCALE));

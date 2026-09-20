@@ -1,17 +1,17 @@
 package com.fitset.exercise.repository;
 
-import com.fitset.exercise.entity.EquipmentEntity;
+import com.fitset.exercise.domain.Equipment;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-public interface EquipmentRepository extends Repository<EquipmentEntity, UUID> {
+public interface EquipmentRepository extends Repository<Equipment, UUID> {
 
-    List<EquipmentEntity> findAll();
+    List<Equipment> findAll();
 
-    List<EquipmentEntity> findAllByIdIn(Collection<UUID> ids);
+    List<Equipment> findAllByIdIn(Collection<UUID> ids);
 
-    Optional<EquipmentEntity> findById(UUID id);
+    Optional<Equipment> findById(UUID id);
 }

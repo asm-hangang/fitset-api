@@ -10,10 +10,10 @@ import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.dto.ExerciseResponse.InnerEquipmentResponse;
 import com.fitset.exercise.dto.ExerciseResponse.InnerMuscleResponse;
-import com.fitset.exercise.entity.EquipmentEntity;
-import com.fitset.exercise.entity.ExerciseEntity;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -33,13 +33,13 @@ public record ExerciseDetailResponse(
 ) {
 
     public static ExerciseDetailResponse of(
-            ExerciseEntity exercise,
-            List<ExerciseMuscleEntity> exerciseMuscles,
-            List<MuscleEntity> muscles,
-            EquipmentEntity equipment,
+            Exercise exercise,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<Muscle> muscles,
+            Equipment equipment,
             MediaUrlFactory mediaUrlFactory
     ) {
-        Map<UUID, MuscleEntity> muscleById = muscles.stream().collect(toMap(MuscleEntity::getId, identity()));
+        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
 
         return new ExerciseDetailResponse(
                 exercise.getId(),

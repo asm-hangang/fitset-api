@@ -1,6 +1,6 @@
 package com.fitset.workout.service;
 
-import static com.fitset.exercise.entity.QExerciseEntity.exerciseEntity;
+import static com.fitset.exercise.domain.QExercise.exercise;
 import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
@@ -9,7 +9,7 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.dto.PaginationResponse;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
@@ -95,15 +95,15 @@ public class WorkoutQueryService {
             int page,
             int limit
     ) {
-        ExerciseEntity exercise = queryFactory
-                .selectFrom(exerciseEntity)
-                .where(exerciseEntity.id.eq(exerciseId))
+        Exercise found = queryFactory
+                .selectFrom(exercise)
+                .where(exercise.id.eq(exerciseId))
                 .fetchOne();
-        if (exercise == null) {
+        if (found == null) {
             throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
         }
         PageQuery query = PageQuery.of(page, limit);
-        List<WorkoutExerciseSet> personalRecords = findBestSets(loginUserId, List.of(exercise));
+        List<WorkoutExerciseSet> personalRecords = findBestSets(loginUserId, List.of(found));
         List<WorkoutExerciseSet> sets = queryFactory
                 .selectFrom(workoutExerciseSet)
                 .where(workoutExerciseSet.userId.eq(loginUserId), workoutExerciseSet.exerciseId.eq(exerciseId))
@@ -126,23 +126,23 @@ public class WorkoutQueryService {
             throw new BusinessException(ErrorCode.WORKOUT_NOT_FOUND);
         }
         found.verifyOwner(loginUserId);
-        List<ExerciseEntity> exercises = queryFactory
-                .selectFrom(exerciseEntity)
-                .where(exerciseEntity.id.in(found.exerciseIds()))
+        List<Exercise> exercises = queryFactory
+                .selectFrom(exercise)
+                .where(exercise.id.in(found.exerciseIds()))
                 .fetch();
 
         return WorkoutDetailResponse.of(found, exercises, findBestSets(loginUserId, exercises));
     }
 
-    private List<WorkoutExerciseSet> findBestSets(UUID userId, Collection<ExerciseEntity> exercises) {
+    private List<WorkoutExerciseSet> findBestSets(UUID userId, Collection<Exercise> exercises) {
         List<WorkoutExerciseSet> bestSets = new ArrayList<>();
-        for (ExerciseEntity exercise : exercises) {
-            BooleanExpression recorded = switch (exercise.getExerciseType()) {
+        for (Exercise target : exercises) {
+            BooleanExpression recorded = switch (target.getExerciseType()) {
                 case WEIGHT_AND_REPS -> workoutExerciseSet.oneRepMax.gt(BigDecimal.ZERO);
                 case REPS_ONLY -> workoutExerciseSet.reps.gt(0);
                 case DURATION -> workoutExerciseSet.duration.gt(0);
             };
-            OrderSpecifier<?> bestFirst = switch (exercise.getExerciseType()) {
+            OrderSpecifier<?> bestFirst = switch (target.getExerciseType()) {
                 case WEIGHT_AND_REPS -> workoutExerciseSet.oneRepMax.desc();
                 case REPS_ONLY -> workoutExerciseSet.reps.desc();
                 case DURATION -> workoutExerciseSet.duration.desc();
@@ -150,7 +150,7 @@ public class WorkoutQueryService {
             WorkoutExerciseSet best = queryFactory
                     .selectFrom(workoutExerciseSet)
                     .where(workoutExerciseSet.userId.eq(userId),
-                            workoutExerciseSet.exerciseId.eq(exercise.getId()),
+                            workoutExerciseSet.exerciseId.eq(target.getId()),
                             recorded)
                     .orderBy(bestFirst, workoutExerciseSet.createdAt.asc(), workoutExerciseSet.id.asc())
                     .fetchFirst();

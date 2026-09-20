@@ -3,7 +3,7 @@ package com.fitset.stats.dao;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.stats.domain.ExerciseVolume;
@@ -26,7 +26,7 @@ class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
     WorkoutStatsDao workoutStatsDao;
 
     private UUID ownerId;
-    private ExerciseEntity bench;
+    private Exercise bench;
 
     @BeforeEach
     void setUp() {

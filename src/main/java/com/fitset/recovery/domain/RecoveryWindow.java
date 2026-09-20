@@ -1,6 +1,6 @@
 package com.fitset.recovery.domain;
 
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.Muscle;
 import java.time.Instant;
 import java.util.Collection;
 
@@ -11,9 +11,9 @@ public record RecoveryWindow(
 
     private static final int SPAN_PER_HALF_LIFE = 8;
 
-    public static RecoveryWindow of(Collection<MuscleEntity> muscles, Instant now) {
+    public static RecoveryWindow of(Collection<Muscle> muscles, Instant now) {
         HalfLife slowest =
-                new HalfLife(muscles.stream().mapToInt(MuscleEntity::getRecoveryHalfLifeHours).max().orElse(0));
+                new HalfLife(muscles.stream().mapToInt(Muscle::getRecoveryHalfLifeHours).max().orElse(0));
 
         return new RecoveryWindow(now.minus(slowest.duration().multipliedBy(SPAN_PER_HALF_LIFE)), now);
     }

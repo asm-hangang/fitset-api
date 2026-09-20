@@ -4,7 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -22,10 +22,10 @@ public record WorkoutTemplateDetailResponse(
 
     public static WorkoutTemplateDetailResponse of(
             WorkoutTemplate workoutTemplate,
-            List<ExerciseEntity> exercises
+            List<Exercise> exercises
     ) {
-        Map<UUID, ExerciseEntity> exerciseById = exercises.stream()
-                .collect(toMap(ExerciseEntity::getId, identity()));
+        Map<UUID, Exercise> exerciseById = exercises.stream()
+                .collect(toMap(Exercise::getId, identity()));
 
         return new WorkoutTemplateDetailResponse(
                 workoutTemplate.getId(),
@@ -46,7 +46,7 @@ public record WorkoutTemplateDetailResponse(
             List<InnerSetResponse> sets
     ) {
 
-        static InnerExerciseResponse of(WorkoutExerciseTemplate workoutExercise, ExerciseEntity exercise) {
+        static InnerExerciseResponse of(WorkoutExerciseTemplate workoutExercise, Exercise exercise) {
             return new InnerExerciseResponse(
                     workoutExercise.getId(),
                     exercise.getId(),

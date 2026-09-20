@@ -5,7 +5,7 @@ import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
@@ -28,11 +28,11 @@ public record WorkoutDetailResponse(
 
     public static WorkoutDetailResponse of(
             Workout workout,
-            List<ExerciseEntity> exercises,
+            List<Exercise> exercises,
             List<WorkoutExerciseSet> personalRecords
     ) {
-        Map<UUID, ExerciseEntity> exerciseById = exercises.stream()
-                .collect(toMap(ExerciseEntity::getId, identity()));
+        Map<UUID, Exercise> exerciseById = exercises.stream()
+                .collect(toMap(Exercise::getId, identity()));
         Set<UUID> personalRecordSetIds = personalRecords.stream()
                 .map(WorkoutExerciseSet::getId)
                 .collect(toUnmodifiableSet());
@@ -62,7 +62,7 @@ public record WorkoutDetailResponse(
 
         static InnerExerciseResponse of(
                 WorkoutExercise workoutExercise,
-                ExerciseEntity exercise,
+                Exercise exercise,
                 Set<UUID> personalRecordSetIds
         ) {
             return new InnerExerciseResponse(

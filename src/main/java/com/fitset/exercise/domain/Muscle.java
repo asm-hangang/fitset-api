@@ -1,4 +1,4 @@
-package com.fitset.exercise.entity;
+package com.fitset.exercise.domain;
 
 import com.fitset.common.domain.BaseEntity;
 import jakarta.persistence.Column;
@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "muscle")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class MuscleEntity extends BaseEntity {
+public class Muscle extends BaseEntity {
 
     @Column(nullable = false, unique = true)
     private String thumbnailKey;
@@ -26,7 +26,7 @@ public class MuscleEntity extends BaseEntity {
     @Column(nullable = false)
     private int recoveryHalfLifeHours;
 
-    public MuscleEntity(String thumbnailKey, String name, String description, int recoveryHalfLifeHours) {
+    public Muscle(String thumbnailKey, String name, String description, int recoveryHalfLifeHours) {
         this.thumbnailKey = thumbnailKey;
         this.name = name;
         this.description = description;

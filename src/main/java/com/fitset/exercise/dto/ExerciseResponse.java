@@ -8,10 +8,10 @@ import com.fitset.exercise.component.MediaUrlFactory;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.entity.EquipmentEntity;
-import com.fitset.exercise.entity.ExerciseEntity;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,17 +29,17 @@ public record ExerciseResponse(
 ) {
 
     public static List<ExerciseResponse> ofAll(
-            List<ExerciseEntity> exercises,
-            List<ExerciseMuscleEntity> exerciseMuscles,
-            List<MuscleEntity> muscles,
-            List<EquipmentEntity> equipments,
+            List<Exercise> exercises,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<Muscle> muscles,
+            List<Equipment> equipments,
             MediaUrlFactory mediaUrlFactory
     ) {
-        Map<UUID, List<ExerciseMuscleEntity>> musclesByExerciseId =
-                exerciseMuscles.stream().collect(groupingBy(ExerciseMuscleEntity::getExerciseId));
-        Map<UUID, MuscleEntity> muscleById = muscles.stream().collect(toMap(MuscleEntity::getId, identity()));
-        Map<UUID, EquipmentEntity> equipmentById =
-                equipments.stream().collect(toMap(EquipmentEntity::getId, identity()));
+        Map<UUID, List<ExerciseMuscle>> musclesByExerciseId =
+                exerciseMuscles.stream().collect(groupingBy(ExerciseMuscle::getExerciseId));
+        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+        Map<UUID, Equipment> equipmentById =
+                equipments.stream().collect(toMap(Equipment::getId, identity()));
 
         return exercises.stream()
                 .map(exercise -> of(exercise,
@@ -51,10 +51,10 @@ public record ExerciseResponse(
     }
 
     private static ExerciseResponse of(
-            ExerciseEntity exercise,
-            List<ExerciseMuscleEntity> exerciseMuscles,
-            Map<UUID, MuscleEntity> muscleById,
-            EquipmentEntity equipment,
+            Exercise exercise,
+            List<ExerciseMuscle> exerciseMuscles,
+            Map<UUID, Muscle> muscleById,
+            Equipment equipment,
             MediaUrlFactory mediaUrlFactory
     ) {
         return new ExerciseResponse(
@@ -75,9 +75,9 @@ public record ExerciseResponse(
     ) {
 
         static List<InnerMuscleResponse> ofRole(
-                List<ExerciseMuscleEntity> exerciseMuscles,
+                List<ExerciseMuscle> exerciseMuscles,
                 MuscleRole role,
-                Map<UUID, MuscleEntity> muscleById
+                Map<UUID, Muscle> muscleById
         ) {
             return exerciseMuscles.stream()
                     .filter(exerciseMuscle -> exerciseMuscle.getRole() == role)
@@ -93,7 +93,7 @@ public record ExerciseResponse(
             String thumbnailUrl
     ) {
 
-        static InnerEquipmentResponse of(EquipmentEntity equipment, MediaUrlFactory mediaUrlFactory) {
+        static InnerEquipmentResponse of(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
             return new InnerEquipmentResponse(equipment.getId(), equipment.getName(),
                     mediaUrlFactory.url(equipment.getThumbnailKey()));
         }

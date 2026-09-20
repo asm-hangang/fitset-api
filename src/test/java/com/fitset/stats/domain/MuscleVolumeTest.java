@@ -3,7 +3,7 @@ package com.fitset.stats.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -15,8 +15,8 @@ class MuscleVolumeTest {
     private static final UUID CHEST_ID = UUID.randomUUID();
     private static final UUID TRICEPS_ID = UUID.randomUUID();
 
-    private ExerciseMuscleEntity 근육(UUID exerciseId, UUID muscleId, MuscleRole role) {
-        return new ExerciseMuscleEntity(exerciseId, muscleId, role);
+    private ExerciseMuscle 근육(UUID exerciseId, UUID muscleId, MuscleRole role) {
+        return new ExerciseMuscle(exerciseId, muscleId, role);
     }
 
     private ExerciseVolume 집계(UUID exerciseId, int setCount, int reps, String volume) {

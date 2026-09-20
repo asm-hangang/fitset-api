@@ -4,8 +4,8 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -24,17 +24,17 @@ public record MuscleFatigue(
 
     public static List<MuscleFatigue> foldAll(
             List<ExerciseLoad> loads,
-            List<ExerciseMuscleEntity> exerciseMuscles,
-            List<MuscleEntity> muscles,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<Muscle> muscles,
             Instant now
     ) {
-        Map<UUID, List<ExerciseMuscleEntity>> musclesByExerciseId =
-                exerciseMuscles.stream().collect(groupingBy(ExerciseMuscleEntity::getExerciseId));
+        Map<UUID, List<ExerciseMuscle>> musclesByExerciseId =
+                exerciseMuscles.stream().collect(groupingBy(ExerciseMuscle::getExerciseId));
         Map<UUID, HalfLife> halfLivesByMuscleId = muscles.stream()
-                .collect(toMap(MuscleEntity::getId, MuscleFatigue::halfLifeOf));
+                .collect(toMap(Muscle::getId, MuscleFatigue::halfLifeOf));
         Map<UUID, Double> remainingByMuscleId = new HashMap<>();
         for (ExerciseLoad load : loads) {
-            for (ExerciseMuscleEntity muscle : musclesByExerciseId.getOrDefault(load.exerciseId(), List.of())) {
+            for (ExerciseMuscle muscle : musclesByExerciseId.getOrDefault(load.exerciseId(), List.of())) {
                 remainingByMuscleId.merge(muscle.getMuscleId(),
                         remainingOf(load, muscle.getRole(), halfLivesByMuscleId.get(muscle.getMuscleId()), now),
                         Double::sum);
@@ -47,7 +47,7 @@ public record MuscleFatigue(
                 .toList();
     }
 
-    private static HalfLife halfLifeOf(MuscleEntity muscle) {
+    private static HalfLife halfLifeOf(Muscle muscle) {
         return new HalfLife(muscle.getRecoveryHalfLifeHours());
     }
 

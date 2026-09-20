@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.user.UserPersister;
 import java.util.List;
@@ -32,7 +32,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 설정이_있으면_200과_목록_응답() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when & then
@@ -49,7 +49,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_설정은_보이지_않고_빈_배열() throws Exception {
             // given
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             UserPersister.persistAvoided(em, UUID.randomUUID(), muscles.getFirst().getId());
 
             // when & then
@@ -74,7 +74,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 유효한_요청이면_204_이고_본문이_없다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             em.clear();
 
             // when & then
@@ -94,7 +94,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 기존_설정은_요청받은_집합으로_대체된다() throws Exception {
             // given — 가슴만 설정된 상태에서 등으로 교체
             UUID userId = UUID.randomUUID();
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when
@@ -115,7 +115,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 빈_배열이면_전체_해제된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when & then
@@ -134,7 +134,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 중복된_muscleId는_한_번만_반영된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             em.clear();
 
             // when & then
@@ -163,7 +163,7 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 존재하지_않는_id가_섞이면_기존_설정이_유지된다() throws Exception {
             // given — 가슴 설정 상태에서 유효 id + 없는 id 를 함께 보낸다
             UUID userId = UUID.randomUUID();
-            List<MuscleEntity> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
             UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
 
             // when

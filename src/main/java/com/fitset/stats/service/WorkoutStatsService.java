@@ -1,7 +1,7 @@
 package com.fitset.stats.service;
 
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.stats.dao.WorkoutStatsDao;
@@ -30,10 +30,10 @@ public class WorkoutStatsService {
         StatsPeriod period = new StatsPeriod(from, to);
         WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(loginUserId, period);
         List<ExerciseVolume> volumes = workoutStatsDao.findExerciseVolumesOwnedBy(loginUserId, period);
-        List<ExerciseMuscleEntity> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 volumes.stream().map(ExerciseVolume::exerciseId).toList());
         List<MuscleVolume> muscleDistribution = MuscleVolume.foldAll(volumes, exerciseMuscles);
-        List<MuscleEntity> muscles = muscleRepository.findAllByIdIn(
+        List<Muscle> muscles = muscleRepository.findAllByIdIn(
                 muscleDistribution.stream().map(MuscleVolume::muscleId).toList());
 
         return WorkoutStatsResponse.of(period, total, volumes, muscleDistribution, muscles);

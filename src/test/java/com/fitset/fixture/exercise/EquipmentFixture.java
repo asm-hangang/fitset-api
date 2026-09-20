@@ -1,6 +1,6 @@
 package com.fitset.fixture.exercise;
 
-import com.fitset.exercise.entity.EquipmentEntity;
+import com.fitset.exercise.domain.Equipment;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,12 +15,12 @@ public final class EquipmentFixture {
 
     private EquipmentFixture() {}
 
-    public static EquipmentEntity barbellEntity() {
-        return new EquipmentEntity(BARBELL_THUMBNAIL_KEY, BARBELL_NAME, BARBELL_DESCRIPTION);
+    public static Equipment barbellEntity() {
+        return new Equipment(BARBELL_THUMBNAIL_KEY, BARBELL_NAME, BARBELL_DESCRIPTION);
     }
 
-    public static List<EquipmentEntity> defaultEntities() {
+    public static List<Equipment> defaultEntities() {
         return List.of(barbellEntity(),
-                new EquipmentEntity("equipments/dumbbell.webp", "덤벨", DUMBBELL_DESCRIPTION));
+                new Equipment("equipments/dumbbell.webp", "덤벨", DUMBBELL_DESCRIPTION));
     }
 }

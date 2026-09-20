@@ -1,6 +1,6 @@
 package com.fitset.fixture.workouttemplate;
 
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -9,14 +9,14 @@ public final class WorkoutTemplatePersister {
 
     private WorkoutTemplatePersister() {}
 
-    public static UUID persistChestTemplate(EntityManager em, UUID userId, ExerciseEntity exercise) {
+    public static UUID persistChestTemplate(EntityManager em, UUID userId, Exercise exercise) {
         return persistTemplateNamed(em, userId, exercise, WorkoutTemplateFixture.CHEST_TEMPLATE_NAME);
     }
 
     public static UUID persistTemplateNamed(
             EntityManager em,
             UUID userId,
-            ExerciseEntity exercise,
+            Exercise exercise,
             String name
     ) {
         WorkoutTemplate workoutTemplate =

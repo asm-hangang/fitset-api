@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -19,7 +19,7 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하는_종목이면_200과_상세_응답() throws Exception {
             // given
-            ExerciseEntity exercise = ExercisePersister.persistBenchPress(em);
+            Exercise exercise = ExercisePersister.persistBenchPress(em);
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))

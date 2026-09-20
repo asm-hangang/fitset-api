@@ -9,8 +9,8 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.entity.ExerciseMuscleEntity;
-import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.fixture.exercise.MuscleFixture;
@@ -50,8 +50,8 @@ class MuscleRecoveryServiceTest {
     MuscleRecoveryService muscleRecoveryService;
 
     private final UUID loginUserId = UUID.randomUUID();
-    private final MuscleEntity 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
-    private final MuscleEntity 삼두 = MuscleFixture.tricepsEntity(UUID.randomUUID());
+    private final Muscle 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
+    private final Muscle 삼두 = MuscleFixture.tricepsEntity(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
@@ -62,11 +62,11 @@ class MuscleRecoveryServiceTest {
         given(muscleRecoveryDao.findExerciseLoadsOwnedBy(any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
-                .willReturn(List.of(new ExerciseMuscleEntity(benchId, 가슴.getId(), MuscleRole.PRIMARY),
-                        new ExerciseMuscleEntity(benchId, 삼두.getId(), MuscleRole.SECONDARY)));
+                .willReturn(List.of(new ExerciseMuscle(benchId, 가슴.getId(), MuscleRole.PRIMARY),
+                        new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY)));
     }
 
-    private int 회복도(List<MuscleRecoveryResponse> recoveries, MuscleEntity muscle) {
+    private int 회복도(List<MuscleRecoveryResponse> recoveries, Muscle muscle) {
         return recoveries.stream()
                 .filter(recovery -> recovery.muscleId().equals(muscle.getId()))
                 .findFirst()

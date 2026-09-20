@@ -1,4 +1,4 @@
-package com.fitset.exercise.entity;
+package com.fitset.exercise.domain;
 
 import com.fitset.common.domain.BaseEntity;
 import com.fitset.exercise.domain.Difficulty;
@@ -21,7 +21,7 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "exercise")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ExerciseEntity extends BaseEntity {
+public class Exercise extends BaseEntity {
 
     @Column(nullable = false)
     private String name;
@@ -48,7 +48,7 @@ public class ExerciseEntity extends BaseEntity {
     @Column(nullable = false, columnDefinition = "json")
     private List<Instruction> instructions;
 
-    public ExerciseEntity(
+    public Exercise(
             String name,
             String thumbnailKey,
             String videoKey,

@@ -3,7 +3,7 @@ package com.fitset.fixture.exercise;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,25 +20,25 @@ public final class ExerciseFixture {
 
     private ExerciseFixture() {}
 
-    public static ExerciseEntity benchPressEntity(UUID equipmentId) {
-        return new ExerciseEntity(BENCH_PRESS_NAME, BENCH_PRESS_THUMBNAIL_KEY, BENCH_PRESS_VIDEO_KEY,
+    public static Exercise benchPressEntity(UUID equipmentId) {
+        return new Exercise(BENCH_PRESS_NAME, BENCH_PRESS_THUMBNAIL_KEY, BENCH_PRESS_VIDEO_KEY,
                 Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, equipmentId, instructions());
     }
 
-    public static ExerciseEntity squatEntity(UUID equipmentId) {
-        return new ExerciseEntity("바벨 스쿼트", "thumbnails/barbell-squat.webp", "videos/barbell-squat.mp4",
+    public static Exercise squatEntity(UUID equipmentId) {
+        return new Exercise("바벨 스쿼트", "thumbnails/barbell-squat.webp", "videos/barbell-squat.mp4",
                 Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, equipmentId,
                 List.of(new Instruction(1, "바를 어깨에 얹고 앉았다 일어선다.")));
     }
 
-    public static ExerciseEntity pullUpEntity(UUID equipmentId) {
-        return new ExerciseEntity("턱걸이", "thumbnails/pull-up.webp", "videos/pull-up.mp4",
+    public static Exercise pullUpEntity(UUID equipmentId) {
+        return new Exercise("턱걸이", "thumbnails/pull-up.webp", "videos/pull-up.mp4",
                 Difficulty.INTERMEDIATE, ExerciseType.REPS_ONLY, equipmentId,
                 List.of(new Instruction(1, "바에 매달려 턱이 바를 넘도록 당긴다.")));
     }
 
-    public static ExerciseEntity plankEntity(UUID equipmentId) {
-        return new ExerciseEntity("플랭크", "thumbnails/plank.webp", "videos/plank.mp4",
+    public static Exercise plankEntity(UUID equipmentId) {
+        return new Exercise("플랭크", "thumbnails/plank.webp", "videos/plank.mp4",
                 Difficulty.BEGINNER, ExerciseType.DURATION, equipmentId,
                 List.of(new Instruction(1, "팔꿈치로 상체를 받치고 몸을 일직선으로 버틴다.")));
     }

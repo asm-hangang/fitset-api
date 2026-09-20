@@ -1,6 +1,6 @@
 package com.fitset.fixture.workout;
 
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -10,7 +10,7 @@ public final class WorkoutPersister {
 
     private WorkoutPersister() {}
 
-    public static UUID persistBenchWorkout(EntityManager em, UUID userId, ExerciseEntity exercise) {
+    public static UUID persistBenchWorkout(EntityManager em, UUID userId, Exercise exercise) {
         return persistBenchWorkout(em, userId, null, exercise);
     }
 
@@ -18,7 +18,7 @@ public final class WorkoutPersister {
             EntityManager em,
             UUID userId,
             UUID workoutTemplateId,
-            ExerciseEntity exercise
+            Exercise exercise
     ) {
         return persistBenchWorkoutAt(
                 em, userId, workoutTemplateId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
@@ -28,7 +28,7 @@ public final class WorkoutPersister {
             EntityManager em,
             UUID userId,
             UUID workoutTemplateId,
-            ExerciseEntity exercise,
+            Exercise exercise,
             Instant startedAt,
             Instant endedAt
     ) {
@@ -41,7 +41,7 @@ public final class WorkoutPersister {
     public static void persistBodyweightWorkoutAt(
             EntityManager em,
             UUID userId,
-            ExerciseEntity exercise,
+            Exercise exercise,
             Instant startedAt,
             Instant endedAt
     ) {

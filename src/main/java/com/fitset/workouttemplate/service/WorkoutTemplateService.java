@@ -4,7 +4,7 @@ import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.common.dto.PaginationResponse;
 import com.fitset.common.page.PageQuery;
-import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
@@ -42,7 +42,7 @@ public class WorkoutTemplateService {
         WorkoutTemplate found = workoutTemplateRepository.findById(workoutTemplateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         found.verifyOwner(loginUserId);
-        List<ExerciseEntity> exercises = exerciseRepository.findAllByIdIn(found.exerciseIds());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(found.exerciseIds());
 
         return WorkoutTemplateDetailResponse.of(found, exercises);
     }
