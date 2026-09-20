@@ -11,9 +11,9 @@ import com.fitset.common.ErrorCode;
 import com.fitset.common.dto.PaginationResponse;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.ranking.dao.WorkoutVolumeRankingDao;
-import com.fitset.ranking.domain.MyVolumeRank;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.domain.UserVolume;
+import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
 import com.fitset.user.component.UserProfileReader;
 import java.math.BigDecimal;
@@ -92,7 +92,7 @@ class WorkoutVolumeRankingServiceTest {
             given(workoutVolumeRankingDao.countParticipants(any())).willReturn(10);
             given(workoutVolumeRankingDao.countAhead(eq(loginUserId), any(), any())).willReturn(3);
 
-            MyVolumeRank rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
+            MyWorkoutVolumeRankResponse rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
 
             assertThat(rank.rank()).isEqualTo(4);
             assertThat(rank.volume()).isEqualByComparingTo("1080.00");
@@ -104,7 +104,7 @@ class WorkoutVolumeRankingServiceTest {
             given(workoutVolumeRankingDao.findVolumeOwnedBy(eq(loginUserId), any())).willReturn(null);
             given(workoutVolumeRankingDao.countParticipants(any())).willReturn(10);
 
-            MyVolumeRank rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
+            MyWorkoutVolumeRankResponse rank = service.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY);
 
             assertThat(rank.rank()).isNull();
             assertThat(rank.volume()).isEqualByComparingTo("0");

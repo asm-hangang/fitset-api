@@ -3,11 +3,10 @@ package com.fitset.ranking.service;
 import com.fitset.common.page.PageQuery;
 import com.fitset.common.dto.PaginationResponse;
 import com.fitset.ranking.dao.WorkoutVolumeRankingDao;
-import com.fitset.ranking.domain.MyVolumeRank;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
-import com.fitset.ranking.domain.VolumeRank;
+import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
 import com.fitset.user.component.UserProfileReader;
 import com.fitset.user.domain.UserProfile;
@@ -39,21 +38,19 @@ public class WorkoutVolumeRankingService {
                 userProfileReader.readAllByUserIds(volumes.items().stream().map(UserVolume::userId).toList());
 
         return new PaginationResponse<>(
-                VolumeRank.ofAll(volumes.items(), profiles, firstRankOf(pageQuery)).stream()
-                        .map(WorkoutVolumeRankingResponse::of)
-                        .toList(),
+                WorkoutVolumeRankingResponse.ofAll(volumes.items(), profiles, firstRankOf(pageQuery)),
                 volumes.hasNext());
     }
 
-    public MyVolumeRank getMyWorkoutVolumeRank(UUID loginUserId, RankingPeriod period) {
+    public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(UUID loginUserId, RankingPeriod period) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         BigDecimal volume = workoutVolumeRankingDao.findVolumeOwnedBy(loginUserId, window);
         int participantCount = workoutVolumeRankingDao.countParticipants(window);
         if (volume == null) {
-            return MyVolumeRank.unranked(participantCount);
+            return MyWorkoutVolumeRankResponse.unranked(participantCount);
         }
 
-        return new MyVolumeRank(
+        return MyWorkoutVolumeRankResponse.of(
                 workoutVolumeRankingDao.countAhead(loginUserId, volume, window) + 1, volume, participantCount);
     }
 

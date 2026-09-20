@@ -2,7 +2,6 @@ package com.fitset.ranking.controller;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.ranking.domain.MyVolumeRank;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
@@ -40,8 +39,6 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period
     ) {
-        MyVolumeRank myVolumeRank = workoutVolumeRankingService.getMyWorkoutVolumeRank(loginUserId, period);
-
-        return MyWorkoutVolumeRankResponse.of(myVolumeRank);
+        return workoutVolumeRankingService.getMyWorkoutVolumeRank(loginUserId, period);
     }
 }

@@ -1,8 +1,6 @@
 package com.fitset.stats.controller;
 
 import com.fitset._resolver.LoginUser;
-import com.fitset.exercise.service.MuscleService;
-import com.fitset.stats.domain.WorkoutStats;
 import com.fitset.stats.dto.WorkoutStatsResponse;
 import com.fitset.stats.service.WorkoutStatsService;
 import java.time.LocalDate;
@@ -19,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkoutStatsController implements WorkoutStatsApi {
 
     private final WorkoutStatsService workoutStatsService;
-    private final MuscleService muscleService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -29,8 +26,6 @@ public class WorkoutStatsController implements WorkoutStatsApi {
             @RequestParam LocalDate from,
             @RequestParam LocalDate to
     ) {
-        WorkoutStats stats = workoutStatsService.getWorkoutStats(loginUserId, from, to);
-
-        return WorkoutStatsResponse.of(stats, muscleService.getMuscles(stats.muscleIds()));
+        return workoutStatsService.getWorkoutStats(loginUserId, from, to);
     }
 }

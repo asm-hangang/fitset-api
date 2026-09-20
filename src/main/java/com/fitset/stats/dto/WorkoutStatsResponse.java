@@ -3,10 +3,11 @@ package com.fitset.stats.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.entity.MuscleEntity;
+import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.MuscleVolume;
 import com.fitset.stats.domain.StatsPeriod;
-import com.fitset.stats.domain.WorkoutStats;
+import com.fitset.stats.domain.WorkoutTotal;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -28,17 +29,24 @@ public record WorkoutStatsResponse(
     private static final int SET_COUNT_SCALE = 1;
     private static final int VOLUME_SCALE = 2;
 
-    public static WorkoutStatsResponse of(WorkoutStats stats, Collection<Muscle> muscles) {
-        Map<UUID, Muscle> musclesById = muscles.stream().collect(toMap(Muscle::id, identity()));
+    public static WorkoutStatsResponse of(
+            StatsPeriod period,
+            WorkoutTotal total,
+            List<ExerciseVolume> volumes,
+            List<MuscleVolume> muscleDistribution,
+            Collection<MuscleEntity> muscles
+    ) {
+        Map<UUID, MuscleEntity> musclesById = muscles.stream().collect(toMap(MuscleEntity::getId, identity()));
 
         return new WorkoutStatsResponse(
-                InnerPeriodResponse.of(stats.period()),
-                stats.workoutCount(),
-                stats.totalActiveDuration(),
-                stats.totalSetCount(),
-                stats.totalReps(),
-                scaled(stats.totalVolume(), VOLUME_SCALE),
-                stats.muscleDistribution().stream()
+                new InnerPeriodResponse(period.from(), period.to()),
+                total.workoutCount(),
+                total.totalActiveDuration(),
+                volumes.stream().mapToInt(ExerciseVolume::setCount).sum(),
+                volumes.stream().mapToInt(ExerciseVolume::reps).sum(),
+                scaled(volumes.stream().map(ExerciseVolume::volume).reduce(BigDecimal.ZERO, BigDecimal::add),
+                        VOLUME_SCALE),
+                muscleDistribution.stream()
                         .map(volume -> InnerMuscleVolumeResponse.of(volume, musclesById.get(volume.muscleId())))
                         .toList());
     }
@@ -51,10 +59,6 @@ public record WorkoutStatsResponse(
             LocalDate from,
             LocalDate to
     ) {
-
-        public static InnerPeriodResponse of(StatsPeriod period) {
-            return new InnerPeriodResponse(period.from(), period.to());
-        }
     }
 
     public record InnerMuscleVolumeResponse(
@@ -64,8 +68,8 @@ public record WorkoutStatsResponse(
             BigDecimal volume
     ) {
 
-        public static InnerMuscleVolumeResponse of(MuscleVolume volume, Muscle muscle) {
-            return new InnerMuscleVolumeResponse(muscle.id(), muscle.name(),
+        static InnerMuscleVolumeResponse of(MuscleVolume volume, MuscleEntity muscle) {
+            return new InnerMuscleVolumeResponse(muscle.getId(), muscle.getName(),
                     scaled(volume.setCount(), SET_COUNT_SCALE),
                     scaled(volume.volume(), VOLUME_SCALE));
         }
