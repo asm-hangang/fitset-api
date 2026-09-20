@@ -205,6 +205,7 @@ public class WorkoutService {
   - 파생값은 저장하지 않고 계산한다. 계산이 그 값의 것이면 엔티티에 둔다(1RM 환산은 세트가 스스로 한다).
   - **저장 형태 그대로 갖는다.** 미디어는 키(`thumbnails/bench.webp`)를 갖고, 기저 주소를 붙이는 일은 응답 DTO 가 `MediaProperties` 로 한다(§6).
   - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`.
+  - **기본키 컬럼명은 `{테이블명}_id` 다.** 필드는 `BaseEntity.id` 하나이고, 엔티티가 `@AttributeOverride(name = "id", column = @Column(name = "workout_history_id"))` 로 컬럼명만 바꾼다. **참조 컬럼도 가리키는 테이블의 기본키와 같은 이름을 쓴다** — `social_user` 를 가리키면 필드가 `userId` 여도 컬럼은 `social_user_id` 다. 이름이 같아야 조인한 쿼리에서 어느 테이블의 키인지 컬럼명만으로 읽힌다.
 - **하지 말 것**
   - **같은 값의 record 사본을 만들지 않는다.** `NewXxx` 커맨드도 두지 않는다 — 저장 전 값은 요청 DTO 가 만든 엔티티다(§6).
   - **널검사·방어적 복사·널 보정을 하지 않는다.** 입력 검증은 요청 DTO 의 `@Valid` 가, 생략된 값 채우기는 요청 DTO 가 이미 맡는다.
@@ -217,6 +218,7 @@ public class WorkoutService {
 ```java
 @Entity
 @Table(name = "workout_history")
+@AttributeOverride(name = "id", column = @Column(name = "workout_history_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
