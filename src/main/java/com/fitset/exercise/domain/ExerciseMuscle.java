@@ -1,7 +1,6 @@
 package com.fitset.exercise.domain;
 
-import com.fitset.domain.BaseEntity;
-import com.fitset.exercise.domain.MuscleRole;
+import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

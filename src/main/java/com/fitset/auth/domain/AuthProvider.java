@@ -1,7 +1,7 @@
 package com.fitset.auth.domain;
 
-import com.fitset.exception.BusinessException;
-import com.fitset.exception.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 
 public enum AuthProvider {
 

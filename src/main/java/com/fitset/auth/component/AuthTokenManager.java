@@ -2,11 +2,10 @@ package com.fitset.auth.component;
 
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
-import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.auth.repository.RefreshTokenRepository;
-import com.fitset.exception.BusinessException;
-import com.fitset.exception.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

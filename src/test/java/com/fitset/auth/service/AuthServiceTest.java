@@ -18,8 +18,8 @@ import com.fitset.auth.domain.LoginResult;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthToken;
-import com.fitset.exception.BusinessException;
-import com.fitset.exception.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import com.fitset.user.repository.UserProfileRepository;
 
 import java.util.UUID;

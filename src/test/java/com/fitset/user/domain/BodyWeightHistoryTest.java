@@ -3,8 +3,8 @@ package com.fitset.user.domain;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.exception.BusinessException;
-import com.fitset.exception.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

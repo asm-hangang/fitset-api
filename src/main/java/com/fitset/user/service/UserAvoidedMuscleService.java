@@ -1,7 +1,7 @@
 package com.fitset.user.service;
 
-import com.fitset.exception.BusinessException;
-import com.fitset.exception.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.dto.AvoidedMuscleResponse;

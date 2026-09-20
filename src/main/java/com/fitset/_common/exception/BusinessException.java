@@ -1,4 +1,4 @@
-package com.fitset.exception;
+package com.fitset._common.exception;
 
 import lombok.Getter;
 

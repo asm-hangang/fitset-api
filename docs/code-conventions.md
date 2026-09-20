@@ -10,26 +10,25 @@
 
 ```
 src/main/java/com/fitset
-├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig,
-│                     그리고 JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
+├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig ·
+│                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
+├── _common/          feature 가 아닌 것들
+│   ├── exception/    BusinessException · ErrorCode · ApiError · FieldErrorDetail
+│   │                 · GlobalExceptionHandler
+│   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
+│   └── dto/          ListApiResponse · PaginationResponse · PageQuery
 ├── auth/             controller/ · service/ · repository/ + domain/ · dto/
 │   ├── client/       공급자에게 물어보는 기술 — RestClient
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
-│   ├── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
-│   └── _config/      AuthConfig · AuthOpenApiConfig
+│   └── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
 ├── user/             프로필·체중 기록·기피 근육을 한 폴더에서 본다
-├── exercise/         종목·근육·장비를 한 폴더에서 본다
-│   └── _config/      MediaProperties — 미디어 기저 주소
+├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
 ├── workout/          운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
 ├── workouttemplate/  루틴
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
-├── ranking/          사용자 간 볼륨 순위. stats 와 같은 모양
-├── exception/        BusinessException · ErrorCode · ApiError · FieldErrorDetail
-│                     · GlobalExceptionHandler — feature 가 아니다
-├── domain/           BaseEntity — 모든 엔티티의 생성·수정 시각
-└── dto/              ListApiResponse · PaginationResponse · PageQuery
+└── ranking/          사용자 간 볼륨 순위. stats 와 같은 모양
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
@@ -38,9 +37,9 @@ src/main/java/com/fitset
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§3). 같은 값을 담은 record 를 따로 두지 않는다.
 - **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 두지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**
-- **feature 설정은 `_config/` 에 둔다.** `@ConfigurationProperties` record 로 적고(`MediaProperties`·`TokenProperties`), 진입점의 `@ConfigurationPropertiesScan` 이 활성화한다.
-- **최상위 `exception`·`domain`·`dto`·`_config` 는 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정은 그 feature 의 `_config/` 에 둔다.
-- 최상위 패키지에는 애플리케이션 클래스만 둔다.
+- **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), 진입점의 `@ConfigurationPropertiesScan` 이 활성화한다.
+- **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
+- 최상위 패키지에는 애플리케이션 클래스만 둔다. feature 가 아닌 폴더는 `_` 접두어를 달아 목록 맨 앞에 모인다(`_config`·`_common`).
 
 ### 기술 격리
 

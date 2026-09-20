@@ -1,7 +1,7 @@
 package com.fitset.user.controller;
 
 import com.fitset._config.LoginUser;
-import com.fitset.dto.ListApiResponse;
+import com.fitset._common.dto.ListApiResponse;
 import com.fitset.user.dto.AvoidedMuscleResponse;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateBodyWeightHistoryRequest;

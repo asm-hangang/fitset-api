@@ -1,7 +1,7 @@
 package com.fitset._config;
 
-import com.fitset.exception.BusinessException;
-import com.fitset.exception.ErrorCode;
+import com.fitset._common.exception.BusinessException;
+import com.fitset._common.exception.ErrorCode;
 
 import java.util.UUID;
 import org.springframework.core.MethodParameter;

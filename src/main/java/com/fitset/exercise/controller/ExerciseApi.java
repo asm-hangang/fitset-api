@@ -1,6 +1,6 @@
 package com.fitset.exercise.controller;
 
-import com.fitset.dto.ListApiResponse;
+import com.fitset._common.dto.ListApiResponse;
 import com.fitset.exercise.dto.EquipmentResponse;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;

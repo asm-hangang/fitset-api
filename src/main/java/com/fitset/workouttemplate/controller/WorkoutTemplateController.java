@@ -1,7 +1,7 @@
 package com.fitset.workouttemplate.controller;
 
 import com.fitset._config.LoginUser;
-import com.fitset.dto.PaginationResponse;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;

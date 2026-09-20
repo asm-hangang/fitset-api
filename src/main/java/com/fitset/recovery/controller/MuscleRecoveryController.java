@@ -1,10 +1,10 @@
 package com.fitset.recovery.controller;
 
 import com.fitset._config.LoginUser;
-import com.fitset.dto.ListApiResponse;
+import com.fitset._common.dto.ListApiResponse;
 import com.fitset.recovery.dto.MuscleRecoveryResponse;
 import com.fitset.recovery.service.MuscleRecoveryService;
-import java.util.List;
+
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

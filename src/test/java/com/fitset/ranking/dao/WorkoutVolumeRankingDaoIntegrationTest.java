@@ -3,8 +3,8 @@ package com.fitset.ranking.dao;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.dto.PageQuery;
-import com.fitset.dto.PaginationResponse;
+import com.fitset._common.dto.PageQuery;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;

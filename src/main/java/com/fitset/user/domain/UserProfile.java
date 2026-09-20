@@ -1,9 +1,6 @@
 package com.fitset.user.domain;
 
-import com.fitset.domain.BaseEntity;
-import com.fitset.user.domain.Gender;
-import com.fitset.user.domain.Level;
-import com.fitset.user.domain.WorkoutGoal;
+import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

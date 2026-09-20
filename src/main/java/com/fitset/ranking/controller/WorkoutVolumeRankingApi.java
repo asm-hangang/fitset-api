@@ -1,6 +1,6 @@
 package com.fitset.ranking.controller;
 
-import com.fitset.dto.PaginationResponse;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
