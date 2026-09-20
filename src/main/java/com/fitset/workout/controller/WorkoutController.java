@@ -4,7 +4,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
-import com.fitset.common.dto.PageApiResponse;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.service.ExerciseService;
@@ -46,7 +46,7 @@ public class WorkoutController implements WorkoutApi {
     @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/workouts", version = "1")
-    public PageApiResponse<WorkoutSummaryResponse> getWorkouts(
+    public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             @LoginUser UUID loginUserId,
             @RequestParam(required = false) String yearMonth,
             @RequestParam(defaultValue = "0") int page,
@@ -54,7 +54,7 @@ public class WorkoutController implements WorkoutApi {
     ) {
         PageSlice<Workout> slice = workoutService.getWorkouts(loginUserId, yearMonth, page, limit);
 
-        return PageApiResponse.of(slice.map(WorkoutSummaryResponse::of));
+        return PaginationResponse.of(slice.map(WorkoutSummaryResponse::of));
     }
 
     @Override
@@ -71,7 +71,7 @@ public class WorkoutController implements WorkoutApi {
     @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/workouts/exercises/{exerciseId}/sets", version = "1")
-    public PageApiResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
+    public PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
             @LoginUser UUID loginUserId,
             @PathVariable UUID exerciseId,
             @RequestParam(defaultValue = "0") int page,
@@ -82,7 +82,7 @@ public class WorkoutController implements WorkoutApi {
                 workoutService.getExerciseSetHistories(loginUserId, exerciseId, page, limit);
         Set<UUID> personalRecordSetIds = personalRecordSetIds(loginUserId, exercise);
 
-        return PageApiResponse.of(slice.map(history ->
+        return PaginationResponse.of(slice.map(history ->
                 ExerciseSetHistoryResponse.of(history, personalRecordSetIds.contains(history.id()))));
     }
 

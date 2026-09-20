@@ -109,7 +109,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].weight").value(72.4))
                     .andExpect(jsonPath("$.data.items[1].weight").value(73.1))
-                    .andExpect(jsonPath("$.data.page").doesNotExist());
+                    .andExpect(jsonPath("$.data.hasNext").doesNotExist());
         }
 
         @Test

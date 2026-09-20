@@ -228,7 +228,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items[0].isAiGenerated").value(false))
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
                     .andExpect(jsonPath("$.data.items[0].updatedAt").exists())
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
@@ -237,7 +237,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items").isArray())
                     .andExpect(jsonPath("$.data.items.length()").value(0))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
     }
 
@@ -257,7 +257,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].name").value("루틴 3"))
                     .andExpect(jsonPath("$.data.items[1].name").value("루틴 2"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
+                    .andExpect(jsonPath("$.data.hasNext").value(true));
         }
 
         @Test
@@ -272,7 +272,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].name").value("루틴 1"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test

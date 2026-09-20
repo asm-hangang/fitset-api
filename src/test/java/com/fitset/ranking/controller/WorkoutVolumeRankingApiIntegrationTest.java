@@ -67,7 +67,7 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items[0].nickname").value("일등"))
                     .andExpect(jsonPath("$.data.items[0].volume").value(2160.00))
                     .andExpect(jsonPath("$.data.items[1].rank").value(2))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test

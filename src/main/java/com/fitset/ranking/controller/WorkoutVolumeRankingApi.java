@@ -1,6 +1,6 @@
 package com.fitset.ranking.controller;
 
-import com.fitset.common.dto.PageApiResponse;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
@@ -18,7 +18,7 @@ public interface WorkoutVolumeRankingApi {
                     전체 사용자를 기간 총 볼륨(weight × reps 합)으로 줄 세워 돌려준다. 기간은 KST 기준 이번 주(월요일 시작)·이번 달이다.
                     중량·횟수를 기록한 세트만 센다 — 맨몸·시간 종목만 한 사용자는 볼륨이 쌓이지 않아 순위에 오르지 않는다.
                     동점은 묶지 않고 순번을 준다. 정렬은 볼륨 내림차순, 같으면 userId 오름차순으로 고정한다.""")
-    PageApiResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
+    PaginationResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
             UUID loginUserId,
             @Parameter(description = "집계 기간 (WEEKLY · MONTHLY)", required = true) RankingPeriod period,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,

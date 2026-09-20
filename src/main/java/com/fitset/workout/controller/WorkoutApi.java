@@ -1,7 +1,7 @@
 package com.fitset.workout.controller;
 
 import com.fitset.common.dto.ListApiResponse;
-import com.fitset.common.dto.PageApiResponse;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.CreateWorkoutResponse;
@@ -19,7 +19,7 @@ public interface WorkoutApi {
     @Operation(
             summary = "운동 기록 목록 조회",
             description = "본인 운동 기록을 최신순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
-    PageApiResponse<WorkoutSummaryResponse> getWorkouts(
+    PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간.") String yearMonth,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
@@ -37,7 +37,7 @@ public interface WorkoutApi {
     @Operation(
             summary = "종목별 세트 기록 조회",
             description = "한 종목으로 기록한 세트를 남긴 시각 역순으로 조회한다. 그 종목의 최고 기록인 세트는 personalRecord 가 true 다. 본인 기록만.")
-    PageApiResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
+    PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
             UUID loginUserId,
             @Parameter(description = "종목 ID", required = true) UUID exerciseId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,

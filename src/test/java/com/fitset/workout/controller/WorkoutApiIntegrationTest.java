@@ -249,7 +249,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items[0].personalRecord").value(false))
                     .andExpect(jsonPath("$.data.items[1].reps").value(10))
                     .andExpect(jsonPath("$.data.items[1].personalRecord").value(true))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
@@ -278,14 +278,14 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .param("page", "0")
                             .param("limit", "2"))
                     .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
+                    .andExpect(jsonPath("$.data.hasNext").value(true));
 
             mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.id())
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                             .param("page", "1")
                             .param("limit", "2"))
                     .andExpect(jsonPath("$.data.items.length()").value(2))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
@@ -331,7 +331,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items[0].exerciseCount").value(1))
                     .andExpect(jsonPath("$.data.items[0].pause").value(300))
                     .andExpect(jsonPath("$.data.items[0].activeDuration").value(3600))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
@@ -340,7 +340,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items").isArray())
                     .andExpect(jsonPath("$.data.items.length()").value(0))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
@@ -382,7 +382,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-04T09:00:00Z"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
+                    .andExpect(jsonPath("$.data.hasNext").value(true));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026-07").param("limit", "1")
@@ -391,7 +391,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-03T09:00:00Z"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
@@ -507,7 +507,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.data.items.length()").value(2))
                     .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-05T09:00:00Z"))
                     .andExpect(jsonPath("$.data.items[1].startedAt").value("2026-07-04T09:00:00Z"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(true));
+                    .andExpect(jsonPath("$.data.hasNext").value(true));
         }
 
         @Test
@@ -522,7 +522,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.items.length()").value(1))
                     .andExpect(jsonPath("$.data.items[0].startedAt").value("2026-07-03T09:00:00Z"))
-                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+                    .andExpect(jsonPath("$.data.hasNext").value(false));
         }
 
         @Test
