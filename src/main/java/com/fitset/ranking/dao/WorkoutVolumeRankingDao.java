@@ -1,12 +1,13 @@
 package com.fitset.ranking.dao;
 
+import static com.fitset.workout.domain.QWorkout.workout;
+import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
+import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
+
 import com.fitset.common.page.PageQuery;
 import com.fitset.common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
-import com.fitset.workout.domain.QWorkout;
-import com.fitset.workout.domain.QWorkoutExercise;
-import com.fitset.workout.domain.QWorkoutExerciseSet;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
@@ -22,12 +23,8 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class WorkoutVolumeRankingDao {
 
-    private static final QWorkout WORKOUT = QWorkout.workout;
-    private static final QWorkoutExercise WORKOUT_EXERCISE = QWorkoutExercise.workoutExercise;
-    private static final QWorkoutExerciseSet EXERCISE_SET = QWorkoutExerciseSet.workoutExerciseSet;
-
     private static final NumberExpression<BigDecimal> VOLUME =
-            EXERCISE_SET.weight.multiply(EXERCISE_SET.reps).sumBigDecimal();
+            workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal();
 
     // 나보다 앞선 사람 수는 '사용자별 합계'를 다시 걸러야 나오는데, JPQL 은 FROM 절 서브쿼리를 못 쓴다.
     // Hibernate 의 파생 테이블 문법으로 적어 테이블명·UUID 바인딩을 하이버네이트에 맡긴다.
@@ -50,13 +47,13 @@ public class WorkoutVolumeRankingDao {
 
     public PaginationResponse<UserVolume> findPage(RankingWindow window, PageQuery pageQuery) {
         List<Tuple> rows = queryFactory
-                .select(WORKOUT.userId, VOLUME)
-                .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
+                .select(workout.userId, VOLUME)
+                .from(workoutExerciseSet)
+                .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
+                .join(workout).on(workout.id.eq(workoutExercise.workout.id))
                 .where(startedIn(window), weighted())
-                .groupBy(WORKOUT.userId)
-                .orderBy(VOLUME.desc(), WORKOUT.userId.asc())
+                .groupBy(workout.userId)
+                .orderBy(VOLUME.desc(), workout.userId.asc())
                 .offset((long) pageQuery.page() * pageQuery.limit())
                 .limit(pageQuery.limit() + 1L)
                 .fetch();
@@ -69,19 +66,19 @@ public class WorkoutVolumeRankingDao {
     public BigDecimal findVolumeOwnedBy(UUID userId, RankingWindow window) {
         return queryFactory
                 .select(VOLUME)
-                .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
-                .where(WORKOUT.userId.eq(userId), startedIn(window), weighted())
+                .from(workoutExerciseSet)
+                .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
+                .join(workout).on(workout.id.eq(workoutExercise.workout.id))
+                .where(workout.userId.eq(userId), startedIn(window), weighted())
                 .fetchOne();
     }
 
     public int countParticipants(RankingWindow window) {
         Long count = queryFactory
-                .select(WORKOUT.userId.countDistinct())
-                .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
+                .select(workout.userId.countDistinct())
+                .from(workoutExerciseSet)
+                .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
+                .join(workout).on(workout.id.eq(workoutExercise.workout.id))
                 .where(startedIn(window), weighted())
                 .fetchOne();
 
@@ -99,16 +96,16 @@ public class WorkoutVolumeRankingDao {
     }
 
     private UserVolume toUserVolume(Tuple row) {
-        return new UserVolume(row.get(WORKOUT.userId), row.get(VOLUME));
+        return new UserVolume(row.get(workout.userId), row.get(VOLUME));
     }
 
     private BooleanExpression startedIn(RankingWindow window) {
-        return WORKOUT.startedAt.goe(window.startInclusive())
-                .and(WORKOUT.startedAt.lt(window.endExclusive()));
+        return workout.startedAt.goe(window.startInclusive())
+                .and(workout.startedAt.lt(window.endExclusive()));
     }
 
     // 맨몸·시간 종목은 중량 볼륨을 만들지 않는다. 합계가 NULL 인 채로 줄에 서면 DB 마다 NULL 정렬이 달라 순위가 흔들린다.
     private BooleanExpression weighted() {
-        return EXERCISE_SET.weight.isNotNull().and(EXERCISE_SET.reps.isNotNull());
+        return workoutExerciseSet.weight.isNotNull().and(workoutExerciseSet.reps.isNotNull());
     }
 }
