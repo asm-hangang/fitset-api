@@ -1,15 +1,21 @@
 package com.fitset.workouttemplate.service;
 
-import com.fitset.common.page.PageQuery;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.exercise.component.ExerciseValidator;
-import com.fitset.workouttemplate.component.WorkoutTemplateFinder;
-import com.fitset.workouttemplate.component.WorkoutTemplateManager;
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
+import com.fitset.common.page.PageQuery;
+import com.fitset.exercise.entity.ExerciseEntity;
+import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
+import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
+import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,54 +24,62 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class WorkoutTemplateService {
 
-    private final WorkoutTemplateFinder workoutTemplateFinder;
-    private final WorkoutTemplateManager workoutTemplateManager;
-    private final ExerciseValidator exerciseValidator;
+    private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final ExerciseRepository exerciseRepository;
 
     public PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             UUID loginUserId,
             int page,
             int limit
     ) {
-        PaginationResponse<WorkoutTemplate> found =
-                workoutTemplateFinder.findPageOwnedBy(loginUserId, PageQuery.of(page, limit));
+        Slice<WorkoutTemplateSummaryResponse> found = workoutTemplateRepository.findSummaryPageByUserId(
+                loginUserId, PageQuery.of(page, limit).toPageRequest());
 
-        return new PaginationResponse<>(
-                found.items().stream().map(WorkoutTemplateSummaryResponse::of).toList(), found.hasNext());
+        return new PaginationResponse<>(found.getContent(), found.hasNext());
     }
 
-    public WorkoutTemplate getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
-        WorkoutTemplate workoutTemplate = workoutTemplateFinder.read(workoutTemplateId);
-        workoutTemplate.verifyOwner(loginUserId);
+    public WorkoutTemplateDetailResponse getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
+        WorkoutTemplate found = workoutTemplateRepository.findById(workoutTemplateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
+        found.verifyOwner(loginUserId);
+        List<ExerciseEntity> exercises = exerciseRepository.findAllByIdIn(found.exerciseIds());
 
-        return workoutTemplate;
+        return WorkoutTemplateDetailResponse.of(found, exercises);
     }
 
     @Transactional
-    public UUID createWorkoutTemplate(NewWorkoutTemplate newWorkoutTemplate) {
-        exerciseValidator.verifyAllExist(newWorkoutTemplate.exerciseIds());
+    public UUID createWorkoutTemplate(UUID loginUserId, CreateWorkoutTemplateRequest request) {
+        verifyExercisesExist(request.exerciseIds());
 
-        return workoutTemplateManager.save(newWorkoutTemplate);
+        return workoutTemplateRepository.save(request.toWorkoutTemplate(loginUserId)).getId();
     }
 
     @Transactional
     public void updateWorkoutTemplate(
             UUID loginUserId,
             UUID workoutTemplateId,
-            NewWorkoutTemplate newWorkoutTemplate
+            CreateWorkoutTemplateRequest request
     ) {
-        WorkoutTemplate workoutTemplate = workoutTemplateFinder.read(workoutTemplateId);
+        WorkoutTemplate workoutTemplate = workoutTemplateRepository.findById(workoutTemplateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
-        exerciseValidator.verifyAllExist(newWorkoutTemplate.exerciseIds());
+        verifyExercisesExist(request.exerciseIds());
 
-        workoutTemplateManager.update(workoutTemplate.id(), newWorkoutTemplate);
+        workoutTemplate.replaceWith(request.toWorkoutTemplate(loginUserId));
     }
 
     @Transactional
     public void deleteWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
-        WorkoutTemplate workoutTemplate = workoutTemplateFinder.read(workoutTemplateId);
+        WorkoutTemplate workoutTemplate = workoutTemplateRepository.findById(workoutTemplateId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
 
-        workoutTemplateManager.delete(workoutTemplate.id());
+        workoutTemplateRepository.delete(workoutTemplate);
+    }
+
+    private void verifyExercisesExist(Set<UUID> exerciseIds) {
+        if (exerciseRepository.countByIdIn(exerciseIds) != exerciseIds.size()) {
+            throw new BusinessException(ErrorCode.EXERCISE_NOT_FOUND);
+        }
     }
 }

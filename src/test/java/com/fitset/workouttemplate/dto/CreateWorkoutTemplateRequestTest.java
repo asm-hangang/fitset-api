@@ -2,8 +2,8 @@ package com.fitset.workouttemplate.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutSetTemplate;
+import com.fitset.workouttemplate.domain.WorkoutExerciseSetTemplate;
+import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest.InnerExerciseRequest;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest.InnerSetRequest;
 import jakarta.validation.Validation;
@@ -116,7 +116,7 @@ class CreateWorkoutTemplateRequestTest {
     }
 
     @Nested
-    class 생략된_값은_커맨드로_옮길_때_채운다 {
+    class 생략된_값은_루틴으로_옮길_때_채운다 {
 
         @Test
         void 보내지_않은_계획값은_0으로_채운다() {
@@ -124,13 +124,14 @@ class CreateWorkoutTemplateRequestTest {
             CreateWorkoutTemplateRequest request = 요청(List.of(종목(List.of(세트(null, null, null)))));
 
             // when
-            NewWorkoutTemplate newWorkoutTemplate = request.toNewWorkoutTemplate(UUID.randomUUID());
+            WorkoutTemplate workoutTemplate = request.toWorkoutTemplate(UUID.randomUUID());
 
             // then
-            NewWorkoutSetTemplate set = newWorkoutTemplate.exercises().getFirst().sets().getFirst();
-            assertThat(set.defaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
-            assertThat(set.targetReps()).isZero();
-            assertThat(set.targetDuration()).isZero();
+            WorkoutExerciseSetTemplate set =
+                    workoutTemplate.getExercises().getFirst().getSets().getFirst();
+            assertThat(set.getDefaultWeight()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(set.getTargetReps()).isZero();
+            assertThat(set.getTargetDuration()).isZero();
         }
 
         @Test
@@ -140,7 +141,7 @@ class CreateWorkoutTemplateRequestTest {
                     "가슴·삼두 루틴 A", null, List.of(종목(List.of(세트("60.00", 10, null)))));
 
             // when & then
-            assertThat(request.toNewWorkoutTemplate(UUID.randomUUID()).aiGenerated()).isFalse();
+            assertThat(request.toWorkoutTemplate(UUID.randomUUID()).isAiGenerated()).isFalse();
         }
     }
 }
