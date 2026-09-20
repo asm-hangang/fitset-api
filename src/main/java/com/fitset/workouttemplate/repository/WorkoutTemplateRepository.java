@@ -1,6 +1,6 @@
 package com.fitset.workouttemplate.repository;
 
-import com.fitset.workouttemplate.entity.WorkoutTemplateEntity;
+import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -9,20 +9,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface WorkoutTemplateRepository extends Repository<WorkoutTemplateEntity, UUID> {
+public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, UUID> {
 
     @Query("""
-            select t from WorkoutTemplateEntity t
+            select t from WorkoutTemplate t
             where t.userId = :userId
             order by t.updatedAt desc, t.id desc
             """)
-    Slice<WorkoutTemplateEntity> findPageByUserId(@Param("userId") UUID userId, Pageable pageable);
+    Slice<WorkoutTemplate> findPageByUserId(@Param("userId") UUID userId, Pageable pageable);
 
-    Optional<WorkoutTemplateEntity> findById(UUID id);
+    Optional<WorkoutTemplate> findById(UUID id);
 
     boolean existsById(UUID id);
 
-    WorkoutTemplateEntity save(WorkoutTemplateEntity workoutTemplate);
+    WorkoutTemplate save(WorkoutTemplate workoutTemplate);
 
-    void deleteById(UUID id);
+    void delete(WorkoutTemplate workoutTemplate);
 }

@@ -14,10 +14,10 @@ public record WorkoutTemplateSummaryResponse(
 
     public static WorkoutTemplateSummaryResponse of(WorkoutTemplate workoutTemplate) {
         return new WorkoutTemplateSummaryResponse(
-                workoutTemplate.id(),
-                workoutTemplate.name(),
-                workoutTemplate.aiGenerated(),
-                workoutTemplate.exerciseCount(),
-                workoutTemplate.updatedAt());
+                workoutTemplate.getId(),
+                workoutTemplate.getName(),
+                workoutTemplate.isAiGenerated(),
+                workoutTemplate.getExercises().size(),
+                workoutTemplate.getUpdatedAt());
     }
 }

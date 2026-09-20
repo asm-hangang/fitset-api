@@ -1,8 +1,9 @@
 package com.fitset.workouttemplate.dto;
 
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutExerciseTemplate;
-import com.fitset.workouttemplate.domain.NewWorkoutTemplate.NewWorkoutSetTemplate;
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
+import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
+import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public record CreateWorkoutTemplateRequest(
@@ -19,9 +21,16 @@ public record CreateWorkoutTemplateRequest(
         @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
 ) {
 
-    public NewWorkoutTemplate toNewWorkoutTemplate(UUID userId) {
-        return new NewWorkoutTemplate(userId, name, Boolean.TRUE.equals(isAiGenerated),
-                exercises.stream().map(InnerExerciseRequest::toNewWorkoutExerciseTemplate).toList());
+    public Set<UUID> exerciseIds() {
+        return exercises.stream().map(InnerExerciseRequest::exerciseId).collect(toUnmodifiableSet());
+    }
+
+    public WorkoutTemplate toWorkoutTemplate(UUID userId) {
+        WorkoutTemplate workoutTemplate =
+                new WorkoutTemplate(userId, name, Boolean.TRUE.equals(isAiGenerated));
+        exercises.forEach(exercise -> exercise.addTo(workoutTemplate));
+
+        return workoutTemplate;
     }
 
     public record InnerExerciseRequest(
@@ -29,9 +38,9 @@ public record CreateWorkoutTemplateRequest(
             @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets
     ) {
 
-        NewWorkoutExerciseTemplate toNewWorkoutExerciseTemplate() {
-            return new NewWorkoutExerciseTemplate(
-                    exerciseId, sets.stream().map(InnerSetRequest::toNewWorkoutSetTemplate).toList());
+        private void addTo(WorkoutTemplate workoutTemplate) {
+            WorkoutExerciseTemplate added = workoutTemplate.addExercise(exerciseId);
+            sets.forEach(set -> set.addTo(added));
         }
     }
 
@@ -41,9 +50,8 @@ public record CreateWorkoutTemplateRequest(
             @PositiveOrZero Integer targetDuration
     ) {
 
-        NewWorkoutSetTemplate toNewWorkoutSetTemplate() {
-            return new NewWorkoutSetTemplate(
-                    defaultWeight == null ? BigDecimal.ZERO : defaultWeight,
+        private void addTo(WorkoutExerciseTemplate exercise) {
+            exercise.addSet(defaultWeight == null ? BigDecimal.ZERO : defaultWeight,
                     targetReps == null ? 0 : targetReps,
                     targetDuration == null ? 0 : targetDuration);
         }

@@ -14,7 +14,6 @@ import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
-import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -102,12 +101,12 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 루틴으로_시작한_운동_기록이면_routineId가_남는다() throws Exception {
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
-            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplate.id(), bench.id()));
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
+            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplateId, bench.id()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.data.routineId").value(workoutTemplate.id().toString()));
+                    .andExpect(jsonPath("$.data.routineId").value(workoutTemplateId.toString()));
         }
 
         @Test
@@ -125,12 +124,12 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_routineId여도_201로_시작된다() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, UUID.randomUUID(), bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, UUID.randomUUID(), bench);
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(workoutTemplate.id(), bench.id())))
+                            .content(commitBody(workoutTemplateId, bench.id())))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.id").exists());
         }

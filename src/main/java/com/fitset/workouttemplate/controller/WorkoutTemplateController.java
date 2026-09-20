@@ -2,8 +2,6 @@ package com.fitset.workouttemplate.controller;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.exercise.service.ExerciseService;
-import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
@@ -28,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkoutTemplateController implements WorkoutTemplateApi {
 
     private final WorkoutTemplateService workoutTemplateService;
-    private final ExerciseService exerciseService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -48,10 +45,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutTemplateId
     ) {
-        WorkoutTemplate workoutTemplate = workoutTemplateService.getWorkoutTemplate(loginUserId, workoutTemplateId);
-
-        return WorkoutTemplateDetailResponse.of(
-                workoutTemplate, exerciseService.getExercises(workoutTemplate.exerciseIds()));
+        return workoutTemplateService.getWorkoutTemplate(loginUserId, workoutTemplateId);
     }
 
     @Override
@@ -62,7 +56,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
             @Valid @RequestBody CreateWorkoutTemplateRequest request
     ) {
         return new CreateWorkoutTemplateResponse(
-                workoutTemplateService.createWorkoutTemplate(request.toNewWorkoutTemplate(loginUserId)));
+                workoutTemplateService.createWorkoutTemplate(loginUserId, request));
     }
 
     @Override
@@ -73,8 +67,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
             @PathVariable UUID workoutTemplateId,
             @Valid @RequestBody CreateWorkoutTemplateRequest request
     ) {
-        workoutTemplateService.updateWorkoutTemplate(
-                loginUserId, workoutTemplateId, request.toNewWorkoutTemplate(loginUserId));
+        workoutTemplateService.updateWorkoutTemplate(loginUserId, workoutTemplateId, request);
     }
 
     @Override

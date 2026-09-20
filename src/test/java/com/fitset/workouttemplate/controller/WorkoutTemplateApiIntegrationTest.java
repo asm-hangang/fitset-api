@@ -11,7 +11,6 @@ import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
-import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -158,14 +157,14 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
 
             // when & then
-            mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.id").value(workoutTemplate.id().toString()))
+                    .andExpect(jsonPath("$.data.id").value(workoutTemplateId.toString()))
                     .andExpect(jsonPath("$.data.name").value("가슴·삼두 루틴 A"))
                     .andExpect(jsonPath("$.data.isAiGenerated").value(false))
                     .andExpect(jsonPath("$.data.exercises[0].exerciseId").value(bench.id().toString()))
@@ -190,10 +189,10 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
 
             // when & then
-            mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
@@ -307,10 +306,10 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
 
             // when & then
-            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.id())))
@@ -322,15 +321,15 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
-            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.id())))
                     .andExpect(status().isNoContent());
 
             // when & then
-            mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.name").value("새 루틴"))
@@ -342,9 +341,9 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
 
-            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.id())))
@@ -373,10 +372,10 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
 
             // when & then
-            mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isNoContent());
         }
@@ -385,9 +384,9 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutTemplate workoutTemplate = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
 
-            mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", workoutTemplate.id())
+            mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", workoutTemplateId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.error.code").value("ROUTINE_FORBIDDEN"));
