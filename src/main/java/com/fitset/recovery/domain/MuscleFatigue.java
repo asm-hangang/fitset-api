@@ -14,9 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * 한 부위에 아직 남아 있는 자극량. 세트 수를 역할로 나눠 갖고, 운동이 끝난 뒤 지난 시간만큼 반감기로 줄인 값이다.
- */
 public record MuscleFatigue(
         UUID muscleId,
         HalfLife halfLife,
@@ -44,7 +41,6 @@ public record MuscleFatigue(
             }
         }
 
-        // 자극이 없었던 부위도 회복 상태를 말해야 하므로 전 부위를 그대로 돌려준다.
         return muscles.stream()
                 .map(muscle -> new MuscleFatigue(muscle.id(), halfLifeOf(muscle),
                         remainingByMuscleId.getOrDefault(muscle.id(), 0.0)))

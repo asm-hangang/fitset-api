@@ -26,7 +26,6 @@ public class MuscleRecoveryDao {
 
     private final JPAQueryFactory queryFactory;
 
-    // 세트마다의 시각은 남지 않으므로 그 세트를 한 운동의 종료 시각에 매단다.
     public List<ExerciseLoad> findExerciseLoadsOwnedBy(UUID userId, RecoveryWindow window) {
         return queryFactory
                 .select(EXERCISE_SET.exerciseId, WORKOUT.endedAt, SET_COUNT)

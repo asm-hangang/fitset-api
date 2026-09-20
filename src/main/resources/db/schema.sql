@@ -77,8 +77,6 @@ CREATE TABLE IF NOT EXISTS equipment (
     UNIQUE KEY uk_equipment_thumbnail_key (thumbnail_key)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- recovery_half_life_hours: 이 부위에 쌓인 피로가 절반으로 줄기까지 걸리는 시간. 회복도 계산이 읽는다.
--- 큰 근육일수록 길다. DEFAULT 24 는 값을 주지 않고 근육을 넣었을 때 가장 짧은 쪽으로 잡히게 두는 보루다.
 CREATE TABLE IF NOT EXISTS muscle (
     id                       BINARY(16)   NOT NULL,
     thumbnail_key            VARCHAR(255) NOT NULL,
