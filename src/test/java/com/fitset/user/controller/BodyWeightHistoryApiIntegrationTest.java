@@ -139,7 +139,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             BodyWeightHistory log = UserPersister.persistBodyWeightHistory(em, userId, "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
-            mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.id())
+            mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isNoContent());
         }
@@ -159,7 +159,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     em, UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
-            mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.id())
+            mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.error.code").value("BODY_WEIGHT_LOG_FORBIDDEN"));

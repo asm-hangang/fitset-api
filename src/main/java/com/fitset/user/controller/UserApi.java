@@ -1,0 +1,50 @@
+package com.fitset.user.controller;
+
+import com.fitset.common.dto.ListApiResponse;
+import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.dto.BodyWeightHistoryResponse;
+import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.user.dto.CreateUserProfileRequest;
+import com.fitset.user.dto.CreateUserProfileResponse;
+import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.user.dto.UserProfileResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
+
+@Tag(name = "사용자", description = "프로필·체중 기록·기피 근육 조회·설정 API")
+public interface UserApi {
+
+    @Operation(summary = "내 프로필 조회", description = "로그인 사용자의 프로필을 반환한다. 없으면 404(온보딩 미완료).")
+    UserProfileResponse getProfile(UUID loginUserId);
+
+    @Operation(
+            summary = "프로필 생성(온보딩)",
+            description = "온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 1:1 이므로 이미 존재하면 409.")
+    CreateUserProfileResponse createProfile(UUID loginUserId, CreateUserProfileRequest request);
+
+    @Operation(summary = "프로필 수정", description = "프로필 전체를 교체한다. 본문 없이 204 로 답한다.")
+    void updateProfile(UUID loginUserId, CreateUserProfileRequest request);
+
+    @Operation(summary = "체중 기록 생성", description = "체중 측정값을 기록하고 만들어진 식별자를 돌려준다.")
+    CreateBodyWeightHistoryResponse createBodyWeightHistory(UUID loginUserId, CreateBodyWeightHistoryRequest request);
+
+    @Operation(summary = "체중 기록 목록", description = "본인 체중 기록 전건을 측정일 최신순으로 조회한다.")
+    ListApiResponse<BodyWeightHistoryResponse> getBodyWeightHistories(UUID loginUserId);
+
+    @Operation(summary = "체중 기록 삭제", description = "체중 기록 1건을 삭제한다. 본인 소유만.")
+    void deleteBodyWeightHistory(
+            UUID loginUserId,
+            @Parameter(description = "체중 기록 ID", required = true) UUID bodyWeightHistoryId
+    );
+
+    @Operation(summary = "기피 근육 조회", description = "사용자가 설정한 기피 근육 목록을 반환한다.")
+    ListApiResponse<AvoidedMuscleResponse> getAvoidedMuscles(UUID loginUserId);
+
+    @Operation(
+            summary = "기피 근육 설정",
+            description = "기피 근육 집합을 전체 교체한다(빈 배열=전체 해제). 본문 없이 204 로 답한다.")
+    void updateAvoidedMuscles(UUID loginUserId, UpdateAvoidedMusclesRequest request);
+}

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 
 
 import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.entity.RefreshTokenEntity;
+import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.common.BusinessException;
@@ -66,7 +66,7 @@ class AuthTokenManagerTest {
             AuthToken issued = authTokenManager.issue(userId);
 
             // then
-            ArgumentCaptor<RefreshTokenEntity> captor = ArgumentCaptor.forClass(RefreshTokenEntity.class);
+            ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
             verify(refreshTokenRepository).save(captor.capture());
             assertThat(captor.getValue().getUserId()).isEqualTo(userId);
             assertThat(captor.getValue().getTokenValue()).isEqualTo("refresh-opaque");
@@ -78,8 +78,8 @@ class AuthTokenManagerTest {
         void 이미_있으면_저장하지_않고_회전한다() {
             // given
             UUID userId = UUID.randomUUID();
-            RefreshTokenEntity existing =
-                    new RefreshTokenEntity(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
+            RefreshToken existing =
+                    new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
 
             // when
@@ -87,7 +87,7 @@ class AuthTokenManagerTest {
 
             // then
             assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");
-            verify(refreshTokenRepository, never()).save(any(RefreshTokenEntity.class));
+            verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
         }
     }
 
@@ -109,7 +109,7 @@ class AuthTokenManagerTest {
         @Test
         void 만료된_토큰이면_AUTH_REFRESH_TOKEN_EXPIRED_예외() {
             // given
-            RefreshTokenEntity expired = new RefreshTokenEntity(
+            RefreshToken expired = new RefreshToken(
                     UUID.randomUUID(), "refresh-opaque", Instant.now().minus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
 
@@ -125,8 +125,8 @@ class AuthTokenManagerTest {
             // given
             UUID userId = UUID.randomUUID();
             Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
-            RefreshTokenEntity stored =
-                    new RefreshTokenEntity(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
+            RefreshToken stored =
+                    new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
             given(refreshTokenGenerator.generate()).willReturn("new-refresh");
             given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);

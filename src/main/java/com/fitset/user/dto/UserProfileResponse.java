@@ -19,15 +19,15 @@ public record UserProfileResponse(
         Level level
 ) {
 
-    public static UserProfileResponse from(UserProfile profile) {
+    public static UserProfileResponse of(UserProfile profile) {
         return new UserProfileResponse(
-                profile.id(),
-                profile.nickname(),
-                profile.profileImageUrl(),
-                profile.gender(),
-                profile.birthDate(),
-                profile.height(),
-                profile.workoutGoal(),
-                profile.level());
+                profile.getId(),
+                profile.getNickname(),
+                profile.getProfileImageUrl(),
+                profile.getGender(),
+                profile.getBirthDate(),
+                profile.getHeight(),
+                profile.getWorkoutGoal(),
+                profile.getLevel());
     }
 }

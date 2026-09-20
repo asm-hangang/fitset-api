@@ -3,9 +3,9 @@ package com.fitset.user.service;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
 import com.fitset.exercise.repository.MuscleRepository;
-import com.fitset.user.component.UserAvoidedMuscleReader;
-import com.fitset.user.component.UserAvoidedMuscleWriter;
+import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -18,20 +18,25 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class UserAvoidedMuscleService {
 
-    private final UserAvoidedMuscleReader userAvoidedMuscleReader;
-    private final UserAvoidedMuscleWriter userAvoidedMuscleWriter;
+    private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
     private final MuscleRepository muscleRepository;
 
     public List<AvoidedMuscleResponse> getAvoidedMuscles(UUID loginUserId) {
-        return AvoidedMuscleResponse.ofAll(
-                muscleRepository.findAllByIdIn(userAvoidedMuscleReader.readMuscleIdsOwnedBy(loginUserId)));
+        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(loginUserId).stream()
+                .map(UserAvoidedMuscle::getMuscleId)
+                .toList();
+
+        return AvoidedMuscleResponse.ofAll(muscleRepository.findAllByIdIn(muscleIds));
     }
 
     @Transactional
     public void updateAvoidedMuscles(UUID loginUserId, List<UUID> muscleIds) {
         verifyMusclesExist(muscleIds);
 
-        userAvoidedMuscleWriter.replaceAll(loginUserId, muscleIds);
+        userAvoidedMuscleRepository.deleteAllByUserId(loginUserId);
+        userAvoidedMuscleRepository.saveAll(muscleIds.stream()
+                .map(muscleId -> new UserAvoidedMuscle(loginUserId, muscleId))
+                .toList());
     }
 
     private void verifyMusclesExist(List<UUID> muscleIds) {

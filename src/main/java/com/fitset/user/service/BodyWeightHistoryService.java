@@ -1,9 +1,11 @@
 package com.fitset.user.service;
 
-import com.fitset.user.component.BodyWeightHistoryManager;
-import com.fitset.user.component.BodyWeightHistoryReader;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.BodyWeightHistory;
-import com.fitset.user.domain.NewBodyWeightHistory;
+import com.fitset.user.dto.BodyWeightHistoryResponse;
+import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.user.repository.BodyWeightHistoryRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,23 +17,24 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class BodyWeightHistoryService {
 
-    private final BodyWeightHistoryReader bodyWeightHistoryReader;
-    private final BodyWeightHistoryManager bodyWeightHistoryManager;
+    private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
 
-    public List<BodyWeightHistory> getBodyWeightHistories(UUID loginUserId) {
-        return bodyWeightHistoryReader.readAllOwnedBy(loginUserId);
+    public List<BodyWeightHistoryResponse> getBodyWeightHistories(UUID loginUserId) {
+        return BodyWeightHistoryResponse.ofAll(
+                bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(loginUserId));
     }
 
     @Transactional
-    public UUID createBodyWeightHistory(NewBodyWeightHistory newBodyWeightHistory) {
-        return bodyWeightHistoryManager.save(newBodyWeightHistory);
+    public UUID createBodyWeightHistory(UUID loginUserId, CreateBodyWeightHistoryRequest request) {
+        return bodyWeightHistoryRepository.save(request.toBodyWeightHistory(loginUserId)).getId();
     }
 
     @Transactional
     public void deleteBodyWeightHistory(UUID loginUserId, UUID bodyWeightHistoryId) {
-        BodyWeightHistory bodyWeightHistory = bodyWeightHistoryReader.read(bodyWeightHistoryId);
+        BodyWeightHistory bodyWeightHistory = bodyWeightHistoryRepository.findById(bodyWeightHistoryId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BODY_WEIGHT_LOG_NOT_FOUND));
         bodyWeightHistory.verifyOwner(loginUserId);
 
-        bodyWeightHistoryManager.delete(bodyWeightHistory.id());
+        bodyWeightHistoryRepository.delete(bodyWeightHistory);
     }
 }

@@ -20,7 +20,7 @@ import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.user.component.UserProfileReader;
+import com.fitset.user.repository.UserProfileRepository;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -42,7 +43,7 @@ class AuthServiceTest {
     UserRegistrar userRegistrar;
 
     @Mock
-    UserProfileReader userProfileReader;
+    UserProfileRepository userProfileRepository;
 
     @Mock
     AuthTokenManager authTokenManager;
@@ -50,11 +51,14 @@ class AuthServiceTest {
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(socialIdentityVerifier, userRegistrar, userProfileReader, authTokenManager);
+        return new AuthService(socialIdentityVerifier, userRegistrar, userProfileRepository, authTokenManager);
     }
 
     private static SocialUser 사용자(UUID id) {
-        return new SocialUser(id, AuthProvider.KAKAO, "kakao-123", "user@example.com");
+        SocialUser user = new SocialUser(AuthProvider.KAKAO, "kakao-123", "user@example.com");
+        ReflectionTestUtils.setField(user, "id", id);
+
+        return user;
     }
 
     @Nested
@@ -92,7 +96,7 @@ class AuthServiceTest {
             assertThat(result.token().refreshToken()).isEqualTo("refresh-opaque");
             assertThat(result.token().accessTokenExpiresIn()).isEqualTo(900L);
             assertThat(result.registeredUser().isNew()).isTrue();
-            assertThat(result.registeredUser().user().id()).isEqualTo(userId);
+            assertThat(result.registeredUser().user().getId()).isEqualTo(userId);
         }
 
         @Test
@@ -123,7 +127,7 @@ class AuthServiceTest {
             given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
                     "user@example.com")).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
-            given(userProfileReader.exists(userId)).willReturn(true);
+            given(userProfileRepository.existsByUserId(userId)).willReturn(true);
 
             // when & then
             assertThat(authService.login(new LoginRequest("kakao", "token", true)).hasProfile()).isTrue();

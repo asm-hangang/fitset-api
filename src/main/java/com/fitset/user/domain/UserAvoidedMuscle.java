@@ -1,4 +1,4 @@
-package com.fitset.user.entity;
+package com.fitset.user.domain;
 
 import com.fitset.common.domain.BaseEntity;
 import jakarta.persistence.Column;
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
         uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "muscle_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class UserAvoidedMuscleEntity extends BaseEntity {
+public class UserAvoidedMuscle extends BaseEntity {
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -24,7 +24,7 @@ public class UserAvoidedMuscleEntity extends BaseEntity {
     @Column(name = "muscle_id", nullable = false)
     private UUID muscleId;
 
-    public UserAvoidedMuscleEntity(UUID userId, UUID muscleId) {
+    public UserAvoidedMuscle(UUID userId, UUID muscleId) {
         this.userId = userId;
         this.muscleId = muscleId;
     }

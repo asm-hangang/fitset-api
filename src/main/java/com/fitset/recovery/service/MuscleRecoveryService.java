@@ -13,7 +13,7 @@ import com.fitset.recovery.domain.MuscleRecovery;
 import com.fitset.recovery.domain.RecoveryCapacity;
 import com.fitset.recovery.domain.RecoveryWindow;
 import com.fitset.recovery.dto.MuscleRecoveryResponse;
-import com.fitset.user.entity.UserProfileEntity;
+import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
@@ -39,7 +39,7 @@ public class MuscleRecoveryService {
                 muscleRecoveryDao.findExerciseLoadsOwnedBy(loginUserId, RecoveryWindow.of(muscles, now));
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
-        UserProfileEntity profile = userProfileRepository.findByUserId(loginUserId)
+        UserProfile profile = userProfileRepository.findByUserId(loginUserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(
                 MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now),

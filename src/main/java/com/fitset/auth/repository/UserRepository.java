@@ -1,14 +1,14 @@
 package com.fitset.auth.repository;
 
 import com.fitset.auth.domain.AuthProvider;
-import com.fitset.auth.entity.SocialUserEntity;
+import com.fitset.auth.domain.SocialUser;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-public interface UserRepository extends Repository<SocialUserEntity, UUID> {
+public interface UserRepository extends Repository<SocialUser, UUID> {
 
-    Optional<SocialUserEntity> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
+    Optional<SocialUser> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
 
-    SocialUserEntity save(SocialUserEntity user);
+    SocialUser save(SocialUser user);
 }

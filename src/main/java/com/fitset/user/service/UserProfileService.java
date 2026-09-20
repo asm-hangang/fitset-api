@@ -1,10 +1,11 @@
 package com.fitset.user.service;
 
-import com.fitset.user.component.UserProfileManager;
-import com.fitset.user.component.UserProfileReader;
-import com.fitset.user.component.UserProfileValidator;
-import com.fitset.user.domain.NewUserProfile;
+import com.fitset.common.BusinessException;
+import com.fitset.common.ErrorCode;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.user.dto.CreateUserProfileRequest;
+import com.fitset.user.dto.UserProfileResponse;
+import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,23 +16,28 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class UserProfileService {
 
-    private final UserProfileReader userProfileReader;
-    private final UserProfileManager userProfileManager;
-    private final UserProfileValidator userProfileValidator;
+    private final UserProfileRepository userProfileRepository;
 
-    public UserProfile getProfile(UUID loginUserId) {
-        return userProfileReader.read(loginUserId);
+    public UserProfileResponse getProfile(UUID loginUserId) {
+        return UserProfileResponse.of(readProfile(loginUserId));
     }
 
     @Transactional
-    public UUID createProfile(NewUserProfile newUserProfile) {
-        userProfileValidator.verifyNotExists(newUserProfile.userId());
+    public UUID createProfile(UUID loginUserId, CreateUserProfileRequest request) {
+        if (userProfileRepository.existsByUserId(loginUserId)) {
+            throw new BusinessException(ErrorCode.PROFILE_ALREADY_EXISTS);
+        }
 
-        return userProfileManager.save(newUserProfile);
+        return userProfileRepository.save(request.toUserProfile(loginUserId)).getId();
     }
 
     @Transactional
-    public void updateProfile(UUID loginUserId, NewUserProfile newUserProfile) {
-        userProfileManager.update(loginUserId, newUserProfile);
+    public void updateProfile(UUID loginUserId, CreateUserProfileRequest request) {
+        request.applyTo(readProfile(loginUserId));
+    }
+
+    private UserProfile readProfile(UUID loginUserId) {
+        return userProfileRepository.findByUserId(loginUserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PROFILE_NOT_FOUND));
     }
 }
