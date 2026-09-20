@@ -31,7 +31,7 @@ src/main/java/com/fitset
 │                     부위별 회복도. stats 와 같은 모양이지만 기간이 아니라 지금 시각으로 접는다
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PaginationResponse
-    └── page/         PageQuery · PageSlice — 페이지네이션
+    └── page/         PageQuery — 페이지네이션 요청값
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
@@ -482,8 +482,8 @@ public record WorkoutTemplateResponse(
 - 모든 응답은 `common.dto`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
 - **감싸는 주체는 `common.ApiResponseAdvice`다.** 성공 응답은 Controller가 반환한 본문을 advice가 감싸고, 오류 응답은 `GlobalExceptionHandler`가 `ApiResponse.error(...)`로 직접 만든다(이미 감싼 응답은 advice가 건드리지 않는다).
 - 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`), 페이지네이션 목록은 **`PaginationResponse<T>`**(`items` + `hasNext`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
-- **래핑은 Controller에서 한다.** Service는 전건 목록이면 **`List<T>`**, 페이지 목록이면 **`PageSlice<T>`** 를 반환하고, Controller가 `ListApiResponse.of(...)`·`PaginationResponse.of(...)`로 감싼다. Service가 응답 래퍼 타입을 반환하지 않는다.
-- **한 페이지는 `XxxFinder`가 만든다.** `PageQuery`(page + limit)를 받아 `query.toPageRequest()` 로 리포지토리에서 `Slice<엔티티>`를 읽고 `PageSlice<엔티티>`로 돌려준다 — 한 건 넘겨 읽어 `hasNext`를 판단하는 일은 스프링 데이터가 한다. 정렬키가 무엇인지는 리포지토리 쿼리에만 적힌다. Service는 `PageSlice.map` 으로 응답 DTO로 바꾸기만 한다.
+- 전건 목록은 Controller가 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 Service 가 `PaginationResponse<T>` 를 그대로 반환**하고 Controller 는 넘겨 주기만 한다 — 한 페이지를 자르고 `hasNext` 를 판단하는 자리가 하나여야 해서다.
+- **한 페이지는 조회하는 쪽(`XxxFinder`·`XxxDao`)이 만든다.** `PageQuery`(page + limit)를 받아 한 건 더 읽고 `PaginationResponse<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
 - 정적 팩토리 `ApiResponse.ok(data)`·`ApiResponse.error(code, message[, details])`는 advice와 예외 핸들러가 쓴다. Controller에서는 호출하지 않는다.
 - `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
 

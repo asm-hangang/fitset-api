@@ -11,13 +11,14 @@ import static org.mockito.Mockito.never;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.common.page.PageSlice;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.exercise.component.ExerciseValidator;
 import com.fitset.fixture.workouttemplate.WorkoutTemplateFixture;
 import com.fitset.workouttemplate.component.WorkoutTemplateFinder;
 import com.fitset.workouttemplate.component.WorkoutTemplateManager;
 import com.fitset.workouttemplate.domain.NewWorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -59,11 +60,12 @@ class WorkoutTemplateServiceTest {
         void 찾아온_페이지를_그대로_돌려준다() {
             // given
             UUID ownerId = UUID.randomUUID();
-            PageSlice<WorkoutTemplate> found = new PageSlice<>(List.of(루틴(ownerId)), true);
+            PaginationResponse<WorkoutTemplate> found = new PaginationResponse<>(List.of(루틴(ownerId)), true);
             given(workoutTemplateFinder.findPageOwnedBy(eq(ownerId), any())).willReturn(found);
 
             // when
-            PageSlice<WorkoutTemplate> page = service.getWorkoutTemplates(ownerId, 0, 20);
+            PaginationResponse<WorkoutTemplateSummaryResponse> page =
+                    service.getWorkoutTemplates(ownerId, 0, 20);
 
             // then
             assertThat(page.items()).hasSize(1);
@@ -75,10 +77,11 @@ class WorkoutTemplateServiceTest {
             // given
             UUID ownerId = UUID.randomUUID();
             given(workoutTemplateFinder.findPageOwnedBy(eq(ownerId), any()))
-                    .willReturn(new PageSlice<>(List.of(), false));
+                    .willReturn(new PaginationResponse<>(List.of(), false));
 
             // when
-            PageSlice<WorkoutTemplate> page = service.getWorkoutTemplates(ownerId, 0, 20);
+            PaginationResponse<WorkoutTemplateSummaryResponse> page =
+                    service.getWorkoutTemplates(ownerId, 0, 20);
 
             // then
             assertThat(page.items()).isEmpty();

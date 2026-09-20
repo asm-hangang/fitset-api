@@ -1,7 +1,7 @@
 package com.fitset.ranking.dao;
 
 import com.fitset.common.page.PageQuery;
-import com.fitset.common.page.PageSlice;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
 import com.fitset.workout.domain.QWorkout;
@@ -48,7 +48,7 @@ public class WorkoutVolumeRankingDao {
     private final JPAQueryFactory queryFactory;
     private final EntityManager entityManager;
 
-    public PageSlice<UserVolume> findPage(RankingWindow window, PageQuery pageQuery) {
+    public PaginationResponse<UserVolume> findPage(RankingWindow window, PageQuery pageQuery) {
         List<Tuple> rows = queryFactory
                 .select(WORKOUT.userId, VOLUME)
                 .from(EXERCISE_SET)
@@ -61,8 +61,9 @@ public class WorkoutVolumeRankingDao {
                 .limit(pageQuery.limit() + 1L)
                 .fetch();
 
-        boolean hasNext = rows.size() > pageQuery.limit();
-        return new PageSlice<>(rows.stream().limit(pageQuery.limit()).map(this::toUserVolume).toList(), hasNext);
+        return new PaginationResponse<>(
+                rows.stream().limit(pageQuery.limit()).map(this::toUserVolume).toList(),
+                rows.size() > pageQuery.limit());
     }
 
     public BigDecimal findVolumeOwnedBy(UUID userId, RankingWindow window) {

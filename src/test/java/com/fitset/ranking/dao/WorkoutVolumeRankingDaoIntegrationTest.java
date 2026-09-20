@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.common.page.PageQuery;
-import com.fitset.common.page.PageSlice;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
@@ -52,7 +52,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
         WorkoutPersister.persistBodyweightWorkoutAt(em, userId, pullUp, start, start.plusSeconds(3900));
     }
 
-    private PageSlice<UserVolume> 랭킹을_읽는다(int page, int limit) {
+    private PaginationResponse<UserVolume> 랭킹을_읽는다(int page, int limit) {
         return workoutVolumeRankingDao.findPage(칠월_첫째주, PageQuery.of(page, limit));
     }
 
@@ -65,7 +65,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-07-02T09:00:00Z");
 
-            PageSlice<UserVolume> page = 랭킹을_읽는다(0, 20);
+            PaginationResponse<UserVolume> page = 랭킹을_읽는다(0, 20);
 
             assertThat(page.items()).extracting(UserVolume::userId).containsExactly(뒤선_아이디, 앞선_아이디);
             assertThat(page.items().getFirst().volume()).isEqualByComparingTo("2160.00");
@@ -121,8 +121,8 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
 
-            PageSlice<UserVolume> first = 랭킹을_읽는다(0, 1);
-            PageSlice<UserVolume> second = 랭킹을_읽는다(1, 1);
+            PaginationResponse<UserVolume> first = 랭킹을_읽는다(0, 1);
+            PaginationResponse<UserVolume> second = 랭킹을_읽는다(1, 1);
 
             assertThat(first.hasNext()).isTrue();
             assertThat(first.items()).extracting(UserVolume::userId).containsExactly(앞선_아이디);

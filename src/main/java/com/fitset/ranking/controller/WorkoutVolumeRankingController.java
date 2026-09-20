@@ -2,10 +2,8 @@ package com.fitset.ranking.controller;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.common.page.PageSlice;
 import com.fitset.ranking.domain.MyVolumeRank;
 import com.fitset.ranking.domain.RankingPeriod;
-import com.fitset.ranking.domain.VolumeRank;
 import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
 import com.fitset.ranking.service.WorkoutVolumeRankingService;
@@ -33,9 +31,7 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        PageSlice<VolumeRank> slice = workoutVolumeRankingService.getWorkoutVolumeRanking(period, page, limit);
-
-        return PaginationResponse.of(slice.map(WorkoutVolumeRankingResponse::of));
+        return workoutVolumeRankingService.getWorkoutVolumeRanking(period, page, limit);
     }
 
     @Override

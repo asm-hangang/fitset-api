@@ -2,7 +2,6 @@ package com.fitset.workouttemplate.controller;
 
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.common.page.PageSlice;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
@@ -39,9 +38,7 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        PageSlice<WorkoutTemplate> slice = workoutTemplateService.getWorkoutTemplates(loginUserId, page, limit);
-
-        return PaginationResponse.of(slice.map(WorkoutTemplateSummaryResponse::of));
+        return workoutTemplateService.getWorkoutTemplates(loginUserId, page, limit);
     }
 
     @Override
