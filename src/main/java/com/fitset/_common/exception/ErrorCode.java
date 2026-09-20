@@ -1,10 +1,12 @@
 package com.fitset._common.exception;
 
+import org.springframework.http.HttpStatus;
+
 public interface ErrorCode {
 
     String name();
 
-    int getStatus();
+    HttpStatus getStatus();
 
     String getMessage();
 }

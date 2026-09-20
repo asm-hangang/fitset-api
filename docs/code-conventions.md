@@ -47,7 +47,7 @@ src/main/java/com/fitset
 
 - **`XxxService`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/jwt/`·`auth/client/` 안에서만 쓴다.
-- **`ErrorCode`는 `HttpStatus` 대신 상태 코드 숫자를 갖는다.** 웹 타입을 도메인에 들이지 않기 위해서다. 변환은 `GlobalExceptionHandler`가 한다.
+- **`ErrorCode`는 `HttpStatus`를 갖는다.** 상태 코드 숫자를 직접 적으면 오타가 컴파일에 걸리지 않고 `404`·`403`의 뜻을 이름으로 읽을 수 없다. `ErrorCode`는 `_common/exception`에 있고 `domain/`은 enum 상수만 참조하므로, 도메인 코드가 `org.springframework.http`를 import 하는 일은 여전히 없다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`).
@@ -286,7 +286,7 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
 
 ## 5. 예외 처리 · 에러 코드
 
-**원칙**: 모든 도메인/애플리케이션 예외는 `BusinessException` 계열로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다. **클라이언트 잘못과 서버 잘못은 타입으로 갈라 둔다** — 핸들러가 상태 코드 숫자를 다시 해석하지 않고 로그 레벨을 정할 수 있어야 한다.
+**원칙**: 모든 도메인/애플리케이션 예외는 `BusinessException` 계열로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다. **클라이언트 잘못과 서버 잘못은 타입으로 갈라 둔다** — 핸들러가 상태 코드를 다시 해석하지 않고 로그 레벨을 정할 수 있어야 한다.
 
 ```
 ErrorCode (interface)
@@ -309,7 +309,7 @@ public interface ErrorCode {
 
     String name();
 
-    int getStatus();
+    HttpStatus getStatus();
 
     String getMessage();
 }
@@ -318,12 +318,12 @@ public interface ErrorCode {
 @RequiredArgsConstructor
 public enum ClientErrorCode implements ErrorCode {
 
-    INVALID_REQUEST(400, "요청값이 올바르지 않습니다."),
-    UNAUTHORIZED(401, "인증에 실패했습니다."),
-    ROUTINE_NOT_FOUND(404, "루틴을 찾을 수 없습니다."),
-    ROUTINE_FORBIDDEN(403, "해당 루틴에 접근할 수 없습니다.");
+    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청값이 올바르지 않습니다."),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증에 실패했습니다."),
+    ROUTINE_NOT_FOUND(HttpStatus.NOT_FOUND, "루틴을 찾을 수 없습니다."),
+    ROUTINE_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 루틴에 접근할 수 없습니다.");
 
-    private final int status;
+    private final HttpStatus status;
     private final String message;
 }
 
@@ -331,9 +331,9 @@ public enum ClientErrorCode implements ErrorCode {
 @RequiredArgsConstructor
 public enum ServerErrorCode implements ErrorCode {
 
-    INTERNAL_ERROR(500, "서버 내부 오류가 발생했습니다.");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.");
 
-    private final int status;
+    private final HttpStatus status;
     private final String message;
 }
 ```
