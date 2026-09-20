@@ -16,15 +16,15 @@
 
 작업은 항상 이 순서로 진행한다. 중간을 건너뛰지 않는다.
 
-1. **main 동기화** — `git switch main && git pull`. 항상 최신 `main` 에서 시작한다.
+1. **develop 동기화** — `git switch develop && git pull`. 항상 최신 `develop` 에서 시작한다.
 2. **이슈 생성** — 본문은 이슈 템플릿(`.github/issue_template.md`)을 따라 `## 문제` 하나만 쓴다. 변경 방향·구현 세부는 넣지 않는다(그건 PR 이 할 말이다). `type:` 1개 + `in:` 최대 2개 라벨, 어사이니, 프로젝트(`fitset`)를 지정한다.
 3. **브랜치 생성** — `{type}/{이슈번호}-{영문 kebab-case}`. 예: `fix/102-equipment-not-found`.
 4. **PR 생성** — 제목은 커밋 규칙과 같은 형식(이슈 번호·Jira 키를 제목에 덧붙이지 않는다), 본문은 PR 템플릿. 관련 이슈는 **`Closes #N`** 으로 적어 실제 연결이 걸리게 한다. 어사이니·라벨·프로젝트(`fitset`)를 이슈와 같게 지정한다.
 5. **리뷰** — 리뷰어를 지정한다. 리뷰 반영 커밋도 같은 브랜치에 쌓는다.
 6. **CI** — PR 의 CI 가 green 인 것을 확인한다. 빨간 상태로 머지하지 않는다.
 7. **머지** — Squash and merge. 머지 후 토픽 브랜치는 삭제한다.
-8. **stage 배포** — **CD 는 현재 비활성이다.** `main` 에 머지해도 아무 데도 배포되지 않는다(`.github/cd.yml.disabled`). `GITOPS_REPO_TOKEN` 시크릿·stage RDS·`/fitset/stage/db/url` SSM 파라미터가 등록되면 되살린다. 되살린 뒤의 동작: `main` 푸시로 도는 CD 가 이미지를 ECR 에 올리고(태그=커밋 SHA) `fitset-gitops` 의 `gitops/workloads/core-api/overlays/stage/kustomization.yaml` 에 있는 `images[].newTag` 를 갱신하면 ArgoCD 가 stage 에 반영한다.
-9. **프로모션**(CD 활성화 이후) — prod 는 stage 에서 검증한 **그 태그를** `overlays/prod/kustomization.yaml` 로 옮겨 배포한다. 재빌드하지 않는다. **스키마가 바뀌는 변경은 배포 전에 해당 환경 DB 에 직접 적용해 둔다** — 부팅 시 스키마 자동 실행은 없고 `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. `src/main/resources/db/schema.sql` 은 현재 스키마를 적어 두는 참고 파일이지 적용 수단이 아니므로 함께 갱신한다. 운영 데이터가 있으면 컬럼 추가·백필·제거를 나눠 무중단으로 넘긴다.
+8. **dev 배포** — `develop` 머지로 CD(`.github/workflows/cd.yml`)가 돈다. 이미지를 ECR 에 올리고(태그=커밋 SHA) SSM SendCommand 로 EC2 의 `/opt/fitset/up.sh` 를 실행해 컨테이너를 교체한다. 배포본은 `https://api-dev.fitset.kro.kr`.
+9. **prod** — 아직 없다. `main` 브랜치도, prod 인프라도 prod 를 올리는 시점에 만든다. **스키마가 바뀌는 변경은 배포 전에 해당 환경 DB 에 직접 적용해 둔다** — 부팅 시 스키마 자동 실행은 없고 `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. `src/main/resources/db/schema.sql` 은 현재 스키마를 적어 두는 참고 파일이지 적용 수단이 아니므로 함께 갱신한다.
 
 ## 핵심 요약
 
@@ -34,6 +34,6 @@
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
 - 요청 DTO 가 엔티티를 만들고, 응답 DTO 가 조회 결과를 조립한다. 서비스는 응답 DTO 를 돌려준다.
 - 예외는 `FitsetErrorResponseException` 계열(`FitsetClientErrorException`·`FitsetServerErrorException`)로 통일, 변환은 `@RestControllerAdvice`. 4xx 는 warn·5xx 는 error 로그.
-- 커밋: `{영문 type}: {한글 설명} (FIT-xx)`. main 단일 브랜치 + Squash merge.
+- 커밋: `{영문 type}: {한글 설명} (FIT-xx)`. develop 단일 브랜치 + Squash merge.
 - 이슈·PR 은 어사이니·라벨(`type:` 1개 + `in:` 최대 2개)·프로젝트(`fitset`)를 항상 지정. 이슈 본문은 `## 문제` 하나만.
 - 프로덕션 코드에 주석을 달지 않는다(테스트 컨벤션 주석만 예외). 두세 줄짜리 private 메서드도 만들지 않는다.

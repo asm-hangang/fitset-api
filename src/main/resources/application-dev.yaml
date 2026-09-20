@@ -8,7 +8,7 @@ spring:
 
   jpa:
     hibernate:
-      # prod 와 같은 검증 방식을 쓴다. stage 가 스키마를 알아서 만들어 주면
+      # prod 와 같은 검증 방식을 쓴다. dev 가 스키마를 알아서 만들어 주면
       # prod 에서만 터지는 불일치를 여기서 걸러내지 못한다.
       ddl-auto: validate
     show-sql: false
