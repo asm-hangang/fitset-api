@@ -20,6 +20,10 @@ public record PageQuery(
         return new PageQuery(page, limit);
     }
 
+    public long offset() {
+        return (long) page * limit;
+    }
+
     public PageRequest toPageRequest() {
         return PageRequest.of(page, limit);
     }

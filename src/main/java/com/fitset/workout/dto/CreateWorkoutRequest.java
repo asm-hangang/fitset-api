@@ -2,9 +2,8 @@ package com.fitset.workout.dto;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.workout.domain.NewWorkout;
-import com.fitset.workout.domain.NewWorkout.NewWorkoutExercise;
-import com.fitset.workout.domain.NewWorkout.NewWorkoutSet;
+import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutExercise;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -28,9 +27,15 @@ public record CreateWorkoutRequest(
         return exercises.stream().map(InnerExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public NewWorkout toNewWorkout(UUID userId) {
-        return new NewWorkout(userId, routineId, startedAt, endedAt, activeDuration,
-                exercises.stream().map(InnerExerciseRequest::toNewWorkoutExercise).toList());
+    public Workout toWorkout(UUID userId) {
+        Workout workout = new Workout(userId, routineId, startedAt, endedAt, activeDuration);
+        addExercisesTo(workout);
+
+        return workout;
+    }
+
+    private void addExercisesTo(Workout workout) {
+        exercises.forEach(exercise -> exercise.addTo(workout));
     }
 
     public record InnerExerciseRequest(
@@ -38,8 +43,9 @@ public record CreateWorkoutRequest(
             @NotEmpty @Size(max = 100) @Valid List<InnerSetRequest> sets
     ) {
 
-        NewWorkoutExercise toNewWorkoutExercise() {
-            return new NewWorkoutExercise(exerciseId, sets.stream().map(InnerSetRequest::toNewWorkoutSet).toList());
+        private void addTo(Workout workout) {
+            WorkoutExercise added = workout.addExercise(exerciseId);
+            sets.forEach(set -> set.addTo(added));
         }
     }
 
@@ -50,8 +56,8 @@ public record CreateWorkoutRequest(
             @PositiveOrZero Integer rest
     ) {
 
-        NewWorkoutSet toNewWorkoutSet() {
-            return new NewWorkoutSet(weight, reps, duration, rest == null ? 0 : rest);
+        private void addTo(WorkoutExercise exercise) {
+            exercise.addSet(weight, reps, duration, rest == null ? 0 : rest);
         }
     }
 }

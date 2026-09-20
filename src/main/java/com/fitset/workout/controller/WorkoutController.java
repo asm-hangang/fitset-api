@@ -1,27 +1,17 @@
 package com.fitset.workout.controller;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset._resolver.LoginUser;
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.common.page.PageSlice;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.service.ExerciseService;
-import com.fitset.workout.domain.ExerciseSetHistory;
-import com.fitset.workout.domain.PersonalRecord;
-import com.fitset.workout.domain.Workout;
-import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
-import com.fitset.workout.dto.CreateWorkoutResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
+import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
-import com.fitset.workout.service.PersonalRecordService;
+import com.fitset.workout.service.WorkoutQueryService;
 import com.fitset.workout.service.WorkoutService;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.Set;
+import java.time.YearMonth;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -39,22 +29,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class WorkoutController implements WorkoutApi {
 
+    private final WorkoutQueryService workoutQueryService;
     private final WorkoutService workoutService;
-    private final ExerciseService exerciseService;
-    private final PersonalRecordService personalRecordService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/workouts", version = "1")
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             @LoginUser UUID loginUserId,
-            @RequestParam(required = false) String yearMonth,
+            @RequestParam(required = false) YearMonth yearMonth,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        PageSlice<Workout> slice = workoutService.getWorkouts(loginUserId, yearMonth, page, limit);
-
-        return PaginationResponse.of(slice.map(WorkoutSummaryResponse::of));
+        return workoutQueryService.getWorkouts(loginUserId, yearMonth, page, limit);
     }
 
     @Override
@@ -62,10 +49,9 @@ public class WorkoutController implements WorkoutApi {
     @GetMapping(path = "/workouts/calendar", version = "1")
     public ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
             @LoginUser UUID loginUserId,
-            @RequestParam(required = false) String yearMonth
+            @RequestParam YearMonth yearMonth
     ) {
-        return ListApiResponse.of(workoutService.getWorkoutCalendar(loginUserId, yearMonth)
-                .stream().map(WorkoutCalendarDayResponse::of).toList());
+        return ListApiResponse.of(workoutQueryService.getWorkoutCalendar(loginUserId, yearMonth));
     }
 
     @Override
@@ -77,19 +63,7 @@ public class WorkoutController implements WorkoutApi {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        Exercise exercise = exerciseService.getExercise(exerciseId);
-        PageSlice<ExerciseSetHistory> slice =
-                workoutService.getExerciseSetHistories(loginUserId, exerciseId, page, limit);
-        Set<UUID> personalRecordSetIds = personalRecordSetIds(loginUserId, exercise);
-
-        return PaginationResponse.of(slice.map(history ->
-                ExerciseSetHistoryResponse.of(history, personalRecordSetIds.contains(history.id()))));
-    }
-
-    private Set<UUID> personalRecordSetIds(UUID loginUserId, Exercise exercise) {
-        return personalRecordService.getPersonalRecords(loginUserId, List.of(exercise)).stream()
-                .map(PersonalRecord::setId)
-                .collect(toUnmodifiableSet());
+        return workoutQueryService.getExerciseSetHistories(loginUserId, exerciseId, page, limit);
     }
 
     @Override
@@ -99,21 +73,19 @@ public class WorkoutController implements WorkoutApi {
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId
     ) {
-        Workout workout = workoutService.getWorkout(loginUserId, workoutId);
-        List<Exercise> exercises = exerciseService.getExercises(workout.exerciseIds());
-
-        return WorkoutDetailResponse.of(workout, exercises,
-                personalRecordService.getPersonalRecords(loginUserId, exercises));
+        return workoutQueryService.getWorkout(loginUserId, workoutId);
     }
 
     @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping(path = "/workouts", version = "1")
-    public CreateWorkoutResponse createWorkout(
+    public WorkoutDetailResponse createWorkout(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
-        return CreateWorkoutResponse.of(workoutService.createWorkout(request.toNewWorkout(loginUserId)));
+        UUID workoutId = workoutService.createWorkout(loginUserId, request);
+
+        return workoutQueryService.getWorkout(loginUserId, workoutId);
     }
 
     @Override
@@ -124,7 +96,7 @@ public class WorkoutController implements WorkoutApi {
             @PathVariable UUID workoutId,
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
-        workoutService.updateWorkout(loginUserId, workoutId, request.toNewWorkout(loginUserId));
+        workoutService.updateWorkout(loginUserId, workoutId, request);
     }
 
     @Override

@@ -2,9 +2,9 @@ package com.fitset.recovery.dao;
 
 import com.fitset.recovery.domain.ExerciseLoad;
 import com.fitset.recovery.domain.RecoveryWindow;
-import com.fitset.workout.entity.QWorkoutEntity;
-import com.fitset.workout.entity.QWorkoutExerciseEntity;
-import com.fitset.workout.entity.QWorkoutExerciseSetEntity;
+import com.fitset.workout.domain.QWorkout;
+import com.fitset.workout.domain.QWorkoutExercise;
+import com.fitset.workout.domain.QWorkoutExerciseSet;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
@@ -18,9 +18,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class MuscleRecoveryDao {
 
-    private static final QWorkoutEntity WORKOUT = QWorkoutEntity.workoutEntity;
-    private static final QWorkoutExerciseEntity WORKOUT_EXERCISE = QWorkoutExerciseEntity.workoutExerciseEntity;
-    private static final QWorkoutExerciseSetEntity EXERCISE_SET = QWorkoutExerciseSetEntity.workoutExerciseSetEntity;
+    private static final QWorkout WORKOUT = QWorkout.workout;
+    private static final QWorkoutExercise WORKOUT_EXERCISE = QWorkoutExercise.workoutExercise;
+    private static final QWorkoutExerciseSet EXERCISE_SET = QWorkoutExerciseSet.workoutExerciseSet;
 
     private static final NumberExpression<Long> SET_COUNT = EXERCISE_SET.count();
 
@@ -30,8 +30,8 @@ public class MuscleRecoveryDao {
         return queryFactory
                 .select(EXERCISE_SET.exerciseId, WORKOUT.endedAt, SET_COUNT)
                 .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExerciseId))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workoutId))
+                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
+                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
                 .where(WORKOUT.userId.eq(userId), endedIn(window))
                 .groupBy(WORKOUT.id, WORKOUT.endedAt, EXERCISE_SET.exerciseId)
                 .fetch().stream()

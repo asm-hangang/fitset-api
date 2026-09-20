@@ -1,6 +1,6 @@
 package com.fitset.workout.dto;
 
-import com.fitset.workout.domain.Workout;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -13,13 +13,17 @@ public record WorkoutSummaryResponse(
         int exerciseCount
 ) {
 
-    public static WorkoutSummaryResponse of(Workout workout) {
-        return new WorkoutSummaryResponse(
-                workout.id(),
-                workout.startedAt(),
-                workout.endedAt(),
-                workout.pause(),
-                workout.activeDuration(),
-                workout.exerciseCount());
+    public WorkoutSummaryResponse(
+            UUID id,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDuration,
+            int exerciseCount
+    ) {
+        this(id, startedAt, endedAt, pauseOf(startedAt, endedAt, activeDuration), activeDuration, exerciseCount);
+    }
+
+    static int pauseOf(Instant startedAt, Instant endedAt, int activeDuration) {
+        return (int) Duration.between(startedAt, endedAt).toSeconds() - activeDuration;
     }
 }

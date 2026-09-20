@@ -4,9 +4,8 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.workout.domain.PersonalRecord;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
@@ -16,8 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiFunction;
-import java.util.stream.IntStream;
 
 public record WorkoutDetailResponse(
         UUID id,
@@ -31,40 +28,27 @@ public record WorkoutDetailResponse(
 
     public static WorkoutDetailResponse of(
             Workout workout,
-            List<Exercise> exercises,
-            List<PersonalRecord> personalRecords
+            List<ExerciseEntity> exercises,
+            List<WorkoutExerciseSet> personalRecords
     ) {
-        Map<UUID, Exercise> exerciseById = exercises.stream()
-                .collect(toMap(Exercise::id, identity()));
+        Map<UUID, ExerciseEntity> exerciseById = exercises.stream()
+                .collect(toMap(ExerciseEntity::getId, identity()));
         Set<UUID> personalRecordSetIds = personalRecords.stream()
-                .map(PersonalRecord::setId)
+                .map(WorkoutExerciseSet::getId)
                 .collect(toUnmodifiableSet());
 
-        return of(workout, exerciseById, personalRecordSetIds);
-    }
-
-    private static WorkoutDetailResponse of(
-            Workout workout,
-            Map<UUID, Exercise> exerciseById,
-            Set<UUID> personalRecordSetIds
-    ) {
         return new WorkoutDetailResponse(
-                workout.id(),
-                workout.workoutTemplateId(),
-                workout.startedAt(),
-                workout.endedAt(),
-                workout.pause(),
-                workout.activeDuration(),
-                orderedBy(workout.exercises(),
-                        (exercise, sortOrder) -> InnerExerciseResponse.of(
-                                exercise, exerciseById.get(exercise.exerciseId()), sortOrder,
-                                personalRecordSetIds)));
-    }
-
-    private static <T, R> List<R> orderedBy(List<T> items, BiFunction<T, Integer, R> mapper) {
-        return IntStream.range(0, items.size())
-                .mapToObj(sortOrder -> mapper.apply(items.get(sortOrder), sortOrder))
-                .toList();
+                workout.getId(),
+                workout.getWorkoutTemplateId(),
+                workout.getStartedAt(),
+                workout.getEndedAt(),
+                WorkoutSummaryResponse.pauseOf(
+                        workout.getStartedAt(), workout.getEndedAt(), workout.getActiveDuration()),
+                workout.getActiveDuration(),
+                workout.getExercises().stream()
+                        .map(exercise -> InnerExerciseResponse.of(
+                                exercise, exerciseById.get(exercise.getExerciseId()), personalRecordSetIds))
+                        .toList());
     }
 
     public record InnerExerciseResponse(
@@ -76,20 +60,20 @@ public record WorkoutDetailResponse(
             List<InnerSetResponse> sets
     ) {
 
-        public static InnerExerciseResponse of(
+        static InnerExerciseResponse of(
                 WorkoutExercise workoutExercise,
-                Exercise exercise,
-                int sortOrder,
+                ExerciseEntity exercise,
                 Set<UUID> personalRecordSetIds
         ) {
             return new InnerExerciseResponse(
-                    workoutExercise.id(),
-                    exercise.id(),
-                    exercise.name(),
-                    exercise.exerciseType(),
-                    sortOrder,
-                    orderedBy(workoutExercise.sets(), (set, setSortOrder) -> InnerSetResponse.of(
-                            set, setSortOrder, personalRecordSetIds.contains(set.id()))));
+                    workoutExercise.getId(),
+                    exercise.getId(),
+                    exercise.getName(),
+                    exercise.getExerciseType(),
+                    workoutExercise.getSortOrder(),
+                    workoutExercise.getSets().stream()
+                            .map(set -> InnerSetResponse.of(set, personalRecordSetIds.contains(set.getId())))
+                            .toList());
         }
     }
 
@@ -100,12 +84,13 @@ public record WorkoutDetailResponse(
             Integer reps,
             Integer duration,
             int rest,
+            BigDecimal oneRepMax,
             boolean personalRecord
     ) {
 
-        public static InnerSetResponse of(WorkoutExerciseSet set, int sortOrder, boolean personalRecord) {
-            return new InnerSetResponse(set.id(), sortOrder, set.weight(), set.reps(),
-                    set.duration(), set.rest(), personalRecord);
+        static InnerSetResponse of(WorkoutExerciseSet set, boolean personalRecord) {
+            return new InnerSetResponse(set.getId(), set.getSortOrder(), set.getWeight(),
+                    set.getReps(), set.getDuration(), set.getRest(), set.getOneRepMax(), personalRecord);
         }
     }
 }

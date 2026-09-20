@@ -4,9 +4,9 @@ import com.fitset.common.page.PageQuery;
 import com.fitset.common.page.PageSlice;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
-import com.fitset.workout.entity.QWorkoutEntity;
-import com.fitset.workout.entity.QWorkoutExerciseEntity;
-import com.fitset.workout.entity.QWorkoutExerciseSetEntity;
+import com.fitset.workout.domain.QWorkout;
+import com.fitset.workout.domain.QWorkoutExercise;
+import com.fitset.workout.domain.QWorkoutExerciseSet;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
@@ -22,9 +22,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class WorkoutVolumeRankingDao {
 
-    private static final QWorkoutEntity WORKOUT = QWorkoutEntity.workoutEntity;
-    private static final QWorkoutExerciseEntity WORKOUT_EXERCISE = QWorkoutExerciseEntity.workoutExerciseEntity;
-    private static final QWorkoutExerciseSetEntity EXERCISE_SET = QWorkoutExerciseSetEntity.workoutExerciseSetEntity;
+    private static final QWorkout WORKOUT = QWorkout.workout;
+    private static final QWorkoutExercise WORKOUT_EXERCISE = QWorkoutExercise.workoutExercise;
+    private static final QWorkoutExerciseSet EXERCISE_SET = QWorkoutExerciseSet.workoutExerciseSet;
 
     private static final NumberExpression<BigDecimal> VOLUME =
             EXERCISE_SET.weight.multiply(EXERCISE_SET.reps).sumBigDecimal();
@@ -35,9 +35,9 @@ public class WorkoutVolumeRankingDao {
             select count(t.userId)
             from (
                 select w.userId as userId, sum(s.weight * s.reps) as volume
-                from WorkoutExerciseSetEntity s
-                    join WorkoutExerciseEntity we on we.id = s.workoutExerciseId
-                    join WorkoutEntity w on w.id = we.workoutId
+                from WorkoutExerciseSet s
+                    join WorkoutExercise we on we.id = s.workoutExercise.id
+                    join Workout w on w.id = we.workout.id
                 where w.startedAt >= :startInclusive and w.startedAt < :endExclusive
                     and s.weight is not null and s.reps is not null
                 group by w.userId
@@ -52,8 +52,8 @@ public class WorkoutVolumeRankingDao {
         List<Tuple> rows = queryFactory
                 .select(WORKOUT.userId, VOLUME)
                 .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExerciseId))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workoutId))
+                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
+                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
                 .where(startedIn(window), weighted())
                 .groupBy(WORKOUT.userId)
                 .orderBy(VOLUME.desc(), WORKOUT.userId.asc())
@@ -69,8 +69,8 @@ public class WorkoutVolumeRankingDao {
         return queryFactory
                 .select(VOLUME)
                 .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExerciseId))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workoutId))
+                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
+                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
                 .where(WORKOUT.userId.eq(userId), startedIn(window), weighted())
                 .fetchOne();
     }
@@ -79,8 +79,8 @@ public class WorkoutVolumeRankingDao {
         Long count = queryFactory
                 .select(WORKOUT.userId.countDistinct())
                 .from(EXERCISE_SET)
-                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExerciseId))
-                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workoutId))
+                .join(WORKOUT_EXERCISE).on(WORKOUT_EXERCISE.id.eq(EXERCISE_SET.workoutExercise.id))
+                .join(WORKOUT).on(WORKOUT.id.eq(WORKOUT_EXERCISE.workout.id))
                 .where(startedIn(window), weighted())
                 .fetchOne();
 
