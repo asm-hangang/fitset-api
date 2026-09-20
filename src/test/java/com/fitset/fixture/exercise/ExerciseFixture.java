@@ -9,7 +9,6 @@ import java.util.UUID;
 
 public final class ExerciseFixture {
 
-    /** src/test/resources/application.yaml 의 fitset.media.base-url 과 같은 값이다. */
     public static final String CDN_BASE_URL = "https://cdn.test";
 
     public static final String BENCH_PRESS_NAME = "바벨 벤치프레스";

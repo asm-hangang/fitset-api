@@ -48,7 +48,6 @@ public final class ExercisePersister {
         return em.find(Exercise.class, entity.getId());
     }
 
-    /** thumbnailKey 가 유일해야 해서 벤치프레스를 한 번 더 심을 수 없다. 두 번째 종목이 필요한 자리가 쓴다. */
     public static Exercise persistSquat(EntityManager em, UUID equipmentId) {
         return persist(em, ExerciseFixture.squatEntity(equipmentId));
     }

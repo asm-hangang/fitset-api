@@ -43,7 +43,6 @@ public class Exercise extends BaseEntity {
     @Column(name = "equipment_id", nullable = false)
     private UUID equipmentId;
 
-    // 수행 절차는 종목 안에서만 읽고 쓰는 값이라 별도 테이블 대신 JSON 한 칼럼에 둔다.
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "json")
     private List<Instruction> instructions;

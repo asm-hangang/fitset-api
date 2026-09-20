@@ -25,7 +25,6 @@ public final class MuscleFixture {
         return withId(tricepsEntity(), id);
     }
 
-    /** 엔티티 식별자는 영속화 시점에 생기므로, DB 없이 도는 테스트에서는 심어 준다. */
     private static Muscle withId(Muscle entity, UUID id) {
         ReflectionTestUtils.setField(entity, "id", id);
 
