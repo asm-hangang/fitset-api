@@ -1,6 +1,6 @@
 package com.fitset.exercise.dto;
 
-import com.fitset.exercise.component.MediaUrlFactory;
+import com.fitset.exercise._config.MediaProperties;
 import com.fitset.exercise.domain.Equipment;
 import java.util.List;
 import java.util.UUID;
@@ -14,13 +14,13 @@ public record EquipmentResponse(
 
     public static List<EquipmentResponse> ofAll(
             List<Equipment> equipments,
-            MediaUrlFactory mediaUrlFactory
+            MediaProperties mediaProperties
     ) {
-        return equipments.stream().map(equipment -> of(equipment, mediaUrlFactory)).toList();
+        return equipments.stream().map(equipment -> of(equipment, mediaProperties)).toList();
     }
 
-    public static EquipmentResponse of(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
+    public static EquipmentResponse of(Equipment equipment, MediaProperties mediaProperties) {
         return new EquipmentResponse(equipment.getId(), equipment.getName(), equipment.getDescription(),
-                mediaUrlFactory.url(equipment.getThumbnailKey()));
+                mediaProperties.url(equipment.getThumbnailKey()));
     }
 }

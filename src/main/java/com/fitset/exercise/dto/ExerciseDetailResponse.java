@@ -3,7 +3,7 @@ package com.fitset.exercise.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise.component.MediaUrlFactory;
+import com.fitset.exercise._config.MediaProperties;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
@@ -37,7 +37,7 @@ public record ExerciseDetailResponse(
             List<ExerciseMuscle> exerciseMuscles,
             List<Muscle> muscles,
             Equipment equipment,
-            MediaUrlFactory mediaUrlFactory
+            MediaProperties mediaProperties
     ) {
         Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
 
@@ -48,10 +48,10 @@ public record ExerciseDetailResponse(
                 exercise.getExerciseType(),
                 InnerMuscleResponse.ofRole(exerciseMuscles, MuscleRole.PRIMARY, muscleById),
                 InnerMuscleResponse.ofRole(exerciseMuscles, MuscleRole.SECONDARY, muscleById),
-                InnerEquipmentResponse.of(equipment, mediaUrlFactory),
+                InnerEquipmentResponse.of(equipment, mediaProperties),
                 InnerInstructionResponse.ofAll(exercise.getInstructions()),
-                mediaUrlFactory.url(exercise.getThumbnailKey()),
-                mediaUrlFactory.url(exercise.getVideoKey()));
+                mediaProperties.url(exercise.getThumbnailKey()),
+                mediaProperties.url(exercise.getVideoKey()));
     }
 
     public record InnerInstructionResponse(

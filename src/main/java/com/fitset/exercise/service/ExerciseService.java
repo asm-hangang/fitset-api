@@ -4,7 +4,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
-import com.fitset.exercise.component.MediaUrlFactory;
+import com.fitset.exercise._config.MediaProperties;
 import com.fitset.exercise.domain.Equipment;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
@@ -32,7 +32,7 @@ public class ExerciseService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
     private final EquipmentRepository equipmentRepository;
-    private final MediaUrlFactory mediaUrlFactory;
+    private final MediaProperties mediaProperties;
 
     public List<ExerciseResponse> getExercises() {
         List<Exercise> exercises = exerciseRepository.findAll();
@@ -40,7 +40,7 @@ public class ExerciseService {
                 exercises.stream().map(Exercise::getId).toList());
 
         return ExerciseResponse.ofAll(exercises, exerciseMuscles,
-                muscleRepository.findAll(), equipmentRepository.findAll(), mediaUrlFactory);
+                muscleRepository.findAll(), equipmentRepository.findAll(), mediaProperties);
     }
 
     public ExerciseDetailResponse getExercise(UUID exerciseId) {
@@ -52,14 +52,14 @@ public class ExerciseService {
         List<Muscle> muscles = muscleRepository.findAllByIdIn(
                 exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));
 
-        return ExerciseDetailResponse.of(exercise, exerciseMuscles, muscles, equipment, mediaUrlFactory);
+        return ExerciseDetailResponse.of(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
     }
 
     public List<MuscleResponse> getMuscles() {
-        return MuscleResponse.ofAll(muscleRepository.findAll(), mediaUrlFactory);
+        return MuscleResponse.ofAll(muscleRepository.findAll(), mediaProperties);
     }
 
     public List<EquipmentResponse> getEquipments() {
-        return EquipmentResponse.ofAll(equipmentRepository.findAll(), mediaUrlFactory);
+        return EquipmentResponse.ofAll(equipmentRepository.findAll(), mediaProperties);
     }
 }

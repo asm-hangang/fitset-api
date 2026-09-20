@@ -4,7 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.exercise.component.MediaUrlFactory;
+import com.fitset.exercise._config.MediaProperties;
 import com.fitset.exercise.domain.Difficulty;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.MuscleRole;
@@ -33,7 +33,7 @@ public record ExerciseResponse(
             List<ExerciseMuscle> exerciseMuscles,
             List<Muscle> muscles,
             List<Equipment> equipments,
-            MediaUrlFactory mediaUrlFactory
+            MediaProperties mediaProperties
     ) {
         Map<UUID, List<ExerciseMuscle>> musclesByExerciseId =
                 exerciseMuscles.stream().collect(groupingBy(ExerciseMuscle::getExerciseId));
@@ -46,7 +46,7 @@ public record ExerciseResponse(
                         musclesByExerciseId.getOrDefault(exercise.getId(), List.of()),
                         muscleById,
                         equipmentById.get(exercise.getEquipmentId()),
-                        mediaUrlFactory))
+                        mediaProperties))
                 .toList();
     }
 
@@ -55,7 +55,7 @@ public record ExerciseResponse(
             List<ExerciseMuscle> exerciseMuscles,
             Map<UUID, Muscle> muscleById,
             Equipment equipment,
-            MediaUrlFactory mediaUrlFactory
+            MediaProperties mediaProperties
     ) {
         return new ExerciseResponse(
                 exercise.getId(),
@@ -64,9 +64,9 @@ public record ExerciseResponse(
                 exercise.getExerciseType(),
                 InnerMuscleResponse.ofRole(exerciseMuscles, MuscleRole.PRIMARY, muscleById),
                 InnerMuscleResponse.ofRole(exerciseMuscles, MuscleRole.SECONDARY, muscleById),
-                InnerEquipmentResponse.of(equipment, mediaUrlFactory),
-                mediaUrlFactory.url(exercise.getThumbnailKey()),
-                mediaUrlFactory.url(exercise.getVideoKey()));
+                InnerEquipmentResponse.of(equipment, mediaProperties),
+                mediaProperties.url(exercise.getThumbnailKey()),
+                mediaProperties.url(exercise.getVideoKey()));
     }
 
     public record InnerMuscleResponse(
@@ -93,9 +93,9 @@ public record ExerciseResponse(
             String thumbnailUrl
     ) {
 
-        static InnerEquipmentResponse of(Equipment equipment, MediaUrlFactory mediaUrlFactory) {
+        static InnerEquipmentResponse of(Equipment equipment, MediaProperties mediaProperties) {
             return new InnerEquipmentResponse(equipment.getId(), equipment.getName(),
-                    mediaUrlFactory.url(equipment.getThumbnailKey()));
+                    mediaProperties.url(equipment.getThumbnailKey()));
         }
     }
 }
