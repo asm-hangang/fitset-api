@@ -1,8 +1,14 @@
-# CD 비활성화. 아래 내용은 전부 주석이다.
+# CD 비활성화.
 #
 # stage 를 받을 준비가 아직 안 됐다 — GITOPS_REPO_TOKEN 시크릿, stage RDS 초기화,
 # /fitset/stage/db/url SSM 파라미터가 모두 미등록이라 main 에 머지해도 태그 갱신 단계에서
-# 실패한다. 준비가 끝나면 이 주석을 걷어내 그대로 되살린다.
+# 실패한다.
+#
+# .github/workflows/ 밖에 두어 GitHub 이 워크플로로 읽지 않게 했다. workflows/ 안에
+# 주석만 남기면 실행할 잡이 없어 푸시마다 0 초짜리 실패 런이 쌓인다.
+#
+# 되살리는 법: 위 셋을 등록한 뒤 이 파일을 .github/workflows/cd.yml 로 옮기고
+# 아래 주석(#)을 걷어낸다.
 
 # name: CD
 #
