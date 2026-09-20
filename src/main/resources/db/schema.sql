@@ -225,3 +225,45 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     KEY idx_workout_exercise_set_history_duration (user_id, exercise_id, duration),
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 소셜 피드 계층: post → post_comment / post_like.
+-- workout_id 는 게시글에 붙인 본인 운동 기록 참조. 기록이 지워져도 게시글은 남으므로 ON DELETE SET NULL.
+-- idx_post_created_at: 피드는 사용자로 좁히지 않고 전체를 최신순으로 읽는다. 그 정렬용.
+CREATE TABLE IF NOT EXISTS post (
+    id         BINARY(16)    NOT NULL,
+    user_id    BINARY(16)    NOT NULL,
+    workout_id BINARY(16),
+    content    VARCHAR(1000) NOT NULL,
+    created_at DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_post_created_at (created_at),
+    CONSTRAINT fk_post_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
+    CONSTRAINT fk_post_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id) ON DELETE SET NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS post_comment (
+    id         BINARY(16)   NOT NULL,
+    post_id    BINARY(16)   NOT NULL,
+    user_id    BINARY(16)   NOT NULL,
+    content    VARCHAR(500) NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_post_comment_post (post_id),
+    CONSTRAINT fk_post_comment_post FOREIGN KEY (post_id) REFERENCES post (id),
+    CONSTRAINT fk_post_comment_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- uk_post_like: 한 사용자는 한 게시글에 좋아요를 한 번만 남긴다. 애그리거트가 중복을 거르지만 동시 요청의 보루다.
+CREATE TABLE IF NOT EXISTS post_like (
+    id         BINARY(16)  NOT NULL,
+    post_id    BINARY(16)  NOT NULL,
+    user_id    BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_post_like (post_id, user_id),
+    CONSTRAINT fk_post_like_post FOREIGN KEY (post_id) REFERENCES post (id),
+    CONSTRAINT fk_post_like_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
