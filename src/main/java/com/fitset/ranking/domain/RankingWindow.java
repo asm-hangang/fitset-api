@@ -12,7 +12,6 @@ public record RankingWindow(
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
 
-    // 모두가 같은 창을 봐야 순위가 비교 가능하므로, 기간은 요청이 고르는 값이 아니라 지금 시각에서 끊는다.
     public static RankingWindow of(RankingPeriod period, Instant now) {
         LocalDate today = LocalDate.ofInstant(now, ZONE);
         LocalDate from = switch (period) {

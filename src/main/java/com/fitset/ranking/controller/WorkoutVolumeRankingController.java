@@ -25,7 +25,6 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/rankings/workout-volume", version = "1")
     public PaginationResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
-            // 남의 닉네임·프로필을 내보내는 응답이라 로그인한 사용자에게만 연다. 401 은 이 인자의 리졸버가 낸다.
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
             @RequestParam(defaultValue = "0") int page,
