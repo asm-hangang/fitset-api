@@ -6,6 +6,7 @@ public record Muscle(
         UUID id,
         String name,
         String description,
-        String thumbnailUrl
+        String thumbnailUrl,
+        int recoveryHalfLifeHours
 ) {
 }

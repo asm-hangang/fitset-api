@@ -34,7 +34,7 @@ public final class ExercisePersister {
         em.flush();
         return entities.stream()
                 .map(entity -> new Muscle(entity.getId(), entity.getName(), entity.getDescription(),
-                        ExerciseFixture.url(entity.getThumbnailKey())))
+                        ExerciseFixture.url(entity.getThumbnailKey()), entity.getRecoveryHalfLifeHours()))
                 .toList();
     }
 

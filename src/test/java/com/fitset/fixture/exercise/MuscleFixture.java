@@ -7,6 +7,10 @@ import java.util.UUID;
 
 public final class MuscleFixture {
 
+    public static final int CHEST_HALF_LIFE_HOURS = 48;
+    public static final int BACK_HALF_LIFE_HOURS = 48;
+    public static final int TRICEPS_HALF_LIFE_HOURS = 24;
+
     private static final String CHEST_DESCRIPTION = "가슴 앞면을 덮는 대흉근.";
     private static final String BACK_DESCRIPTION = "등 전체를 아우르는 근육.";
     private static final String TRICEPS_DESCRIPTION = "팔 뒤쪽 근육.";
@@ -18,22 +22,30 @@ public final class MuscleFixture {
     }
 
     public static Muscle chest(UUID id) {
-        return new Muscle(id, "가슴", CHEST_DESCRIPTION, ExerciseFixture.url("muscles/chest.webp"));
+        return new Muscle(id, "가슴", CHEST_DESCRIPTION, ExerciseFixture.url("muscles/chest.webp"),
+                CHEST_HALF_LIFE_HOURS);
     }
 
     public static Muscle back() {
-        return new Muscle(UUID.randomUUID(), "등", BACK_DESCRIPTION, ExerciseFixture.url("muscles/back.webp"));
+        return new Muscle(UUID.randomUUID(), "등", BACK_DESCRIPTION, ExerciseFixture.url("muscles/back.webp"),
+                BACK_HALF_LIFE_HOURS);
+    }
+
+    public static Muscle triceps(UUID id) {
+        return new Muscle(id, "삼두", TRICEPS_DESCRIPTION, ExerciseFixture.url("muscles/triceps.webp"),
+                TRICEPS_HALF_LIFE_HOURS);
     }
 
     public static MuscleEntity chestEntity() {
-        return new MuscleEntity("muscles/chest.webp", "가슴", CHEST_DESCRIPTION);
+        return new MuscleEntity("muscles/chest.webp", "가슴", CHEST_DESCRIPTION, CHEST_HALF_LIFE_HOURS);
     }
 
     public static MuscleEntity tricepsEntity() {
-        return new MuscleEntity("muscles/triceps.webp", "삼두", TRICEPS_DESCRIPTION);
+        return new MuscleEntity("muscles/triceps.webp", "삼두", TRICEPS_DESCRIPTION, TRICEPS_HALF_LIFE_HOURS);
     }
 
     public static List<MuscleEntity> defaultEntities() {
-        return List.of(chestEntity(), new MuscleEntity("muscles/back.webp", "등", BACK_DESCRIPTION));
+        return List.of(chestEntity(),
+                new MuscleEntity("muscles/back.webp", "등", BACK_DESCRIPTION, BACK_HALF_LIFE_HOURS));
     }
 }

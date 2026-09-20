@@ -23,9 +23,13 @@ public class MuscleEntity extends BaseEntity {
     @Column(nullable = false)
     private String description;
 
-    public MuscleEntity(String thumbnailKey, String name, String description) {
+    @Column(nullable = false)
+    private int recoveryHalfLifeHours;
+
+    public MuscleEntity(String thumbnailKey, String name, String description, int recoveryHalfLifeHours) {
         this.thumbnailKey = thumbnailKey;
         this.name = name;
         this.description = description;
+        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
     }
 }
