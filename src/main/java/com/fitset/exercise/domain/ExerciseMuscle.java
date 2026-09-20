@@ -1,6 +1,7 @@
 package com.fitset.exercise.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -19,6 +20,7 @@ import lombok.NoArgsConstructor;
                 @UniqueConstraint(
                         name = "uk_exercise_muscle",
                         columnNames = {"exercise_id", "muscle_id", "role"}))
+@AttributeOverride(name = "id", column = @Column(name = "exercise_muscle_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ExerciseMuscle extends BaseEntity {

@@ -1,6 +1,7 @@
 package com.fitset.exercise.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,6 +17,7 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "exercise")
+@AttributeOverride(name = "id", column = @Column(name = "exercise_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Exercise extends BaseEntity {

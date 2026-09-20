@@ -1,6 +1,7 @@
 package com.fitset.workout.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,6 +17,7 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "workout_exercise_set_history")
+@AttributeOverride(name = "id", column = @Column(name = "workout_exercise_set_history_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExerciseSet extends BaseEntity {
@@ -27,7 +29,7 @@ public class WorkoutExerciseSet extends BaseEntity {
     @JoinColumn(name = "workout_exercise_history_id", nullable = false)
     private WorkoutExercise workoutExercise;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "social_user_id", nullable = false)
     private UUID userId;
 
     @Column(name = "exercise_id", nullable = false)

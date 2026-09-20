@@ -1,6 +1,7 @@
 package com.fitset.exercise.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -10,6 +11,7 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "equipment")
+@AttributeOverride(name = "id", column = @Column(name = "equipment_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Equipment extends BaseEntity {

@@ -2,6 +2,7 @@ package com.fitset.workout.domain;
 
 import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -21,6 +22,7 @@ import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "workout_exercise_history")
+@AttributeOverride(name = "id", column = @Column(name = "workout_exercise_history_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExercise extends BaseEntity {

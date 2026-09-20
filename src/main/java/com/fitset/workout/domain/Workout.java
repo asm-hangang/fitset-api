@@ -6,6 +6,7 @@ import com.fitset._common.exception.BusinessException;
 import com.fitset._common.exception.ErrorCode;
 import com.fitset._common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
@@ -23,11 +24,12 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "workout_history")
+@AttributeOverride(name = "id", column = @Column(name = "workout_history_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "social_user_id", nullable = false)
     private UUID userId;
 
     @Column(name = "workout_template_id")

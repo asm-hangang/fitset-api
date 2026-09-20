@@ -1,6 +1,7 @@
 package com.fitset.user.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,11 +16,12 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "user_profile")
+@AttributeOverride(name = "id", column = @Column(name = "user_profile_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserProfile extends BaseEntity {
 
-    @Column(name = "user_id", nullable = false, unique = true)
+    @Column(name = "social_user_id", nullable = false, unique = true)
     private UUID userId;
 
     @Column(nullable = false)
