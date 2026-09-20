@@ -10,8 +10,8 @@
 
 ```
 src/main/java/com/fitset
-├── _config/          MetricsConfig · OpenApiConfig · QuerydslConfig · WebConfig — 전역 설정
-├── _resolver/        JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
+├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig,
+│                     그리고 JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
 ├── auth/             controller/ · service/ · repository/ + domain/ · dto/
 │   ├── client/       공급자에게 물어보는 기술 — RestClient
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
@@ -26,9 +26,10 @@ src/main/java/com/fitset
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
 ├── ranking/          사용자 간 볼륨 순위. stats 와 같은 모양
-└── common/           BusinessException · TraceIdFilter … — feature 가 아니다
-    ├── dto/          ApiResponse · ListApiResponse · PaginationResponse
-    └── page/         PageQuery — 페이지 요청값
+├── exception/        BusinessException · ErrorCode · ApiError · FieldErrorDetail
+│                     · GlobalExceptionHandler — feature 가 아니다
+├── domain/           BaseEntity — 모든 엔티티의 생성·수정 시각
+└── dto/              ListApiResponse · PaginationResponse · PageQuery
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
@@ -38,7 +39,7 @@ src/main/java/com/fitset
 - **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 두지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**
 - **feature 설정은 `_config/` 에 둔다.** `@ConfigurationProperties` record 로 적고(`MediaProperties`·`TokenProperties`), 진입점의 `@ConfigurationPropertiesScan` 이 활성화한다.
-- **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다.
+- **최상위 `exception`·`domain`·`dto`·`_config` 는 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정은 그 feature 의 `_config/` 에 둔다.
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
 
 ### 기술 격리
@@ -104,7 +105,7 @@ public record AuthToken(
   - 요청 매핑, `@Valid`로 요청 DTO 검증, Service 호출, 응답 DTO 반환.
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
   - 반환 타입은 **응답 DTO 그대로** 둔다. 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다.
-  - **공통 래퍼(`ApiResponse<T>`)는 컨트롤러에서 감싸지 않는다.** `ApiResponseAdvice`가 응답 본문을 `traceId` + `data`로 감싼다.
+  - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 DTO 가 곧 응답 본문이다.
   - 전건 목록만 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 서비스가 `PaginationResponse` 를 그대로 돌려주므로 컨트롤러는 넘겨 주기만 한다**(§7).
   - **파라미터는 목표 타입으로 직접 받는다.** `@RequestParam YearMonth yearMonth` 면 파싱·형식 오류·필수 누락을 스프링이 처리하고 `GlobalExceptionHandler` 가 400 `INVALID_REQUEST` 로 바꾼다. `String` 으로 받아 서비스에서 파싱하지 않는다.
 - **하지 말 것**
@@ -130,7 +131,7 @@ public class WorkoutController implements WorkoutApi {
 
     @Override
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping(path = "/workouts", version = "1")
+    @PostMapping("/api/v1/workouts")
     public WorkoutDetailResponse createWorkout(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
@@ -335,7 +336,7 @@ public class BusinessException extends RuntimeException {
 - 처리 대상:
   - `BusinessException` → 해당 `ErrorCode`의 상태·코드로 응답.
   - `MethodArgumentNotValidException`(`@Valid` 검증 실패) → `INVALID_REQUEST` + 필드별 `details`.
-  - **요청값을 읽다 실패한 예외도 같이 `INVALID_REQUEST`(400)** + `details` 로 답한다. `MethodArgumentTypeMismatchException`(`@PathVariable UUID` 에 UUID 가 아닌 값, `page` 에 숫자가 아닌 값) · `MissingServletRequestParameterException`(필수 파라미터 누락) · `HttpMessageNotReadableException`(본문 JSON 파싱 실패)다. **핸들러를 두지 않으면 클라이언트 잘못이 서버 잘못으로 나간다** — 앞의 것은 `ErrorResponse` 를 구현하지 않아 catch-all 에 걸려 `500` 이 되고, 뒤의 둘은 `400` 이지만 `error.code` 가 규약에 없는 `BAD_REQUEST` 가 된다.
+  - **요청값을 읽다 실패한 예외도 같이 `INVALID_REQUEST`(400)** + `details` 로 답한다. `MethodArgumentTypeMismatchException`(`@PathVariable UUID` 에 UUID 가 아닌 값, `page` 에 숫자가 아닌 값) · `MissingServletRequestParameterException`(필수 파라미터 누락) · `HttpMessageNotReadableException`(본문 JSON 파싱 실패)다. **핸들러를 두지 않으면 클라이언트 잘못이 서버 잘못으로 나간다** — 앞의 것은 `ErrorResponse` 를 구현하지 않아 catch-all 에 걸려 `500` 이 되고, 뒤의 둘은 `400` 이지만 `code` 가 규약에 없는 `BAD_REQUEST` 가 된다.
   - 그 외 미처리 예외 → `INTERNAL_ERROR`(500). 스택트레이스는 로그로만, 응답 본문에 노출 금지.
 
 ```java
@@ -343,35 +344,32 @@ public class BusinessException extends RuntimeException {
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
+    public ResponseEntity<ApiError> handleBusiness(BusinessException e) {
         ErrorCode code = e.getErrorCode();
         return ResponseEntity.status(code.getStatus())
-                .body(ApiResponse.error(code.name(), code.getMessage()));
+                .body(new ApiError(code.name(), code.getMessage(), List.of()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException e) {
-        List<FieldErrorDetail> details = e.getBindingResult().getFieldErrors().stream()
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException e) {
+        return invalidRequest(e.getBindingResult().getFieldErrors().stream()
                 .map(FieldErrorDetail::from)
-                .toList();
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(ErrorCode.INVALID_REQUEST.name(),
-                        ErrorCode.INVALID_REQUEST.getMessage(), details));
+                .toList());
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception e) {
+    public ResponseEntity<ApiError> handleUnexpected(Exception e) {
         log.error("Unhandled exception", e);   // 상세는 로그로만
         ErrorCode code = ErrorCode.INTERNAL_ERROR;
         return ResponseEntity.status(code.getStatus())
-                .body(ApiResponse.error(code.name(), code.getMessage()));
+                .body(new ApiError(code.name(), code.getMessage(), List.of()));
     }
 }
 ```
 
 ### 5.4 규칙 요약
 
-- 검증 실패는 항상 `INVALID_REQUEST`(400) + `error.details`에 필드별 사유.
+- 검증 실패는 항상 `INVALID_REQUEST`(400) + `details`에 필드별 사유.
 - 존재하지 않는 리소스는 `자원_NOT_FOUND`(404), 권한 위반은 `자원_FORBIDDEN`(403) 또는 공통 `FORBIDDEN`.
 - 예외 메시지는 사용자 노출용(한글)으로 간결하게. 민감정보·내부 구현 노출 금지.
 - 새 `ErrorCode` 추가 시 정본(api-conventions)과 동기화한다.
@@ -420,24 +418,21 @@ public static WorkoutDetailResponse of(
   - **생성 응답은 식별자만 담는다.** 예외는 §1 참고.
   - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
 
-## 7. 공통 응답 래퍼
+## 7. 응답 형식
 
-- 모든 응답은 `common.dto`의 **`ApiResponse<T>`** 로 감싼다(`traceId` + `data` 또는 `error`). 포맷은 api-conventions §5 정본.
-- **감싸는 주체는 `common.ApiResponseAdvice`다.** 성공 응답은 Controller가 반환한 본문을 advice가 감싸고, 오류 응답은 `GlobalExceptionHandler`가 `ApiResponse.error(...)`로 직접 만든다(이미 감싼 응답은 advice가 건드리지 않는다).
-- 목록은 `data`에 담되, 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`), 페이지네이션 목록은 **`PaginationResponse<T>`**(`items` + `hasNext`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
-- 전건 목록은 Controller가 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 Service 가 `PaginationResponse<T>` 를 그대로 반환**하고 Controller 는 넘겨 주기만 한다 — 한 페이지를 자르고 `hasNext` 를 판단하는 자리가 하나여야 해서다.
+- **성공 응답은 봉투가 없다.** Controller 가 반환한 응답 DTO 가 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
+- 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다.
+- 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`), 페이지네이션 목록은 **`PaginationResponse<T>`**(`items` + `hasNext`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
+- 전건 목록은 Controller 가 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 Service 가 `PaginationResponse<T>` 를 그대로 반환**하고 Controller 는 넘겨 주기만 한다 — 한 페이지를 자르고 `hasNext` 를 판단하는 자리가 하나여야 해서다.
 - **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao` · 조회 전용 서비스)이 만든다.** `PageQuery`(page + limit)를 받아 한 건 더 읽고 `PaginationResponse<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
-- 정적 팩토리 `ApiResponse.ok(data)`·`ApiResponse.error(code, message[, details])`는 advice와 예외 핸들러가 쓴다. Controller에서는 호출하지 않는다.
-- `traceId`는 공통 필터/인터셉터에서 생성해 채운다. 개별 Controller/Service가 직접 세팅하지 않는다.
+- **API 버전은 매핑 경로에 직접 적는다**(`@GetMapping("/api/v1/workouts")`). 공통 접두어 설정이나 `version` 속성을 두지 않는다 — 경로만 보면 어디로 붙는 엔드포인트인지 알 수 있어야 한다.
 
 ```java
-public record ApiResponse<T>(
-        String traceId,
-        T data,
-        ApiError error
+public record ApiError(                               // 오류 응답
+        String code,
+        String message,
+        List<FieldErrorDetail> details
 ) {
-    public static <T> ApiResponse<T> ok(T data) { /* traceId 주입 */ }
-    public static <T> ApiResponse<T> error(String code, String message) { /* ... */ }
 }
 
 public record ListApiResponse<T>(List<T> items) {}   // 전건 목록(페이지네이션 없음)

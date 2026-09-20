@@ -8,7 +8,7 @@
 작업 전 해당 규약을 따른다.
 
 - [API 기본 규약](docs/api-conventions.md) — 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답
-- [코드 컨벤션](docs/code-conventions.md) — Controller/Service/Domain/Repository 계층별 규칙, 예외·에러코드, DTO, 공통 응답 래퍼
+- [코드 컨벤션](docs/code-conventions.md) — Controller/Service/Domain/Repository 계층별 규칙, 예외·에러코드, DTO, 응답 형식
 - [테스트 컨벤션](docs/test-conventions.md) — 단위·통합 테스트 전략, `@Nested` 유저스토리 구조, 한글 메서드명
 - [Git 컨벤션](docs/git-conventions.md) — 브랜치 전략(main 단일)·커밋 메시지·PR 규칙·라벨 체계
 
@@ -28,7 +28,7 @@
 
 ## 핵심 요약
 
-- 응답은 `traceId` + `data`(목록은 `data.items`+`data.hasNext`) / 실패는 `error`.
+- 응답은 DTO 그대로(목록은 `items`, 페이지는 `items`+`hasNext`) / 실패는 `code`·`message`·`details`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
 - 계층은 `controller` → `service` → `repository`/`dao` 넷. 구현 역할(`Reader`·`Manager`·`Finder`) 두지 않는다.
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
