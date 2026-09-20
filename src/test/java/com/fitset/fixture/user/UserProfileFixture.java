@@ -38,7 +38,11 @@ public final class UserProfileFixture {
     }
 
     public static UserProfileEntity profileEntity(UUID userId) {
-        return new UserProfileEntity(userId, NICKNAME, PROFILE_IMAGE_URL, Gender.MALE,
+        return profileEntity(userId, NICKNAME);
+    }
+
+    public static UserProfileEntity profileEntity(UUID userId, String nickname) {
+        return new UserProfileEntity(userId, nickname, PROFILE_IMAGE_URL, Gender.MALE,
                 BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
     }
 }

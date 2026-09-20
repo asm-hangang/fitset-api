@@ -1,0 +1,126 @@
+package com.fitset.ranking.controller;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fitset.ApiIntegrationTestSupport;
+import com.fitset.exercise.domain.Exercise;
+import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
+import com.fitset.fixture.workout.WorkoutPersister;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.ResultActions;
+
+class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
+
+    private UUID ownerId;
+    private UUID otherId;
+    private Exercise bench;
+
+    @BeforeEach
+    void setUp() {
+        ownerId = UUID.randomUUID();
+        otherId = UUID.randomUUID();
+        bench = ExercisePersister.persistBenchPress(em);
+    }
+
+    // 기간은 서버가 지금 시각에서 끊으므로, 기록도 지금 시각에 남겨야 이번 주에 든다.
+    private void 방금_운동을_남긴다(UUID userId) {
+        Instant now = Instant.now();
+        WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, now, now.plusSeconds(3600));
+    }
+
+    private ResultActions 랭킹을_조회한다() throws Exception {
+        return mockMvc.perform(get("/api/v1/rankings/workout-volume")
+                .param("period", "WEEKLY")
+                .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)));
+    }
+
+    private ResultActions 내_순위를_조회한다() throws Exception {
+        return mockMvc.perform(get("/api/v1/rankings/workout-volume/me")
+                .param("period", "WEEKLY")
+                .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)));
+    }
+
+    @Nested
+    class 사용자는_기간별_볼륨_랭킹을_조회할_수_있다 {
+
+        @Test
+        void 조회에_성공하면_200과_순위_목록() throws Exception {
+            UserPersister.persistProfile(em, ownerId, "일등");
+            UserPersister.persistProfile(em, otherId, "이등");
+            방금_운동을_남긴다(ownerId);
+            방금_운동을_남긴다(ownerId);
+            방금_운동을_남긴다(otherId);
+
+            랭킹을_조회한다()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.traceId").exists())
+                    .andExpect(jsonPath("$.data.items.length()").value(2))
+                    .andExpect(jsonPath("$.data.items[0].rank").value(1))
+                    .andExpect(jsonPath("$.data.items[0].nickname").value("일등"))
+                    .andExpect(jsonPath("$.data.items[0].volume").value(2160.00))
+                    .andExpect(jsonPath("$.data.items[1].rank").value(2))
+                    .andExpect(jsonPath("$.data.page.hasNext").value(false));
+        }
+
+        @Test
+        void 기록이_없으면_200과_빈_목록() throws Exception {
+            랭킹을_조회한다()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items").isArray())
+                    .andExpect(jsonPath("$.data.items.length()").value(0));
+        }
+
+        @Test
+        void 토큰이_없으면_401() throws Exception {
+            mockMvc.perform(get("/api/v1/rankings/workout-volume").param("period", "WEEKLY"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void 없는_기간이면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(get("/api/v1/rankings/workout-volume")
+                            .param("period", "DAILY")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        }
+    }
+
+    @Nested
+    class 사용자는_기간별_볼륨_내_순위를_조회할_수_있다 {
+
+        @Test
+        void 조회에_성공하면_200과_내_순위() throws Exception {
+            UserPersister.persistProfile(em, ownerId);
+            방금_운동을_남긴다(otherId);
+            방금_운동을_남긴다(otherId);
+            방금_운동을_남긴다(ownerId);
+
+            내_순위를_조회한다()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.rank").value(2))
+                    .andExpect(jsonPath("$.data.volume").value(1080.00))
+                    .andExpect(jsonPath("$.data.participantCount").value(2));
+        }
+
+        @Test
+        void 기간_안_기록이_없으면_200과_rank_null() throws Exception {
+            UserPersister.persistProfile(em, ownerId);
+            방금_운동을_남긴다(otherId);
+
+            내_순위를_조회한다()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.rank").value((Object) null))
+                    .andExpect(jsonPath("$.data.volume").value(0.00))
+                    .andExpect(jsonPath("$.data.participantCount").value(1));
+        }
+    }
+}

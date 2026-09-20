@@ -175,6 +175,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_template (
 -- 세트 weight·reps 는 항상 기록(NOT NULL), duration/rest 는 기본 0.
 -- workout_template_id 는 어떤 루틴으로 시작한 운동 기록인지의 참조. 빈 운동이면 NULL.
 -- 루틴이 삭제돼도 운동 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
+-- idx_workout_history_started_at: 랭킹은 사용자로 먼저 좁히지 못하고 기간으로만 걸러 전 사용자를 접는다. 그 범위 스캔용.
 CREATE TABLE IF NOT EXISTS workout_history (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,
@@ -185,6 +186,7 @@ CREATE TABLE IF NOT EXISTS workout_history (
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
+    KEY idx_workout_history_started_at (started_at),
     CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
