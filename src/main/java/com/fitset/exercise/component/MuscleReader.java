@@ -39,7 +39,7 @@ public class MuscleReader {
     private List<Muscle> toMuscles(List<MuscleEntity> entities) {
         return entities.stream()
                 .map(entity -> new Muscle(entity.getId(), entity.getName(), entity.getDescription(),
-                        mediaUrlFactory.url(entity.getThumbnailKey())))
+                        mediaUrlFactory.url(entity.getThumbnailKey()), entity.getRecoveryHalfLifeHours()))
                 .toList();
     }
 }

@@ -35,30 +35,30 @@ INSERT INTO equipment (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN
     ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
 
 -- 근육 (muscle)
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/back.webp', '등', '광배근과 능형근을 아우르는 등 전체. 당기는 동작에서 팔을 몸쪽으로 끌어당긴다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/biceps.webp', '이두근', '팔 앞쪽 근육. 팔꿈치를 굽히고 손목을 바깥으로 돌린다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/calves.webp', '종아리', '정강이 뒤쪽 근육. 발목을 펴 몸을 밀어 올린다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/chest.webp', '가슴', '가슴 앞면을 덮는 대흉근. 미는 동작에서 팔을 몸 앞쪽으로 모은다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/core.webp', '코어', '복근과 허리를 잇는 몸통 중심부. 상체와 하체를 연결하고 자세를 지탱한다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/forearms.webp', '전완근', '팔꿈치와 손목 사이 근육. 쥐는 힘을 내 그립을 유지한다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/glutes.webp', '둔근', '엉덩이를 덮는 근육. 고관절을 펴 몸을 일으키는 하체 힘의 중심이다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/hamstrings.webp', '햄스트링', '허벅지 뒤쪽 근육. 무릎을 굽히고 고관절을 편다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/quadriceps.webp', '대퇴사두근', '허벅지 앞쪽 근육. 무릎을 펴 몸을 밀어 올린다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/shoulders.webp', '어깨', '어깨를 감싸는 삼각근. 팔을 앞·옆·뒤 모든 방향으로 들어 올린다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/trapezius.webp', '승모근', '목과 어깨, 등 위쪽을 덮는 근육. 어깨를 으쓱 올리고 견갑골을 모은다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
-INSERT INTO muscle (id, thumbnail_key, name, description) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/triceps.webp', '삼두근', '팔 뒤쪽 근육. 팔꿈치를 펴 미는 힘을 낸다.') AS new
-    ON DUPLICATE KEY UPDATE name = new.name, description = new.description;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/back.webp', '등', '광배근과 능형근을 아우르는 등 전체. 당기는 동작에서 팔을 몸쪽으로 끌어당긴다.', 48) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/biceps.webp', '이두근', '팔 앞쪽 근육. 팔꿈치를 굽히고 손목을 바깥으로 돌린다.', 24) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/calves.webp', '종아리', '정강이 뒤쪽 근육. 발목을 펴 몸을 밀어 올린다.', 24) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/chest.webp', '가슴', '가슴 앞면을 덮는 대흉근. 미는 동작에서 팔을 몸 앞쪽으로 모은다.', 48) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/core.webp', '코어', '복근과 허리를 잇는 몸통 중심부. 상체와 하체를 연결하고 자세를 지탱한다.', 24) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/forearms.webp', '전완근', '팔꿈치와 손목 사이 근육. 쥐는 힘을 내 그립을 유지한다.', 24) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/glutes.webp', '둔근', '엉덩이를 덮는 근육. 고관절을 펴 몸을 일으키는 하체 힘의 중심이다.', 48) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/hamstrings.webp', '햄스트링', '허벅지 뒤쪽 근육. 무릎을 굽히고 고관절을 편다.', 48) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/quadriceps.webp', '대퇴사두근', '허벅지 앞쪽 근육. 무릎을 펴 몸을 밀어 올린다.', 48) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/shoulders.webp', '어깨', '어깨를 감싸는 삼각근. 팔을 앞·옆·뒤 모든 방향으로 들어 올린다.', 36) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/trapezius.webp', '승모근', '목과 어깨, 등 위쪽을 덮는 근육. 어깨를 으쓱 올리고 견갑골을 모은다.', 36) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
+INSERT INTO muscle (id, thumbnail_key, name, description, recovery_half_life_hours) VALUES (UUID_TO_BIN(UUID(), 1), 'muscles/triceps.webp', '삼두근', '팔 뒤쪽 근육. 팔꿈치를 펴 미는 힘을 낸다.', 24) AS new
+    ON DUPLICATE KEY UPDATE name = new.name, description = new.description, recovery_half_life_hours = new.recovery_half_life_hours;
 
 -- 운동 종목 (exercise)
 INSERT IGNORE INTO exercise (id, name, thumbnail_key, video_key, difficulty, exercise_type, equipment_id, instructions) VALUES (UUID_TO_BIN(UUID(), 1), '복근 스트레칭 변형 4', 'thumbnails/abdominals-stretch-variation-four.webp', 'videos/abdominals-stretch-variation-four.mp4', 'BEGINNER', 'DURATION', (SELECT id FROM equipment WHERE thumbnail_key = 'equipments/bodyweight.webp'), '[{"stepOrder": 1, "content": "바닥에 엎드려 다리를 뒤로 쭉 펴고 손바닥을 어깨 아래에 평평하게 짚는다."}, {"stepOrder": 2, "content": "손으로 바닥을 밀어 가슴을 들어 올리되, 엉덩이와 허벅지는 바닥에 붙인 채 유지한다."}, {"stepOrder": 3, "content": "어깨를 귀에서 멀어지게 아래로 끌어내려 가슴을 열고 복근 스트레칭을 더 깊게 만든다."}, {"stepOrder": 4, "content": "들어 올린 자세를 15~30초간 유지하며 천천히 호흡하고 스트레칭이 자리 잡도록 둔다."}, {"stepOrder": 5, "content": "가슴이 갑자기 바닥으로 떨어지지 않도록 상체를 통제하며 천천히 내린다."}, {"stepOrder": 6, "content": "3~4라운드 반복하며 몸이 풀릴수록 매번 조금씩 더 높이 올라간다."}]');

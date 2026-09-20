@@ -78,12 +78,13 @@ CREATE TABLE IF NOT EXISTS equipment (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS muscle (
-    id            BINARY(16)   NOT NULL,
-    thumbnail_key VARCHAR(255) NOT NULL,
-    name          VARCHAR(255) NOT NULL,
-    description   VARCHAR(255) NOT NULL,
-    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id                       BINARY(16)   NOT NULL,
+    thumbnail_key            VARCHAR(255) NOT NULL,
+    name                     VARCHAR(255) NOT NULL,
+    description              VARCHAR(255) NOT NULL,
+    recovery_half_life_hours INTEGER      NOT NULL DEFAULT 24,
+    created_at               DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at               DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_muscle_thumbnail_key (thumbnail_key)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

@@ -27,6 +27,8 @@ src/main/java/com/fitset
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 entity/ 가 없고,
 │                     조회뿐이라 component/ 없이 service/ 가 dao/ 를 직접 쓴다
+├── recovery/         controller/ · service/ · dao/ + domain/ · dto/
+│                     부위별 회복도. stats 와 같은 모양이지만 기간이 아니라 지금 시각으로 접는다
 └── common/           BusinessException · TraceIdFilter … — feature 가 아니다
     ├── dto/          ApiResponse · ListApiResponse · PageApiResponse
     └── page/         PageQuery · PageSlice — 페이지네이션
