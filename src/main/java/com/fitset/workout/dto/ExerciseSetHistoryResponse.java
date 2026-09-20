@@ -1,8 +1,12 @@
 package com.fitset.workout.dto;
 
-import com.fitset.workout.domain.ExerciseSetHistory;
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
+import com.fitset.workout.domain.WorkoutExerciseSet;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public record ExerciseSetHistoryResponse(
@@ -16,8 +20,18 @@ public record ExerciseSetHistoryResponse(
         boolean personalRecord
 ) {
 
-    public static ExerciseSetHistoryResponse of(ExerciseSetHistory history, boolean personalRecord) {
-        return new ExerciseSetHistoryResponse(history.id(), history.createdAt(), history.sortOrder(),
-                history.weight(), history.reps(), history.duration(), history.rest(), personalRecord);
+    public static List<ExerciseSetHistoryResponse> of(
+            List<WorkoutExerciseSet> sets,
+            List<WorkoutExerciseSet> personalRecords
+    ) {
+        Set<UUID> personalRecordSetIds = personalRecords.stream()
+                .map(WorkoutExerciseSet::getId)
+                .collect(toUnmodifiableSet());
+
+        return sets.stream()
+                .map(set -> new ExerciseSetHistoryResponse(set.getId(), set.getCreatedAt(), set.getSortOrder(),
+                        set.getWeight(), set.getReps(), set.getDuration(), set.getRest(),
+                        personalRecordSetIds.contains(set.getId())))
+                .toList();
     }
 }

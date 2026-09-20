@@ -1,6 +1,6 @@
 package com.fitset.workouttemplate.controller;
 
-import com.fitset.common.dto.PageApiResponse;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
@@ -16,7 +16,7 @@ public interface WorkoutTemplateApi {
     @Operation(
             summary = "루틴 목록 조회",
             description = "본인 소유 루틴을 최근 수정 순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
-    PageApiResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
+    PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             UUID loginUserId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
             @Parameter(description = "페이지당 개수 (1~100)") int limit

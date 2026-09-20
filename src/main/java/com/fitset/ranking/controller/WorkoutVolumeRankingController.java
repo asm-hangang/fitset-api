@@ -1,7 +1,7 @@
 package com.fitset.ranking.controller;
 
 import com.fitset._resolver.LoginUser;
-import com.fitset.common.dto.PageApiResponse;
+import com.fitset.common.dto.PaginationResponse;
 import com.fitset.common.page.PageSlice;
 import com.fitset.ranking.domain.MyVolumeRank;
 import com.fitset.ranking.domain.RankingPeriod;
@@ -26,7 +26,7 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
     @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/rankings/workout-volume", version = "1")
-    public PageApiResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
+    public PaginationResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
             // 남의 닉네임·프로필을 내보내는 응답이라 로그인한 사용자에게만 연다. 401 은 이 인자의 리졸버가 낸다.
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
@@ -35,7 +35,7 @@ public class WorkoutVolumeRankingController implements WorkoutVolumeRankingApi {
     ) {
         PageSlice<VolumeRank> slice = workoutVolumeRankingService.getWorkoutVolumeRanking(period, page, limit);
 
-        return PageApiResponse.of(slice.map(WorkoutVolumeRankingResponse::of));
+        return PaginationResponse.of(slice.map(WorkoutVolumeRankingResponse::of));
     }
 
     @Override

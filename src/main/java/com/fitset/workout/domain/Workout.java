@@ -4,37 +4,95 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.common.BusinessException;
 import com.fitset.common.ErrorCode;
+import com.fitset.common.domain.BaseEntity;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-public record Workout(
-        UUID id,
-        UUID userId,
-        UUID workoutTemplateId,
-        Instant startedAt,
-        Instant endedAt,
-        int activeDuration,
-        List<WorkoutExercise> exercises
-) {
+@Entity
+@Table(name = "workout_history")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Workout extends BaseEntity {
 
-    public int pause() {
-        return (int) Duration.between(startedAt, endedAt).toSeconds() - activeDuration;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
+    @Column(name = "workout_template_id")
+    private UUID workoutTemplateId;
+
+    @Column(name = "started_at", nullable = false)
+    private Instant startedAt;
+
+    @Column(name = "ended_at", nullable = false)
+    private Instant endedAt;
+
+    @Column(name = "active_duration", nullable = false)
+    private int activeDuration;
+
+    @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sortOrder asc")
+    private final List<WorkoutExercise> exercises = new ArrayList<>();
+
+    public Workout(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
+        verifyPeriod(startedAt, endedAt, activeDuration);
+        this.userId = userId;
+        this.workoutTemplateId = workoutTemplateId;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDuration = activeDuration;
     }
 
-    public int exerciseCount() {
-        return exercises.size();
-    }
-
-    public Set<UUID> exerciseIds() {
-        return exercises.stream().map(WorkoutExercise::exerciseId).collect(toUnmodifiableSet());
+    private static void verifyPeriod(Instant startedAt, Instant endedAt, int activeDuration) {
+        if (endedAt.isBefore(startedAt)) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        if (activeDuration > Duration.between(startedAt, endedAt).toSeconds()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
     }
 
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
             throw new BusinessException(ErrorCode.WORKOUT_FORBIDDEN);
         }
+    }
+
+    public void replaceWith(Workout source) {
+        this.workoutTemplateId = source.workoutTemplateId;
+        this.startedAt = source.startedAt;
+        this.endedAt = source.endedAt;
+        this.activeDuration = source.activeDuration;
+        exercises.clear();
+        source.exercises.forEach(this::copy);
+    }
+
+    private void copy(WorkoutExercise source) {
+        WorkoutExercise added = addExercise(source.getExerciseId());
+        source.getSets().forEach(set ->
+                added.addSet(set.getWeight(), set.getReps(), set.getDuration(), set.getRest()));
+    }
+
+    public WorkoutExercise addExercise(UUID exerciseId) {
+        WorkoutExercise exercise = new WorkoutExercise(this, exerciseId, exercises.size());
+        exercises.add(exercise);
+
+        return exercise;
+    }
+
+    public Set<UUID> exerciseIds() {
+        return exercises.stream().map(WorkoutExercise::getExerciseId).collect(toUnmodifiableSet());
     }
 }

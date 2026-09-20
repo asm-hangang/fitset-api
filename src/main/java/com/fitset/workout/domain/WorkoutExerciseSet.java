@@ -1,13 +1,86 @@
 package com.fitset.workout.domain;
 
+import com.fitset.common.domain.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-public record WorkoutExerciseSet(
-        UUID id,
-        BigDecimal weight,
-        Integer reps,
-        Integer duration,
-        int rest
-) {
+@Entity
+@Table(name = "workout_exercise_set_history")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class WorkoutExerciseSet extends BaseEntity {
+
+    private static final int EPLEY_REP_BASE = 30;
+    private static final int ONE_REP_MAX_SCALE = 2;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "workout_exercise_history_id", nullable = false)
+    private WorkoutExercise workoutExercise;
+
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
+    @Column(name = "exercise_id", nullable = false)
+    private UUID exerciseId;
+
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
+    @Column(name = "weight", precision = 6, scale = 2)
+    private BigDecimal weight;
+
+    @Column(name = "reps")
+    private Integer reps;
+
+    @Column(name = "duration")
+    private Integer duration;
+
+    @Column(name = "rest", nullable = false)
+    private int rest;
+
+    @Column(name = "one_rep_max", precision = 10, scale = 2)
+    private BigDecimal oneRepMax;
+
+    WorkoutExerciseSet(
+            WorkoutExercise workoutExercise,
+            UUID userId,
+            UUID exerciseId,
+            int sortOrder,
+            BigDecimal weight,
+            Integer reps,
+            Integer duration,
+            int rest
+    ) {
+        this.workoutExercise = workoutExercise;
+        this.userId = userId;
+        this.exerciseId = exerciseId;
+        this.sortOrder = sortOrder;
+        this.weight = weight;
+        this.reps = reps;
+        this.duration = duration;
+        this.rest = rest;
+        this.oneRepMax = oneRepMaxOf(weight, reps);
+    }
+
+    private static BigDecimal oneRepMaxOf(BigDecimal weight, Integer reps) {
+        if (weight == null || reps == null) {
+            return null;
+        }
+        if (reps <= 1) {
+            return weight.setScale(ONE_REP_MAX_SCALE, RoundingMode.HALF_UP);
+        }
+
+        return weight.multiply(BigDecimal.valueOf(EPLEY_REP_BASE + reps))
+                .divide(BigDecimal.valueOf(EPLEY_REP_BASE), ONE_REP_MAX_SCALE, RoundingMode.HALF_UP);
+    }
 }

@@ -13,7 +13,7 @@
 ## 1. 공통 원칙
 
 - 모든 응답은 최상위에 **`traceId`** 를 포함한다.
-- 성공은 **`data`**, 목록은 **`data.items` + `data.page`**, 실패는 **`error`**(`code`·`message`·`details`)에 담는다.
+- 성공은 **`data`**, 목록은 **`data.items` + `data.hasNext`**, 실패는 **`error`**(`code`·`message`·`details`)에 담는다.
 - 비즈니스 에러코드는 `자원_문제` 형식(예: `USER_NOT_FOUND`).
 - 무게는 **kg 숫자**로만 저장·응답(단위 필드·변환 없음). 저장 타입 `DECIMAL(6,2)`.
 - 리소스명·도메인·DB·에러코드는 **동일한 리소스 네이밍**을 공유하고 표기 형식만 다르다.
@@ -83,7 +83,7 @@
   "traceId": "01JXYZ",
   "data": {
     "items": [ { "id": "550e8400-..." } ],
-    "page": { "hasNext": true }
+    "hasNext": true
   }
 }
 ```
