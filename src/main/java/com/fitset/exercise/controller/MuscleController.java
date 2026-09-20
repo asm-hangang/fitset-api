@@ -19,8 +19,6 @@ public class MuscleController implements MuscleApi {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/muscles", version = "1")
     public ListApiResponse<MuscleResponse> getMuscles() {
-        return ListApiResponse.of(muscleService.getMuscles().stream()
-                .map(MuscleResponse::from)
-                .toList());
+        return ListApiResponse.of(muscleService.getMuscles());
     }
 }

@@ -1,10 +1,9 @@
 package com.fitset.exercise.service;
 
-import com.fitset.exercise.component.MuscleReader;
-import com.fitset.exercise.domain.Muscle;
-import java.util.Collection;
+import com.fitset.exercise.component.MediaUrlFactory;
+import com.fitset.exercise.dto.MuscleResponse;
+import com.fitset.exercise.repository.MuscleRepository;
 import java.util.List;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,13 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class MuscleService {
 
-    private final MuscleReader muscleReader;
+    private final MuscleRepository muscleRepository;
+    private final MediaUrlFactory mediaUrlFactory;
 
-    public List<Muscle> getMuscles() {
-        return muscleReader.readAll();
-    }
-
-    public List<Muscle> getMuscles(Collection<UUID> muscleIds) {
-        return muscleReader.readAllByIds(muscleIds);
+    public List<MuscleResponse> getMuscles() {
+        return MuscleResponse.ofAll(muscleRepository.findAll(), mediaUrlFactory);
     }
 }

@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import java.time.Instant;
@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
 
     private UUID ownerId;
-    private Exercise bench;
+    private ExerciseEntity bench;
 
     @BeforeEach
     void setUp() {

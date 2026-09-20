@@ -1,12 +1,9 @@
 package com.fitset.fixture.exercise;
 
 import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.entity.ExerciseEntity;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,22 +19,6 @@ public final class ExerciseFixture {
     public static final String BENCH_PRESS_VIDEO_URL = url(BENCH_PRESS_VIDEO_KEY);
 
     private ExerciseFixture() {}
-
-    public static Exercise benchPress(UUID equipmentId) {
-        return benchPress(UUID.randomUUID(), equipmentId, List.of());
-    }
-
-    public static Exercise benchPress(UUID id, UUID equipmentId, List<ExerciseMuscle> muscles) {
-        return new Exercise(id, BENCH_PRESS_NAME, BENCH_PRESS_THUMBNAIL_URL, BENCH_PRESS_VIDEO_URL,
-                Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS, equipmentId, instructions(), muscles);
-    }
-
-    /** 호출부가 만든 종목 ID 로 실물을 맞춰 준다. 기록에 종목을 붙이는 자리가 이 형태를 쓴다. */
-    public static List<Exercise> exercisesOf(Collection<UUID> exerciseIds) {
-        return exerciseIds.stream().distinct()
-                .map(id -> benchPress(id, UUID.randomUUID(), List.of()))
-                .toList();
-    }
 
     public static ExerciseEntity benchPressEntity(UUID equipmentId) {
         return new ExerciseEntity(BENCH_PRESS_NAME, BENCH_PRESS_THUMBNAIL_KEY, BENCH_PRESS_VIDEO_KEY,

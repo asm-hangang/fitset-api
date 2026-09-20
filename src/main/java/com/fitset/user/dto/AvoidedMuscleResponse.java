@@ -1,6 +1,7 @@
 package com.fitset.user.dto;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.entity.MuscleEntity;
+import java.util.List;
 import java.util.UUID;
 
 public record AvoidedMuscleResponse(
@@ -8,7 +9,9 @@ public record AvoidedMuscleResponse(
         String name
 ) {
 
-    public static AvoidedMuscleResponse from(Muscle muscle) {
-        return new AvoidedMuscleResponse(muscle.id(), muscle.name());
+    public static List<AvoidedMuscleResponse> ofAll(List<MuscleEntity> muscles) {
+        return muscles.stream()
+                .map(muscle -> new AvoidedMuscleResponse(muscle.getId(), muscle.getName()))
+                .toList();
     }
 }

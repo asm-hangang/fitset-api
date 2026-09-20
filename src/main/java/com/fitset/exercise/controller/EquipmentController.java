@@ -19,8 +19,6 @@ public class EquipmentController implements EquipmentApi {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping(path = "/equipments", version = "1")
     public ListApiResponse<EquipmentResponse> getEquipments() {
-        return ListApiResponse.of(equipmentService.getEquipments().stream()
-                .map(EquipmentResponse::from)
-                .toList());
+        return ListApiResponse.of(equipmentService.getEquipments());
     }
 }

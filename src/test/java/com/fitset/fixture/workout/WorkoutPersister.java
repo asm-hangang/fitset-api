@@ -1,6 +1,6 @@
 package com.fitset.fixture.workout;
 
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.workout.domain.Workout;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -10,7 +10,7 @@ public final class WorkoutPersister {
 
     private WorkoutPersister() {}
 
-    public static UUID persistBenchWorkout(EntityManager em, UUID userId, Exercise exercise) {
+    public static UUID persistBenchWorkout(EntityManager em, UUID userId, ExerciseEntity exercise) {
         return persistBenchWorkout(em, userId, null, exercise);
     }
 
@@ -18,7 +18,7 @@ public final class WorkoutPersister {
             EntityManager em,
             UUID userId,
             UUID workoutTemplateId,
-            Exercise exercise
+            ExerciseEntity exercise
     ) {
         return persistBenchWorkoutAt(
                 em, userId, workoutTemplateId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
@@ -28,12 +28,12 @@ public final class WorkoutPersister {
             EntityManager em,
             UUID userId,
             UUID workoutTemplateId,
-            Exercise exercise,
+            ExerciseEntity exercise,
             Instant startedAt,
             Instant endedAt
     ) {
         return persist(em, WorkoutFixture
-                .benchWorkoutRequest(workoutTemplateId, exercise.id(), startedAt, endedAt)
+                .benchWorkoutRequest(workoutTemplateId, exercise.getId(), startedAt, endedAt)
                 .toWorkout(userId));
     }
 
@@ -41,13 +41,13 @@ public final class WorkoutPersister {
     public static void persistBodyweightWorkoutAt(
             EntityManager em,
             UUID userId,
-            Exercise exercise,
+            ExerciseEntity exercise,
             Instant startedAt,
             Instant endedAt
     ) {
         Workout workout = new Workout(
                 userId, null, startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS);
-        workout.addExercise(exercise.id()).addSet(null, 10, null, 60);
+        workout.addExercise(exercise.getId()).addSet(null, 10, null, 60);
 
         persist(em, workout);
     }

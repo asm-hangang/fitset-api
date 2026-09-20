@@ -1,6 +1,5 @@
 package com.fitset.fixture.exercise;
 
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.entity.MuscleEntity;
 import java.util.List;
 import java.util.UUID;
@@ -17,25 +16,6 @@ public final class MuscleFixture {
     private static final String TRICEPS_DESCRIPTION = "팔 뒤쪽 근육.";
 
     private MuscleFixture() {}
-
-    public static Muscle chest() {
-        return chest(UUID.randomUUID());
-    }
-
-    public static Muscle chest(UUID id) {
-        return new Muscle(id, "가슴", CHEST_DESCRIPTION, ExerciseFixture.url("muscles/chest.webp"),
-                CHEST_HALF_LIFE_HOURS);
-    }
-
-    public static Muscle back() {
-        return new Muscle(UUID.randomUUID(), "등", BACK_DESCRIPTION, ExerciseFixture.url("muscles/back.webp"),
-                BACK_HALF_LIFE_HOURS);
-    }
-
-    public static Muscle triceps(UUID id) {
-        return new Muscle(id, "삼두", TRICEPS_DESCRIPTION, ExerciseFixture.url("muscles/triceps.webp"),
-                TRICEPS_HALF_LIFE_HOURS);
-    }
 
     public static MuscleEntity chestEntity(UUID id) {
         return withId(chestEntity(), id);

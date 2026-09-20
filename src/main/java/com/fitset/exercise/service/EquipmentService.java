@@ -1,10 +1,9 @@
 package com.fitset.exercise.service;
 
-import com.fitset.exercise.component.EquipmentReader;
-import com.fitset.exercise.domain.Equipment;
-import java.util.Collection;
+import com.fitset.exercise.component.MediaUrlFactory;
+import com.fitset.exercise.dto.EquipmentResponse;
+import com.fitset.exercise.repository.EquipmentRepository;
 import java.util.List;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,17 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class EquipmentService {
 
-    private final EquipmentReader equipmentReader;
+    private final EquipmentRepository equipmentRepository;
+    private final MediaUrlFactory mediaUrlFactory;
 
-    public List<Equipment> getEquipments() {
-        return equipmentReader.readAll();
-    }
-
-    public List<Equipment> getEquipments(Collection<UUID> equipmentIds) {
-        return equipmentReader.readAllByIds(equipmentIds);
-    }
-
-    public Equipment getEquipment(UUID equipmentId) {
-        return equipmentReader.read(equipmentId);
+    public List<EquipmentResponse> getEquipments() {
+        return EquipmentResponse.ofAll(equipmentRepository.findAll(), mediaUrlFactory);
     }
 }

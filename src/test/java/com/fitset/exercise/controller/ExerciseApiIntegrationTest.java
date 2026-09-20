@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.fixture.exercise.ExercisePersister;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -19,13 +19,13 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하는_종목이면_200과_상세_응답() throws Exception {
             // given
-            Exercise exercise = ExercisePersister.persistBenchPress(em);
+            ExerciseEntity exercise = ExercisePersister.persistBenchPress(em);
 
             // when & then
-            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.id()))
+            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.traceId").exists())
-                    .andExpect(jsonPath("$.data.id").value(exercise.id().toString()))
+                    .andExpect(jsonPath("$.data.id").value(exercise.getId().toString()))
                     .andExpect(jsonPath("$.data.name").value("바벨 벤치프레스"))
                     .andExpect(jsonPath("$.data.difficulty").value("INTERMEDIATE"))
                     .andExpect(jsonPath("$.data.exerciseType").value("WEIGHT_AND_REPS"))

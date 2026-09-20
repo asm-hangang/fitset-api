@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.common.page.PageQuery;
 import com.fitset.common.dto.PaginationResponse;
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.ranking.domain.RankingWindow;
@@ -33,13 +33,13 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
     @Autowired
     WorkoutVolumeRankingDao workoutVolumeRankingDao;
 
-    private Exercise bench;
-    private Exercise pullUp;
+    private ExerciseEntity bench;
+    private ExerciseEntity pullUp;
 
     @BeforeEach
     void setUp() {
         bench = ExercisePersister.persistBenchPress(em);
-        pullUp = ExercisePersister.persistPullUp(em, bench.equipmentId());
+        pullUp = ExercisePersister.persistPullUp(em, bench.getEquipmentId());
     }
 
     private void 운동을_남긴다(UUID userId, String startedAt) {

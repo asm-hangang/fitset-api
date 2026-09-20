@@ -3,7 +3,7 @@ package com.fitset.recovery.dao;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.recovery.domain.ExerciseLoad;
@@ -26,7 +26,7 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
     MuscleRecoveryDao muscleRecoveryDao;
 
     private UUID ownerId;
-    private Exercise bench;
+    private ExerciseEntity bench;
 
     @BeforeEach
     void setUp() {
@@ -50,7 +50,7 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
 
             assertThat(loads).singleElement()
                     .satisfies(load -> {
-                        assertThat(load.exerciseId()).isEqualTo(bench.id());
+                        assertThat(load.exerciseId()).isEqualTo(bench.getId());
                         assertThat(load.endedAt()).isEqualTo(Instant.parse("2026-09-19T10:00:00Z"));
                         assertThat(load.setCount()).isEqualTo(2);
                     });

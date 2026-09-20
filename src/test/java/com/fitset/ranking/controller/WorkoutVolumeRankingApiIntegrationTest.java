@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.ApiIntegrationTestSupport;
-import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.entity.ExerciseEntity;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
@@ -21,7 +21,7 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
     private UUID ownerId;
     private UUID otherId;
-    private Exercise bench;
+    private ExerciseEntity bench;
 
     @BeforeEach
     void setUp() {
