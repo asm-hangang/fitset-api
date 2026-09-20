@@ -34,6 +34,26 @@ public final class WorkoutPersister {
                 em, userId, workoutTemplateId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
     }
 
+    /** 맨몸 종목은 weight 를 비워 둔다. 중량 볼륨이 쌓이지 않는 기록이 필요한 자리가 쓴다. */
+    public static void persistBodyweightWorkoutAt(
+            EntityManager em,
+            UUID userId,
+            Exercise exercise,
+            Instant startedAt,
+            Instant endedAt
+    ) {
+        WorkoutEntity entity = new WorkoutEntity(
+                userId, null, startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS);
+        em.persist(entity);
+        WorkoutExerciseEntity exerciseEntity = new WorkoutExerciseEntity(entity.getId(), exercise.id(), 0);
+        em.persist(exerciseEntity);
+        em.persist(new WorkoutExerciseSetEntity(
+                exerciseEntity.getId(), userId, exercise.id(), 0, null, 10, null, 60));
+
+        em.flush();
+        em.clear();
+    }
+
     // 도메인 애그리거트를 엔티티로 내려 심는다. 매니저가 하는 일을 픽스처가 그대로 따라 한다.
     public static Workout persistBenchWorkoutAt(
             EntityManager em,

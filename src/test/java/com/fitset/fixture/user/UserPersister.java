@@ -23,7 +23,11 @@ public final class UserPersister {
     }
 
     public static UserProfile persistProfile(EntityManager em, UUID userId) {
-        UserProfileEntity entity = UserProfileFixture.profileEntity(userId);
+        return persistProfile(em, userId, UserProfileFixture.NICKNAME);
+    }
+
+    public static UserProfile persistProfile(EntityManager em, UUID userId, String nickname) {
+        UserProfileEntity entity = UserProfileFixture.profileEntity(userId, nickname);
         em.persist(entity);
 
         em.flush();
