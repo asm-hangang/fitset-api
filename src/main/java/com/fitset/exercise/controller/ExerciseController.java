@@ -4,10 +4,8 @@ import static java.util.stream.Collectors.toSet;
 
 import com.fitset.common.dto.ListApiResponse;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.SimilarExercise;
 import com.fitset.exercise.dto.ExerciseDetailResponse;
 import com.fitset.exercise.dto.ExerciseResponse;
-import com.fitset.exercise.dto.SimilarExerciseResponse;
 import com.fitset.exercise.service.EquipmentService;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.exercise.service.MuscleService;
@@ -19,7 +17,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -53,21 +50,6 @@ public class ExerciseController implements ExerciseApi {
                 exercise,
                 muscleService.getMuscles(exercise.muscleIds()),
                 equipmentService.getEquipment(exercise.equipmentId()));
-    }
-
-    @Override
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping(path = "/exercises/{exerciseId}/similar", version = "1")
-    public ListApiResponse<SimilarExerciseResponse> getSimilarExercises(
-            @PathVariable UUID exerciseId,
-            @RequestParam(defaultValue = "5") int limit
-    ) {
-        List<SimilarExercise> similar = exerciseService.getSimilarExercises(exerciseId, limit);
-
-        return ListApiResponse.of(similar.stream()
-                .map(SimilarExercise::exercise)
-                .map(SimilarExerciseResponse::from)
-                .toList());
     }
 
     private Set<UUID> muscleIdsOf(Collection<Exercise> exercises) {

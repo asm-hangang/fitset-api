@@ -15,12 +15,6 @@ public record Exercise(
         List<ExerciseMuscle> muscles
 ) {
 
-    public String movementToken() {
-        String fileName = thumbnailUrl.substring(thumbnailUrl.lastIndexOf('/') + 1);
-        int extensionAt = fileName.lastIndexOf('.');
-        return extensionAt < 0 ? fileName : fileName.substring(0, extensionAt);
-    }
-
     public List<UUID> muscleIds() {
         return muscles.stream().map(ExerciseMuscle::muscleId).toList();
     }
