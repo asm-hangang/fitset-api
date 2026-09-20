@@ -15,7 +15,7 @@ src/main/java/com/fitset
 ├── auth/             controller/ · service/ · repository/ + domain/ · dto/
 │   ├── client/       공급자에게 물어보는 기술 — RestClient
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
-│   ├── component/    AuthTokenManager — 토큰 회전·만료·업서트 규칙(§2 예외)
+│   ├── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
 │   └── _config/      AuthConfig · AuthOpenApiConfig
 ├── user/             프로필·체중 기록·기피 근육을 한 폴더에서 본다
 ├── exercise/         종목·근육·장비를 한 폴더에서 본다
@@ -36,7 +36,7 @@ src/main/java/com/fitset
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§3). 같은 값을 담은 record 를 따로 두지 않는다.
 - **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 두지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
-- **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth/component/AuthTokenManager` 하나다 — 리프레시 토큰 회전·만료·업서트라는 규칙을 가지고, 단위 테스트가 그 규칙을 직접 덮는다. 리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.
+- **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**
 - **feature 설정은 `_config/` 에 둔다.** `@ConfigurationProperties` record 로 적고(`MediaProperties`·`TokenProperties`), 진입점의 `@ConfigurationPropertiesScan` 이 활성화한다.
 - **`common`은 어느 feature에도 속하지 않는 것만.** 특정 feature의 설정을 여기 두지 않는다.
 - 최상위 패키지에는 애플리케이션 클래스만 둔다.
