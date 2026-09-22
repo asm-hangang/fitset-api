@@ -26,8 +26,9 @@ public enum ClientErrorCode implements ErrorCode {
     ROUTINE_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 루틴에 접근할 수 없습니다."),
     WORKOUT_NOT_FOUND(HttpStatus.NOT_FOUND, "운동 기록을 찾을 수 없습니다."),
     WORKOUT_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 운동 기록에 접근할 수 없습니다."),
-    POST_NOT_FOUND(HttpStatus.NOT_FOUND, "게시글을 찾을 수 없습니다."),
-    POST_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 게시글에 접근할 수 없습니다."),
+    FEED_NOT_FOUND(HttpStatus.NOT_FOUND, "피드를 찾을 수 없습니다."),
+    FEED_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 피드에 접근할 수 없습니다."),
+    FEED_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 공유한 운동 기록입니다."),
     COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."),
     COMMENT_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 댓글에 접근할 수 없습니다.");
 

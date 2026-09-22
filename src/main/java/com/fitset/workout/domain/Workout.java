@@ -11,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -94,5 +95,12 @@ public class Workout extends BaseEntity {
 
     public Set<UUID> exerciseIds() {
         return exercises.stream().map(WorkoutExercise::getExerciseId).collect(toUnmodifiableSet());
+    }
+
+    public BigDecimal totalVolume() {
+        return exercises.stream()
+                .flatMap(exercise -> exercise.getSets().stream())
+                .map(WorkoutExerciseSet::volume)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

@@ -72,6 +72,14 @@ public class WorkoutExerciseSet extends BaseEntity {
         this.oneRepMax = oneRepMaxOf(weight, reps);
     }
 
+    public BigDecimal volume() {
+        if (weight == null || reps == null) {
+            return BigDecimal.ZERO;
+        }
+
+        return weight.multiply(BigDecimal.valueOf(reps));
+    }
+
     private static BigDecimal oneRepMaxOf(BigDecimal weight, Integer reps) {
         if (weight == null || reps == null) {
             return null;

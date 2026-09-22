@@ -14,6 +14,7 @@ public final class MuscleFixture {
     private static final String CHEST_DESCRIPTION = "가슴 앞면을 덮는 대흉근.";
     private static final String BACK_DESCRIPTION = "등 전체를 아우르는 근육.";
     private static final String TRICEPS_DESCRIPTION = "팔 뒤쪽 근육.";
+    private static final String SHOULDER_DESCRIPTION = "어깨를 덮는 삼각근.";
 
     private MuscleFixture() {}
 
@@ -23,6 +24,10 @@ public final class MuscleFixture {
 
     public static Muscle tricepsEntity(UUID id) {
         return withId(tricepsEntity(), id);
+    }
+
+    public static Muscle shoulderEntity(UUID id) {
+        return withId(new Muscle("muscles/shoulder.webp", "어깨", SHOULDER_DESCRIPTION, TRICEPS_HALF_LIFE_HOURS), id);
     }
 
     private static Muscle withId(Muscle entity, UUID id) {
