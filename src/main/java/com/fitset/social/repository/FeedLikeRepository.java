@@ -5,6 +5,7 @@ import com.fitset.social.domain.FeedLike;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -30,4 +31,11 @@ public interface FeedLikeRepository extends Repository<FeedLike, UUID> {
     void deleteByFeedIdAndUserId(UUID feedId, UUID userId);
 
     void deleteAllByFeedId(UUID feedId);
+
+    @Modifying
+    @Query("""
+            delete from FeedLike l
+            where l.userId = :userId
+               or l.feedId in (select f.id from Feed f where f.userId = :userId)""")
+    void deleteAllInvolvingUser(@Param("userId") UUID userId);
 }

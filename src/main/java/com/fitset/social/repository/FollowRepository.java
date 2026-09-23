@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -53,4 +54,8 @@ public interface FollowRepository extends Repository<Follow, UUID> {
     Follow save(Follow follow);
 
     void deleteByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
+
+    @Modifying
+    @Query("delete from Follow f where f.followerId = :userId or f.followeeId = :userId")
+    void deleteAllInvolvingUser(@Param("userId") UUID userId);
 }

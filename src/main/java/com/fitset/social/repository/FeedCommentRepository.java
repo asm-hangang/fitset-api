@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -30,4 +31,11 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
     void delete(FeedComment feedComment);
 
     void deleteAllByFeedId(UUID feedId);
+
+    @Modifying
+    @Query("""
+            delete from FeedComment c
+            where c.userId = :userId
+               or c.feedId in (select f.id from Feed f where f.userId = :userId)""")
+    void deleteAllInvolvingUser(@Param("userId") UUID userId);
 }

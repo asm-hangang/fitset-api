@@ -30,4 +30,6 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
     boolean existsByUserId(UUID userId);
 
     UserProfile save(UserProfile userProfile);
+
+    void deleteByUserId(UUID userId);
 }
