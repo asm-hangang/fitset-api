@@ -62,7 +62,7 @@ jobs:
           # 태그는 커밋 SHA 만 단다. latest 처럼 움직이는 태그를 쓰면
           # 박스에 떠 있는 이미지가 어느 커밋인지 되짚을 수 없다.
           IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
-          docker build --platform linux/amd64 -t "$IMAGE" .
+          docker build --platform linux/amd64 -f deploy/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: 이미지 단계 종료 시각
