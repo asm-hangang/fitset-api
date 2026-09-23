@@ -1,6 +1,7 @@
 package com.fitset.user.repository;
 
 import com.fitset.user.domain.BodyWeightHistory;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,6 +12,13 @@ public interface BodyWeightHistoryRepository extends Repository<BodyWeightHistor
     List<BodyWeightHistory> findAllByUserIdOrderByMeasuredAtDesc(UUID userId);
 
     Optional<BodyWeightHistory> findById(UUID id);
+
+    Optional<BodyWeightHistory> findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
+            UUID userId,
+            Instant measuredAt
+    );
+
+    Optional<BodyWeightHistory> findFirstByUserIdOrderByMeasuredAtAsc(UUID userId);
 
     BodyWeightHistory save(BodyWeightHistory bodyWeightHistory);
 

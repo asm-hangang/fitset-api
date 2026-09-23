@@ -25,8 +25,17 @@ class CreateUserProfileRequestTest {
             .getValidator();
 
     private static CreateUserProfileRequest 요청(String nickname, String profileImageUrl, Gender gender) {
+        return 요청(nickname, profileImageUrl, gender, new BigDecimal("72.4"));
+    }
+
+    private static CreateUserProfileRequest 요청(
+            String nickname,
+            String profileImageUrl,
+            Gender gender,
+            BigDecimal weight
+    ) {
         return new CreateUserProfileRequest(nickname, profileImageUrl, gender, LocalDate.of(1998, 3, 21),
-                new BigDecimal("175.5"), WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+                new BigDecimal("175.5"), weight, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
     }
 
     @Nested
@@ -50,6 +59,18 @@ class CreateUserProfileRequestTest {
         @Test
         void 성별이_없으면_거른다() {
             assertThat(VALIDATOR.validate(요청("헬창러", "https://cdn.fitset.app/p1.webp", null))).isNotEmpty();
+        }
+
+        @Test
+        void 체중이_없으면_거른다() {
+            assertThat(VALIDATOR.validate(요청("헬창러", "https://cdn.fitset.app/p1.webp", Gender.MALE, null)))
+                    .isNotEmpty();
+        }
+
+        @Test
+        void 체중이_0_이하면_거른다() {
+            assertThat(VALIDATOR.validate(요청("헬창러", "https://cdn.fitset.app/p1.webp", Gender.MALE, BigDecimal.ZERO)))
+                    .isNotEmpty();
         }
     }
 }

@@ -24,6 +24,20 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                   "gender": "MALE",
                   "birthDate": "1998-03-21",
                   "height": 175.5,
+                  "weight": 72.4,
+                  "workoutGoal": "HYPERTROPHY",
+                  "level": "INTERMEDIATE"
+                }""";
+    }
+
+    private String updateBody() {
+        return """
+                {
+                  "nickname": "헬창러",
+                  "profileImageUrl": "https://cdn.fitset.app/profiles/p1.webp",
+                  "gender": "MALE",
+                  "birthDate": "1998-03-21",
+                  "height": 175.5,
                   "workoutGoal": "HYPERTROPHY",
                   "level": "INTERMEDIATE"
                 }""";
@@ -81,6 +95,35 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @Nested
     class 사용자는_온보딩에서_프로필을_생성할_수_있다 {
+
+        @Test
+        void 함께_보낸_체중은_체중_기록으로_남는다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+
+            // when
+            mockMvc.perform(post("/api/v1/users/me/profile")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(profileBody()))
+                    .andExpect(status().isCreated());
+
+            // then
+            mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].weight").value(72.4));
+        }
+
+        @Test
+        void 체중이_없으면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(post("/api/v1/users/me/profile")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(profileBody().replace("\"weight\": 72.4", "\"weight\": null")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
 
         @Test
         void 유효한_요청이면_201과_만들어진_식별자만_응답() throws Exception {
@@ -186,7 +229,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId);
-            String body = profileBody().replace("\"헬창러\"", "\"벌크왕\"");
+            String body = updateBody().replace("\"헬창러\"", "\"벌크왕\"");
 
             // when & then
             mockMvc.perform(put("/api/v1/users/me/profile")
@@ -204,7 +247,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/users/me/profile")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(profileBody().replace("\"헬창러\"", "\"벌크왕\"")))
+                            .content(updateBody().replace("\"헬창러\"", "\"벌크왕\"")))
                     .andExpect(status().isNoContent());
 
             // when & then
@@ -218,7 +261,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(put("/api/v1/users/me/profile")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(profileBody()))
+                            .content(updateBody()))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
@@ -228,7 +271,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId);
-            String body = profileBody().replace("\"헬창러\"", "\"\"");
+            String body = updateBody().replace("\"헬창러\"", "\"\"");
 
             // when & then
             mockMvc.perform(put("/api/v1/users/me/profile")
