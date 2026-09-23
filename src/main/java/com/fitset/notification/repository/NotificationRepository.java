@@ -28,4 +28,12 @@ public interface NotificationRepository extends Repository<Notification, UUID> {
     void deleteAllByFeedId(UUID feedId);
 
     void deleteAllByCommentId(UUID commentId);
+
+    @Modifying
+    @Query("""
+            delete from Notification n
+            where n.recipientId = :userId
+               or n.actorId = :userId
+               or n.feedId in (select f.id from Feed f where f.userId = :userId)""")
+    void deleteAllInvolvingUser(@Param("userId") UUID userId);
 }

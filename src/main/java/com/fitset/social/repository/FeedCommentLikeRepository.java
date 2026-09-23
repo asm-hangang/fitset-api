@@ -4,6 +4,7 @@ import com.fitset.social.domain.CommentLikeCount;
 import com.fitset.social.domain.FeedCommentLike;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -29,4 +30,12 @@ public interface FeedCommentLikeRepository extends Repository<FeedCommentLike, U
     void deleteAllByCommentId(UUID commentId);
 
     void deleteAllByFeedId(UUID feedId);
+
+    @Modifying
+    @Query("""
+            delete from FeedCommentLike l
+            where l.userId = :userId
+               or l.feedId in (select f.id from Feed f where f.userId = :userId)
+               or l.commentId in (select c.id from FeedComment c where c.userId = :userId)""")
+    void deleteAllInvolvingUser(@Param("userId") UUID userId);
 }

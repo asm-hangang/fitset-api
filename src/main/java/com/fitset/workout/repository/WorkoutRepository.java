@@ -14,4 +14,6 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
     Workout save(Workout workout);
 
     void delete(Workout workout);
+
+    void deleteAllByUserId(UUID userId);
 }

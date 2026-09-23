@@ -10,4 +10,6 @@ public interface UserSettingRepository extends Repository<UserSetting, UUID> {
     Optional<UserSetting> findByUserId(UUID userId);
 
     UserSetting save(UserSetting userSetting);
+
+    void deleteByUserId(UUID userId);
 }

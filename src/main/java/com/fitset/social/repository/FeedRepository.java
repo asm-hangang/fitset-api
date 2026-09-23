@@ -47,4 +47,6 @@ public interface FeedRepository extends Repository<Feed, UUID> {
     Feed save(Feed feed);
 
     void delete(Feed feed);
+
+    void deleteAllByUserId(UUID userId);
 }

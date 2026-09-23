@@ -38,4 +38,6 @@ public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, U
     WorkoutTemplate save(WorkoutTemplate workoutTemplate);
 
     void delete(WorkoutTemplate workoutTemplate);
+
+    void deleteAllByUserId(UUID userId);
 }

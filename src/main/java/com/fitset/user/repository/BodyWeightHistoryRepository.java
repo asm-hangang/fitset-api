@@ -23,4 +23,6 @@ public interface BodyWeightHistoryRepository extends Repository<BodyWeightHistor
     BodyWeightHistory save(BodyWeightHistory bodyWeightHistory);
 
     void delete(BodyWeightHistory bodyWeightHistory);
+
+    void deleteAllByUserId(UUID userId);
 }

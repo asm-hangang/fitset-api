@@ -1,12 +1,16 @@
 package com.fitset.fixture.user;
 
+import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.user.domain.UserSetting;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 public final class UserPersister {
@@ -53,6 +57,20 @@ public final class UserPersister {
 
     public static void persistAvoided(EntityManager em, UUID userId, UUID muscleId) {
         em.persist(new UserAvoidedMuscle(userId, muscleId));
+
+        em.flush();
+        em.clear();
+    }
+
+    public static void persistSetting(EntityManager em, UUID userId) {
+        em.persist(UserSetting.defaultOf(userId));
+
+        em.flush();
+        em.clear();
+    }
+
+    public static void persistRefreshToken(EntityManager em, UUID userId) {
+        em.persist(new RefreshToken(userId, "refresh-" + userId, Instant.now().plus(30, ChronoUnit.DAYS)));
 
         em.flush();
         em.clear();
