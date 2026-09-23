@@ -15,7 +15,9 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -102,5 +104,14 @@ public class Workout extends BaseEntity {
                 .flatMap(exercise -> exercise.getSets().stream())
                 .map(WorkoutExerciseSet::volume)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal maxWeight() {
+        return exercises.stream()
+                .flatMap(exercise -> exercise.getSets().stream())
+                .map(WorkoutExerciseSet::getWeight)
+                .filter(Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
     }
 }

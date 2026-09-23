@@ -13,6 +13,7 @@ import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedLike;
+import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateFeedRequest;
 import com.fitset.social.dto.FeedDetailResponse;
@@ -20,6 +21,7 @@ import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
+import com.fitset.social.repository.FollowRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.domain.Workout;
@@ -40,19 +42,22 @@ public class FeedService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedLikeRepository feedLikeRepository;
+    private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
-        Slice<Feed> found = feedRepository.findPage(PageQuery.of(page, limit).toPageRequest());
+        Slice<Feed> found = feedRepository.findTimelinePage(
+                loginUserId, FeedVisibility.PRIVATE, PageQuery.of(page, limit).toPageRequest());
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
                 found.getContent().stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
 
         return new PaginationResponse<>(
                 FeedSummaryResponse.ofAll(
+                        loginUserId,
                         found.getContent(),
                         authors,
                         feedLikeRepository.countAllByFeedIdIn(feedIds),
@@ -65,11 +70,15 @@ public class FeedService {
         if (!userProfileRepository.existsByUserId(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }
-        Slice<Feed> found = feedRepository.findPageByUserId(userId, PageQuery.of(page, limit).toPageRequest());
+        List<FeedVisibility> visibilities = FeedVisibility.visibleTo(
+                userId.equals(loginUserId), followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId));
+        Slice<Feed> found = feedRepository.findPageByUserId(
+                userId, visibilities, PageQuery.of(page, limit).toPageRequest());
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
 
         return new PaginationResponse<>(
                 FeedSummaryResponse.ofAll(
+                        loginUserId,
                         found.getContent(),
                         userProfileRepository.findAllByUserIdIn(List.of(userId)),
                         feedLikeRepository.countAllByFeedIdIn(feedIds),
@@ -81,12 +90,15 @@ public class FeedService {
     public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
         Feed found = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        found.verifyVisibleTo(
+                loginUserId, followRepository.existsByFollowerIdAndFolloweeId(loginUserId, found.getUserId()));
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feedId);
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
                 Stream.concat(Stream.of(found.getUserId()), comments.stream().map(FeedComment::getUserId))
                         .collect(toUnmodifiableSet()));
 
         return FeedDetailResponse.of(
+                loginUserId,
                 found,
                 comments,
                 participants,
@@ -124,9 +136,10 @@ public class FeedService {
     @Transactional
     public UUID createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {
         verifyProfileExists(loginUserId);
-        if (!feedRepository.existsById(feedId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
+        Feed feed = feedRepository.findById(feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        feed.verifyVisibleTo(
+                loginUserId, followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()));
 
         return feedCommentRepository.save(request.toComment(feedId, loginUserId)).getId();
     }
@@ -145,9 +158,10 @@ public class FeedService {
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {
         verifyProfileExists(loginUserId);
-        if (!feedRepository.existsById(feedId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
+        Feed feed = feedRepository.findById(feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        feed.verifyVisibleTo(
+                loginUserId, followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()));
         if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
             return;
         }

@@ -1,6 +1,7 @@
 package com.fitset.social.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,7 +13,9 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.social.FeedPersister;
+import com.fitset.fixture.social.FollowPersister;
 import com.fitset.fixture.user.UserPersister;
+import com.fitset.social.domain.FeedVisibility;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -188,12 +191,13 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
     class 사용자는_피드_목록을_볼_수_있다 {
 
         @Test
-        void 모든_사용자의_피드를_최신순으로_작성자_좋아요_댓글_수와_함께_준다() throws Exception {
+        void 내_피드와_팔로우한_사용자의_피드를_최신순으로_작성자_좋아요_댓글_수와_함께_준다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
             UUID other = UUID.randomUUID();
             UserPersister.persistProfile(em, me, "나");
             UserPersister.persistProfile(em, other, "남");
+            FollowPersister.persistFollow(em, me, other);
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID olderId = FeedPersister.persistBenchFeed(em, other, bench);
             UUID newerId = FeedPersister.persistBenchFeed(em, me, bench);
@@ -594,6 +598,205 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+        }
+    }
+
+    @Nested
+    class 피드는_팔로우_관계와_공개_범위를_따라_보인다 {
+
+        @Test
+        void 팔로우하지_않은_사용자의_피드는_목록에_없다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID stranger = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, stranger);
+            FeedPersister.persistBenchFeed(em, stranger);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(0));
+        }
+
+        @Test
+        void 팔로우한_사용자의_나만_보기는_빠지고_내_나만_보기는_보인다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID friend = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, friend);
+            FollowPersister.persistFollow(em, me, friend);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PRIVATE, false);
+            UUID friendFollowersOnly = FeedPersister.persistBenchFeed(
+                    em, friend, bench, FeedVisibility.FOLLOWERS, false);
+            UUID myPrivate = FeedPersister.persistBenchFeed(em, me, bench, FeedVisibility.PRIVATE, false);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].id").value(myPrivate.toString()))
+                    .andExpect(jsonPath("$.items[1].id").value(friendFollowersOnly.toString()));
+        }
+
+        @Test
+        void 공유_옵션을_담아_올리면_그대로_읽힌다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, me, bench);
+            String response = mockMvc.perform(post("/api/v1/feeds")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "workoutId": "%s",
+                                      "content": "벤치 60kg 처음 성공했어요",
+                                      "visibility": "FOLLOWERS",
+                                      "hideWeight": true
+                                    }""".formatted(workoutId)))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            UUID feedId = UUID.fromString(JsonPath.read(response, "$.feedId"));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content").value("벤치 60kg 처음 성공했어요"))
+                    .andExpect(jsonPath("$.visibility").value("FOLLOWERS"))
+                    .andExpect(jsonPath("$.hideWeight").value(true))
+                    .andExpect(jsonPath("$.exerciseCount").value(1))
+                    .andExpect(jsonPath("$.totalVolume").value(1080.0))
+                    .andExpect(jsonPath("$.maxWeight").value(60.0));
+        }
+
+        @Test
+        void 옵션을_비우면_전체_공개로_무게를_보이게_올린다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID feedId = 공유한다(me, WorkoutPersister.persistBenchWorkout(em, me, bench));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(jsonPath("$.content").value(nullValue()))
+                    .andExpect(jsonPath("$.visibility").value("PUBLIC"))
+                    .andExpect(jsonPath("$.hideWeight").value(false));
+        }
+
+        @Test
+        void 무게를_숨긴_피드는_작성자가_아니면_중량이_null() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID friend = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, friend);
+            FollowPersister.persistFollow(em, me, friend);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID feedId = FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PUBLIC, true);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(jsonPath("$.items[0].hideWeight").value(true))
+                    .andExpect(jsonPath("$.items[0].totalVolume").value(nullValue()))
+                    .andExpect(jsonPath("$.items[0].maxWeight").value(nullValue()))
+                    .andExpect(jsonPath("$.items[0].exerciseCount").value(1));
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(friend)))
+                    .andExpect(jsonPath("$.totalVolume").value(1080.0));
+        }
+
+        @Test
+        void 팔로워만_피드는_팔로워가_아니면_상세_댓글_좋아요가_403_FEED_FORBIDDEN() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID author = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, author);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(COMMENT_BODY))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
+        }
+
+        @Test
+        void 팔로워만_피드는_팔로워면_상세를_볼_수_있다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID author = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, author);
+            FollowPersister.persistFollow(em, me, author);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void 사용자_피드는_관계에_따라_보이는_공개_범위가_다르다() throws Exception {
+            // given
+            UUID author = UUID.randomUUID();
+            UUID follower = UUID.randomUUID();
+            UUID stranger = UUID.randomUUID();
+            UserPersister.persistProfile(em, author);
+            UserPersister.persistProfile(em, follower);
+            UserPersister.persistProfile(em, stranger);
+            FollowPersister.persistFollow(em, follower, author);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PUBLIC, false);
+            FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
+            FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(author)))
+                    .andExpect(jsonPath("$.items.length()").value(3));
+            mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                    .andExpect(jsonPath("$.items.length()").value(2));
+            mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(stranger)))
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
+        }
+
+        @Test
+        void 한마디가_500자를_넘으면_400_INVALID_REQUEST() throws Exception {
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+
+            mockMvc.perform(post("/api/v1/feeds")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    { "workoutId": "%s", "content": "%s" }"""
+                                    .formatted(UUID.randomUUID(), "가".repeat(501))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 }

@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.domain.FeedMuscle;
 import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.workout.domain.Workout;
@@ -35,12 +37,39 @@ class CreateFeedRequestTest {
 
         @Test
         void 유효하면_통과한다() {
-            assertThat(VALIDATOR.validate(new CreateFeedRequest(UUID.randomUUID()))).isEmpty();
+            assertThat(VALIDATOR.validate(new CreateFeedRequest(UUID.randomUUID(), null, null, null))).isEmpty();
         }
 
         @Test
         void 식별자가_없으면_거른다() {
-            assertThat(VALIDATOR.validate(new CreateFeedRequest(null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new CreateFeedRequest(null, null, null, null))).isNotEmpty();
+        }
+
+        @Test
+        void 한마디가_500자를_넘으면_거른다() {
+            assertThat(VALIDATOR.validate(new CreateFeedRequest(UUID.randomUUID(), "가".repeat(501), null, null)))
+                    .isNotEmpty();
+        }
+    }
+
+    @Nested
+    class 공유_옵션을_비우면_전체_공개로_무게를_보이게_올린다 {
+
+        @Test
+        void 공개_범위와_무게_숨기기를_비우면_기본값을_채운다() {
+            Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), null, null);
+
+            assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PUBLIC);
+            assertThat(feed.isHideWeight()).isFalse();
+            assertThat(feed.getContent()).isNull();
+        }
+
+        @Test
+        void 고른_옵션은_그대로_담는다() {
+            Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.FOLLOWERS, true);
+
+            assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.FOLLOWERS);
+            assertThat(feed.isHideWeight()).isTrue();
         }
     }
 
@@ -72,7 +101,7 @@ class CreateFeedRequestTest {
                     MuscleFixture.shoulderEntity(shoulderId));
 
             // when
-            Feed feed = new CreateFeedRequest(null).toFeed(workout, exerciseMuscles, muscles);
+            Feed feed = new CreateFeedRequest(null, null, null, null).toFeed(workout, exerciseMuscles, muscles);
 
             // then
             assertThat(feed.primaryMuscles()).extracting(FeedMuscle::getMuscleId).containsExactly(chestId, tricepsId);

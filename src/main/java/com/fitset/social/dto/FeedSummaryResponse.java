@@ -4,6 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.domain.FeedCount;
 import com.fitset.user.domain.UserProfile;
 import java.math.BigDecimal;
@@ -17,9 +18,14 @@ public record FeedSummaryResponse(
         UUID id,
         UserSummaryResponse author,
         String title,
+        String content,
+        FeedVisibility visibility,
         Instant startedAt,
         int activeDuration,
+        int exerciseCount,
+        boolean hideWeight,
         BigDecimal totalVolume,
+        BigDecimal maxWeight,
         List<FeedMuscleResponse> primaryMuscles,
         List<FeedMuscleResponse> secondaryMuscles,
         long likeCount,
@@ -29,6 +35,7 @@ public record FeedSummaryResponse(
 ) {
 
     public static List<FeedSummaryResponse> ofAll(
+            UUID viewerId,
             List<Feed> feeds,
             List<UserProfile> authors,
             List<FeedCount> likeCounts,
@@ -48,9 +55,14 @@ public record FeedSummaryResponse(
                         feed.getId(),
                         UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
                         feed.getTitle(),
+                        feed.getContent(),
+                        feed.getVisibility(),
                         feed.getStartedAt(),
                         feed.getActiveDuration(),
-                        feed.getTotalVolume(),
+                        feed.getExerciseCount(),
+                        feed.isHideWeight(),
+                        feed.isWeightHiddenFrom(viewerId) ? null : feed.getTotalVolume(),
+                        feed.isWeightHiddenFrom(viewerId) ? null : feed.getMaxWeight(),
                         FeedMuscleResponse.ofAll(feed.primaryMuscles()),
                         FeedMuscleResponse.ofAll(feed.secondaryMuscles()),
                         likeCountByFeedId.getOrDefault(feed.getId(), 0L),

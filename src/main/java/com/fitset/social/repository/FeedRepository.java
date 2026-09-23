@@ -1,6 +1,8 @@
 package com.fitset.social.repository;
 
 import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedVisibility;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -11,11 +13,27 @@ import org.springframework.data.repository.query.Param;
 
 public interface FeedRepository extends Repository<Feed, UUID> {
 
-    @Query("select f from Feed f order by f.createdAt desc, f.id desc")
-    Slice<Feed> findPage(Pageable pageable);
+    @Query("""
+            select f from Feed f
+            where f.userId = :userId
+               or (f.userId in (select fo.followeeId from Follow fo where fo.followerId = :userId)
+                   and f.visibility <> :hidden)
+            order by f.createdAt desc, f.id desc""")
+    Slice<Feed> findTimelinePage(
+            @Param("userId") UUID userId,
+            @Param("hidden") FeedVisibility hidden,
+            Pageable pageable
+    );
 
-    @Query("select f from Feed f where f.userId = :userId order by f.createdAt desc, f.id desc")
-    Slice<Feed> findPageByUserId(@Param("userId") UUID userId, Pageable pageable);
+    @Query("""
+            select f from Feed f
+            where f.userId = :userId and f.visibility in :visibilities
+            order by f.createdAt desc, f.id desc""")
+    Slice<Feed> findPageByUserId(
+            @Param("userId") UUID userId,
+            @Param("visibilities") Collection<FeedVisibility> visibilities,
+            Pageable pageable
+    );
 
     Optional<Feed> findById(UUID id);
 
