@@ -12,3 +12,9 @@ spring:
       # prod 에서만 터지는 불일치를 여기서 걸러내지 못한다.
       ddl-auto: validate
     show-sql: false
+
+logging:
+  structured:
+    format:
+      # Datadog Agent 가 컨테이너 stdout 을 JSON 필드로 파싱하고, trace_id 로 APM 과 잇는다.
+      console: ecs

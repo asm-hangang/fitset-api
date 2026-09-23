@@ -21,8 +21,10 @@ FROM amazoncorretto:25 AS runtime
 WORKDIR /app
 
 COPY --from=build /app/build/libs/*-SNAPSHOT.jar app.jar
+# Datadog APM 트레이서. latest 가 아닌 고정 버전을 받아 이미지가 커밋마다 재현되게 한다.
+ADD --chmod=644 https://repo1.maven.org/maven2/com/datadoghq/dd-java-agent/1.66.0/dd-java-agent-1.66.0.jar dd-java-agent.jar
 # 비루트 실행 (별도 사용자 생성 없이 숫자 UID/GID 사용)
 USER 1000:1000
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-javaagent:/app/dd-java-agent.jar", "-jar", "/app/app.jar"]
