@@ -225,3 +225,64 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     KEY idx_workout_exercise_set_history_duration (user_id, exercise_id, duration),
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 피드 계층: feed → feed_muscle / feed_comment / feed_like.
+-- feed 는 공유 시점의 운동 기록 스냅샷이다(제목·시작 시각·지속 시간·총 중량·근육). 이후 기록이 바뀌거나 지워져도 그대로 남는다.
+-- workout_id 는 어느 기록을 공유했는지의 참조이자 한 기록을 한 번만 공유하게 하는 자연키. 기록이 지워지면 NULL.
+-- idx_feed_created_at: 피드는 사용자로 좁히지 않고 전체를 최신순으로 읽는다. 그 정렬용.
+CREATE TABLE IF NOT EXISTS feed (
+    id              BINARY(16)     NOT NULL,
+    user_id         BINARY(16)     NOT NULL,
+    workout_id      BINARY(16),
+    title           VARCHAR(255)   NOT NULL,
+    started_at      DATETIME(6)    NOT NULL,
+    active_duration INTEGER        NOT NULL,
+    total_volume    DECIMAL(12, 2) NOT NULL,
+    created_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_feed_workout (workout_id),
+    KEY idx_feed_created_at (created_at),
+    CONSTRAINT fk_feed_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
+    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id) ON DELETE SET NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 공유 시점의 주동(PRIMARY)·보조(SECONDARY) 근육. name 도 복사해 두어 피드 읽기가 muscle 을 조인하지 않는다.
+CREATE TABLE IF NOT EXISTS feed_muscle (
+    id         BINARY(16)   NOT NULL,
+    feed_id    BINARY(16)   NOT NULL,
+    muscle_id  BINARY(16)   NOT NULL,
+    name       VARCHAR(255) NOT NULL,
+    role       ENUM('PRIMARY', 'SECONDARY') NOT NULL,
+    sort_order INTEGER      NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    CONSTRAINT fk_feed_muscle_feed FOREIGN KEY (feed_id) REFERENCES feed (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS feed_comment (
+    id         BINARY(16)   NOT NULL,
+    feed_id    BINARY(16)   NOT NULL,
+    user_id    BINARY(16)   NOT NULL,
+    content    VARCHAR(500) NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_feed_comment_feed (feed_id),
+    CONSTRAINT fk_feed_comment_feed FOREIGN KEY (feed_id) REFERENCES feed (id),
+    CONSTRAINT fk_feed_comment_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- uk_feed_like: 한 사용자는 한 피드에 좋아요를 한 번만 남긴다. 서비스가 중복을 거르지만 동시 요청의 보루다.
+CREATE TABLE IF NOT EXISTS feed_like (
+    id         BINARY(16)  NOT NULL,
+    feed_id    BINARY(16)  NOT NULL,
+    user_id    BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_feed_like (feed_id, user_id),
+    CONSTRAINT fk_feed_like_feed FOREIGN KEY (feed_id) REFERENCES feed (id),
+    CONSTRAINT fk_feed_like_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
