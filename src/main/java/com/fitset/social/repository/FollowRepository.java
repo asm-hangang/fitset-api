@@ -25,6 +25,8 @@ public interface FollowRepository extends Repository<Follow, UUID> {
             left join Follow f on f.followeeId = p.userId
             where p.userId <> :userId
               and p.userId not in (select fo.followeeId from Follow fo where fo.followerId = :userId)
+              and p.userId not in (select b.blockedId from Block b where b.blockerId = :userId)
+              and p.userId not in (select b.blockerId from Block b where b.blockedId = :userId)
             group by p.userId
             order by count(f) desc, p.userId asc""")
     Slice<UUID> findRecommendedUserIds(@Param("userId") UUID userId, Pageable pageable);

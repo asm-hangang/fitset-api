@@ -16,6 +16,7 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.notification.PushTokenPersister;
+import com.fitset.fixture.social.BlockPersister;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
@@ -229,6 +230,8 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             likeComment(me, otherFeedId, otherCommentId);
             follow(me, other);
             follow(other, me);
+            BlockPersister.persistBlock(em, me, third);
+            BlockPersister.persistBlock(em, other, me);
         }
 
         @Test
@@ -258,6 +261,8 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                     "select count(f) from Follow f where f.followerId = :userId or f.followeeId = :userId")).isZero();
             assertThat(countInvolvingMe(
                     "select count(n) from Notification n where n.recipientId = :userId or n.actorId = :userId")).isZero();
+            assertThat(countInvolvingMe(
+                    "select count(b) from Block b where b.blockerId = :userId or b.blockedId = :userId")).isZero();
         }
 
         @Test

@@ -31,7 +31,7 @@ src/main/java/com/fitset
 ├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
 ├── workout/          운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
 ├── workouttemplate/  루틴
-├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우를 한 폴더에서 본다
+├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다

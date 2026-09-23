@@ -2,6 +2,7 @@ package com.fitset.social.controller;
 
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._config.LoginUser;
+import com.fitset.social.dto.BlockedUserResponse;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateCommentResponse;
 import com.fitset.social.dto.CreateFeedRequest;
@@ -10,6 +11,7 @@ import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.dto.SocialProfileResponse;
+import com.fitset.social.service.BlockService;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
 import com.fitset.social.service.SocialProfileService;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,6 +36,7 @@ public class SocialController implements SocialApi {
     private final FeedService feedService;
     private final FollowService followService;
     private final SocialProfileService socialProfileService;
+    private final BlockService blockService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -226,5 +230,36 @@ public class SocialController implements SocialApi {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return followService.getFollowings(loginUserId, userId, page, limit);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/me/blocks")
+    public PaginationResponse<BlockedUserResponse> getBlocks(
+            @LoginUser UUID loginUserId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        return blockService.getBlocks(loginUserId, page, limit);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping("/api/v1/users/me/blocks/{userId}")
+    public void createBlock(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID userId
+    ) {
+        blockService.createBlock(loginUserId, userId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @DeleteMapping("/api/v1/users/me/blocks/{userId}")
+    public void deleteBlock(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID userId
+    ) {
+        blockService.deleteBlock(loginUserId, userId);
     }
 }

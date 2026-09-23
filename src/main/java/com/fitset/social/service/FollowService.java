@@ -8,6 +8,7 @@ import com.fitset.notification.domain.Notification;
 import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.social.domain.Follow;
 import com.fitset.social.dto.FollowUserResponse;
+import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FollowRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class FollowService {
 
     private final FollowRepository followRepository;
+    private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
     private final NotificationRepository notificationRepository;
 
@@ -94,7 +96,7 @@ public class FollowService {
         if (!userProfileRepository.existsByUserId(loginUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
         }
-        if (!userProfileRepository.existsByUserId(userId)) {
+        if (!userProfileRepository.existsByUserId(userId) || blockRepository.existsBetween(loginUserId, userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }
         if (followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId)) {
