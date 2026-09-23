@@ -242,7 +242,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 피드 계층: feed → feed_muscle / feed_comment / feed_like.
+-- 피드 계층: feed → feed_muscle / feed_comment → feed_comment_like / feed_like.
 -- feed 는 공유 시점의 운동 기록 스냅샷이다(제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·근육). 이후 기록이 바뀌거나 지워져도 그대로 남는다.
 -- visibility: PUBLIC(전체)·FOLLOWERS(팔로워만)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
 -- workout_id 는 어느 기록을 공유했는지의 참조이자 한 기록을 한 번만 공유하게 하는 자연키. 기록이 지워지면 NULL.
@@ -294,6 +294,23 @@ CREATE TABLE IF NOT EXISTS feed_comment (
     KEY idx_feed_comment_feed (feed_id),
     CONSTRAINT fk_feed_comment_feed FOREIGN KEY (feed_id) REFERENCES feed (id),
     CONSTRAINT fk_feed_comment_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- uk_feed_comment_like: 한 사용자는 한 댓글에 좋아요를 한 번만 남긴다. 서비스가 중복을 거르지만 동시 요청의 보루다.
+-- feed_id 는 피드 상세에서 댓글 좋아요를 한 번에 세고, 피드를 지울 때 한 번에 지우려고 함께 둔다.
+CREATE TABLE IF NOT EXISTS feed_comment_like (
+    id         BINARY(16)  NOT NULL,
+    feed_id    BINARY(16)  NOT NULL,
+    comment_id BINARY(16)  NOT NULL,
+    user_id    BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_feed_comment_like (comment_id, user_id),
+    KEY idx_feed_comment_like_feed (feed_id),
+    CONSTRAINT fk_feed_comment_like_feed    FOREIGN KEY (feed_id)    REFERENCES feed (id),
+    CONSTRAINT fk_feed_comment_like_comment FOREIGN KEY (comment_id) REFERENCES feed_comment (id),
+    CONSTRAINT fk_feed_comment_like_user    FOREIGN KEY (user_id)    REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- uk_feed_like: 한 사용자는 한 피드에 좋아요를 한 번만 남긴다. 서비스가 중복을 거르지만 동시 요청의 보루다.

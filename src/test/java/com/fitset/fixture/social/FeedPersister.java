@@ -5,6 +5,7 @@ import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
+import com.fitset.social.domain.FeedCommentLike;
 import com.fitset.social.domain.FeedLike;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateFeedRequest;
@@ -63,6 +64,12 @@ public final class FeedPersister {
 
     public static void persistLike(EntityManager em, UUID feedId, UUID userId) {
         em.persist(new FeedLike(feedId, userId));
+        em.flush();
+        em.clear();
+    }
+
+    public static void persistCommentLike(EntityManager em, UUID commentId, UUID userId) {
+        em.persist(new FeedCommentLike(em.find(FeedComment.class, commentId), userId));
         em.flush();
         em.clear();
     }

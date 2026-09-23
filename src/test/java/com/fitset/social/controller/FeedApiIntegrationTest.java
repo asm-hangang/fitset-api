@@ -799,4 +799,156 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
+
+    @Nested
+    class 사용자는_댓글에_좋아요를_누르고_취소할_수_있다 {
+
+        @Test
+        void 누르면_204_이고_상세의_댓글에_반영된다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID other = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, other);
+            UUID feedId = FeedPersister.persistBenchFeed(em, me);
+            UUID commentId = FeedPersister.persistComment(em, feedId, other);
+            FeedPersister.persistCommentLike(em, commentId, other);
+
+            // when
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(jsonPath("$.comments[0].likeCount").value(2))
+                    .andExpect(jsonPath("$.comments[0].likedByMe").value(true));
+        }
+
+        @Test
+        void 두_번_눌러도_하나만_남는다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UUID feedId = FeedPersister.persistBenchFeed(em, me);
+            UUID commentId = FeedPersister.persistComment(em, feedId, me);
+            FeedPersister.persistCommentLike(em, commentId, me);
+
+            // when
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(jsonPath("$.comments[0].likeCount").value(1));
+        }
+
+        @Test
+        void 취소하면_204_이고_상세에서_사라진다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UUID feedId = FeedPersister.persistBenchFeed(em, me);
+            UUID commentId = FeedPersister.persistComment(em, feedId, me);
+            FeedPersister.persistCommentLike(em, commentId, me);
+
+            // when
+            mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(jsonPath("$.comments[0].likeCount").value(0))
+                    .andExpect(jsonPath("$.comments[0].likedByMe").value(false));
+        }
+
+        @Test
+        void 좋아요가_달린_댓글도_지울_수_있다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UUID feedId = FeedPersister.persistBenchFeed(em, me);
+            UUID commentId = FeedPersister.persistComment(em, feedId, me);
+            FeedPersister.persistCommentLike(em, commentId, me);
+
+            // when & then
+            mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNoContent());
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(jsonPath("$.comments.length()").value(0));
+        }
+
+        @Test
+        void 댓글_좋아요가_있어도_피드를_지울_수_있다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UUID feedId = FeedPersister.persistBenchFeed(em, me);
+            UUID commentId = FeedPersister.persistComment(em, feedId, me);
+            FeedPersister.persistCommentLike(em, commentId, me);
+
+            // when & then
+            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNoContent());
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void 다른_피드의_댓글이면_404_COMMENT_NOT_FOUND() throws Exception {
+            UUID me = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID feedId = FeedPersister.persistBenchFeed(em, me, bench);
+            UUID otherFeedId = FeedPersister.persistBenchFeed(em, me, bench);
+            UUID commentId = FeedPersister.persistComment(em, otherFeedId, me);
+
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
+            mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
+        }
+
+        @Test
+        void 공개_범위_밖_피드의_댓글이면_403_FEED_FORBIDDEN() throws Exception {
+            UUID me = UUID.randomUUID();
+            UUID author = UUID.randomUUID();
+            UserPersister.persistProfile(em, me);
+            UserPersister.persistProfile(em, author);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
+            UUID commentId = FeedPersister.persistComment(em, feedId, author);
+
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
+        }
+
+        @Test
+        void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
+            UUID author = UUID.randomUUID();
+            UserPersister.persistProfile(em, author);
+            UUID feedId = FeedPersister.persistBenchFeed(em, author);
+            UUID commentId = FeedPersister.persistComment(em, feedId, author);
+
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
+        }
+    }
 }
