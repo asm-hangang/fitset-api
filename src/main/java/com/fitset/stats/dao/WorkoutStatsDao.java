@@ -9,9 +9,11 @@ import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutTotal;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,9 @@ import org.springframework.stereotype.Repository;
 public class WorkoutStatsDao {
 
     private static final NumberExpression<Long> WORKOUT_COUNT = workout.count();
+    private static final NumberExpression<Long> WORKOUT_DAYS = Expressions
+            .dateTemplate(LocalDate.class, "cast({0} + 9 hour as LocalDate)", workout.startedAt)
+            .countDistinct();
     private static final NumberExpression<Long> TOTAL_ACTIVE_DURATION = workout.activeDuration.sumLong();
     private static final NumberExpression<Long> SET_COUNT = workoutExerciseSet.count();
     private static final NumberExpression<Long> TOTAL_REPS = workoutExerciseSet.reps.sumLong();
@@ -32,12 +37,15 @@ public class WorkoutStatsDao {
 
     public WorkoutTotal findTotalOwnedBy(UUID userId, StatsPeriod period) {
         Tuple row = queryFactory
-                .select(WORKOUT_COUNT, TOTAL_ACTIVE_DURATION)
+                .select(WORKOUT_COUNT, WORKOUT_DAYS, TOTAL_ACTIVE_DURATION)
                 .from(workout)
                 .where(workout.userId.eq(userId), startedIn(period))
                 .fetchOne();
 
-        return new WorkoutTotal(intOf(row.get(WORKOUT_COUNT)), intOf(row.get(TOTAL_ACTIVE_DURATION)));
+        return new WorkoutTotal(
+                intOf(row.get(WORKOUT_COUNT)),
+                intOf(row.get(WORKOUT_DAYS)),
+                intOf(row.get(TOTAL_ACTIVE_DURATION)));
     }
 
     public List<ExerciseVolume> findExerciseVolumesOwnedBy(UUID userId, StatsPeriod period) {

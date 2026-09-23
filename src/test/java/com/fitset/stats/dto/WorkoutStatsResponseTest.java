@@ -22,12 +22,13 @@ class WorkoutStatsResponseTest {
 
         @Test
         void 세트_수_렙_수_볼륨이_모두_합쳐진다() {
-            WorkoutStatsResponse stats = WorkoutStatsResponse.of(PERIOD, new WorkoutTotal(3, 5400),
+            WorkoutStatsResponse stats = WorkoutStatsResponse.of(PERIOD, new WorkoutTotal(3, 2, 5400),
                     List.of(new ExerciseVolume(UUID.randomUUID(), 4, 40, new BigDecimal("2400.00")),
                             new ExerciseVolume(UUID.randomUUID(), 5, 45, new BigDecimal("4500.00"))),
                     List.of(), List.of());
 
             assertThat(stats.workoutCount()).isEqualTo(3);
+            assertThat(stats.workoutDays()).isEqualTo(2);
             assertThat(stats.totalActiveDuration()).isEqualTo(5400);
             assertThat(stats.totalSetCount()).isEqualTo(9);
             assertThat(stats.totalReps()).isEqualTo(85);
@@ -37,7 +38,7 @@ class WorkoutStatsResponseTest {
         @Test
         void 기록이_없으면_총량은_0_이고_분포는_비어_있다() {
             WorkoutStatsResponse stats = WorkoutStatsResponse.of(
-                    PERIOD, new WorkoutTotal(0, 0), List.of(), List.of(), List.of());
+                    PERIOD, new WorkoutTotal(0, 0, 0), List.of(), List.of(), List.of());
 
             assertThat(stats.workoutCount()).isZero();
             assertThat(stats.totalSetCount()).isZero();
@@ -49,7 +50,7 @@ class WorkoutStatsResponseTest {
         @Test
         void 기간은_요청한_날짜_그대로_돌려준다() {
             WorkoutStatsResponse stats = WorkoutStatsResponse.of(
-                    PERIOD, new WorkoutTotal(0, 0), List.of(), List.of(), List.of());
+                    PERIOD, new WorkoutTotal(0, 0, 0), List.of(), List.of(), List.of());
 
             assertThat(stats.period().from()).isEqualTo(LocalDate.parse("2026-07-03"));
             assertThat(stats.period().to()).isEqualTo(LocalDate.parse("2026-07-09"));

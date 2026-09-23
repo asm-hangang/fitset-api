@@ -50,7 +50,27 @@ class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
             WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주);
 
             assertThat(total.workoutCount()).isEqualTo(2);
+            assertThat(total.workoutDays()).isEqualTo(2);
             assertThat(total.totalActiveDuration()).isEqualTo(7200);
+        }
+
+        @Test
+        void 하루에_두_번_운동해도_운동_일수는_하루다() {
+            운동을_남긴다(ownerId, "2026-07-03T00:00:00Z");
+            운동을_남긴다(ownerId, "2026-07-03T09:00:00Z");
+
+            WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주);
+
+            assertThat(total.workoutCount()).isEqualTo(2);
+            assertThat(total.workoutDays()).isEqualTo(1);
+        }
+
+        @Test
+        void 운동_일수는_KST_날짜로_센다() {
+            운동을_남긴다(ownerId, "2026-07-02T16:00:00Z");
+            운동을_남긴다(ownerId, "2026-07-03T09:00:00Z");
+
+            assertThat(workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주).workoutDays()).isEqualTo(1);
         }
 
         @Test
@@ -58,6 +78,7 @@ class WorkoutStatsDaoIntegrationTest extends ApiIntegrationTestSupport {
             WorkoutTotal total = workoutStatsDao.findTotalOwnedBy(ownerId, 칠월_첫째주);
 
             assertThat(total.workoutCount()).isZero();
+            assertThat(total.workoutDays()).isZero();
             assertThat(total.totalActiveDuration()).isZero();
         }
 

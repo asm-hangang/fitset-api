@@ -52,7 +52,7 @@ class WorkoutStatsServiceTest {
             UUID loginUserId = UUID.randomUUID();
             UUID benchId = UUID.randomUUID();
             UUID chestId = UUID.randomUUID();
-            given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(2, 5400));
+            given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(2, 2, 5400));
             given(workoutStatsDao.findExerciseVolumesOwnedBy(any(), any()))
                     .willReturn(List.of(new ExerciseVolume(benchId, 4, 40, new BigDecimal("2400.00"))));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
@@ -72,7 +72,7 @@ class WorkoutStatsServiceTest {
 
         @Test
         void 기록이_없으면_총량은_0_이고_분포는_비어_있다() {
-            given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(0, 0));
+            given(workoutStatsDao.findTotalOwnedBy(any(), any())).willReturn(new WorkoutTotal(0, 0, 0));
             given(workoutStatsDao.findExerciseVolumesOwnedBy(any(), any())).willReturn(List.of());
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
             given(muscleRepository.findAllByIdIn(List.of())).willReturn(List.of());
