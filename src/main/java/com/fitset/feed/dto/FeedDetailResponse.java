@@ -21,14 +21,19 @@ public record FeedDetailResponse(
         BigDecimal totalVolume,
         List<FeedMuscleResponse> primaryMuscles,
         List<FeedMuscleResponse> secondaryMuscles,
-        int likeCount,
+        long likeCount,
         boolean likedByMe,
-        List<UserSummaryResponse> recentLikers,
         List<InnerCommentResponse> comments,
         Instant createdAt
 ) {
 
-    public static FeedDetailResponse of(Feed feed, List<UserProfile> participants, UUID loginUserId) {
+    public static FeedDetailResponse of(
+            Feed feed,
+            List<FeedComment> comments,
+            List<UserProfile> participants,
+            long likeCount,
+            boolean likedByMe
+    ) {
         Map<UUID, UserProfile> profileByUserId = participants.stream()
                 .collect(toMap(UserProfile::getUserId, identity()));
 
@@ -41,12 +46,9 @@ public record FeedDetailResponse(
                 feed.getTotalVolume(),
                 FeedMuscleResponse.ofAll(feed.primaryMuscles()),
                 FeedMuscleResponse.ofAll(feed.secondaryMuscles()),
-                feed.likeCount(),
-                feed.isLikedBy(loginUserId),
-                feed.recentLikerUserIds().stream()
-                        .map(userId -> UserSummaryResponse.of(profileByUserId.get(userId)))
-                        .toList(),
-                feed.getComments().stream()
+                likeCount,
+                likedByMe,
+                comments.stream()
                         .map(comment -> InnerCommentResponse.of(comment, profileByUserId.get(comment.getUserId())))
                         .toList(),
                 feed.getCreatedAt());

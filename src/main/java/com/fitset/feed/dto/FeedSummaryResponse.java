@@ -4,11 +4,13 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.feed.domain.Feed;
+import com.fitset.feed.domain.FeedCount;
 import com.fitset.user.domain.UserProfile;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public record FeedSummaryResponse(
@@ -20,40 +22,41 @@ public record FeedSummaryResponse(
         BigDecimal totalVolume,
         List<FeedMuscleResponse> primaryMuscles,
         List<FeedMuscleResponse> secondaryMuscles,
-        int likeCount,
+        long likeCount,
         boolean likedByMe,
-        List<UserSummaryResponse> recentLikers,
-        int commentCount,
+        long commentCount,
         Instant createdAt
 ) {
 
     public static List<FeedSummaryResponse> ofAll(
             List<Feed> feeds,
-            List<UserProfile> participants,
-            UUID loginUserId
+            List<UserProfile> authors,
+            List<FeedCount> likeCounts,
+            List<FeedCount> commentCounts,
+            List<UUID> likedFeedIds
     ) {
-        Map<UUID, UserProfile> profileByUserId = participants.stream()
+        Map<UUID, UserProfile> profileByUserId = authors.stream()
                 .collect(toMap(UserProfile::getUserId, identity()));
+        Map<UUID, Long> likeCountByFeedId = likeCounts.stream()
+                .collect(toMap(FeedCount::feedId, FeedCount::count));
+        Map<UUID, Long> commentCountByFeedId = commentCounts.stream()
+                .collect(toMap(FeedCount::feedId, FeedCount::count));
+        Set<UUID> likedFeedIdSet = Set.copyOf(likedFeedIds);
 
-        return feeds.stream().map(feed -> of(feed, profileByUserId, loginUserId)).toList();
-    }
-
-    static FeedSummaryResponse of(Feed feed, Map<UUID, UserProfile> profileByUserId, UUID loginUserId) {
-        return new FeedSummaryResponse(
-                feed.getId(),
-                UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
-                feed.getTitle(),
-                feed.getStartedAt(),
-                feed.getActiveDuration(),
-                feed.getTotalVolume(),
-                FeedMuscleResponse.ofAll(feed.primaryMuscles()),
-                FeedMuscleResponse.ofAll(feed.secondaryMuscles()),
-                feed.likeCount(),
-                feed.isLikedBy(loginUserId),
-                feed.recentLikerUserIds().stream()
-                        .map(userId -> UserSummaryResponse.of(profileByUserId.get(userId)))
-                        .toList(),
-                feed.commentCount(),
-                feed.getCreatedAt());
+        return feeds.stream()
+                .map(feed -> new FeedSummaryResponse(
+                        feed.getId(),
+                        UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
+                        feed.getTitle(),
+                        feed.getStartedAt(),
+                        feed.getActiveDuration(),
+                        feed.getTotalVolume(),
+                        FeedMuscleResponse.ofAll(feed.primaryMuscles()),
+                        FeedMuscleResponse.ofAll(feed.secondaryMuscles()),
+                        likeCountByFeedId.getOrDefault(feed.getId(), 0L),
+                        likedFeedIdSet.contains(feed.getId()),
+                        commentCountByFeedId.getOrDefault(feed.getId(), 0L),
+                        feed.getCreatedAt()))
+                .toList();
     }
 }

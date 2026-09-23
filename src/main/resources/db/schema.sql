@@ -274,7 +274,7 @@ CREATE TABLE IF NOT EXISTS feed_comment (
     CONSTRAINT fk_feed_comment_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- uk_feed_like: 한 사용자는 한 피드에 좋아요를 한 번만 남긴다. 애그리거트가 중복을 거르지만 동시 요청의 보루다.
+-- uk_feed_like: 한 사용자는 한 피드에 좋아요를 한 번만 남긴다. 서비스가 중복을 거르지만 동시 요청의 보루다.
 CREATE TABLE IF NOT EXISTS feed_like (
     id         BINARY(16)  NOT NULL,
     feed_id    BINARY(16)  NOT NULL,

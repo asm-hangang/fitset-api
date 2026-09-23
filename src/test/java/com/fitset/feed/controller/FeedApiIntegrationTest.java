@@ -1,5 +1,6 @@
 package com.fitset.feed.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,7 +88,6 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.secondaryMuscles[0].name").value("삼두"))
                     .andExpect(jsonPath("$.likeCount").value(0))
                     .andExpect(jsonPath("$.likedByMe").value(false))
-                    .andExpect(jsonPath("$.recentLikers.length()").value(0))
                     .andExpect(jsonPath("$.comments.length()").value(0));
         }
 
@@ -217,32 +217,8 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[1].author.nickname").value("남"))
                     .andExpect(jsonPath("$.items[1].likeCount").value(2))
                     .andExpect(jsonPath("$.items[1].likedByMe").value(true))
-                    .andExpect(jsonPath("$.items[1].recentLikers.length()").value(2))
-                    .andExpect(jsonPath("$.items[1].recentLikers[0].nickname").value("나"))
-                    .andExpect(jsonPath("$.items[1].recentLikers[1].nickname").value("남"))
                     .andExpect(jsonPath("$.items[1].commentCount").value(1))
                     .andExpect(jsonPath("$.hasNext").value(false));
-        }
-
-        @Test
-        void 최근_좋아요는_나중에_누른_세_명까지만_준다() throws Exception {
-            // given
-            UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, author, "작성자");
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            for (String nickname : new String[] {"첫째", "둘째", "셋째", "넷째"}) {
-                UUID liker = UUID.randomUUID();
-                UserPersister.persistProfile(em, liker, nickname);
-                FeedPersister.persistLike(em, feedId, liker);
-            }
-
-            // when & then
-            mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(author)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.items[0].likeCount").value(4))
-                    .andExpect(jsonPath("$.items[0].recentLikers.length()").value(3))
-                    .andExpect(jsonPath("$.items[0].recentLikers[0].nickname").value("넷째"))
-                    .andExpect(jsonPath("$.items[0].recentLikers[2].nickname").value("둘째"));
         }
 
         @Test
@@ -311,7 +287,6 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.author.nickname").value("글쓴이"))
                     .andExpect(jsonPath("$.likeCount").value(1))
                     .andExpect(jsonPath("$.likedByMe").value(true))
-                    .andExpect(jsonPath("$.recentLikers[0].nickname").value("댓글러"))
                     .andExpect(jsonPath("$.comments.length()").value(2))
                     .andExpect(jsonPath("$.comments[0].id").value(firstCommentId.toString()))
                     .andExpect(jsonPath("$.comments[0].author.nickname").value("댓글러"))
@@ -340,13 +315,19 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             FeedPersister.persistComment(em, feedId, UUID.randomUUID());
             FeedPersister.persistLike(em, feedId, UUID.randomUUID());
 
-            // when & then
+            // when
             mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNoContent());
+
+            // then
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNotFound());
+            assertThat(em.createQuery("select count(c) from FeedComment c where c.feedId = :feedId", Long.class)
+                    .setParameter("feedId", feedId).getSingleResult()).isZero();
+            assertThat(em.createQuery("select count(l) from FeedLike l where l.feedId = :feedId", Long.class)
+                    .setParameter("feedId", feedId).getSingleResult()).isZero();
         }
 
         @Test
@@ -487,7 +468,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
     class 사용자는_좋아요를_누르고_취소할_수_있다 {
 
         @Test
-        void 누르면_204_이고_상세의_최근_좋아요에_내_프로필이_실린다() throws Exception {
+        void 누르면_204_이고_상세에_반영된다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
             UUID me = UUID.randomUUID();
@@ -502,8 +483,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(jsonPath("$.likeCount").value(1))
-                    .andExpect(jsonPath("$.likedByMe").value(true))
-                    .andExpect(jsonPath("$.recentLikers[0].nickname").value("나"));
+                    .andExpect(jsonPath("$.likedByMe").value(true));
         }
 
         @Test
@@ -542,8 +522,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(jsonPath("$.likeCount").value(0))
-                    .andExpect(jsonPath("$.likedByMe").value(false))
-                    .andExpect(jsonPath("$.recentLikers.length()").value(0));
+                    .andExpect(jsonPath("$.likedByMe").value(false));
         }
 
         @Test

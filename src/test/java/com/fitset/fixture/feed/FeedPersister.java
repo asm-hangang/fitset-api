@@ -5,6 +5,7 @@ import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.feed.domain.Feed;
 import com.fitset.feed.domain.FeedComment;
+import com.fitset.feed.domain.FeedLike;
 import com.fitset.feed.dto.CreateFeedRequest;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
@@ -41,7 +42,8 @@ public final class FeedPersister {
     }
 
     public static UUID persistComment(EntityManager em, UUID feedId, UUID userId) {
-        FeedComment comment = FeedFixture.commentRequest().addTo(em.find(Feed.class, feedId), userId);
+        FeedComment comment = FeedFixture.commentRequest().toComment(feedId, userId);
+        em.persist(comment);
         em.flush();
         em.clear();
 
@@ -49,7 +51,7 @@ public final class FeedPersister {
     }
 
     public static void persistLike(EntityManager em, UUID feedId, UUID userId) {
-        em.find(Feed.class, feedId).like(userId);
+        em.persist(new FeedLike(feedId, userId));
         em.flush();
         em.clear();
     }

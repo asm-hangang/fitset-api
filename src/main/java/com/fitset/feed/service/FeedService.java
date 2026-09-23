@@ -11,11 +11,14 @@ import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.feed.domain.Feed;
+import com.fitset.feed.domain.FeedComment;
+import com.fitset.feed.domain.FeedLike;
 import com.fitset.feed.dto.CreateCommentRequest;
 import com.fitset.feed.dto.CreateFeedRequest;
 import com.fitset.feed.dto.FeedDetailResponse;
 import com.fitset.feed.dto.FeedSummaryResponse;
 import com.fitset.feed.repository.FeedCommentRepository;
+import com.fitset.feed.repository.FeedLikeRepository;
 import com.fitset.feed.repository.FeedRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
@@ -23,6 +26,7 @@ import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -35,6 +39,7 @@ public class FeedService {
 
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
+    private final FeedLikeRepository feedLikeRepository;
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
@@ -42,20 +47,34 @@ public class FeedService {
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
         Slice<Feed> found = feedRepository.findPage(PageQuery.of(page, limit).toPageRequest());
-        List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(found.getContent().stream()
-                .flatMap(feed -> feed.participantUserIds().stream())
-                .collect(toUnmodifiableSet()));
+        List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
+                found.getContent().stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
 
         return new PaginationResponse<>(
-                FeedSummaryResponse.ofAll(found.getContent(), participants, loginUserId), found.hasNext());
+                FeedSummaryResponse.ofAll(
+                        found.getContent(),
+                        authors,
+                        feedLikeRepository.countAllByFeedIdIn(feedIds),
+                        feedCommentRepository.countAllByFeedIdIn(feedIds),
+                        feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds)),
+                found.hasNext());
     }
 
     public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
         Feed found = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(found.participantUserIds());
+        List<FeedComment> comments = feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feedId);
+        List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
+                Stream.concat(Stream.of(found.getUserId()), comments.stream().map(FeedComment::getUserId))
+                        .collect(toUnmodifiableSet()));
 
-        return FeedDetailResponse.of(found, participants, loginUserId);
+        return FeedDetailResponse.of(
+                found,
+                comments,
+                participants,
+                feedLikeRepository.countByFeedId(feedId),
+                feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId));
     }
 
     @Transactional
@@ -80,41 +99,52 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
         feed.verifyOwner(loginUserId);
 
+        feedCommentRepository.deleteAllByFeedId(feedId);
+        feedLikeRepository.deleteAllByFeedId(feedId);
         feedRepository.delete(feed);
     }
 
     @Transactional
     public UUID createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {
         verifyProfileExists(loginUserId);
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        if (!feedRepository.existsById(feedId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
+        }
 
-        return feedCommentRepository.save(request.addTo(feed, loginUserId)).getId();
+        return feedCommentRepository.save(request.toComment(feedId, loginUserId)).getId();
     }
 
     @Transactional
     public void deleteComment(UUID loginUserId, UUID feedId, UUID commentId) {
         Feed feed = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        FeedComment comment = feedCommentRepository.findByIdAndFeedId(commentId, feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+        comment.verifyRemovableBy(loginUserId, feed);
 
-        feed.removeComment(commentId, loginUserId);
+        feedCommentRepository.delete(comment);
     }
 
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {
         verifyProfileExists(loginUserId);
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        if (!feedRepository.existsById(feedId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
+        }
+        if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
+            return;
+        }
 
-        feed.like(loginUserId);
+        feedLikeRepository.save(new FeedLike(feedId, loginUserId));
     }
 
     @Transactional
     public void unlikeFeed(UUID loginUserId, UUID feedId) {
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        if (!feedRepository.existsById(feedId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
+        }
 
-        feed.unlike(loginUserId);
+        feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId);
     }
 
     private void verifyProfileExists(UUID userId) {

@@ -20,10 +20,8 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -37,7 +35,6 @@ import org.hibernate.annotations.BatchSize;
 public class Feed extends BaseEntity {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    private static final int RECENT_LIKER_LIMIT = 3;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -61,16 +58,6 @@ public class Feed extends BaseEntity {
     @OrderBy("sortOrder asc")
     @BatchSize(size = 20)
     private final List<FeedMuscle> muscles = new ArrayList<>();
-
-    @OneToMany(mappedBy = "feed", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("createdAt asc, id asc")
-    @BatchSize(size = 20)
-    private final List<FeedComment> comments = new ArrayList<>();
-
-    @OneToMany(mappedBy = "feed", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("createdAt asc, id asc")
-    @BatchSize(size = 20)
-    private final List<FeedLike> likes = new ArrayList<>();
 
     public Feed(Workout workout, List<Muscle> primaryMuscles, List<Muscle> secondaryMuscles) {
         this.userId = workout.getUserId();
@@ -128,57 +115,5 @@ public class Feed extends BaseEntity {
 
     public List<FeedMuscle> secondaryMuscles() {
         return muscles.stream().filter(muscle -> muscle.getRole() == MuscleRole.SECONDARY).toList();
-    }
-
-    public FeedComment addComment(UUID userId, String content) {
-        FeedComment comment = new FeedComment(this, userId, content);
-        comments.add(comment);
-
-        return comment;
-    }
-
-    public void removeComment(UUID commentId, UUID userId) {
-        FeedComment comment = comments.stream()
-                .filter(candidate -> commentId.equals(candidate.getId()))
-                .findFirst()
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-        comment.verifyRemovableBy(userId);
-
-        comments.remove(comment);
-    }
-
-    public void like(UUID userId) {
-        if (!isLikedBy(userId)) {
-            likes.add(new FeedLike(this, userId));
-        }
-    }
-
-    public void unlike(UUID userId) {
-        likes.removeIf(like -> like.getUserId().equals(userId));
-    }
-
-    public boolean isLikedBy(UUID userId) {
-        return likes.stream().anyMatch(like -> like.getUserId().equals(userId));
-    }
-
-    public int likeCount() {
-        return likes.size();
-    }
-
-    public int commentCount() {
-        return comments.size();
-    }
-
-    public List<UUID> recentLikerUserIds() {
-        return likes.reversed().stream().limit(RECENT_LIKER_LIMIT).map(FeedLike::getUserId).toList();
-    }
-
-    public Set<UUID> participantUserIds() {
-        Set<UUID> userIds = new LinkedHashSet<>();
-        userIds.add(userId);
-        comments.forEach(comment -> userIds.add(comment.getUserId()));
-        userIds.addAll(recentLikerUserIds());
-
-        return userIds;
     }
 }
