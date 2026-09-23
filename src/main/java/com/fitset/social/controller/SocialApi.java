@@ -19,7 +19,7 @@ public interface SocialApi {
 
     @Operation(
             summary = "피드 목록 조회",
-            description = "모든 사용자가 공유한 운동 기록을 최신순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
+            description = "내 피드와 내가 팔로우한 사용자의 피드를 최신순으로 조회한다. 팔로우한 사용자의 나만 보기 피드는 빠진다. 무게 숨기기 피드는 작성자가 아니면 totalVolume·maxWeight 가 null 이다. page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
     PaginationResponse<FeedSummaryResponse> getFeeds(
             UUID loginUserId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
@@ -28,7 +28,7 @@ public interface SocialApi {
 
     @Operation(
             summary = "사용자 피드 목록 조회",
-            description = "한 사용자가 공유한 운동 기록을 최신순으로 조회한다. 항목 모양은 피드 목록과 같다.")
+            description = "한 사용자가 공유한 운동 기록 중 내게 보이는 것을 최신순으로 조회한다. 본인이면 전부, 팔로워면 전체 공개·팔로워만, 그 밖에는 전체 공개만 보인다. 항목 모양은 피드 목록과 같다.")
     PaginationResponse<FeedSummaryResponse> getUserFeeds(
             UUID loginUserId,
             @Parameter(description = "사용자 ID", required = true) UUID userId,
@@ -36,7 +36,7 @@ public interface SocialApi {
             @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
 
-    @Operation(summary = "피드 상세 조회", description = "피드와 댓글 전체를 조회한다.")
+    @Operation(summary = "피드 상세 조회", description = "피드와 댓글 전체를 조회한다. 공개 범위 밖이면 403.")
     FeedDetailResponse getFeed(
             UUID loginUserId,
             @Parameter(description = "피드 ID", required = true) UUID feedId
@@ -44,7 +44,7 @@ public interface SocialApi {
 
     @Operation(
             summary = "운동 기록 공유",
-            description = "본인 운동 기록을 피드에 올린다. 제목·지속 시간·총 중량·근육을 그 시점에 복사해 두므로 이후 기록이 바뀌어도 피드는 그대로다. 한 기록은 한 번만 공유할 수 있고, 프로필이 있어야 한다.")
+            description = "본인 운동 기록을 피드에 올린다. 제목·지속 시간·총 중량·근육을 그 시점에 복사해 두므로 이후 기록이 바뀌어도 피드는 그대로다. 한 기록은 한 번만 공유할 수 있고, 프로필이 있어야 한다. 공개 범위를 비우면 전체 공개, 무게 숨기기를 비우면 보인다.")
     CreateFeedResponse createFeed(UUID loginUserId, CreateFeedRequest request);
 
     @Operation(summary = "피드 삭제", description = "피드와 댓글·좋아요를 삭제한다. 본인 피드만. 운동 기록은 남는다.")

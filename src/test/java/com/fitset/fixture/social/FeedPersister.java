@@ -6,6 +6,7 @@ import com.fitset.exercise.domain.Muscle;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedLike;
+import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateFeedRequest;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
@@ -25,6 +26,16 @@ public final class FeedPersister {
 
     /** 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든다. */
     public static UUID persistBenchFeed(EntityManager em, UUID userId, Exercise bench) {
+        return persistBenchFeed(em, userId, bench, FeedVisibility.PUBLIC, false);
+    }
+
+    public static UUID persistBenchFeed(
+            EntityManager em,
+            UUID userId,
+            Exercise bench,
+            FeedVisibility visibility,
+            boolean hideWeight
+    ) {
         Workout workout = em.find(Workout.class, WorkoutPersister.persistBenchWorkout(em, userId, bench));
         List<ExerciseMuscle> exerciseMuscles = em.createQuery(
                         "select m from ExerciseMuscle m where m.exerciseId = :exerciseId", ExerciseMuscle.class)
@@ -33,7 +44,7 @@ public final class FeedPersister {
         List<Muscle> muscles = exerciseMuscles.stream()
                 .map(exerciseMuscle -> em.find(Muscle.class, exerciseMuscle.getMuscleId()))
                 .toList();
-        Feed feed = new CreateFeedRequest(workout.getId()).toFeed(workout, exerciseMuscles, muscles);
+        Feed feed = new CreateFeedRequest(workout.getId(), null, visibility, hideWeight).toFeed(workout, exerciseMuscles, muscles);
         em.persist(feed);
         em.flush();
         em.clear();
