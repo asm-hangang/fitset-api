@@ -41,6 +41,9 @@ public interface FollowRepository extends Repository<Follow, UUID> {
             @Param("userIds") Collection<UUID> userIds
     );
 
+    @Query("select f.followeeId from Follow f where f.followerId = :followerId")
+    List<UUID> findFolloweeIdsByFollowerId(@Param("followerId") UUID followerId);
+
     long countByFolloweeId(UUID followeeId);
 
     long countByFollowerId(UUID followerId);

@@ -35,7 +35,7 @@ src/main/java/com/fitset
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
-└── ranking/          사용자 간 볼륨 순위. stats 와 같은 모양
+└── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.

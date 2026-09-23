@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.social.FollowPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import java.time.Instant;
@@ -120,6 +121,43 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.rank").value((Object) null))
                     .andExpect(jsonPath("$.volume").value(0.00))
                     .andExpect(jsonPath("$.participantCount").value(1));
+        }
+    }
+
+    @Nested
+    class 사용자는_팔로잉_범위로_볼륨_랭킹을_볼_수_있다 {
+
+        @Test
+        void 나와_내가_팔로우한_사람만_순위를_매긴다() throws Exception {
+            // given
+            UUID stranger = UUID.randomUUID();
+            UserPersister.persistProfile(em, ownerId, "나");
+            UserPersister.persistProfile(em, otherId, "친구");
+            UserPersister.persistProfile(em, stranger, "모르는 사람");
+            FollowPersister.persistFollow(em, ownerId, otherId);
+            방금_운동을_남긴다(stranger);
+            방금_운동을_남긴다(stranger);
+            방금_운동을_남긴다(stranger);
+            방금_운동을_남긴다(otherId);
+            방금_운동을_남긴다(otherId);
+            방금_운동을_남긴다(ownerId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/rankings/workout-volume")
+                            .param("period", "WEEKLY")
+                            .param("scope", "FOLLOWING")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].nickname").value("친구"))
+                    .andExpect(jsonPath("$.items[1].nickname").value("나"));
+            mockMvc.perform(get("/api/v1/rankings/workout-volume/me")
+                            .param("period", "WEEKLY")
+                            .param("scope", "FOLLOWING")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rank").value(2))
+                    .andExpect(jsonPath("$.participantCount").value(2));
         }
     }
 }
