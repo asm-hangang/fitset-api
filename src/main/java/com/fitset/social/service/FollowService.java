@@ -7,6 +7,7 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.social.domain.Follow;
 import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.repository.FollowRepository;
+import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
@@ -52,6 +53,36 @@ public class FollowService {
                         userProfileRepository.findAllByUserIdIn(followeeIds),
                         followRepository.countFollowersByUserIdIn(followeeIds),
                         followRepository.findFolloweeIdsFollowedBy(loginUserId, followeeIds)),
+                found.hasNext());
+    }
+
+    public PaginationResponse<FollowUserResponse> getUsers(UUID loginUserId, String nickname, int page, int limit) {
+        if (nickname.isBlank()) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        Slice<UserProfile> found = userProfileRepository.findPageByNicknameContaining(
+                nickname.strip(), loginUserId, PageQuery.of(page, limit).toPageRequest());
+        List<UUID> userIds = found.getContent().stream().map(UserProfile::getUserId).toList();
+
+        return new PaginationResponse<>(
+                FollowUserResponse.ofAll(
+                        userIds,
+                        found.getContent(),
+                        followRepository.countFollowersByUserIdIn(userIds),
+                        followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds)),
+                found.hasNext());
+    }
+
+    public PaginationResponse<FollowUserResponse> getRecommendedUsers(UUID loginUserId, int page, int limit) {
+        Slice<UUID> found = followRepository.findRecommendedUserIds(
+                loginUserId, PageQuery.of(page, limit).toPageRequest());
+
+        return new PaginationResponse<>(
+                FollowUserResponse.ofAll(
+                        found.getContent(),
+                        userProfileRepository.findAllByUserIdIn(found.getContent()),
+                        followRepository.countFollowersByUserIdIn(found.getContent()),
+                        List.of()),
                 found.hasNext());
     }
 

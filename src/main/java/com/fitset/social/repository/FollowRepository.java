@@ -20,6 +20,15 @@ public interface FollowRepository extends Repository<Follow, UUID> {
     Slice<Follow> findFollowingPage(@Param("userId") UUID userId, Pageable pageable);
 
     @Query("""
+            select p.userId from UserProfile p
+            left join Follow f on f.followeeId = p.userId
+            where p.userId <> :userId
+              and p.userId not in (select fo.followeeId from Follow fo where fo.followerId = :userId)
+            group by p.userId
+            order by count(f) desc, p.userId asc""")
+    Slice<UUID> findRecommendedUserIds(@Param("userId") UUID userId, Pageable pageable);
+
+    @Query("""
             select new com.fitset.social.domain.FollowerCount(f.followeeId, count(f))
             from Follow f
             where f.followeeId in :userIds
