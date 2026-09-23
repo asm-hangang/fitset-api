@@ -10,6 +10,8 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.user.domain.BodyWeightHistory;
+import com.fitset.user.repository.BodyWeightHistoryRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
@@ -42,6 +44,7 @@ public class WorkoutQueryService {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final JPAQueryFactory queryFactory;
+    private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
 
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
@@ -130,7 +133,13 @@ public class WorkoutQueryService {
                 .where(exercise.id.in(found.exerciseIds()))
                 .fetch();
 
-        return WorkoutDetailResponse.of(found, exercises, findBestSets(loginUserId, exercises));
+        BigDecimal bodyWeight = bodyWeightHistoryRepository
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(loginUserId, found.getStartedAt())
+                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(loginUserId))
+                .map(BodyWeightHistory::getWeight)
+                .orElse(null);
+
+        return WorkoutDetailResponse.of(found, exercises, findBestSets(loginUserId, exercises), bodyWeight);
     }
 
     private List<WorkoutExerciseSet> findBestSets(UUID userId, Collection<Exercise> exercises) {

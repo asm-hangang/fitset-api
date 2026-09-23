@@ -7,6 +7,7 @@ import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
 import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateUserProfileRequest;
 import com.fitset.user.dto.CreateUserProfileResponse;
+import com.fitset.user.dto.UpdateUserProfileRequest;
 import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.user.dto.UserProfileResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,11 +23,11 @@ public interface UserApi {
 
     @Operation(
             summary = "프로필 생성(온보딩)",
-            description = "온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 1:1 이므로 이미 존재하면 409.")
+            description = "온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 함께 받은 체중은 지금 시각의 체중 기록으로 남긴다. 1:1 이므로 이미 존재하면 409.")
     CreateUserProfileResponse createProfile(UUID loginUserId, CreateUserProfileRequest request);
 
-    @Operation(summary = "프로필 수정", description = "프로필 전체를 교체한다. 본문 없이 204 로 답한다.")
-    void updateProfile(UUID loginUserId, CreateUserProfileRequest request);
+    @Operation(summary = "프로필 수정", description = "프로필 전체를 교체한다. 체중은 받지 않는다(체중 기록 API 로 남긴다). 본문 없이 204 로 답한다.")
+    void updateProfile(UUID loginUserId, UpdateUserProfileRequest request);
 
     @Operation(summary = "체중 기록 생성", description = "체중 측정값을 기록하고 만들어진 식별자를 돌려준다.")
     CreateBodyWeightHistoryResponse createBodyWeightHistory(UUID loginUserId, CreateBodyWeightHistoryRequest request);

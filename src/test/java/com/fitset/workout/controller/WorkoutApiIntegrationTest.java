@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
@@ -772,6 +773,57 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.exercises[0].sets[0].personalRecord").value(true))
                     .andExpect(jsonPath("$.exercises[0].sets[0].oneRepMax").value(116.67));
+        }
+    }
+
+    @Nested
+    class 사용자는_운동_기록의_소모_칼로리를_볼_수_있다 {
+
+        @Test
+        void 운동_시점의_체중으로_계산한다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UserPersister.persistBodyWeightHistory(em, userId, "70.00", "2026-07-01T00:00:00Z");
+            UserPersister.persistBodyWeightHistory(em, userId, "80.00", "2026-07-10T00:00:00Z");
+
+            // when & then
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.calories").value(245));
+        }
+
+        @Test
+        void 운동_이전_체중이_없으면_가장_오래된_체중으로_계산한다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UserPersister.persistBodyWeightHistory(em, userId, "70.00", "2026-07-10T00:00:00Z");
+            UserPersister.persistBodyWeightHistory(em, userId, "80.00", "2026-07-20T00:00:00Z");
+            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.calories").value(245));
+        }
+
+        @Test
+        void 체중_기록이_없으면_null() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.calories").value(nullValue()));
         }
     }
 }

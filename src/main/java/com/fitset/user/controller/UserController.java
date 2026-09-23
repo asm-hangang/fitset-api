@@ -8,6 +8,7 @@ import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
 import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateUserProfileRequest;
 import com.fitset.user.dto.CreateUserProfileResponse;
+import com.fitset.user.dto.UpdateUserProfileRequest;
 import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.service.BodyWeightHistoryService;
@@ -56,7 +57,7 @@ public class UserController implements UserApi {
     @PutMapping("/api/v1/users/me/profile")
     public void updateProfile(
             @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateUserProfileRequest request
+            @Valid @RequestBody UpdateUserProfileRequest request
     ) {
         userProfileService.updateProfile(loginUserId, request);
     }

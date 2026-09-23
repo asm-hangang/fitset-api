@@ -1,0 +1,36 @@
+package com.fitset.workout.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fitset.fixture.workout.WorkoutFixture;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class WorkoutTest {
+
+    @Nested
+    class 소모_칼로리는_MET_과_체중과_실제_운동_시간으로_계산한다 {
+
+        @Test
+        void 체중_70kg_으로_1시간_운동하면_245kcal() {
+            // given
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toWorkout(UUID.randomUUID());
+
+            // when & then
+            assertThat(workout.calories(new BigDecimal("70"))).isEqualTo(245);
+        }
+
+        @Test
+        void 소수점은_반올림한다() {
+            // given
+            Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
+            Workout workout = new Workout(UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3150);
+
+            // when & then
+            assertThat(workout.calories(new BigDecimal("72.4"))).isEqualTo(222);
+        }
+    }
+}

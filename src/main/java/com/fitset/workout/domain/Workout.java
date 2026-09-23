@@ -12,6 +12,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -29,6 +30,9 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
+
+    private static final BigDecimal WEIGHT_TRAINING_MET = new BigDecimal("3.5");
+    private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -104,6 +108,14 @@ public class Workout extends BaseEntity {
                 .flatMap(exercise -> exercise.getSets().stream())
                 .map(WorkoutExerciseSet::volume)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public int calories(BigDecimal bodyWeight) {
+        return WEIGHT_TRAINING_MET
+                .multiply(bodyWeight)
+                .multiply(BigDecimal.valueOf(activeDuration))
+                .divide(SECONDS_PER_HOUR, 0, RoundingMode.HALF_UP)
+                .intValue();
     }
 
     public BigDecimal maxWeight() {

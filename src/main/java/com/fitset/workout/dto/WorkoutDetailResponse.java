@@ -23,13 +23,15 @@ public record WorkoutDetailResponse(
         Instant endedAt,
         int pause,
         int activeDuration,
+        Integer calories,
         List<InnerExerciseResponse> exercises
 ) {
 
     public static WorkoutDetailResponse of(
             Workout workout,
             List<Exercise> exercises,
-            List<WorkoutExerciseSet> personalRecords
+            List<WorkoutExerciseSet> personalRecords,
+            BigDecimal bodyWeight
     ) {
         Map<UUID, Exercise> exerciseById = exercises.stream()
                 .collect(toMap(Exercise::getId, identity()));
@@ -45,6 +47,7 @@ public record WorkoutDetailResponse(
                 WorkoutSummaryResponse.pauseOf(
                         workout.getStartedAt(), workout.getEndedAt(), workout.getActiveDuration()),
                 workout.getActiveDuration(),
+                bodyWeight == null ? null : workout.calories(bodyWeight),
                 workout.getExercises().stream()
                         .map(exercise -> InnerExerciseResponse.of(
                                 exercise, exerciseById.get(exercise.getExerciseId()), personalRecordSetIds))
