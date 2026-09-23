@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS feed (
     exercise_count  INTEGER        NOT NULL DEFAULT 0,
     content         VARCHAR(500),
     visibility      VARCHAR(20)    NOT NULL DEFAULT 'PUBLIC',
-    hide_weight     BOOLEAN        NOT NULL DEFAULT FALSE,
+    hide_weight     BIT(1)         NOT NULL DEFAULT b'0',
     created_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
