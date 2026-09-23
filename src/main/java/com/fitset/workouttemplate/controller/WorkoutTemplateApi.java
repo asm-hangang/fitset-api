@@ -15,7 +15,7 @@ public interface WorkoutTemplateApi {
 
     @Operation(
             summary = "루틴 목록 조회",
-            description = "본인 소유 루틴을 최근 수정 순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
+            description = "본인 소유 루틴을 최근 수정 순으로 조회한다. 항목마다 종목 수·세트 수와 마지막으로 이 루틴으로 운동한 시각(없으면 null)을 준다. page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
     PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             UUID loginUserId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,

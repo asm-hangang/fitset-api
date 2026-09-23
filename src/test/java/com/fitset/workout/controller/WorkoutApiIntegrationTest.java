@@ -826,4 +826,47 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.calories").value(nullValue()));
         }
     }
+
+    @Nested
+    class 사용자는_한_루틴으로_한_기록만_모아_볼_수_있다 {
+
+        @Test
+        void 루틴으로_거르면_그_루틴의_기록만_총_볼륨과_함께_최신순으로_준다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID routineId = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
+            UUID older = WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench,
+                    Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z"));
+            UUID newer = WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench,
+                    Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z"));
+            WorkoutPersister.persistBenchWorkout(em, userId, bench);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .param("routineId", routineId.toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].id").value(newer.toString()))
+                    .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
+                    .andExpect(jsonPath("$.items[0].totalVolume").value(1080.0))
+                    .andExpect(jsonPath("$.items[1].id").value(older.toString()))
+                    .andExpect(jsonPath("$.hasNext").value(false));
+        }
+
+        @Test
+        void 중량이_없는_기록의_총_볼륨은_0() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBodyweightWorkoutAt(
+                    em, userId, bench, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].totalVolume").value(0));
+        }
+    }
 }

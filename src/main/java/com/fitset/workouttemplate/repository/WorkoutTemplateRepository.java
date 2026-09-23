@@ -14,9 +14,16 @@ public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, U
 
     @Query("""
             select new com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse(
-                       t.id, t.name, t.aiGenerated, cast(count(e) as Integer), t.updatedAt)
+                       t.id,
+                       t.name,
+                       t.aiGenerated,
+                       cast(count(distinct e) as Integer),
+                       cast(count(s) as Integer),
+                       (select max(w.startedAt) from Workout w where w.workoutTemplateId = t.id),
+                       t.updatedAt)
             from WorkoutTemplate t
                 left join t.exercises e
+                left join e.sets s
             where t.userId = :userId
             group by t.id, t.name, t.aiGenerated, t.updatedAt
             order by t.updatedAt desc, t.id desc

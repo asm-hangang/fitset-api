@@ -49,9 +49,11 @@ public class WorkoutQueryService {
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
             YearMonth month,
+            UUID routineId,
             int page,
             int limit
     ) {
+        BooleanExpression ofRoutine = routineId == null ? null : workout.workoutTemplateId.eq(routineId);
         BooleanExpression startedInMonth = month == null ? null
                 : workout.startedAt.goe(month.atDay(1).atStartOfDay(KST).toInstant())
                         .and(workout.startedAt.lt(month.plusMonths(1).atDay(1).atStartOfDay(KST).toInstant()));
@@ -59,10 +61,14 @@ public class WorkoutQueryService {
         List<WorkoutSummaryResponse> rows = queryFactory
                 .select(Projections.constructor(WorkoutSummaryResponse.class,
                         workout.id, workout.startedAt, workout.endedAt,
-                        workout.activeDuration, workoutExercise.count().intValue()))
+                        workout.activeDuration,
+                        workoutExercise.countDistinct().intValue(),
+                        workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
+                                .coalesce(BigDecimal.ZERO)))
                 .from(workout)
                 .leftJoin(workout.exercises, workoutExercise)
-                .where(workout.userId.eq(loginUserId), startedInMonth)
+                .leftJoin(workoutExercise.sets, workoutExerciseSet)
+                .where(workout.userId.eq(loginUserId), startedInMonth, ofRoutine)
                 .groupBy(workout.id, workout.startedAt, workout.endedAt, workout.activeDuration)
                 .orderBy(workout.startedAt.desc(), workout.id.desc())
                 .offset(query.offset())

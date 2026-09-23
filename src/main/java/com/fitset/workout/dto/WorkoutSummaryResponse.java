@@ -1,5 +1,6 @@
 package com.fitset.workout.dto;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -10,7 +11,8 @@ public record WorkoutSummaryResponse(
         Instant endedAt,
         int pause,
         int activeDuration,
-        int exerciseCount
+        int exerciseCount,
+        BigDecimal totalVolume
 ) {
 
     public WorkoutSummaryResponse(
@@ -18,9 +20,16 @@ public record WorkoutSummaryResponse(
             Instant startedAt,
             Instant endedAt,
             int activeDuration,
-            int exerciseCount
+            int exerciseCount,
+            BigDecimal totalVolume
     ) {
-        this(id, startedAt, endedAt, pauseOf(startedAt, endedAt, activeDuration), activeDuration, exerciseCount);
+        this(id,
+                startedAt,
+                endedAt,
+                pauseOf(startedAt, endedAt, activeDuration),
+                activeDuration,
+                exerciseCount,
+                totalVolume);
     }
 
     static int pauseOf(Instant startedAt, Instant endedAt, int activeDuration) {

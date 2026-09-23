@@ -18,10 +18,11 @@ public interface WorkoutApi {
 
     @Operation(
             summary = "운동 기록 목록 조회",
-            description = "본인 운동 기록을 최신순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
+            description = "본인 운동 기록을 최신순으로 조회한다. 항목마다 종목 수와 총 볼륨을 준다. routineId 를 주면 그 루틴으로 한 기록만 준다(루틴 상세의 회차별 볼륨 추이). page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
     PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간.") YearMonth yearMonth,
+            @Parameter(description = "이 루틴으로 한 기록만. 생략하면 전체.") UUID routineId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
             @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
