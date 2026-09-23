@@ -25,7 +25,7 @@ public class SlackErrorNotifier {
     public SlackErrorNotifier(
             SlackProperties properties,
             @Qualifier("slackRestClient") RestClient restClient,
-            TaskExecutor taskExecutor
+            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor
     ) {
         this.webhookUrl = properties.errorWebhookUrl();
         this.restClient = restClient;
