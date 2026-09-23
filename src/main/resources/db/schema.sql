@@ -60,10 +60,10 @@ CREATE TABLE IF NOT EXISTS body_weight_history (
 CREATE TABLE IF NOT EXISTS user_setting (
     id                            BINARY(16)  NOT NULL,
     user_id                       BINARY(16)  NOT NULL,
-    rest_end_notification_enabled BOOLEAN     NOT NULL,
-    social_notification_enabled   BOOLEAN     NOT NULL,
+    rest_end_notification_enabled BIT(1)      NOT NULL,
+    social_notification_enabled   BIT(1)      NOT NULL,
     default_rest                  INTEGER     NOT NULL,
-    workout_auto_share_enabled    BOOLEAN     NOT NULL,
+    workout_auto_share_enabled    BIT(1)      NOT NULL,
     created_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
