@@ -20,7 +20,8 @@ JWT_PRIVATE_KEY=$(ssm /fitset/dev/jwt/private-key)
 JWT_KEY_ID=$(ssm /fitset/dev/jwt/key-id)
 DD_API_KEY=$(ssm /fitset/dev/datadog/api-key)
 DD_SITE=$(ssm /fitset/dev/datadog/site)
-export DB_URL DB_USERNAME DB_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID DD_API_KEY DD_SITE
+SLACK_ERROR_WEBHOOK_URL=$(ssm /fitset/dev/slack/error-webhook-url)
+export DB_URL DB_USERNAME DB_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID DD_API_KEY DD_SITE SLACK_ERROR_WEBHOOK_URL
 export APP_VERSION="$(cat /opt/fitset/image)"
 export APP_IMAGE="$REGISTRY/fitset-api:$APP_VERSION"
 

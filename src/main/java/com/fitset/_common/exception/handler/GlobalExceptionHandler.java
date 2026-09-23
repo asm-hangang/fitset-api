@@ -7,6 +7,9 @@ import com.fitset._common.exception.custom.FitsetServerErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.exception.errorcode.ErrorCode;
 import com.fitset._common.exception.errorcode.ServerErrorCode;
+import com.fitset._common.notifier.SlackErrorNotifier;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -23,7 +26,10 @@ import java.util.List;
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+
+    private final SlackErrorNotifier slackErrorNotifier;
 
     @ExceptionHandler(FitsetClientErrorException.class)
     public ResponseEntity<ApiError> handleClientError(FitsetClientErrorException e) {
@@ -31,8 +37,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(FitsetServerErrorException.class)
-    public ResponseEntity<ApiError> handleServerError(FitsetServerErrorException e) {
-        return serverError(e.getErrorCode(), e);
+    public ResponseEntity<ApiError> handleServerError(FitsetServerErrorException e, HttpServletRequest request) {
+        return serverError(e.getErrorCode(), e, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -63,7 +69,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> handleUnexpected(Exception e) {
+    public ResponseEntity<ApiError> handleUnexpected(Exception e, HttpServletRequest request) {
         if (e instanceof ErrorResponse errorResponse) {
             HttpStatusCode status = errorResponse.getStatusCode();
             String code = (status instanceof HttpStatus httpStatus) ? httpStatus.name() : "ERROR";
@@ -72,7 +78,7 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(status)
                     .body(new ApiError(code, detail != null ? detail : code, List.of()));
         }
-        return serverError(ServerErrorCode.INTERNAL_ERROR, e);
+        return serverError(ServerErrorCode.INTERNAL_ERROR, e, request);
     }
 
     private ResponseEntity<ApiError> clientError(ErrorCode code, List<FieldErrorDetail> details, Exception e) {
@@ -81,8 +87,9 @@ public class GlobalExceptionHandler {
                 .body(new ApiError(code.name(), code.getMessage(), details));
     }
 
-    private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e) {
+    private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e, HttpServletRequest request) {
         log.error("[{}] {}", code.name(), e.getMessage(), e);
+        slackErrorNotifier.notify(code, e, request);
         return ResponseEntity.status(code.getStatus())
                 .body(new ApiError(code.name(), code.getMessage(), List.of()));
     }

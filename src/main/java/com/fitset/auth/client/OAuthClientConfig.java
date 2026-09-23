@@ -1,5 +1,6 @@
 package com.fitset.auth.client;
 
+import com.fitset._config.ClientLoggingInterceptor;
 import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +21,9 @@ public class OAuthClientConfig {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
         factory.setReadTimeout(READ_TIMEOUT);
-        return RestClient.builder().requestFactory(factory).build();
+        return RestClient.builder()
+                .requestFactory(factory)
+                .requestInterceptor(new ClientLoggingInterceptor())
+                .build();
     }
 }
