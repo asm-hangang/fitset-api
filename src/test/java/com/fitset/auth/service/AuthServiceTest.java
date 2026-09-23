@@ -21,6 +21,7 @@ import com.fitset.auth.domain.AuthToken;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.notification.repository.PushTokenRepository;
 import com.fitset.user.repository.UserProfileRepository;
 
 import java.util.UUID;
@@ -49,10 +50,14 @@ class AuthServiceTest {
     @Mock
     AuthTokenManager authTokenManager;
 
+    @Mock
+    PushTokenRepository pushTokenRepository;
+
     AuthService authService;
 
     private AuthService authService() {
-        return new AuthService(socialIdentityVerifier, userRegistrar, userProfileRepository, authTokenManager);
+        return new AuthService(
+                socialIdentityVerifier, userRegistrar, userProfileRepository, authTokenManager, pushTokenRepository);
     }
 
     private static SocialUser 사용자(UUID id) {
@@ -192,6 +197,19 @@ class AuthServiceTest {
 
             // then
             verify(authTokenManager).revoke(userId);
+        }
+
+        @Test
+        void 로그아웃하면_사용자의_푸시_토큰을_모두_지운다() {
+            // given
+            authService = authService();
+            UUID userId = UUID.randomUUID();
+
+            // when
+            authService.logout(userId);
+
+            // then
+            verify(pushTokenRepository).deleteAllByUserId(userId);
         }
     }
 }
