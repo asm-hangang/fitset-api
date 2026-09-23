@@ -440,8 +440,26 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].date").value("2026-07-03"))
                     .andExpect(jsonPath("$.items[0].workoutCount").value(2))
                     .andExpect(jsonPath("$.items[0].totalActiveDuration").value(7200))
+                    .andExpect(jsonPath("$.items[0].totalVolume").value(2160.0))
                     .andExpect(jsonPath("$.items[1].date").value("2026-07-05"))
-                    .andExpect(jsonPath("$.items[1].workoutCount").value(1));
+                    .andExpect(jsonPath("$.items[1].workoutCount").value(1))
+                    .andExpect(jsonPath("$.items[1].totalVolume").value(1080.0));
+        }
+
+        @Test
+        void 중량_없이_운동한_날의_총_볼륨은_0() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBodyweightWorkoutAt(em, ownerId, bench,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/calendar").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].workoutCount").value(1))
+                    .andExpect(jsonPath("$.items[0].totalVolume").value(0));
         }
 
         // 날짜를 끊는 기준이 SQL 로 옮겨갔으니 경계도 DB 에 물어 확인한다.
@@ -849,6 +867,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(2))
                     .andExpect(jsonPath("$.items[0].id").value(newer.toString()))
+                    .andExpect(jsonPath("$.items[0].routineName").value("가슴·삼두 루틴 A"))
                     .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
                     .andExpect(jsonPath("$.items[0].totalVolume").value(1080.0))
                     .andExpect(jsonPath("$.items[1].id").value(older.toString()))
@@ -867,6 +886,19 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items[0].totalVolume").value(0));
+        }
+
+        @Test
+        void 루틴_없이_한_기록은_루틴_이름이_null() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkout(em, userId, bench);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].routineName").value(nullValue()));
         }
     }
 }

@@ -4,6 +4,7 @@ import static com.fitset.exercise.domain.QExercise.exercise;
 import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
+import static com.fitset.workouttemplate.domain.QWorkoutTemplate.workoutTemplate;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
@@ -12,7 +13,9 @@ import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.repository.BodyWeightHistoryRepository;
+import com.fitset.workout.domain.DailyVolume;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutDay;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
@@ -60,7 +63,7 @@ public class WorkoutQueryService {
         PageQuery query = PageQuery.of(page, limit);
         List<WorkoutSummaryResponse> rows = queryFactory
                 .select(Projections.constructor(WorkoutSummaryResponse.class,
-                        workout.id, workout.startedAt, workout.endedAt,
+                        workout.id, workoutTemplate.name, workout.startedAt, workout.endedAt,
                         workout.activeDuration,
                         workoutExercise.countDistinct().intValue(),
                         workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
@@ -68,8 +71,9 @@ public class WorkoutQueryService {
                 .from(workout)
                 .leftJoin(workout.exercises, workoutExercise)
                 .leftJoin(workoutExercise.sets, workoutExerciseSet)
+                .leftJoin(workoutTemplate).on(workoutTemplate.id.eq(workout.workoutTemplateId))
                 .where(workout.userId.eq(loginUserId), startedInMonth, ofRoutine)
-                .groupBy(workout.id, workout.startedAt, workout.endedAt, workout.activeDuration)
+                .groupBy(workout.id, workoutTemplate.name, workout.startedAt, workout.endedAt, workout.activeDuration)
                 .orderBy(workout.startedAt.desc(), workout.id.desc())
                 .offset(query.offset())
                 .limit(query.limit() + 1L)
@@ -83,18 +87,31 @@ public class WorkoutQueryService {
     public List<WorkoutCalendarDayResponse> getWorkoutCalendar(UUID loginUserId, YearMonth month) {
         DateTemplate<LocalDate> startedDate = Expressions.dateTemplate(
                 LocalDate.class, "cast({0} + 9 hour as LocalDate)", workout.startedAt);
-
-        return queryFactory
-                .select(Projections.constructor(WorkoutCalendarDayResponse.class,
+        BooleanExpression ownedInMonth = workout.userId.eq(loginUserId)
+                .and(workout.startedAt.goe(month.atDay(1).atStartOfDay(KST).toInstant()))
+                .and(workout.startedAt.lt(month.plusMonths(1).atDay(1).atStartOfDay(KST).toInstant()));
+        List<WorkoutDay> days = queryFactory
+                .select(Projections.constructor(WorkoutDay.class,
                         startedDate, workout.count().intValue(),
                         workout.activeDuration.sumLong().intValue()))
                 .from(workout)
-                .where(workout.userId.eq(loginUserId),
-                        workout.startedAt.goe(month.atDay(1).atStartOfDay(KST).toInstant()),
-                        workout.startedAt.lt(month.plusMonths(1).atDay(1).atStartOfDay(KST).toInstant()))
+                .where(ownedInMonth)
                 .groupBy(startedDate)
                 .orderBy(startedDate.asc())
                 .fetch();
+        List<DailyVolume> volumes = queryFactory
+                .select(Projections.constructor(DailyVolume.class,
+                        startedDate,
+                        workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
+                                .coalesce(BigDecimal.ZERO)))
+                .from(workoutExerciseSet)
+                .join(workoutExerciseSet.workoutExercise, workoutExercise)
+                .join(workoutExercise.workout, workout)
+                .where(ownedInMonth)
+                .groupBy(startedDate)
+                .fetch();
+
+        return WorkoutCalendarDayResponse.ofAll(days, volumes);
     }
 
     public PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
