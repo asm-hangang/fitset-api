@@ -12,6 +12,7 @@ import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.notification.repository.PushTokenRepository;
 import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class AuthService {
     private final UserRegistrar userRegistrar;
     private final UserProfileRepository userProfileRepository;
     private final AuthTokenManager authTokenManager;
+    private final PushTokenRepository pushTokenRepository;
 
     @Transactional
     public LoginResult login(LoginRequest request) {
@@ -49,6 +51,7 @@ public class AuthService {
     @Transactional
     public void logout(UUID loginUserId) {
         authTokenManager.revoke(loginUserId);
+        pushTokenRepository.deleteAllByUserId(loginUserId);
     }
 
     private void verifyPrivacyConsent(LoginRequest request) {

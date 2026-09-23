@@ -326,3 +326,17 @@ CREATE TABLE IF NOT EXISTS feed_like (
     CONSTRAINT fk_feed_like_feed FOREIGN KEY (feed_id) REFERENCES feed (id),
     CONSTRAINT fk_feed_like_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 기기마다 FCM 토큰 한 행. 한 사용자는 기기 수만큼 가진다.
+-- uk_push_token: 한 기기의 토큰은 한 사용자에게만 붙는다. 다른 사용자로 로그인하면 그 사용자로 옮긴다.
+CREATE TABLE IF NOT EXISTS push_token (
+    id         BINARY(16)   NOT NULL,
+    user_id    BINARY(16)   NOT NULL,
+    token      VARCHAR(512) NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_push_token (token),
+    KEY idx_push_token_user (user_id),
+    CONSTRAINT fk_push_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

@@ -1,6 +1,8 @@
 package com.fitset.auth.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -150,6 +152,28 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/auth/logout")
                             .header("Authorization", "Bearer " + accessToken))
                     .andExpect(status().isNoContent());
+        }
+
+        @Test
+        void 로그아웃하면_등록한_푸시_토큰이_지워진다() throws Exception {
+            // given
+            String accessToken = JsonPath.read(login(), "$.accessToken");
+            mockMvc.perform(put("/api/v1/users/me/push-tokens")
+                            .header("Authorization", "Bearer " + accessToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"token\":\"fcm-token-1\"}"))
+                    .andExpect(status().isNoContent());
+
+            // when
+            mockMvc.perform(post("/api/v1/auth/logout")
+                            .header("Authorization", "Bearer " + accessToken))
+                    .andExpect(status().isNoContent());
+
+            // then
+            em.flush();
+            em.clear();
+            assertThat(em.createQuery("select count(p) from PushToken p", Long.class).getSingleResult())
+                    .isZero();
         }
 
         @Test

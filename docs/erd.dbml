@@ -90,6 +90,19 @@ Table refresh_token {
   }
 }
 
+Table push_token {
+  id         binary(16)   [pk]
+  user_id    binary(16)   [not null, ref: > social_user.id, note: '기기마다 한 행. 로그아웃하면 사용자의 토큰을 모두 지운다']
+  token      varchar(512) [not null, note: 'FCM 등록 토큰']
+  created_at datetime(6)  [not null, default: `now(6)`]
+  updated_at datetime(6)  [not null, default: `now(6)`]
+
+  indexes {
+    token [unique, name: 'uk_push_token']
+    user_id [name: 'idx_push_token_user']
+  }
+}
+
 Table body_weight_history {
   id          binary(16)    [pk]
   user_id     binary(16)    [not null, ref: > social_user.id]
