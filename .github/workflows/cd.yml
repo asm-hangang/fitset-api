@@ -62,13 +62,17 @@ jobs:
           # 태그는 커밋 SHA 만 단다. latest 처럼 움직이는 태그를 쓰면
           # 박스에 떠 있는 이미지가 어느 커밋인지 되짚을 수 없다.
           IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
-          docker build --platform linux/amd64 -t "$IMAGE" .
+          docker build --platform linux/amd64 -f deploy/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: 이미지 단계 종료 시각
         id: timer-build
         if: always()
         run: echo "built=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      # 배포 구성의 원본은 레포의 deploy/dev 다. 박스는 레포를 모르므로 S3 를 거쳐 받는다.
+      - name: Upload deploy files
+        run: aws s3 cp deploy/dev/ s3://fitset-deploy-artifacts/dev/compose/ --recursive
 
       - name: Deploy via SSM
         id: send
