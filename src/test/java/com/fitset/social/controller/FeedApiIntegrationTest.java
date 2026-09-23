@@ -670,6 +670,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.visibility").value("FOLLOWERS"))
                     .andExpect(jsonPath("$.hideWeight").value(true))
                     .andExpect(jsonPath("$.exerciseCount").value(1))
+                    .andExpect(jsonPath("$.setCount").value(2))
                     .andExpect(jsonPath("$.totalVolume").value(1080.0))
                     .andExpect(jsonPath("$.maxWeight").value(60.0));
         }
@@ -706,7 +707,8 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].hideWeight").value(true))
                     .andExpect(jsonPath("$.items[0].totalVolume").value(nullValue()))
                     .andExpect(jsonPath("$.items[0].maxWeight").value(nullValue()))
-                    .andExpect(jsonPath("$.items[0].exerciseCount").value(1));
+                    .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
+                    .andExpect(jsonPath("$.items[0].setCount").value(2));
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(friend)))
                     .andExpect(jsonPath("$.totalVolume").value(1080.0));

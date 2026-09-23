@@ -243,7 +243,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 피드 계층: feed → feed_muscle / feed_comment → feed_comment_like / feed_like.
--- feed 는 공유 시점의 운동 기록 스냅샷이다(제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·근육). 이후 기록이 바뀌거나 지워져도 그대로 남는다.
+-- feed 는 공유 시점의 운동 기록 스냅샷이다(제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·세트 수·근육). 이후 기록이 바뀌거나 지워져도 그대로 남는다.
 -- visibility: PUBLIC(전체)·FOLLOWERS(팔로워만)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
 -- workout_id 는 어느 기록을 공유했는지의 참조이자 한 기록을 한 번만 공유하게 하는 자연키. 기록이 지워지면 NULL.
 -- idx_feed_created_at: 피드는 나와 팔로잉의 것을 최신순으로 읽는다. 그 정렬용.
@@ -257,6 +257,7 @@ CREATE TABLE IF NOT EXISTS feed (
     total_volume    DECIMAL(12, 2) NOT NULL,
     max_weight      DECIMAL(6, 2),
     exercise_count  INTEGER        NOT NULL DEFAULT 0,
+    set_count       INTEGER        NOT NULL DEFAULT 0,
     content         VARCHAR(500),
     visibility      VARCHAR(20)    NOT NULL DEFAULT 'PUBLIC',
     hide_weight     BIT(1)         NOT NULL DEFAULT b'0',

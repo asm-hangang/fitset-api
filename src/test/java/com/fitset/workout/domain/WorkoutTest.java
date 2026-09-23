@@ -33,4 +33,22 @@ class WorkoutTest {
             assertThat(workout.calories(new BigDecimal("72.4"))).isEqualTo(222);
         }
     }
+
+    @Nested
+    class 세트_수는_모든_종목의_세트를_더한다 {
+
+        @Test
+        void 종목마다_세트를_더한다() {
+            // given
+            Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
+            Workout workout = new Workout(UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
+            workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
+            WorkoutExercise second = workout.addExercise(UUID.randomUUID());
+            second.addSet(new BigDecimal("40"), 8, null, 90);
+            second.addSet(new BigDecimal("40"), 8, null, 0);
+
+            // when & then
+            assertThat(workout.setCount()).isEqualTo(3);
+        }
+    }
 }

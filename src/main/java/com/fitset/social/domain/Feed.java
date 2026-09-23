@@ -62,6 +62,9 @@ public class Feed extends BaseEntity {
     @Column(name = "exercise_count", nullable = false)
     private int exerciseCount;
 
+    @Column(name = "set_count", nullable = false)
+    private int setCount;
+
     @Column(length = 500)
     private String content;
 
@@ -92,6 +95,7 @@ public class Feed extends BaseEntity {
         this.totalVolume = workout.totalVolume();
         this.maxWeight = workout.maxWeight();
         this.exerciseCount = workout.getExercises().size();
+        this.setCount = workout.setCount();
         this.content = content;
         this.visibility = visibility;
         this.hideWeight = hideWeight;
