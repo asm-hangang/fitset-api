@@ -12,12 +12,14 @@ import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
+import com.fitset.social.domain.FeedCommentLike;
 import com.fitset.social.domain.FeedLike;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateFeedRequest;
 import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
+import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
@@ -41,6 +43,7 @@ public class FeedService {
 
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
@@ -103,7 +106,9 @@ public class FeedService {
                 comments,
                 participants,
                 feedLikeRepository.countByFeedId(feedId),
-                feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId));
+                feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId),
+                feedCommentLikeRepository.countAllByFeedId(feedId),
+                feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId));
     }
 
     @Transactional
@@ -128,6 +133,7 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
         feed.verifyOwner(loginUserId);
 
+        feedCommentLikeRepository.deleteAllByFeedId(feedId);
         feedCommentRepository.deleteAllByFeedId(feedId);
         feedLikeRepository.deleteAllByFeedId(feedId);
         feedRepository.delete(feed);
@@ -152,6 +158,7 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
         comment.verifyRemovableBy(loginUserId, feed);
 
+        feedCommentLikeRepository.deleteAllByCommentId(commentId);
         feedCommentRepository.delete(comment);
     }
 
@@ -176,6 +183,31 @@ public class FeedService {
         }
 
         feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId);
+    }
+
+    @Transactional
+    public void likeComment(UUID loginUserId, UUID feedId, UUID commentId) {
+        verifyProfileExists(loginUserId);
+        Feed feed = feedRepository.findById(feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        feed.verifyVisibleTo(
+                loginUserId, followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()));
+        FeedComment comment = feedCommentRepository.findByIdAndFeedId(commentId, feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+        if (feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, loginUserId)) {
+            return;
+        }
+
+        feedCommentLikeRepository.save(new FeedCommentLike(comment, loginUserId));
+    }
+
+    @Transactional
+    public void unlikeComment(UUID loginUserId, UUID feedId, UUID commentId) {
+        if (feedCommentRepository.findByIdAndFeedId(commentId, feedId).isEmpty()) {
+            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
+        }
+
+        feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
     }
 
     private void verifyProfileExists(UUID userId) {

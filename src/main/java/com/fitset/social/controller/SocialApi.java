@@ -36,7 +36,7 @@ public interface SocialApi {
             @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
 
-    @Operation(summary = "피드 상세 조회", description = "피드와 댓글 전체를 조회한다. 공개 범위 밖이면 403.")
+    @Operation(summary = "피드 상세 조회", description = "피드와 댓글 전체를 조회한다. 댓글마다 좋아요 수와 내가 눌렀는지를 함께 준다. 공개 범위 밖이면 403.")
     FeedDetailResponse getFeed(
             UUID loginUserId,
             @Parameter(description = "피드 ID", required = true) UUID feedId
@@ -77,6 +77,20 @@ public interface SocialApi {
     void unlikeFeed(
             UUID loginUserId,
             @Parameter(description = "피드 ID", required = true) UUID feedId
+    );
+
+    @Operation(summary = "댓글 좋아요", description = "댓글에 좋아요를 남긴다. 이미 눌렀으면 그대로 둔다. 프로필이 있어야 하고, 피드가 공개 범위 안이어야 한다.")
+    void likeComment(
+            UUID loginUserId,
+            @Parameter(description = "피드 ID", required = true) UUID feedId,
+            @Parameter(description = "댓글 ID", required = true) UUID commentId
+    );
+
+    @Operation(summary = "댓글 좋아요 취소", description = "댓글에 남긴 좋아요를 거둔다. 누른 적 없으면 그대로 둔다.")
+    void unlikeComment(
+            UUID loginUserId,
+            @Parameter(description = "피드 ID", required = true) UUID feedId,
+            @Parameter(description = "댓글 ID", required = true) UUID commentId
     );
 
     @Operation(

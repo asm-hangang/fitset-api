@@ -130,6 +130,28 @@ public class SocialController implements SocialApi {
     }
 
     @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PostMapping("/api/v1/feeds/{feedId}/comments/{commentId}/likes")
+    public void likeComment(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID feedId,
+            @PathVariable UUID commentId
+    ) {
+        feedService.likeComment(loginUserId, feedId, commentId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @DeleteMapping("/api/v1/feeds/{feedId}/comments/{commentId}/likes")
+    public void unlikeComment(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID feedId,
+            @PathVariable UUID commentId
+    ) {
+        feedService.unlikeComment(loginUserId, feedId, commentId);
+    }
+
+    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/profile")
     public SocialProfileResponse getProfile(
