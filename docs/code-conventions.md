@@ -12,14 +12,15 @@
 src/main/java/com/fitset
 ├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig ·
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
-│                     RequestLoggingFilter · ClientLoggingInterceptor · PropertiesConfig
+│                     RequestLoggingFilter · ClientLoggingInterceptor ·
+│                     OAuthClientConfig · SlackClientConfig · MediaConfig
 ├── _common/          feature 가 아닌 것들
 │   ├── exception/    ApiError · FieldErrorDetail
 │   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode
 │   │   ├── custom/     FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException
 │   │   │               · FitsetInitializationException
 │   │   └── handler/    GlobalExceptionHandler
-│   ├── notifier/     SlackErrorNotifier — 5xx 를 슬랙 에러 채널로 알린다
+│   ├── notifier/     SlackErrorNotifier · SlackProperties — 5xx 를 슬랙 에러 채널로 알린다
 │   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
 ├── auth/             controller/ · service/ · repository/ + domain/ · dto/
@@ -43,7 +44,7 @@ src/main/java/com/fitset
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§3). 같은 값을 담은 record 를 따로 두지 않는다.
 - **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 두지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**
-- **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **`_config/PropertiesConfig` 의 `@EnableConfigurationProperties` 에 직접 등록한다.** 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 어떤 설정값이 빈으로 올라가는지 한 파일에서 보이고, 새 record 의 등록이 리뷰에서 드러난다.
+- **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
 - 최상위 패키지에는 애플리케이션 클래스만 둔다. feature 가 아닌 폴더는 `_` 접두어를 달아 목록 맨 앞에 모인다(`_config`·`_common`).
 
@@ -56,7 +57,7 @@ src/main/java/com/fitset
 - **`ErrorCode`는 `HttpStatus`를 갖는다.** 상태 코드 숫자를 직접 적으면 오타가 컴파일에 걸리지 않고 `404`·`403`의 뜻을 이름으로 읽을 수 없다. `ErrorCode`는 `_common/exception`에 있고 `domain/`은 enum 상수만 참조하므로, 도메인 코드가 `org.springframework.http`를 import 하는 일은 여전히 없다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
-- **`@Configuration`은 외부 라이브러리 객체를 만들 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`). 예외는 프로퍼티 record 를 등록하는 `PropertiesConfig` 하나다.
+- **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `MediaConfig` 의 `MediaProperties`).
 
 **참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → `XxxRepository`·`XxxDao`·외부 기술 어댑터.
 
