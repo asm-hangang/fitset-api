@@ -19,6 +19,7 @@ import java.util.UUID;
 public record WorkoutStatsResponse(
         InnerPeriodResponse period,
         int workoutCount,
+        int workoutDays,
         int totalActiveDuration,
         int totalSetCount,
         int totalReps,
@@ -41,6 +42,7 @@ public record WorkoutStatsResponse(
         return new WorkoutStatsResponse(
                 new InnerPeriodResponse(period.from(), period.to()),
                 total.workoutCount(),
+                total.workoutDays(),
                 total.totalActiveDuration(),
                 volumes.stream().mapToInt(ExerciseVolume::setCount).sum(),
                 volumes.stream().mapToInt(ExerciseVolume::reps).sum(),

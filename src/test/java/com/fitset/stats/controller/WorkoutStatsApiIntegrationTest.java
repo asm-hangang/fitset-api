@@ -51,6 +51,7 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.period.from").value("2026-07-01"))
                     .andExpect(jsonPath("$.period.to").value("2026-07-07"))
                     .andExpect(jsonPath("$.workoutCount").value(1))
+                    .andExpect(jsonPath("$.workoutDays").value(1))
                     .andExpect(jsonPath("$.totalActiveDuration").value(3600))
                     .andExpect(jsonPath("$.totalSetCount").value(2))
                     .andExpect(jsonPath("$.totalReps").value(18))
