@@ -5,13 +5,27 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 public interface UserProfileRepository extends Repository<UserProfile, UUID> {
 
     Optional<UserProfile> findByUserId(UUID userId);
 
     List<UserProfile> findAllByUserIdIn(Collection<UUID> userIds);
+
+    @Query("""
+            select p from UserProfile p
+            where p.nickname like concat('%', :nickname, '%') and p.userId <> :excludedUserId
+            order by p.nickname asc, p.id asc""")
+    Slice<UserProfile> findPageByNicknameContaining(
+            @Param("nickname") String nickname,
+            @Param("excludedUserId") UUID excludedUserId,
+            Pageable pageable
+    );
 
     boolean existsByUserId(UUID userId);
 

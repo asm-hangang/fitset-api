@@ -102,6 +102,25 @@ public interface SocialApi {
     );
 
     @Operation(
+            summary = "사용자 검색",
+            description = "닉네임에 검색어가 들어간 사용자를 닉네임순으로 조회한다. 나는 빠진다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 검색어가 비면 400.")
+    PaginationResponse<FollowUserResponse> getUsers(
+            UUID loginUserId,
+            @Parameter(description = "닉네임 검색어", required = true) String nickname,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
+    @Operation(
+            summary = "추천 친구",
+            description = "내가 아직 팔로우하지 않은 사용자를 팔로워 많은 순으로 조회한다. 나는 빠진다.")
+    PaginationResponse<FollowUserResponse> getRecommendedUsers(
+            UUID loginUserId,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
+    @Operation(
             summary = "팔로우",
             description = "사용자를 팔로우한다. 이미 팔로우했으면 그대로 둔다. 프로필이 있어야 하고, 자기 자신은 팔로우할 수 없다.")
     void createFollow(

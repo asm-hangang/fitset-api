@@ -162,6 +162,29 @@ public class SocialController implements SocialApi {
     }
 
     @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users")
+    public PaginationResponse<FollowUserResponse> getUsers(
+            @LoginUser UUID loginUserId,
+            @RequestParam String nickname,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        return followService.getUsers(loginUserId, nickname, page, limit);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/recommendations")
+    public PaginationResponse<FollowUserResponse> getRecommendedUsers(
+            @LoginUser UUID loginUserId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        return followService.getRecommendedUsers(loginUserId, page, limit);
+    }
+
+    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/users/{userId}/followers")
     public void createFollow(
