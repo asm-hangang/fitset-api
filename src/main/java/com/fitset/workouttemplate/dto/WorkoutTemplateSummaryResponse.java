@@ -8,6 +8,8 @@ public record WorkoutTemplateSummaryResponse(
         String name,
         boolean isAiGenerated,
         int exerciseCount,
+        int setCount,
+        Instant lastPerformedAt,
         Instant updatedAt
 ) {
 }

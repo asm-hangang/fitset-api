@@ -38,10 +38,11 @@ public class WorkoutController implements WorkoutApi {
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             @LoginUser UUID loginUserId,
             @RequestParam(required = false) YearMonth yearMonth,
+            @RequestParam(required = false) UUID routineId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return workoutQueryService.getWorkouts(loginUserId, yearMonth, page, limit);
+        return workoutQueryService.getWorkouts(loginUserId, yearMonth, routineId, page, limit);
     }
 
     @Override

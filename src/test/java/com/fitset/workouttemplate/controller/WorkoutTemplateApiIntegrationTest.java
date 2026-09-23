@@ -1,5 +1,6 @@
 package com.fitset.workouttemplate.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,9 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -223,8 +226,31 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].name").value("가슴·삼두 루틴 A"))
                     .andExpect(jsonPath("$.items[0].isAiGenerated").value(false))
                     .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
+                    .andExpect(jsonPath("$.items[0].setCount").value(2))
+                    .andExpect(jsonPath("$.items[0].lastPerformedAt").value(nullValue()))
                     .andExpect(jsonPath("$.items[0].updatedAt").exists())
                     .andExpect(jsonPath("$.hasNext").value(false));
+        }
+
+        @Test
+        void 이_루틴으로_한_가장_최근_운동_시각을_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID routineId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
+            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, routineId, bench,
+                    Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z"));
+            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, routineId, bench,
+                    Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z"));
+            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, null, bench,
+                    Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z"));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
+                    .andExpect(jsonPath("$.items[0].setCount").value(2))
+                    .andExpect(jsonPath("$.items[0].lastPerformedAt").value("2026-07-17T09:00:00Z"));
         }
 
         @Test
