@@ -61,6 +61,23 @@ public class FeedService {
                 found.hasNext());
     }
 
+    public PaginationResponse<FeedSummaryResponse> getUserFeeds(UUID loginUserId, UUID userId, int page, int limit) {
+        if (!userProfileRepository.existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
+        Slice<Feed> found = feedRepository.findPageByUserId(userId, PageQuery.of(page, limit).toPageRequest());
+        List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
+
+        return new PaginationResponse<>(
+                FeedSummaryResponse.ofAll(
+                        found.getContent(),
+                        userProfileRepository.findAllByUserIdIn(List.of(userId)),
+                        feedLikeRepository.countAllByFeedIdIn(feedIds),
+                        feedCommentRepository.countAllByFeedIdIn(feedIds),
+                        feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds)),
+                found.hasNext());
+    }
+
     public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
         Feed found = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));

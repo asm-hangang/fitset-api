@@ -32,6 +32,10 @@ public interface FollowRepository extends Repository<Follow, UUID> {
             @Param("userIds") Collection<UUID> userIds
     );
 
+    long countByFolloweeId(UUID followeeId);
+
+    long countByFollowerId(UUID followerId);
+
     boolean existsByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
 
     Follow save(Follow follow);

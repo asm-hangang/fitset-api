@@ -9,8 +9,10 @@ import com.fitset.social.dto.CreateFeedResponse;
 import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
+import com.fitset.social.dto.SocialProfileResponse;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
+import com.fitset.social.service.SocialProfileService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class SocialController implements SocialApi {
 
     private final FeedService feedService;
     private final FollowService followService;
+    private final SocialProfileService socialProfileService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -40,6 +43,18 @@ public class SocialController implements SocialApi {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return feedService.getFeeds(loginUserId, page, limit);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/{userId}/feeds")
+    public PaginationResponse<FeedSummaryResponse> getUserFeeds(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        return feedService.getUserFeeds(loginUserId, userId, page, limit);
     }
 
     @Override
@@ -112,6 +127,16 @@ public class SocialController implements SocialApi {
             @PathVariable UUID feedId
     ) {
         feedService.unlikeFeed(loginUserId, feedId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/{userId}/profile")
+    public SocialProfileResponse getProfile(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID userId
+    ) {
+        return socialProfileService.getProfile(loginUserId, userId);
     }
 
     @Override
