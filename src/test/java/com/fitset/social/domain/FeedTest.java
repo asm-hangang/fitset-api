@@ -31,7 +31,7 @@ class FeedTest {
     class 피드는_공유_시점의_운동_기록을_복사한다 {
 
         @Test
-        void 시작_시각_지속_시간_총_중량_최고_중량_종목_수_근육을_그대로_갖는다() {
+        void 시작_시각_지속_시간_총_중량_최고_중량_종목_수_세트_수_근육을_그대로_갖는다() {
             // given
             UUID userId = UUID.randomUUID();
 
@@ -45,6 +45,7 @@ class FeedTest {
             assertThat(feed.getTotalVolume()).isEqualByComparingTo(new BigDecimal("1080.00"));
             assertThat(feed.getMaxWeight()).isEqualByComparingTo(new BigDecimal("60.00"));
             assertThat(feed.getExerciseCount()).isEqualTo(1);
+            assertThat(feed.getSetCount()).isEqualTo(2);
             assertThat(feed.primaryMuscles()).extracting(FeedMuscle::getName).containsExactly("가슴");
             assertThat(feed.secondaryMuscles()).extracting(FeedMuscle::getName).containsExactly("삼두");
         }

@@ -118,6 +118,10 @@ public class Workout extends BaseEntity {
                 .intValue();
     }
 
+    public int setCount() {
+        return exercises.stream().mapToInt(exercise -> exercise.getSets().size()).sum();
+    }
+
     public BigDecimal maxWeight() {
         return exercises.stream()
                 .flatMap(exercise -> exercise.getSets().stream())
