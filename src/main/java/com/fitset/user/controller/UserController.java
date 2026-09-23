@@ -10,10 +10,13 @@ import com.fitset.user.dto.CreateUserProfileRequest;
 import com.fitset.user.dto.CreateUserProfileResponse;
 import com.fitset.user.dto.UpdateUserProfileRequest;
 import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.user.dto.UpdateUserSettingRequest;
 import com.fitset.user.dto.UserProfileResponse;
+import com.fitset.user.dto.UserSettingResponse;
 import com.fitset.user.service.BodyWeightHistoryService;
 import com.fitset.user.service.UserAvoidedMuscleService;
 import com.fitset.user.service.UserProfileService;
+import com.fitset.user.service.UserSettingService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,7 @@ public class UserController implements UserApi {
     private final UserProfileService userProfileService;
     private final BodyWeightHistoryService bodyWeightHistoryService;
     private final UserAvoidedMuscleService userAvoidedMuscleService;
+    private final UserSettingService userSettingService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -105,5 +109,22 @@ public class UserController implements UserApi {
             @Valid @RequestBody UpdateAvoidedMusclesRequest request
     ) {
         userAvoidedMuscleService.updateAvoidedMuscles(loginUserId, request.distinctMuscleIds());
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/me/settings")
+    public UserSettingResponse getSetting(@LoginUser UUID loginUserId) {
+        return userSettingService.getSetting(loginUserId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping("/api/v1/users/me/settings")
+    public void updateSetting(
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody UpdateUserSettingRequest request
+    ) {
+        userSettingService.updateSetting(loginUserId, request);
     }
 }

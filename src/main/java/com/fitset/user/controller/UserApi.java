@@ -9,13 +9,15 @@ import com.fitset.user.dto.CreateUserProfileRequest;
 import com.fitset.user.dto.CreateUserProfileResponse;
 import com.fitset.user.dto.UpdateUserProfileRequest;
 import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.user.dto.UpdateUserSettingRequest;
 import com.fitset.user.dto.UserProfileResponse;
+import com.fitset.user.dto.UserSettingResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
 
-@Tag(name = "사용자", description = "프로필·체중 기록·기피 근육 조회·설정 API")
+@Tag(name = "사용자", description = "프로필·체중 기록·기피 근육·사용자 설정 조회·설정 API")
 public interface UserApi {
 
     @Operation(summary = "내 프로필 조회", description = "로그인 사용자의 프로필을 반환한다. 없으면 404(온보딩 미완료).")
@@ -48,4 +50,14 @@ public interface UserApi {
             summary = "기피 근육 설정",
             description = "기피 근육 집합을 전체 교체한다(빈 배열=전체 해제). 본문 없이 204 로 답한다.")
     void updateAvoidedMuscles(UUID loginUserId, UpdateAvoidedMusclesRequest request);
+
+    @Operation(
+            summary = "내 설정 조회",
+            description = "알림 켜기·끄기, 기본 휴식 시간(초), 운동 기록 자동 공유 설정을 반환한다. 한 번도 저장하지 않았으면 기본값(알림 모두 켬, 휴식 90초, 자동 공유 끔)을 준다.")
+    UserSettingResponse getSetting(UUID loginUserId);
+
+    @Operation(
+            summary = "내 설정 수정",
+            description = "설정 전체를 교체한다. socialNotificationEnabled 는 응원·댓글·댓글 좋아요·팔로우 알림을 함께 켜고 끈다. 기본 휴식 시간은 0~600초. 본문 없이 204 로 답한다.")
+    void updateSetting(UUID loginUserId, UpdateUserSettingRequest request);
 }
