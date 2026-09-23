@@ -118,6 +118,22 @@ Table push_token {
   }
 }
 
+Table notification {
+  id           binary(16)  [pk]
+  recipient_id binary(16)  [not null, ref: > social_user.id, note: '받는 사람']
+  actor_id     binary(16)  [not null, ref: > social_user.id, note: '반응한 사람. 자기 반응은 만들지 않는다']
+  type         enum        [not null, note: 'FEED_LIKE·COMMENT·COMMENT_LIKE·FOLLOW. 문장은 클라이언트가 만든다']
+  feed_id      binary(16)  [note: 'FOLLOW 는 NULL. 피드를 지우면 알림도 지운다']
+  comment_id   binary(16)  [note: 'COMMENT·COMMENT_LIKE 만. 댓글을 지우면 알림도 지운다']
+  read_at      datetime(6) [note: 'NULL 이면 안 읽음']
+  created_at   datetime(6) [not null, default: `now(6)`]
+  updated_at   datetime(6) [not null, default: `now(6)`]
+
+  indexes {
+    (recipient_id, created_at) [name: 'idx_notification_recipient_created_at']
+  }
+}
+
 Table body_weight_history {
   id          binary(16)    [pk]
   user_id     binary(16)    [not null, ref: > social_user.id]

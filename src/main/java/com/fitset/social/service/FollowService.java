@@ -4,6 +4,8 @@ import com.fitset._common.dto.PageQuery;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.notification.domain.Notification;
+import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.social.domain.Follow;
 import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.repository.FollowRepository;
@@ -23,6 +25,7 @@ public class FollowService {
 
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
+    private final NotificationRepository notificationRepository;
 
     public PaginationResponse<FollowUserResponse> getFollowers(UUID loginUserId, UUID userId, int page, int limit) {
         if (!userProfileRepository.existsByUserId(userId)) {
@@ -98,7 +101,8 @@ public class FollowService {
             return;
         }
 
-        followRepository.save(new Follow(loginUserId, userId));
+        Follow follow = followRepository.save(new Follow(loginUserId, userId));
+        notificationRepository.save(Notification.follow(follow));
     }
 
     @Transactional
