@@ -1,0 +1,31 @@
+package com.fitset.notification.repository;
+
+import com.fitset.notification.domain.Notification;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
+
+public interface NotificationRepository extends Repository<Notification, UUID> {
+
+    Slice<Notification> findAllByRecipientIdOrderByCreatedAtDescIdDesc(UUID recipientId, Pageable pageable);
+
+    Optional<Notification> findById(UUID id);
+
+    long countByRecipientIdAndReadAtIsNull(UUID recipientId);
+
+    Notification save(Notification notification);
+
+    @Modifying
+    @Query("update Notification n set n.readAt = :readAt where n.recipientId = :recipientId and n.readAt is null")
+    void readAllByRecipientId(@Param("recipientId") UUID recipientId, @Param("readAt") Instant readAt);
+
+    void deleteAllByFeedId(UUID feedId);
+
+    void deleteAllByCommentId(UUID commentId);
+}

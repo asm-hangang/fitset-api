@@ -357,3 +357,25 @@ CREATE TABLE IF NOT EXISTS push_token (
     KEY idx_push_token_user (user_id),
     CONSTRAINT fk_push_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- recipient_id 가 받는 사람, actor_id 가 반응한 사람. 문장은 저장하지 않고 type 으로 클라이언트가 만든다.
+-- feed_id·comment_id 는 type 에 따라 비어 있다(FOLLOW 는 둘 다, FEED_LIKE 는 comment_id). 피드·댓글을 지우면 알림도 지운다.
+-- read_at: 읽은 시각. NULL 이면 안 읽음.
+-- idx_notification_recipient_created_at: 내 알림을 최신순으로 읽는다.
+CREATE TABLE IF NOT EXISTS notification (
+    id           BINARY(16)                                              NOT NULL,
+    recipient_id BINARY(16)                                              NOT NULL,
+    actor_id     BINARY(16)                                              NOT NULL,
+    type         ENUM ('FEED_LIKE', 'COMMENT', 'COMMENT_LIKE', 'FOLLOW') NOT NULL,
+    feed_id      BINARY(16),
+    comment_id   BINARY(16),
+    read_at      DATETIME(6),
+    created_at   DATETIME(6)                                             NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at   DATETIME(6)                                             NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_notification_recipient_created_at (recipient_id, created_at),
+    CONSTRAINT fk_notification_recipient FOREIGN KEY (recipient_id) REFERENCES social_user (id),
+    CONSTRAINT fk_notification_actor     FOREIGN KEY (actor_id)     REFERENCES social_user (id),
+    CONSTRAINT fk_notification_feed      FOREIGN KEY (feed_id)      REFERENCES feed (id),
+    CONSTRAINT fk_notification_comment   FOREIGN KEY (comment_id)   REFERENCES feed_comment (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

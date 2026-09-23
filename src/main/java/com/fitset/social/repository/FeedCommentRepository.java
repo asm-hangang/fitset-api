@@ -16,6 +16,8 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
 
     Optional<FeedComment> findByIdAndFeedId(UUID id, UUID feedId);
 
+    List<FeedComment> findAllByIdIn(Collection<UUID> ids);
+
     @Query("""
             select new com.fitset.social.domain.FeedCount(c.feedId, count(c))
             from FeedComment c

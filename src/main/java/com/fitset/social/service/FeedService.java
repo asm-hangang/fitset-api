@@ -10,6 +10,8 @@ import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.notification.domain.Notification;
+import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedCommentLike;
@@ -50,6 +52,7 @@ public class FeedService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
+    private final NotificationRepository notificationRepository;
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
         Slice<Feed> found = feedRepository.findTimelinePage(
@@ -136,6 +139,7 @@ public class FeedService {
         feedCommentLikeRepository.deleteAllByFeedId(feedId);
         feedCommentRepository.deleteAllByFeedId(feedId);
         feedLikeRepository.deleteAllByFeedId(feedId);
+        notificationRepository.deleteAllByFeedId(feedId);
         feedRepository.delete(feed);
     }
 
@@ -147,7 +151,13 @@ public class FeedService {
         feed.verifyVisibleTo(
                 loginUserId, followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()));
 
-        return feedCommentRepository.save(request.toComment(feedId, loginUserId)).getId();
+        FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
+        Notification notification = Notification.comment(feed, comment);
+        if (!notification.isSelfAction()) {
+            notificationRepository.save(notification);
+        }
+
+        return comment.getId();
     }
 
     @Transactional
@@ -159,6 +169,7 @@ public class FeedService {
         comment.verifyRemovableBy(loginUserId, feed);
 
         feedCommentLikeRepository.deleteAllByCommentId(commentId);
+        notificationRepository.deleteAllByCommentId(commentId);
         feedCommentRepository.delete(comment);
     }
 
@@ -174,6 +185,10 @@ public class FeedService {
         }
 
         feedLikeRepository.save(new FeedLike(feedId, loginUserId));
+        Notification notification = Notification.feedLike(feed, loginUserId);
+        if (!notification.isSelfAction()) {
+            notificationRepository.save(notification);
+        }
     }
 
     @Transactional
@@ -199,6 +214,10 @@ public class FeedService {
         }
 
         feedCommentLikeRepository.save(new FeedCommentLike(comment, loginUserId));
+        Notification notification = Notification.commentLike(comment, loginUserId);
+        if (!notification.isSelfAction()) {
+            notificationRepository.save(notification);
+        }
     }
 
     @Transactional

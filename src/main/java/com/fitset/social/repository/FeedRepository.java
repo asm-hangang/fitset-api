@@ -3,6 +3,7 @@ package com.fitset.social.repository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +37,8 @@ public interface FeedRepository extends Repository<Feed, UUID> {
     );
 
     Optional<Feed> findById(UUID id);
+
+    List<Feed> findAllByIdIn(Collection<UUID> ids);
 
     boolean existsById(UUID id);
 
