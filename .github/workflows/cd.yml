@@ -70,6 +70,10 @@ jobs:
         if: always()
         run: echo "built=$(date +%s)" >> "$GITHUB_OUTPUT"
 
+      # 배포 구성의 원본은 레포의 deploy/dev 다. 박스는 레포를 모르므로 S3 를 거쳐 받는다.
+      - name: Upload deploy files
+        run: aws s3 cp deploy/dev/ s3://fitset-deploy-artifacts/dev/compose/ --recursive
+
       - name: Deploy via SSM
         id: send
         run: |
