@@ -1,5 +1,7 @@
 package com.fitset.auth.jwt;
 
+import com.fitset._common.exception.custom.FitsetInitializationException;
+import com.fitset._common.exception.errorcode.InitializationErrorCode;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -10,6 +12,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,9 +25,17 @@ public class RsaKeyProvider {
     private final RSAPublicKey publicKey;
     private final String keyId;
 
-    public RsaKeyProvider(TokenProperties properties) {
+    public RsaKeyProvider(TokenProperties properties, Environment environment) {
         String privateKeyPem = properties.privateKey();
         String keyId = properties.keyId();
+        if (environment.matchesProfiles("dev | prod")) {
+            if (privateKeyPem == null || privateKeyPem.isBlank()) {
+                throw new FitsetInitializationException(InitializationErrorCode.JWT_PRIVATE_KEY_EMPTY);
+            }
+            if (keyId == null || keyId.isBlank()) {
+                throw new FitsetInitializationException(InitializationErrorCode.JWT_KEY_ID_EMPTY);
+            }
+        }
         if (privateKeyPem != null && !privateKeyPem.isBlank()) {
             RSAPrivateCrtKey loaded = loadPrivateKey(privateKeyPem);
             this.privateKey = loaded;

@@ -13,9 +13,12 @@ public enum InitializationErrorCode {
     JWT_ACCESS_TOKEN_TTL_INVALID("액세스 토큰 만료 기간은 양수여야 합니다"),
     JWT_REFRESH_TOKEN_TTL_EMPTY("리프레시 토큰 만료 기간이 입력되지 않았습니다"),
     JWT_REFRESH_TOKEN_TTL_INVALID("리프레시 토큰 만료 기간은 양수여야 합니다"),
+    JWT_PRIVATE_KEY_EMPTY("JWT 개인키가 입력되지 않았습니다"),
+    JWT_KEY_ID_EMPTY("JWT keyId 가 입력되지 않았습니다"),
 
     OAUTH_KAKAO_PROPERTIES_EMPTY("카카오 OAuth 구성 요소들이 입력되지 않았습니다"),
-    OAUTH_GOOGLE_PROPERTIES_EMPTY("구글 OAuth 구성 요소들이 입력되지 않았습니다");
+    OAUTH_GOOGLE_PROPERTIES_EMPTY("구글 OAuth 구성 요소들이 입력되지 않았습니다"),
+    OAUTH_GOOGLE_CLIENT_ID_EMPTY("구글 client-id 가 입력되지 않았습니다");
 
     private final String message;
 }

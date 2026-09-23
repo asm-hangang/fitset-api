@@ -40,7 +40,7 @@ fitset:
     base-url: https://dtcevtkuvdwt9.cloudfront.net
   jwt:
     # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 배포 환경이 시크릿으로 주입.
-    # 미주입 시(로컬·테스트) 기동 시 키페어를 생성한다.
+    # 미주입 시 로컬·테스트는 기동 시 키페어를 생성하고, dev·prod 는 기동을 막는다.
     private-key: ${JWT_PRIVATE_KEY:}
     key-id: ${JWT_KEY_ID:}
     access-token-ttl: PT15M
@@ -50,7 +50,7 @@ fitset:
       user-info-uri: https://kapi.kakao.com/v2/user/me
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
-      client-id: ${GOOGLE_CLIENT_ID:}   # id token aud 검증용(공개 식별자). 미설정 시 aud 검증 생략.
+      client-id: ${GOOGLE_CLIENT_ID:}   # id token aud 검증용(공개 식별자). 미설정 시 로컬·테스트는 aud 검증 생략, dev·prod 는 기동을 막는다.
   slack:
     error-webhook-url: ${SLACK_ERROR_WEBHOOK_URL:}   # 500 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
 

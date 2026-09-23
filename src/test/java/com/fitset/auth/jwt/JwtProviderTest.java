@@ -11,12 +11,13 @@ import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 class JwtProviderTest {
 
     private static final TokenProperties PROPERTIES = new TokenProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
 
-    private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES), PROPERTIES);
+    private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES, new MockEnvironment()), PROPERTIES);
 
     @Nested
     class 토큰을_발급하고_사용자_식별자를_복원할_수_있다 {
