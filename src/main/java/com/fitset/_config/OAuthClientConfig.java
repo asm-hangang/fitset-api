@@ -15,6 +15,9 @@ public class OAuthClientConfig {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(3);
 
+    /**
+     * 공급자 통신 전용 클라이언트. 다른 용도의 RestClient 와 섞이지 않도록 이름으로 구분한다.
+     */
     @Bean
     public RestClient oauthRestClient() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
