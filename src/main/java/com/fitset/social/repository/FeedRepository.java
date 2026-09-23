@@ -7,11 +7,15 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 public interface FeedRepository extends Repository<Feed, UUID> {
 
     @Query("select f from Feed f order by f.createdAt desc, f.id desc")
     Slice<Feed> findPage(Pageable pageable);
+
+    @Query("select f from Feed f where f.userId = :userId order by f.createdAt desc, f.id desc")
+    Slice<Feed> findPageByUserId(@Param("userId") UUID userId, Pageable pageable);
 
     Optional<Feed> findById(UUID id);
 

@@ -546,4 +546,54 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
         }
     }
+
+    @Nested
+    class 사용자는_한_사용자의_피드만_모아_볼_수_있다 {
+
+        @Test
+        void 그_사용자가_공유한_피드만_최신순으로_준다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID target = UUID.randomUUID();
+            UserPersister.persistProfile(em, me, "나");
+            UserPersister.persistProfile(em, target, "이주한");
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID olderId = FeedPersister.persistBenchFeed(em, target, bench);
+            FeedPersister.persistBenchFeed(em, me, bench);
+            UUID newerId = FeedPersister.persistBenchFeed(em, target, bench);
+            FeedPersister.persistLike(em, olderId, me);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].id").value(newerId.toString()))
+                    .andExpect(jsonPath("$.items[0].author.nickname").value("이주한"))
+                    .andExpect(jsonPath("$.items[1].id").value(olderId.toString()))
+                    .andExpect(jsonPath("$.items[1].likeCount").value(1))
+                    .andExpect(jsonPath("$.items[1].likedByMe").value(true))
+                    .andExpect(jsonPath("$.hasNext").value(false));
+        }
+
+        @Test
+        void 공유한_피드가_없으면_빈_배열() throws Exception {
+            UUID target = UUID.randomUUID();
+            UserPersister.persistProfile(em, target);
+
+            mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(0))
+                    .andExpect(jsonPath("$.hasNext").value(false));
+        }
+
+        @Test
+        void 사용자가_없으면_404_USER_NOT_FOUND() throws Exception {
+            mockMvc.perform(get("/api/v1/users/{userId}/feeds", UUID.randomUUID())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+        }
+    }
 }

@@ -9,6 +9,8 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
 
     Optional<Workout> findById(UUID id);
 
+    long countByUserId(UUID userId);
+
     Workout save(Workout workout);
 
     void delete(Workout workout);

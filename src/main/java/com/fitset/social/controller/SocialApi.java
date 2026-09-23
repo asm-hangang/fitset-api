@@ -8,6 +8,7 @@ import com.fitset.social.dto.CreateFeedResponse;
 import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
+import com.fitset.social.dto.SocialProfileResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +22,16 @@ public interface SocialApi {
             description = "모든 사용자가 공유한 운동 기록을 최신순으로 조회한다. page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
     PaginationResponse<FeedSummaryResponse> getFeeds(
             UUID loginUserId,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
+    @Operation(
+            summary = "사용자 피드 목록 조회",
+            description = "한 사용자가 공유한 운동 기록을 최신순으로 조회한다. 항목 모양은 피드 목록과 같다.")
+    PaginationResponse<FeedSummaryResponse> getUserFeeds(
+            UUID loginUserId,
+            @Parameter(description = "사용자 ID", required = true) UUID userId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
             @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
@@ -66,6 +77,14 @@ public interface SocialApi {
     void unlikeFeed(
             UUID loginUserId,
             @Parameter(description = "피드 ID", required = true) UUID feedId
+    );
+
+    @Operation(
+            summary = "사용자 프로필 조회",
+            description = "다른 사용자의 프로필을 운동 수·팔로워 수·팔로잉 수, 내가 팔로우 중인지와 함께 조회한다. 운동 수는 공유 여부와 관계없이 그 사용자의 운동 기록 개수다.")
+    SocialProfileResponse getProfile(
+            UUID loginUserId,
+            @Parameter(description = "사용자 ID", required = true) UUID userId
     );
 
     @Operation(
