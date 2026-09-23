@@ -102,6 +102,22 @@ CREATE TABLE IF NOT EXISTS user_avoided_muscle (
     CONSTRAINT fk_user_avoided_muscle_muscle FOREIGN KEY (muscle_id) REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- follower_id 가 followee_id 를 팔로우한다.
+-- uk_follow: 한 사람을 한 번만 팔로우한다. 서비스가 중복을 거르지만 동시 요청의 보루이자 팔로잉 목록 조회용.
+-- idx_follow_followee_created_at: 팔로워 목록을 최근 팔로우한 순으로 읽는다.
+CREATE TABLE IF NOT EXISTS follow (
+    id          BINARY(16)  NOT NULL,
+    follower_id BINARY(16)  NOT NULL,
+    followee_id BINARY(16)  NOT NULL,
+    created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_follow (follower_id, followee_id),
+    KEY idx_follow_followee_created_at (followee_id, created_at),
+    CONSTRAINT fk_follow_follower FOREIGN KEY (follower_id) REFERENCES social_user (id),
+    CONSTRAINT fk_follow_followee FOREIGN KEY (followee_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS exercise (
     id            BINARY(16) NOT NULL,
     name          VARCHAR(255) NOT NULL,

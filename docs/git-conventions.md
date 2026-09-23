@@ -88,7 +88,7 @@ lastCursor 기반으로 다음 페이지를 조회하도록 변경.
 | 축 | 값 | 색 | 개수 |
 | --- | --- | --- | --- |
 | `type:` | `feat`·`fix`·`refactor`·`docs`·`test`·`chore` | 타입마다 다른 의미색 (`fix` 빨강 · `feat` 초록 …) | **정확히 1개** |
-| `in:` | `exercise`·`routine`·`workout`·`feed`·`auth`·`user`·`infra` | 연두 단색 `#e8f9de` | **최대 2개** |
+| `in:` | `exercise`·`routine`·`workout`·`social`·`auth`·`user`·`infra` | 연두 단색 `#e8f9de` | **최대 2개** |
 
 - `type:` 은 커밋 타입(§2.1)과 같은 어휘다. 커밋이 `fix:` 면 라벨도 `type: fix`.
 - **`in:` 은 주인공에만 단다.** 셋 이상 붙는 변경은 특정 도메인의 일이 아니라 전역 작업이므로 `in:` 을 아예 달지 않는다. 라벨 다섯 개는 "전부"라는 뜻이고 그건 정보가 아니다.

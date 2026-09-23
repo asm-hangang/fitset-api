@@ -31,7 +31,7 @@ src/main/java/com/fitset
 ├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
 ├── workout/          운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
 ├── workouttemplate/  루틴
-├── feed/             운동 기록 공유 피드. 피드·댓글·좋아요를 한 폴더에서 본다
+├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우를 한 폴더에서 본다
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
@@ -69,7 +69,7 @@ src/main/java/com/fitset
 | Model | `@Entity` · record | `domain/` · `dto/` | 규칙(엔티티) · 조립(응답 DTO) |
 
 - **`@Service` 가 리포지토리를 직접 쓴다.** 한 유스케이스가 무엇을 읽고 무엇을 쓰는지 그 메서드 안에서 다 보인다.
-- **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않는다. **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다** — `exercise`·`user`·`workouttemplate`·`workout`·`feed` 는 하나의 바운디드 컨텍스트 안 애그리거트다.
+- **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않는다. **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다** — `exercise`·`user`·`workouttemplate`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다.
 - **여러 서비스의 결과를 합치는 일은 컨트롤러가 한다.** 운동 기록 커밋은 `WorkoutService` 가 식별자를 돌려주고, 컨트롤러가 그 식별자로 `WorkoutQueryService` 에서 상세를 받아 응답한다.
 
 ## 포맷
