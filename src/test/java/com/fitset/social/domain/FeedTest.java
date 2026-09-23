@@ -109,21 +109,21 @@ class FeedTest {
         void 전체_공개면_누구에게나_보인다() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false);
 
-            assertThatCode(() -> feed.verifyVisibleTo(UUID.randomUUID(), false)).doesNotThrowAnyException();
+            assertThatCode(() -> feed.verifyVisibleTo(UUID.randomUUID(), false, false)).doesNotThrowAnyException();
         }
 
         @Test
         void 팔로워만이면_팔로워에게_보인다() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.FOLLOWERS, false);
 
-            assertThatCode(() -> feed.verifyVisibleTo(UUID.randomUUID(), true)).doesNotThrowAnyException();
+            assertThatCode(() -> feed.verifyVisibleTo(UUID.randomUUID(), true, false)).doesNotThrowAnyException();
         }
 
         @Test
         void 팔로워만인데_팔로워가_아니면_FEED_FORBIDDEN_예외() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.FOLLOWERS, false);
 
-            assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), false))
+            assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), false, false))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
@@ -133,7 +133,7 @@ class FeedTest {
         void 나만_보기면_팔로워에게도_FEED_FORBIDDEN_예외() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, false);
 
-            assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), true))
+            assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), true, false))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
@@ -144,7 +144,17 @@ class FeedTest {
             UUID ownerId = UUID.randomUUID();
             Feed feed = FeedFixture.benchFeed(ownerId, FeedVisibility.PRIVATE, false);
 
-            assertThatCode(() -> feed.verifyVisibleTo(ownerId, false)).doesNotThrowAnyException();
+            assertThatCode(() -> feed.verifyVisibleTo(ownerId, false, false)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void 차단_관계면_전체_공개여도_FEED_NOT_FOUND_예외() {
+            Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false);
+
+            assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), true, true))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
         }
     }
 

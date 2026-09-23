@@ -135,6 +135,22 @@ CREATE TABLE IF NOT EXISTS follow (
     CONSTRAINT fk_follow_followee FOREIGN KEY (followee_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- blocker_id 가 blocked_id 를 차단한다. 차단은 한쪽이 걸지만 양쪽 모두 서로를 볼 수 없다.
+-- uk_user_block: 한 사람을 한 번만 차단한다. 차단 목록을 최근 차단한 순으로 읽는 데도 쓴다.
+-- idx_user_block_blocked: 나를 차단한 사람을 찾는다.
+CREATE TABLE IF NOT EXISTS user_block (
+    id         BINARY(16)  NOT NULL,
+    blocker_id BINARY(16)  NOT NULL,
+    blocked_id BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_block (blocker_id, blocked_id),
+    KEY idx_user_block_blocked (blocked_id),
+    CONSTRAINT fk_user_block_blocker FOREIGN KEY (blocker_id) REFERENCES social_user (id),
+    CONSTRAINT fk_user_block_blocked FOREIGN KEY (blocked_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS exercise (
     id            BINARY(16) NOT NULL,
     name          VARCHAR(255) NOT NULL,

@@ -1,6 +1,7 @@
 package com.fitset.social.controller;
 
 import com.fitset._common.dto.PaginationResponse;
+import com.fitset.social.dto.BlockedUserResponse;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateCommentResponse;
 import com.fitset.social.dto.CreateFeedRequest;
@@ -14,7 +15,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
 
-@Tag(name = "소셜", description = "공유한 운동 기록 피드·댓글·좋아요·팔로우 API")
+@Tag(name = "소셜", description = "공유한 운동 기록 피드·댓글·좋아요·팔로우·차단 API")
 public interface SocialApi {
 
     @Operation(
@@ -152,5 +153,30 @@ public interface SocialApi {
             @Parameter(description = "사용자 ID", required = true) UUID userId,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
             @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
+    @Operation(
+            summary = "차단한 사용자 목록",
+            description = "내가 차단한 사용자를 최근 차단한 순으로 조회한다.")
+    PaginationResponse<BlockedUserResponse> getBlocks(
+            UUID loginUserId,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
+    @Operation(
+            summary = "차단",
+            description = "사용자를 차단한다. 이미 차단했으면 그대로 둔다. 서로의 팔로우를 끊고, 차단을 풀 때까지 양쪽 모두 "
+                    + "상대의 프로필·피드를 볼 수 없고(404) 서로 팔로우·댓글·응원할 수 없다. 상대의 댓글은 피드 상세에서 빠지고, "
+                    + "사용자 검색·추천 친구에서도 서로 빠진다. 자기 자신은 차단할 수 없다.")
+    void createBlock(
+            UUID loginUserId,
+            @Parameter(description = "차단할 사용자 ID", required = true) UUID userId
+    );
+
+    @Operation(summary = "차단 해제", description = "사용자 차단을 푼다. 차단한 적 없으면 그대로 둔다. 끊긴 팔로우는 되살리지 않는다.")
+    void deleteBlock(
+            UUID loginUserId,
+            @Parameter(description = "차단을 풀 사용자 ID", required = true) UUID userId
     );
 }

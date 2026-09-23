@@ -4,6 +4,7 @@ import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.notification.repository.PushTokenRepository;
+import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
@@ -30,6 +31,7 @@ public class WithdrawalService {
     private final FeedCommentRepository feedCommentRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final FollowRepository followRepository;
+    private final BlockRepository blockRepository;
     private final FeedRepository feedRepository;
     private final WorkoutRepository workoutRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
@@ -47,6 +49,7 @@ public class WithdrawalService {
         feedCommentRepository.deleteAllInvolvingUser(loginUserId);
         feedLikeRepository.deleteAllInvolvingUser(loginUserId);
         followRepository.deleteAllInvolvingUser(loginUserId);
+        blockRepository.deleteAllInvolvingUser(loginUserId);
         feedRepository.deleteAllByUserId(loginUserId);
         workoutRepository.deleteAllByUserId(loginUserId);
         workoutTemplateRepository.deleteAllByUserId(loginUserId);
