@@ -18,7 +18,7 @@ public interface WorkoutApi {
 
     @Operation(
             summary = "운동 기록 목록 조회",
-            description = "본인 운동 기록을 최신순으로 조회한다. 항목마다 종목 수와 총 볼륨을 준다. routineId 를 주면 그 루틴으로 한 기록만 준다(루틴 상세의 회차별 볼륨 추이). page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
+            description = "본인 운동 기록을 최신순으로 조회한다. 항목마다 루틴 이름(루틴 없이 했거나 루틴이 지워졌으면 null)·종목 수·총 볼륨을 준다. routineId 를 주면 그 루틴으로 한 기록만 준다(루틴 상세의 회차별 볼륨 추이). page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
     PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간.") YearMonth yearMonth,
@@ -29,7 +29,7 @@ public interface WorkoutApi {
 
     @Operation(
             summary = "월별 운동 달력 조회",
-            description = "한 달 동안 운동한 날을 날짜별 집계로 조회한다. 날짜 경계는 KST 기준이다.")
+            description = "한 달 동안 운동한 날을 날짜별 집계(횟수·운동 시간·총 볼륨)로 조회한다. 날짜 경계는 KST 기준이다.")
     ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준)", required = true) YearMonth yearMonth

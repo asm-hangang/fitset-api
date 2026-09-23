@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record WorkoutSummaryResponse(
         UUID id,
+        String routineName,
         Instant startedAt,
         Instant endedAt,
         int pause,
@@ -17,6 +18,7 @@ public record WorkoutSummaryResponse(
 
     public WorkoutSummaryResponse(
             UUID id,
+            String routineName,
             Instant startedAt,
             Instant endedAt,
             int activeDuration,
@@ -24,6 +26,7 @@ public record WorkoutSummaryResponse(
             BigDecimal totalVolume
     ) {
         this(id,
+                routineName,
                 startedAt,
                 endedAt,
                 pauseOf(startedAt, endedAt, activeDuration),
