@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.custom.FitsetInitializationException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -50,7 +52,24 @@ class GoogleTokenVerifierTest {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me"),
                 new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
-        return new GoogleTokenVerifier(properties, restClient);
+        return new GoogleTokenVerifier(properties, restClient, new MockEnvironment());
+    }
+
+    @Nested
+    class dev_prod_에서는_clientId_없이_기동할_수_없다 {
+
+        @Test
+        void clientId_가_비면_예외() {
+            OAuthProperties properties = new OAuthProperties(
+                    new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me"),
+                    new OAuthProperties.Google(CERTS_URI, " "));
+            MockEnvironment environment = new MockEnvironment();
+            environment.setActiveProfiles("prod");
+
+            assertThatThrownBy(() -> new GoogleTokenVerifier(properties, restClient, environment))
+                    .isInstanceOf(FitsetInitializationException.class)
+                    .hasMessage("구글 client-id 가 입력되지 않았습니다");
+        }
     }
 
     @Nested

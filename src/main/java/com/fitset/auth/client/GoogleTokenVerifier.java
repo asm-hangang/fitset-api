@@ -5,7 +5,9 @@ import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.custom.FitsetInitializationException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset._common.exception.errorcode.InitializationErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -30,9 +33,17 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     private final String clientId;
     private final RestClient restClient;
 
-    public GoogleTokenVerifier(OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient) {
+    public GoogleTokenVerifier(
+            OAuthProperties properties,
+            @Qualifier("oauthRestClient") RestClient restClient,
+            Environment environment
+    ) {
+        String clientId = properties.google().clientId();
+        if (environment.matchesProfiles("dev | prod") && (clientId == null || clientId.isBlank())) {
+            throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_CLIENT_ID_EMPTY);
+        }
         this.certsUri = properties.google().certsUri();
-        this.clientId = properties.google().clientId();
+        this.clientId = clientId;
         this.restClient = restClient;
     }
 
