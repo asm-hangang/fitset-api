@@ -4,6 +4,7 @@ import com.fitset._config.LoginUser;
 import com.fitset._common.dto.ListApiResponse;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
@@ -53,6 +54,13 @@ public class WorkoutController implements WorkoutApi {
             @RequestParam YearMonth yearMonth
     ) {
         return ListApiResponse.of(workoutQueryService.getWorkoutCalendar(loginUserId, yearMonth));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/workouts/exercises/records")
+    public ListApiResponse<ExerciseRecordResponse> getExerciseRecords(@LoginUser UUID loginUserId) {
+        return ListApiResponse.of(workoutQueryService.getExerciseRecords(loginUserId));
     }
 
     @Override

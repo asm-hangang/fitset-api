@@ -4,6 +4,7 @@ import com.fitset._common.dto.ListApiResponse;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
@@ -36,8 +37,13 @@ public interface WorkoutApi {
     );
 
     @Operation(
+            summary = "종목별 기록 요약",
+            description = "내가 한 종목마다 최고 중량·최고 1RM·누적 볼륨·누적 세트·마지막으로 한 시각을 조회한다. 마지막으로 한 순. 본인 기록만.")
+    ListApiResponse<ExerciseRecordResponse> getExerciseRecords(UUID loginUserId);
+
+    @Operation(
             summary = "종목별 세트 기록 조회",
-            description = "한 종목으로 기록한 세트를 남긴 시각 역순으로 조회한다. 그 종목의 최고 기록인 세트는 personalRecord 가 true 다. 본인 기록만.")
+            description = "한 종목으로 기록한 세트를 남긴 시각 역순으로 조회한다. 세트마다 운동한 시각(performedAt)과 1RM 추정치를 준다. 그 종목의 최고 기록인 세트는 personalRecord 가 true 다. 본인 기록만.")
     PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
             UUID loginUserId,
             @Parameter(description = "종목 ID", required = true) UUID exerciseId,

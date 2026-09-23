@@ -14,9 +14,11 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.repository.BodyWeightHistoryRepository;
 import com.fitset.workout.domain.DailyVolume;
+import com.fitset.workout.domain.ExerciseRecord;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutDay;
 import com.fitset.workout.domain.WorkoutExerciseSet;
+import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
@@ -114,6 +116,31 @@ public class WorkoutQueryService {
         return WorkoutCalendarDayResponse.ofAll(days, volumes);
     }
 
+    public List<ExerciseRecordResponse> getExerciseRecords(UUID loginUserId) {
+        List<ExerciseRecord> records = queryFactory
+                .select(Projections.constructor(ExerciseRecord.class,
+                        workoutExerciseSet.exerciseId,
+                        workoutExerciseSet.weight.max(),
+                        workoutExerciseSet.oneRepMax.max(),
+                        workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
+                                .coalesce(BigDecimal.ZERO),
+                        workoutExerciseSet.count().intValue(),
+                        workout.startedAt.max()))
+                .from(workoutExerciseSet)
+                .join(workoutExerciseSet.workoutExercise, workoutExercise)
+                .join(workoutExercise.workout, workout)
+                .where(workoutExerciseSet.userId.eq(loginUserId))
+                .groupBy(workoutExerciseSet.exerciseId)
+                .orderBy(workout.startedAt.max().desc(), workoutExerciseSet.exerciseId.asc())
+                .fetch();
+        List<Exercise> exercises = queryFactory
+                .selectFrom(exercise)
+                .where(exercise.id.in(records.stream().map(ExerciseRecord::exerciseId).toList()))
+                .fetch();
+
+        return ExerciseRecordResponse.ofAll(records, exercises);
+    }
+
     public PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
             UUID loginUserId,
             UUID exerciseId,
@@ -131,6 +158,8 @@ public class WorkoutQueryService {
         List<WorkoutExerciseSet> personalRecords = findBestSets(loginUserId, List.of(found));
         List<WorkoutExerciseSet> sets = queryFactory
                 .selectFrom(workoutExerciseSet)
+                .join(workoutExerciseSet.workoutExercise, workoutExercise).fetchJoin()
+                .join(workoutExercise.workout, workout).fetchJoin()
                 .where(workoutExerciseSet.userId.eq(loginUserId), workoutExerciseSet.exerciseId.eq(exerciseId))
                 .orderBy(workoutExerciseSet.createdAt.desc(), workoutExerciseSet.id.desc())
                 .offset(query.offset())
