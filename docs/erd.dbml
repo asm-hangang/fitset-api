@@ -77,6 +77,21 @@ Table user_avoided_muscle {
   }
 }
 
+Table user_setting {
+  id                            binary(16)  [pk]
+  user_id                       binary(16)  [not null, ref: - social_user.id, note: '유저당 1건. 없으면 기본값으로 조회, 수정 시 생성']
+  rest_end_notification_enabled boolean     [not null, note: '휴식 끝 알림(기기 로컬 알림). 기본 true']
+  social_notification_enabled   boolean     [not null, note: '응원·댓글·댓글 좋아요·팔로우 알림. 기본 true']
+  default_rest                  int         [not null, note: '기본 휴식 시간(초, 0~600). 기본 90']
+  workout_auto_share_enabled    boolean     [not null, note: '운동 기록 자동 공유. 기본 false']
+  created_at                    datetime(6) [not null, default: `now(6)`]
+  updated_at                    datetime(6) [not null, default: `now(6)`]
+
+  indexes {
+    user_id [unique, name: 'uk_user_setting_user']
+  }
+}
+
 Table refresh_token {
   id          binary(16)   [pk]
   user_id     binary(16)   [not null, ref: - social_user.id, note: '유저당 1건(재발급 시 교체)']

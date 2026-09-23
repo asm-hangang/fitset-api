@@ -54,6 +54,23 @@ CREATE TABLE IF NOT EXISTS body_weight_history (
     CONSTRAINT fk_body_weight_history_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- 사용자당 한 행. 없으면 조회는 기본값(알림 모두 켬, 휴식 90초, 자동 공유 끔)을 주고, 수정이 처음 만든다.
+-- social_notification_enabled: 응원·댓글·댓글 좋아요·팔로우 알림을 함께 켜고 끈다.
+-- default_rest: 기본 휴식 시간(초).
+CREATE TABLE IF NOT EXISTS user_setting (
+    id                            BINARY(16)  NOT NULL,
+    user_id                       BINARY(16)  NOT NULL,
+    rest_end_notification_enabled BIT(1)      NOT NULL,
+    social_notification_enabled   BIT(1)      NOT NULL,
+    default_rest                  INTEGER     NOT NULL,
+    workout_auto_share_enabled    BIT(1)      NOT NULL,
+    created_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_setting_user (user_id),
+    CONSTRAINT fk_user_setting_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS refresh_token (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
