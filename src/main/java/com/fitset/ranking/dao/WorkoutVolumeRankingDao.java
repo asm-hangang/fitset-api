@@ -6,6 +6,7 @@ import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
 
 import com.fitset._common.dto.PageQuery;
 import com.fitset._common.dto.PaginationResponse;
+import com.fitset.ranking.domain.RankingAudience;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
 import com.querydsl.core.Tuple;
@@ -27,13 +28,17 @@ public class WorkoutVolumeRankingDao {
 
     private final JPAQueryFactory queryFactory;
 
-    public PaginationResponse<UserVolume> findPage(RankingWindow window, PageQuery pageQuery) {
+    public PaginationResponse<UserVolume> findPage(
+            RankingWindow window,
+            RankingAudience audience,
+            PageQuery pageQuery
+    ) {
         List<Tuple> rows = queryFactory
                 .select(workout.userId, VOLUME)
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(startedIn(window), weighted())
+                .where(startedIn(window), weighted(), within(audience))
                 .groupBy(workout.userId)
                 .orderBy(VOLUME.desc(), workout.userId.asc())
                 .offset((long) pageQuery.page() * pageQuery.limit())
@@ -55,25 +60,25 @@ public class WorkoutVolumeRankingDao {
                 .fetchOne();
     }
 
-    public int countParticipants(RankingWindow window) {
+    public int countParticipants(RankingWindow window, RankingAudience audience) {
         Long count = queryFactory
                 .select(workout.userId.countDistinct())
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(startedIn(window), weighted())
+                .where(startedIn(window), weighted(), within(audience))
                 .fetchOne();
 
         return count == null ? 0 : count.intValue();
     }
 
-    public int countAhead(UUID userId, BigDecimal volume, RankingWindow window) {
+    public int countAhead(UUID userId, BigDecimal volume, RankingWindow window, RankingAudience audience) {
         return queryFactory
                 .select(workout.userId)
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(startedIn(window), weighted())
+                .where(startedIn(window), weighted(), within(audience))
                 .groupBy(workout.userId)
                 .having(VOLUME.gt(volume).or(VOLUME.eq(volume).and(workout.userId.lt(userId))))
                 .fetch()
@@ -87,6 +92,10 @@ public class WorkoutVolumeRankingDao {
     private BooleanExpression startedIn(RankingWindow window) {
         return workout.startedAt.goe(window.startInclusive())
                 .and(workout.startedAt.lt(window.endExclusive()));
+    }
+
+    private BooleanExpression within(RankingAudience audience) {
+        return audience.restricted() ? workout.userId.in(audience.userIds()) : null;
     }
 
     private BooleanExpression weighted() {

@@ -8,6 +8,7 @@ import com.fitset._common.dto.PaginationResponse;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutPersister;
+import com.fitset.ranking.domain.RankingAudience;
 import com.fitset.ranking.domain.RankingWindow;
 import com.fitset.ranking.domain.UserVolume;
 import java.math.BigDecimal;
@@ -53,7 +54,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     private PaginationResponse<UserVolume> 랭킹을_읽는다(int page, int limit) {
-        return workoutVolumeRankingDao.findPage(칠월_첫째주, PageQuery.of(page, limit));
+        return workoutVolumeRankingDao.findPage(칠월_첫째주, RankingAudience.everyone(), PageQuery.of(page, limit));
     }
 
     @Nested
@@ -157,7 +158,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
             맨몸_운동을_남긴다(UUID.randomUUID(), "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.countParticipants(칠월_첫째주)).isEqualTo(2);
+            assertThat(workoutVolumeRankingDao.countParticipants(칠월_첫째주, RankingAudience.everyone())).isEqualTo(2);
         }
 
         @Test
@@ -166,8 +167,8 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(앞선_아이디, "2026-07-02T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주)).isEqualTo(1);
-            assertThat(workoutVolumeRankingDao.countAhead(앞선_아이디, new BigDecimal("2160.00"), 칠월_첫째주)).isZero();
+            assertThat(workoutVolumeRankingDao.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
+            assertThat(workoutVolumeRankingDao.countAhead(앞선_아이디, new BigDecimal("2160.00"), 칠월_첫째주, RankingAudience.everyone())).isZero();
         }
 
         @Test
@@ -175,8 +176,8 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주)).isEqualTo(1);
-            assertThat(workoutVolumeRankingDao.countAhead(앞선_아이디, 한_번의_볼륨, 칠월_첫째주)).isZero();
+            assertThat(workoutVolumeRankingDao.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
+            assertThat(workoutVolumeRankingDao.countAhead(앞선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isZero();
         }
     }
 }
