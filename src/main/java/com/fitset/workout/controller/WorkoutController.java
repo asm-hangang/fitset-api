@@ -3,6 +3,7 @@ package com.fitset.workout.controller;
 import com.fitset._config.LoginUser;
 import com.fitset._common.dto.ListApiResponse;
 import com.fitset._common.dto.PaginationResponse;
+import com.fitset.social.service.FeedService;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
@@ -32,6 +33,7 @@ public class WorkoutController implements WorkoutApi {
 
     private final WorkoutQueryService workoutQueryService;
     private final WorkoutService workoutService;
+    private final FeedService feedService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
@@ -93,6 +95,7 @@ public class WorkoutController implements WorkoutApi {
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
         UUID workoutId = workoutService.createWorkout(loginUserId, request);
+        feedService.createAutoFeed(loginUserId, workoutId);
 
         return workoutQueryService.getWorkout(loginUserId, workoutId);
     }

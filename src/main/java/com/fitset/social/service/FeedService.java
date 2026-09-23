@@ -27,7 +27,9 @@ import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.social.repository.FollowRepository;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.user.domain.UserSetting;
 import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.user.repository.UserSettingRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
@@ -53,6 +55,7 @@ public class FeedService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
     private final NotificationRepository notificationRepository;
+    private final UserSettingRepository userSettingRepository;
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
         Slice<Feed> found = feedRepository.findTimelinePage(
@@ -123,11 +126,21 @@ public class FeedService {
         if (feedRepository.existsByWorkoutId(workout.getId())) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_ALREADY_EXISTS);
         }
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-        List<Muscle> muscles = muscleRepository.findAllByIdIn(
-                exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));
 
-        return feedRepository.save(request.toFeed(workout, exerciseMuscles, muscles)).getId();
+        return saveFeed(workout, request);
+    }
+
+    @Transactional
+    public void createAutoFeed(UUID loginUserId, UUID workoutId) {
+        UserSetting userSetting = userSettingRepository.findByUserId(loginUserId)
+                .orElseGet(() -> UserSetting.defaultOf(loginUserId));
+        if (!userSetting.isWorkoutAutoShareEnabled() || !userProfileRepository.existsByUserId(loginUserId)) {
+            return;
+        }
+        Workout workout = workoutRepository.findById(workoutId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+
+        saveFeed(workout, new CreateFeedRequest(workoutId, null, null, null));
     }
 
     @Transactional
@@ -227,6 +240,14 @@ public class FeedService {
         }
 
         feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
+    }
+
+    private UUID saveFeed(Workout workout, CreateFeedRequest request) {
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<Muscle> muscles = muscleRepository.findAllByIdIn(
+                exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));
+
+        return feedRepository.save(request.toFeed(workout, exerciseMuscles, muscles)).getId();
     }
 
     private void verifyProfileExists(UUID userId) {
