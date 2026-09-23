@@ -51,6 +51,8 @@ fitset:
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: ${GOOGLE_CLIENT_ID:}   # id token aud 검증용(공개 식별자). 미설정 시 aud 검증 생략.
+  slack:
+    error-webhook-url: ${SLACK_ERROR_WEBHOOK_URL:}   # 500 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
 
 # API 문서 경로에 /api 프리픽스 부여 (Swagger UI · OpenAPI JSON)
 springdoc:

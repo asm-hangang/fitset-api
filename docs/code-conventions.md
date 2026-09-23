@@ -11,13 +11,15 @@
 ```
 src/main/java/com/fitset
 ├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig ·
-│                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver
+│                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
+│                     RequestLoggingFilter · ClientLoggingInterceptor
 ├── _common/          feature 가 아닌 것들
 │   ├── exception/    ApiError · FieldErrorDetail
 │   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode
 │   │   ├── custom/     FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException
 │   │   │               · FitsetInitializationException
 │   │   └── handler/    GlobalExceptionHandler
+│   ├── notifier/     SlackErrorNotifier — 5xx 를 슬랙 에러 채널로 알린다
 │   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
 ├── auth/             controller/ · service/ · repository/ + domain/ · dto/
@@ -382,6 +384,8 @@ public class FitsetClientErrorException extends FitsetErrorResponseException {
 
 - `@RestControllerAdvice` 한 곳에서 예외 → 규약(api-conventions §5 오류 응답)의 `error` 포맷으로 변환한다.
 - **모든 응답은 로그를 남긴다.** 4xx 는 `warn`(메시지만), 5xx 는 `error`(스택트레이스까지). 로그 없이 나가는 응답이 있으면 장애를 사후에 추적할 수 없다.
+- **5xx 는 `SlackErrorNotifier` 로 알린다.** 에러 코드·요청 경로·예외·`trace_id` 를 비동기로 보낸다. 웹훅(`fitset.slack.error-webhook-url`)이 비면 보내지 않는다.
+- 요청·응답 본문은 `RequestLoggingFilter` 가, 외부 공급자 호출은 `ClientLoggingInterceptor` 가 한 줄씩 남긴다. 핸들러가 다시 남기지 않는다.
 - 처리 대상:
   - `FitsetClientErrorException` → 해당 `ClientErrorCode`의 상태·코드로 응답 + `warn`.
   - `FitsetServerErrorException` → 해당 `ServerErrorCode`의 상태·코드로 응답 + `error`.
