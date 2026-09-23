@@ -3,6 +3,7 @@ package com.fitset.workout.controller;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -15,10 +16,13 @@ import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
+import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedVisibility;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -944,6 +948,94 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(0));
+        }
+    }
+
+    @Nested
+    class 사용자는_자동_공유를_켜면_저장한_기록이_피드로_공유된다 {
+
+        private void 자동_공유를_켠다(UUID userId) throws Exception {
+            mockMvc.perform(put("/api/v1/users/me/settings")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"restEndNotificationEnabled":true,"socialNotificationEnabled":true,"defaultRest":90,"workoutAutoShareEnabled":true}"""))
+                    .andExpect(status().isNoContent());
+        }
+
+        private List<Feed> 피드() {
+            em.flush();
+            em.clear();
+            return em.createQuery("select f from Feed f", Feed.class).getResultList();
+        }
+
+        @Test
+        void 켜져_있으면_기록을_저장할_때_전체_공개_피드가_만들어진다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            자동_공유를_켠다(userId);
+
+            // when
+            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+
+            // then
+            assertThat(피드()).singleElement().satisfies(feed -> {
+                assertThat(feed.getUserId()).isEqualTo(userId);
+                assertThat(feed.getWorkoutId()).isEqualTo(workoutId);
+                assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PUBLIC);
+                assertThat(feed.isHideWeight()).isFalse();
+                assertThat(feed.getContent()).isNull();
+            });
+        }
+
+        @Test
+        void 설정을_저장한_적_없으면_피드를_만들지_않는다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            // when
+            커밋한다(userId, commitBody(bench.getId()));
+
+            // then
+            assertThat(피드()).isEmpty();
+        }
+
+        @Test
+        void 프로필이_없으면_기록만_저장하고_피드는_만들지_않는다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            자동_공유를_켠다(userId);
+
+            // when
+            커밋한다(userId, commitBody(bench.getId()));
+
+            // then
+            assertThat(피드()).isEmpty();
+        }
+
+        @Test
+        void 기록을_수정할_때는_피드를_만들지_않는다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+            자동_공유를_켠다(userId);
+
+            // when
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isNoContent());
+
+            // then
+            assertThat(피드()).isEmpty();
         }
     }
 }

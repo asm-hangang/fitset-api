@@ -60,7 +60,8 @@ public interface WorkoutApi {
     @Operation(
             summary = "운동 기록 저장",
             description = "완료한 운동을 종목·세트까지 통째로 기록하고, 저장된 상세를 조회와 같은 모양으로 돌려준다. "
-                    + "이번 운동이 최고 기록을 갈아치웠다면 그 세트의 personalRecord 가 true 다.")
+                    + "이번 운동이 최고 기록을 갈아치웠다면 그 세트의 personalRecord 가 true 다. "
+                    + "설정의 운동 기록 자동 공유가 켜져 있으면 전체 공개·무게 공개·한마디 없이 피드도 함께 만든다.")
     WorkoutDetailResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request);
 
     @Operation(summary = "운동 기록 전체 수정", description = "운동 기록을 통째로 교체한다(종목·세트 전량 삭제 후 재삽입). 본문 없이 204 로 답한다. 본인 소유만.")
