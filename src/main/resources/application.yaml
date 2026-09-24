@@ -37,7 +37,7 @@ spring:
 
 fitset:
   media:
-    base-url: https://d31w3ih1t93w7x.cloudfront.net
+    base-url: ${MEDIA_BASE_URL:}   # 종목 미디어 CDN. 미설정 시 기동을 막는다(로컬은 application-local.yaml 기본값).
   jwt:
     # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 배포 환경이 시크릿으로 주입.
     # 미주입 시 로컬·테스트는 기동 시 키페어를 생성하고, dev·prod 는 기동을 막는다.
