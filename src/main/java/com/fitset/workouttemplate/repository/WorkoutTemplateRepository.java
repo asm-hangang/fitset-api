@@ -1,7 +1,7 @@
 package com.fitset.workouttemplate.repository;
 
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
-import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
+import com.fitset.workouttemplate.domain.WorkoutTemplateSummary;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -13,7 +13,7 @@ import org.springframework.data.repository.query.Param;
 public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, UUID> {
 
     @Query("""
-            select new com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse(
+            select new com.fitset.workouttemplate.domain.WorkoutTemplateSummary(
                        t.id,
                        t.name,
                        t.aiGenerated,
@@ -28,7 +28,7 @@ public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, U
             group by t.id, t.name, t.aiGenerated, t.updatedAt
             order by t.updatedAt desc, t.id desc
             """)
-    Slice<WorkoutTemplateSummaryResponse> findSummaryPageByUserId(
+    Slice<WorkoutTemplateSummary> findSummaryPageByUserId(
             @Param("userId") UUID userId, Pageable pageable);
 
     Optional<WorkoutTemplate> findById(UUID id);

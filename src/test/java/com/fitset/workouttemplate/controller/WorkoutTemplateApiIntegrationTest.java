@@ -254,6 +254,31 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 루틴에_담은_종목을_순서대로_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise squat = ExercisePersister.persistSquat(em, bench.getEquipmentId());
+            커밋한다(ownerId, """
+                    {
+                      "name": "하체·가슴",
+                      "exercises": [
+                        { "exerciseId": "%s", "sets": [ { "targetReps": 10 } ] },
+                        { "exerciseId": "%s", "sets": [ { "targetReps": 10 } ] }
+                      ]
+                    }""".formatted(squat.getId(), bench.getId()));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].exercises.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].exercises[0].exerciseId").value(squat.getId().toString()))
+                    .andExpect(jsonPath("$.items[0].exercises[0].exerciseName").value("바벨 스쿼트"))
+                    .andExpect(jsonPath("$.items[0].exercises[1].exerciseId").value(bench.getId().toString()))
+                    .andExpect(jsonPath("$.items[0].exercises[1].exerciseName").value("바벨 벤치프레스"));
+        }
+
+        @Test
         void 루틴이_없으면_빈_배열() throws Exception {
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())

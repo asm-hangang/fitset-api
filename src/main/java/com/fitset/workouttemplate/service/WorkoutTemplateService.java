@@ -1,16 +1,22 @@
 package com.fitset.workouttemplate.service;
 
+import static com.fitset.workouttemplate.domain.QWorkoutExerciseTemplate.workoutExerciseTemplate;
+import static java.util.stream.Collectors.toSet;
+
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
+import com.fitset.workouttemplate.domain.WorkoutTemplateSummary;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -26,16 +32,27 @@ public class WorkoutTemplateService {
 
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final ExerciseRepository exerciseRepository;
+    private final JPAQueryFactory queryFactory;
 
     public PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             UUID loginUserId,
             int page,
             int limit
     ) {
-        Slice<WorkoutTemplateSummaryResponse> found = workoutTemplateRepository.findSummaryPageByUserId(
+        Slice<WorkoutTemplateSummary> found = workoutTemplateRepository.findSummaryPageByUserId(
                 loginUserId, PageQuery.of(page, limit).toPageRequest());
+        List<WorkoutExerciseTemplate> workoutExercises = queryFactory
+                .selectFrom(workoutExerciseTemplate)
+                .where(workoutExerciseTemplate.workoutTemplate.id.in(
+                        found.getContent().stream().map(WorkoutTemplateSummary::id).toList()))
+                .orderBy(workoutExerciseTemplate.sortOrder.asc())
+                .fetch();
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(
+                workoutExercises.stream().map(WorkoutExerciseTemplate::getExerciseId).collect(toSet()));
 
-        return new PaginationResponse<>(found.getContent(), found.hasNext());
+        return new PaginationResponse<>(
+                WorkoutTemplateSummaryResponse.ofAll(found.getContent(), workoutExercises, exercises),
+                found.hasNext());
     }
 
     public WorkoutTemplateDetailResponse getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
