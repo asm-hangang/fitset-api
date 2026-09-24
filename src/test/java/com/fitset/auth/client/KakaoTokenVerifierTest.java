@@ -1,0 +1,65 @@
+package com.fitset.auth.client;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import com.fitset.auth.domain.SocialIdentity;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+class KakaoTokenVerifierTest {
+
+    private static final String USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
+
+    private RestClient.Builder builder;
+    private MockRestServiceServer server;
+
+    @BeforeEach
+    void setUp() {
+        builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+    }
+
+    private KakaoTokenVerifier verifier() {
+        OAuthProperties properties = new OAuthProperties(
+                new OAuthProperties.Kakao(USER_INFO_URI),
+                new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"));
+        return new KakaoTokenVerifier(properties, builder.build());
+    }
+
+    @Nested
+    class 카카오_사용자_정보로_사용자를_알아낸다 {
+
+        @Test
+        void 이메일이_있으면_카카오_이메일을_쓴다() {
+            // given
+            server.expect(requestTo(USER_INFO_URI)).andRespond(withSuccess(
+                    "{\"id\":123,\"kakao_account\":{\"email\":\"user@kakao.com\"}}", MediaType.APPLICATION_JSON));
+
+            // when
+            SocialIdentity identity = verifier().verify("token");
+
+            // then
+            assertThat(identity.providerUserId()).isEqualTo("123");
+            assertThat(identity.email()).isEqualTo("user@kakao.com");
+        }
+
+        @Test
+        void 이메일이_없으면_카카오_id로_만든_대체_이메일을_쓴다() {
+            // given
+            server.expect(requestTo(USER_INFO_URI)).andRespond(withSuccess(
+                    "{\"id\":123,\"kakao_account\":{\"profile\":{\"nickname\":\"핏셋\"}}}", MediaType.APPLICATION_JSON));
+
+            // when
+            SocialIdentity identity = verifier().verify("token");
+
+            // then
+            assertThat(identity.email()).isEqualTo("kakao_123@fitset.invalid");
+        }
+    }
+}
