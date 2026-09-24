@@ -8,6 +8,8 @@ public record ExerciseRecord(
         UUID exerciseId,
         BigDecimal maxWeight,
         BigDecimal maxOneRepMax,
+        Integer maxReps,
+        Integer maxDuration,
         BigDecimal totalVolume,
         int setCount,
         Instant lastPerformedAt

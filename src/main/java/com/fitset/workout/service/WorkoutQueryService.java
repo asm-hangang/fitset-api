@@ -122,6 +122,8 @@ public class WorkoutQueryService {
                         workoutExerciseSet.exerciseId,
                         workoutExerciseSet.weight.max(),
                         workoutExerciseSet.oneRepMax.max(),
+                        workoutExerciseSet.reps.max(),
+                        workoutExerciseSet.duration.max(),
                         workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
                                 .coalesce(BigDecimal.ZERO),
                         workoutExerciseSet.count().intValue(),
