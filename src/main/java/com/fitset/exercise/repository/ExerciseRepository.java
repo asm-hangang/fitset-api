@@ -16,4 +16,6 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
     long countByIdIn(Collection<UUID> ids);
 
     Optional<Exercise> findById(UUID id);
+
+    boolean existsById(UUID id);
 }
