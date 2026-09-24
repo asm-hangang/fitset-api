@@ -47,6 +47,9 @@ dependencies {
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
     runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
 
+    // 소셜 알림 푸시 발송 (FCM HTTP v1 · 서비스 계정 인증)
+    implementation 'com.google.firebase:firebase-admin:9.9.0'
+
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
     // 테스트 (JUnit 5 · AssertJ · Mockito · MockRestServiceServer)
