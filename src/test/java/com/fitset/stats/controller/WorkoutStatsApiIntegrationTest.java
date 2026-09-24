@@ -1,5 +1,6 @@
 package com.fitset.stats.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import java.time.Instant;
 import java.util.UUID;
@@ -82,6 +84,26 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.workoutCount").value(0))
                     .andExpect(jsonPath("$.totalVolume").value(0.00))
                     .andExpect(jsonPath("$.muscleDistribution.length()").value(0));
+        }
+
+        @Test
+        void 체중을_남겼으면_기간_소모_칼로리_합계가_함께_온다() throws Exception {
+            UserPersister.persistBodyWeightHistory(em, ownerId, "70", "2026-07-01T00:00:00Z");
+            운동을_남긴다("2026-07-03T09:00:00Z");
+            운동을_남긴다("2026-07-05T09:00:00Z");
+
+            통계를_조회한다("2026-07-01", "2026-07-07")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalCalories").value(490));
+        }
+
+        @Test
+        void 체중_기록이_없으면_소모_칼로리는_null() throws Exception {
+            운동을_남긴다("2026-07-03T09:00:00Z");
+
+            통계를_조회한다("2026-07-01", "2026-07-07")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalCalories").value(nullValue()));
         }
     }
 

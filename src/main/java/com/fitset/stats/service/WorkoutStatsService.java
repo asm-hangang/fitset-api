@@ -10,6 +10,9 @@ import com.fitset.stats.domain.MuscleVolume;
 import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutTotal;
 import com.fitset.stats.dto.WorkoutStatsResponse;
+import com.fitset.user.domain.BodyWeightHistory;
+import com.fitset.user.repository.BodyWeightHistoryRepository;
+import com.fitset.workout.domain.Workout;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +28,7 @@ public class WorkoutStatsService {
     private final WorkoutStatsDao workoutStatsDao;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
+    private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
 
     public WorkoutStatsResponse getWorkoutStats(UUID loginUserId, LocalDate from, LocalDate to) {
         StatsPeriod period = new StatsPeriod(from, to);
@@ -35,7 +39,9 @@ public class WorkoutStatsService {
         List<MuscleVolume> muscleDistribution = MuscleVolume.foldAll(volumes, exerciseMuscles);
         List<Muscle> muscles = muscleRepository.findAllByIdIn(
                 muscleDistribution.stream().map(MuscleVolume::muscleId).toList());
+        List<Workout> workouts = workoutStatsDao.findWorkoutsOwnedBy(loginUserId, period);
+        List<BodyWeightHistory> bodyWeights = bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(loginUserId);
 
-        return WorkoutStatsResponse.of(period, total, volumes, muscleDistribution, muscles);
+        return WorkoutStatsResponse.of(period, total, volumes, muscleDistribution, muscles, workouts, bodyWeights);
     }
 }

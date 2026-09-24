@@ -18,6 +18,7 @@ import com.fitset.stats.dao.WorkoutStatsDao;
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.dto.WorkoutStatsResponse;
 import com.fitset.stats.domain.WorkoutTotal;
+import com.fitset.user.repository.BodyWeightHistoryRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -40,6 +41,9 @@ class WorkoutStatsServiceTest {
 
     @Mock
     MuscleRepository muscleRepository;
+
+    @Mock
+    BodyWeightHistoryRepository bodyWeightHistoryRepository;
 
     @InjectMocks
     WorkoutStatsService workoutStatsService;
