@@ -16,6 +16,8 @@ public record ExerciseRecordResponse(
         String exerciseName,
         BigDecimal maxWeight,
         BigDecimal maxOneRepMax,
+        Integer maxReps,
+        Integer maxDuration,
         BigDecimal totalVolume,
         int setCount,
         Instant lastPerformedAt
@@ -30,6 +32,8 @@ public record ExerciseRecordResponse(
                         exerciseById.get(record.exerciseId()).getName(),
                         record.maxWeight(),
                         record.maxOneRepMax(),
+                        record.maxReps(),
+                        record.maxDuration(),
                         record.totalVolume(),
                         record.setCount(),
                         record.lastPerformedAt()))

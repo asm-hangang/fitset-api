@@ -1,5 +1,6 @@
 package com.fitset.workout.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -18,6 +19,8 @@ import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
+import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutExercise;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -940,6 +943,34 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].lastPerformedAt").value("2026-07-20T09:00:00Z"))
                     .andExpect(jsonPath("$.items[1].exerciseId").value(squat.getId().toString()))
                     .andExpect(jsonPath("$.items[1].setCount").value(2));
+        }
+
+        @Test
+        void 맨몸_종목은_최고_횟수를_시간_종목은_최고_시간을_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise pullUp = ExercisePersister.persistPullUp(em, ExercisePersister.persistBenchPress(em).getEquipmentId());
+            Exercise plank = ExercisePersister.persistPlank(em, pullUp.getEquipmentId());
+            Workout workout = new Workout(ownerId, null,
+                    Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z"), 3600);
+            WorkoutExercise pullUpSets = workout.addExercise(pullUp.getId());
+            pullUpSets.addSet(null, 8, null, 60);
+            pullUpSets.addSet(null, 12, null, 60);
+            WorkoutExercise plankSets = workout.addExercise(plank.getId());
+            plankSets.addSet(null, null, 45, 60);
+            plankSets.addSet(null, null, 90, 60);
+            em.persist(workout);
+            em.flush();
+            em.clear();
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/exercises/records")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[?(@.exerciseId == '%s')].maxReps", pullUp.getId()).value(contains(12)))
+                    .andExpect(jsonPath("$.items[?(@.exerciseId == '%s')].maxWeight", pullUp.getId()).value(contains(nullValue())))
+                    .andExpect(jsonPath("$.items[?(@.exerciseId == '%s')].maxDuration", plank.getId()).value(contains(90)))
+                    .andExpect(jsonPath("$.items[?(@.exerciseId == '%s')].maxReps", plank.getId()).value(contains(nullValue())));
         }
 
         @Test
