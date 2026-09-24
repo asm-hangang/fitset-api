@@ -10,6 +10,8 @@ import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.social.FollowPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,7 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.nickname").value("이주한"))
                     .andExpect(jsonPath("$.profileImageUrl").exists())
                     .andExpect(jsonPath("$.workoutCount").value(2))
+                    .andExpect(jsonPath("$.weeklyStreak").exists())
                     .andExpect(jsonPath("$.followerCount").value(2))
                     .andExpect(jsonPath("$.followingCount").value(1))
                     .andExpect(jsonPath("$.followedByMe").value(true));
@@ -61,9 +64,31 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.workoutCount").value(0))
+                    .andExpect(jsonPath("$.weeklyStreak").value(0))
                     .andExpect(jsonPath("$.followerCount").value(0))
                     .andExpect(jsonPath("$.followingCount").value(0))
                     .andExpect(jsonPath("$.followedByMe").value(false));
+        }
+
+        @Test
+        void 이번_주와_지난주에_운동했으면_주간_스트릭이_2() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID target = UUID.randomUUID();
+            UserPersister.persistProfile(em, target);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Instant thisWeek = Instant.now().minus(2, ChronoUnit.HOURS);
+            Instant lastWeek = thisWeek.minus(7, ChronoUnit.DAYS);
+            WorkoutPersister.persistBenchWorkoutAt(
+                    em, target, null, bench, thisWeek, thisWeek.plus(1, ChronoUnit.HOURS));
+            WorkoutPersister.persistBenchWorkoutAt(
+                    em, target, null, bench, lastWeek, lastWeek.plus(1, ChronoUnit.HOURS));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.weeklyStreak").value(2));
         }
 
         @Test

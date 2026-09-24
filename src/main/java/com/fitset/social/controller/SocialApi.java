@@ -106,7 +106,7 @@ public interface SocialApi {
 
     @Operation(
             summary = "사용자 프로필 조회",
-            description = "다른 사용자의 프로필을 운동 수·팔로워 수·팔로잉 수, 내가 팔로우 중인지와 함께 조회한다. 운동 수는 공유 여부와 관계없이 그 사용자의 운동 기록 개수다.")
+            description = "다른 사용자의 프로필을 운동 수·팔로워 수·팔로잉 수, 내가 팔로우 중인지와 함께 조회한다. 운동 수는 공유 여부와 관계없이 그 사용자의 운동 기록 개수다. 주간 스트릭은 KST 월~일 한 주에 운동이 1회 이상 있는 주가 몇 주 연속인지다. 이번 주에 아직 운동이 없으면 지난주부터 센다.")
     SocialProfileResponse getProfile(
             UUID loginUserId,
             @Parameter(description = "사용자 ID", required = true) UUID userId
