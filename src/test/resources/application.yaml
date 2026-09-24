@@ -32,6 +32,8 @@ fitset:
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: fitset-test-client-id
+  test-login:
+    provider-user-id: seed-tester
 
 management:
   endpoints:

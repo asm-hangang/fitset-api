@@ -90,6 +90,30 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Nested
+    class dev_에서는_테스트_계정으로_로그인할_수_있다 {
+
+        @Test
+        void 테스트_계정이_있으면_200과_토큰() throws Exception {
+            // given
+            UserPersister.persistUser(em, "seed-tester");
+
+            // when & then
+            mockMvc.perform(post("/api/v1/auth/test-login"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                    .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                    .andExpect(jsonPath("$.refreshToken").isNotEmpty());
+        }
+
+        @Test
+        void 테스트_계정이_없으면_404_USER_NOT_FOUND() throws Exception {
+            mockMvc.perform(post("/api/v1/auth/test-login"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+        }
+    }
+
+    @Nested
     class 클라이언트는_로그인_응답으로_온보딩_완료_여부를_알_수_있다 {
 
         @Test

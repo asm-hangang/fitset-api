@@ -6,6 +6,7 @@ import com.fitset.auth.dto.LoginResponse;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.dto.TokenResponse;
 import com.fitset.auth.service.AuthService;
+import com.fitset.auth.service.TestLoginService;
 import com.fitset.auth.service.WithdrawalService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -23,12 +24,20 @@ public class AuthController implements AuthApi {
 
     private final AuthService authService;
     private final WithdrawalService withdrawalService;
+    private final TestLoginService testLoginService;
 
     @Override
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return LoginResponse.of(authService.login(request));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @PostMapping("/api/v1/auth/test-login")
+    public TokenResponse testLogin() {
+        return TokenResponse.from(testLoginService.login());
     }
 
     @Override

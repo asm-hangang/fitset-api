@@ -16,6 +16,11 @@ public interface AuthApi {
             description = "소셜 공급자 토큰을 검증해 로그인하고, 최초면 가입 후 앱 JWT 를 발급한다. 최초 가입 여부는 응답의 isNewUser 가 말한다.")
     LoginResponse login(LoginRequest request);
 
+    @Operation(
+            summary = "테스트 계정 로그인",
+            description = "dev 테스트 계정(fitset.test-login.provider-user-id)으로 앱 JWT 를 발급한다. 설정이 비어 있는 환경(prod)에서는 404 TEST_LOGIN_DISABLED.")
+    TokenResponse testLogin();
+
     @Operation(summary = "액세스 토큰 재발급", description = "유효한 refresh 토큰으로 새 access 토큰을 발급한다(refresh 회전).")
     TokenResponse refresh(TokenRefreshRequest request);
 
