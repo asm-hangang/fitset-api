@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 public enum InitializationErrorCode {
 
     MEDIA_BASE_URL_EMPTY("미디어 base-url 이 입력되지 않았습니다"),
+    TEST_LOGIN_PROVIDER_USER_ID_EMPTY("테스트 로그인 provider-user-id 가 입력되지 않았습니다"),
 
     JWT_ACCESS_TOKEN_TTL_EMPTY("액세스 토큰 만료 기간이 입력되지 않았습니다"),
     JWT_ACCESS_TOKEN_TTL_INVALID("액세스 토큰 만료 기간은 양수여야 합니다"),

@@ -22,8 +22,7 @@ DD_API_KEY=$(ssm /fitset/dev/datadog/api-key)
 DD_SITE=$(ssm /fitset/dev/datadog/site)
 SLACK_ERROR_WEBHOOK_URL=$(ssm /fitset/dev/slack/error-webhook-url)
 MEDIA_BASE_URL=$(ssm /fitset/dev/media/base-url)
-TEST_LOGIN_PROVIDER_USER_ID=$(ssm /fitset/dev/auth/test-login-provider-user-id)
-export DB_URL DB_USERNAME DB_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID DD_API_KEY DD_SITE SLACK_ERROR_WEBHOOK_URL MEDIA_BASE_URL TEST_LOGIN_PROVIDER_USER_ID
+export DB_URL DB_USERNAME DB_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID DD_API_KEY DD_SITE SLACK_ERROR_WEBHOOK_URL MEDIA_BASE_URL
 export APP_VERSION="$(cat /opt/fitset/image)"
 export APP_IMAGE="$REGISTRY/fitset-api:$APP_VERSION"
 

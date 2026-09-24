@@ -12,7 +12,6 @@ services:
       JWT_KEY_ID: ${JWT_KEY_ID:?}
       SLACK_ERROR_WEBHOOK_URL: ${SLACK_ERROR_WEBHOOK_URL:?}
       MEDIA_BASE_URL: ${MEDIA_BASE_URL:?}
-      TEST_LOGIN_PROVIDER_USER_ID: ${TEST_LOGIN_PROVIDER_USER_ID:?}
       GOOGLE_CLIENT_ID: "948499369373-n4l03f92s8c4bon6trt237a5ppel8r61.apps.googleusercontent.com"
       DD_AGENT_HOST: datadog-agent
       DD_SERVICE: fitset-api

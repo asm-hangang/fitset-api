@@ -18,3 +18,8 @@ logging:
     format:
       # Datadog Agent 가 컨테이너 stdout 을 JSON 필드로 파싱하고, trace_id 로 APM 과 잇는다.
       console: ecs
+
+fitset:
+  test-login:
+    # 테스트 계정(social_user.provider_user_id). dev 프로필에서만 테스트 로그인 API 가 뜬다.
+    provider-user-id: seed-00

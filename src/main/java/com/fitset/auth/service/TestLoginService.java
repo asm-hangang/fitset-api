@@ -9,9 +9,11 @@ import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.domain.TestLoginProperties;
 import com.fitset.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Profile("dev")
 @Service
 @RequiredArgsConstructor
 public class TestLoginService {
@@ -22,9 +24,6 @@ public class TestLoginService {
 
     @Transactional
     public AuthToken login() {
-        if (!testLoginProperties.enabled()) {
-            throw new FitsetClientErrorException(ClientErrorCode.TEST_LOGIN_DISABLED);
-        }
         SocialUser user = userRepository
                 .findByProviderAndProviderUserId(AuthProvider.KAKAO, testLoginProperties.providerUserId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));

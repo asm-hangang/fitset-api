@@ -18,14 +18,7 @@ public final class UserPersister {
     private UserPersister() {}
 
     public static UUID persistUser(EntityManager em) {
-        return persistUser(em, UserFixture.userEntity());
-    }
-
-    public static UUID persistUser(EntityManager em, String providerUserId) {
-        return persistUser(em, UserFixture.userEntity(providerUserId));
-    }
-
-    private static UUID persistUser(EntityManager em, SocialUser user) {
+        SocialUser user = UserFixture.userEntity();
         em.persist(user);
 
         em.flush();
