@@ -68,6 +68,16 @@ public interface SocialApi {
             @Parameter(description = "댓글 ID", required = true) UUID commentId
     );
 
+    @Operation(
+            summary = "좋아요 누른 사용자 목록",
+            description = "피드에 좋아요를 누른 사람을 최근 누른 순으로 조회한다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 나와 차단 관계인 사용자는 빠진다. 피드가 공개 범위 안이어야 한다.")
+    PaginationResponse<FollowUserResponse> getFeedLikers(
+            UUID loginUserId,
+            @Parameter(description = "피드 ID", required = true) UUID feedId,
+            @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
+            @Parameter(description = "페이지당 개수 (1~100)") int limit
+    );
+
     @Operation(summary = "좋아요", description = "피드에 좋아요를 남긴다. 이미 눌렀으면 그대로 둔다. 프로필이 있어야 한다.")
     void likeFeed(
             UUID loginUserId,

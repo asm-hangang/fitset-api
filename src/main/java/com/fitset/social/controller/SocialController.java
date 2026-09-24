@@ -114,6 +114,18 @@ public class SocialController implements SocialApi {
     }
 
     @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/feeds/{feedId}/likes")
+    public PaginationResponse<FollowUserResponse> getFeedLikers(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID feedId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int limit
+    ) {
+        return feedService.getLikers(loginUserId, feedId, page, limit);
+    }
+
+    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/feeds/{feedId}/likes")
     public void likeFeed(

@@ -21,6 +21,7 @@ import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateFeedRequest;
 import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
+import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
@@ -119,6 +120,25 @@ public class FeedService {
                 feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId),
                 feedCommentLikeRepository.countAllByFeedId(feedId),
                 feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId));
+    }
+
+    public PaginationResponse<FollowUserResponse> getLikers(UUID loginUserId, UUID feedId, int page, int limit) {
+        Feed found = feedRepository.findById(feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        found.verifyVisibleTo(
+                loginUserId,
+                followRepository.existsByFollowerIdAndFolloweeId(loginUserId, found.getUserId()),
+                blockRepository.existsBetween(loginUserId, found.getUserId()));
+        Slice<UUID> likerIds = feedLikeRepository.findLikerIdPage(
+                feedId, loginUserId, PageQuery.of(page, limit).toPageRequest());
+
+        return new PaginationResponse<>(
+                FollowUserResponse.ofAll(
+                        likerIds.getContent(),
+                        userProfileRepository.findAllByUserIdIn(likerIds.getContent()),
+                        followRepository.countFollowersByUserIdIn(likerIds.getContent()),
+                        followRepository.findFolloweeIdsFollowedBy(loginUserId, likerIds.getContent())),
+                likerIds.hasNext());
     }
 
     @Transactional
