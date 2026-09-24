@@ -34,7 +34,7 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
         if (id == null) {
             throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
-        String email = null;
+        String email = "kakao_" + id + "@fitset.invalid";
         if (body.get("kakao_account") instanceof Map<?, ?> account && account.get("email") != null) {
             email = account.get("email").toString();
         }
