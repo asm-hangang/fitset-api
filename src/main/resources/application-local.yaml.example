@@ -27,3 +27,7 @@ logging:
   level:
     org.hibernate.SQL: debug
     org.hibernate.orm.jdbc.bind: trace
+
+fitset:
+  media:
+    base-url: https://d31w3ih1t93w7x.cloudfront.net
