@@ -7,6 +7,7 @@ import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
 import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutTotal;
+import com.fitset.workout.domain.Workout;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
@@ -46,6 +47,13 @@ public class WorkoutStatsDao {
                 intOf(row.get(WORKOUT_COUNT)),
                 intOf(row.get(WORKOUT_DAYS)),
                 intOf(row.get(TOTAL_ACTIVE_DURATION)));
+    }
+
+    public List<Workout> findWorkoutsOwnedBy(UUID userId, StatsPeriod period) {
+        return queryFactory
+                .selectFrom(workout)
+                .where(workout.userId.eq(userId), startedIn(period))
+                .fetch();
     }
 
     public List<ExerciseVolume> findExerciseVolumesOwnedBy(UUID userId, StatsPeriod period) {

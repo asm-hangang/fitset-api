@@ -8,8 +8,11 @@ import com.fitset.stats.domain.ExerciseVolume;
 import com.fitset.stats.domain.MuscleVolume;
 import com.fitset.stats.domain.StatsPeriod;
 import com.fitset.stats.domain.WorkoutTotal;
+import com.fitset.user.domain.BodyWeightHistory;
+import com.fitset.workout.domain.Workout;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -24,6 +27,7 @@ public record WorkoutStatsResponse(
         int totalSetCount,
         int totalReps,
         BigDecimal totalVolume,
+        Integer totalCalories,
         List<InnerMuscleVolumeResponse> muscleDistribution
 ) {
 
@@ -35,7 +39,9 @@ public record WorkoutStatsResponse(
             WorkoutTotal total,
             List<ExerciseVolume> volumes,
             List<MuscleVolume> muscleDistribution,
-            Collection<Muscle> muscles
+            Collection<Muscle> muscles,
+            List<Workout> workouts,
+            List<BodyWeightHistory> bodyWeights
     ) {
         Map<UUID, Muscle> musclesById = muscles.stream().collect(toMap(Muscle::getId, identity()));
 
@@ -48,9 +54,20 @@ public record WorkoutStatsResponse(
                 volumes.stream().mapToInt(ExerciseVolume::reps).sum(),
                 scaled(volumes.stream().map(ExerciseVolume::volume).reduce(BigDecimal.ZERO, BigDecimal::add),
                         VOLUME_SCALE),
+                bodyWeights.isEmpty() ? null : workouts.stream()
+                        .mapToInt(workout -> workout.calories(bodyWeightAt(workout.getStartedAt(), bodyWeights)))
+                        .sum(),
                 muscleDistribution.stream()
                         .map(volume -> InnerMuscleVolumeResponse.of(volume, musclesById.get(volume.muscleId())))
                         .toList());
+    }
+
+    private static BigDecimal bodyWeightAt(Instant startedAt, List<BodyWeightHistory> newestFirst) {
+        return newestFirst.stream()
+                .filter(history -> !history.getMeasuredAt().isAfter(startedAt))
+                .findFirst()
+                .orElse(newestFirst.getLast())
+                .getWeight();
     }
 
     private static BigDecimal scaled(BigDecimal value, int scale) {
