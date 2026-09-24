@@ -3,6 +3,7 @@ package com.fitset.user.controller;
 import com.fitset._config.LoginUser;
 import com.fitset._common.dto.ListApiResponse;
 import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.dto.FavoriteExerciseResponse;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
 import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
@@ -15,6 +16,7 @@ import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.dto.UserSettingResponse;
 import com.fitset.user.service.BodyWeightHistoryService;
 import com.fitset.user.service.UserAvoidedMuscleService;
+import com.fitset.user.service.UserFavoriteExerciseService;
 import com.fitset.user.service.UserProfileService;
 import com.fitset.user.service.UserSettingService;
 import jakarta.validation.Valid;
@@ -37,6 +39,7 @@ public class UserController implements UserApi {
     private final UserProfileService userProfileService;
     private final BodyWeightHistoryService bodyWeightHistoryService;
     private final UserAvoidedMuscleService userAvoidedMuscleService;
+    private final UserFavoriteExerciseService userFavoriteExerciseService;
     private final UserSettingService userSettingService;
 
     @Override
@@ -92,6 +95,33 @@ public class UserController implements UserApi {
             @PathVariable UUID bodyWeightHistoryId
     ) {
         bodyWeightHistoryService.deleteBodyWeightHistory(loginUserId, bodyWeightHistoryId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/me/favorite-exercises")
+    public ListApiResponse<FavoriteExerciseResponse> getFavoriteExercises(@LoginUser UUID loginUserId) {
+        return ListApiResponse.of(userFavoriteExerciseService.getFavoriteExercises(loginUserId));
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping("/api/v1/users/me/favorite-exercises/{exerciseId}")
+    public void addFavoriteExercise(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID exerciseId
+    ) {
+        userFavoriteExerciseService.addFavoriteExercise(loginUserId, exerciseId);
+    }
+
+    @Override
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @DeleteMapping("/api/v1/users/me/favorite-exercises/{exerciseId}")
+    public void removeFavoriteExercise(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID exerciseId
+    ) {
+        userFavoriteExerciseService.removeFavoriteExercise(loginUserId, exerciseId);
     }
 
     @Override

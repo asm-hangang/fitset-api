@@ -2,6 +2,7 @@ package com.fitset.user.controller;
 
 import com.fitset._common.dto.ListApiResponse;
 import com.fitset.user.dto.AvoidedMuscleResponse;
+import com.fitset.user.dto.FavoriteExerciseResponse;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
 import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
 import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
@@ -41,6 +42,21 @@ public interface UserApi {
     void deleteBodyWeightHistory(
             UUID loginUserId,
             @Parameter(description = "체중 기록 ID", required = true) UUID bodyWeightHistoryId
+    );
+
+    @Operation(summary = "즐겨찾기한 종목 조회", description = "즐겨찾기한 종목을 최근 추가한 순으로 반환한다.")
+    ListApiResponse<FavoriteExerciseResponse> getFavoriteExercises(UUID loginUserId);
+
+    @Operation(summary = "종목 즐겨찾기", description = "종목을 즐겨찾기에 추가한다. 이미 있으면 그대로 둔다. 본문 없이 204 로 답한다.")
+    void addFavoriteExercise(
+            UUID loginUserId,
+            @Parameter(description = "종목 ID", required = true) UUID exerciseId
+    );
+
+    @Operation(summary = "종목 즐겨찾기 해제", description = "종목을 즐겨찾기에서 뺀다. 없으면 그대로 둔다. 본문 없이 204 로 답한다.")
+    void removeFavoriteExercise(
+            UUID loginUserId,
+            @Parameter(description = "종목 ID", required = true) UUID exerciseId
     );
 
     @Operation(summary = "기피 근육 조회", description = "사용자가 설정한 기피 근육 목록을 반환한다.")

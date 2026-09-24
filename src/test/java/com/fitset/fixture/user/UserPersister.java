@@ -3,6 +3,7 @@ package com.fitset.fixture.user;
 import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.user.domain.UserAvoidedMuscle;
+import com.fitset.user.domain.UserFavoriteExercise;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.domain.UserProfile;
@@ -57,6 +58,13 @@ public final class UserPersister {
 
     public static void persistAvoided(EntityManager em, UUID userId, UUID muscleId) {
         em.persist(new UserAvoidedMuscle(userId, muscleId));
+
+        em.flush();
+        em.clear();
+    }
+
+    public static void persistFavoriteExercise(EntityManager em, UUID userId, UUID exerciseId) {
+        em.persist(new UserFavoriteExercise(userId, exerciseId));
 
         em.flush();
         em.clear();
