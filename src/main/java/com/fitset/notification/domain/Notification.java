@@ -12,10 +12,12 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.domain.DomainEvents;
 
 @Entity
 @Table(name = "notification")
@@ -66,6 +68,11 @@ public class Notification extends BaseEntity {
 
     public static Notification follow(Follow follow) {
         return new Notification(follow.getFolloweeId(), follow.getFollowerId(), NotificationType.FOLLOW, null, null);
+    }
+
+    @DomainEvents
+    public List<Notification> domainEvents() {
+        return List.of(this);
     }
 
     public boolean isSelfAction() {

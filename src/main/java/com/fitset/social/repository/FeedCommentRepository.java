@@ -21,6 +21,8 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
             order by c.createdAt asc, c.id asc""")
     List<FeedComment> findAllVisibleTo(@Param("feedId") UUID feedId, @Param("viewerId") UUID viewerId);
 
+    Optional<FeedComment> findById(UUID id);
+
     Optional<FeedComment> findByIdAndFeedId(UUID id, UUID feedId);
 
     List<FeedComment> findAllByIdIn(Collection<UUID> ids);

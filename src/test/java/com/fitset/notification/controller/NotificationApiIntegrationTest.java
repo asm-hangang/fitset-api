@@ -17,6 +17,7 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.notification.domain.Notification;
+import com.fitset.notification.domain.NotificationType;
 import com.fitset.notification.domain.PushToken;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
@@ -26,7 +27,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
+@RecordApplicationEvents
 class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
 
     private List<PushToken> pushTokens() {
@@ -377,6 +381,46 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content("{\"read\":false}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+    }
+
+    @Nested
+    class 알림이_쌓이면_푸시_발송_대상으로_발행된다 {
+
+        @Test
+        void 내_피드에_응원하면_작성자에게_갈_알림이_발행된다(ApplicationEvents events) throws Exception {
+            // given
+            UUID owner = UUID.randomUUID();
+            UUID actor = UUID.randomUUID();
+            UserPersister.persistProfile(em, owner, "김진호");
+            UserPersister.persistProfile(em, actor, "이주한");
+            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+
+            // when
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(actor)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            assertThat(events.stream(Notification.class))
+                    .extracting(Notification::getRecipientId, Notification::getActorId, Notification::getType)
+                    .containsExactly(tuple(owner, actor, NotificationType.FEED_LIKE));
+        }
+
+        @Test
+        void 내_피드에_내가_응원하면_발행되지_않는다(ApplicationEvents events) throws Exception {
+            // given
+            UUID owner = UUID.randomUUID();
+            UserPersister.persistProfile(em, owner);
+            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+
+            // when
+            mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            assertThat(events.stream(Notification.class)).isEmpty();
         }
     }
 }
