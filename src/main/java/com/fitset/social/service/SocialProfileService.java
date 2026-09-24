@@ -8,6 +8,7 @@ import com.fitset.social.repository.FollowRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.repository.WorkoutRepository;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,8 @@ public class SocialProfileService {
 
         return SocialProfileResponse.of(
                 profile,
-                workoutRepository.countByUserId(userId),
+                workoutRepository.findStartedAtByUserId(userId),
+                Instant.now(),
                 followRepository.countByFolloweeId(userId),
                 followRepository.countByFollowerId(userId),
                 followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId));
