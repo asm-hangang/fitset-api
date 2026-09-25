@@ -144,7 +144,7 @@ public class FeedService {
     @Transactional
     public UUID createFeed(UUID loginUserId, CreateFeedRequest request) {
         verifyProfileExists(loginUserId);
-        Workout workout = workoutRepository.findById(request.workoutId())
+        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(request.workoutId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         if (feedRepository.existsByWorkoutId(workout.getId())) {
@@ -161,7 +161,7 @@ public class FeedService {
         if (!userSetting.isWorkoutAutoShareEnabled() || !userProfileRepository.existsByUserId(loginUserId)) {
             return;
         }
-        Workout workout = workoutRepository.findById(workoutId)
+        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(workoutId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
 
         saveFeed(workout, new CreateFeedRequest(workoutId, null, null, null));

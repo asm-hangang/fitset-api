@@ -653,6 +653,100 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 지운_운동_기록은_상세로_읽을_수_없다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            지운다(ownerId, workoutId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
+        }
+
+        @Test
+        void 지운_운동_기록은_다시_지우거나_고칠_수_없다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            지운다(ownerId, workoutId);
+
+            // when & then
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
+        }
+
+        @Test
+        void 지운_운동_기록은_목록_달력_종목_기록_세트_이력에_잡히지_않는다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            지운다(ownerId, workoutId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+            mockMvc.perform(get("/api/v1/workouts/calendar").param("yearMonth", "2026-07")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+            mockMvc.perform(get("/api/v1/workouts/exercises/records")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+            mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", bench.getId())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+        }
+
+        @Test
+        void 지운_운동_기록은_새_기록의_최고_기록_비교에서_빠진다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID heavier = 커밋한다(ownerId, commitBody(bench.getId()).replace("62.5", "100.0"));
+            지운다(ownerId, heavier);
+
+            // when & then
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.exercises[0].sets[0].personalRecord").value(true));
+        }
+
+        @Test
+        void 지워도_운동_기록과_종목_세트는_남는다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+
+            // when
+            지운다(ownerId, workoutId);
+
+            // then
+            em.flush();
+            em.clear();
+            Workout deleted = em.find(Workout.class, workoutId);
+            assertThat(deleted.getDeletedAt()).isNotNull();
+            assertThat(deleted.getExercises()).hasSize(1);
+            assertThat(deleted.getExercises().getFirst().getSets()).hasSize(2);
+        }
+
+        @Test
         void 존재하지_않는_운동_기록이면_404_WORKOUT_NOT_FOUND() throws Exception {
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -1067,6 +1161,106 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             assertThat(피드()).isEmpty();
+        }
+    }
+
+    private void 지운다(UUID ownerId, UUID workoutId) throws Exception {
+        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                .andExpect(status().isNoContent());
+    }
+
+    private Instant 수정_시각(UUID workoutId) {
+        em.flush();
+        em.clear();
+        return em.find(Workout.class, workoutId).getUpdatedAt();
+    }
+
+    @Nested
+    class 앱은_바뀐_운동_기록만_이어_받을_수_있다 {
+
+        @Test
+        void 목록_항목에_수정_시각이_온다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.items[0].updatedAt").value(수정_시각(workoutId).toString()))
+                    .andExpect(jsonPath("$.items[0].deletedAt").value(nullValue()));
+        }
+
+        @Test
+        void updatedSince를_주면_그_뒤에_바뀐_기록만_수정_시각_오름차순으로_준다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID first = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            UUID second = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Instant since = 수정_시각(WorkoutPersister.persistBenchWorkout(em, ownerId, bench));
+            고친다(ownerId, second, bench);
+            고친다(ownerId, first, bench);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("updatedSince", since.toString())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[*].id", contains(second.toString(), first.toString())));
+        }
+
+        @Test
+        void 세트만_고쳐도_바뀐_기록으로_잡힌다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Instant since = 수정_시각(workoutId);
+
+            // when
+            고친다(ownerId, workoutId, bench);
+
+            // then
+            assertThat(수정_시각(workoutId)).isAfter(since);
+        }
+
+        @Test
+        void updatedSince를_주면_지운_기록도_삭제_시각과_함께_온다() throws Exception {
+            // given
+            UUID ownerId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Instant since = 수정_시각(workoutId);
+            지운다(ownerId, workoutId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("updatedSince", since.toString())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].id").value(workoutId.toString()))
+                    .andExpect(jsonPath("$.items[0].deletedAt").isNotEmpty());
+        }
+
+        @Test
+        void 타인의_기록은_섞이지_않는다() throws Exception {
+            // given
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            WorkoutPersister.persistBenchWorkout(em, UUID.randomUUID(), bench);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts").param("updatedSince", "2026-01-01T00:00:00Z")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+        }
+
+        private void 고친다(UUID ownerId, UUID workoutId, Exercise exercise) throws Exception {
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(exercise.getId())))
+                    .andExpect(status().isNoContent());
         }
     }
 }

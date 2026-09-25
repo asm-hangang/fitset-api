@@ -11,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -34,6 +35,9 @@ public class WorkoutTemplate extends BaseEntity {
     @Column(name = "is_ai_generated", nullable = false)
     private boolean aiGenerated;
 
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @OneToMany(mappedBy = "workoutTemplate", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
     private final List<WorkoutExerciseTemplate> exercises = new ArrayList<>();
@@ -50,11 +54,16 @@ public class WorkoutTemplate extends BaseEntity {
         }
     }
 
+    public void delete() {
+        this.deletedAt = Instant.now();
+    }
+
     public void replaceWith(WorkoutTemplate source) {
         this.name = source.name;
         this.aiGenerated = source.aiGenerated;
         exercises.clear();
         source.exercises.forEach(this::copy);
+        markUpdated();
     }
 
     public WorkoutExerciseTemplate addExercise(UUID exerciseId) {

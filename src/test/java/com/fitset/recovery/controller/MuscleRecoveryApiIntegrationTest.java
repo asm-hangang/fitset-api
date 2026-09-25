@@ -53,6 +53,20 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 지운_운동_기록은_회복도에_잡히지_않는다() throws Exception {
+            UserPersister.persistProfile(em, ownerId);
+            Instant end = Instant.now().minusSeconds(60);
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
+                    em, ownerId, null, bench, end.minusSeconds(3900), end);
+            WorkoutPersister.deleteWorkout(em, workoutId);
+
+            회복도를_조회한다()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[0].recoveryRate").value(100))
+                    .andExpect(jsonPath("$.items[1].recoveryRate").value(100));
+        }
+
+        @Test
         void 방금_끝낸_운동의_부위가_회복도가_낮아_먼저_온다() throws Exception {
             UserPersister.persistProfile(em, ownerId);
             방금_운동을_마친다();

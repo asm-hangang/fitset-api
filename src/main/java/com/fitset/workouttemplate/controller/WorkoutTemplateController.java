@@ -8,6 +8,7 @@ import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 import com.fitset.workouttemplate.service.WorkoutTemplateService;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,10 +33,11 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
     @GetMapping("/api/v1/routines")
     public PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             @LoginUser UUID loginUserId,
+            @RequestParam(required = false) Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return workoutTemplateService.getWorkoutTemplates(loginUserId, page, limit);
+        return workoutTemplateService.getWorkoutTemplates(loginUserId, updatedSince, page, limit);
     }
 
     @Override

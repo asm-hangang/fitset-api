@@ -29,7 +29,7 @@ public class MuscleRecoveryDao {
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(workout.userId.eq(userId), endedIn(window))
+                .where(workout.userId.eq(userId), endedIn(window), workout.deletedAt.isNull())
                 .groupBy(workout.id, workout.endedAt, workoutExerciseSet.exerciseId)
                 .fetch().stream()
                 .map(this::toExerciseLoad)

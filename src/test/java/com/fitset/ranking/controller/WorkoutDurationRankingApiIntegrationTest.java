@@ -40,6 +40,23 @@ class WorkoutDurationRankingApiIntegrationTest extends ApiIntegrationTestSupport
     class 사용자는_기간별_운동_시간_랭킹을_조회할_수_있다 {
 
         @Test
+        void 지운_운동_기록은_랭킹에_잡히지_않는다() throws Exception {
+            // given
+            UserPersister.persistProfile(em, ownerId, "나");
+            Instant now = Instant.now();
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
+                    em, ownerId, null, bench, now, now.plusSeconds(3600));
+            WorkoutPersister.deleteWorkout(em, workoutId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/rankings/workout-duration")
+                            .param("period", "WEEKLY")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(0));
+        }
+
+        @Test
         void 운동_시간_합이_많은_순으로_준다() throws Exception {
             // given
             UserPersister.persistProfile(em, ownerId, "일등");

@@ -40,7 +40,7 @@ public class WorkoutStatsDao {
         Tuple row = queryFactory
                 .select(WORKOUT_COUNT, WORKOUT_DAYS, TOTAL_ACTIVE_DURATION)
                 .from(workout)
-                .where(workout.userId.eq(userId), startedIn(period))
+                .where(workout.userId.eq(userId), startedIn(period), workout.deletedAt.isNull())
                 .fetchOne();
 
         return new WorkoutTotal(
@@ -52,7 +52,7 @@ public class WorkoutStatsDao {
     public List<Workout> findWorkoutsOwnedBy(UUID userId, StatsPeriod period) {
         return queryFactory
                 .selectFrom(workout)
-                .where(workout.userId.eq(userId), startedIn(period))
+                .where(workout.userId.eq(userId), startedIn(period), workout.deletedAt.isNull())
                 .fetch();
     }
 
@@ -62,7 +62,7 @@ public class WorkoutStatsDao {
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(workout.userId.eq(userId), startedIn(period))
+                .where(workout.userId.eq(userId), startedIn(period), workout.deletedAt.isNull())
                 .groupBy(workoutExerciseSet.exerciseId)
                 .fetch().stream()
                 .map(this::toExerciseVolume)

@@ -38,7 +38,7 @@ public class WorkoutVolumeRankingDao {
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(startedIn(window), weighted(), within(audience))
+                .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
                 .groupBy(workout.userId)
                 .orderBy(VOLUME.desc(), workout.userId.asc())
                 .offset((long) pageQuery.page() * pageQuery.limit())
@@ -56,7 +56,7 @@ public class WorkoutVolumeRankingDao {
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(workout.userId.eq(userId), startedIn(window), weighted())
+                .where(workout.userId.eq(userId), startedIn(window), workout.deletedAt.isNull(), weighted())
                 .fetchOne();
     }
 
@@ -66,7 +66,7 @@ public class WorkoutVolumeRankingDao {
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(startedIn(window), weighted(), within(audience))
+                .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
                 .fetchOne();
 
         return count == null ? 0 : count.intValue();
@@ -78,7 +78,7 @@ public class WorkoutVolumeRankingDao {
                 .from(workoutExerciseSet)
                 .join(workoutExercise).on(workoutExercise.id.eq(workoutExerciseSet.workoutExercise.id))
                 .join(workout).on(workout.id.eq(workoutExercise.workout.id))
-                .where(startedIn(window), weighted(), within(audience))
+                .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
                 .groupBy(workout.userId)
                 .having(VOLUME.gt(volume).or(VOLUME.eq(volume).and(workout.userId.lt(userId))))
                 .fetch()

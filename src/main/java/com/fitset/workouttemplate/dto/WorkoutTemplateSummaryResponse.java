@@ -20,6 +20,7 @@ public record WorkoutTemplateSummaryResponse(
         int setCount,
         Instant lastPerformedAt,
         Instant updatedAt,
+        Instant deletedAt,
         List<InnerExerciseResponse> exercises
 ) {
 
@@ -41,6 +42,7 @@ public record WorkoutTemplateSummaryResponse(
                         summary.setCount(),
                         summary.lastPerformedAt(),
                         summary.updatedAt(),
+                        summary.deletedAt(),
                         workoutExercisesByTemplateId.getOrDefault(summary.id(), List.of()).stream()
                                 .map(workoutExercise -> InnerExerciseResponse.of(
                                         exerciseById.get(workoutExercise.getExerciseId())))

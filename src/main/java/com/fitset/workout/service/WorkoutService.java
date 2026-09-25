@@ -30,7 +30,7 @@ public class WorkoutService {
     }
 
     public void updateWorkout(UUID loginUserId, UUID workoutId, CreateWorkoutRequest request) {
-        Workout workout = workoutRepository.findById(workoutId)
+        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(workoutId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         verifyWorkoutTemplateExists(request.routineId());
@@ -40,11 +40,11 @@ public class WorkoutService {
     }
 
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
-        Workout workout = workoutRepository.findById(workoutId)
+        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(workoutId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
 
-        workoutRepository.delete(workout);
+        workout.delete();
     }
 
     private void verifyExercisesExist(Set<UUID> exerciseIds) {
@@ -54,7 +54,7 @@ public class WorkoutService {
     }
 
     private void verifyWorkoutTemplateExists(UUID workoutTemplateId) {
-        if (workoutTemplateId != null && !workoutTemplateRepository.existsById(workoutTemplateId)) {
+        if (workoutTemplateId != null && !workoutTemplateRepository.existsByIdAndDeletedAtIsNull(workoutTemplateId)) {
             throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
         }
     }

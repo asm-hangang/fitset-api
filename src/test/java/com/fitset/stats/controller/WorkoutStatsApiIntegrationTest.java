@@ -61,6 +61,20 @@ class WorkoutStatsApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 지운_운동_기록은_통계에_잡히지_않는다() throws Exception {
+            Instant start = Instant.parse("2026-07-03T09:00:00Z");
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
+                    em, ownerId, null, bench, start, start.plusSeconds(3900));
+            WorkoutPersister.deleteWorkout(em, workoutId);
+
+            통계를_조회한다("2026-07-01", "2026-07-07")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.workoutCount").value(0))
+                    .andExpect(jsonPath("$.totalSetCount").value(0))
+                    .andExpect(jsonPath("$.muscleDistribution.length()").value(0));
+        }
+
+        @Test
         void 부위별_분포가_가중_세트_수_내림차순으로_함께_온다() throws Exception {
             운동을_남긴다("2026-07-03T09:00:00Z");
 
