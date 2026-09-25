@@ -1,6 +1,7 @@
 package com.fitset;
 
 import com.fitset._config.JwtAuthenticationFilter;
+import com.fitset._config.ReferenceDataEtagFilter;
 import com.fitset.auth.jwt.JwtProvider;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -24,6 +25,9 @@ public abstract class ApiIntegrationTestSupport {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Autowired
+    private ReferenceDataEtagFilter referenceDataEtagFilter;
+
+    @Autowired
     private JwtProvider jwtProvider;
 
     @Autowired
@@ -34,7 +38,7 @@ public abstract class ApiIntegrationTestSupport {
     @BeforeEach
     protected void setUpMockMvc() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
-                .addFilters(jwtAuthenticationFilter)
+                .addFilters(jwtAuthenticationFilter, referenceDataEtagFilter)
                 .build();
     }
 
