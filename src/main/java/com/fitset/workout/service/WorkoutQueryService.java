@@ -30,6 +30,7 @@ import com.querydsl.core.types.dsl.DateTemplate;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -55,9 +56,13 @@ public class WorkoutQueryService {
             UUID loginUserId,
             YearMonth month,
             UUID routineId,
+            Instant updatedSince,
             int page,
             int limit
     ) {
+        BooleanExpression changedSince = updatedSince == null
+                ? workout.deletedAt.isNull()
+                : workout.updatedAt.gt(updatedSince);
         BooleanExpression ofRoutine = routineId == null ? null : workout.workoutTemplateId.eq(routineId);
         BooleanExpression startedInMonth = month == null ? null
                 : workout.startedAt.goe(month.atDay(1).atStartOfDay(KST).toInstant())
@@ -69,14 +74,18 @@ public class WorkoutQueryService {
                         workout.activeDuration,
                         workoutExercise.countDistinct().intValue(),
                         workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
-                                .coalesce(BigDecimal.ZERO)))
+                                .coalesce(BigDecimal.ZERO),
+                        workout.updatedAt, workout.deletedAt))
                 .from(workout)
                 .leftJoin(workout.exercises, workoutExercise)
                 .leftJoin(workoutExercise.sets, workoutExerciseSet)
                 .leftJoin(workoutTemplate).on(workoutTemplate.id.eq(workout.workoutTemplateId))
-                .where(workout.userId.eq(loginUserId), startedInMonth, ofRoutine)
-                .groupBy(workout.id, workoutTemplate.name, workout.startedAt, workout.endedAt, workout.activeDuration)
-                .orderBy(workout.startedAt.desc(), workout.id.desc())
+                .where(workout.userId.eq(loginUserId), changedSince, startedInMonth, ofRoutine)
+                .groupBy(workout.id, workoutTemplate.name, workout.startedAt, workout.endedAt, workout.activeDuration,
+                        workout.updatedAt, workout.deletedAt)
+                .orderBy(updatedSince == null
+                        ? new OrderSpecifier[] {workout.startedAt.desc(), workout.id.desc()}
+                        : new OrderSpecifier[] {workout.updatedAt.asc(), workout.id.asc()})
                 .offset(query.offset())
                 .limit(query.limit() + 1L)
                 .fetch();
@@ -90,6 +99,7 @@ public class WorkoutQueryService {
         DateTemplate<LocalDate> startedDate = Expressions.dateTemplate(
                 LocalDate.class, "cast({0} + 9 hour as LocalDate)", workout.startedAt);
         BooleanExpression ownedInMonth = workout.userId.eq(loginUserId)
+                .and(workout.deletedAt.isNull())
                 .and(workout.startedAt.goe(month.atDay(1).atStartOfDay(KST).toInstant()))
                 .and(workout.startedAt.lt(month.plusMonths(1).atDay(1).atStartOfDay(KST).toInstant()));
         List<WorkoutDay> days = queryFactory
@@ -131,7 +141,7 @@ public class WorkoutQueryService {
                 .from(workoutExerciseSet)
                 .join(workoutExerciseSet.workoutExercise, workoutExercise)
                 .join(workoutExercise.workout, workout)
-                .where(workoutExerciseSet.userId.eq(loginUserId))
+                .where(workoutExerciseSet.userId.eq(loginUserId), workout.deletedAt.isNull())
                 .groupBy(workoutExerciseSet.exerciseId)
                 .orderBy(workout.startedAt.max().desc(), workoutExerciseSet.exerciseId.asc())
                 .fetch();
@@ -162,7 +172,8 @@ public class WorkoutQueryService {
                 .selectFrom(workoutExerciseSet)
                 .join(workoutExerciseSet.workoutExercise, workoutExercise).fetchJoin()
                 .join(workoutExercise.workout, workout).fetchJoin()
-                .where(workoutExerciseSet.userId.eq(loginUserId), workoutExerciseSet.exerciseId.eq(exerciseId))
+                .where(workoutExerciseSet.userId.eq(loginUserId), workoutExerciseSet.exerciseId.eq(exerciseId),
+                        workout.deletedAt.isNull())
                 .orderBy(workoutExerciseSet.createdAt.desc(), workoutExerciseSet.id.desc())
                 .offset(query.offset())
                 .limit(query.limit() + 1L)
@@ -176,7 +187,7 @@ public class WorkoutQueryService {
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
         Workout found = queryFactory
                 .selectFrom(workout)
-                .where(workout.id.eq(workoutId))
+                .where(workout.id.eq(workoutId), workout.deletedAt.isNull())
                 .fetchOne();
         if (found == null) {
             throw new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND);
@@ -211,8 +222,11 @@ public class WorkoutQueryService {
             };
             WorkoutExerciseSet best = queryFactory
                     .selectFrom(workoutExerciseSet)
+                    .join(workoutExerciseSet.workoutExercise, workoutExercise)
+                    .join(workoutExercise.workout, workout)
                     .where(workoutExerciseSet.userId.eq(userId),
                             workoutExerciseSet.exerciseId.eq(target.getId()),
+                            workout.deletedAt.isNull(),
                             recorded)
                     .orderBy(bestFirst, workoutExerciseSet.createdAt.asc(), workoutExerciseSet.id.asc())
                     .fetchFirst();

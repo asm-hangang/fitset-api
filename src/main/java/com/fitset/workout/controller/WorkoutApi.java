@@ -11,6 +11,7 @@ import com.fitset.workout.dto.WorkoutSummaryResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
 import java.time.YearMonth;
 import java.util.UUID;
 
@@ -19,11 +20,13 @@ public interface WorkoutApi {
 
     @Operation(
             summary = "운동 기록 목록 조회",
-            description = "본인 운동 기록을 최신순으로 조회한다. 항목마다 루틴 이름(루틴 없이 했거나 루틴이 지워졌으면 null)·종목 수·총 볼륨을 준다. routineId 를 주면 그 루틴으로 한 기록만 준다(루틴 상세의 회차별 볼륨 추이). page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다.")
+            description = "본인 운동 기록을 최신순으로 조회한다. 항목마다 루틴 이름(루틴 없이 했거나 루틴이 지워졌으면 null)·종목 수·총 볼륨을 준다. routineId 를 주면 그 루틴으로 한 기록만 준다(루틴 상세의 회차별 볼륨 추이). page 를 올려 가며 다음 페이지를 잇고, page.hasNext 가 false 면 끝이다. "
+                    + "updatedSince 를 주면 그 시각 이후(초과)에 만들어졌거나 고쳐졌거나 지워진 기록만 updatedAt 오름차순으로 준다. 지운 기록은 deletedAt 이 채워져 온다(주지 않으면 지운 기록은 빠지고 deletedAt 은 항상 null).")
     PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
             @Parameter(description = "조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간.") YearMonth yearMonth,
             @Parameter(description = "이 루틴으로 한 기록만. 생략하면 전체.") UUID routineId,
+            @Parameter(description = "이 시각 이후(초과) 바뀐 기록만 (ISO-8601). 생략하면 지우지 않은 전체.") Instant updatedSince,
             @Parameter(description = "0 부터 시작하는 페이지 번호") int page,
             @Parameter(description = "페이지당 개수 (1~100)") int limit
     );
@@ -71,7 +74,7 @@ public interface WorkoutApi {
             CreateWorkoutRequest request
     );
 
-    @Operation(summary = "운동 기록 삭제", description = "운동 기록과 하위 종목·세트를 삭제한다. 본인 소유만.")
+    @Operation(summary = "운동 기록 삭제", description = "운동 기록을 지운다. 지운 기록은 목록·상세·통계에서 빠지고, 목록에 updatedSince 를 주면 deletedAt 과 함께 온다. 본인 소유만.")
     void deleteWorkout(
             UUID loginUserId,
             @Parameter(description = "운동 기록 ID", required = true) UUID workoutId

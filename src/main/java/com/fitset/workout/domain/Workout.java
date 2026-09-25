@@ -49,6 +49,9 @@ public class Workout extends BaseEntity {
     @Column(name = "active_duration", nullable = false)
     private int activeDuration;
 
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
     private final List<WorkoutExercise> exercises = new ArrayList<>();
@@ -77,6 +80,10 @@ public class Workout extends BaseEntity {
         }
     }
 
+    public void delete() {
+        this.deletedAt = Instant.now();
+    }
+
     public void replaceWith(Workout source) {
         this.workoutTemplateId = source.workoutTemplateId;
         this.startedAt = source.startedAt;
@@ -84,6 +91,7 @@ public class Workout extends BaseEntity {
         this.activeDuration = source.activeDuration;
         exercises.clear();
         source.exercises.forEach(this::copy);
+        markUpdated();
     }
 
     private void copy(WorkoutExercise source) {

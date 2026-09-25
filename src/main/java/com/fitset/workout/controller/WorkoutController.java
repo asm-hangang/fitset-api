@@ -13,6 +13,7 @@ import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.service.WorkoutQueryService;
 import com.fitset.workout.service.WorkoutService;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import java.time.YearMonth;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -42,10 +43,11 @@ public class WorkoutController implements WorkoutApi {
             @LoginUser UUID loginUserId,
             @RequestParam(required = false) YearMonth yearMonth,
             @RequestParam(required = false) UUID routineId,
+            @RequestParam(required = false) Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return workoutQueryService.getWorkouts(loginUserId, yearMonth, routineId, page, limit);
+        return workoutQueryService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, page, limit);
     }
 
     @Override

@@ -27,4 +27,10 @@ public final class WorkoutTemplatePersister {
 
         return workoutTemplate.getId();
     }
+
+    public static void deleteTemplate(EntityManager em, UUID workoutTemplateId) {
+        em.find(WorkoutTemplate.class, workoutTemplateId).delete();
+        em.flush();
+        em.clear();
+    }
 }

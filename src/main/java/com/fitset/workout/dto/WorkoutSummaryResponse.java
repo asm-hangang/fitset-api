@@ -13,7 +13,9 @@ public record WorkoutSummaryResponse(
         int pause,
         int activeDuration,
         int exerciseCount,
-        BigDecimal totalVolume
+        BigDecimal totalVolume,
+        Instant updatedAt,
+        Instant deletedAt
 ) {
 
     public WorkoutSummaryResponse(
@@ -23,7 +25,9 @@ public record WorkoutSummaryResponse(
             Instant endedAt,
             int activeDuration,
             int exerciseCount,
-            BigDecimal totalVolume
+            BigDecimal totalVolume,
+            Instant updatedAt,
+            Instant deletedAt
     ) {
         this(id,
                 routineName,
@@ -32,7 +36,9 @@ public record WorkoutSummaryResponse(
                 pauseOf(startedAt, endedAt, activeDuration),
                 activeDuration,
                 exerciseCount,
-                totalVolume);
+                totalVolume,
+                updatedAt,
+                deletedAt);
     }
 
     static int pauseOf(Instant startedAt, Instant endedAt, int activeDuration) {
