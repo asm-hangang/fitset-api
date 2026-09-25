@@ -1,5 +1,8 @@
 package com.fitset.auth.service;
 
+import com.fitset.auth.client.KakaoUnlinkClient;
+import com.fitset.auth.domain.AuthProvider;
+import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.notification.repository.NotificationRepository;
@@ -17,6 +20,7 @@ import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.user.repository.UserSettingRepository;
 import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,8 +48,10 @@ public class WithdrawalService {
     private final PushTokenRepository pushTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
+    private final KakaoUnlinkClient kakaoUnlinkClient;
 
     public void withdraw(UUID loginUserId) {
+        Optional<SocialUser> user = userRepository.findById(loginUserId);
         notificationRepository.deleteAllInvolvingUser(loginUserId);
         feedCommentLikeRepository.deleteAllInvolvingUser(loginUserId);
         feedCommentRepository.deleteAllInvolvingUser(loginUserId);
@@ -63,5 +69,7 @@ public class WithdrawalService {
         pushTokenRepository.deleteAllByUserId(loginUserId);
         refreshTokenRepository.deleteByUserId(loginUserId);
         userRepository.deleteById(loginUserId);
+        user.filter(socialUser -> socialUser.getProvider() == AuthProvider.KAKAO)
+                .ifPresent(socialUser -> kakaoUnlinkClient.unlink(socialUser.getProviderUserId()));
     }
 }

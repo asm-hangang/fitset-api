@@ -23,7 +23,8 @@ DD_SITE=$(ssm /fitset/dev/datadog/site)
 SLACK_ERROR_WEBHOOK_URL=$(ssm /fitset/dev/slack/error-webhook-url)
 MEDIA_BASE_URL=$(ssm /fitset/dev/media/base-url)
 FIREBASE_SERVICE_ACCOUNT=$(ssm /fitset/dev/firebase/service-account)
-export DB_URL DB_USERNAME DB_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID DD_API_KEY DD_SITE SLACK_ERROR_WEBHOOK_URL MEDIA_BASE_URL FIREBASE_SERVICE_ACCOUNT
+KAKAO_ADMIN_KEY=$(ssm /fitset/dev/kakao/admin-key)
+export DB_URL DB_USERNAME DB_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID DD_API_KEY DD_SITE SLACK_ERROR_WEBHOOK_URL MEDIA_BASE_URL FIREBASE_SERVICE_ACCOUNT KAKAO_ADMIN_KEY
 export APP_VERSION="$(cat /opt/fitset/image)"
 export APP_IMAGE="$REGISTRY/fitset-api:$APP_VERSION"
 

@@ -18,6 +18,7 @@ public enum InitializationErrorCode {
     JWT_KEY_ID_EMPTY("JWT keyId 가 입력되지 않았습니다"),
 
     OAUTH_KAKAO_PROPERTIES_EMPTY("카카오 OAuth 구성 요소들이 입력되지 않았습니다"),
+    OAUTH_KAKAO_ADMIN_KEY_EMPTY("카카오 admin-key 가 입력되지 않았습니다"),
     OAUTH_GOOGLE_PROPERTIES_EMPTY("구글 OAuth 구성 요소들이 입력되지 않았습니다"),
     OAUTH_GOOGLE_CLIENT_ID_EMPTY("구글 client-id 가 입력되지 않았습니다");
 
