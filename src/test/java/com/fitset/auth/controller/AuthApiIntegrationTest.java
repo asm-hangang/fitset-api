@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.auth.domain.AuthProvider;
+import com.fitset.auth.client.KakaoUnlinkClient;
 import com.fitset.auth.client.OAuthTokenVerifier;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.SocialUser;
@@ -35,6 +36,9 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     // 구현체는 runtimeOnly 라 참조할 수 없다. 포트 타입 + 빈 이름으로 교체한다.
     @MockitoBean(name = "kakaoTokenVerifier")
     OAuthTokenVerifier kakaoTokenVerifier;
+
+    @MockitoBean
+    KakaoUnlinkClient kakaoUnlinkClient;
 
     @BeforeEach
     void setUp() {
@@ -289,6 +293,36 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                     .containsExactly(otherFeedId);
             assertThat(em.createQuery("select c.id from FeedComment c", UUID.class).getResultList())
                     .containsExactly(otherCommentId);
+        }
+
+        @Test
+        void 카카오_사용자가_탈퇴하면_카카오_회원번호로_연결을_끊는다() throws Exception {
+            // given
+            String providerUserId = em.find(SocialUser.class, me).getProviderUserId();
+
+            // when
+            mockMvc.perform(delete("/api/v1/users/me")
+                            .header("Authorization", bearer(me)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            BDDMockito.then(kakaoUnlinkClient).should().unlink(providerUserId);
+        }
+
+        @Test
+        void 구글_사용자가_탈퇴하면_카카오_연결_끊기를_부르지_않는다() throws Exception {
+            // given
+            SocialUser googleUser = new SocialUser(AuthProvider.GOOGLE, "google-sub", "google@fitset.app");
+            em.persist(googleUser);
+            em.flush();
+
+            // when
+            mockMvc.perform(delete("/api/v1/users/me")
+                            .header("Authorization", bearer(googleUser.getId())))
+                    .andExpect(status().isNoContent());
+
+            // then
+            BDDMockito.then(kakaoUnlinkClient).shouldHaveNoInteractions();
         }
 
         @Test

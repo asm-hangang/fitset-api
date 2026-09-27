@@ -27,7 +27,7 @@ class KakaoTokenVerifierTest {
 
     private KakaoTokenVerifier verifier() {
         OAuthProperties properties = new OAuthProperties(
-                new OAuthProperties.Kakao(USER_INFO_URI),
+                new OAuthProperties.Kakao(USER_INFO_URI, "https://kapi.kakao.com/v1/user/unlink", null),
                 new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"));
         return new KakaoTokenVerifier(properties, builder.build());
     }

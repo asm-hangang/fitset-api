@@ -50,7 +50,7 @@ class GoogleTokenVerifierTest {
 
     private GoogleTokenVerifier verifier() {
         OAuthProperties properties = new OAuthProperties(
-                new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me"),
+                new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                 new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
         return new GoogleTokenVerifier(properties, restClient, new MockEnvironment());
     }
@@ -61,7 +61,7 @@ class GoogleTokenVerifierTest {
         @Test
         void clientId_가_비면_예외() {
             OAuthProperties properties = new OAuthProperties(
-                    new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me"),
+                    new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                     new OAuthProperties.Google(CERTS_URI, " "));
             MockEnvironment environment = new MockEnvironment();
             environment.setActiveProfiles("prod");

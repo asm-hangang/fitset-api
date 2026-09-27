@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 class OAuthPropertiesTest {
 
     private static final String KAKAO_USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
+    private static final String KAKAO_UNLINK_URI = "https://kapi.kakao.com/v1/user/unlink";
     private static final String GOOGLE_CERTS_URI = "https://www.googleapis.com/oauth2/v3/certs";
 
     @Nested
@@ -24,14 +25,22 @@ class OAuthPropertiesTest {
 
         @Test
         void 카카오_userInfoUri_가_비면_예외() {
-            assertThatThrownBy(() -> new OAuthProperties.Kakao(" "))
+            assertThatThrownBy(() -> new OAuthProperties.Kakao(" ", KAKAO_UNLINK_URI, null))
+                    .isInstanceOf(FitsetInitializationException.class)
+                    .hasMessage("카카오 OAuth 구성 요소들이 입력되지 않았습니다");
+        }
+
+        @Test
+        void 카카오_unlinkUri_가_비면_예외() {
+            assertThatThrownBy(() -> new OAuthProperties.Kakao(KAKAO_USER_INFO_URI, " ", null))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("카카오 OAuth 구성 요소들이 입력되지 않았습니다");
         }
 
         @Test
         void 구글_설정이_통째로_없으면_예외() {
-            assertThatThrownBy(() -> new OAuthProperties(new OAuthProperties.Kakao(KAKAO_USER_INFO_URI), null))
+            assertThatThrownBy(() -> new OAuthProperties(
+                    new OAuthProperties.Kakao(KAKAO_USER_INFO_URI, KAKAO_UNLINK_URI, null), null))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("구글 OAuth 구성 요소들이 입력되지 않았습니다");
         }
@@ -51,7 +60,7 @@ class OAuthPropertiesTest {
         @Test
         void clientId_가_없어도_기동한다() {
             assertThatCode(() -> new OAuthProperties(
-                    new OAuthProperties.Kakao(KAKAO_USER_INFO_URI),
+                    new OAuthProperties.Kakao(KAKAO_USER_INFO_URI, KAKAO_UNLINK_URI, null),
                     new OAuthProperties.Google(GOOGLE_CERTS_URI, null)))
                     .doesNotThrowAnyException();
         }

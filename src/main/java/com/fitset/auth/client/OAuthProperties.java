@@ -20,11 +20,13 @@ public record OAuthProperties(
     }
 
     public record Kakao(
-            String userInfoUri
+            String userInfoUri,
+            String unlinkUri,
+            String adminKey
     ) {
 
         public Kakao {
-            if (userInfoUri == null || userInfoUri.isBlank()) {
+            if (userInfoUri == null || userInfoUri.isBlank() || unlinkUri == null || unlinkUri.isBlank()) {
                 throw new FitsetInitializationException(InitializationErrorCode.OAUTH_KAKAO_PROPERTIES_EMPTY);
             }
         }

@@ -29,6 +29,7 @@ fitset:
   oauth:
     kakao:
       user-info-uri: https://kapi.kakao.com/v2/user/me
+      unlink-uri: https://kapi.kakao.com/v1/user/unlink
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: fitset-test-client-id

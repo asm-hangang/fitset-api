@@ -13,6 +13,7 @@ services:
       SLACK_ERROR_WEBHOOK_URL: ${SLACK_ERROR_WEBHOOK_URL:?}
       MEDIA_BASE_URL: ${MEDIA_BASE_URL:?}
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:?}
+      KAKAO_ADMIN_KEY: ${KAKAO_ADMIN_KEY:?}
       GOOGLE_CLIENT_ID: "948499369373-n4l03f92s8c4bon6trt237a5ppel8r61.apps.googleusercontent.com"
       DD_AGENT_HOST: datadog-agent
       DD_SERVICE: fitset-api
