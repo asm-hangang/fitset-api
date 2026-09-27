@@ -13,7 +13,7 @@ src/main/java/com/fitset
 ├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig ·
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
 │                     RequestLoggingFilter · ClientLoggingInterceptor ·
-│                     OAuthClientConfig · SlackClientConfig · MediaConfig · FcmConfig
+│                     OAuthClientConfig · SlackClientConfig · MediaConfig · FcmConfig · MlModelClientConfig
 ├── _common/          feature 가 아닌 것들
 │   ├── exception/    ApiError · FieldErrorDetail
 │   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode
@@ -36,13 +36,15 @@ src/main/java/com/fitset
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
-└── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 의 좋아요·댓글·팔로우가 만든다
-    └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
+├── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 의 좋아요·댓글·팔로우가 만든다
+│   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
+└── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
+    └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **feature 안은 계층 폴더로 나눈다** — `controller/`·`service/`·`repository/`(또는 `dao/`), 그리고 `domain/`·`dto/`.
-- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
+- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§3). 같은 값을 담은 record 를 따로 두지 않는다.
 - **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 두지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**

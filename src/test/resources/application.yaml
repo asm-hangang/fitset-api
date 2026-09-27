@@ -33,6 +33,10 @@ fitset:
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: fitset-test-client-id
+  ml-model:
+    server-base-url: https://ml.test
+    classifier-bucket: fitset-models
+    phase-bucket: fitset-phase-models
 
 management:
   endpoints:
