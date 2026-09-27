@@ -270,6 +270,33 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 타인_댓글이_달린_피드를_지우면_댓글_알림도_함께_지워진다() throws Exception {
+            // given
+            UUID owner = UUID.randomUUID();
+            UUID actor = UUID.randomUUID();
+            UserPersister.persistProfile(em, owner);
+            UserPersister.persistProfile(em, actor);
+            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            UUID commentId = FeedPersister.persistComment(em, feedId, actor);
+            em.persist(Notification.comment(
+                    em.find(Feed.class, feedId),
+                    em.find(FeedComment.class, commentId)));
+            em.flush();
+            em.clear();
+
+            // when
+            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                    .andExpect(status().isNoContent());
+            em.flush();
+
+            // then
+            mockMvc.perform(get("/api/v1/notifications")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+        }
+
+        @Test
         void 댓글을_지우면_그_댓글의_알림도_지워진다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
