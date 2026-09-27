@@ -20,6 +20,7 @@ import com.fitset.fixture.notification.PushTokenPersister;
 import com.fitset.fixture.social.BlockPersister;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.user.UserPersister;
+import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
@@ -322,6 +323,26 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
             // then
             BDDMockito.then(kakaoUnlinkClient).shouldHaveNoInteractions();
+        }
+
+        @Test
+        void 지운_운동_기록과_루틴도_탈퇴하면_모두_지워진다() throws Exception {
+            // given
+            Exercise bench = em.createQuery("select e from Exercise e", Exercise.class).getResultList().getFirst();
+            WorkoutPersister.deleteWorkout(em, WorkoutPersister.persistBenchWorkout(em, me, bench));
+            WorkoutTemplatePersister.deleteTemplate(em, WorkoutTemplatePersister.persistChestTemplate(em, me, bench));
+
+            // when
+            mockMvc.perform(delete("/api/v1/users/me")
+                            .header("Authorization", bearer(me)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            em.flush();
+            em.clear();
+            assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(t) from WorkoutTemplate t where t.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(s) from WorkoutExerciseSet s where s.userId = :userId")).isZero();
         }
 
         @Test

@@ -27,4 +27,8 @@ public abstract class BaseEntity {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    protected void markUpdated() {
+        this.updatedAt = Instant.now();
+    }
 }

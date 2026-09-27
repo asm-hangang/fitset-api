@@ -10,6 +10,7 @@ public record WorkoutTemplateSummary(
         int exerciseCount,
         int setCount,
         Instant lastPerformedAt,
-        Instant updatedAt
+        Instant updatedAt,
+        Instant deletedAt
 ) {
 }

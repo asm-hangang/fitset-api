@@ -12,6 +12,7 @@ import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplateSummary;
@@ -19,9 +20,11 @@ import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -35,11 +38,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkoutTemplateService {
 
     private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final WorkoutRepository workoutRepository;
     private final ExerciseRepository exerciseRepository;
     private final JPAQueryFactory queryFactory;
 
     public PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
             UUID loginUserId,
+            Instant updatedSince,
             int page,
             int limit
     ) {
@@ -53,15 +58,20 @@ public class WorkoutTemplateService {
                         workoutExerciseSetTemplate.count().intValue(),
                         JPAExpressions.select(workout.startedAt.max())
                                 .from(workout)
-                                .where(workout.workoutTemplateId.eq(workoutTemplate.id)),
-                        workoutTemplate.updatedAt))
+                                .where(workout.workoutTemplateId.eq(workoutTemplate.id), workout.deletedAt.isNull()),
+                        workoutTemplate.updatedAt,
+                        workoutTemplate.deletedAt))
                 .from(workoutTemplate)
                 .leftJoin(workoutTemplate.exercises, workoutExerciseTemplate)
                 .leftJoin(workoutExerciseTemplate.sets, workoutExerciseSetTemplate)
-                .where(workoutTemplate.userId.eq(loginUserId))
+                .where(workoutTemplate.userId.eq(loginUserId), updatedSince == null
+                        ? workoutTemplate.deletedAt.isNull()
+                        : workoutTemplate.updatedAt.gt(updatedSince))
                 .groupBy(workoutTemplate.id, workoutTemplate.name, workoutTemplate.aiGenerated,
-                        workoutTemplate.updatedAt)
-                .orderBy(workoutTemplate.updatedAt.desc(), workoutTemplate.id.desc())
+                        workoutTemplate.updatedAt, workoutTemplate.deletedAt)
+                .orderBy(updatedSince == null
+                        ? new OrderSpecifier[] {workoutTemplate.updatedAt.desc(), workoutTemplate.id.desc()}
+                        : new OrderSpecifier[] {workoutTemplate.updatedAt.asc(), workoutTemplate.id.asc()})
                 .offset(query.offset())
                 .limit(query.limit() + 1L)
                 .fetch();
@@ -81,7 +91,7 @@ public class WorkoutTemplateService {
     }
 
     public WorkoutTemplateDetailResponse getWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
-        WorkoutTemplate found = workoutTemplateRepository.findById(workoutTemplateId)
+        WorkoutTemplate found = workoutTemplateRepository.findByIdAndDeletedAtIsNull(workoutTemplateId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         found.verifyOwner(loginUserId);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(found.exerciseIds());
@@ -102,7 +112,7 @@ public class WorkoutTemplateService {
             UUID workoutTemplateId,
             CreateWorkoutTemplateRequest request
     ) {
-        WorkoutTemplate workoutTemplate = workoutTemplateRepository.findById(workoutTemplateId)
+        WorkoutTemplate workoutTemplate = workoutTemplateRepository.findByIdAndDeletedAtIsNull(workoutTemplateId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
         verifyExercisesExist(request.exerciseIds());
@@ -112,11 +122,12 @@ public class WorkoutTemplateService {
 
     @Transactional
     public void deleteWorkoutTemplate(UUID loginUserId, UUID workoutTemplateId) {
-        WorkoutTemplate workoutTemplate = workoutTemplateRepository.findById(workoutTemplateId)
+        WorkoutTemplate workoutTemplate = workoutTemplateRepository.findByIdAndDeletedAtIsNull(workoutTemplateId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
 
-        workoutTemplateRepository.delete(workoutTemplate);
+        workoutTemplate.delete();
+        workoutRepository.clearWorkoutTemplateId(workoutTemplateId);
     }
 
     private void verifyExercisesExist(Set<UUID> exerciseIds) {

@@ -32,7 +32,7 @@ public class WorkoutDurationRankingDao {
         List<Tuple> rows = queryFactory
                 .select(workout.userId, DURATION)
                 .from(workout)
-                .where(startedIn(window), within(audience))
+                .where(startedIn(window), workout.deletedAt.isNull(), within(audience))
                 .groupBy(workout.userId)
                 .orderBy(DURATION.desc(), workout.userId.asc())
                 .offset(pageQuery.offset())
@@ -48,7 +48,7 @@ public class WorkoutDurationRankingDao {
         return queryFactory
                 .select(DURATION)
                 .from(workout)
-                .where(workout.userId.eq(userId), startedIn(window))
+                .where(workout.userId.eq(userId), startedIn(window), workout.deletedAt.isNull())
                 .fetchOne();
     }
 
@@ -56,7 +56,7 @@ public class WorkoutDurationRankingDao {
         Long count = queryFactory
                 .select(workout.userId.countDistinct())
                 .from(workout)
-                .where(startedIn(window), within(audience))
+                .where(startedIn(window), workout.deletedAt.isNull(), within(audience))
                 .fetchOne();
 
         return count == null ? 0 : count.intValue();
@@ -66,7 +66,7 @@ public class WorkoutDurationRankingDao {
         return queryFactory
                 .select(workout.userId)
                 .from(workout)
-                .where(startedIn(window), within(audience))
+                .where(startedIn(window), workout.deletedAt.isNull(), within(audience))
                 .groupBy(workout.userId)
                 .having(DURATION.gt(duration).or(DURATION.eq(duration).and(workout.userId.lt(userId))))
                 .fetch()

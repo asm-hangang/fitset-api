@@ -52,6 +52,12 @@ public final class WorkoutPersister {
         persist(em, workout);
     }
 
+    public static void deleteWorkout(EntityManager em, UUID workoutId) {
+        em.find(Workout.class, workoutId).delete();
+        em.flush();
+        em.clear();
+    }
+
     private static UUID persist(EntityManager em, Workout workout) {
         em.persist(workout);
         em.flush();

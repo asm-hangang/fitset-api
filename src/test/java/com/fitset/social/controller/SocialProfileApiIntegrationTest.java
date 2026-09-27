@@ -53,6 +53,25 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 지운_운동_기록은_운동_수와_주간_스트릭에_잡히지_않는다() throws Exception {
+            // given
+            UUID target = UUID.randomUUID();
+            UserPersister.persistProfile(em, target);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Instant thisWeek = Instant.now().minus(2, ChronoUnit.HOURS);
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
+                    em, target, null, bench, thisWeek, thisWeek.plus(1, ChronoUnit.HOURS));
+            WorkoutPersister.deleteWorkout(em, workoutId);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.workoutCount").value(0))
+                    .andExpect(jsonPath("$.weeklyStreak").value(0));
+        }
+
+        @Test
         void 팔로우하지_않았으면_followedByMe_가_false() throws Exception {
             // given
             UUID me = UUID.randomUUID();
