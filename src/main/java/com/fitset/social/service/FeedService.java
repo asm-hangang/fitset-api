@@ -173,10 +173,10 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
         feed.verifyOwner(loginUserId);
 
+        notificationRepository.deleteAllByFeedId(feedId);
         feedCommentLikeRepository.deleteAllByFeedId(feedId);
         feedCommentRepository.deleteAllByFeedId(feedId);
         feedLikeRepository.deleteAllByFeedId(feedId);
-        notificationRepository.deleteAllByFeedId(feedId);
         feedRepository.delete(feed);
     }
 
