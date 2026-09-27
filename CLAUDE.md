@@ -23,7 +23,7 @@
 5. **리뷰** — 리뷰어를 지정한다. 리뷰 반영 커밋도 같은 브랜치에 쌓는다.
 6. **CI** — PR 의 CI 가 green 인 것을 확인한다. 빨간 상태로 머지하지 않는다.
 7. **머지** — Squash and merge. 머지 후 토픽 브랜치는 삭제한다.
-8. **dev 배포** — `develop` 머지로 CD(`.github/workflows/cd.yml`)가 돈다. 이미지를 ECR 에 올리고(태그=커밋 SHA) `deploy/dev/`(compose·`up.sh`)를 S3 에 올린 뒤, SSM SendCommand 로 EC2 가 받아 `/opt/fitset/up.sh` 를 실행해 컨테이너를 교체한다. 배포 구성은 `deploy/dev/` 에서만 고친다. 배포본은 `https://api-dev.fitset.kro.kr`.
+8. **dev 배포** — `develop` 머지로 CD(`.github/workflows/cd.yml`)가 돈다. 이미지를 ECR 에 올리고(태그=커밋 SHA) EKS 클러스터 `fitset` 의 `fitset-dev` 네임스페이스에 `kubectl apply -k deploy/k8s/overlays/dev` 로 배포한 뒤 롤아웃을 기다린다(실패 시 자동 롤백). 앱 매니페스트는 `deploy/k8s/`(Kustomize base·overlay)에서만 고친다. 비밀값은 SSM `/fitset/dev/*` 를 ExternalSecret 이 가져온다 — 새 환경변수가 비밀이면 SSM 에 넣고 `overlays/dev/externalsecret.yaml` 에, 아니면 `overlays/dev/patch-deployment.yaml` 에 더한다. 클러스터·공용 구성요소는 `asm-hangang/fitset-platform` 레포에 있다. 배포본은 `https://api-dev.fitset.kro.kr`.
 9. **prod** — 아직 없다. `main` 브랜치도, prod 인프라도 prod 를 올리는 시점에 만든다. **스키마가 바뀌는 변경은 배포 전에 해당 환경 DB 에 직접 적용해 둔다** — 부팅 시 스키마 자동 실행은 없고 `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. `src/main/resources/db/schema.sql` 은 현재 스키마를 적어 두는 참고 파일이지 적용 수단이 아니므로 함께 갱신한다.
 
 ## 핵심 요약

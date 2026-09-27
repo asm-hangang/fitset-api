@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fitset-api
+spec:
+  template:
+    metadata:
+      labels:
+        tags.datadoghq.com/env: dev
+        tags.datadoghq.com/version: IMAGE_TAG
+    spec:
+      nodeSelector:
+        pool: dev
+      containers:
+        - name: fitset-api
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: dev
+            - name: GOOGLE_CLIENT_ID
+              value: "948499369373-n4l03f92s8c4bon6trt237a5ppel8r61.apps.googleusercontent.com"
+            - name: ML_SERVER_BASE_URL
+              value: "https://ml-dev.fitset.kro.kr"
+            - name: DD_ENV
+              value: dev
+            - name: DD_VERSION
+              value: IMAGE_TAG

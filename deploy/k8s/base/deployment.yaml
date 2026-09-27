@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fitset-api
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: fitset-api
+  template:
+    metadata:
+      labels:
+        app: fitset-api
+        tags.datadoghq.com/service: fitset-api
+    spec:
+      serviceAccountName: fitset-api
+      # preStop 10초 + 앱 graceful 종료 상한 20초(application.yaml)보다 길어야 강제 종료로 넘어가지 않는다.
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: fitset-api
+          image: fitset-api
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: fitset-api
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=70"
+            # Datadog Agent 는 노드마다 뜨는 DaemonSet 이라 자기 노드 IP 로 보낸다.
+            - name: DD_AGENT_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: DD_SERVICE
+              value: fitset-api
+            - name: DD_LOGS_INJECTION
+              value: "true"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 1536Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            # ALB 가 타깃을 빼는 동안 들어오는 요청을 받아낸다. 바로 종료하면 그 사이 요청이 502 가 된다.
+            preStop:
+              sleep:
+                seconds: 10
