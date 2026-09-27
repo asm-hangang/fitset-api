@@ -18,8 +18,9 @@ spec:
               value: dev
             - name: GOOGLE_CLIENT_ID
               value: "948499369373-n4l03f92s8c4bon6trt237a5ppel8r61.apps.googleusercontent.com"
+            # ML 서버 인터널 API 는 인증이 없어 ALB 에서 막혀 있다. 클러스터 안 Service 로만 부른다.
             - name: ML_SERVER_BASE_URL
-              value: "https://ml-dev.fitset.kro.kr"
+              value: "http://fitset-ml-admin.fitset-ml:8000"
             - name: DD_ENV
               value: dev
             - name: DD_VERSION
