@@ -1,0 +1,41 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fitset-api
+  annotations:
+    alb.ingress.kubernetes.io/group.name: fitset-dev
+    alb.ingress.kubernetes.io/load-balancer-name: fitset-dev
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-northeast-2:729743892772:certificate/3c36cb98-10bc-4b89-a742-fb0693dbf1c0
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=30
+    alb.ingress.kubernetes.io/tags: project=fitset,env=dev
+    # actuator 는 같은 8080 에 있으므로 밖에서 들어오는 요청은 ALB 에서 끊는다.
+    alb.ingress.kubernetes.io/actions.block-actuator: >-
+      {"type":"fixed-response","fixedResponseConfig":{"contentType":"application/json","statusCode":"404","messageBody":"{\"code\":\"NOT_FOUND\",\"message\":\"존재하지 않는 경로입니다.\"}"}}
+spec:
+  ingressClassName: alb
+  rules:
+    - host: api-dev.fitset.kro.kr
+      http:
+        paths:
+          - path: /actuator
+            pathType: Prefix
+            backend:
+              service:
+                name: block-actuator
+                port:
+                  name: use-annotation
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: fitset-api
+                port:
+                  name: http
