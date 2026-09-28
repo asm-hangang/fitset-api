@@ -85,8 +85,9 @@ openapi3 {
     format = 'yaml'
 }
 
-tasks.register('copyOpenApiSpec', Copy) {
+bootJar {
     dependsOn 'openapi3'
-    from layout.buildDirectory.file('api-spec/openapi3.yaml')
-    into 'src/main/resources/static/api/docs'
+    from(layout.buildDirectory.dir('api-spec')) {
+        into 'BOOT-INF/classes/static/api/docs'
+    }
 }

@@ -228,4 +228,4 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
 }
 ```
 
-**스펙 갱신.** API 를 바꾸면 문서 테스트를 고친 뒤 `./gradlew copyOpenApiSpec` 으로 `src/main/resources/static/api/docs/openapi3.yaml` 을 다시 만들어 함께 커밋한다. 이미지 빌드는 테스트를 돌리지 않으므로 이 커밋된 파일이 배포본의 스펙이다. CI 가 다시 만들어 보고 커밋된 파일과 다르면 실패한다.
+**스펙은 커밋하지 않는다.** `./gradlew openapi3` 가 스니펫을 모아 `build/api-spec/openapi3.yaml` 을 만들고, `bootJar` 가 이를 jar 의 `static/api/docs/` 에 담는다(`bootJar` → `openapi3` → `test`). CD 가 GitHub Actions 에서 `bootJar` 로 jar 를 만들고 이미지는 그 jar 만 복사하므로, 배포본의 스펙은 항상 그 커밋의 문서 테스트 결과다. API 를 바꾸면 문서 테스트만 고치면 된다.

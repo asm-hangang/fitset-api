@@ -138,7 +138,7 @@ src/test/java/com/fitset/
 - `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 DTO 를 만들어 단위·통합 어느 쪽에서도 쓴다
 - `XxxPersister`는 `EntityManager`를 받아 저장만 전담하고, 심은 것의 **엔티티나 식별자**를 돌려준다. 통합 테스트에서만 쓴다
 - 통합 테스트는 대상 컨트롤러와 같은 패키지에 두고, `ApiIntegrationTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다
-- 문서 테스트는 `ApiDocumentTestSupport`를 상속하고, 통과하면 OpenAPI 스펙을 만든다. `./gradlew copyOpenApiSpec` 으로 `static/api/docs/openapi3.yaml` 을 갱신해 커밋한다(Swagger UI `/api/swagger-ui.html`)
+- 문서 테스트는 `ApiDocumentTestSupport`를 상속하고, 통과하면 OpenAPI 스펙을 만든다. `bootJar` 가 스펙을 jar 에 담는다(커밋하지 않음, Swagger UI `/api/swagger-ui.html`)
 
 ---
 
