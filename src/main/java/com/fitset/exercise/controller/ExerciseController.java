@@ -16,32 +16,28 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class ExerciseController implements ExerciseApi {
+public class ExerciseController {
 
     private final ExerciseService exerciseService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/exercises")
     public ListApiResponse<ExerciseResponse> getExercises() {
         return ListApiResponse.of(exerciseService.getExercises());
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/exercises/{exerciseId}")
     public ExerciseDetailResponse getExercise(@PathVariable UUID exerciseId) {
         return exerciseService.getExercise(exerciseId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/muscles")
     public ListApiResponse<MuscleResponse> getMuscles() {
         return ListApiResponse.of(exerciseService.getMuscles());
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/equipments")
     public ListApiResponse<EquipmentResponse> getEquipments() {

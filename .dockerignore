@@ -1,5 +1,6 @@
-# 빌드 산출물 (이미지 안에서 새로 빌드)
-build/
+# 빌드 산출물 — CD 가 만든 실행 jar 만 이미지에 넣는다
+build/*
+!build/libs/
 .gradle/
 
 # IDE / OS

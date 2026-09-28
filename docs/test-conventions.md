@@ -1,7 +1,8 @@
 # FitSet 테스트 코드 컨벤션
 
 > 스택: JUnit 5 · AssertJ · Mockito · Spring Boot Test (`spring-boot-starter-test`)
-> 테스트는 **단위 테스트**와 **통합 테스트** 두 종류만 둔다. 로직은 빠른 단위 테스트로 두껍게, 흐름은 통합 테스트로 얇게 검증한다.
+> 테스트는 **단위 테스트**와 **통합 테스트** 두 종류로 검증한다. 로직은 빠른 단위 테스트로 두껍게, 흐름은 통합 테스트로 얇게 검증한다.
+> 여기에 API 문서를 만드는 **문서 테스트**(§6)를 따로 둔다 — 검증이 아니라 스펙 생성이 목적이다.
 
 ## 1. 단위 테스트 (Unit)
 
@@ -93,7 +94,7 @@ class ExerciseApiIntegrationTest {
 
 ## 3. 네이밍 · 구조
 
-- 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`.
+- 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`, 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
   - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`dto`·`service`·`dao`·`controller`
   - 픽스처: `com.fitset.fixture.<feature>` (§5)
@@ -194,3 +195,37 @@ src/test/java/com/fitset/
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
 
 **요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 엔티티가 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
+
+## 6. 문서 테스트 (API Document)
+
+API 스펙(Swagger UI 가 보여 주는 OpenAPI 3)은 **문서 테스트가 만든다.** 컨트롤러·DTO 에 스웨거 애너테이션을 달지 않는다.
+
+- Spring REST Docs + `restdocs-api-spec`. 테스트가 실제 요청·응답을 적어 둔 필드 목록과 대조하고, 통과하면 스니펫을 남긴다. 적지 않은 필드가 응답에 있거나 적은 필드가 없으면 **테스트가 실패한다** — 스펙이 코드와 어긋날 수 없다.
+- 컨트롤러 하나에 `{대상}ApiDocumentTest` 하나, 컨트롤러와 같은 패키지. `ApiDocumentTestSupport` 를 상속한다(모든 서비스 `@MockitoBean`, `bearer()`, `document(...)`). 서비스를 목으로 세우므로 DB 흐름은 검증하지 않는다 — 그건 통합 테스트 몫이다.
+- 엔드포인트 하나에 성공 케이스 하나. 메서드명은 동작 이름(`루틴_상세_조회`), 스니펫 식별자는 영문 kebab-case(`routine-detail`).
+- 태그·요약·설명·필드 설명은 한글로 `ResourceSnippetParameters` 에 적는다. 요청·응답·경로·쿼리 파라미터를 빠짐없이 적고, null 이거나 생략할 수 있는 것은 `.optional()`.
+- 경로 파라미터는 `RestDocumentationRequestBuilders` 로 요청해야 잡힌다. 숫자·불리언 파라미터는 `ResourceDocumentation.parameterWithName(...).type(SimpleType.XXX)`.
+
+```java
+class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
+
+    @Test
+    void 루틴_상세_조회() throws Exception {
+        given(workoutTemplateService.getWorkoutTemplate(LOGIN_USER_ID, ROUTINE_ID)).willReturn(...);
+
+        mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", ROUTINE_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("routine-detail", ResourceSnippetParameters.builder()
+                        .tag("루틴")
+                        .summary("루틴 상세 조회")
+                        .pathParameters(parameterWithName("workoutTemplateId").description("루틴 ID"))
+                        .responseFields(
+                                fieldWithPath("id").type(STRING).description("루틴 ID"),
+                                fieldWithPath("exercises[].sets[].defaultWeight").type(NUMBER).description("목표 무게(kg)"))
+                        .build()));
+    }
+}
+```
+
+**스펙은 커밋하지 않는다.** `./gradlew openapi3` 가 스니펫을 모아 `build/api-spec/openapi3.yaml` 을 만들고, `bootJar` 가 이를 jar 의 `static/api/docs/` 에 담는다(`bootJar` → `openapi3` → `test`). CD 가 GitHub Actions 에서 `bootJar` 로 jar 를 만들고 이미지는 그 jar 만 복사하므로, 배포본의 스펙은 항상 그 커밋의 문서 테스트 결과다. API 를 바꾸면 문서 테스트만 고치면 된다.

@@ -14,11 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class MuscleRecoveryController implements MuscleRecoveryApi {
+public class MuscleRecoveryController {
 
     private final MuscleRecoveryService muscleRecoveryService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/muscles/recovery")
     public ListApiResponse<MuscleRecoveryResponse> getMuscleRecoveries(@LoginUser UUID loginUserId) {

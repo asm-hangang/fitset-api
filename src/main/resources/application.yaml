@@ -62,12 +62,15 @@ fitset:
     classifier-bucket: fitset-models
     phase-bucket: fitset-phase-models
 
-# API 문서 경로에 /api 프리픽스 부여 (Swagger UI · OpenAPI JSON)
+# Swagger UI 는 문서 테스트가 만든 정적 스펙(static/api/docs/openapi3.yaml)만 보여 준다.
+# UI 설정(/api/v3/api-docs/swagger-config)이 api-docs 아래 있어 끄지 못하므로, 자동 생성 스펙은 어떤 경로도 담지 않게 둔다.
 springdoc:
   api-docs:
     path: /api/v3/api-docs
+  paths-to-match: /api/docs
   swagger-ui:
     path: /api/swagger-ui.html
+    url: /api/docs/openapi3.yaml
 
 management:
   # API 와 같은 8080 에 둔다. ALB 리스너 규칙이 /actuator 를 404 로 끊으므로

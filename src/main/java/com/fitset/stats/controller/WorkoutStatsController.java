@@ -14,11 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class WorkoutStatsController implements WorkoutStatsApi {
+public class WorkoutStatsController {
 
     private final WorkoutStatsService workoutStatsService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/stats")
     public WorkoutStatsResponse getWorkoutStats(

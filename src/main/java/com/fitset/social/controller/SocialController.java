@@ -31,14 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class SocialController implements SocialApi {
+public class SocialController {
 
     private final FeedService feedService;
     private final FollowService followService;
     private final SocialProfileService socialProfileService;
     private final BlockService blockService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds")
     public PaginationResponse<FeedSummaryResponse> getFeeds(
@@ -49,7 +48,6 @@ public class SocialController implements SocialApi {
         return feedService.getFeeds(loginUserId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/feeds")
     public PaginationResponse<FeedSummaryResponse> getUserFeeds(
@@ -61,7 +59,6 @@ public class SocialController implements SocialApi {
         return feedService.getUserFeeds(loginUserId, userId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds/{feedId}")
     public FeedDetailResponse getFeed(
@@ -71,7 +68,6 @@ public class SocialController implements SocialApi {
         return feedService.getFeed(loginUserId, feedId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/feeds")
     public CreateFeedResponse createFeed(
@@ -81,7 +77,6 @@ public class SocialController implements SocialApi {
         return new CreateFeedResponse(feedService.createFeed(loginUserId, request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}")
     public void deleteFeed(
@@ -91,7 +86,6 @@ public class SocialController implements SocialApi {
         feedService.deleteFeed(loginUserId, feedId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/feeds/{feedId}/comments")
     public CreateCommentResponse createComment(
@@ -102,7 +96,6 @@ public class SocialController implements SocialApi {
         return new CreateCommentResponse(feedService.createComment(loginUserId, feedId, request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/comments/{commentId}")
     public void deleteComment(
@@ -113,7 +106,6 @@ public class SocialController implements SocialApi {
         feedService.deleteComment(loginUserId, feedId, commentId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds/{feedId}/likes")
     public PaginationResponse<FollowUserResponse> getFeedLikers(
@@ -125,7 +117,6 @@ public class SocialController implements SocialApi {
         return feedService.getLikers(loginUserId, feedId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/feeds/{feedId}/likes")
     public void likeFeed(
@@ -135,7 +126,6 @@ public class SocialController implements SocialApi {
         feedService.likeFeed(loginUserId, feedId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/likes")
     public void unlikeFeed(
@@ -145,7 +135,6 @@ public class SocialController implements SocialApi {
         feedService.unlikeFeed(loginUserId, feedId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/feeds/{feedId}/comments/{commentId}/likes")
     public void likeComment(
@@ -156,7 +145,6 @@ public class SocialController implements SocialApi {
         feedService.likeComment(loginUserId, feedId, commentId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/comments/{commentId}/likes")
     public void unlikeComment(
@@ -167,7 +155,6 @@ public class SocialController implements SocialApi {
         feedService.unlikeComment(loginUserId, feedId, commentId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/profile")
     public SocialProfileResponse getProfile(
@@ -177,7 +164,6 @@ public class SocialController implements SocialApi {
         return socialProfileService.getProfile(loginUserId, userId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users")
     public PaginationResponse<FollowUserResponse> getUsers(
@@ -189,7 +175,6 @@ public class SocialController implements SocialApi {
         return followService.getUsers(loginUserId, nickname, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/recommendations")
     public PaginationResponse<FollowUserResponse> getRecommendedUsers(
@@ -200,7 +185,6 @@ public class SocialController implements SocialApi {
         return followService.getRecommendedUsers(loginUserId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/users/{userId}/followers")
     public void createFollow(
@@ -210,7 +194,6 @@ public class SocialController implements SocialApi {
         followService.createFollow(loginUserId, userId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/{userId}/followers")
     public void deleteFollow(
@@ -220,7 +203,6 @@ public class SocialController implements SocialApi {
         followService.deleteFollow(loginUserId, userId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/followers")
     public PaginationResponse<FollowUserResponse> getFollowers(
@@ -232,7 +214,6 @@ public class SocialController implements SocialApi {
         return followService.getFollowers(loginUserId, userId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/followings")
     public PaginationResponse<FollowUserResponse> getFollowings(
@@ -244,7 +225,6 @@ public class SocialController implements SocialApi {
         return followService.getFollowings(loginUserId, userId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/blocks")
     public PaginationResponse<BlockedUserResponse> getBlocks(
@@ -255,7 +235,6 @@ public class SocialController implements SocialApi {
         return blockService.getBlocks(loginUserId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/blocks/{userId}")
     public void createBlock(
@@ -265,7 +244,6 @@ public class SocialController implements SocialApi {
         blockService.createBlock(loginUserId, userId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/me/blocks/{userId}")
     public void deleteBlock(

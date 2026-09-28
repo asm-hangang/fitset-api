@@ -12,7 +12,7 @@
 
 ```
 src/main/java/com/fitset
-├── _config/            전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig · 인증 필터 · 리졸버
+├── _config/            전역 설정 — QuerydslConfig · AuthConfig · 인증 필터 · 리졸버
 ├── _common/            예외 · 베이스 엔티티 · 목록/페이지 응답 — feature 가 아니다
 ├── auth/               인증·온보딩
 │   ├── client/         공급자에게 물어보는 기술 — RestClient
@@ -130,6 +130,7 @@ graph LR;
 src/test/java/com/fitset/
 ├── <feature>/<계층>/    단위 — 컨텍스트를 띄우지 않는다        XxxTest
 │                        통합 — @SpringBootTest + MockMvc      XxxApiIntegrationTest
+│                        문서 — 서비스 목 + REST Docs          XxxApiDocumentTest
 └── fixture/<feature>/   순수 객체 픽스처 — JPA 를 모른다        XxxFixture
                          영속 픽스처                            XxxPersister
 ```
@@ -137,6 +138,7 @@ src/test/java/com/fitset/
 - `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 DTO 를 만들어 단위·통합 어느 쪽에서도 쓴다
 - `XxxPersister`는 `EntityManager`를 받아 저장만 전담하고, 심은 것의 **엔티티나 식별자**를 돌려준다. 통합 테스트에서만 쓴다
 - 통합 테스트는 대상 컨트롤러와 같은 패키지에 두고, `ApiIntegrationTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다
+- 문서 테스트는 `ApiDocumentTestSupport`를 상속하고, 통과하면 OpenAPI 스펙을 만든다. `bootJar` 가 스펙을 jar 에 담는다(커밋하지 않음, Swagger UI `/api/swagger-ui.html`)
 
 ---
 
