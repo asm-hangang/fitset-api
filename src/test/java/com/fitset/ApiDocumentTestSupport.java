@@ -1,0 +1,128 @@
+package com.fitset;
+
+import static org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.documentationConfiguration;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessResponse;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.prettyPrint;
+
+import com.epages.restdocs.apispec.ResourceDocumentation;
+import com.epages.restdocs.apispec.ResourceSnippetParameters;
+import com.fitset._config.JwtAuthenticationFilter;
+import com.fitset.auth.jwt.JwtProvider;
+import com.fitset.auth.service.AuthService;
+import com.fitset.auth.service.WithdrawalService;
+import com.fitset.exercise.service.ExerciseService;
+import com.fitset.mlmodel.service.MlModelService;
+import com.fitset.notification.service.NotificationService;
+import com.fitset.notification.service.PushTokenService;
+import com.fitset.ranking.service.WorkoutDurationRankingService;
+import com.fitset.ranking.service.WorkoutVolumeRankingService;
+import com.fitset.recovery.service.MuscleRecoveryService;
+import com.fitset.social.service.BlockService;
+import com.fitset.social.service.FeedService;
+import com.fitset.social.service.FollowService;
+import com.fitset.social.service.SocialProfileService;
+import com.fitset.stats.service.WorkoutStatsService;
+import com.fitset.user.service.BodyWeightHistoryService;
+import com.fitset.user.service.UserAvoidedMuscleService;
+import com.fitset.user.service.UserFavoriteExerciseService;
+import com.fitset.user.service.UserProfileService;
+import com.fitset.user.service.UserSettingService;
+import com.fitset.workout.service.WorkoutQueryService;
+import com.fitset.workout.service.WorkoutService;
+import com.fitset.workouttemplate.service.WorkoutTemplateService;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.restdocs.RestDocumentationContextProvider;
+import org.springframework.restdocs.RestDocumentationExtension;
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultHandler;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@SpringBootTest
+@ExtendWith(RestDocumentationExtension.class)
+public abstract class ApiDocumentTestSupport {
+
+    protected static final UUID LOGIN_USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000001");
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @Autowired
+    private JwtProvider jwtProvider;
+
+    @MockitoBean
+    protected AuthService authService;
+    @MockitoBean
+    protected WithdrawalService withdrawalService;
+    @MockitoBean
+    protected ExerciseService exerciseService;
+    @MockitoBean
+    protected MlModelService mlModelService;
+    @MockitoBean
+    protected PushTokenService pushTokenService;
+    @MockitoBean
+    protected NotificationService notificationService;
+    @MockitoBean
+    protected WorkoutVolumeRankingService workoutVolumeRankingService;
+    @MockitoBean
+    protected WorkoutDurationRankingService workoutDurationRankingService;
+    @MockitoBean
+    protected MuscleRecoveryService muscleRecoveryService;
+    @MockitoBean
+    protected FeedService feedService;
+    @MockitoBean
+    protected FollowService followService;
+    @MockitoBean
+    protected SocialProfileService socialProfileService;
+    @MockitoBean
+    protected BlockService blockService;
+    @MockitoBean
+    protected WorkoutStatsService workoutStatsService;
+    @MockitoBean
+    protected UserProfileService userProfileService;
+    @MockitoBean
+    protected BodyWeightHistoryService bodyWeightHistoryService;
+    @MockitoBean
+    protected UserAvoidedMuscleService userAvoidedMuscleService;
+    @MockitoBean
+    protected UserFavoriteExerciseService userFavoriteExerciseService;
+    @MockitoBean
+    protected UserSettingService userSettingService;
+    @MockitoBean
+    protected WorkoutQueryService workoutQueryService;
+    @MockitoBean
+    protected WorkoutService workoutService;
+    @MockitoBean
+    protected WorkoutTemplateService workoutTemplateService;
+
+    protected MockMvc mockMvc;
+
+    @BeforeEach
+    protected void setUpMockMvc(RestDocumentationContextProvider restDocumentation) {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(jwtAuthenticationFilter)
+                .apply(documentationConfiguration(restDocumentation))
+                .build();
+    }
+
+    protected String bearer() {
+        return "Bearer " + jwtProvider.createAccessToken(LOGIN_USER_ID);
+    }
+
+    protected ResultHandler document(String identifier, ResourceSnippetParameters parameters) {
+        return MockMvcRestDocumentation.document(identifier,
+                preprocessRequest(prettyPrint()),
+                preprocessResponse(prettyPrint()),
+                ResourceDocumentation.resource(parameters));
+    }
+}
