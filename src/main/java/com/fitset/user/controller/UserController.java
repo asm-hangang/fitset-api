@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class UserController implements UserApi {
+public class UserController {
 
     private final UserProfileService userProfileService;
     private final BodyWeightHistoryService bodyWeightHistoryService;
@@ -42,14 +42,12 @@ public class UserController implements UserApi {
     private final UserFavoriteExerciseService userFavoriteExerciseService;
     private final UserSettingService userSettingService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/profile")
     public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
         return userProfileService.getProfile(loginUserId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/users/me/profile")
     public CreateUserProfileResponse createProfile(
@@ -59,7 +57,6 @@ public class UserController implements UserApi {
         return new CreateUserProfileResponse(userProfileService.createProfile(loginUserId, request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/profile")
     public void updateProfile(
@@ -69,7 +66,6 @@ public class UserController implements UserApi {
         userProfileService.updateProfile(loginUserId, request);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/body-weight-logs")
     public CreateBodyWeightHistoryResponse createBodyWeightHistory(
@@ -80,14 +76,12 @@ public class UserController implements UserApi {
                 bodyWeightHistoryService.createBodyWeightHistory(loginUserId, request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/body-weight-logs")
     public ListApiResponse<BodyWeightHistoryResponse> getBodyWeightHistories(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(bodyWeightHistoryService.getBodyWeightHistories(loginUserId));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/body-weight-logs/{bodyWeightHistoryId}")
     public void deleteBodyWeightHistory(
@@ -97,14 +91,12 @@ public class UserController implements UserApi {
         bodyWeightHistoryService.deleteBodyWeightHistory(loginUserId, bodyWeightHistoryId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/favorite-exercises")
     public ListApiResponse<FavoriteExerciseResponse> getFavoriteExercises(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(userFavoriteExerciseService.getFavoriteExercises(loginUserId));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/favorite-exercises/{exerciseId}")
     public void addFavoriteExercise(
@@ -114,7 +106,6 @@ public class UserController implements UserApi {
         userFavoriteExerciseService.addFavoriteExercise(loginUserId, exerciseId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/me/favorite-exercises/{exerciseId}")
     public void removeFavoriteExercise(
@@ -124,14 +115,12 @@ public class UserController implements UserApi {
         userFavoriteExerciseService.removeFavoriteExercise(loginUserId, exerciseId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/avoided-muscles")
     public ListApiResponse<AvoidedMuscleResponse> getAvoidedMuscles(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/avoided-muscles")
     public void updateAvoidedMuscles(
@@ -141,14 +130,12 @@ public class UserController implements UserApi {
         userAvoidedMuscleService.updateAvoidedMuscles(loginUserId, request.distinctMuscleIds());
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/settings")
     public UserSettingResponse getSetting(@LoginUser UUID loginUserId) {
         return userSettingService.getSetting(loginUserId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/settings")
     public void updateSetting(

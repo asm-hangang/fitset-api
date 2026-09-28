@@ -24,11 +24,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class WorkoutTemplateController implements WorkoutTemplateApi {
+public class WorkoutTemplateController {
 
     private final WorkoutTemplateService workoutTemplateService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines")
     public PaginationResponse<WorkoutTemplateSummaryResponse> getWorkoutTemplates(
@@ -40,7 +39,6 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
         return workoutTemplateService.getWorkoutTemplates(loginUserId, updatedSince, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines/{workoutTemplateId}")
     public WorkoutTemplateDetailResponse getWorkoutTemplate(
@@ -50,7 +48,6 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
         return workoutTemplateService.getWorkoutTemplate(loginUserId, workoutTemplateId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/routines")
     public CreateWorkoutTemplateResponse createWorkoutTemplate(
@@ -61,7 +58,6 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
                 workoutTemplateService.createWorkoutTemplate(loginUserId, request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/routines/{workoutTemplateId}")
     public void updateWorkoutTemplate(
@@ -72,7 +68,6 @@ public class WorkoutTemplateController implements WorkoutTemplateApi {
         workoutTemplateService.updateWorkoutTemplate(loginUserId, workoutTemplateId, request);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/routines/{workoutTemplateId}")
     public void deleteWorkoutTemplate(

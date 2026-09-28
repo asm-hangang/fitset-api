@@ -10,7 +10,7 @@
 
 ```
 src/main/java/com/fitset
-├── _config/          전역 설정 — OpenApiConfig · QuerydslConfig · AuthConfig ·
+├── _config/          전역 설정 — QuerydslConfig · AuthConfig ·
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
 │                     RequestLoggingFilter · ClientLoggingInterceptor ·
 │                     OAuthClientConfig · SlackClientConfig · MediaConfig · FcmConfig · MlModelClientConfig
@@ -128,7 +128,7 @@ public record AuthToken(
   - 상태 코드는 `@ResponseStatus`로 **모든 핸들러에** 명시한다(조회 200, 생성 201, 본문 없는 성공 204).
   - **생성은 만들어진 리소스 식별자만 돌려준다.** 예외는 만든 결과를 그 자리에서 보여 줘야 하는 경우다 — 운동 기록 커밋은 상세를 돌려준다(그 안 세트의 `personalRecord` 로 신기록을 읽는다). 이때도 **서비스는 식별자만 돌려주고 컨트롤러가 조회 서비스로 상세를 만든다.**
   - **전체 교체(PUT)는 응답 본문을 주지 않는다** → `void` + 204.
-  - **스웨거 애너테이션은 `XxxApi` 인터페이스로 분리**하고 컨트롤러가 구현한다. 인터페이스에는 `@Tag`·`@Operation`·`@Parameter` 만, 컨트롤러에는 매핑과 `@PathVariable`·`@RequestParam`·`@RequestBody`·`@Valid` 만 둔다(파라미터 애너테이션은 인터페이스에서 상속되지 않는다).
+  - **스웨거 애너테이션을 달지 않는다.** API 스펙은 문서 테스트(`XxxApiDocumentTest`)가 만든다 — [테스트 컨벤션 §6](test-conventions.md).
   - 예외는 던지기만 하고, 변환은 `@RestControllerAdvice`가 전담한다(try-catch 지양).
 
 ```java

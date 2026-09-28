@@ -12,11 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("dev")
 @RestController
 @RequiredArgsConstructor
-public class TestLoginController implements TestLoginApi {
+public class TestLoginController {
 
     private final TestLoginService testLoginService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/test-login")
     public TokenResponse login() {

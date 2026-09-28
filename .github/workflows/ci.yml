@@ -21,3 +21,9 @@ jobs:
 
       - name: Build & test
         run: ./gradlew test
+
+      # 이미지 빌드는 테스트를 건너뛰어 커밋된 스펙을 그대로 싣는다. 문서 테스트가 만든 스펙과 다르면 막는다.
+      - name: API 스펙 최신 여부 확인
+        run: |
+          ./gradlew copyOpenApiSpec
+          git diff --exit-code -- src/main/resources/static/api/docs/openapi3.yaml

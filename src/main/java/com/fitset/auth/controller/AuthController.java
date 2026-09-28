@@ -19,33 +19,29 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class AuthController implements AuthApi {
+public class AuthController {
 
     private final AuthService authService;
     private final WithdrawalService withdrawalService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return LoginResponse.of(authService.login(request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/token/refresh")
     public TokenResponse refresh(@Valid @RequestBody TokenRefreshRequest request) {
         return TokenResponse.from(authService.refresh(request));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/auth/logout")
     public void logout(@LoginUser UUID loginUserId) {
         authService.logout(loginUserId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/me")
     public void withdraw(@LoginUser UUID loginUserId) {

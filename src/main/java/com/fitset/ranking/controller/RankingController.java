@@ -20,12 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class RankingController implements RankingApi {
+public class RankingController {
 
     private final WorkoutVolumeRankingService workoutVolumeRankingService;
     private final WorkoutDurationRankingService workoutDurationRankingService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/rankings/workout-volume")
     public PaginationResponse<WorkoutVolumeRankingResponse> getWorkoutVolumeRanking(
@@ -38,7 +37,6 @@ public class RankingController implements RankingApi {
         return workoutVolumeRankingService.getWorkoutVolumeRanking(loginUserId, period, scope, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/rankings/workout-volume/me")
     public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(
@@ -49,7 +47,6 @@ public class RankingController implements RankingApi {
         return workoutVolumeRankingService.getMyWorkoutVolumeRank(loginUserId, period, scope);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/rankings/workout-duration")
     public PaginationResponse<WorkoutDurationRankingResponse> getWorkoutDurationRanking(
@@ -62,7 +59,6 @@ public class RankingController implements RankingApi {
         return workoutDurationRankingService.getWorkoutDurationRanking(loginUserId, period, scope, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/rankings/workout-duration/me")
     public MyWorkoutDurationRankResponse getMyWorkoutDurationRank(

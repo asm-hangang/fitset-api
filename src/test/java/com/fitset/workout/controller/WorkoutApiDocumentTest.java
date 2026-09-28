@@ -1,0 +1,324 @@
+package com.fitset.workout.controller;
+
+import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put;
+import static org.springframework.restdocs.payload.JsonFieldType.ARRAY;
+import static org.springframework.restdocs.payload.JsonFieldType.BOOLEAN;
+import static org.springframework.restdocs.payload.JsonFieldType.NUMBER;
+import static org.springframework.restdocs.payload.JsonFieldType.STRING;
+import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.epages.restdocs.apispec.ResourceSnippetParameters;
+import com.epages.restdocs.apispec.SimpleType;
+import com.fitset.ApiDocumentTestSupport;
+import com.fitset._common.dto.PaginationResponse;
+import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.workout.dto.ExerciseRecordResponse;
+import com.fitset.workout.dto.ExerciseSetHistoryResponse;
+import com.fitset.workout.dto.WorkoutCalendarDayResponse;
+import com.fitset.workout.dto.WorkoutDetailResponse;
+import com.fitset.workout.dto.WorkoutSummaryResponse;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.restdocs.payload.FieldDescriptor;
+
+class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
+
+    private static final String TAG = "워크아웃";
+    private static final UUID WORKOUT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000501");
+    private static final UUID ROUTINE_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000101");
+    private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
+    private static final UUID PLANK_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000202");
+    private static final Instant STARTED_AT = Instant.parse("2026-09-27T09:00:00Z");
+    private static final Instant ENDED_AT = Instant.parse("2026-09-27T10:00:00Z");
+
+    private static final String WORKOUT_BODY = """
+            {
+              "routineId": "%s",
+              "startedAt": "2026-09-27T09:00:00Z",
+              "endedAt": "2026-09-27T10:00:00Z",
+              "activeDuration": 3300,
+              "exercises": [
+                {
+                  "exerciseId": "%s",
+                  "sets": [
+                    { "weight": 60.0, "reps": 10, "duration": null, "rest": 90 }
+                  ]
+                },
+                {
+                  "exerciseId": "%s",
+                  "sets": [
+                    { "weight": null, "reps": null, "duration": 60, "rest": 60 }
+                  ]
+                }
+              ]
+            }""".formatted(ROUTINE_ID, BENCH_PRESS_ID, PLANK_ID);
+
+    private static final FieldDescriptor[] WORKOUT_REQUEST_FIELDS = {
+            fieldWithPath("routineId").type(STRING).description("이 운동에 쓴 루틴 ID. 루틴 없이 했으면 생략하거나 null").optional(),
+            fieldWithPath("startedAt").type(STRING).description("운동 시작 시각 (ISO-8601). 필수"),
+            fieldWithPath("endedAt").type(STRING).description("운동 종료 시각 (ISO-8601). 필수, startedAt 보다 앞설 수 없다"),
+            fieldWithPath("activeDuration").type(NUMBER).description("실제 운동한 시간(초). 필수, 0 이상이며 endedAt - startedAt 을 넘을 수 없다"),
+            fieldWithPath("exercises").type(ARRAY).description("한 종목(순서대로). 1~100개"),
+            fieldWithPath("exercises[].exerciseId").type(STRING).description("종목 ID. 필수"),
+            fieldWithPath("exercises[].sets").type(ARRAY).description("세트(순서대로). 1~100개"),
+            fieldWithPath("exercises[].sets[].weight").type(NUMBER).description("무게(kg). 0 이상. 무게를 쓰지 않는 종목은 생략하거나 null").optional(),
+            fieldWithPath("exercises[].sets[].reps").type(NUMBER).description("횟수. 0 이상. 시간으로 기록하는 종목은 생략하거나 null").optional(),
+            fieldWithPath("exercises[].sets[].duration").type(NUMBER).description("수행 시간(초). 0 이상. 시간으로 기록하지 않는 종목은 생략하거나 null").optional(),
+            fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0 이상. 생략하면 0").optional()
+    };
+
+    private static final FieldDescriptor[] WORKOUT_DETAIL_RESPONSE_FIELDS = {
+            fieldWithPath("id").type(STRING).description("운동 기록 ID"),
+            fieldWithPath("routineId").type(STRING).description("이 운동에 쓴 루틴 ID. 루틴 없이 했거나 루틴이 지워졌으면 null").optional(),
+            fieldWithPath("startedAt").type(STRING).description("운동 시작 시각"),
+            fieldWithPath("endedAt").type(STRING).description("운동 종료 시각"),
+            fieldWithPath("pause").type(NUMBER).description("쉰 시간(초). endedAt - startedAt - activeDuration"),
+            fieldWithPath("activeDuration").type(NUMBER).description("실제 운동한 시간(초)"),
+            fieldWithPath("calories").type(NUMBER).description("소모 칼로리(kcal) 추정치. 체중 기록이 없으면 null").optional(),
+            fieldWithPath("exercises").type(ARRAY).description("한 종목(순서대로)"),
+            fieldWithPath("exercises[].id").type(STRING).description("운동 기록 안 종목 항목 ID"),
+            fieldWithPath("exercises[].exerciseId").type(STRING).description("종목 ID"),
+            fieldWithPath("exercises[].exerciseName").type(STRING).description("종목 이름"),
+            fieldWithPath("exercises[].exerciseType").type(STRING).description("종목 기록 방식 (WEIGHT_AND_REPS·REPS_ONLY·DURATION)"),
+            fieldWithPath("exercises[].sortOrder").type(NUMBER).description("종목 순서 (0 부터)"),
+            fieldWithPath("exercises[].sets").type(ARRAY).description("세트(순서대로)"),
+            fieldWithPath("exercises[].sets[].id").type(STRING).description("세트 ID"),
+            fieldWithPath("exercises[].sets[].sortOrder").type(NUMBER).description("세트 순서 (0 부터)"),
+            fieldWithPath("exercises[].sets[].weight").type(NUMBER).description("무게(kg). 기록하지 않았으면 null").optional(),
+            fieldWithPath("exercises[].sets[].reps").type(NUMBER).description("횟수. 기록하지 않았으면 null").optional(),
+            fieldWithPath("exercises[].sets[].duration").type(NUMBER).description("수행 시간(초). 기록하지 않았으면 null").optional(),
+            fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초)"),
+            fieldWithPath("exercises[].sets[].oneRepMax").type(NUMBER).description("1RM 추정치(kg, Epley). weight·reps 중 하나라도 없으면 null").optional(),
+            fieldWithPath("exercises[].sets[].personalRecord").type(BOOLEAN).description("그 종목의 최고 기록 세트 여부")
+    };
+
+    private static WorkoutDetailResponse workoutDetail() {
+        return new WorkoutDetailResponse(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
+                new WorkoutDetailResponse.InnerExerciseResponse(
+                        UUID.fromString("0199a1b2-0000-7000-8000-000000000601"), BENCH_PRESS_ID, "벤치 프레스",
+                        ExerciseType.WEIGHT_AND_REPS, 0, List.of(
+                        new WorkoutDetailResponse.InnerSetResponse(
+                                UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), 0,
+                                new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true))),
+                new WorkoutDetailResponse.InnerExerciseResponse(
+                        UUID.fromString("0199a1b2-0000-7000-8000-000000000602"), PLANK_ID, "플랭크",
+                        ExerciseType.DURATION, 1, List.of(
+                        new WorkoutDetailResponse.InnerSetResponse(
+                                UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
+                                null, null, 60, 60, null, false)))));
+    }
+
+    @Test
+    void 운동_기록_목록_조회() throws Exception {
+        given(workoutQueryService.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), anyInt(), anyInt()))
+                .willReturn(new PaginationResponse<>(List.of(new WorkoutSummaryResponse(
+                        WORKOUT_ID, "가슴·삼두 루틴 A", STARTED_AT, ENDED_AT, 300, 3300, 2, new BigDecimal("600.00"),
+                        Instant.parse("2026-09-27T10:00:05Z"), null)),
+                        false));
+
+        mockMvc.perform(get("/api/v1/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("yearMonth", "2026-09")
+                        .param("routineId", ROUTINE_ID.toString())
+                        .param("page", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("workout-list", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("운동 기록 목록 조회")
+                        .description("본인 운동 기록을 최신순(시작 시각 역순)으로 조회한다. 항목마다 루틴 이름(루틴 없이 했거나 루틴이 지워졌으면 null)·종목 수·총 볼륨을 준다. routineId 를 주면 그 루틴으로 한 기록만 준다(루틴 상세의 회차별 볼륨 추이). page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다. "
+                                + "updatedSince 를 주면 그 시각 이후(초과)에 만들어졌거나 고쳐졌거나 지워진 기록만 updatedAt 오름차순으로 준다. 지운 기록은 deletedAt 이 채워져 온다(주지 않으면 지운 기록은 빠지고 deletedAt 은 항상 null).")
+                        .queryParameters(
+                                parameterWithName("yearMonth").description("조회할 달 (yyyy-MM, KST 기준). 생략하면 전체 기간").optional(),
+                                parameterWithName("routineId").description("이 루틴으로 한 기록만. 생략하면 전체").optional(),
+                                parameterWithName("updatedSince").description("이 시각 이후(초과) 바뀐 기록만 (ISO-8601). 생략하면 지우지 않은 전체").optional(),
+                                parameterWithName("page").type(SimpleType.INTEGER).description("0 부터 시작하는 페이지 번호. 기본 0").optional(),
+                                parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수 (1~100). 기본 20").optional())
+                        .responseFields(
+                                fieldWithPath("items").type(ARRAY).description("운동 기록 목록"),
+                                fieldWithPath("items[].id").type(STRING).description("운동 기록 ID"),
+                                fieldWithPath("items[].routineName").type(STRING).description("루틴 이름. 루틴 없이 했거나 루틴이 지워졌으면 null").optional(),
+                                fieldWithPath("items[].startedAt").type(STRING).description("운동 시작 시각"),
+                                fieldWithPath("items[].endedAt").type(STRING).description("운동 종료 시각"),
+                                fieldWithPath("items[].pause").type(NUMBER).description("쉰 시간(초). endedAt - startedAt - activeDuration"),
+                                fieldWithPath("items[].activeDuration").type(NUMBER).description("실제 운동한 시간(초)"),
+                                fieldWithPath("items[].exerciseCount").type(NUMBER).description("종목 수"),
+                                fieldWithPath("items[].totalVolume").type(NUMBER).description("총 볼륨(kg). 세트별 weight × reps 합, 없으면 0"),
+                                fieldWithPath("items[].updatedAt").type(STRING).description("마지막 수정 시각"),
+                                fieldWithPath("items[].deletedAt").type(STRING).description("지운 시각. updatedSince 를 줬을 때 지운 기록만 채워진다").optional(),
+                                fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
+                        .build()));
+    }
+
+    @Test
+    void 월별_운동_달력_조회() throws Exception {
+        given(workoutQueryService.getWorkoutCalendar(LOGIN_USER_ID, YearMonth.of(2026, 9)))
+                .willReturn(List.of(new WorkoutCalendarDayResponse(
+                        LocalDate.of(2026, 9, 27), 1, 3300, new BigDecimal("600.00"))));
+
+        mockMvc.perform(get("/api/v1/workouts/calendar")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("yearMonth", "2026-09"))
+                .andExpect(status().isOk())
+                .andDo(document("workout-calendar", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("월별 운동 달력 조회")
+                        .description("한 달 동안 운동한 날을 날짜별 집계(횟수·운동 시간·총 볼륨)로 조회한다. 날짜 경계는 KST 기준이다. 운동하지 않은 날은 빠진다.")
+                        .queryParameters(
+                                parameterWithName("yearMonth").description("조회할 달 (yyyy-MM, KST 기준). 필수"))
+                        .responseFields(
+                                fieldWithPath("items").type(ARRAY).description("운동한 날 목록(날짜 오름차순)"),
+                                fieldWithPath("items[].date").type(STRING).description("날짜 (yyyy-MM-dd, KST)"),
+                                fieldWithPath("items[].workoutCount").type(NUMBER).description("그날 운동 기록 수"),
+                                fieldWithPath("items[].totalActiveDuration").type(NUMBER).description("그날 실제 운동한 시간 합(초)"),
+                                fieldWithPath("items[].totalVolume").type(NUMBER).description("그날 총 볼륨(kg). 세트별 weight × reps 합"))
+                        .build()));
+    }
+
+    @Test
+    void 종목별_기록_요약() throws Exception {
+        given(workoutQueryService.getExerciseRecords(LOGIN_USER_ID))
+                .willReturn(List.of(new ExerciseRecordResponse(
+                        BENCH_PRESS_ID, "벤치 프레스", new BigDecimal("60.00"), new BigDecimal("80.00"), 10, null,
+                        new BigDecimal("600.00"), 1, STARTED_AT)));
+
+        mockMvc.perform(get("/api/v1/workouts/exercises/records")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("workout-exercise-records", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("종목별 기록 요약")
+                        .description("내가 한 종목마다 최고 중량·최고 1RM·최고 횟수·최장 시간·누적 볼륨·누적 세트·마지막으로 한 시각을 조회한다. 마지막으로 한 순. 본인 기록만(지운 기록 제외).")
+                        .responseFields(
+                                fieldWithPath("items").type(ARRAY).description("종목별 기록 목록(마지막으로 한 순)"),
+                                fieldWithPath("items[].exerciseId").type(STRING).description("종목 ID"),
+                                fieldWithPath("items[].exerciseName").type(STRING).description("종목 이름"),
+                                fieldWithPath("items[].maxWeight").type(NUMBER).description("최고 무게(kg). 무게 기록이 없으면 null").optional(),
+                                fieldWithPath("items[].maxOneRepMax").type(NUMBER).description("최고 1RM 추정치(kg). 무게·횟수 기록이 없으면 null").optional(),
+                                fieldWithPath("items[].maxReps").type(NUMBER).description("최고 횟수. 횟수 기록이 없으면 null").optional(),
+                                fieldWithPath("items[].maxDuration").type(NUMBER).description("최장 수행 시간(초). 시간 기록이 없으면 null").optional(),
+                                fieldWithPath("items[].totalVolume").type(NUMBER).description("누적 볼륨(kg). 세트별 weight × reps 합, 없으면 0"),
+                                fieldWithPath("items[].setCount").type(NUMBER).description("누적 세트 수"),
+                                fieldWithPath("items[].lastPerformedAt").type(STRING).description("마지막으로 한 운동의 시작 시각"))
+                        .build()));
+    }
+
+    @Test
+    void 종목별_세트_기록_조회() throws Exception {
+        given(workoutQueryService.getExerciseSetHistories(eq(LOGIN_USER_ID), eq(BENCH_PRESS_ID), anyInt(), anyInt()))
+                .willReturn(new PaginationResponse<>(List.of(new ExerciseSetHistoryResponse(
+                        UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), Instant.parse("2026-09-27T10:00:05Z"),
+                        STARTED_AT, 0, new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true)),
+                        false));
+
+        mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", BENCH_PRESS_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("page", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("workout-exercise-sets", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("종목별 세트 기록 조회")
+                        .description("한 종목으로 기록한 세트를 남긴 시각 역순으로 조회한다. 세트마다 운동한 시각(performedAt)과 1RM 추정치를 준다. 그 종목의 최고 기록인 세트는 personalRecord 가 true 다. 본인 기록만(지운 기록 제외). page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
+                        .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
+                        .queryParameters(
+                                parameterWithName("page").type(SimpleType.INTEGER).description("0 부터 시작하는 페이지 번호. 기본 0").optional(),
+                                parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수 (1~100). 기본 20").optional())
+                        .responseFields(
+                                fieldWithPath("items").type(ARRAY).description("세트 기록 목록(남긴 시각 역순)"),
+                                fieldWithPath("items[].id").type(STRING).description("세트 ID"),
+                                fieldWithPath("items[].createdAt").type(STRING).description("세트를 남긴(저장한) 시각"),
+                                fieldWithPath("items[].performedAt").type(STRING).description("운동한 시각(그 운동 기록의 시작 시각)"),
+                                fieldWithPath("items[].sortOrder").type(NUMBER).description("종목 안 세트 순서 (0 부터)"),
+                                fieldWithPath("items[].weight").type(NUMBER).description("무게(kg). 기록하지 않았으면 null").optional(),
+                                fieldWithPath("items[].reps").type(NUMBER).description("횟수. 기록하지 않았으면 null").optional(),
+                                fieldWithPath("items[].duration").type(NUMBER).description("수행 시간(초). 기록하지 않았으면 null").optional(),
+                                fieldWithPath("items[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초)"),
+                                fieldWithPath("items[].oneRepMax").type(NUMBER).description("1RM 추정치(kg, Epley). weight·reps 중 하나라도 없으면 null").optional(),
+                                fieldWithPath("items[].personalRecord").type(BOOLEAN).description("그 종목의 최고 기록 세트 여부"),
+                                fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
+                        .build()));
+    }
+
+    @Test
+    void 운동_기록_상세_조회() throws Exception {
+        given(workoutQueryService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
+
+        mockMvc.perform(get("/api/v1/workouts/{workoutId}", WORKOUT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("workout-detail", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("운동 기록 상세 조회")
+                        .description("운동 기록 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")
+                        .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
+                        .responseFields(WORKOUT_DETAIL_RESPONSE_FIELDS)
+                        .build()));
+    }
+
+    @Test
+    void 운동_기록_저장() throws Exception {
+        given(workoutService.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(WORKOUT_ID);
+        given(workoutQueryService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
+
+        mockMvc.perform(post("/api/v1/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(WORKOUT_BODY))
+                .andExpect(status().isCreated())
+                .andDo(document("workout-create", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("운동 기록 저장")
+                        .description("완료한 운동을 종목·세트까지 통째로 기록하고, 저장된 상세를 조회와 같은 모양으로 돌려준다. "
+                                + "이번 운동이 최고 기록을 갈아치웠다면 그 세트의 personalRecord 가 true 다. "
+                                + "설정의 운동 기록 자동 공유가 켜져 있고 소셜 프로필이 있으면 전체 공개·무게 공개·한마디 없이 피드도 함께 만든다.")
+                        .requestFields(WORKOUT_REQUEST_FIELDS)
+                        .responseFields(WORKOUT_DETAIL_RESPONSE_FIELDS)
+                        .build()));
+    }
+
+    @Test
+    void 운동_기록_전체_수정() throws Exception {
+        mockMvc.perform(put("/api/v1/workouts/{workoutId}", WORKOUT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(WORKOUT_BODY))
+                .andExpect(status().isNoContent())
+                .andDo(document("workout-update", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("운동 기록 전체 수정")
+                        .description("운동 기록을 통째로 교체한다(종목·세트 전량 삭제 후 재삽입). 본문 없이 204 로 답한다. 본인 소유만.")
+                        .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
+                        .requestFields(WORKOUT_REQUEST_FIELDS)
+                        .build()));
+    }
+
+    @Test
+    void 운동_기록_삭제() throws Exception {
+        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", WORKOUT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isNoContent())
+                .andDo(document("workout-delete", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("운동 기록 삭제")
+                        .description("운동 기록을 지운다. 지운 기록은 목록·상세·통계에서 빠지고, 목록에 updatedSince 를 주면 deletedAt 과 함께 온다. 본인 소유만.")
+                        .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
+                        .build()));
+    }
+}

@@ -23,12 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class NotificationController implements NotificationApi {
+public class NotificationController {
 
     private final PushTokenService pushTokenService;
     private final NotificationService notificationService;
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/push-tokens")
     public void registerPushToken(
@@ -38,7 +37,6 @@ public class NotificationController implements NotificationApi {
         pushTokenService.registerPushToken(loginUserId, request);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/notifications")
     public PaginationResponse<NotificationResponse> getNotifications(
@@ -49,14 +47,12 @@ public class NotificationController implements NotificationApi {
         return notificationService.getNotifications(loginUserId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/notifications/unread-count")
     public UnreadNotificationCountResponse getUnreadNotificationCount(@LoginUser UUID loginUserId) {
         return notificationService.getUnreadNotificationCount(loginUserId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PatchMapping("/api/v1/notifications/{notificationId}")
     public void updateNotification(
@@ -67,7 +63,6 @@ public class NotificationController implements NotificationApi {
         notificationService.updateNotification(loginUserId, notificationId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PatchMapping("/api/v1/notifications")
     public void updateNotifications(

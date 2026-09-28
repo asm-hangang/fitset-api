@@ -30,13 +30,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-public class WorkoutController implements WorkoutApi {
+public class WorkoutController {
 
     private final WorkoutQueryService workoutQueryService;
     private final WorkoutService workoutService;
     private final FeedService feedService;
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts")
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
@@ -50,7 +49,6 @@ public class WorkoutController implements WorkoutApi {
         return workoutQueryService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/calendar")
     public ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
@@ -60,14 +58,12 @@ public class WorkoutController implements WorkoutApi {
         return ListApiResponse.of(workoutQueryService.getWorkoutCalendar(loginUserId, yearMonth));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/exercises/records")
     public ListApiResponse<ExerciseRecordResponse> getExerciseRecords(@LoginUser UUID loginUserId) {
         return ListApiResponse.of(workoutQueryService.getExerciseRecords(loginUserId));
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/exercises/{exerciseId}/sets")
     public PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
@@ -79,7 +75,6 @@ public class WorkoutController implements WorkoutApi {
         return workoutQueryService.getExerciseSetHistories(loginUserId, exerciseId, page, limit);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/{workoutId}")
     public WorkoutDetailResponse getWorkout(
@@ -89,7 +84,6 @@ public class WorkoutController implements WorkoutApi {
         return workoutQueryService.getWorkout(loginUserId, workoutId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/workouts")
     public WorkoutDetailResponse createWorkout(
@@ -102,7 +96,6 @@ public class WorkoutController implements WorkoutApi {
         return workoutQueryService.getWorkout(loginUserId, workoutId);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/workouts/{workoutId}")
     public void updateWorkout(
@@ -113,7 +106,6 @@ public class WorkoutController implements WorkoutApi {
         workoutService.updateWorkout(loginUserId, workoutId, request);
     }
 
-    @Override
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/workouts/{workoutId}")
     public void deleteWorkout(
