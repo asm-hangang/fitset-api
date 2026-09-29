@@ -11,3 +11,8 @@ spring:
       # 스키마는 운영 DB 에 직접 적용해 관리한다. 부팅은 매핑과 실제 스키마가 맞는지 검증만 한다.
       ddl-auto: validate
     show-sql: false
+
+logging:
+  structured:
+    format:
+      console: ecs

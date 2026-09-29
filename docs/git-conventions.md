@@ -4,14 +4,15 @@
 
 ## 1. 브랜치 전략
 
-**영속 브랜치는 `develop` 하나다.** 디폴트 브랜치이자 모든 PR 의 대상이고, 머지되면 dev 환경에 자동 배포된다. 모든 작업은 `develop`에서 짧게 파낸 토픽 브랜치에서 진행하고, PR 머지 후 삭제한다.
+**작업 브랜치는 `develop` 하나다.** 디폴트 브랜치이자 모든 PR 의 대상이고, 머지되면 dev 환경에 자동 배포된다. `main` 은 prod 로 내보낼 커밋만 받는다. 모든 작업은 `develop`에서 짧게 파낸 토픽 브랜치에서 진행하고, PR 머지 후 삭제한다.
 
 ```
+main            ← prod. develop 을 머지로만 받는다. 머지해도 배포되지 않는다
 develop         ← 디폴트. 머지 = dev 배포. 직접 커밋 금지
  └─ feat/...     ← develop에서 분기 → 작업 → PR → develop 머지 → 브랜치 삭제
 ```
 
-`main`은 아직 없다. prod 를 올리는 시점에 `develop`에서 만들고, 그때 프로모션 규칙을 여기 적는다.
+**prod 프로모션.** `develop` → `main` PR 을 만들어 **일반 머지(merge commit)** 한다 — squash 하지 않는다(squash 하면 main 과 develop 이력이 갈라져 다음 프로모션마다 충돌한다). 머지만으로는 배포되지 않는다. Actions 의 CD 를 `main` 에서 수동 실행(Run workflow)하면 main 커밋으로 이미지를 빌드해 `fitset-prod` 에 배포한다.
 
 ### 브랜치 이름
 
