@@ -36,12 +36,12 @@ public record LatestModelsResponse(
                 ),
                 latestModels.phaseModels().stream()
                         .map(phaseModel -> new InnerPhaseModelResponse(
-                                phaseModel.exerciseClass(),
+                                phaseModel.className(),
                                 phaseModel.latestVersion(),
                                 signer.phaseUrl(phaseModel.modelUrl()),
                                 signer.phaseUrl(phaseModel.metaUrl()),
                                 phaseModel.updatedAt(),
-                                phaseModel.latestVersion().equals(phaseVersionByClass.get(phaseModel.exerciseClass()))
+                                phaseModel.latestVersion().equals(phaseVersionByClass.get(phaseModel.className()))
                         ))
                         .toList()
         );

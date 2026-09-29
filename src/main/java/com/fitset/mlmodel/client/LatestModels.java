@@ -1,6 +1,5 @@
 package com.fitset.mlmodel.client;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.List;
 
@@ -18,7 +17,7 @@ public record LatestModels(
     }
 
     public record PhaseModel(
-            @JsonProperty("class") String exerciseClass,
+            String className,
             String latestVersion,
             String modelUrl,
             String metaUrl,

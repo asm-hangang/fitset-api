@@ -20,11 +20,12 @@ class MlServerClientTest {
     class ml_server_에_플랫폼별_최신_모델을_묻는다 {
 
         @Test
-        void 소문자_플랫폼_경로로_물어_data_를_꺼낸다() {
+        void 소문자_플랫폼_경로와_배포_환경으로_물어_data_를_꺼낸다() {
             // given
+            MlModelProperties properties = new MlModelProperties("https://ml.test", "dev", "fitset-models", "fitset-phase-models");
             RestClient.Builder builder = RestClient.builder().baseUrl("https://ml.test");
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-            server.expect(requestTo("https://ml.test/api/v1/internal/ios/models/latest"))
+            server.expect(requestTo("https://ml.test/api/v1/internal/ios/models/latest?env=dev"))
                     .andExpect(method(HttpMethod.GET))
                     .andRespond(withSuccess("""
                             {
@@ -38,7 +39,7 @@ class MlServerClientTest {
                                 },
                                 "phaseModels": [
                                   {
-                                    "class": "PUSHUP",
+                                    "className": "PUSHUP",
                                     "latestVersion": "v1.1",
                                     "modelUrl": "ios/001_PUSHUP/v1.1/FitSetPhase.mlpackage.zip",
                                     "metaUrl": "ios/001_PUSHUP/v1.1/meta.json",
@@ -50,7 +51,7 @@ class MlServerClientTest {
                             """, MediaType.APPLICATION_JSON));
 
             // when
-            LatestModels latestModels = new MlServerClient(builder.build()).getLatestModels(Platform.IOS);
+            LatestModels latestModels = new MlServerClient(builder.build(), properties).getLatestModels(Platform.IOS);
 
             // then
             server.verify();
@@ -58,7 +59,7 @@ class MlServerClientTest {
             assertThat(latestModels.classifier().updatedAt()).isEqualTo(Instant.parse("2026-09-26T09:00:00Z"));
             assertThat(latestModels.phaseModels()).singleElement()
                     .satisfies(phaseModel -> {
-                        assertThat(phaseModel.exerciseClass()).isEqualTo("PUSHUP");
+                        assertThat(phaseModel.className()).isEqualTo("PUSHUP");
                         assertThat(phaseModel.metaUrl()).isEqualTo("ios/001_PUSHUP/v1.1/meta.json");
                     });
         }
