@@ -414,3 +414,24 @@ CREATE TABLE IF NOT EXISTS notification (
     CONSTRAINT fk_notification_feed      FOREIGN KEY (feed_id)      REFERENCES feed (id),
     CONSTRAINT fk_notification_comment   FOREIGN KEY (comment_id)   REFERENCES feed_comment (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 사용자가 피드 글·댓글·사용자를 신고한다. 대상이 지워지거나 작성자가 탈퇴해도 운영자가 확인할 수 있게
+-- 신고 순간의 작성자·닉네임·제목·본문을 함께 담고, 그래서 대상·사용자에 외래 키를 걸지 않는다.
+-- uk_report: 한 사람은 한 대상을 한 번만 신고한다. 서비스가 중복을 거르지만 동시 요청의 보루다.
+CREATE TABLE IF NOT EXISTS report (
+    id              BINARY(16)   NOT NULL,
+    reporter_id     BINARY(16)   NOT NULL,
+    target_type     ENUM('COMMENT', 'FEED', 'USER') NOT NULL,
+    target_id       BINARY(16)   NOT NULL,
+    target_user_id  BINARY(16)   NOT NULL,
+    target_nickname VARCHAR(255) NOT NULL,
+    target_title    VARCHAR(255) NULL,
+    target_content  VARCHAR(500) NULL,
+    reason          ENUM('ABUSE', 'HATE', 'OTHER', 'SEXUAL', 'SPAM') NOT NULL,
+    detail          VARCHAR(500) NULL,
+    status          ENUM('DISMISSED', 'RECEIVED', 'RESOLVED') NOT NULL,
+    created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report (reporter_id, target_type, target_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

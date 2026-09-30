@@ -1,0 +1,83 @@
+package com.fitset.report.domain;
+
+import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(
+        name = "report",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"reporter_id", "target_type", "target_id"}))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Report extends BaseEntity {
+
+    @Column(name = "reporter_id", nullable = false)
+    private UUID reporterId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target_type", nullable = false)
+    private ReportTargetType targetType;
+
+    @Column(name = "target_id", nullable = false)
+    private UUID targetId;
+
+    @Column(name = "target_user_id", nullable = false)
+    private UUID targetUserId;
+
+    @Column(name = "target_nickname", nullable = false)
+    private String targetNickname;
+
+    @Column(name = "target_title")
+    private String targetTitle;
+
+    @Column(name = "target_content", length = 500)
+    private String targetContent;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReportReason reason;
+
+    @Column(length = 500)
+    private String detail;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReportStatus status;
+
+    public Report(
+            UUID reporterId,
+            ReportTargetType targetType,
+            UUID targetId,
+            UUID targetUserId,
+            String targetNickname,
+            String targetTitle,
+            String targetContent,
+            ReportReason reason,
+            String detail
+    ) {
+        if (reporterId.equals(targetUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
+        }
+        this.reporterId = reporterId;
+        this.targetType = targetType;
+        this.targetId = targetId;
+        this.targetUserId = targetUserId;
+        this.targetNickname = targetNickname;
+        this.targetTitle = targetTitle;
+        this.targetContent = targetContent;
+        this.reason = reason;
+        this.detail = detail;
+        this.status = ReportStatus.RECEIVED;
+    }
+}
