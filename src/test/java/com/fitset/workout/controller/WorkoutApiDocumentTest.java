@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -40,6 +41,7 @@ import org.springframework.restdocs.payload.FieldDescriptor;
 class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "워크아웃";
+    private static final UUID CLIENT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
     private static final UUID WORKOUT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000501");
     private static final UUID ROUTINE_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000101");
     private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
@@ -82,6 +84,14 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].duration").type(NUMBER).description("수행 시간(초). 0 이상. 시간으로 기록하지 않는 종목은 생략하거나 null").optional(),
             fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0 이상. 생략하면 0").optional()
     };
+
+    private static final String WORKOUT_CREATE_BODY =
+            WORKOUT_BODY.replaceFirst("\\{", "{\n  \"clientId\": \"" + CLIENT_ID + "\",");
+
+    private static final FieldDescriptor[] WORKOUT_CREATE_REQUEST_FIELDS = Stream.concat(
+                    Stream.of(fieldWithPath("clientId").type(STRING).description("앱이 만든 식별자(UUID). 필수. 같은 사용자가 같은 clientId 로 다시 보내면 새로 만들지 않고 처음 만든 것을 그대로 돌려준다")),
+                    Stream.of(WORKOUT_REQUEST_FIELDS))
+            .toArray(FieldDescriptor[]::new);
 
     private static final FieldDescriptor[] WORKOUT_DETAIL_RESPONSE_FIELDS = {
             fieldWithPath("id").type(STRING).description("운동 기록 ID"),
@@ -280,15 +290,17 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
         mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(WORKOUT_BODY))
+                        .content(WORKOUT_CREATE_BODY))
                 .andExpect(status().isCreated())
                 .andDo(document("workout-create", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("운동 기록 저장")
                         .description("완료한 운동을 종목·세트까지 통째로 기록하고, 저장된 상세를 조회와 같은 모양으로 돌려준다. "
                                 + "이번 운동이 최고 기록을 갈아치웠다면 그 세트의 personalRecord 가 true 다. "
-                                + "설정의 운동 기록 자동 공유가 켜져 있고 소셜 프로필이 있으면 전체 공개·무게 공개·한마디 없이 피드도 함께 만든다.")
-                        .requestFields(WORKOUT_REQUEST_FIELDS)
+                                + "설정의 운동 기록 자동 공유가 켜져 있고 소셜 프로필이 있으면 전체 공개·무게 공개·한마디 없이 피드도 함께 만든다. "
+                                + "같은 clientId 로 다시 보내면 새로 만들거나 피드를 다시 만들지 않고 처음 저장한 상세를 201 로 돌려준다(본문 내용은 무시). "
+                                + "그 기록을 이미 지웠으면 409 WORKOUT_DELETED.")
+                        .requestFields(WORKOUT_CREATE_REQUEST_FIELDS)
                         .responseFields(WORKOUT_DETAIL_RESPONSE_FIELDS)
                         .build()));
     }

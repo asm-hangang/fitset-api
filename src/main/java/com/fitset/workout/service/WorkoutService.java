@@ -5,8 +5,10 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.dto.UpdateWorkoutRequest;
 import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,14 @@ public class WorkoutService {
     private final ExerciseRepository exerciseRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
 
+    @Transactional(readOnly = true)
+    public Optional<UUID> findWorkoutId(UUID loginUserId, UUID clientId) {
+        Optional<Workout> found = workoutRepository.findByUserIdAndClientId(loginUserId, clientId);
+        found.ifPresent(Workout::verifyNotDeleted);
+
+        return found.map(Workout::getId);
+    }
+
     public UUID createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
         verifyWorkoutTemplateExists(request.routineId());
         verifyExercisesExist(request.exerciseIds());
@@ -29,14 +39,14 @@ public class WorkoutService {
         return workoutRepository.save(request.toWorkout(loginUserId)).getId();
     }
 
-    public void updateWorkout(UUID loginUserId, UUID workoutId, CreateWorkoutRequest request) {
+    public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
         Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(workoutId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
         verifyWorkoutTemplateExists(request.routineId());
         verifyExercisesExist(request.exerciseIds());
 
-        workout.replaceWith(request.toWorkout(loginUserId));
+        workout.replaceWith(request.toWorkout(loginUserId, workout.getClientId()));
     }
 
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {

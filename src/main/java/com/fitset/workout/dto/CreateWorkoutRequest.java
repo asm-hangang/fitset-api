@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public record CreateWorkoutRequest(
+        @NotNull UUID clientId,
         UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
@@ -28,7 +29,7 @@ public record CreateWorkoutRequest(
     }
 
     public Workout toWorkout(UUID userId) {
-        Workout workout = new Workout(userId, routineId, startedAt, endedAt, activeDuration);
+        Workout workout = new Workout(userId, clientId, routineId, startedAt, endedAt, activeDuration);
         addExercisesTo(workout);
 
         return workout;

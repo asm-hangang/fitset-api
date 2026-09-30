@@ -67,7 +67,7 @@ class WorkoutStatsResponseTest {
 
         private Workout 한_시간_운동(String startedAt) {
             Instant start = Instant.parse(startedAt);
-            return new Workout(USER_ID, null, start, start.plusSeconds(3600), 3600);
+            return new Workout(USER_ID, UUID.randomUUID(), null, start, start.plusSeconds(3600), 3600);
         }
 
         private BodyWeightHistory 체중(String weight, String measuredAt) {
