@@ -36,7 +36,7 @@ class SlackErrorNotifierTest {
                             Matchers.containsString("java.lang.IllegalStateException: boom"))))
                     .andRespond(withSuccess());
             SlackErrorNotifier notifier = new SlackErrorNotifier(
-                    new SlackProperties(WEBHOOK_URL), builder.build(), new SyncTaskExecutor());
+                    new SlackProperties(WEBHOOK_URL, null), builder.build(), new SyncTaskExecutor());
 
             // when
             notifier.notify(ServerErrorCode.INTERNAL_ERROR, new IllegalStateException("boom"),
@@ -52,7 +52,7 @@ class SlackErrorNotifierTest {
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             SlackErrorNotifier notifier = new SlackErrorNotifier(
-                    new SlackProperties(""), builder.build(), new SyncTaskExecutor());
+                    new SlackProperties("", null), builder.build(), new SyncTaskExecutor());
 
             // when
             notifier.notify(ServerErrorCode.INTERNAL_ERROR, new IllegalStateException("boom"),
@@ -69,7 +69,7 @@ class SlackErrorNotifierTest {
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             server.expect(requestTo(WEBHOOK_URL)).andRespond(withServerError());
             SlackErrorNotifier notifier = new SlackErrorNotifier(
-                    new SlackProperties(WEBHOOK_URL), builder.build(), new SyncTaskExecutor());
+                    new SlackProperties(WEBHOOK_URL, null), builder.build(), new SyncTaskExecutor());
 
             // when
             notifier.notify(ServerErrorCode.INTERNAL_ERROR, new IllegalStateException("boom"),

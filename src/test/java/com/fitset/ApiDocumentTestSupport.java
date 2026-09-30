@@ -18,6 +18,7 @@ import com.fitset.notification.service.PushTokenService;
 import com.fitset.ranking.service.WorkoutDurationRankingService;
 import com.fitset.ranking.service.WorkoutVolumeRankingService;
 import com.fitset.recovery.service.MuscleRecoveryService;
+import com.fitset.report.service.ReportService;
 import com.fitset.social.service.BlockService;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
@@ -78,6 +79,8 @@ public abstract class ApiDocumentTestSupport {
     protected WorkoutDurationRankingService workoutDurationRankingService;
     @MockitoBean
     protected MuscleRecoveryService muscleRecoveryService;
+    @MockitoBean
+    protected ReportService reportService;
     @MockitoBean
     protected FeedService feedService;
     @MockitoBean
