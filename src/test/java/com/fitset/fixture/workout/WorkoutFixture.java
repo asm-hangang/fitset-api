@@ -26,7 +26,7 @@ public final class WorkoutFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        return new CreateWorkoutRequest(workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
+        return new CreateWorkoutRequest(UUID.randomUUID(), workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
                 List.of(new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
                         new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))));

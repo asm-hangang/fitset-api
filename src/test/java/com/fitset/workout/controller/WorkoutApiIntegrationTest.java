@@ -52,6 +52,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
     private String commitBody(UUID workoutTemplateId, UUID exerciseId) {
         return """
                 {
+                  "clientId": "%s",
                   "routineId": %s,
                   "startedAt": "2026-07-03T09:00:00Z",
                   "endedAt": "2026-07-03T10:05:00Z",
@@ -64,7 +65,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                       ]
                     }
                   ]
-                }""".formatted(workoutTemplateId == null ? "null" : "\"" + workoutTemplateId + "\"", exerciseId);
+                }""".formatted(UUID.randomUUID(), workoutTemplateId == null ? "null" : "\"" + workoutTemplateId + "\"", exerciseId);
     }
 
     @Nested
@@ -186,6 +187,111 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content(commitBody(UUID.randomUUID())))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    @Nested
+    class 앱이_같은_운동_기록을_다시_보내도_하나만_저장된다 {
+
+        private String bodyWith(UUID clientId, UUID exerciseId) {
+            return commitBody(exerciseId).replaceFirst("\"clientId\": \"[^\"]+\"", "\"clientId\": \"" + clientId + "\"");
+        }
+
+        private long 운동_기록_수(UUID userId) {
+            em.flush();
+            em.clear();
+            return em.createQuery("select count(w) from Workout w where w.userId = :userId", Long.class)
+                    .setParameter("userId", userId)
+                    .getSingleResult();
+        }
+
+        @Test
+        void 같은_clientId면_내용이_달라도_처음_저장한_기록을_201로_돌려준다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID clientId = UUID.randomUUID();
+            UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+
+            // when & then
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(bodyWith(clientId, bench.getId()).replace("62.5", "100.0")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.id").value(workoutId.toString()))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(62.5));
+            assertThat(운동_기록_수(userId)).isEqualTo(1);
+        }
+
+        @Test
+        void 다른_사용자가_같은_clientId를_보내면_따로_저장한다() throws Exception {
+            // given
+            UUID clientId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID otherWorkoutId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
+
+            // when
+            UUID workoutId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
+
+            // then
+            assertThat(workoutId).isNotEqualTo(otherWorkoutId);
+        }
+
+        @Test
+        void 지운_기록의_clientId면_409_WORKOUT_DELETED() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID clientId = UUID.randomUUID();
+            UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isNoContent());
+
+            // when & then
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(bodyWith(clientId, bench.getId())))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("WORKOUT_DELETED"));
+            assertThat(운동_기록_수(userId)).isEqualTo(1);
+        }
+
+        @Test
+        void clientId가_없으면_400_INVALID_REQUEST() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            // when & then
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId()).replaceFirst("\"clientId\": \"[^\"]+\",", "")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 수정해도_처음_보낸_clientId로_알아본다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID clientId = UUID.randomUUID();
+            UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(bodyWith(UUID.randomUUID(), bench.getId())))
+                    .andExpect(status().isNoContent());
+
+            // when
+            UUID resentWorkoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+
+            // then
+            assertThat(resentWorkoutId).isEqualTo(workoutId);
         }
     }
 
@@ -761,12 +867,13 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         private String recordBody(UUID exerciseId, String sets) {
             return """
                     {
+                      "clientId": "%s",
                       "routineId": null,
                       "startedAt": "2026-07-03T09:00:00Z",
                       "endedAt": "2026-07-03T10:05:00Z",
                       "activeDuration": 3600,
                       "exercises": [ { "exerciseId": "%s", "sets": [ %s ] } ]
-                    }""".formatted(exerciseId, sets);
+                    }""".formatted(UUID.randomUUID(), exerciseId, sets);
         }
 
         @Test
@@ -1045,7 +1152,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID ownerId = UUID.randomUUID();
             Exercise pullUp = ExercisePersister.persistPullUp(em, ExercisePersister.persistBenchPress(em).getEquipmentId());
             Exercise plank = ExercisePersister.persistPlank(em, pullUp.getEquipmentId());
-            Workout workout = new Workout(ownerId, null,
+            Workout workout = new Workout(ownerId, UUID.randomUUID(), null,
                     Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z"), 3600);
             WorkoutExercise pullUpSets = workout.addExercise(pullUp.getId());
             pullUpSets.addSet(null, 8, null, 60);
@@ -1113,6 +1220,24 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                 assertThat(feed.isHideWeight()).isFalse();
                 assertThat(feed.getContent()).isNull();
             });
+        }
+
+        @Test
+        void 같은_기록을_다시_보내도_피드는_하나다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            자동_공유를_켠다(userId);
+            String body = commitBody(bench.getId());
+            UUID workoutId = 커밋한다(userId, body);
+
+            // when
+            커밋한다(userId, body);
+
+            // then
+            assertThat(피드()).singleElement()
+                    .satisfies(feed -> assertThat(feed.getWorkoutId()).isEqualTo(workoutId));
         }
 
         @Test

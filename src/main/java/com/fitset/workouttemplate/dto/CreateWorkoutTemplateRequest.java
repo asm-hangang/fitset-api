@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public record CreateWorkoutTemplateRequest(
+        @NotNull UUID clientId,
         @NotBlank String name,
         Boolean isAiGenerated,
         @NotEmpty @Size(max = 100) @Valid List<InnerExerciseRequest> exercises
@@ -27,7 +28,7 @@ public record CreateWorkoutTemplateRequest(
 
     public WorkoutTemplate toWorkoutTemplate(UUID userId) {
         WorkoutTemplate workoutTemplate =
-                new WorkoutTemplate(userId, name, Boolean.TRUE.equals(isAiGenerated));
+                new WorkoutTemplate(userId, clientId, name, Boolean.TRUE.equals(isAiGenerated));
         exercises.forEach(exercise -> exercise.addTo(workoutTemplate));
 
         return workoutTemplate;

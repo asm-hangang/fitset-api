@@ -199,15 +199,18 @@ CREATE TABLE IF NOT EXISTS user_favorite_exercise (
 -- 루틴(운동 템플릿) 계층: workout_template → workout_exercise_template → workout_exercise_set_template.
 -- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.
+-- client_id: 앱이 만든 식별자. 재전송된 생성 요청을 (user_id, client_id) 로 알아보고 처음 만든 것을 돌려준다. 지운 행도 제약에 남는다.
 CREATE TABLE IF NOT EXISTS workout_template (
     id              BINARY(16)   NOT NULL,
     user_id         BINARY(16)   NOT NULL,
+    client_id       BINARY(16)   NOT NULL,
     name            VARCHAR(255) NOT NULL,
     is_ai_generated BIT(1)       NOT NULL,
     created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at      DATETIME(6),
     PRIMARY KEY (id),
+    UNIQUE KEY uk_workout_template_client (user_id, client_id),
     CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -242,10 +245,12 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_template (
 -- 루틴이 삭제돼도 운동 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
 --   루틴은 deleted_at 으로 지우므로 FK 가 돌지 않는다. 루틴을 지울 때 애플리케이션이 workout_template_id 를 NULL 로 비운다.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.
+-- client_id: 앱이 만든 식별자. 재전송된 생성 요청을 (user_id, client_id) 로 알아보고 처음 만든 것을 돌려준다. 지운 행도 제약에 남는다.
 -- idx_workout_history_started_at: 랭킹은 사용자로 먼저 좁히지 못하고 기간으로만 걸러 전 사용자를 접는다. 그 범위 스캔용.
 CREATE TABLE IF NOT EXISTS workout_history (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,
+    client_id               BINARY(16)  NOT NULL,
     workout_template_id              BINARY(16),
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
@@ -254,6 +259,7 @@ CREATE TABLE IF NOT EXISTS workout_history (
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at              DATETIME(6),
     PRIMARY KEY (id),
+    UNIQUE KEY uk_workout_history_client (user_id, client_id),
     KEY idx_workout_history_started_at (started_at),
     CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL

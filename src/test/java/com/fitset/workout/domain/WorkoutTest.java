@@ -1,7 +1,11 @@
 package com.fitset.workout.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.fixture.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,7 +31,7 @@ class WorkoutTest {
         void 소수점은_반올림한다() {
             // given
             Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
-            Workout workout = new Workout(UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3150);
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3150);
 
             // when & then
             assertThat(workout.calories(new BigDecimal("72.4"))).isEqualTo(222);
@@ -41,7 +45,7 @@ class WorkoutTest {
         void 종목마다_세트를_더한다() {
             // given
             Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
-            Workout workout = new Workout(UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
             workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
             WorkoutExercise second = workout.addExercise(UUID.randomUUID());
             second.addSet(new BigDecimal("40"), 8, null, 90);
@@ -49,6 +53,32 @@ class WorkoutTest {
 
             // when & then
             assertThat(workout.setCount()).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    class 지운_운동_기록은_다시_만들_수_없다 {
+
+        @Test
+        void 지웠으면_WORKOUT_DELETED_예외() {
+            // given
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toWorkout(UUID.randomUUID());
+            workout.delete();
+
+            // when & then
+            assertThatThrownBy(workout::verifyNotDeleted)
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_DELETED);
+        }
+
+        @Test
+        void 지우지_않았으면_통과한다() {
+            // given
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toWorkout(UUID.randomUUID());
+
+            // when & then
+            assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();
         }
     }
 }

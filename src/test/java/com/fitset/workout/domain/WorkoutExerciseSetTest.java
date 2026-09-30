@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class WorkoutExerciseSetTest {
 
     private static BigDecimal oneRepMaxOf(String weight, Integer reps) {
-        Workout workout = new Workout(UUID.randomUUID(), null,
+        Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                 Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
 
         return workout.addExercise(UUID.randomUUID())

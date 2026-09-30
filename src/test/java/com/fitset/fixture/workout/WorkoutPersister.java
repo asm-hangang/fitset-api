@@ -46,7 +46,7 @@ public final class WorkoutPersister {
             Instant endedAt
     ) {
         Workout workout = new Workout(
-                userId, null, startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS);
+                userId, UUID.randomUUID(), null, startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS);
         workout.addExercise(exercise.getId()).addSet(null, 10, null, 60);
 
         persist(em, workout);

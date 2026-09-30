@@ -14,6 +14,8 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
 
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
 
+    Optional<Workout> findByUserIdAndClientId(UUID userId, UUID clientId);
+
     @Query("select w.startedAt from Workout w where w.userId = :userId and w.deletedAt is null")
     List<Instant> findStartedAtByUserId(UUID userId);
 

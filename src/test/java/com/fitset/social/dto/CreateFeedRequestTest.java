@@ -84,7 +84,7 @@ class CreateFeedRequestTest {
             UUID chestId = UUID.randomUUID();
             UUID tricepsId = UUID.randomUUID();
             UUID shoulderId = UUID.randomUUID();
-            Workout workout = new CreateWorkoutRequest(null,
+            Workout workout = new CreateWorkoutRequest(UUID.randomUUID(), null,
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:00:00Z"), 3000,
                     List.of(new InnerExerciseRequest(benchId, List.of(new InnerSetRequest(new BigDecimal("60.00"), 10, 0, 0))),
                             new InnerExerciseRequest(dipsId, List.of(new InnerSetRequest(null, 12, 0, 0)))))

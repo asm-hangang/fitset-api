@@ -31,7 +31,7 @@ class CreateWorkoutRequestTest {
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
     private static CreateWorkoutRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises) {
-        return new CreateWorkoutRequest(null, STARTED, ENDED, activeDuration, exercises);
+        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, activeDuration, exercises);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {

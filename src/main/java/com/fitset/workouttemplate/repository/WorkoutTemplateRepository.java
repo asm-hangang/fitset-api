@@ -9,6 +9,8 @@ public interface WorkoutTemplateRepository extends Repository<WorkoutTemplate, U
 
     Optional<WorkoutTemplate> findByIdAndDeletedAtIsNull(UUID id);
 
+    Optional<WorkoutTemplate> findByUserIdAndClientId(UUID userId, UUID clientId);
+
     boolean existsByIdAndDeletedAtIsNull(UUID id);
 
     WorkoutTemplate save(WorkoutTemplate workoutTemplate);
