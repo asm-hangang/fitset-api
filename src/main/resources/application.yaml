@@ -60,6 +60,7 @@ fitset:
     service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략.
   ml-model:
     server-base-url: ${ML_SERVER_BASE_URL:}   # 최신 모델을 묻는 ml-server. 미설정 시 기동을 막는다(로컬은 application-local.yaml).
+    env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다.
     classifier-bucket: fitset-models
     phase-bucket: fitset-phase-models
 
