@@ -20,16 +20,17 @@ class MlServerClientTest {
     class ml_server_에_플랫폼별_최신_모델을_묻는다 {
 
         @Test
-        void 소문자_플랫폼_경로로_물어_data_를_꺼낸다() {
+        void 소문자_플랫폼_경로와_배포_환경으로_물어_data_를_꺼낸다() {
             // given
             RestClient.Builder builder = RestClient.builder().baseUrl("https://ml.test");
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-            server.expect(requestTo("https://ml.test/api/v1/internal/ios/models/latest"))
+            server.expect(requestTo("https://ml.test/api/v1/internal/ios/models/latest?env=dev"))
                     .andExpect(method(HttpMethod.GET))
                     .andRespond(withSuccess("""
                             {
                               "traceId": "b9f7de6553764cfeb5dc83940f35b674",
                               "data": {
+                                "env": "dev",
                                 "classifier": {
                                   "latestVersion": "v1.3",
                                   "modelUrl": "ios/v1.3/FitSet.mlpackage.zip",
@@ -50,7 +51,9 @@ class MlServerClientTest {
                             """, MediaType.APPLICATION_JSON));
 
             // when
-            LatestModels latestModels = new MlServerClient(builder.build()).getLatestModels(Platform.IOS);
+            LatestModels latestModels = new MlServerClient(builder.build(),
+                    new MlModelProperties("https://ml.test", "dev", "fitset-models", "fitset-phase-models"))
+                    .getLatestModels(Platform.IOS);
 
             // then
             server.verify();
