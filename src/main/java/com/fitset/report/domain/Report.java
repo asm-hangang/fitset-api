@@ -80,4 +80,18 @@ public class Report extends BaseEntity {
         this.detail = detail;
         this.status = ReportStatus.RECEIVED;
     }
+
+    public void verifyReceived() {
+        if (status != ReportStatus.RECEIVED) {
+            throw new FitsetClientErrorException(ClientErrorCode.REPORT_ALREADY_HANDLED);
+        }
+    }
+
+    public void handle(ReportStatus status) {
+        verifyReceived();
+        if (status == ReportStatus.RECEIVED) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        this.status = status;
+    }
 }

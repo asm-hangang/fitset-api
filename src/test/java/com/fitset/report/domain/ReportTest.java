@@ -40,4 +40,45 @@ class ReportTest {
                     .isEqualTo(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
         }
     }
+
+    @Nested
+    class 관리자는_접수된_신고를_처리할_수_있다 {
+
+        @Test
+        void 접수_상태면_요청한_상태로_바뀐다() {
+            // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
+
+            // when
+            report.handle(ReportStatus.RESOLVED);
+
+            // then
+            assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
+        }
+
+        @Test
+        void 이미_처리된_신고면_REPORT_ALREADY_HANDLED_예외() {
+            // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
+            report.handle(ReportStatus.DISMISSED);
+
+            // when & then
+            assertThatThrownBy(() -> report.handle(ReportStatus.RESOLVED))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
+        }
+
+        @Test
+        void 접수_상태로_되돌리면_INVALID_REQUEST_예외() {
+            // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
+
+            // when & then
+            assertThatThrownBy(() -> report.handle(ReportStatus.RECEIVED))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
 }

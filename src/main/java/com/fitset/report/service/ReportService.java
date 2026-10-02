@@ -1,19 +1,28 @@
 package com.fitset.report.service;
 
+import com.fitset._common.dto.PageQuery;
+import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.admin.dto.AdminReportResponse;
+import com.fitset.admin.dto.UpdateReportRequest;
+import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.report.client.SlackReportNotifier;
 import com.fitset.report.domain.Report;
+import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.dto.CreateReportRequest;
 import com.fitset.report.repository.ReportRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
+import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
+import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,8 +34,23 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final FeedLikeRepository feedLikeRepository;
+    private final NotificationRepository notificationRepository;
     private final UserProfileRepository userProfileRepository;
     private final SlackReportNotifier slackReportNotifier;
+
+    @Transactional(readOnly = true)
+    public PaginationResponse<AdminReportResponse> getReports(ReportStatus status, int page, int limit) {
+        Slice<Report> found = reportRepository.findPageByStatus(status, PageQuery.of(page, limit).toPageRequest());
+
+        return new PaginationResponse<>(
+                AdminReportResponse.ofAll(
+                        found.getContent(),
+                        userProfileRepository.findAllByUserIdIn(
+                                found.getContent().stream().map(Report::getReporterId).toList())),
+                found.hasNext());
+    }
 
     public void createReport(UUID loginUserId, CreateReportRequest request) {
         if (reportRepository.existsByReporterIdAndTargetTypeAndTargetId(
@@ -58,5 +82,35 @@ public class ReportService {
 
         reportRepository.save(report);
         slackReportNotifier.notify(report);
+    }
+
+    public void updateReport(UUID reportId, UpdateReportRequest request) {
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.REPORT_NOT_FOUND));
+        report.verifyReceived();
+
+        reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
+                        report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED)
+                .forEach(sameTargetReport -> sameTargetReport.handle(request.status()));
+        if (request.status() != ReportStatus.RESOLVED) {
+            return;
+        }
+
+        switch (report.getTargetType()) {
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feed -> {
+                notificationRepository.deleteAllByFeedId(feed.getId());
+                feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+                feedCommentRepository.deleteAllByFeedId(feed.getId());
+                feedLikeRepository.deleteAllByFeedId(feed.getId());
+                feedRepository.delete(feed);
+            });
+            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(comment -> {
+                feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
+                notificationRepository.deleteAllByCommentId(comment.getId());
+                feedCommentRepository.delete(comment);
+            });
+            case USER -> {
+            }
+        }
     }
 }
