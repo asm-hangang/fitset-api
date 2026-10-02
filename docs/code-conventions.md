@@ -12,6 +12,7 @@
 src/main/java/com/fitset
 ├── _config/          전역 설정 — QuerydslConfig · AuthConfig ·
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
+│                     LoginAdmin · LoginAdminArgumentResolver · AdminAuthInterceptor ·
 │                     RequestLoggingFilter · ClientLoggingInterceptor ·
 │                     OAuthClientConfig · SlackClientConfig · MediaConfig · FcmConfig · MlModelClientConfig
 ├── _common/          feature 가 아닌 것들
@@ -40,8 +41,10 @@ src/main/java/com/fitset
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
 ├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
-└── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
-    └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
+├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
+│   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
+└── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · dto/ 만 둔다
+                      서비스·엔티티·리포지토리는 각 feature 에 있다(관리자 계정은 auth, 신고 처리는 report)
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
@@ -52,6 +55,7 @@ src/main/java/com/fitset
 - **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**
 - **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
+- **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 유스케이스는 대상 feature 의 서비스에 더해 그 feature 의 엔티티·리포지토리를 그대로 쓴다. 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
 - 최상위 패키지에는 애플리케이션 클래스만 둔다. feature 가 아닌 폴더는 `_` 접두어를 달아 목록 맨 앞에 모인다(`_config`·`_common`).
 
 ### 기술 격리

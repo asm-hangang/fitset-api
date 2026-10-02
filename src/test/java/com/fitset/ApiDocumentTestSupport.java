@@ -9,6 +9,7 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset._config.JwtAuthenticationFilter;
 import com.fitset.auth.jwt.JwtProvider;
+import com.fitset.auth.service.AdminAuthService;
 import com.fitset.auth.service.AuthService;
 import com.fitset.auth.service.WithdrawalService;
 import com.fitset.exercise.service.ExerciseService;
@@ -51,6 +52,7 @@ import org.springframework.web.context.WebApplicationContext;
 public abstract class ApiDocumentTestSupport {
 
     protected static final UUID LOGIN_USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000001");
+    protected static final UUID LOGIN_ADMIN_ID = UUID.fromString("0199a1b2-0000-7000-8000-0000000000a1");
 
     @Autowired
     private WebApplicationContext context;
@@ -61,6 +63,8 @@ public abstract class ApiDocumentTestSupport {
     @Autowired
     private JwtProvider jwtProvider;
 
+    @MockitoBean
+    protected AdminAuthService adminAuthService;
     @MockitoBean
     protected AuthService authService;
     @MockitoBean
@@ -120,6 +124,10 @@ public abstract class ApiDocumentTestSupport {
 
     protected String bearer() {
         return "Bearer " + jwtProvider.createAccessToken(LOGIN_USER_ID);
+    }
+
+    protected String adminBearer() {
+        return "Bearer " + jwtProvider.createAdminAccessToken(LOGIN_ADMIN_ID);
     }
 
     protected ResultHandler document(String identifier, ResourceSnippetParameters parameters) {

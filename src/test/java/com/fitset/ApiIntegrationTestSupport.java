@@ -45,4 +45,8 @@ public abstract class ApiIntegrationTestSupport {
     protected String bearer(UUID userId) {
         return "Bearer " + jwtProvider.createAccessToken(userId);
     }
+
+    protected String adminBearer(UUID adminId) {
+        return "Bearer " + jwtProvider.createAdminAccessToken(adminId);
+    }
 }

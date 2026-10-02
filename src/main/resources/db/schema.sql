@@ -26,6 +26,19 @@ CREATE TABLE IF NOT EXISTS social_user (
     UNIQUE KEY uk_social_user_provider_identity (provider, provider_user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- 관리자 계정. 앱 사용자(social_user)와 섞이지 않게 따로 두고, 계정은 DB 에 직접 넣는다(가입 API 없음).
+-- password_hash: BCrypt 해시.
+CREATE TABLE IF NOT EXISTS admin_account (
+    id            BINARY(16)   NOT NULL,
+    login_id      VARCHAR(50)  NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    name          VARCHAR(50)  NOT NULL,
+    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_admin_account_login_id (login_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS user_profile (
     id                BINARY(16)     NOT NULL,
     user_id           BINARY(16)     NOT NULL,
