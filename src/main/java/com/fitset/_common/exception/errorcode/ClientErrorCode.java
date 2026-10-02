@@ -40,7 +40,9 @@ public enum ClientErrorCode implements ErrorCode {
     COMMENT_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 댓글에 접근할 수 없습니다."),
     NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."),
     NOTIFICATION_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 알림에 접근할 수 없습니다."),
-    REPORT_SELF_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "자신의 글·댓글이나 자기 자신은 신고할 수 없습니다.");
+    REPORT_SELF_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "자신의 글·댓글이나 자기 자신은 신고할 수 없습니다."),
+    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "신고를 찾을 수 없습니다."),
+    REPORT_ALREADY_HANDLED(HttpStatus.CONFLICT, "이미 처리된 신고입니다.");
 
     private final HttpStatus status;
     private final String message;
