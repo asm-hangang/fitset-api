@@ -26,6 +26,8 @@ public interface UserRepository extends Repository<SocialUser, UUID> {
 
     Optional<SocialUser> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
 
+    long count();
+
     SocialUser save(SocialUser user);
 
     void deleteById(UUID id);

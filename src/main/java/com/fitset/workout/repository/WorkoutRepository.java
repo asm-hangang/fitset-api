@@ -18,6 +18,8 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
 
     long countByUserIdAndDeletedAtIsNull(UUID userId);
 
+    long countByDeletedAtIsNull();
+
     @Query("select w.startedAt from Workout w where w.userId = :userId and w.deletedAt is null")
     List<Instant> findStartedAtByUserId(UUID userId);
 
