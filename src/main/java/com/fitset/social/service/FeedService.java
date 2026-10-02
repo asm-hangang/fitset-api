@@ -6,6 +6,8 @@ import com.fitset._common.dto.PageQuery;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.admin.dto.AdminCommentResponse;
+import com.fitset.admin.dto.AdminFeedResponse;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
@@ -141,6 +143,31 @@ public class FeedService {
                 likerIds.hasNext());
     }
 
+    public PaginationResponse<AdminFeedResponse> getLatestFeeds(int page, int limit) {
+        Slice<Feed> found = feedRepository.findLatestPage(PageQuery.of(page, limit).toPageRequest());
+        List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
+
+        return new PaginationResponse<>(
+                AdminFeedResponse.ofAll(
+                        found.getContent(),
+                        userProfileRepository.findAllByUserIdIn(
+                                found.getContent().stream().map(Feed::getUserId).toList()),
+                        feedLikeRepository.countAllByFeedIdIn(feedIds),
+                        feedCommentRepository.countAllByFeedIdIn(feedIds)),
+                found.hasNext());
+    }
+
+    public PaginationResponse<AdminCommentResponse> getLatestComments(int page, int limit) {
+        Slice<FeedComment> found = feedCommentRepository.findLatestPage(PageQuery.of(page, limit).toPageRequest());
+
+        return new PaginationResponse<>(
+                AdminCommentResponse.ofAll(
+                        found.getContent(),
+                        userProfileRepository.findAllByUserIdIn(
+                                found.getContent().stream().map(FeedComment::getUserId).toList())),
+                found.hasNext());
+    }
+
     @Transactional
     public UUID createFeed(UUID loginUserId, CreateFeedRequest request) {
         verifyProfileExists(loginUserId);
@@ -173,11 +200,15 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
         feed.verifyOwner(loginUserId);
 
-        notificationRepository.deleteAllByFeedId(feedId);
-        feedCommentLikeRepository.deleteAllByFeedId(feedId);
-        feedCommentRepository.deleteAllByFeedId(feedId);
-        feedLikeRepository.deleteAllByFeedId(feedId);
-        feedRepository.delete(feed);
+        deleteWithReactions(feed);
+    }
+
+    @Transactional
+    public void deleteFeed(UUID feedId) {
+        Feed feed = feedRepository.findById(feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+
+        deleteWithReactions(feed);
     }
 
     @Transactional
@@ -207,9 +238,15 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
         comment.verifyRemovableBy(loginUserId, feed);
 
-        feedCommentLikeRepository.deleteAllByCommentId(commentId);
-        notificationRepository.deleteAllByCommentId(commentId);
-        feedCommentRepository.delete(comment);
+        deleteWithReactions(comment);
+    }
+
+    @Transactional
+    public void deleteComment(UUID commentId) {
+        FeedComment comment = feedCommentRepository.findById(commentId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+
+        deleteWithReactions(comment);
     }
 
     @Transactional
@@ -284,5 +321,19 @@ public class FeedService {
         if (!userProfileRepository.existsByUserId(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
         }
+    }
+
+    private void deleteWithReactions(Feed feed) {
+        notificationRepository.deleteAllByFeedId(feed.getId());
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+    }
+
+    private void deleteWithReactions(FeedComment comment) {
+        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
+        notificationRepository.deleteAllByCommentId(comment.getId());
+        feedCommentRepository.delete(comment);
     }
 }
