@@ -6,6 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -20,6 +22,11 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
               and c.userId not in (select b.blockerId from Block b where b.blockedId = :viewerId)
             order by c.createdAt asc, c.id asc""")
     List<FeedComment> findAllVisibleTo(@Param("feedId") UUID feedId, @Param("viewerId") UUID viewerId);
+
+    @Query("""
+            select c from FeedComment c
+            order by c.createdAt desc, c.id desc""")
+    Slice<FeedComment> findLatestPage(Pageable pageable);
 
     Optional<FeedComment> findById(UUID id);
 
