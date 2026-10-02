@@ -28,6 +28,8 @@ public interface ReportRepository extends Repository<Report, UUID> {
             ReportStatus status
     );
 
+    long countByTargetUserId(UUID targetUserId);
+
     boolean existsByReporterIdAndTargetTypeAndTargetId(UUID reporterId, ReportTargetType targetType, UUID targetId);
 
     Report save(Report report);
