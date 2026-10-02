@@ -24,6 +24,7 @@ import com.fitset.social.service.BlockService;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
 import com.fitset.social.service.SocialProfileService;
+import com.fitset.stats.service.ServiceMetricsService;
 import com.fitset.stats.service.WorkoutStatsService;
 import com.fitset.user.service.BodyWeightHistoryService;
 import com.fitset.user.service.UserAvoidedMuscleService;
@@ -95,6 +96,8 @@ public abstract class ApiDocumentTestSupport {
     protected BlockService blockService;
     @MockitoBean
     protected WorkoutStatsService workoutStatsService;
+    @MockitoBean
+    protected ServiceMetricsService serviceMetricsService;
     @MockitoBean
     protected UserProfileService userProfileService;
     @MockitoBean

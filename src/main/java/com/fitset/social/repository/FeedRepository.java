@@ -45,6 +45,8 @@ public interface FeedRepository extends Repository<Feed, UUID> {
 
     List<Feed> findAllByIdIn(Collection<UUID> ids);
 
+    long count();
+
     long countByUserId(UUID userId);
 
     boolean existsById(UUID id);
