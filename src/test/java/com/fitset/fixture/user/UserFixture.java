@@ -9,6 +9,10 @@ public final class UserFixture {
     private UserFixture() {}
 
     public static SocialUser userEntity() {
-        return new SocialUser(AuthProvider.KAKAO, "kakao-" + UUID.randomUUID(), "tester@fitset.app");
+        return userEntity("tester@fitset.app");
+    }
+
+    public static SocialUser userEntity(String email) {
+        return new SocialUser(AuthProvider.KAKAO, "kakao-" + UUID.randomUUID(), email);
     }
 }
