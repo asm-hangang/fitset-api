@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.fixture.workout.WorkoutPersister;
@@ -64,7 +65,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                         { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 }
                       ]
                     }
-                  ]
+                  ],
+                  "feed": { "content": "오운완", "visibility": "PRIVATE", "hideWeight": true }
                 }""".formatted(UUID.randomUUID(), workoutTemplateId == null ? "null" : "\"" + workoutTemplateId + "\"", exerciseId);
     }
 
@@ -73,7 +75,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 유효한_요청이면_201과_저장된_상세() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(post("/api/v1/workouts")
@@ -89,7 +91,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         // 커밋 본문이 실제로 남았는지는 돌려받은 식별자로 다시 읽어 본다.
         @Test
         void 커밋한_종목과_세트가_상세로_돌아온다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
@@ -108,7 +110,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 루틴으로_시작한_운동_기록이면_routineId가_남는다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
             UUID workoutId = 커밋한다(userId, commitBody(workoutTemplateId, bench.getId()));
@@ -123,7 +125,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             Exercise bench = ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(UUID.randomUUID(), bench.getId())))
                     .andExpect(status().isNotFound())
@@ -136,7 +138,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, UUID.randomUUID(), bench);
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(workoutTemplateId, bench.getId())))
                     .andExpect(status().isCreated())
@@ -146,7 +148,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하지_않는_exerciseId면_404_EXERCISE_NOT_FOUND() throws Exception {
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
@@ -160,7 +162,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .replace("\"endedAt\": \"2026-07-03T10:05:00Z\"", "\"endedAt\": \"2026-07-03T08:00:00Z\"");
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
@@ -173,7 +175,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             String body = commitBody(bench.getId()).replace("\"activeDuration\": 3600", "\"activeDuration\": 3901");
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
@@ -208,7 +210,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 같은_clientId면_내용이_달라도_처음_저장한_기록을_201로_돌려준다() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID clientId = UUID.randomUUID();
             UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
@@ -229,10 +231,10 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID clientId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID otherWorkoutId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
+            UUID otherWorkoutId = 커밋한다(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId(), bodyWith(clientId, bench.getId()));
 
             // when
-            UUID workoutId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
+            UUID workoutId = 커밋한다(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId(), bodyWith(clientId, bench.getId()));
 
             // then
             assertThat(workoutId).isNotEqualTo(otherWorkoutId);
@@ -241,7 +243,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_기록의_clientId면_409_WORKOUT_DELETED() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID clientId = UUID.randomUUID();
             UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
@@ -262,7 +264,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void clientId가_없으면_400_INVALID_REQUEST() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
 
             // when & then
@@ -277,7 +279,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 수정해도_처음_보낸_clientId로_알아본다() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID clientId = UUID.randomUUID();
             UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
@@ -819,7 +821,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_운동_기록은_새_기록의_최고_기록_비교에서_빠진다() throws Exception {
             // given
-            UUID ownerId = UUID.randomUUID();
+            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID heavier = 커밋한다(ownerId, commitBody(bench.getId()).replace("62.5", "100.0"));
             지운다(ownerId, heavier);
@@ -872,13 +874,14 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                       "startedAt": "2026-07-03T09:00:00Z",
                       "endedAt": "2026-07-03T10:05:00Z",
                       "activeDuration": 3600,
-                      "exercises": [ { "exerciseId": "%s", "sets": [ %s ] } ]
+                      "exercises": [ { "exerciseId": "%s", "sets": [ %s ] } ],
+                      "feed": { "visibility": "PUBLIC" }
                     }""".formatted(UUID.randomUUID(), exerciseId, sets);
         }
 
         @Test
         void 커밋_응답의_세트에_이번에_갈아치운_기록이_표시된다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
 
             mockMvc.perform(post("/api/v1/workouts")
@@ -893,7 +896,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 지난_기록을_넘지_못하면_빈_목록이_온다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             커밋한다(userId, recordBody(bench.getId(),
                     """
@@ -911,7 +914,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 같은_기록을_다시_세워도_신기록은_아니다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             String sameSet = """
                     { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }""";
@@ -927,7 +930,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 맨몸_종목은_중량_없이_기록해도_그대로_돌아온다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             Exercise pullUp = ExercisePersister.persistPullUp(em, bench.getEquipmentId());
             UUID workoutId = 커밋한다(userId, recordBody(pullUp.getId(),
@@ -945,7 +948,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 상세에서_최고_기록인_세트에_표시가_붙는다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID workoutId = 커밋한다(userId, recordBody(bench.getId(),
                     """
@@ -961,7 +964,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 최고_기록을_쥔_운동을_지우면_같은_기록이_다시_신기록이_된다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
@@ -979,7 +982,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기록을_낮춰_수정하면_최고_기록도_따라_내려간다() throws Exception {
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID workoutId = 커밋한다(userId, recordBody(bench.getId(),
                     """
@@ -1011,7 +1014,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 운동_시점의_체중으로_계산한다() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UserPersister.persistBodyWeightHistory(em, userId, "70.00", "2026-07-01T00:00:00Z");
             UserPersister.persistBodyWeightHistory(em, userId, "80.00", "2026-07-10T00:00:00Z");
@@ -1028,7 +1031,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 운동_이전_체중이_없으면_가장_오래된_체중으로_계산한다() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UserPersister.persistBodyWeightHistory(em, userId, "70.00", "2026-07-10T00:00:00Z");
             UserPersister.persistBodyWeightHistory(em, userId, "80.00", "2026-07-20T00:00:00Z");
@@ -1044,7 +1047,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 체중_기록이_없으면_null() throws Exception {
             // given
-            UUID userId = UUID.randomUUID();
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
@@ -1184,16 +1187,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Nested
-    class 사용자는_자동_공유를_켜면_저장한_기록이_피드로_공유된다 {
-
-        private void 자동_공유를_켠다(UUID userId) throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/settings")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"restEndNotificationEnabled":true,"likeNotificationEnabled":true,"commentNotificationEnabled":true,"followNotificationEnabled":true,"defaultRest":90,"workoutAutoShareEnabled":true}"""))
-                    .andExpect(status().isNoContent());
-        }
+    class 사용자가_운동_기록을_저장하면_피드가_함께_만들어진다 {
 
         private List<Feed> 피드() {
             em.flush();
@@ -1202,12 +1196,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 켜져_있으면_기록을_저장할_때_전체_공개_피드가_만들어진다() throws Exception {
+        void 요청한_한마디_공개_범위_무게_숨기기로_피드가_만들어진다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId);
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            자동_공유를_켠다(userId);
 
             // when
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
@@ -1216,9 +1209,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(피드()).singleElement().satisfies(feed -> {
                 assertThat(feed.getUserId()).isEqualTo(userId);
                 assertThat(feed.getWorkoutId()).isEqualTo(workoutId);
-                assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PUBLIC);
-                assertThat(feed.isHideWeight()).isFalse();
-                assertThat(feed.getContent()).isNull();
+                assertThat(feed.getContent()).isEqualTo("오운완");
+                assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
+                assertThat(feed.isHideWeight()).isTrue();
             });
         }
 
@@ -1228,7 +1221,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId);
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            자동_공유를_켠다(userId);
             String body = commitBody(bench.getId());
             UUID workoutId = 커밋한다(userId, body);
 
@@ -1241,51 +1233,63 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 설정을_저장한_적_없으면_피드를_만들지_않는다() throws Exception {
-            // given
-            UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-
-            // when
-            커밋한다(userId, commitBody(bench.getId()));
-
-            // then
-            assertThat(피드()).isEmpty();
-        }
-
-        @Test
-        void 프로필이_없으면_기록만_저장하고_피드는_만들지_않는다() throws Exception {
+        void 프로필이_없으면_404_PROFILE_NOT_FOUND이고_기록도_남지_않는다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            자동_공유를_켠다(userId);
 
             // when
-            커밋한다(userId, commitBody(bench.getId()));
-
-            // then
-            assertThat(피드()).isEmpty();
-        }
-
-        @Test
-        void 기록을_수정할_때는_피드를_만들지_않는다() throws Exception {
-            // given
-            UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
-            자동_공유를_켠다(userId);
-
-            // when
-            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+            mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(bench.getId())))
-                    .andExpect(status().isNoContent());
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
+
+            // then
+            assertThat(em.createQuery("select count(w) from Workout w where w.userId = :userId", Long.class)
+                    .setParameter("userId", userId)
+                    .getSingleResult()).isZero();
+        }
+
+        @Test
+        void 공개_범위가_없으면_400_INVALID_REQUEST() throws Exception {
+            UUID userId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId()).replace("\"visibility\": \"PRIVATE\", ", "")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 기록을_지우면_피드도_반응과_함께_지운다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            UUID otherId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+            UUID feedId = 피드().getFirst().getId();
+            UUID commentId = FeedPersister.persistComment(em, feedId, otherId);
+            FeedPersister.persistLike(em, feedId, otherId);
+            FeedPersister.persistCommentLike(em, commentId, userId);
+
+            // when
+            지운다(userId, workoutId);
 
             // then
             assertThat(피드()).isEmpty();
+            assertThat(em.createQuery("select count(c) from FeedComment c where c.feedId = :feedId", Long.class)
+                    .setParameter("feedId", feedId).getSingleResult()).isZero();
+            assertThat(em.createQuery("select count(l) from FeedLike l where l.feedId = :feedId", Long.class)
+                    .setParameter("feedId", feedId).getSingleResult()).isZero();
+            assertThat(em.createQuery("select count(l) from FeedCommentLike l where l.feedId = :feedId", Long.class)
+                    .setParameter("feedId", feedId).getSingleResult()).isZero();
         }
     }
 

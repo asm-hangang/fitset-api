@@ -6,12 +6,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleRole;
+import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class WorkoutTest {
 
@@ -79,6 +86,79 @@ class WorkoutTest {
 
             // when & then
             assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    class 근육은_종목별_근육을_주동과_보조로_접는다 {
+
+        @Test
+        void 종목_순서대로_주동_근육을_모으고_주동에_있는_근육은_보조에서_뺀다() {
+            // given
+            UUID benchId = UUID.randomUUID();
+            UUID dipsId = UUID.randomUUID();
+            UUID chestId = UUID.randomUUID();
+            UUID tricepsId = UUID.randomUUID();
+            UUID shoulderId = UUID.randomUUID();
+            Instant startedAt = Instant.parse("2026-07-03T09:00:00Z");
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
+            workout.addExercise(benchId).addSet(new BigDecimal("60.00"), 10, null, 0);
+            workout.addExercise(dipsId).addSet(null, 12, null, 0);
+            List<ExerciseMuscle> exerciseMuscles = List.of(
+                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
+                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
+                    new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
+                    new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
+                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY));
+            List<Muscle> muscles = List.of(
+                    MuscleFixture.chestEntity(chestId),
+                    MuscleFixture.tricepsEntity(tricepsId),
+                    MuscleFixture.shoulderEntity(shoulderId));
+
+            // when & then
+            assertThat(workout.primaryMuscles(exerciseMuscles, muscles)).extracting(Muscle::getId)
+                    .containsExactly(chestId, tricepsId);
+            assertThat(workout.secondaryMuscles(exerciseMuscles, muscles)).extracting(Muscle::getId)
+                    .containsExactly(shoulderId);
+        }
+    }
+
+    @Nested
+    class 제목은_요일_시간대_주동근육으로_만든다 {
+
+        private final UUID benchId = UUID.randomUUID();
+        private final UUID chestId = UUID.randomUUID();
+        private final UUID tricepsId = UUID.randomUUID();
+
+        private Workout 기록(Instant startedAt) {
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
+            workout.addExercise(benchId).addSet(new BigDecimal("60.00"), 10, null, 0);
+
+            return workout;
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+                "2026-07-02T18:30:00Z, 금요일 새벽 가슴·삼두 운동",
+                "2026-07-03T00:00:00Z, 금요일 아침 가슴·삼두 운동",
+                "2026-07-03T03:00:00Z, 금요일 오후 가슴·삼두 운동",
+                "2026-07-03T09:00:00Z, 금요일 저녁 가슴·삼두 운동",
+                "2026-07-03T13:30:00Z, 금요일 밤 가슴·삼두 운동",
+                "2026-07-04T22:00:00Z, 일요일 아침 가슴·삼두 운동",
+        })
+        void KST_기준_요일과_시간대를_붙인다(String startedAt, String expected) {
+            List<ExerciseMuscle> exerciseMuscles = List.of(
+                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
+                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY));
+            List<Muscle> muscles = List.of(MuscleFixture.chestEntity(chestId), MuscleFixture.tricepsEntity(tricepsId));
+
+            assertThat(기록(Instant.parse(startedAt)).title(exerciseMuscles, muscles)).isEqualTo(expected);
+        }
+
+        @Test
+        void 주동_근육이_없으면_근육_없이_만든다() {
+            assertThat(기록(Instant.parse("2026-07-03T09:00:00Z")).title(List.of(), List.of()))
+                    .isEqualTo("금요일 저녁 운동");
         }
     }
 }

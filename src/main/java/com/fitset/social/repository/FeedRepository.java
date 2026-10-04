@@ -51,7 +51,7 @@ public interface FeedRepository extends Repository<Feed, UUID> {
 
     boolean existsById(UUID id);
 
-    boolean existsByWorkoutId(UUID workoutId);
+    Optional<Feed> findByWorkoutId(UUID workoutId);
 
     Feed save(Feed feed);
 

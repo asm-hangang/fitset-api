@@ -5,8 +5,6 @@ import com.fitset._config.LoginUser;
 import com.fitset.social.dto.BlockedUserResponse;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateCommentResponse;
-import com.fitset.social.dto.CreateFeedRequest;
-import com.fitset.social.dto.CreateFeedResponse;
 import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
@@ -66,24 +64,6 @@ public class SocialController {
             @PathVariable UUID feedId
     ) {
         return feedService.getFeed(loginUserId, feedId);
-    }
-
-    @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping("/api/v1/feeds")
-    public CreateFeedResponse createFeed(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateFeedRequest request
-    ) {
-        return new CreateFeedResponse(feedService.createFeed(loginUserId, request));
-    }
-
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @DeleteMapping("/api/v1/feeds/{feedId}")
-    public void deleteFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
-        feedService.deleteFeed(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.CREATED)

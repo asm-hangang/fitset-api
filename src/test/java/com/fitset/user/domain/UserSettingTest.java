@@ -18,7 +18,7 @@ class UserSettingTest {
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
             // when
-            setting.apply(true, false, true, true, 90, false);
+            setting.apply(true, false, true, true, 90);
 
             // then
             assertThat(setting.allowsPush(NotificationType.FEED_LIKE)).isFalse();
@@ -33,7 +33,7 @@ class UserSettingTest {
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
             // when
-            setting.apply(true, true, false, true, 90, false);
+            setting.apply(true, true, false, true, 90);
 
             // then
             assertThat(setting.allowsPush(NotificationType.COMMENT)).isFalse();
@@ -47,7 +47,7 @@ class UserSettingTest {
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
             // when
-            setting.apply(true, true, true, false, 90, false);
+            setting.apply(true, true, true, false, 90);
 
             // then
             assertThat(setting.allowsPush(NotificationType.FOLLOW)).isFalse();

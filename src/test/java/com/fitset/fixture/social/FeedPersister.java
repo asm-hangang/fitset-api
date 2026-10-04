@@ -1,26 +1,23 @@
 package com.fitset.fixture.social;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedCommentLike;
 import com.fitset.social.domain.FeedLike;
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.social.dto.CreateFeedRequest;
 import com.fitset.fixture.exercise.ExercisePersister;
-import com.fitset.fixture.workout.WorkoutPersister;
+import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.dto.CreateWorkoutRequest;
 import jakarta.persistence.EntityManager;
-import java.util.List;
 import java.util.UUID;
 
 public final class FeedPersister {
 
     private FeedPersister() {}
 
-    /** 벤치프레스 종목·기록을 새로 심고 그 기록을 공유한 피드를 돌려준다. 한 테스트에서 피드를 여럿 심으면 종목을 받는 쪽을 쓴다. */
+    /** 벤치프레스 종목·기록을 새로 심고 그 기록과 함께 만든 피드를 돌려준다. 한 테스트에서 피드를 여럿 심으면 종목을 받는 쪽을 쓴다. */
     public static UUID persistBenchFeed(EntityManager em, UUID userId) {
         return persistBenchFeed(em, userId, ExercisePersister.persistBenchPress(em));
     }
@@ -37,15 +34,10 @@ public final class FeedPersister {
             FeedVisibility visibility,
             boolean hideWeight
     ) {
-        Workout workout = em.find(Workout.class, WorkoutPersister.persistBenchWorkout(em, userId, bench));
-        List<ExerciseMuscle> exerciseMuscles = em.createQuery(
-                        "select m from ExerciseMuscle m where m.exerciseId = :exerciseId", ExerciseMuscle.class)
-                .setParameter("exerciseId", bench.getId())
-                .getResultList();
-        List<Muscle> muscles = exerciseMuscles.stream()
-                .map(exerciseMuscle -> em.find(Muscle.class, exerciseMuscle.getMuscleId()))
-                .toList();
-        Feed feed = new CreateFeedRequest(workout.getId(), null, visibility, hideWeight).toFeed(workout, exerciseMuscles, muscles);
+        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight);
+        Workout workout = request.toWorkout(userId);
+        em.persist(workout);
+        Feed feed = request.toFeed(workout);
         em.persist(feed);
         em.flush();
         em.clear();

@@ -1,10 +1,16 @@
 package com.fitset.workout.domain;
 
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleRole;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,9 +22,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +47,7 @@ public class Workout extends BaseEntity {
 
     private static final BigDecimal WEIGHT_TRAINING_MET = new BigDecimal("3.5");
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -157,5 +169,62 @@ public class Workout extends BaseEntity {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null);
+    }
+
+    public List<Muscle> primaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        return musclesOf(MuscleRole.PRIMARY, exerciseMuscles, muscles);
+    }
+
+    public List<Muscle> secondaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        Set<UUID> primaryIds = primaryMuscles(exerciseMuscles, muscles).stream()
+                .map(Muscle::getId)
+                .collect(toUnmodifiableSet());
+
+        return musclesOf(MuscleRole.SECONDARY, exerciseMuscles, muscles).stream()
+                .filter(muscle -> !primaryIds.contains(muscle.getId()))
+                .toList();
+    }
+
+    private List<Muscle> musclesOf(MuscleRole role, List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+
+        return exercises.stream()
+                .flatMap(exercise -> exerciseMuscles.stream()
+                        .filter(exerciseMuscle -> exerciseMuscle.getExerciseId().equals(exercise.getExerciseId()))
+                        .filter(exerciseMuscle -> exerciseMuscle.getRole() == role))
+                .map(ExerciseMuscle::getMuscleId)
+                .distinct()
+                .map(muscleById::get)
+                .toList();
+    }
+
+    public String title(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        ZonedDateTime started = startedAt.atZone(KST);
+        String weekday = started.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.KOREAN);
+        String timeOfDay = timeOfDayOf(started.getHour());
+        List<Muscle> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
+        if (primaryMuscles.isEmpty()) {
+            return "%s %s 운동".formatted(weekday, timeOfDay);
+        }
+
+        return "%s %s %s 운동".formatted(
+                weekday, timeOfDay, primaryMuscles.stream().map(Muscle::getName).collect(joining("·")));
+    }
+
+    private static String timeOfDayOf(int hour) {
+        if (hour < 6) {
+            return "새벽";
+        }
+        if (hour < 12) {
+            return "아침";
+        }
+        if (hour < 18) {
+            return "오후";
+        }
+        if (hour < 22) {
+            return "저녁";
+        }
+
+        return "밤";
     }
 }

@@ -10,8 +10,7 @@ public record UpdateUserSettingRequest(
         @NotNull Boolean likeNotificationEnabled,
         @NotNull Boolean commentNotificationEnabled,
         @NotNull Boolean followNotificationEnabled,
-        @NotNull @Min(0) @Max(600) Integer defaultRest,
-        @NotNull Boolean workoutAutoShareEnabled
+        @NotNull @Min(0) @Max(600) Integer defaultRest
 ) {
 
     public void applyTo(UserSetting userSetting) {
@@ -20,7 +19,6 @@ public record UpdateUserSettingRequest(
                 likeNotificationEnabled,
                 commentNotificationEnabled,
                 followNotificationEnabled,
-                defaultRest,
-                workoutAutoShareEnabled);
+                defaultRest);
     }
 }

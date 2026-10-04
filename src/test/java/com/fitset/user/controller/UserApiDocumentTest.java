@@ -284,7 +284,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 내_설정_조회() throws Exception {
         given(userSettingService.getSetting(LOGIN_USER_ID))
-                .willReturn(new UserSettingResponse(true, true, true, true, 90, false));
+                .willReturn(new UserSettingResponse(true, true, true, true, 90));
 
         mockMvc.perform(get("/api/v1/users/me/settings")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -298,8 +298,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("likeNotificationEnabled").type(BOOLEAN).description("피드 좋아요·댓글 좋아요 푸시 알림 켜짐 여부"),
                                 fieldWithPath("commentNotificationEnabled").type(BOOLEAN).description("댓글 푸시 알림 켜짐 여부"),
                                 fieldWithPath("followNotificationEnabled").type(BOOLEAN).description("팔로우 푸시 알림 켜짐 여부"),
-                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초)"),
-                                fieldWithPath("workoutAutoShareEnabled").type(BOOLEAN).description("운동 기록 자동 공유 여부"))
+                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초)"))
                         .build()));
     }
 
@@ -314,8 +313,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
                                   "likeNotificationEnabled": false,
                                   "commentNotificationEnabled": true,
                                   "followNotificationEnabled": true,
-                                  "defaultRest": 120,
-                                  "workoutAutoShareEnabled": true
+                                  "defaultRest": 120
                                 }"""))
                 .andExpect(status().isNoContent())
                 .andDo(document("user-setting-update", ResourceSnippetParameters.builder()
@@ -327,8 +325,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("likeNotificationEnabled").type(BOOLEAN).description("피드 좋아요·댓글 좋아요 푸시 알림 켜짐 여부. 필수"),
                                 fieldWithPath("commentNotificationEnabled").type(BOOLEAN).description("댓글 푸시 알림 켜짐 여부. 필수"),
                                 fieldWithPath("followNotificationEnabled").type(BOOLEAN).description("팔로우 푸시 알림 켜짐 여부. 필수"),
-                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초). 필수, 0~600"),
-                                fieldWithPath("workoutAutoShareEnabled").type(BOOLEAN).description("운동 기록 자동 공유 여부. 필수"))
+                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초). 필수, 0~600"))
                         .build()));
     }
 }

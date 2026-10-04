@@ -3,6 +3,12 @@ package com.fitset.workout.service;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.notification.repository.NotificationRepository;
+import com.fitset.social.repository.FeedCommentLikeRepository;
+import com.fitset.social.repository.FeedCommentRepository;
+import com.fitset.social.repository.FeedLikeRepository;
+import com.fitset.social.repository.FeedRepository;
+import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.UpdateWorkoutRequest;
@@ -23,6 +29,12 @@ public class WorkoutService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseRepository exerciseRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final UserProfileRepository userProfileRepository;
+    private final FeedRepository feedRepository;
+    private final FeedLikeRepository feedLikeRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final NotificationRepository notificationRepository;
 
     @Transactional(readOnly = true)
     public Optional<UUID> findWorkoutId(UUID loginUserId, UUID clientId) {
@@ -33,10 +45,16 @@ public class WorkoutService {
     }
 
     public UUID createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
+        if (!userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
         verifyWorkoutTemplateExists(request.routineId());
         verifyExercisesExist(request.exerciseIds());
 
-        return workoutRepository.save(request.toWorkout(loginUserId)).getId();
+        Workout workout = workoutRepository.save(request.toWorkout(loginUserId));
+        feedRepository.save(request.toFeed(workout));
+
+        return workout.getId();
     }
 
     public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
@@ -55,6 +73,13 @@ public class WorkoutService {
         workout.verifyOwner(loginUserId);
 
         workout.delete();
+        feedRepository.findByWorkoutId(workoutId).ifPresent(feed -> {
+            notificationRepository.deleteAllByFeedId(feed.getId());
+            feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+            feedCommentRepository.deleteAllByFeedId(feed.getId());
+            feedLikeRepository.deleteAllByFeedId(feed.getId());
+            feedRepository.delete(feed);
+        });
     }
 
     private void verifyExercisesExist(Set<UUID> exerciseIds) {

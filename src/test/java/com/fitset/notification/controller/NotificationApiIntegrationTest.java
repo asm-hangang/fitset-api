@@ -248,7 +248,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 피드를_지우면_그_피드의_알림도_지워진다() throws Exception {
+        void 운동_기록을_지우면_그_피드의_알림도_지워진다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
@@ -259,7 +259,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
                     .header(HttpHeaders.AUTHORIZATION, bearer(actor)));
 
             // when
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", em.find(Feed.class, feedId).getWorkoutId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNoContent());
 
@@ -270,7 +270,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 타인_댓글이_달린_피드를_지우면_댓글_알림도_함께_지워진다() throws Exception {
+        void 타인_댓글이_달린_운동_기록을_지우면_댓글_알림도_함께_지워진다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
@@ -285,7 +285,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             em.clear();
 
             // when
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", em.find(Feed.class, feedId).getWorkoutId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNoContent());
             em.flush();

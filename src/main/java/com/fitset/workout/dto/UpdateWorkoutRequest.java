@@ -27,7 +27,7 @@ public record UpdateWorkoutRequest(
     }
 
     public Workout toWorkout(UUID userId, UUID clientId) {
-        return new CreateWorkoutRequest(clientId, routineId, startedAt, endedAt, activeDuration, exercises)
+        return new CreateWorkoutRequest(clientId, routineId, startedAt, endedAt, activeDuration, exercises, null)
                 .toWorkout(userId);
     }
 }

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -34,7 +35,8 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
               "startedAt": "2026-07-03T09:00:00Z",
               "endedAt": "2026-07-03T10:05:00Z",
               "activeDuration": 3600,
-              "exercises": [ { "exerciseId": "%s", "sets": [ { "weight": 60.0, "reps": 10, "duration": 0, "rest": 90 } ] } ]
+              "exercises": [ { "exerciseId": "%s", "sets": [ { "weight": 60.0, "reps": 10, "duration": 0, "rest": 90 } ] } ],
+              "feed": { "visibility": "PUBLIC" }
             }""";
 
     private UUID 커밋한다(UUID userId, String body) throws Exception {
@@ -580,7 +582,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_루틴은_목록에_잡히지_않고_그_루틴으로_운동을_시작할_수_없다() throws Exception {
             // given
-            UUID ownerId = UUID.randomUUID();
+            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID routineId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
             지운다(ownerId, routineId);

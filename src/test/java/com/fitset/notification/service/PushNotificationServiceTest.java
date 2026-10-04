@@ -53,7 +53,7 @@ class PushNotificationServiceTest {
         void 팔로우_알림을_꺼_두면_팔로우_알림을_보내지_않는다() {
             // given
             UserSetting setting = UserSetting.defaultOf(followee);
-            setting.apply(true, true, true, false, 90, false);
+            setting.apply(true, true, true, false, 90);
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.of(setting));
 
             // when
