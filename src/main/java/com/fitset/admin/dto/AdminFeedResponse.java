@@ -3,10 +3,13 @@ package com.fitset.admin.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedCount;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.workout.domain.Workout;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -26,10 +29,15 @@ public record AdminFeedResponse(
 
     public static List<AdminFeedResponse> ofAll(
             List<Feed> feeds,
+            List<Workout> workouts,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<Muscle> muscles,
             List<UserProfile> authors,
             List<FeedCount> likeCounts,
             List<FeedCount> commentCounts
     ) {
+        Map<UUID, Workout> workoutById = workouts.stream()
+                .collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> authorByUserId = authors.stream()
                 .collect(toMap(UserProfile::getUserId, identity()));
         Map<UUID, Long> likeCountByFeedId = likeCounts.stream()
@@ -44,7 +52,7 @@ public record AdminFeedResponse(
                         authorByUserId.containsKey(feed.getUserId())
                                 ? authorByUserId.get(feed.getUserId()).getNickname()
                                 : null,
-                        feed.getTitle(),
+                        workoutById.get(feed.getWorkoutId()).title(exerciseMuscles, muscles),
                         feed.getContent(),
                         feed.getVisibility(),
                         likeCountByFeedId.getOrDefault(feed.getId(), 0L),

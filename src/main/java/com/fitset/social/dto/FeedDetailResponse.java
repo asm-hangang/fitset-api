@@ -4,10 +4,13 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.social.domain.CommentLikeCount;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.workout.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -39,6 +42,9 @@ public record FeedDetailResponse(
     public static FeedDetailResponse of(
             UUID viewerId,
             Feed feed,
+            Workout workout,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<Muscle> muscles,
             List<FeedComment> comments,
             List<UserProfile> participants,
             long likeCount,
@@ -55,18 +61,18 @@ public record FeedDetailResponse(
         return new FeedDetailResponse(
                 feed.getId(),
                 UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
-                feed.getTitle(),
+                workout.title(exerciseMuscles, muscles),
                 feed.getContent(),
                 feed.getVisibility(),
-                feed.getStartedAt(),
-                feed.getActiveDuration(),
-                feed.getExerciseCount(),
-                feed.getSetCount(),
+                workout.getStartedAt(),
+                workout.getActiveDuration(),
+                workout.getExercises().size(),
+                workout.setCount(),
                 feed.isHideWeight(),
-                feed.isWeightHiddenFrom(viewerId) ? null : feed.getTotalVolume(),
-                feed.isWeightHiddenFrom(viewerId) ? null : feed.getMaxWeight(),
-                FeedMuscleResponse.ofAll(feed.primaryMuscles()),
-                FeedMuscleResponse.ofAll(feed.secondaryMuscles()),
+                feed.isWeightHiddenFrom(viewerId) ? null : workout.totalVolume(),
+                feed.isWeightHiddenFrom(viewerId) ? null : workout.maxWeight(),
+                FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles)),
+                FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles)),
                 likeCount,
                 likedByMe,
                 comments.stream()

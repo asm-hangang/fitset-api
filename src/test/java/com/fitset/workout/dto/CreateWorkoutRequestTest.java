@@ -2,7 +2,10 @@ package com.fitset.workout.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedVisibility;
 import com.fitset.workout.dto.CreateWorkoutRequest.InnerExerciseRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest.InnerFeedRequest;
 import com.fitset.workout.dto.CreateWorkoutRequest.InnerSetRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -31,7 +34,15 @@ class CreateWorkoutRequestTest {
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
     private static CreateWorkoutRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises) {
-        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, activeDuration, exercises);
+        return 요청(activeDuration, exercises, 피드(null, FeedVisibility.PUBLIC, false));
+    }
+
+    private static CreateWorkoutRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises, InnerFeedRequest feed) {
+        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, activeDuration, exercises, feed);
+    }
+
+    private static InnerFeedRequest 피드(String content, FeedVisibility visibility, Boolean hideWeight) {
+        return new InnerFeedRequest(content, visibility, hideWeight);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {
@@ -114,6 +125,63 @@ class CreateWorkoutRequestTest {
         void 값이_없으면_통과한다() {
             assertThat(VALIDATOR.validate(요청(3600, List.of(종목(List.of(세트(null, null, null, null)))))))
                     .isEmpty();
+        }
+    }
+
+    @Nested
+    class 운동_기록은_피드_공개_범위를_함께_받는다 {
+
+        @Test
+        void 피드가_없으면_거른다() {
+            assertThat(VALIDATOR.validate(요청(3600, List.of(종목(List.of(기본_세트()))), null))).isNotEmpty();
+        }
+
+        @Test
+        void 공개_범위가_없으면_거른다() {
+            assertThat(VALIDATOR.validate(요청(3600, List.of(종목(List.of(기본_세트()))), 피드(null, null, false))))
+                    .isNotEmpty();
+        }
+
+        @Test
+        void 한마디가_500자를_넘으면_거른다() {
+            assertThat(VALIDATOR.validate(
+                    요청(3600, List.of(종목(List.of(기본_세트()))), 피드("가".repeat(501), FeedVisibility.PUBLIC, false))))
+                    .isNotEmpty();
+        }
+
+        @Test
+        void 한마디와_무게_숨기기는_비워도_통과한다() {
+            assertThat(VALIDATOR.validate(요청(3600, List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PRIVATE, null))))
+                    .isEmpty();
+        }
+    }
+
+    @Nested
+    class 피드는_고른_옵션을_그대로_담는다 {
+
+        @Test
+        void 한마디_공개_범위_무게_숨기기를_담는다() {
+            // given
+            CreateWorkoutRequest request = 요청(3600, List.of(종목(List.of(기본_세트()))), 피드("오운완", FeedVisibility.PRIVATE, true));
+            UUID userId = UUID.randomUUID();
+
+            // when
+            Feed feed = request.toFeed(request.toWorkout(userId));
+
+            // then
+            assertThat(feed.getUserId()).isEqualTo(userId);
+            assertThat(feed.getContent()).isEqualTo("오운완");
+            assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
+            assertThat(feed.isHideWeight()).isTrue();
+        }
+
+        @Test
+        void 무게_숨기기를_비우면_보인다() {
+            CreateWorkoutRequest request = 요청(3600, List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null));
+
+            Feed feed = request.toFeed(request.toWorkout(UUID.randomUUID()));
+
+            assertThat(feed.isHideWeight()).isFalse();
         }
     }
 }

@@ -8,8 +8,6 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.admin.dto.AdminCommentResponse;
 import com.fitset.admin.dto.AdminFeedResponse;
-import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.notification.domain.Notification;
@@ -20,7 +18,6 @@ import com.fitset.social.domain.FeedCommentLike;
 import com.fitset.social.domain.FeedLike;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateCommentRequest;
-import com.fitset.social.dto.CreateFeedRequest;
 import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
@@ -31,12 +28,11 @@ import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.social.repository.FollowRepository;
 import com.fitset.user.domain.UserProfile;
-import com.fitset.user.domain.UserSetting;
 import com.fitset.user.repository.UserProfileRepository;
-import com.fitset.user.repository.UserSettingRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +56,6 @@ public class FeedService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
     private final NotificationRepository notificationRepository;
-    private final UserSettingRepository userSettingRepository;
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
         Slice<Feed> found = feedRepository.findTimelinePage(
@@ -68,11 +63,19 @@ public class FeedService {
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
                 found.getContent().stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
+        List<Workout> workouts = workoutRepository.findAllByIdIn(
+                found.getContent().stream().map(Feed::getWorkoutId).toList());
+        Set<UUID> exerciseIds = workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
 
         return new PaginationResponse<>(
                 FeedSummaryResponse.ofAll(
                         loginUserId,
                         found.getContent(),
+                        workouts,
+                        exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
+                        muscleRepository.findAllByExerciseIdIn(exerciseIds),
                         authors,
                         feedLikeRepository.countAllByFeedIdIn(feedIds),
                         feedCommentRepository.countAllByFeedIdIn(feedIds),
@@ -88,11 +91,19 @@ public class FeedService {
         Slice<Feed> found = feedRepository.findPageByUserId(
                 userId, visibilities, PageQuery.of(page, limit).toPageRequest());
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
+        List<Workout> workouts = workoutRepository.findAllByIdIn(
+                found.getContent().stream().map(Feed::getWorkoutId).toList());
+        Set<UUID> exerciseIds = workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
 
         return new PaginationResponse<>(
                 FeedSummaryResponse.ofAll(
                         loginUserId,
                         found.getContent(),
+                        workouts,
+                        exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
+                        muscleRepository.findAllByExerciseIdIn(exerciseIds),
                         userProfileRepository.findAllByUserIdIn(List.of(userId)),
                         feedLikeRepository.countAllByFeedIdIn(feedIds),
                         feedCommentRepository.countAllByFeedIdIn(feedIds),
@@ -108,10 +119,15 @@ public class FeedService {
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
                 Stream.concat(Stream.of(found.getUserId()), comments.stream().map(FeedComment::getUserId))
                         .collect(toUnmodifiableSet()));
+        Workout workout = workoutRepository.findById(found.getWorkoutId())
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
 
         return FeedDetailResponse.of(
                 loginUserId,
                 found,
+                workout,
+                exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
+                muscleRepository.findAllByExerciseIdIn(workout.exerciseIds()),
                 comments,
                 participants,
                 feedLikeRepository.countByFeedId(feedId),
@@ -139,10 +155,18 @@ public class FeedService {
     public PaginationResponse<AdminFeedResponse> getLatestFeeds(int page, int limit) {
         Slice<Feed> found = feedRepository.findLatestPage(PageQuery.of(page, limit).toPageRequest());
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
+        List<Workout> workouts = workoutRepository.findAllByIdIn(
+                found.getContent().stream().map(Feed::getWorkoutId).toList());
+        Set<UUID> exerciseIds = workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
 
         return new PaginationResponse<>(
                 AdminFeedResponse.ofAll(
                         found.getContent(),
+                        workouts,
+                        exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
+                        muscleRepository.findAllByExerciseIdIn(exerciseIds),
                         userProfileRepository.findAllByUserIdIn(
                                 found.getContent().stream().map(Feed::getUserId).toList()),
                         feedLikeRepository.countAllByFeedIdIn(feedIds),
@@ -159,41 +183,6 @@ public class FeedService {
                         userProfileRepository.findAllByUserIdIn(
                                 found.getContent().stream().map(FeedComment::getUserId).toList())),
                 found.hasNext());
-    }
-
-    @Transactional
-    public UUID createFeed(UUID loginUserId, CreateFeedRequest request) {
-        verifyProfileExists(loginUserId);
-        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(request.workoutId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
-        workout.verifyOwner(loginUserId);
-        if (feedRepository.existsByWorkoutId(workout.getId())) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_ALREADY_EXISTS);
-        }
-
-        return saveFeed(workout, request);
-    }
-
-    @Transactional
-    public void createAutoFeed(UUID loginUserId, UUID workoutId) {
-        UserSetting userSetting = userSettingRepository.findByUserId(loginUserId)
-                .orElseGet(() -> UserSetting.defaultOf(loginUserId));
-        if (!userSetting.isWorkoutAutoShareEnabled() || !userProfileRepository.existsByUserId(loginUserId)) {
-            return;
-        }
-        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(workoutId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
-
-        saveFeed(workout, new CreateFeedRequest(workoutId, null, null, null));
-    }
-
-    @Transactional
-    public void deleteFeed(UUID loginUserId, UUID feedId) {
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        feed.verifyOwner(loginUserId);
-
-        deleteWithReactions(feed);
     }
 
     @Transactional
@@ -291,14 +280,6 @@ public class FeedService {
         }
 
         feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
-    }
-
-    private UUID saveFeed(Workout workout, CreateFeedRequest request) {
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-        List<Muscle> muscles = muscleRepository.findAllByIdIn(
-                exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));
-
-        return feedRepository.save(request.toFeed(workout, exerciseMuscles, muscles)).getId();
     }
 
     private void verifyProfileExists(UUID userId) {

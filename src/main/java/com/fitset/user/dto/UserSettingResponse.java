@@ -7,8 +7,7 @@ public record UserSettingResponse(
         boolean likeNotificationEnabled,
         boolean commentNotificationEnabled,
         boolean followNotificationEnabled,
-        int defaultRest,
-        boolean workoutAutoShareEnabled
+        int defaultRest
 ) {
 
     public static UserSettingResponse of(UserSetting userSetting) {
@@ -17,7 +16,6 @@ public record UserSettingResponse(
                 userSetting.isLikeNotificationEnabled(),
                 userSetting.isCommentNotificationEnabled(),
                 userSetting.isFollowNotificationEnabled(),
-                userSetting.getDefaultRest(),
-                userSetting.isWorkoutAutoShareEnabled());
+                userSetting.getDefaultRest());
     }
 }

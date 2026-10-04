@@ -30,7 +30,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, feed, null);
+            PushMessage message = PushMessage.of(notification, actor, FeedFixture.BENCH_FEED_TITLE, null);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 응원했어요");
@@ -45,7 +45,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.comment(feed, comment));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, feed, comment);
+            PushMessage message = PushMessage.of(notification, actor, null, comment);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 댓글을 남겼어요");

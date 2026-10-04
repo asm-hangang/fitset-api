@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -16,10 +17,8 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.social.FollowPersister;
 import com.fitset.fixture.user.UserPersister;
+import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.fixture.workout.WorkoutPersister;
-import com.jayway.jsonpath.JsonPath;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -31,51 +30,15 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
     private static final String COMMENT_BODY = """
             { "content": "축하해요!" }""";
 
-    private String shareBody(UUID workoutId) {
-        return """
-                { "workoutId": "%s" }""".formatted(workoutId);
-    }
-
-    private UUID 공유한다(UUID userId, UUID workoutId) throws Exception {
-        String response = mockMvc.perform(post("/api/v1/feeds")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(shareBody(workoutId)))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-
-        return UUID.fromString(JsonPath.read(response, "$.feedId"));
-    }
-
     @Nested
-    class 사용자는_운동_기록을_피드에_공유할_수_있다 {
+    class 피드는_운동_기록을_읽어_보여준다 {
 
         @Test
-        void 본인_기록이면_201과_만들어진_식별자만_응답() throws Exception {
-            // given
-            UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, userId, bench);
-
-            // when & then
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(shareBody(workoutId)))
-                    .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.feedId").exists())
-                    .andExpect(jsonPath("$.title").doesNotExist());
-        }
-
-        @Test
-        void 공유한_피드는_기록의_스냅샷으로_읽힌다() throws Exception {
+        void 제목_시간_중량_근육을_기록에서_읽는다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId, "헬창러");
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, userId, bench);
-            UUID feedId = 공유한다(userId, workoutId);
+            UUID feedId = FeedPersister.persistBenchFeed(em, userId);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
@@ -85,7 +48,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.title").value(FeedFixture.BENCH_FEED_TITLE))
                     .andExpect(jsonPath("$.startedAt").value("2026-07-03T09:00:00Z"))
                     .andExpect(jsonPath("$.activeDuration").value(3600))
+                    .andExpect(jsonPath("$.exerciseCount").value(1))
+                    .andExpect(jsonPath("$.setCount").value(2))
                     .andExpect(jsonPath("$.totalVolume").value(1080.0))
+                    .andExpect(jsonPath("$.maxWeight").value(60.0))
                     .andExpect(jsonPath("$.primaryMuscles.length()").value(1))
                     .andExpect(jsonPath("$.primaryMuscles[0].name").value("가슴"))
                     .andExpect(jsonPath("$.primaryMuscles[0].muscleId").exists())
@@ -96,95 +62,57 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 기록을_지워도_피드는_그대로_남는다() throws Exception {
+        void 기록을_수정하면_피드에도_반영된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId);
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, userId, bench);
-            UUID feedId = 공유한다(userId, workoutId);
+            UUID feedId = FeedPersister.persistBenchFeed(em, userId, bench);
+            UUID workoutId = em.find(Feed.class, feedId).getWorkoutId();
+
+            // when
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "startedAt": "2026-07-03T09:00:00Z",
+                                      "endedAt": "2026-07-03T10:05:00Z",
+                                      "activeDuration": 1800,
+                                      "exercises": [
+                                        { "exerciseId": "%s", "sets": [ { "weight": 80, "reps": 5 } ] }
+                                      ]
+                                    }""".formatted(bench.getId())))
+                    .andExpect(status().isNoContent());
+
+            // then
+            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.activeDuration").value(1800))
+                    .andExpect(jsonPath("$.setCount").value(1))
+                    .andExpect(jsonPath("$.totalVolume").value(400.0))
+                    .andExpect(jsonPath("$.maxWeight").value(80.0));
+        }
+
+        @Test
+        void 기록을_지우면_피드도_사라진다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            UserPersister.persistProfile(em, userId);
+            UUID feedId = FeedPersister.persistBenchFeed(em, userId);
+            UUID workoutId = em.find(Feed.class, feedId).getWorkoutId();
+
+            // when
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isNoContent());
 
-            // when & then
+            // then
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.title").value(FeedFixture.BENCH_FEED_TITLE));
-        }
-
-        @Test
-        void 이미_공유한_기록이면_409_FEED_ALREADY_EXISTS() throws Exception {
-            UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, userId, bench);
-            공유한다(userId, workoutId);
-
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(shareBody(workoutId)))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("FEED_ALREADY_EXISTS"));
-        }
-
-        @Test
-        void 타인의_기록이면_403_WORKOUT_FORBIDDEN() throws Exception {
-            UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID othersWorkoutId = WorkoutPersister.persistBenchWorkout(em, UUID.randomUUID(), bench);
-
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(shareBody(othersWorkoutId)))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_FORBIDDEN"));
-        }
-
-        @Test
-        void 존재하지_않는_기록이면_404_WORKOUT_NOT_FOUND() throws Exception {
-            UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(shareBody(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
-        }
-
-        @Test
-        void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(shareBody(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
-        }
-
-        @Test
-        void workoutId_가_없으면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{}"))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(post("/api/v1/feeds")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(shareBody(UUID.randomUUID())))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
         }
     }
 
@@ -303,51 +231,6 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
             mockMvc.perform(get("/api/v1/feeds/{feedId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
-        }
-    }
-
-    @Nested
-    class 사용자는_본인_피드를_삭제할_수_있다 {
-
-        @Test
-        void 댓글과_좋아요가_있어도_함께_지워진다() throws Exception {
-            // given
-            UUID owner = UUID.randomUUID();
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            FeedPersister.persistComment(em, feedId, UUID.randomUUID());
-            FeedPersister.persistLike(em, feedId, UUID.randomUUID());
-
-            // when
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
-                    .andExpect(status().isNoContent());
-
-            // then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
-                    .andExpect(status().isNotFound());
-            assertThat(em.createQuery("select count(c) from FeedComment c where c.feedId = :feedId", Long.class)
-                    .setParameter("feedId", feedId).getSingleResult()).isZero();
-            assertThat(em.createQuery("select count(l) from FeedLike l where l.feedId = :feedId", Long.class)
-                    .setParameter("feedId", feedId).getSingleResult()).isZero();
-        }
-
-        @Test
-        void 타인의_피드면_403_FEED_FORBIDDEN() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, UUID.randomUUID());
-
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-        }
-
-        @Test
-        void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
@@ -739,53 +622,20 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 공유_옵션을_담아_올리면_그대로_읽힌다() throws Exception {
+        void 기록을_저장할_때_고른_공개_범위와_무게_숨기기가_그대로_읽힌다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
             UserPersister.persistProfile(em, me);
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, me, bench);
-            String response = mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {
-                                      "workoutId": "%s",
-                                      "content": "벤치 60kg 처음 성공했어요",
-                                      "visibility": "PRIVATE",
-                                      "hideWeight": true
-                                    }""".formatted(workoutId)))
-                    .andExpect(status().isCreated())
-                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-            UUID feedId = UUID.fromString(JsonPath.read(response, "$.feedId"));
+            UUID feedId = FeedPersister.persistBenchFeed(em, me, bench, FeedVisibility.PRIVATE, true);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.content").value("벤치 60kg 처음 성공했어요"))
                     .andExpect(jsonPath("$.visibility").value("PRIVATE"))
                     .andExpect(jsonPath("$.hideWeight").value(true))
-                    .andExpect(jsonPath("$.exerciseCount").value(1))
-                    .andExpect(jsonPath("$.setCount").value(2))
-                    .andExpect(jsonPath("$.totalVolume").value(1080.0))
-                    .andExpect(jsonPath("$.maxWeight").value(60.0));
-        }
-
-        @Test
-        void 옵션을_비우면_전체_공개로_무게를_보이게_올린다() throws Exception {
-            // given
-            UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = 공유한다(me, WorkoutPersister.persistBenchWorkout(em, me, bench));
-
-            // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.content").value(nullValue()))
-                    .andExpect(jsonPath("$.visibility").value("PUBLIC"))
-                    .andExpect(jsonPath("$.hideWeight").value(false));
+                    .andExpect(jsonPath("$.totalVolume").value(1080.0));
         }
 
         @Test
@@ -865,21 +715,6 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(stranger)))
                     .andExpect(jsonPath("$.items.length()").value(1))
                     .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
-        }
-
-        @Test
-        void 한마디가_500자를_넘으면_400_INVALID_REQUEST() throws Exception {
-            UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    { "workoutId": "%s", "content": "%s" }"""
-                                    .formatted(UUID.randomUUID(), "가".repeat(501))))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 
@@ -966,24 +801,6 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(jsonPath("$.comments.length()").value(0));
-        }
-
-        @Test
-        void 댓글_좋아요가_있어도_피드를_지울_수_있다() throws Exception {
-            // given
-            UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-            UUID commentId = FeedPersister.persistComment(em, feedId, me);
-            FeedPersister.persistCommentLike(em, commentId, me);
-
-            // when & then
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNoContent());
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNotFound());
         }
 
         @Test

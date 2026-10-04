@@ -1,6 +1,7 @@
 package com.fitset.workout.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
+import static java.util.function.Function.identity;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +13,7 @@ import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuild
 import static org.springframework.restdocs.payload.JsonFieldType.ARRAY;
 import static org.springframework.restdocs.payload.JsonFieldType.BOOLEAN;
 import static org.springframework.restdocs.payload.JsonFieldType.NUMBER;
+import static org.springframework.restdocs.payload.JsonFieldType.OBJECT;
 import static org.springframework.restdocs.payload.JsonFieldType.STRING;
 import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -86,11 +88,21 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     };
 
     private static final String WORKOUT_CREATE_BODY =
-            WORKOUT_BODY.replaceFirst("\\{", "{\n  \"clientId\": \"" + CLIENT_ID + "\",");
+            WORKOUT_BODY.replaceFirst("\\{", "{\n  \"clientId\": \"" + CLIENT_ID + "\",")
+                    .replaceFirst("]\\s*}$", """
+                            ],
+                              "feed": { "content": "오늘 벤치 PR 갱신", "visibility": "PUBLIC", "hideWeight": false }
+                            }""");
 
-    private static final FieldDescriptor[] WORKOUT_CREATE_REQUEST_FIELDS = Stream.concat(
+    private static final FieldDescriptor[] WORKOUT_CREATE_REQUEST_FIELDS = Stream.of(
                     Stream.of(fieldWithPath("clientId").type(STRING).description("앱이 만든 식별자(UUID). 필수. 같은 사용자가 같은 clientId 로 다시 보내면 새로 만들지 않고 처음 만든 것을 그대로 돌려준다")),
-                    Stream.of(WORKOUT_REQUEST_FIELDS))
+                    Stream.of(WORKOUT_REQUEST_FIELDS),
+                    Stream.of(
+                            fieldWithPath("feed").type(OBJECT).description("함께 만들 피드. 필수"),
+                            fieldWithPath("feed.content").type(STRING).description("피드 본문 (최대 500자). 생략하면 null").optional(),
+                            fieldWithPath("feed.visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기). 필수"),
+                            fieldWithPath("feed.hideWeight").type(BOOLEAN).description("무게 숨기기. 생략하면 false").optional()))
+            .flatMap(identity())
             .toArray(FieldDescriptor[]::new);
 
     private static final FieldDescriptor[] WORKOUT_DETAIL_RESPONSE_FIELDS = {
@@ -297,7 +309,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                         .summary("운동 기록 저장")
                         .description("완료한 운동을 종목·세트까지 통째로 기록하고, 저장된 상세를 조회와 같은 모양으로 돌려준다. "
                                 + "이번 운동이 최고 기록을 갈아치웠다면 그 세트의 personalRecord 가 true 다. "
-                                + "설정의 운동 기록 자동 공유가 켜져 있고 소셜 프로필이 있으면 전체 공개·무게 공개·한마디 없이 피드도 함께 만든다. "
+                                + "feed 로 받은 본문·공개 범위·무게 숨기기로 피드도 함께 만든다. 피드의 제목·운동 시간·중량·근육은 이 기록에서 읽으므로 기록을 고치면 피드에도 반영된다. "
+                                + "소셜 프로필이 없으면 404 PROFILE_NOT_FOUND 이고 기록도 남지 않는다. "
                                 + "같은 clientId 로 다시 보내면 새로 만들거나 피드를 다시 만들지 않고 처음 저장한 상세를 201 로 돌려준다(본문 내용은 무시). "
                                 + "그 기록을 이미 지웠으면 409 WORKOUT_DELETED.")
                         .requestFields(WORKOUT_CREATE_REQUEST_FIELDS)
@@ -329,7 +342,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("workout-delete", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("운동 기록 삭제")
-                        .description("운동 기록을 지운다. 지운 기록은 목록·상세·통계에서 빠지고, 목록에 updatedSince 를 주면 deletedAt 과 함께 온다. 본인 소유만.")
+                        .description("운동 기록을 지운다. 지운 기록은 목록·상세·통계에서 빠지고, 목록에 updatedSince 를 주면 deletedAt 과 함께 온다. 그 기록의 피드도 댓글·좋아요와 함께 지운다. 본인 소유만.")
                         .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
                         .build()));
     }

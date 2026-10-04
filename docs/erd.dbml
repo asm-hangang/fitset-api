@@ -97,7 +97,6 @@ Table user_setting {
   comment_notification_enabled  boolean     [not null, note: '댓글 푸시 알림. 기본 true']
   follow_notification_enabled   boolean     [not null, note: '팔로우 푸시 알림. 기본 true']
   default_rest                  int         [not null, note: '기본 휴식 시간(초, 0~600). 기본 90']
-  workout_auto_share_enabled    boolean     [not null, note: '운동 기록 자동 공유. 기본 false']
   created_at                    datetime(6) [not null, default: `now(6)`]
   updated_at                    datetime(6) [not null, default: `now(6)`]
 

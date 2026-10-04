@@ -45,7 +45,6 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
     private static final String TAG = "소셜";
     private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000501");
     private static final UUID COMMENT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
-    private static final UUID WORKOUT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000701");
     private static final UUID OTHER_USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000002");
     private static final UUID CHEST_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000801");
     private static final UUID TRICEPS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000802");
@@ -71,7 +70,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("items[].author.userId").type(STRING).description("작성자 사용자 ID"),
             fieldWithPath("items[].author.nickname").type(STRING).description("작성자 닉네임"),
             fieldWithPath("items[].author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
-            fieldWithPath("items[].title").type(STRING).description("공유 시점에 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
+            fieldWithPath("items[].title").type(STRING).description("운동 기록으로 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
             fieldWithPath("items[].content").type(STRING).description("본문. 없으면 null").optional(),
             fieldWithPath("items[].visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
             fieldWithPath("items[].startedAt").type(STRING).description("운동 시작 시각"),
@@ -90,7 +89,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("items[].likeCount").type(NUMBER).description("좋아요 수"),
             fieldWithPath("items[].likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
             fieldWithPath("items[].commentCount").type(NUMBER).description("댓글 수"),
-            fieldWithPath("items[].createdAt").type(STRING).description("공유한 시각"),
+            fieldWithPath("items[].createdAt").type(STRING).description("피드가 만들어진 시각"),
             fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부")
     };
 
@@ -180,7 +179,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
                                     fieldWithPath("author.userId").type(STRING).description("작성자 사용자 ID"),
                                     fieldWithPath("author.nickname").type(STRING).description("작성자 닉네임"),
                                     fieldWithPath("author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
-                                    fieldWithPath("title").type(STRING).description("공유 시점에 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
+                                    fieldWithPath("title").type(STRING).description("운동 기록으로 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
                                     fieldWithPath("content").type(STRING).description("본문. 없으면 null").optional(),
                                     fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
                                     fieldWithPath("startedAt").type(STRING).description("운동 시작 시각"),
@@ -208,48 +207,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
                                     fieldWithPath("comments[].likeCount").type(NUMBER).description("댓글 좋아요 수"),
                                     fieldWithPath("comments[].likedByMe").type(BOOLEAN).description("내가 댓글에 좋아요를 눌렀는지"),
                                     fieldWithPath("comments[].createdAt").type(STRING).description("댓글 작성 시각"),
-                                    fieldWithPath("createdAt").type(STRING).description("공유한 시각"))
-                            .build()));
-        }
-
-        @Test
-        void 운동_기록_공유() throws Exception {
-            given(feedService.createFeed(eq(LOGIN_USER_ID), any())).willReturn(FEED_ID);
-
-            mockMvc.perform(post("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {
-                                      "workoutId": "%s",
-                                      "content": "오늘 벤치 PR 갱신",
-                                      "visibility": "PUBLIC",
-                                      "hideWeight": false
-                                    }""".formatted(WORKOUT_ID)))
-                    .andExpect(status().isCreated())
-                    .andDo(document("feed-create", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("운동 기록 공유")
-                            .description("본인 운동 기록을 피드에 올린다. 제목·지속 시간·총 중량·근육을 그 시점에 복사해 두므로 이후 기록이 바뀌어도 피드는 그대로다. 한 기록은 한 번만 공유할 수 있고, 프로필이 있어야 한다. 공개 범위를 비우면 공개, 무게 숨기기를 비우면 보인다.")
-                            .requestFields(
-                                    fieldWithPath("workoutId").type(STRING).description("공유할 운동 기록 ID. 필수"),
-                                    fieldWithPath("content").type(STRING).description("본문 (최대 500자). 생략하면 null").optional(),
-                                    fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기). 생략하면 PUBLIC").optional(),
-                                    fieldWithPath("hideWeight").type(BOOLEAN).description("무게 숨기기. 생략하면 false").optional())
-                            .responseFields(fieldWithPath("feedId").type(STRING).description("만들어진 피드 ID"))
-                            .build()));
-        }
-
-        @Test
-        void 피드_삭제() throws Exception {
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", FEED_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNoContent())
-                    .andDo(document("feed-delete", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("피드 삭제")
-                            .description("피드와 댓글·좋아요를 삭제한다. 본인 피드만. 운동 기록은 남는다.")
-                            .pathParameters(parameterWithName("feedId").description("피드 ID"))
+                                    fieldWithPath("createdAt").type(STRING).description("피드가 만들어진 시각"))
                             .build()));
         }
     }

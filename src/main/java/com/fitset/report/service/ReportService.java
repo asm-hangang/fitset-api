@@ -12,6 +12,8 @@ import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.dto.CreateReportRequest;
 import com.fitset.report.repository.ReportRepository;
+import com.fitset.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.repository.FeedCommentLikeRepository;
@@ -20,6 +22,8 @@ import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.workout.domain.Workout;
+import com.fitset.workout.repository.WorkoutRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
@@ -38,6 +42,9 @@ public class ReportService {
     private final FeedLikeRepository feedLikeRepository;
     private final NotificationRepository notificationRepository;
     private final UserProfileRepository userProfileRepository;
+    private final WorkoutRepository workoutRepository;
+    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final MuscleRepository muscleRepository;
     private final SlackReportNotifier slackReportNotifier;
 
     @Transactional(readOnly = true)
@@ -64,7 +71,12 @@ public class ReportService {
                         .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
                 UserProfile author = userProfileRepository.findByUserId(feed.getUserId())
                         .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
-                yield request.toReport(loginUserId, author, feed.getTitle(), feed.getContent());
+                Workout workout = workoutRepository.findById(feed.getWorkoutId())
+                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+                String title = workout.title(
+                        exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
+                        muscleRepository.findAllByExerciseIdIn(workout.exerciseIds()));
+                yield request.toReport(loginUserId, author, title, feed.getContent());
             }
             case COMMENT -> {
                 FeedComment comment = feedCommentRepository.findById(request.targetId())

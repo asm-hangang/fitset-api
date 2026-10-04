@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS body_weight_history (
     CONSTRAINT fk_body_weight_history_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 사용자당 한 행. 없으면 조회는 기본값(알림 모두 켬, 휴식 90초, 자동 공유 끔)을 주고, 수정이 처음 만든다.
+-- 사용자당 한 행. 없으면 조회는 기본값(알림 모두 켬, 휴식 90초)을 주고, 수정이 처음 만든다.
 -- like_notification_enabled: 피드 좋아요·댓글 좋아요 푸시 알림을 함께 켜고 끈다.
 -- comment_notification_enabled: 댓글 푸시 알림. follow_notification_enabled: 팔로우 푸시 알림.
 -- default_rest: 기본 휴식 시간(초).
@@ -79,7 +79,6 @@ CREATE TABLE IF NOT EXISTS user_setting (
     comment_notification_enabled  BIT(1)      NOT NULL,
     follow_notification_enabled   BIT(1)      NOT NULL,
     default_rest                  INTEGER     NOT NULL,
-    workout_auto_share_enabled    BIT(1)      NOT NULL,
     created_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
@@ -316,46 +315,26 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 피드 계층: feed → feed_muscle / feed_comment → feed_comment_like / feed_like.
--- feed 는 공유 시점의 운동 기록 스냅샷이다(제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·세트 수·근육). 이후 기록이 바뀌거나 지워져도 그대로 남는다.
+-- 피드 계층: feed → feed_comment → feed_comment_like / feed_like.
+-- feed 는 운동 기록을 저장할 때 함께 만들어진다. 제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·세트 수·근육은
+-- 복사하지 않고 workout_id 로 기록을 읽어 응답을 만든다. 기록이 바뀌면 피드도 바뀌고, 기록을 지우면 피드도 지운다.
 -- visibility: PUBLIC(공개)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
--- workout_id 는 어느 기록을 공유했는지의 참조이자 한 기록을 한 번만 공유하게 하는 자연키. 기록이 지워지면 NULL.
+-- uk_feed_workout: 한 기록에는 피드가 하나뿐이다.
 -- idx_feed_created_at: 피드는 나와 팔로잉의 것을 최신순으로 읽는다. 그 정렬용.
 CREATE TABLE IF NOT EXISTS feed (
-    id              BINARY(16)     NOT NULL,
-    user_id         BINARY(16)     NOT NULL,
-    workout_id      BINARY(16),
-    title           VARCHAR(255)   NOT NULL,
-    started_at      DATETIME(6)    NOT NULL,
-    active_duration INTEGER        NOT NULL,
-    total_volume    DECIMAL(12, 2) NOT NULL,
-    max_weight      DECIMAL(6, 2),
-    exercise_count  INTEGER        NOT NULL DEFAULT 0,
-    set_count       INTEGER        NOT NULL DEFAULT 0,
-    content         VARCHAR(500),
-    visibility      VARCHAR(20)    NOT NULL DEFAULT 'PUBLIC',
-    hide_weight     BIT(1)         NOT NULL DEFAULT b'0',
-    created_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id          BINARY(16)   NOT NULL,
+    user_id     BINARY(16)   NOT NULL,
+    workout_id  BINARY(16)   NOT NULL,
+    content     VARCHAR(500),
+    visibility  VARCHAR(20)  NOT NULL,
+    hide_weight BIT(1)       NOT NULL,
+    created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_feed_workout (workout_id),
     KEY idx_feed_created_at (created_at),
     CONSTRAINT fk_feed_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
-    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id) ON DELETE SET NULL
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
--- 공유 시점의 주동(PRIMARY)·보조(SECONDARY) 근육. name 도 복사해 두어 피드 읽기가 muscle 을 조인하지 않는다.
-CREATE TABLE IF NOT EXISTS feed_muscle (
-    id         BINARY(16)   NOT NULL,
-    feed_id    BINARY(16)   NOT NULL,
-    muscle_id  BINARY(16)   NOT NULL,
-    name       VARCHAR(255) NOT NULL,
-    role       ENUM('PRIMARY', 'SECONDARY') NOT NULL,
-    sort_order INTEGER      NOT NULL,
-    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    CONSTRAINT fk_feed_muscle_feed FOREIGN KEY (feed_id) REFERENCES feed (id)
+    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS feed_comment (

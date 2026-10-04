@@ -36,12 +36,9 @@ public class UserSetting extends BaseEntity {
     @Column(name = "default_rest", nullable = false)
     private int defaultRest;
 
-    @Column(name = "workout_auto_share_enabled", nullable = false)
-    private boolean workoutAutoShareEnabled;
-
     private UserSetting(UUID userId) {
         this.userId = userId;
-        apply(true, true, true, true, DEFAULT_REST, false);
+        apply(true, true, true, true, DEFAULT_REST);
     }
 
     public static UserSetting defaultOf(UUID userId) {
@@ -53,15 +50,13 @@ public class UserSetting extends BaseEntity {
             boolean likeNotificationEnabled,
             boolean commentNotificationEnabled,
             boolean followNotificationEnabled,
-            int defaultRest,
-            boolean workoutAutoShareEnabled
+            int defaultRest
     ) {
         this.restEndNotificationEnabled = restEndNotificationEnabled;
         this.likeNotificationEnabled = likeNotificationEnabled;
         this.commentNotificationEnabled = commentNotificationEnabled;
         this.followNotificationEnabled = followNotificationEnabled;
         this.defaultRest = defaultRest;
-        this.workoutAutoShareEnabled = workoutAutoShareEnabled;
     }
 
     public boolean allowsPush(NotificationType type) {

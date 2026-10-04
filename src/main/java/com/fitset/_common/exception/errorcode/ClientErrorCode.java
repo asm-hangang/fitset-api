@@ -35,7 +35,6 @@ public enum ClientErrorCode implements ErrorCode {
     WORKOUT_DELETED(HttpStatus.CONFLICT, "삭제된 운동 기록입니다."),
     FEED_NOT_FOUND(HttpStatus.NOT_FOUND, "피드를 찾을 수 없습니다."),
     FEED_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 피드에 접근할 수 없습니다."),
-    FEED_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 공유한 운동 기록입니다."),
     COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."),
     COMMENT_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 댓글에 접근할 수 없습니다."),
     NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."),

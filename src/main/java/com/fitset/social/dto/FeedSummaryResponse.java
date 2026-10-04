@@ -3,10 +3,13 @@ package com.fitset.social.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.domain.FeedCount;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.workout.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -38,11 +41,16 @@ public record FeedSummaryResponse(
     public static List<FeedSummaryResponse> ofAll(
             UUID viewerId,
             List<Feed> feeds,
+            List<Workout> workouts,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<Muscle> muscles,
             List<UserProfile> authors,
             List<FeedCount> likeCounts,
             List<FeedCount> commentCounts,
             List<UUID> likedFeedIds
     ) {
+        Map<UUID, Workout> workoutById = workouts.stream()
+                .collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> profileByUserId = authors.stream()
                 .collect(toMap(UserProfile::getUserId, identity()));
         Map<UUID, Long> likeCountByFeedId = likeCounts.stream()
@@ -52,25 +60,29 @@ public record FeedSummaryResponse(
         Set<UUID> likedFeedIdSet = Set.copyOf(likedFeedIds);
 
         return feeds.stream()
-                .map(feed -> new FeedSummaryResponse(
-                        feed.getId(),
-                        UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
-                        feed.getTitle(),
-                        feed.getContent(),
-                        feed.getVisibility(),
-                        feed.getStartedAt(),
-                        feed.getActiveDuration(),
-                        feed.getExerciseCount(),
-                        feed.getSetCount(),
-                        feed.isHideWeight(),
-                        feed.isWeightHiddenFrom(viewerId) ? null : feed.getTotalVolume(),
-                        feed.isWeightHiddenFrom(viewerId) ? null : feed.getMaxWeight(),
-                        FeedMuscleResponse.ofAll(feed.primaryMuscles()),
-                        FeedMuscleResponse.ofAll(feed.secondaryMuscles()),
-                        likeCountByFeedId.getOrDefault(feed.getId(), 0L),
-                        likedFeedIdSet.contains(feed.getId()),
-                        commentCountByFeedId.getOrDefault(feed.getId(), 0L),
-                        feed.getCreatedAt()))
+                .map(feed -> {
+                    Workout workout = workoutById.get(feed.getWorkoutId());
+
+                    return new FeedSummaryResponse(
+                            feed.getId(),
+                            UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
+                            workout.title(exerciseMuscles, muscles),
+                            feed.getContent(),
+                            feed.getVisibility(),
+                            workout.getStartedAt(),
+                            workout.getActiveDuration(),
+                            workout.getExercises().size(),
+                            workout.setCount(),
+                            feed.isHideWeight(),
+                            feed.isWeightHiddenFrom(viewerId) ? null : workout.totalVolume(),
+                            feed.isWeightHiddenFrom(viewerId) ? null : workout.maxWeight(),
+                            FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles)),
+                            FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles)),
+                            likeCountByFeedId.getOrDefault(feed.getId(), 0L),
+                            likedFeedIdSet.contains(feed.getId()),
+                            commentCountByFeedId.getOrDefault(feed.getId(), 0L),
+                            feed.getCreatedAt());
+                })
                 .toList();
     }
 }
