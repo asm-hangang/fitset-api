@@ -143,11 +143,11 @@ public class Feed extends BaseEntity {
         }
     }
 
-    public void verifyVisibleTo(UUID viewerId, boolean follower, boolean blocked) {
+    public void verifyVisibleTo(UUID viewerId, boolean blocked) {
         if (blocked) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
         }
-        if (!visibility.isVisibleTo(userId.equals(viewerId), follower)) {
+        if (!visibility.isVisibleTo(userId.equals(viewerId))) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN);
         }
     }

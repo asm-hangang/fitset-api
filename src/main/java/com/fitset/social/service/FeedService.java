@@ -84,8 +84,7 @@ public class FeedService {
         if (!userProfileRepository.existsByUserId(userId) || blockRepository.existsBetween(loginUserId, userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }
-        List<FeedVisibility> visibilities = FeedVisibility.visibleTo(
-                userId.equals(loginUserId), followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId));
+        List<FeedVisibility> visibilities = FeedVisibility.visibleTo(userId.equals(loginUserId));
         Slice<Feed> found = feedRepository.findPageByUserId(
                 userId, visibilities, PageQuery.of(page, limit).toPageRequest());
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
@@ -104,10 +103,7 @@ public class FeedService {
     public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
         Feed found = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        found.verifyVisibleTo(
-                loginUserId,
-                followRepository.existsByFollowerIdAndFolloweeId(loginUserId, found.getUserId()),
-                blockRepository.existsBetween(loginUserId, found.getUserId()));
+        found.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, found.getUserId()));
         List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feedId, loginUserId);
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
                 Stream.concat(Stream.of(found.getUserId()), comments.stream().map(FeedComment::getUserId))
@@ -127,10 +123,7 @@ public class FeedService {
     public PaginationResponse<FollowUserResponse> getLikers(UUID loginUserId, UUID feedId, int page, int limit) {
         Feed found = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        found.verifyVisibleTo(
-                loginUserId,
-                followRepository.existsByFollowerIdAndFolloweeId(loginUserId, found.getUserId()),
-                blockRepository.existsBetween(loginUserId, found.getUserId()));
+        found.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, found.getUserId()));
         Slice<UUID> likerIds = feedLikeRepository.findLikerIdPage(
                 feedId, loginUserId, PageQuery.of(page, limit).toPageRequest());
 
@@ -216,10 +209,7 @@ public class FeedService {
         verifyProfileExists(loginUserId);
         Feed feed = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        feed.verifyVisibleTo(
-                loginUserId,
-                followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()),
-                blockRepository.existsBetween(loginUserId, feed.getUserId()));
+        feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
 
         FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
         Notification notification = Notification.comment(feed, comment);
@@ -254,10 +244,7 @@ public class FeedService {
         verifyProfileExists(loginUserId);
         Feed feed = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        feed.verifyVisibleTo(
-                loginUserId,
-                followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()),
-                blockRepository.existsBetween(loginUserId, feed.getUserId()));
+        feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
         if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
             return;
         }
@@ -283,10 +270,7 @@ public class FeedService {
         verifyProfileExists(loginUserId);
         Feed feed = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        feed.verifyVisibleTo(
-                loginUserId,
-                followRepository.existsByFollowerIdAndFolloweeId(loginUserId, feed.getUserId()),
-                blockRepository.existsBetween(loginUserId, feed.getUserId()));
+        feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
         FeedComment comment = feedCommentRepository.findByIdAndFeedId(commentId, feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, loginUserId)) {
