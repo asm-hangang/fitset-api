@@ -12,6 +12,14 @@ server:
   # 것만 받으므로 프록시 말고는 도달 경로가 없다.
   forward-headers-strategy: framework
 
+  # 응답을 gzip 으로 내린다. 종목 목록(206개)이 비압축 129KB 인데 압축하면 8KB 로 줄고,
+  # ALB 는 압축을 하지 않으므로 여기서 하지 않으면 압축 지점이 없다.
+  # 참조 데이터에 붙는 ETag 를 약한 것으로 쓰는 이유도 이 설정 때문이다(ReferenceDataEtagFilter).
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 1KB
+
 spring:
   application:
     name: fitset-api
