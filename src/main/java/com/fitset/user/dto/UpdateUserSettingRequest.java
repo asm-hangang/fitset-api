@@ -7,12 +7,20 @@ import jakarta.validation.constraints.NotNull;
 
 public record UpdateUserSettingRequest(
         @NotNull Boolean restEndNotificationEnabled,
-        @NotNull Boolean socialNotificationEnabled,
+        @NotNull Boolean likeNotificationEnabled,
+        @NotNull Boolean commentNotificationEnabled,
+        @NotNull Boolean followNotificationEnabled,
         @NotNull @Min(0) @Max(600) Integer defaultRest,
         @NotNull Boolean workoutAutoShareEnabled
 ) {
 
     public void applyTo(UserSetting userSetting) {
-        userSetting.apply(restEndNotificationEnabled, socialNotificationEnabled, defaultRest, workoutAutoShareEnabled);
+        userSetting.apply(
+                restEndNotificationEnabled,
+                likeNotificationEnabled,
+                commentNotificationEnabled,
+                followNotificationEnabled,
+                defaultRest,
+                workoutAutoShareEnabled);
     }
 }

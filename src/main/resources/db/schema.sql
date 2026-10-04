@@ -68,13 +68,16 @@ CREATE TABLE IF NOT EXISTS body_weight_history (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 사용자당 한 행. 없으면 조회는 기본값(알림 모두 켬, 휴식 90초, 자동 공유 끔)을 주고, 수정이 처음 만든다.
--- social_notification_enabled: 응원·댓글·댓글 좋아요·팔로우 알림을 함께 켜고 끈다.
+-- like_notification_enabled: 피드 좋아요·댓글 좋아요 푸시 알림을 함께 켜고 끈다.
+-- comment_notification_enabled: 댓글 푸시 알림. follow_notification_enabled: 팔로우 푸시 알림.
 -- default_rest: 기본 휴식 시간(초).
 CREATE TABLE IF NOT EXISTS user_setting (
     id                            BINARY(16)  NOT NULL,
     user_id                       BINARY(16)  NOT NULL,
     rest_end_notification_enabled BIT(1)      NOT NULL,
-    social_notification_enabled   BIT(1)      NOT NULL,
+    like_notification_enabled     BIT(1)      NOT NULL,
+    comment_notification_enabled  BIT(1)      NOT NULL,
+    follow_notification_enabled   BIT(1)      NOT NULL,
     default_rest                  INTEGER     NOT NULL,
     workout_auto_share_enabled    BIT(1)      NOT NULL,
     created_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),

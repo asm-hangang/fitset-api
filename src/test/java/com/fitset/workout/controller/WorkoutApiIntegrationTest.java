@@ -1191,7 +1191,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"restEndNotificationEnabled":true,"socialNotificationEnabled":true,"defaultRest":90,"workoutAutoShareEnabled":true}"""))
+                                    {"restEndNotificationEnabled":true,"likeNotificationEnabled":true,"commentNotificationEnabled":true,"followNotificationEnabled":true,"defaultRest":90,"workoutAutoShareEnabled":true}"""))
                     .andExpect(status().isNoContent());
         }
 

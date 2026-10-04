@@ -1,6 +1,7 @@
 package com.fitset.user.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset.notification.domain.NotificationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -23,8 +24,14 @@ public class UserSetting extends BaseEntity {
     @Column(name = "rest_end_notification_enabled", nullable = false)
     private boolean restEndNotificationEnabled;
 
-    @Column(name = "social_notification_enabled", nullable = false)
-    private boolean socialNotificationEnabled;
+    @Column(name = "like_notification_enabled", nullable = false)
+    private boolean likeNotificationEnabled;
+
+    @Column(name = "comment_notification_enabled", nullable = false)
+    private boolean commentNotificationEnabled;
+
+    @Column(name = "follow_notification_enabled", nullable = false)
+    private boolean followNotificationEnabled;
 
     @Column(name = "default_rest", nullable = false)
     private int defaultRest;
@@ -34,7 +41,7 @@ public class UserSetting extends BaseEntity {
 
     private UserSetting(UUID userId) {
         this.userId = userId;
-        apply(true, true, DEFAULT_REST, false);
+        apply(true, true, true, true, DEFAULT_REST, false);
     }
 
     public static UserSetting defaultOf(UUID userId) {
@@ -43,13 +50,25 @@ public class UserSetting extends BaseEntity {
 
     public void apply(
             boolean restEndNotificationEnabled,
-            boolean socialNotificationEnabled,
+            boolean likeNotificationEnabled,
+            boolean commentNotificationEnabled,
+            boolean followNotificationEnabled,
             int defaultRest,
             boolean workoutAutoShareEnabled
     ) {
         this.restEndNotificationEnabled = restEndNotificationEnabled;
-        this.socialNotificationEnabled = socialNotificationEnabled;
+        this.likeNotificationEnabled = likeNotificationEnabled;
+        this.commentNotificationEnabled = commentNotificationEnabled;
+        this.followNotificationEnabled = followNotificationEnabled;
         this.defaultRest = defaultRest;
         this.workoutAutoShareEnabled = workoutAutoShareEnabled;
+    }
+
+    public boolean allowsPush(NotificationType type) {
+        return switch (type) {
+            case FEED_LIKE, COMMENT_LIKE -> likeNotificationEnabled;
+            case COMMENT -> commentNotificationEnabled;
+            case FOLLOW -> followNotificationEnabled;
+        };
     }
 }
