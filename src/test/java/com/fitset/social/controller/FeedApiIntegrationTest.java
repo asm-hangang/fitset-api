@@ -631,7 +631,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             UserPersister.persistProfile(em, me);
             UserPersister.persistProfile(em, author);
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
+            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", feedId)
@@ -727,8 +727,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             FollowPersister.persistFollow(em, me, friend);
             Exercise bench = ExercisePersister.persistBenchPress(em);
             FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PRIVATE, false);
-            UUID friendFollowersOnly = FeedPersister.persistBenchFeed(
-                    em, friend, bench, FeedVisibility.FOLLOWERS, false);
+            UUID friendPublic = FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PUBLIC, false);
             UUID myPrivate = FeedPersister.persistBenchFeed(em, me, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
@@ -736,7 +735,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(2))
                     .andExpect(jsonPath("$.items[0].id").value(myPrivate.toString()))
-                    .andExpect(jsonPath("$.items[1].id").value(friendFollowersOnly.toString()));
+                    .andExpect(jsonPath("$.items[1].id").value(friendPublic.toString()));
         }
 
         @Test
@@ -753,7 +752,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                                     {
                                       "workoutId": "%s",
                                       "content": "벤치 60kg 처음 성공했어요",
-                                      "visibility": "FOLLOWERS",
+                                      "visibility": "PRIVATE",
                                       "hideWeight": true
                                     }""".formatted(workoutId)))
                     .andExpect(status().isCreated())
@@ -765,7 +764,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.content").value("벤치 60kg 처음 성공했어요"))
-                    .andExpect(jsonPath("$.visibility").value("FOLLOWERS"))
+                    .andExpect(jsonPath("$.visibility").value("PRIVATE"))
                     .andExpect(jsonPath("$.hideWeight").value(true))
                     .andExpect(jsonPath("$.exerciseCount").value(1))
                     .andExpect(jsonPath("$.setCount").value(2))
@@ -813,14 +812,15 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 팔로워만_피드는_팔로워가_아니면_상세_댓글_좋아요가_403_FEED_FORBIDDEN() throws Exception {
+        void 비공개_피드는_작성자가_아니면_상세_댓글_좋아요가_403_FEED_FORBIDDEN() throws Exception {
             // given
             UUID me = UUID.randomUUID();
             UUID author = UUID.randomUUID();
             UserPersister.persistProfile(em, me);
             UserPersister.persistProfile(em, author);
+            FollowPersister.persistFollow(em, me, author);
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
+            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
@@ -840,24 +840,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 팔로워만_피드는_팔로워면_상세를_볼_수_있다() throws Exception {
-            // given
-            UUID me = UUID.randomUUID();
-            UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, author);
-            FollowPersister.persistFollow(em, me, author);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
-
-            // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
-        void 사용자_피드는_관계에_따라_보이는_공개_범위가_다르다() throws Exception {
+        void 사용자_피드의_비공개는_작성자_본인에게만_보인다() throws Exception {
             // given
             UUID author = UUID.randomUUID();
             UUID follower = UUID.randomUUID();
@@ -868,16 +851,16 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             FollowPersister.persistFollow(em, follower, author);
             Exercise bench = ExercisePersister.persistBenchPress(em);
             FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PUBLIC, false);
-            FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.FOLLOWERS, false);
             FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
                             .header(HttpHeaders.AUTHORIZATION, bearer(author)))
-                    .andExpect(jsonPath("$.items.length()").value(3));
+                    .andExpect(jsonPath("$.items.length()").value(2));
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
                             .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
-                    .andExpect(jsonPath("$.items.length()").value(2));
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
                             .header(HttpHeaders.AUTHORIZATION, bearer(stranger)))
                     .andExpect(jsonPath("$.items.length()").value(1))

@@ -66,9 +66,9 @@ class CreateFeedRequestTest {
 
         @Test
         void 고른_옵션은_그대로_담는다() {
-            Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.FOLLOWERS, true);
+            Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, true);
 
-            assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.FOLLOWERS);
+            assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
             assertThat(feed.isHideWeight()).isTrue();
         }
     }

@@ -73,7 +73,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("items[].author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
             fieldWithPath("items[].title").type(STRING).description("공유 시점에 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
             fieldWithPath("items[].content").type(STRING).description("본문. 없으면 null").optional(),
-            fieldWithPath("items[].visibility").type(STRING).description("공개 범위 (PUBLIC: 전체 공개·FOLLOWERS: 팔로워만·PRIVATE: 나만 보기)"),
+            fieldWithPath("items[].visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
             fieldWithPath("items[].startedAt").type(STRING).description("운동 시작 시각"),
             fieldWithPath("items[].activeDuration").type(NUMBER).description("운동 시간(초)"),
             fieldWithPath("items[].exerciseCount").type(NUMBER).description("종목 수"),
@@ -144,7 +144,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
                     .andDo(document("feed-user-list", ResourceSnippetParameters.builder()
                             .tag(TAG)
                             .summary("사용자 피드 목록 조회")
-                            .description("한 사용자가 공유한 운동 기록 중 내게 보이는 것을 최신순으로 조회한다. 본인이면 전부, 팔로워면 전체 공개·팔로워만, 그 밖에는 전체 공개만 보인다. 항목 모양은 피드 목록과 같다. 없는 사용자이거나 나와 차단 관계면 404.")
+                            .description("한 사용자가 공유한 운동 기록 중 내게 보이는 것을 최신순으로 조회한다. 본인이면 전부, 그 밖에는 공개만 보인다. 항목 모양은 피드 목록과 같다. 없는 사용자이거나 나와 차단 관계면 404.")
                             .pathParameters(parameterWithName("userId").description("사용자 ID"))
                             .queryParameters(PAGE_PARAMETERS)
                             .responseFields(FEED_SUMMARY_PAGE_FIELDS)
@@ -182,7 +182,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
                                     fieldWithPath("author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
                                     fieldWithPath("title").type(STRING).description("공유 시점에 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
                                     fieldWithPath("content").type(STRING).description("본문. 없으면 null").optional(),
-                                    fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 전체 공개·FOLLOWERS: 팔로워만·PRIVATE: 나만 보기)"),
+                                    fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
                                     fieldWithPath("startedAt").type(STRING).description("운동 시작 시각"),
                                     fieldWithPath("activeDuration").type(NUMBER).description("운동 시간(초)"),
                                     fieldWithPath("exerciseCount").type(NUMBER).description("종목 수"),
@@ -223,18 +223,18 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
                                     {
                                       "workoutId": "%s",
                                       "content": "오늘 벤치 PR 갱신",
-                                      "visibility": "FOLLOWERS",
+                                      "visibility": "PUBLIC",
                                       "hideWeight": false
                                     }""".formatted(WORKOUT_ID)))
                     .andExpect(status().isCreated())
                     .andDo(document("feed-create", ResourceSnippetParameters.builder()
                             .tag(TAG)
                             .summary("운동 기록 공유")
-                            .description("본인 운동 기록을 피드에 올린다. 제목·지속 시간·총 중량·근육을 그 시점에 복사해 두므로 이후 기록이 바뀌어도 피드는 그대로다. 한 기록은 한 번만 공유할 수 있고, 프로필이 있어야 한다. 공개 범위를 비우면 전체 공개, 무게 숨기기를 비우면 보인다.")
+                            .description("본인 운동 기록을 피드에 올린다. 제목·지속 시간·총 중량·근육을 그 시점에 복사해 두므로 이후 기록이 바뀌어도 피드는 그대로다. 한 기록은 한 번만 공유할 수 있고, 프로필이 있어야 한다. 공개 범위를 비우면 공개, 무게 숨기기를 비우면 보인다.")
                             .requestFields(
                                     fieldWithPath("workoutId").type(STRING).description("공유할 운동 기록 ID. 필수"),
                                     fieldWithPath("content").type(STRING).description("본문 (최대 500자). 생략하면 null").optional(),
-                                    fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 전체 공개·FOLLOWERS: 팔로워만·PRIVATE: 나만 보기). 생략하면 PUBLIC").optional(),
+                                    fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기). 생략하면 PUBLIC").optional(),
                                     fieldWithPath("hideWeight").type(BOOLEAN).description("무게 숨기기. 생략하면 false").optional())
                             .responseFields(fieldWithPath("feedId").type(STRING).description("만들어진 피드 ID"))
                             .build()));

@@ -6,19 +6,17 @@ import java.util.List;
 public enum FeedVisibility {
 
     PUBLIC,
-    FOLLOWERS,
     PRIVATE;
 
-    public static List<FeedVisibility> visibleTo(boolean owner, boolean follower) {
+    public static List<FeedVisibility> visibleTo(boolean owner) {
         return Arrays.stream(values())
-                .filter(visibility -> visibility.isVisibleTo(owner, follower))
+                .filter(visibility -> visibility.isVisibleTo(owner))
                 .toList();
     }
 
-    public boolean isVisibleTo(boolean owner, boolean follower) {
+    public boolean isVisibleTo(boolean owner) {
         return switch (this) {
             case PUBLIC -> true;
-            case FOLLOWERS -> owner || follower;
             case PRIVATE -> owner;
         };
     }

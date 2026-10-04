@@ -58,7 +58,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("items[].nickname").type(STRING).description("작성자 닉네임").optional(),
                                 fieldWithPath("items[].title").type(STRING).description("제목"),
                                 fieldWithPath("items[].content").type(STRING).description("본문").optional(),
-                                fieldWithPath("items[].visibility").type(STRING).description("공개 범위(PUBLIC·FOLLOWERS·PRIVATE)"),
+                                fieldWithPath("items[].visibility").type(STRING).description("공개 범위(PUBLIC·PRIVATE)"),
                                 fieldWithPath("items[].likeCount").type(NUMBER).description("좋아요 수"),
                                 fieldWithPath("items[].commentCount").type(NUMBER).description("댓글 수"),
                                 fieldWithPath("items[].createdAt").type(STRING).description("작성 시각(UTC)"),
