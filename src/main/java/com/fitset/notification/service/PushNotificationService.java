@@ -36,7 +36,7 @@ public class PushNotificationService {
     public void sendPushNotification(Notification notification) {
         UserSetting setting = userSettingRepository.findByUserId(notification.getRecipientId())
                 .orElseGet(() -> UserSetting.defaultOf(notification.getRecipientId()));
-        if (!setting.isSocialNotificationEnabled()) {
+        if (!setting.allowsPush(notification.getType())) {
             return;
         }
         List<String> tokens = pushTokenRepository.findAllByUserId(notification.getRecipientId()).stream()

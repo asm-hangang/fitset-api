@@ -4,7 +4,9 @@ import com.fitset.user.domain.UserSetting;
 
 public record UserSettingResponse(
         boolean restEndNotificationEnabled,
-        boolean socialNotificationEnabled,
+        boolean likeNotificationEnabled,
+        boolean commentNotificationEnabled,
+        boolean followNotificationEnabled,
         int defaultRest,
         boolean workoutAutoShareEnabled
 ) {
@@ -12,7 +14,9 @@ public record UserSettingResponse(
     public static UserSettingResponse of(UserSetting userSetting) {
         return new UserSettingResponse(
                 userSetting.isRestEndNotificationEnabled(),
-                userSetting.isSocialNotificationEnabled(),
+                userSetting.isLikeNotificationEnabled(),
+                userSetting.isCommentNotificationEnabled(),
+                userSetting.isFollowNotificationEnabled(),
                 userSetting.getDefaultRest(),
                 userSetting.isWorkoutAutoShareEnabled());
     }
