@@ -153,6 +153,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].actor.userId").value(actor.toString()))
                     .andExpect(jsonPath("$.items[0].actor.nickname").value("이주한"))
                     .andExpect(jsonPath("$.items[0].feedId").value(feedId.toString()))
+                    .andExpect(jsonPath("$.items[0].workoutId").value(em.find(Feed.class, feedId).getWorkoutId().toString()))
                     .andExpect(jsonPath("$.items[0].feedTitle").value(FeedFixture.BENCH_FEED_TITLE))
                     .andExpect(jsonPath("$.items[0].commentId").isEmpty())
                     .andExpect(jsonPath("$.items[0].read").value(false))

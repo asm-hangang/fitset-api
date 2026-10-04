@@ -18,7 +18,6 @@ import com.fitset.social.domain.FeedCommentLike;
 import com.fitset.social.domain.FeedLike;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateCommentRequest;
-import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.repository.BlockRepository;
@@ -34,7 +33,6 @@ import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -109,31 +107,6 @@ public class FeedService {
                         feedCommentRepository.countAllByFeedIdIn(feedIds),
                         feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds)),
                 found.hasNext());
-    }
-
-    public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
-        Feed found = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        found.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, found.getUserId()));
-        List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feedId, loginUserId);
-        List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
-                Stream.concat(Stream.of(found.getUserId()), comments.stream().map(FeedComment::getUserId))
-                        .collect(toUnmodifiableSet()));
-        Workout workout = workoutRepository.findById(found.getWorkoutId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
-
-        return FeedDetailResponse.of(
-                loginUserId,
-                found,
-                workout,
-                exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
-                muscleRepository.findAllByExerciseIdIn(workout.exerciseIds()),
-                comments,
-                participants,
-                feedLikeRepository.countByFeedId(feedId),
-                feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId),
-                feedCommentLikeRepository.countAllByFeedId(feedId),
-                feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId));
     }
 
     public PaginationResponse<FollowUserResponse> getLikers(UUID loginUserId, UUID feedId, int page, int limit) {

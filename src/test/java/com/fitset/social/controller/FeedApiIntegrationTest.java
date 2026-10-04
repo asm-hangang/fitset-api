@@ -19,6 +19,8 @@ import com.fitset.fixture.social.FollowPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -27,38 +29,66 @@ import org.springframework.http.MediaType;
 
 class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
 
+    private UUID 기록(UUID feedId) {
+        return em.find(Feed.class, feedId).getWorkoutId();
+    }
+
     private static final String COMMENT_BODY = """
             { "content": "축하해요!" }""";
 
     @Nested
-    class 피드는_운동_기록을_읽어_보여준다 {
+    class 피드_상세는_운동_기록_상세로_본다 {
 
         @Test
-        void 제목_시간_중량_근육을_기록에서_읽는다() throws Exception {
+        void 피드_목록의_workoutId로_기록과_피드를_함께_받는다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId, "헬창러");
             UUID feedId = FeedPersister.persistBenchFeed(em, userId);
+            String workoutId = JsonPath.read(mockMvc.perform(get("/api/v1/feeds")
+                                    .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                            .andExpect(jsonPath("$.items[0].id").value(feedId.toString()))
+                            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8),
+                    "$.items[0].workoutId");
 
             // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.author.nickname").value("헬창러"))
-                    .andExpect(jsonPath("$.title").value(FeedFixture.BENCH_FEED_TITLE))
                     .andExpect(jsonPath("$.startedAt").value("2026-07-03T09:00:00Z"))
                     .andExpect(jsonPath("$.activeDuration").value(3600))
-                    .andExpect(jsonPath("$.exerciseCount").value(1))
-                    .andExpect(jsonPath("$.setCount").value(2))
-                    .andExpect(jsonPath("$.totalVolume").value(1080.0))
-                    .andExpect(jsonPath("$.maxWeight").value(60.0))
-                    .andExpect(jsonPath("$.primaryMuscles.length()").value(1))
-                    .andExpect(jsonPath("$.primaryMuscles[0].name").value("가슴"))
-                    .andExpect(jsonPath("$.primaryMuscles[0].muscleId").exists())
-                    .andExpect(jsonPath("$.secondaryMuscles[0].name").value("삼두"))
-                    .andExpect(jsonPath("$.likeCount").value(0))
-                    .andExpect(jsonPath("$.likedByMe").value(false))
-                    .andExpect(jsonPath("$.comments.length()").value(0));
+                    .andExpect(jsonPath("$.exercises.length()").value(1))
+                    .andExpect(jsonPath("$.exercises[0].sets.length()").value(2))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0))
+                    .andExpect(jsonPath("$.feed.id").value(feedId.toString()))
+                    .andExpect(jsonPath("$.feed.author.nickname").value("헬창러"))
+                    .andExpect(jsonPath("$.feed.title").value(FeedFixture.BENCH_FEED_TITLE))
+                    .andExpect(jsonPath("$.feed.primaryMuscles.length()").value(1))
+                    .andExpect(jsonPath("$.feed.primaryMuscles[0].name").value("가슴"))
+                    .andExpect(jsonPath("$.feed.primaryMuscles[0].muscleId").exists())
+                    .andExpect(jsonPath("$.feed.secondaryMuscles[0].name").value("삼두"))
+                    .andExpect(jsonPath("$.feed.likeCount").value(0))
+                    .andExpect(jsonPath("$.feed.likedByMe").value(false))
+                    .andExpect(jsonPath("$.feed.comments.length()").value(0));
+        }
+
+        @Test
+        void 다른_사람의_공개_피드면_칼로리와_최고_기록을_작성자_기준으로_본다() throws Exception {
+            // given
+            UUID author = UUID.randomUUID();
+            UUID viewer = UUID.randomUUID();
+            UserPersister.persistProfile(em, author);
+            UserPersister.persistProfile(em, viewer);
+            UserPersister.persistBodyWeightHistory(em, author, "70.0", "2026-07-01T00:00:00Z");
+            UUID feedId = FeedPersister.persistBenchFeed(em, author);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(viewer)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.calories").value(245))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].personalRecord").value(true))
+                    .andExpect(jsonPath("$.feed.likedByMe").value(false));
         }
 
         @Test
@@ -68,10 +98,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             UserPersister.persistProfile(em, userId);
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID feedId = FeedPersister.persistBenchFeed(em, userId, bench);
-            UUID workoutId = em.find(Feed.class, feedId).getWorkoutId();
 
             // when
-            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+            mockMvc.perform(put("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
@@ -86,13 +115,13 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isNoContent());
 
             // then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/feeds")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.activeDuration").value(1800))
-                    .andExpect(jsonPath("$.setCount").value(1))
-                    .andExpect(jsonPath("$.totalVolume").value(400.0))
-                    .andExpect(jsonPath("$.maxWeight").value(80.0));
+                    .andExpect(jsonPath("$.items[0].activeDuration").value(1800))
+                    .andExpect(jsonPath("$.items[0].setCount").value(1))
+                    .andExpect(jsonPath("$.items[0].totalVolume").value(400.0))
+                    .andExpect(jsonPath("$.items[0].maxWeight").value(80.0));
         }
 
         @Test
@@ -101,7 +130,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID userId = UUID.randomUUID();
             UserPersister.persistProfile(em, userId);
             UUID feedId = FeedPersister.persistBenchFeed(em, userId);
-            UUID workoutId = em.find(Feed.class, feedId).getWorkoutId();
+            UUID workoutId = 기록(feedId);
 
             // when
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
@@ -109,10 +138,13 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isNoContent());
 
             // then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/feeds")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(jsonPath("$.items.length()").value(0));
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
+                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
         }
     }
 
@@ -213,27 +245,19 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             FeedPersister.persistLike(em, feedId, commenter);
 
             // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(feedId.toString()))
-                    .andExpect(jsonPath("$.author.nickname").value("글쓴이"))
-                    .andExpect(jsonPath("$.likeCount").value(1))
-                    .andExpect(jsonPath("$.likedByMe").value(true))
-                    .andExpect(jsonPath("$.comments.length()").value(2))
-                    .andExpect(jsonPath("$.comments[0].id").value(firstCommentId.toString()))
-                    .andExpect(jsonPath("$.comments[0].author.nickname").value("댓글러"))
-                    .andExpect(jsonPath("$.comments[0].content").value("축하해요!"))
-                    .andExpect(jsonPath("$.comments[1].id").value(secondCommentId.toString()))
-                    .andExpect(jsonPath("$.comments[1].author.nickname").value("글쓴이"));
-        }
-
-        @Test
-        void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
+                    .andExpect(jsonPath("$.feed.id").value(feedId.toString()))
+                    .andExpect(jsonPath("$.feed.author.nickname").value("글쓴이"))
+                    .andExpect(jsonPath("$.feed.likeCount").value(1))
+                    .andExpect(jsonPath("$.feed.likedByMe").value(true))
+                    .andExpect(jsonPath("$.feed.comments.length()").value(2))
+                    .andExpect(jsonPath("$.feed.comments[0].id").value(firstCommentId.toString()))
+                    .andExpect(jsonPath("$.feed.comments[0].author.nickname").value("댓글러"))
+                    .andExpect(jsonPath("$.feed.comments[0].content").value("축하해요!"))
+                    .andExpect(jsonPath("$.feed.comments[1].id").value(secondCommentId.toString()))
+                    .andExpect(jsonPath("$.feed.comments[1].author.nickname").value("글쓴이"));
         }
     }
 
@@ -310,9 +334,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
                     .andExpect(status().isNoContent());
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
-                    .andExpect(jsonPath("$.comments.length()").value(0));
+                    .andExpect(jsonPath("$.feed.comments.length()").value(0));
         }
 
         @Test
@@ -368,10 +392,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isNoContent());
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.likeCount").value(1))
-                    .andExpect(jsonPath("$.likedByMe").value(true));
+                    .andExpect(jsonPath("$.feed.likeCount").value(1))
+                    .andExpect(jsonPath("$.feed.likedByMe").value(true));
         }
 
         @Test
@@ -388,9 +412,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isNoContent());
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.likeCount").value(1));
+                    .andExpect(jsonPath("$.feed.likeCount").value(1));
         }
 
         @Test
@@ -407,10 +431,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/likes", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isNoContent());
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.likeCount").value(0))
-                    .andExpect(jsonPath("$.likedByMe").value(false));
+                    .andExpect(jsonPath("$.feed.likeCount").value(0))
+                    .andExpect(jsonPath("$.feed.likedByMe").value(false));
         }
 
         @Test
@@ -630,12 +654,12 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID feedId = FeedPersister.persistBenchFeed(em, me, bench, FeedVisibility.PRIVATE, true);
 
             // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.visibility").value("PRIVATE"))
-                    .andExpect(jsonPath("$.hideWeight").value(true))
-                    .andExpect(jsonPath("$.totalVolume").value(1080.0));
+                    .andExpect(jsonPath("$.feed.visibility").value("PRIVATE"))
+                    .andExpect(jsonPath("$.feed.hideWeight").value(true))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0));
         }
 
         @Test
@@ -656,9 +680,15 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].maxWeight").value(nullValue()))
                     .andExpect(jsonPath("$.items[0].exerciseCount").value(1))
                     .andExpect(jsonPath("$.items[0].setCount").value(2));
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(nullValue()))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].oneRepMax").value(nullValue()))
+                    .andExpect(jsonPath("$.exercises[0].sets[0].reps").value(10));
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(friend)))
-                    .andExpect(jsonPath("$.totalVolume").value(1080.0));
+                    .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0));
         }
 
         @Test
@@ -673,7 +703,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
@@ -738,10 +768,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isNoContent());
 
             // then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.comments[0].likeCount").value(2))
-                    .andExpect(jsonPath("$.comments[0].likedByMe").value(true));
+                    .andExpect(jsonPath("$.feed.comments[0].likeCount").value(2))
+                    .andExpect(jsonPath("$.feed.comments[0].likedByMe").value(true));
         }
 
         @Test
@@ -759,9 +789,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isNoContent());
 
             // then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.comments[0].likeCount").value(1));
+                    .andExpect(jsonPath("$.feed.comments[0].likeCount").value(1));
         }
 
         @Test
@@ -779,10 +809,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isNoContent());
 
             // then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.comments[0].likeCount").value(0))
-                    .andExpect(jsonPath("$.comments[0].likedByMe").value(false));
+                    .andExpect(jsonPath("$.feed.comments[0].likeCount").value(0))
+                    .andExpect(jsonPath("$.feed.comments[0].likedByMe").value(false));
         }
 
         @Test
@@ -798,9 +828,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isNoContent());
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(jsonPath("$.comments.length()").value(0));
+                    .andExpect(jsonPath("$.feed.comments.length()").value(0));
         }
 
         @Test
