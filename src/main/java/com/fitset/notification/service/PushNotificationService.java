@@ -12,6 +12,7 @@ import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.domain.UserSetting;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.user.repository.UserSettingRepository;
+import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.Optional;
@@ -52,15 +53,16 @@ public class PushNotificationService {
             return;
         }
 
+        Optional<Workout> workout = Optional.ofNullable(notification.getFeedId())
+                .flatMap(feedRepository::findById)
+                .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()));
         PushMessage message = PushMessage.of(
                 notification,
                 userProfileRepository.findByUserId(notification.getActorId()).orElseThrow(),
-                Optional.ofNullable(notification.getFeedId())
-                        .flatMap(feedRepository::findById)
-                        .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()))
-                        .map(workout -> workout.title(
-                                exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
-                                muscleRepository.findAllByExerciseIdIn(workout.exerciseIds())))
+                workout.map(Workout::getId).orElse(null),
+                workout.map(found -> found.title(
+                                exerciseMuscleRepository.findByExerciseIdIn(found.exerciseIds()),
+                                muscleRepository.findAllByExerciseIdIn(found.exerciseIds())))
                         .orElse(null),
                 Optional.ofNullable(notification.getCommentId()).flatMap(feedCommentRepository::findById).orElse(null));
         List<String> invalidTokens = fcmClient.send(tokens, message);

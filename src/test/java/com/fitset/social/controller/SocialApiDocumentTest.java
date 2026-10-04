@@ -24,7 +24,6 @@ import com.fitset.ApiDocumentTestSupport;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.BlockedUserResponse;
-import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedMuscleResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
@@ -44,6 +43,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "소셜";
     private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000501");
+    private static final UUID WORKOUT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000701");
     private static final UUID COMMENT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
     private static final UUID OTHER_USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000002");
     private static final UUID CHEST_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000801");
@@ -53,7 +53,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
     private static final UserSummaryResponse AUTHOR = new UserSummaryResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL);
 
     private static final FeedSummaryResponse FEED_SUMMARY = new FeedSummaryResponse(
-            FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
+            FEED_ID, WORKOUT_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
             Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false,
             new BigDecimal("5240.00"), new BigDecimal("80.00"),
             List.of(new FeedMuscleResponse(CHEST_ID, "가슴")),
@@ -66,6 +66,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
     private static final FieldDescriptor[] FEED_SUMMARY_PAGE_FIELDS = {
             fieldWithPath("items").type(ARRAY).description("피드 목록"),
             fieldWithPath("items[].id").type(STRING).description("피드 ID"),
+            fieldWithPath("items[].workoutId").type(STRING).description("운동 기록 ID. 상세는 운동 기록 상세 조회(GET /api/v1/workouts/{workoutId})로 본다"),
             fieldWithPath("items[].author").type(OBJECT).description("작성자"),
             fieldWithPath("items[].author.userId").type(STRING).description("작성자 사용자 ID"),
             fieldWithPath("items[].author.nickname").type(STRING).description("작성자 닉네임"),
@@ -147,67 +148,6 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
                             .pathParameters(parameterWithName("userId").description("사용자 ID"))
                             .queryParameters(PAGE_PARAMETERS)
                             .responseFields(FEED_SUMMARY_PAGE_FIELDS)
-                            .build()));
-        }
-
-        @Test
-        void 피드_상세_조회() throws Exception {
-            given(feedService.getFeed(LOGIN_USER_ID, FEED_ID))
-                    .willReturn(new FeedDetailResponse(
-                            FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
-                            Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false,
-                            new BigDecimal("5240.00"), new BigDecimal("80.00"),
-                            List.of(new FeedMuscleResponse(CHEST_ID, "가슴")),
-                            List.of(new FeedMuscleResponse(TRICEPS_ID, "삼두")),
-                            12, true,
-                            List.of(new FeedDetailResponse.InnerCommentResponse(
-                                    COMMENT_ID, new UserSummaryResponse(LOGIN_USER_ID, "득근왕", PROFILE_IMAGE_URL),
-                                    "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
-                            Instant.parse("2026-09-27T00:40:00Z")));
-
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", FEED_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isOk())
-                    .andDo(document("feed-detail", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("피드 상세 조회")
-                            .description("피드와 댓글 전체를 조회한다. 댓글은 오래된 순이고, 댓글마다 좋아요 수와 내가 눌렀는지를 함께 준다. 나와 차단 관계인 사용자의 댓글은 빠진다. 공개 범위 밖이면 403, 작성자와 차단 관계면 404.")
-                            .pathParameters(parameterWithName("feedId").description("피드 ID"))
-                            .responseFields(
-                                    fieldWithPath("id").type(STRING).description("피드 ID"),
-                                    fieldWithPath("author").type(OBJECT).description("작성자"),
-                                    fieldWithPath("author.userId").type(STRING).description("작성자 사용자 ID"),
-                                    fieldWithPath("author.nickname").type(STRING).description("작성자 닉네임"),
-                                    fieldWithPath("author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
-                                    fieldWithPath("title").type(STRING).description("운동 기록으로 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
-                                    fieldWithPath("content").type(STRING).description("본문. 없으면 null").optional(),
-                                    fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
-                                    fieldWithPath("startedAt").type(STRING).description("운동 시작 시각"),
-                                    fieldWithPath("activeDuration").type(NUMBER).description("운동 시간(초)"),
-                                    fieldWithPath("exerciseCount").type(NUMBER).description("종목 수"),
-                                    fieldWithPath("setCount").type(NUMBER).description("세트 수"),
-                                    fieldWithPath("hideWeight").type(BOOLEAN).description("무게 숨기기 여부"),
-                                    fieldWithPath("totalVolume").type(NUMBER).description("총 중량(kg). 무게 숨기기 피드는 작성자가 아니면 null").optional(),
-                                    fieldWithPath("maxWeight").type(NUMBER).description("최고 무게(kg). 무게 숨기기 피드는 작성자가 아니면 null, 무게 기록이 없어도 null").optional(),
-                                    fieldWithPath("primaryMuscles").type(ARRAY).description("주동근"),
-                                    fieldWithPath("primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
-                                    fieldWithPath("primaryMuscles[].name").type(STRING).description("근육 이름"),
-                                    fieldWithPath("secondaryMuscles").type(ARRAY).description("보조근 (주동근과 겹치는 근육은 빠진다)"),
-                                    fieldWithPath("secondaryMuscles[].muscleId").type(STRING).description("근육 ID"),
-                                    fieldWithPath("secondaryMuscles[].name").type(STRING).description("근육 이름"),
-                                    fieldWithPath("likeCount").type(NUMBER).description("좋아요 수"),
-                                    fieldWithPath("likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
-                                    fieldWithPath("comments").type(ARRAY).description("댓글 (오래된 순)"),
-                                    fieldWithPath("comments[].id").type(STRING).description("댓글 ID"),
-                                    fieldWithPath("comments[].author").type(OBJECT).description("댓글 작성자"),
-                                    fieldWithPath("comments[].author.userId").type(STRING).description("댓글 작성자 사용자 ID"),
-                                    fieldWithPath("comments[].author.nickname").type(STRING).description("댓글 작성자 닉네임"),
-                                    fieldWithPath("comments[].author.profileImageUrl").type(STRING).description("댓글 작성자 프로필 사진 URL. 없으면 null").optional(),
-                                    fieldWithPath("comments[].content").type(STRING).description("댓글 내용"),
-                                    fieldWithPath("comments[].likeCount").type(NUMBER).description("댓글 좋아요 수"),
-                                    fieldWithPath("comments[].likedByMe").type(BOOLEAN).description("내가 댓글에 좋아요를 눌렀는지"),
-                                    fieldWithPath("comments[].createdAt").type(STRING).description("댓글 작성 시각"),
-                                    fieldWithPath("createdAt").type(STRING).description("피드가 만들어진 시각"))
                             .build()));
         }
     }

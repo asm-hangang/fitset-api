@@ -5,6 +5,7 @@ import com.fitset.social.domain.FeedComment;
 import com.fitset.user.domain.UserProfile;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 public record PushMessage(
         String title,
@@ -12,7 +13,7 @@ public record PushMessage(
         Map<String, String> data
 ) {
 
-    public static PushMessage of(Notification notification, UserProfile actor, String feedTitle, FeedComment comment) {
+    public static PushMessage of(Notification notification, UserProfile actor, UUID workoutId, String feedTitle, FeedComment comment) {
         String who = actor.getNickname() + "님이";
         Map<String, String> data = new HashMap<>();
         data.put("notificationId", notification.getId().toString());
@@ -20,6 +21,9 @@ public record PushMessage(
         data.put("actorId", notification.getActorId().toString());
         if (notification.getFeedId() != null) {
             data.put("feedId", notification.getFeedId().toString());
+        }
+        if (workoutId != null) {
+            data.put("workoutId", workoutId.toString());
         }
         if (notification.getCommentId() != null) {
             data.put("commentId", notification.getCommentId().toString());

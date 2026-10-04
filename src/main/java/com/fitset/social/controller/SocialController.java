@@ -5,7 +5,6 @@ import com.fitset._config.LoginUser;
 import com.fitset.social.dto.BlockedUserResponse;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateCommentResponse;
-import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.dto.SocialProfileResponse;
@@ -55,15 +54,6 @@ public class SocialController {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return feedService.getUserFeeds(loginUserId, userId, page, limit);
-    }
-
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/feeds/{feedId}")
-    public FeedDetailResponse getFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
-        return feedService.getFeed(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.CREATED)

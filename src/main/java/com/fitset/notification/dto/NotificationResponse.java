@@ -22,6 +22,7 @@ public record NotificationResponse(
         NotificationType type,
         InnerActorResponse actor,
         UUID feedId,
+        UUID workoutId,
         String feedTitle,
         UUID commentId,
         String commentContent,
@@ -53,6 +54,7 @@ public record NotificationResponse(
                         notification.getType(),
                         InnerActorResponse.of(actorByUserId.get(notification.getActorId())),
                         notification.getFeedId(),
+                        Optional.ofNullable(feedById.get(notification.getFeedId())).map(Feed::getWorkoutId).orElse(null),
                         Optional.ofNullable(feedById.get(notification.getFeedId()))
                                 .map(feed -> workoutById.get(feed.getWorkoutId()).title(exerciseMuscles, muscles))
                                 .orElse(null),

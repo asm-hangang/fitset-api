@@ -5,14 +5,25 @@ import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
 import static com.fitset.workouttemplate.domain.QWorkoutTemplate.workoutTemplate;
+import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.Exercise;
+import com.fitset.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedComment;
+import com.fitset.social.repository.BlockRepository;
+import com.fitset.social.repository.FeedCommentLikeRepository;
+import com.fitset.social.repository.FeedCommentRepository;
+import com.fitset.social.repository.FeedLikeRepository;
+import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.domain.BodyWeightHistory;
 import com.fitset.user.repository.BodyWeightHistoryRepository;
+import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.domain.DailyVolume;
 import com.fitset.workout.domain.ExerciseRecord;
 import com.fitset.workout.domain.Workout;
@@ -22,6 +33,7 @@ import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
+import com.fitset.workout.dto.WorkoutDetailResponse.InnerFeedResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
@@ -38,6 +50,7 @@ import java.util.Collection;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +64,14 @@ public class WorkoutQueryService {
 
     private final JPAQueryFactory queryFactory;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
+    private final FeedRepository feedRepository;
+    private final FeedLikeRepository feedLikeRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final BlockRepository blockRepository;
+    private final UserProfileRepository userProfileRepository;
+    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final MuscleRepository muscleRepository;
 
     public PaginationResponse<WorkoutSummaryResponse> getWorkouts(
             UUID loginUserId,
@@ -192,19 +213,48 @@ public class WorkoutQueryService {
         if (found == null) {
             throw new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND);
         }
-        found.verifyOwner(loginUserId);
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        if (feed == null) {
+            found.verifyOwner(loginUserId);
+        } else {
+            feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, found.getUserId()));
+        }
         List<Exercise> exercises = queryFactory
                 .selectFrom(exercise)
                 .where(exercise.id.in(found.exerciseIds()))
                 .fetch();
 
         BigDecimal bodyWeight = bodyWeightHistoryRepository
-                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(loginUserId, found.getStartedAt())
-                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(loginUserId))
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(found.getUserId(), found.getStartedAt())
+                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(found.getUserId()))
                 .map(BodyWeightHistory::getWeight)
                 .orElse(null);
 
-        return WorkoutDetailResponse.of(found, exercises, findBestSets(loginUserId, exercises), bodyWeight);
+        return WorkoutDetailResponse.of(
+                found,
+                exercises,
+                findBestSets(found.getUserId(), exercises),
+                bodyWeight,
+                feed == null ? null : feedOf(loginUserId, feed, found),
+                feed != null && feed.isWeightHiddenFrom(loginUserId));
+    }
+
+    private InnerFeedResponse feedOf(UUID loginUserId, Feed feed, Workout found) {
+        List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), loginUserId);
+
+        return InnerFeedResponse.of(
+                feed,
+                found,
+                exerciseMuscleRepository.findByExerciseIdIn(found.exerciseIds()),
+                muscleRepository.findAllByExerciseIdIn(found.exerciseIds()),
+                comments,
+                userProfileRepository.findAllByUserIdIn(
+                        Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+                                .collect(toUnmodifiableSet())),
+                feedLikeRepository.countByFeedId(feed.getId()),
+                feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId),
+                feedCommentLikeRepository.countAllByFeedId(feed.getId()),
+                feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId));
     }
 
     private List<WorkoutExerciseSet> findBestSets(UUID userId, Collection<Exercise> exercises) {

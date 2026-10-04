@@ -23,6 +23,9 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.social.domain.FeedVisibility;
+import com.fitset.social.dto.FeedMuscleResponse;
+import com.fitset.social.dto.UserSummaryResponse;
 import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
@@ -48,6 +51,9 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID ROUTINE_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000101");
     private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
     private static final UUID PLANK_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000202");
+    private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000b01");
+    private static final UserSummaryResponse AUTHOR = new UserSummaryResponse(
+            UUID.fromString("0199a1b2-0000-7000-8000-000000000002"), "헬린이", "https://lh3.googleusercontent.com/a/fitset-sample");
     private static final Instant STARTED_AT = Instant.parse("2026-09-27T09:00:00Z");
     private static final Instant ENDED_AT = Instant.parse("2026-09-27T10:00:00Z");
 
@@ -127,7 +133,36 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].duration").type(NUMBER).description("수행 시간(초). 기록하지 않았으면 null").optional(),
             fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초)"),
             fieldWithPath("exercises[].sets[].oneRepMax").type(NUMBER).description("1RM 추정치(kg, Epley). weight·reps 중 하나라도 없으면 null").optional(),
-            fieldWithPath("exercises[].sets[].personalRecord").type(BOOLEAN).description("그 종목의 최고 기록 세트 여부")
+            fieldWithPath("exercises[].sets[].personalRecord").type(BOOLEAN).description("그 종목의 최고 기록 세트 여부 (작성자 기준)"),
+            fieldWithPath("feed").type(OBJECT).description("이 기록의 피드. 피드 없이 저장된 옛 기록이면 null").optional(),
+            fieldWithPath("feed.id").type(STRING).description("피드 ID. 좋아요·댓글 API 의 feedId"),
+            fieldWithPath("feed.author").type(OBJECT).description("작성자"),
+            fieldWithPath("feed.author.userId").type(STRING).description("작성자 사용자 ID"),
+            fieldWithPath("feed.author.nickname").type(STRING).description("작성자 닉네임"),
+            fieldWithPath("feed.author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
+            fieldWithPath("feed.title").type(STRING).description("운동 기록으로 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
+            fieldWithPath("feed.content").type(STRING).description("본문. 없으면 null").optional(),
+            fieldWithPath("feed.visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
+            fieldWithPath("feed.hideWeight").type(BOOLEAN).description("무게 숨기기 여부"),
+            fieldWithPath("feed.primaryMuscles").type(ARRAY).description("주동근"),
+            fieldWithPath("feed.primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
+            fieldWithPath("feed.primaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("feed.secondaryMuscles").type(ARRAY).description("보조근 (주동근과 겹치는 근육은 빠진다)"),
+            fieldWithPath("feed.secondaryMuscles[].muscleId").type(STRING).description("근육 ID"),
+            fieldWithPath("feed.secondaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("feed.likeCount").type(NUMBER).description("좋아요 수"),
+            fieldWithPath("feed.likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
+            fieldWithPath("feed.comments").type(ARRAY).description("댓글 (오래된 순, 나와 차단 관계인 사용자의 댓글은 빠진다)"),
+            fieldWithPath("feed.comments[].id").type(STRING).description("댓글 ID"),
+            fieldWithPath("feed.comments[].author").type(OBJECT).description("댓글 작성자"),
+            fieldWithPath("feed.comments[].author.userId").type(STRING).description("댓글 작성자 사용자 ID"),
+            fieldWithPath("feed.comments[].author.nickname").type(STRING).description("댓글 작성자 닉네임"),
+            fieldWithPath("feed.comments[].author.profileImageUrl").type(STRING).description("댓글 작성자 프로필 사진 URL. 없으면 null").optional(),
+            fieldWithPath("feed.comments[].content").type(STRING).description("댓글 내용"),
+            fieldWithPath("feed.comments[].likeCount").type(NUMBER).description("댓글 좋아요 수"),
+            fieldWithPath("feed.comments[].likedByMe").type(BOOLEAN).description("내가 댓글에 좋아요를 눌렀는지"),
+            fieldWithPath("feed.comments[].createdAt").type(STRING).description("댓글 작성 시각"),
+            fieldWithPath("feed.createdAt").type(STRING).description("피드가 만들어진 시각")
     };
 
     private static WorkoutDetailResponse workoutDetail() {
@@ -143,7 +178,17 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                         ExerciseType.DURATION, 1, List.of(
                         new WorkoutDetailResponse.InnerSetResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
-                                null, null, 60, 60, null, false)))));
+                                null, null, 60, 60, null, false)))),
+                new WorkoutDetailResponse.InnerFeedResponse(
+                        FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false,
+                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴")),
+                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두")),
+                        12, true,
+                        List.of(new WorkoutDetailResponse.InnerCommentResponse(
+                                UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
+                                new UserSummaryResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
+                                "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
+                        Instant.parse("2026-09-27T00:40:00Z")));
     }
 
     @Test
@@ -288,7 +333,10 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("workout-detail", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("운동 기록 상세 조회")
-                        .description("운동 기록 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")
+                        .description("운동 기록과 그 피드(작성자·본문·공개 범위·근육·좋아요·댓글)를 함께 조회한다. 피드 상세 화면도 이 API 를 쓴다. "
+                                + "본인 기록은 늘 보이고, 다른 사람 기록은 피드 공개 범위를 따른다 — 나만 보기면 403 FEED_FORBIDDEN, 작성자와 차단 관계면 404 FEED_NOT_FOUND. "
+                                + "무게 숨기기 피드를 작성자가 아닌 사람이 보면 세트의 weight·oneRepMax 가 null 이다. "
+                                + "calories·personalRecord 는 보는 사람과 관계없이 작성자 기준이다. 지운 기록이면 404 WORKOUT_NOT_FOUND.")
                         .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
                         .responseFields(WORKOUT_DETAIL_RESPONSE_FIELDS)
                         .build()));

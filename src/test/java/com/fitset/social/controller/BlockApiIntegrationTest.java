@@ -14,6 +14,7 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.social.FollowPersister;
 import com.fitset.fixture.user.UserPersister;
+import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.Block;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
+
+    private UUID 기록(UUID feedId) {
+        return em.find(Feed.class, feedId).getWorkoutId();
+    }
 
     private UUID me;
     private UUID target;
@@ -182,7 +187,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID feedId = FeedPersister.persistBenchFeed(em, target);
             BlockPersister.persistBlock(em, target, me);
 
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
@@ -226,11 +231,11 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
             BlockPersister.persistBlock(em, me, target);
 
             // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.comments.length()").value(1))
-                    .andExpect(jsonPath("$.comments[0].id").value(authorCommentId.toString()));
+                    .andExpect(jsonPath("$.feed.comments.length()").value(1))
+                    .andExpect(jsonPath("$.feed.comments[0].id").value(authorCommentId.toString()));
         }
 
         @Test

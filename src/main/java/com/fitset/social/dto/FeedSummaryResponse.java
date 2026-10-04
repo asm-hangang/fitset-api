@@ -19,6 +19,7 @@ import java.util.UUID;
 
 public record FeedSummaryResponse(
         UUID id,
+        UUID workoutId,
         UserSummaryResponse author,
         String title,
         String content,
@@ -65,6 +66,7 @@ public record FeedSummaryResponse(
 
                     return new FeedSummaryResponse(
                             feed.getId(),
+                            feed.getWorkoutId(),
                             UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
                             workout.title(exerciseMuscles, muscles),
                             feed.getContent(),
