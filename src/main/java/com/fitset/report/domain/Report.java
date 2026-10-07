@@ -9,10 +9,12 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.domain.DomainEvents;
 
 @Entity
 @Table(
@@ -79,6 +81,11 @@ public class Report extends BaseEntity {
         this.reason = reason;
         this.detail = detail;
         this.status = ReportStatus.RECEIVED;
+    }
+
+    @DomainEvents
+    public List<Report> domainEvents() {
+        return List.of(this);
     }
 
     public void verifyReceived() {

@@ -20,8 +20,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.ResultActions;
 
+@RecordApplicationEvents
 class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
 
     private UUID me;
@@ -186,6 +189,24 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
             report("WORKOUT", target)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+    }
+
+    @Nested
+    class 신고가_접수되면_운영자_슬랙_알림_대상으로_발행된다 {
+
+        @Test
+        void 신고하면_접수된_신고가_발행된다(ApplicationEvents events) throws Exception {
+            // given
+            UUID feedId = FeedPersister.persistBenchFeed(em, target);
+
+            // when
+            report("FEED", feedId).andExpect(status().isNoContent());
+
+            // then
+            assertThat(events.stream(Report.class))
+                    .extracting(Report::getTargetId)
+                    .containsExactly(feedId);
         }
     }
 }
