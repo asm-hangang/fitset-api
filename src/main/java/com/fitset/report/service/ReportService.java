@@ -6,7 +6,6 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.admin.dto.AdminReportResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
-import com.fitset.report.client.SlackReportNotifier;
 import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.dto.CreateReportRequest;
@@ -40,7 +39,6 @@ public class ReportService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
-    private final SlackReportNotifier slackReportNotifier;
     private final FeedDeleter feedDeleter;
 
     @Transactional(readOnly = true)
@@ -89,7 +87,6 @@ public class ReportService {
         };
 
         reportRepository.save(report);
-        slackReportNotifier.notify(report);
     }
 
     public void updateReport(UUID reportId, UpdateReportRequest request) {
