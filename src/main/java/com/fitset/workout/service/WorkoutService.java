@@ -3,10 +3,7 @@ package com.fitset.workout.service;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.repository.ExerciseRepository;
-import com.fitset.notification.repository.NotificationRepository;
-import com.fitset.social.repository.FeedCommentLikeRepository;
-import com.fitset.social.repository.FeedCommentRepository;
-import com.fitset.social.repository.FeedLikeRepository;
+import com.fitset.social.component.FeedDeleter;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.domain.Workout;
@@ -31,10 +28,7 @@ public class WorkoutService {
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
-    private final FeedLikeRepository feedLikeRepository;
-    private final FeedCommentRepository feedCommentRepository;
-    private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final NotificationRepository notificationRepository;
+    private final FeedDeleter feedDeleter;
 
     @Transactional(readOnly = true)
     public Optional<UUID> findWorkoutId(UUID loginUserId, UUID clientId) {
@@ -73,13 +67,7 @@ public class WorkoutService {
         workout.verifyOwner(loginUserId);
 
         workout.delete();
-        feedRepository.findByWorkoutId(workoutId).ifPresent(feed -> {
-            notificationRepository.deleteAllByFeedId(feed.getId());
-            feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-            feedCommentRepository.deleteAllByFeedId(feed.getId());
-            feedLikeRepository.deleteAllByFeedId(feed.getId());
-            feedRepository.delete(feed);
-        });
+        feedRepository.findByWorkoutId(workoutId).ifPresent(feedDeleter::delete);
     }
 
     private void verifyExercisesExist(Set<UUID> exerciseIds) {

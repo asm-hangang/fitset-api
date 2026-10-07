@@ -6,7 +6,6 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.admin.dto.AdminReportResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
-import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.report.client.SlackReportNotifier;
 import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportStatus;
@@ -14,11 +13,10 @@ import com.fitset.report.dto.CreateReportRequest;
 import com.fitset.report.repository.ReportRepository;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.social.component.FeedDeleter;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
-import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
-import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.UserProfileRepository;
@@ -38,14 +36,12 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final FeedLikeRepository feedLikeRepository;
-    private final NotificationRepository notificationRepository;
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
     private final SlackReportNotifier slackReportNotifier;
+    private final FeedDeleter feedDeleter;
 
     @Transactional(readOnly = true)
     public PaginationResponse<AdminReportResponse> getReports(ReportStatus status, int page, int limit) {
@@ -109,18 +105,8 @@ public class ReportService {
         }
 
         switch (report.getTargetType()) {
-            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feed -> {
-                notificationRepository.deleteAllByFeedId(feed.getId());
-                feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-                feedCommentRepository.deleteAllByFeedId(feed.getId());
-                feedLikeRepository.deleteAllByFeedId(feed.getId());
-                feedRepository.delete(feed);
-            });
-            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(comment -> {
-                feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-                notificationRepository.deleteAllByCommentId(comment.getId());
-                feedCommentRepository.delete(comment);
-            });
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedDeleter::delete);
+            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(feedDeleter::delete);
             case USER -> {
             }
         }
