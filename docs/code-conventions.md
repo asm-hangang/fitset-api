@@ -39,7 +39,7 @@ src/main/java/com/fitset
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
-├── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 의 좋아요·댓글·팔로우가 만든다
+├── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 이 발행한 좋아요·댓글·팔로우 이벤트를 받아 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
 ├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
@@ -56,7 +56,7 @@ src/main/java/com/fitset
 - **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`component/` 는 규칙을 가진 협력자만 둔다.** 두 경우에만 만든다.
   - **규칙을 가진 협력자** — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`).
-  - **여러 서비스가 같은 순서로 지켜야 하는 쓰기 규칙** — 피드·댓글을 지울 때 딸린 알림·좋아요·댓글을 FK 순서대로 먼저 지운다(`FeedDeleter`). 서비스는 서로를 부르지 않으므로, 같은 규칙이 **두 서비스 이상에 복사될 때** 그 규칙을 가진 feature 의 `component/` 로 옮긴다. 한 서비스 안에서만 쓰면 옮기지 않는다.
+  - **여러 서비스가 같은 순서로 지켜야 하는 쓰기 규칙** — 피드·댓글을 지울 때 딸린 좋아요·댓글을 FK 순서대로 먼저 지우고, 딸린 알림은 삭제 이벤트로 notification 에 맡긴다(`FeedDeleter`). 서비스는 서로를 부르지 않으므로, 같은 규칙이 **두 서비스 이상에 복사될 때** 그 규칙을 가진 feature 의 `component/` 로 옮긴다. 한 서비스 안에서만 쓰면 옮기지 않는다.
   - 어느 쪽이든 단위 테스트가 그 규칙(분기·순서)을 직접 덮는다. **리포지토리 호출 하나를 감싸기만 하는 클래스나, 조회 두세 개를 묶어 넘기기만 하는 클래스는 여기 들어올 수 없다.**
   - `@Component` 를 달고 이름은 하는 일을 말한다(`XxxDeleter`·`XxxGenerator`·`XxxManager`). 컴포넌트는 서비스를 부르지 않는다.
 - **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
@@ -86,6 +86,7 @@ src/main/java/com/fitset
 
 - **`@Service` 가 리포지토리를 직접 쓴다.** 한 유스케이스가 무엇을 읽고 무엇을 쓰는지 그 메서드 안에서 다 보인다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않는다. **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다** — `exercise`·`user`·`workouttemplate`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다.
+- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 `domain/` 에 `XxxEvent` 로 두고, 받는 feature 의 서비스가 `@EventListener` 로 같은 트랜잭션 안에서 처리한다(`FeedLikedEvent` → `NotificationService`).
 - **여러 서비스의 결과를 합치는 일은 컨트롤러가 한다.** 운동 기록 커밋은 `WorkoutService` 가 식별자를 돌려주고, 컨트롤러가 그 식별자로 `WorkoutQueryService` 에서 상세를 받아 응답한다.
 
 ## 포맷
