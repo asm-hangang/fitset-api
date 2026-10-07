@@ -67,6 +67,9 @@ public class Workout extends BaseEntity {
     @Column(name = "active_duration", nullable = false)
     private int activeDuration;
 
+    @Column(name = "total_volume", nullable = false)
+    private BigDecimal totalVolume = BigDecimal.ZERO;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -121,6 +124,7 @@ public class Workout extends BaseEntity {
         this.startedAt = source.startedAt;
         this.endedAt = source.endedAt;
         this.activeDuration = source.activeDuration;
+        this.totalVolume = BigDecimal.ZERO;
         exercises.clear();
         source.exercises.forEach(this::copy);
         markUpdated();
@@ -143,11 +147,8 @@ public class Workout extends BaseEntity {
         return exercises.stream().map(WorkoutExercise::getExerciseId).collect(toUnmodifiableSet());
     }
 
-    public BigDecimal totalVolume() {
-        return exercises.stream()
-                .flatMap(exercise -> exercise.getSets().stream())
-                .map(WorkoutExerciseSet::volume)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    void addVolume(BigDecimal volume) {
+        this.totalVolume = totalVolume.add(volume);
     }
 
     public int calories(BigDecimal bodyWeight) {

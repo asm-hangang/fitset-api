@@ -50,6 +50,7 @@ public class WorkoutExercise extends BaseEntity {
         WorkoutExerciseSet set = new WorkoutExerciseSet(
                 this, workout.getUserId(), exerciseId, sets.size(), weight, reps, duration, rest);
         sets.add(set);
+        workout.addVolume(set.volume());
 
         return set;
     }
