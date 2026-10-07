@@ -12,6 +12,7 @@ import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.notification.domain.Notification;
 import com.fitset.notification.repository.NotificationRepository;
+import com.fitset.social.component.FeedDeleter;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedCommentLike;
@@ -54,6 +55,7 @@ public class FeedService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleRepository muscleRepository;
     private final NotificationRepository notificationRepository;
+    private final FeedDeleter feedDeleter;
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
         Slice<Feed> found = feedRepository.findTimelinePage(
@@ -163,7 +165,7 @@ public class FeedService {
         Feed feed = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
 
-        deleteWithReactions(feed);
+        feedDeleter.delete(feed);
     }
 
     @Transactional
@@ -190,7 +192,7 @@ public class FeedService {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
         comment.verifyRemovableBy(loginUserId, feed);
 
-        deleteWithReactions(comment);
+        feedDeleter.delete(comment);
     }
 
     @Transactional
@@ -198,7 +200,7 @@ public class FeedService {
         FeedComment comment = feedCommentRepository.findById(commentId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
 
-        deleteWithReactions(comment);
+        feedDeleter.delete(comment);
     }
 
     @Transactional
@@ -259,19 +261,5 @@ public class FeedService {
         if (!userProfileRepository.existsByUserId(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
         }
-    }
-
-    private void deleteWithReactions(Feed feed) {
-        notificationRepository.deleteAllByFeedId(feed.getId());
-        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-        feedCommentRepository.deleteAllByFeedId(feed.getId());
-        feedLikeRepository.deleteAllByFeedId(feed.getId());
-        feedRepository.delete(feed);
-    }
-
-    private void deleteWithReactions(FeedComment comment) {
-        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        notificationRepository.deleteAllByCommentId(comment.getId());
-        feedCommentRepository.delete(comment);
     }
 }
