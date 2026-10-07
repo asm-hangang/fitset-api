@@ -33,6 +33,7 @@ src/main/java/com/fitset
 ├── workout/          운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
 ├── workouttemplate/  루틴
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
+│                     피드는 목록 조회가 무거워 FeedQueryService(읽기)·FeedService(쓰기)로 가른다
 │   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
@@ -184,7 +185,7 @@ public class WorkoutController implements WorkoutApi {
   - **두세 줄짜리 private 메서드를 만들지 않는다.** 호출부가 여럿이어도 풀어 쓴다. 조회와 소유권 검증을 묶은 `readOwnedXxx` 같은 헬퍼를 두지 않는다 — 리포지토리 호출과 검증이 유스케이스 본문에 그대로 보여야 한다. **이름이 꼭 필요한 규칙**(`verifyExercisesExist`)만 뗀다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
 - **규칙**
-  - 클래스명 `XxxService`. **조회가 무거우면 `XxxQueryService`(읽기) / `XxxService`(쓰기)로 가른다** — 지금은 `workout` 만 그렇다. 가르는 경우에도 쓰기 서비스가 조회 서비스를 부르지 않게 한다(생성 응답은 컨트롤러가 합친다, §1).
+  - 클래스명 `XxxService`. **조회가 무거우면 `XxxQueryService`(읽기) / `XxxService`(쓰기)로 가른다** — 지금은 `workout`·`social`(피드) 이 그렇다. 가르는 경우에도 쓰기 서비스가 조회 서비스를 부르지 않게 한다(생성 응답은 컨트롤러가 합친다, §1).
   - **공개 메서드 이름은 `get`·`create`·`update`·`delete` 네 가지로 시작한다.** **자원 CRUD 가 아닌 동작은 그 동작 이름을 쓴다**(`login`·`logout`).
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
   - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.**

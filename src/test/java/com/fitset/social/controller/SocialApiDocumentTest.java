@@ -114,7 +114,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
 
         @Test
         void 피드_목록_조회() throws Exception {
-            given(feedService.getFeeds(eq(LOGIN_USER_ID), anyInt(), anyInt()))
+            given(feedQueryService.getFeeds(eq(LOGIN_USER_ID), anyInt(), anyInt()))
                     .willReturn(new PaginationResponse<>(List.of(FEED_SUMMARY), false));
 
             mockMvc.perform(get("/api/v1/feeds")
@@ -133,7 +133,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
 
         @Test
         void 사용자_피드_목록_조회() throws Exception {
-            given(feedService.getUserFeeds(eq(LOGIN_USER_ID), eq(OTHER_USER_ID), anyInt(), anyInt()))
+            given(feedQueryService.getUserFeeds(eq(LOGIN_USER_ID), eq(OTHER_USER_ID), anyInt(), anyInt()))
                     .willReturn(new PaginationResponse<>(List.of(FEED_SUMMARY), false));
 
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", OTHER_USER_ID)
@@ -228,7 +228,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
 
         @Test
         void 좋아요_누른_사용자_목록() throws Exception {
-            given(feedService.getLikers(eq(LOGIN_USER_ID), eq(FEED_ID), anyInt(), anyInt()))
+            given(feedQueryService.getLikers(eq(LOGIN_USER_ID), eq(FEED_ID), anyInt(), anyInt()))
                     .willReturn(new PaginationResponse<>(List.of(FOLLOW_USER), false));
 
             mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", FEED_ID)
