@@ -76,7 +76,7 @@ public record FeedSummaryResponse(
                             workout.getExercises().size(),
                             workout.setCount(),
                             feed.isHideWeight(),
-                            feed.isWeightHiddenFrom(viewerId) ? null : workout.totalVolume(),
+                            feed.isWeightHiddenFrom(viewerId) ? null : workout.getTotalVolume(),
                             feed.isWeightHiddenFrom(viewerId) ? null : workout.maxWeight(),
                             FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles)),
                             FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles)),

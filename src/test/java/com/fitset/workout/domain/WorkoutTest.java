@@ -64,6 +64,56 @@ class WorkoutTest {
     }
 
     @Nested
+    class 총_볼륨은_중량과_횟수를_곱해_모든_세트를_더한다 {
+
+        private final Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
+
+        private Workout 빈_운동_기록() {
+            return new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
+        }
+
+        @Test
+        void 세트를_더할_때마다_쌓인다() {
+            // given
+            Workout workout = 빈_운동_기록();
+            workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
+            WorkoutExercise second = workout.addExercise(UUID.randomUUID());
+            second.addSet(new BigDecimal("40"), 8, null, 90);
+            second.addSet(new BigDecimal("40"), 8, null, 0);
+
+            // when & then
+            assertThat(workout.getTotalVolume()).isEqualByComparingTo("1240");
+        }
+
+        @Test
+        void 중량이나_횟수가_없는_세트는_더하지_않는다() {
+            // given
+            Workout workout = 빈_운동_기록();
+            WorkoutExercise exercise = workout.addExercise(UUID.randomUUID());
+            exercise.addSet(null, 12, null, 60);
+            exercise.addSet(null, null, 45, 60);
+
+            // when & then
+            assertThat(workout.getTotalVolume()).isEqualByComparingTo("0");
+        }
+
+        @Test
+        void 다른_기록으로_바꾸면_바꾼_기록의_세트로_다시_센다() {
+            // given
+            Workout workout = 빈_운동_기록();
+            workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
+            Workout source = 빈_운동_기록();
+            source.addExercise(UUID.randomUUID()).addSet(new BigDecimal("100"), 5, null, 90);
+
+            // when
+            workout.replaceWith(source);
+
+            // then
+            assertThat(workout.getTotalVolume()).isEqualByComparingTo("500");
+        }
+    }
+
+    @Nested
     class 지운_운동_기록은_다시_만들_수_없다 {
 
         @Test
