@@ -12,9 +12,15 @@ import com.fitset.notification.domain.Notification;
 import com.fitset.notification.dto.NotificationResponse;
 import com.fitset.notification.dto.UnreadNotificationCountResponse;
 import com.fitset.notification.repository.NotificationRepository;
+import com.fitset.social.domain.CommentCreatedEvent;
+import com.fitset.social.domain.CommentDeletedEvent;
+import com.fitset.social.domain.CommentLikedEvent;
+import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedDeletedEvent;
+import com.fitset.social.domain.FeedLikedEvent;
+import com.fitset.social.domain.FollowedEvent;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedRepository;
-import com.fitset.social.domain.Feed;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutRepository;
@@ -24,6 +30,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,5 +89,50 @@ public class NotificationService {
     @Transactional
     public void updateNotifications(UUID loginUserId) {
         notificationRepository.readAllByRecipientId(loginUserId, Instant.now());
+    }
+
+    @EventListener
+    @Transactional
+    public void createNotification(CommentCreatedEvent event) {
+        Notification notification = Notification.comment(event.feed(), event.comment());
+        if (!notification.isSelfAction()) {
+            notificationRepository.save(notification);
+        }
+    }
+
+    @EventListener
+    @Transactional
+    public void createNotification(FeedLikedEvent event) {
+        Notification notification = Notification.feedLike(event.feed(), event.userId());
+        if (!notification.isSelfAction()) {
+            notificationRepository.save(notification);
+        }
+    }
+
+    @EventListener
+    @Transactional
+    public void createNotification(CommentLikedEvent event) {
+        Notification notification = Notification.commentLike(event.comment(), event.userId());
+        if (!notification.isSelfAction()) {
+            notificationRepository.save(notification);
+        }
+    }
+
+    @EventListener
+    @Transactional
+    public void createNotification(FollowedEvent event) {
+        notificationRepository.save(Notification.follow(event.follow()));
+    }
+
+    @EventListener
+    @Transactional
+    public void deleteNotifications(FeedDeletedEvent event) {
+        notificationRepository.deleteAllByFeedId(event.feedId());
+    }
+
+    @EventListener
+    @Transactional
+    public void deleteNotifications(CommentDeletedEvent event) {
+        notificationRepository.deleteAllByCommentId(event.commentId());
     }
 }

@@ -4,9 +4,10 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.notification.repository.NotificationRepository;
+import com.fitset.social.domain.CommentDeletedEvent;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
+import com.fitset.social.domain.FeedDeletedEvent;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
@@ -19,6 +20,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class FeedDeleterTest {
@@ -36,7 +38,7 @@ class FeedDeleterTest {
     FeedLikeRepository feedLikeRepository;
 
     @Mock
-    NotificationRepository notificationRepository;
+    ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     FeedDeleter feedDeleter;
@@ -45,7 +47,7 @@ class FeedDeleterTest {
     class 피드를_지우면_딸린_데이터를_먼저_지운다 {
 
         @Test
-        void 알림_댓글_좋아요_댓글_피드_좋아요_다음에_피드를_지운다() {
+        void 피드_삭제_이벤트_발행과_댓글_좋아요_댓글_피드_좋아요_삭제_다음에_피드를_지운다() {
             // given
             UUID feedId = UUID.randomUUID();
             Feed feed = mock(Feed.class);
@@ -56,9 +58,8 @@ class FeedDeleterTest {
 
             // then
             InOrder order = inOrder(
-                    notificationRepository, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository,
-                    feedRepository);
-            order.verify(notificationRepository).deleteAllByFeedId(feedId);
+                    eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletedEvent(feedId));
             order.verify(feedCommentLikeRepository).deleteAllByFeedId(feedId);
             order.verify(feedCommentRepository).deleteAllByFeedId(feedId);
             order.verify(feedLikeRepository).deleteAllByFeedId(feedId);
@@ -70,7 +71,7 @@ class FeedDeleterTest {
     class 댓글을_지우면_딸린_데이터를_먼저_지운다 {
 
         @Test
-        void 댓글_좋아요_알림_다음에_댓글을_지운다() {
+        void 댓글_좋아요_삭제와_댓글_삭제_이벤트_발행_다음에_댓글을_지운다() {
             // given
             UUID commentId = UUID.randomUUID();
             FeedComment comment = mock(FeedComment.class);
@@ -80,9 +81,9 @@ class FeedDeleterTest {
             feedDeleter.delete(comment);
 
             // then
-            InOrder order = inOrder(feedCommentLikeRepository, notificationRepository, feedCommentRepository);
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
             order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
-            order.verify(notificationRepository).deleteAllByCommentId(commentId);
+            order.verify(eventPublisher).publishEvent(new CommentDeletedEvent(commentId));
             order.verify(feedCommentRepository).delete(comment);
         }
     }

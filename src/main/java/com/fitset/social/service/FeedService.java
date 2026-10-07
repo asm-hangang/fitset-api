@@ -3,13 +3,14 @@ package com.fitset.social.service;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
-import com.fitset.notification.domain.Notification;
-import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.social.component.FeedDeleter;
+import com.fitset.social.domain.CommentCreatedEvent;
+import com.fitset.social.domain.CommentLikedEvent;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedCommentLike;
 import com.fitset.social.domain.FeedLike;
+import com.fitset.social.domain.FeedLikedEvent;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
@@ -19,6 +20,7 @@ import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,8 +35,8 @@ public class FeedService {
     private final FeedLikeRepository feedLikeRepository;
     private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
-    private final NotificationRepository notificationRepository;
     private final FeedDeleter feedDeleter;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void deleteFeed(UUID feedId) {
         Feed feed = feedRepository.findById(feedId)
@@ -50,10 +52,7 @@ public class FeedService {
         feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
 
         FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
-        Notification notification = Notification.comment(feed, comment);
-        if (!notification.isSelfAction()) {
-            notificationRepository.save(notification);
-        }
+        eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
 
         return comment.getId();
     }
@@ -85,10 +84,7 @@ public class FeedService {
         }
 
         feedLikeRepository.save(new FeedLike(feedId, loginUserId));
-        Notification notification = Notification.feedLike(feed, loginUserId);
-        if (!notification.isSelfAction()) {
-            notificationRepository.save(notification);
-        }
+        eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
     }
 
     public void unlikeFeed(UUID loginUserId, UUID feedId) {
@@ -111,10 +107,7 @@ public class FeedService {
         }
 
         feedCommentLikeRepository.save(new FeedCommentLike(comment, loginUserId));
-        Notification notification = Notification.commentLike(comment, loginUserId);
-        if (!notification.isSelfAction()) {
-            notificationRepository.save(notification);
-        }
+        eventPublisher.publishEvent(new CommentLikedEvent(comment, loginUserId));
     }
 
     public void unlikeComment(UUID loginUserId, UUID feedId, UUID commentId) {
