@@ -111,6 +111,27 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 기존_근육을_유지한_채_다른_근육을_더할_수_있다() throws Exception {
+            // given — 가슴 설정 상태에서 가슴은 두고 등을 더한다
+            UUID userId = UUID.randomUUID();
+            List<Muscle> muscles = ExercisePersister.persistDefaultMuscles(em);
+            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+
+            // when
+            mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(replaceBody(muscles.get(0).getId(), muscles.get(1).getId())))
+                    .andExpect(status().isNoContent());
+            em.flush();
+
+            // then
+            mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(jsonPath("$.items.length()").value(2));
+        }
+
+        @Test
         void 빈_배열이면_전체_해제된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();

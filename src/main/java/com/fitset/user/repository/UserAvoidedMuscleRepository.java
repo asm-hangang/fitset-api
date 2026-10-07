@@ -3,7 +3,10 @@ package com.fitset.user.repository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 public interface UserAvoidedMuscleRepository extends Repository<UserAvoidedMuscle, UUID> {
 
@@ -11,5 +14,7 @@ public interface UserAvoidedMuscleRepository extends Repository<UserAvoidedMuscl
 
     List<UserAvoidedMuscle> saveAll(Iterable<UserAvoidedMuscle> avoidedMuscles);
 
-    void deleteAllByUserId(UUID userId);
+    @Modifying
+    @Query("delete from UserAvoidedMuscle m where m.userId = :userId")
+    void deleteAllByUserId(@Param("userId") UUID userId);
 }
