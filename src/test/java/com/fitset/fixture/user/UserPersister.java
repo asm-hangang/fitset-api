@@ -19,7 +19,11 @@ public final class UserPersister {
     private UserPersister() {}
 
     public static UUID persistUser(EntityManager em) {
-        SocialUser user = UserFixture.userEntity();
+        return persistUser(em, "tester@fitset.app");
+    }
+
+    public static UUID persistUser(EntityManager em, String email) {
+        SocialUser user = UserFixture.userEntity(email);
         em.persist(user);
 
         em.flush();

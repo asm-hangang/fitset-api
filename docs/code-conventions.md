@@ -12,6 +12,7 @@
 src/main/java/com/fitset
 ├── _config/          전역 설정 — QuerydslConfig · AuthConfig ·
 │                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
+│                     LoginAdmin · LoginAdminArgumentResolver · AdminAuthInterceptor ·
 │                     RequestLoggingFilter · ClientLoggingInterceptor ·
 │                     OAuthClientConfig · SlackClientConfig · MediaConfig · FcmConfig · MlModelClientConfig
 ├── _common/          feature 가 아닌 것들
@@ -32,24 +33,35 @@ src/main/java/com/fitset
 ├── workout/          운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
 ├── workouttemplate/  루틴
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
+│                     피드는 목록 조회가 무거워 FeedQueryService(읽기)·FeedService(쓰기)로 가른다
+│   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
 ├── stats/            controller/ · service/ · dao/ + domain/ · dto/
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
-├── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 의 좋아요·댓글·팔로우가 만든다
+├── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 이 발행한 좋아요·댓글·팔로우 이벤트를 받아 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
-└── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
-    └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
+├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다
+│   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
+├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
+│   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
+└── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · dto/ 만 둔다
+                      서비스·엔티티·리포지토리는 각 feature 에 있다(관리자 계정은 auth, 신고 처리는 report)
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
 - **feature 안은 계층 폴더로 나눈다** — `controller/`·`service/`·`repository/`(또는 `dao/`), 그리고 `domain/`·`dto/`.
-- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
+- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`report`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§3). 같은 값을 담은 record 를 따로 두지 않는다.
-- **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 두지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
-- **`component/` 는 규칙을 가진 협력자만 둔다.** 지금은 `auth` 넷뿐이다 — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`). 넷 다 규칙을 가지고 단위 테스트가 그 규칙을 직접 덮는다. **리포지토리 호출을 감싸기만 하는 클래스는 여기 들어올 수 없다.**
+- **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
+- **`component/` 는 규칙을 가진 협력자만 둔다.** 두 경우에만 만든다.
+  - **규칙을 가진 협력자** — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`).
+  - **여러 서비스가 같은 순서로 지켜야 하는 쓰기 규칙** — 피드·댓글을 지울 때 딸린 좋아요·댓글을 FK 순서대로 먼저 지우고, 딸린 알림은 삭제 이벤트로 notification 에 맡긴다(`FeedDeleter`). 서비스는 서로를 부르지 않으므로, 같은 규칙이 **두 서비스 이상에 복사될 때** 그 규칙을 가진 feature 의 `component/` 로 옮긴다. 한 서비스 안에서만 쓰면 옮기지 않는다.
+  - 어느 쪽이든 단위 테스트가 그 규칙(분기·순서)을 직접 덮는다. **리포지토리 호출 하나를 감싸기만 하는 클래스나, 조회 두세 개를 묶어 넘기기만 하는 클래스는 여기 들어올 수 없다.**
+  - `@Component` 를 달고 이름은 하는 일을 말한다(`XxxDeleter`·`XxxGenerator`·`XxxManager`). 컴포넌트는 서비스를 부르지 않는다.
 - **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
+- **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 유스케이스는 대상 feature 의 서비스에 더해 그 feature 의 엔티티·리포지토리를 그대로 쓴다. 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
 - 최상위 패키지에는 애플리케이션 클래스만 둔다. feature 가 아닌 폴더는 `_` 접두어를 달아 목록 맨 앞에 모인다(`_config`·`_common`).
 
 ### 기술 격리
@@ -63,7 +75,7 @@ src/main/java/com/fitset
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `MediaConfig` 의 `MediaProperties`).
 
-**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → `XxxRepository`·`XxxDao`·외부 기술 어댑터.
+**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → (`component/`) → `XxxRepository`·`XxxDao`·외부 기술 어댑터.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
@@ -74,6 +86,7 @@ src/main/java/com/fitset
 
 - **`@Service` 가 리포지토리를 직접 쓴다.** 한 유스케이스가 무엇을 읽고 무엇을 쓰는지 그 메서드 안에서 다 보인다.
 - **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않는다. **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다** — `exercise`·`user`·`workouttemplate`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다.
+- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 `domain/` 에 `XxxEvent` 로 두고, 받는 feature 의 서비스가 `@EventListener` 로 같은 트랜잭션 안에서 처리한다(`FeedLikedEvent` → `NotificationService`).
 - **여러 서비스의 결과를 합치는 일은 컨트롤러가 한다.** 운동 기록 커밋은 `WorkoutService` 가 식별자를 돌려주고, 컨트롤러가 그 식별자로 `WorkoutQueryService` 에서 상세를 받아 응답한다.
 
 ## 포맷
@@ -163,7 +176,7 @@ public class WorkoutController implements WorkoutApi {
   - Controller가 넘긴 **요청 DTO를 그대로 받는다.** 개별 필드로 풀어 넘기지 않는다.
   - **리포지토리·DAO 를 직접 주입해 쓴다.** 무엇을 읽고 무엇을 쓰는지 유스케이스 본문에서 다 보이게 한다.
   - **응답 DTO 를 돌려준다.** 조립은 DTO 가 하므로(§6) 서비스는 조회 결과를 그대로 넘긴다.
-  - **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다.** 다른 `XxxService` 는 부르지 않는다.
+  - **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다.** 다른 `XxxService` 는 부르지 않는다. 다른 서비스와 같은 쓰기 규칙을 지켜야 하면 그 feature 의 `component/` 를 주입한다(`WorkoutService`·`ReportService` → `FeedDeleter`).
   - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다. 쓰기만 있는 서비스는 클래스에 `@Transactional` 하나로 끝낸다.
   - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 같은 계약을 다시 걸지 않는다.
   - 존재하지 않는 리소스·권한 위반 등은 `FitsetClientErrorException(ClientErrorCode)`로 던진다. 다른 테이블을 봐야 아는 사전조건(루틴·종목 존재)은 서비스가 `countByIdIn`·`existsById` 로 확인한다.
@@ -173,7 +186,7 @@ public class WorkoutController implements WorkoutApi {
   - **두세 줄짜리 private 메서드를 만들지 않는다.** 호출부가 여럿이어도 풀어 쓴다. 조회와 소유권 검증을 묶은 `readOwnedXxx` 같은 헬퍼를 두지 않는다 — 리포지토리 호출과 검증이 유스케이스 본문에 그대로 보여야 한다. **이름이 꼭 필요한 규칙**(`verifyExercisesExist`)만 뗀다.
   - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
 - **규칙**
-  - 클래스명 `XxxService`. **조회가 무거우면 `XxxQueryService`(읽기) / `XxxService`(쓰기)로 가른다** — 지금은 `workout` 만 그렇다. 가르는 경우에도 쓰기 서비스가 조회 서비스를 부르지 않게 한다(생성 응답은 컨트롤러가 합친다, §1).
+  - 클래스명 `XxxService`. **조회가 무거우면 `XxxQueryService`(읽기) / `XxxService`(쓰기)로 가른다** — 지금은 `workout`·`social`(피드) 이 그렇다. 가르는 경우에도 쓰기 서비스가 조회 서비스를 부르지 않게 한다(생성 응답은 컨트롤러가 합친다, §1).
   - **공개 메서드 이름은 `get`·`create`·`update`·`delete` 네 가지로 시작한다.** **자원 CRUD 가 아닌 동작은 그 동작 이름을 쓴다**(`login`·`logout`).
   - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
   - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.**

@@ -26,6 +26,19 @@ CREATE TABLE IF NOT EXISTS social_user (
     UNIQUE KEY uk_social_user_provider_identity (provider, provider_user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- 관리자 계정. 앱 사용자(social_user)와 섞이지 않게 따로 두고, 계정은 DB 에 직접 넣는다(가입 API 없음).
+-- password_hash: BCrypt 해시.
+CREATE TABLE IF NOT EXISTS admin_account (
+    id            BINARY(16)   NOT NULL,
+    login_id      VARCHAR(50)  NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    name          VARCHAR(50)  NOT NULL,
+    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_admin_account_login_id (login_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS user_profile (
     id                BINARY(16)     NOT NULL,
     user_id           BINARY(16)     NOT NULL,
@@ -54,16 +67,18 @@ CREATE TABLE IF NOT EXISTS body_weight_history (
     CONSTRAINT fk_body_weight_history_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 사용자당 한 행. 없으면 조회는 기본값(알림 모두 켬, 휴식 90초, 자동 공유 끔)을 주고, 수정이 처음 만든다.
--- social_notification_enabled: 응원·댓글·댓글 좋아요·팔로우 알림을 함께 켜고 끈다.
+-- 사용자당 한 행. 없으면 조회는 기본값(알림 모두 켬, 휴식 90초)을 주고, 수정이 처음 만든다.
+-- like_notification_enabled: 피드 좋아요·댓글 좋아요 푸시 알림을 함께 켜고 끈다.
+-- comment_notification_enabled: 댓글 푸시 알림. follow_notification_enabled: 팔로우 푸시 알림.
 -- default_rest: 기본 휴식 시간(초).
 CREATE TABLE IF NOT EXISTS user_setting (
     id                            BINARY(16)  NOT NULL,
     user_id                       BINARY(16)  NOT NULL,
     rest_end_notification_enabled BIT(1)      NOT NULL,
-    social_notification_enabled   BIT(1)      NOT NULL,
+    like_notification_enabled     BIT(1)      NOT NULL,
+    comment_notification_enabled  BIT(1)      NOT NULL,
+    follow_notification_enabled   BIT(1)      NOT NULL,
     default_rest                  INTEGER     NOT NULL,
-    workout_auto_share_enabled    BIT(1)      NOT NULL,
     created_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at                    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
@@ -199,15 +214,18 @@ CREATE TABLE IF NOT EXISTS user_favorite_exercise (
 -- 루틴(운동 템플릿) 계층: workout_template → workout_exercise_template → workout_exercise_set_template.
 -- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.
+-- client_id: 앱이 만든 식별자. 재전송된 생성 요청을 (user_id, client_id) 로 알아보고 처음 만든 것을 돌려준다. 지운 행도 제약에 남는다.
 CREATE TABLE IF NOT EXISTS workout_template (
     id              BINARY(16)   NOT NULL,
     user_id         BINARY(16)   NOT NULL,
+    client_id       BINARY(16)   NOT NULL,
     name            VARCHAR(255) NOT NULL,
     is_ai_generated BIT(1)       NOT NULL,
     created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at      DATETIME(6),
     PRIMARY KEY (id),
+    UNIQUE KEY uk_workout_template_client (user_id, client_id),
     CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -242,19 +260,25 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_template (
 -- 루틴이 삭제돼도 운동 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
 --   루틴은 deleted_at 으로 지우므로 FK 가 돌지 않는다. 루틴을 지울 때 애플리케이션이 workout_template_id 를 NULL 로 비운다.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.
+-- client_id: 앱이 만든 식별자. 재전송된 생성 요청을 (user_id, client_id) 로 알아보고 처음 만든 것을 돌려준다. 지운 행도 제약에 남는다.
+-- total_volume: 세트 중량×횟수의 합. 기록을 저장·수정할 때 세트에서 다시 센다. 볼륨 랭킹이 세트 행을 읽지 않게 둔다.
 -- idx_workout_history_started_at: 랭킹은 사용자로 먼저 좁히지 못하고 기간으로만 걸러 전 사용자를 접는다. 그 범위 스캔용.
+--   볼륨 랭킹이 테이블 행을 읽지 않도록 user_id·total_volume·deleted_at 까지 담는다.
 CREATE TABLE IF NOT EXISTS workout_history (
     id                      BINARY(16)  NOT NULL,
     user_id                 BINARY(16)  NOT NULL,
+    client_id               BINARY(16)  NOT NULL,
     workout_template_id              BINARY(16),
     started_at              DATETIME(6) NOT NULL,
     ended_at                DATETIME(6) NOT NULL,
     active_duration         INTEGER     NOT NULL,
+    total_volume            DECIMAL(15,2) NOT NULL DEFAULT 0,
     created_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at              DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     deleted_at              DATETIME(6),
     PRIMARY KEY (id),
-    KEY idx_workout_history_started_at (started_at),
+    UNIQUE KEY uk_workout_history_client (user_id, client_id),
+    KEY idx_workout_history_started_at (started_at, user_id, total_volume, deleted_at),
     CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -294,46 +318,26 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 피드 계층: feed → feed_muscle / feed_comment → feed_comment_like / feed_like.
--- feed 는 공유 시점의 운동 기록 스냅샷이다(제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·세트 수·근육). 이후 기록이 바뀌거나 지워져도 그대로 남는다.
--- visibility: PUBLIC(전체)·FOLLOWERS(팔로워만)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
--- workout_id 는 어느 기록을 공유했는지의 참조이자 한 기록을 한 번만 공유하게 하는 자연키. 기록이 지워지면 NULL.
+-- 피드 계층: feed → feed_comment → feed_comment_like / feed_like.
+-- feed 는 운동 기록을 저장할 때 함께 만들어진다. 제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·세트 수·근육은
+-- 복사하지 않고 workout_id 로 기록을 읽어 응답을 만든다. 기록이 바뀌면 피드도 바뀌고, 기록을 지우면 피드도 지운다.
+-- visibility: PUBLIC(공개)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
+-- uk_feed_workout: 한 기록에는 피드가 하나뿐이다.
 -- idx_feed_created_at: 피드는 나와 팔로잉의 것을 최신순으로 읽는다. 그 정렬용.
 CREATE TABLE IF NOT EXISTS feed (
-    id              BINARY(16)     NOT NULL,
-    user_id         BINARY(16)     NOT NULL,
-    workout_id      BINARY(16),
-    title           VARCHAR(255)   NOT NULL,
-    started_at      DATETIME(6)    NOT NULL,
-    active_duration INTEGER        NOT NULL,
-    total_volume    DECIMAL(12, 2) NOT NULL,
-    max_weight      DECIMAL(6, 2),
-    exercise_count  INTEGER        NOT NULL DEFAULT 0,
-    set_count       INTEGER        NOT NULL DEFAULT 0,
-    content         VARCHAR(500),
-    visibility      VARCHAR(20)    NOT NULL DEFAULT 'PUBLIC',
-    hide_weight     BIT(1)         NOT NULL DEFAULT b'0',
-    created_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id          BINARY(16)   NOT NULL,
+    user_id     BINARY(16)   NOT NULL,
+    workout_id  BINARY(16)   NOT NULL,
+    content     VARCHAR(500),
+    visibility  VARCHAR(20)  NOT NULL,
+    hide_weight BIT(1)       NOT NULL,
+    created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_feed_workout (workout_id),
     KEY idx_feed_created_at (created_at),
     CONSTRAINT fk_feed_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
-    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id) ON DELETE SET NULL
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
--- 공유 시점의 주동(PRIMARY)·보조(SECONDARY) 근육. name 도 복사해 두어 피드 읽기가 muscle 을 조인하지 않는다.
-CREATE TABLE IF NOT EXISTS feed_muscle (
-    id         BINARY(16)   NOT NULL,
-    feed_id    BINARY(16)   NOT NULL,
-    muscle_id  BINARY(16)   NOT NULL,
-    name       VARCHAR(255) NOT NULL,
-    role       ENUM('PRIMARY', 'SECONDARY') NOT NULL,
-    sort_order INTEGER      NOT NULL,
-    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    CONSTRAINT fk_feed_muscle_feed FOREIGN KEY (feed_id) REFERENCES feed (id)
+    CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS feed_comment (
@@ -413,4 +417,25 @@ CREATE TABLE IF NOT EXISTS notification (
     CONSTRAINT fk_notification_actor     FOREIGN KEY (actor_id)     REFERENCES social_user (id),
     CONSTRAINT fk_notification_feed      FOREIGN KEY (feed_id)      REFERENCES feed (id),
     CONSTRAINT fk_notification_comment   FOREIGN KEY (comment_id)   REFERENCES feed_comment (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 사용자가 피드 글·댓글·사용자를 신고한다. 대상이 지워지거나 작성자가 탈퇴해도 운영자가 확인할 수 있게
+-- 신고 순간의 작성자·닉네임·제목·본문을 함께 담고, 그래서 대상·사용자에 외래 키를 걸지 않는다.
+-- uk_report: 한 사람은 한 대상을 한 번만 신고한다. 서비스가 중복을 거르지만 동시 요청의 보루다.
+CREATE TABLE IF NOT EXISTS report (
+    id              BINARY(16)   NOT NULL,
+    reporter_id     BINARY(16)   NOT NULL,
+    target_type     ENUM('COMMENT', 'FEED', 'USER') NOT NULL,
+    target_id       BINARY(16)   NOT NULL,
+    target_user_id  BINARY(16)   NOT NULL,
+    target_nickname VARCHAR(255) NOT NULL,
+    target_title    VARCHAR(255) NULL,
+    target_content  VARCHAR(500) NULL,
+    reason          ENUM('ABUSE', 'HATE', 'OTHER', 'SEXUAL', 'SPAM') NOT NULL,
+    detail          VARCHAR(500) NULL,
+    status          ENUM('DISMISSED', 'RECEIVED', 'RESOLVED') NOT NULL,
+    created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report (reporter_id, target_type, target_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

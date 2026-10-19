@@ -30,7 +30,7 @@
 
 - 응답은 DTO 그대로(목록은 `items`, 페이지는 `items`+`hasNext`) / 실패는 `code`·`message`·`details`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
-- 계층은 `controller` → `service` → `repository`/`dao` 넷. 구현 역할(`Reader`·`Manager`·`Finder`) 두지 않는다.
+- 계층은 `controller` → `service` → `repository`/`dao` 넷. 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 규칙을 가진 협력자나 두 서비스 이상에 복사된 쓰기 규칙만 feature 의 `component/` 에 둔다(`AuthTokenManager`·`FeedDeleter`).
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
 - 요청 DTO 가 엔티티를 만들고, 응답 DTO 가 조회 결과를 조립한다. 서비스는 응답 DTO 를 돌려준다.
 - 예외는 `FitsetErrorResponseException` 계열(`FitsetClientErrorException`·`FitsetServerErrorException`)로 통일, 변환은 `@RestControllerAdvice`. 4xx 는 warn·5xx 는 error 로그.

@@ -36,13 +36,22 @@ public interface FeedRepository extends Repository<Feed, UUID> {
             Pageable pageable
     );
 
+    @Query("""
+            select f from Feed f
+            order by f.createdAt desc, f.id desc""")
+    Slice<Feed> findLatestPage(Pageable pageable);
+
     Optional<Feed> findById(UUID id);
 
     List<Feed> findAllByIdIn(Collection<UUID> ids);
 
+    long count();
+
+    long countByUserId(UUID userId);
+
     boolean existsById(UUID id);
 
-    boolean existsByWorkoutId(UUID workoutId);
+    Optional<Feed> findByWorkoutId(UUID workoutId);
 
     Feed save(Feed feed);
 

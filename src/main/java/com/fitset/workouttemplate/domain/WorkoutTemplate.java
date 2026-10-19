@@ -11,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +22,18 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "workout_template")
+@Table(
+        name = "workout_template",
+        uniqueConstraints = @UniqueConstraint(name = "uk_workout_template_client", columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutTemplate extends BaseEntity {
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
+
+    @Column(name = "client_id", nullable = false)
+    private UUID clientId;
 
     @Column(nullable = false)
     private String name;
@@ -42,8 +48,9 @@ public class WorkoutTemplate extends BaseEntity {
     @OrderBy("sortOrder asc")
     private final List<WorkoutExerciseTemplate> exercises = new ArrayList<>();
 
-    public WorkoutTemplate(UUID userId, String name, boolean aiGenerated) {
+    public WorkoutTemplate(UUID userId, UUID clientId, String name, boolean aiGenerated) {
         this.userId = userId;
+        this.clientId = clientId;
         this.name = name;
         this.aiGenerated = aiGenerated;
     }
@@ -51,6 +58,12 @@ public class WorkoutTemplate extends BaseEntity {
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_FORBIDDEN);
+        }
+    }
+
+    public void verifyNotDeleted() {
+        if (deletedAt != null) {
+            throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_DELETED);
         }
     }
 

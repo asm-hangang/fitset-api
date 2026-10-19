@@ -21,11 +21,11 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: prod
-            - name: GOOGLE_CLIENT_ID
-              value: "948499369373-n4l03f92s8c4bon6trt237a5ppel8r61.apps.googleusercontent.com"
             # prod ML 서버는 아직 없어 dev ML 서버를 같이 쓴다. 인터널 API 는 인증이 없어 클러스터 안 Service 로만 부른다.
             - name: ML_SERVER_BASE_URL
               value: "http://fitset-ml-admin.fitset-ml:8000"
+            - name: ML_MODEL_ENV
+              value: prod
             - name: DD_ENV
               value: prod
             - name: DD_VERSION

@@ -284,7 +284,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 내_설정_조회() throws Exception {
         given(userSettingService.getSetting(LOGIN_USER_ID))
-                .willReturn(new UserSettingResponse(true, true, 90, false));
+                .willReturn(new UserSettingResponse(true, true, true, true, 90));
 
         mockMvc.perform(get("/api/v1/users/me/settings")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -295,9 +295,10 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
                         .description("알림 켜기·끄기, 기본 휴식 시간(초), 운동 기록 자동 공유 설정을 반환한다. 한 번도 저장하지 않았으면 기본값(알림 모두 켬, 휴식 90초, 자동 공유 끔)을 준다.")
                         .responseFields(
                                 fieldWithPath("restEndNotificationEnabled").type(BOOLEAN).description("휴식 종료 알림 켜짐 여부"),
-                                fieldWithPath("socialNotificationEnabled").type(BOOLEAN).description("응원·댓글·댓글 좋아요·팔로우 알림 켜짐 여부"),
-                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초)"),
-                                fieldWithPath("workoutAutoShareEnabled").type(BOOLEAN).description("운동 기록 자동 공유 여부"))
+                                fieldWithPath("likeNotificationEnabled").type(BOOLEAN).description("피드 좋아요·댓글 좋아요 푸시 알림 켜짐 여부"),
+                                fieldWithPath("commentNotificationEnabled").type(BOOLEAN).description("댓글 푸시 알림 켜짐 여부"),
+                                fieldWithPath("followNotificationEnabled").type(BOOLEAN).description("팔로우 푸시 알림 켜짐 여부"),
+                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초)"))
                         .build()));
     }
 
@@ -309,20 +310,22 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
                         .content("""
                                 {
                                   "restEndNotificationEnabled": true,
-                                  "socialNotificationEnabled": false,
-                                  "defaultRest": 120,
-                                  "workoutAutoShareEnabled": true
+                                  "likeNotificationEnabled": false,
+                                  "commentNotificationEnabled": true,
+                                  "followNotificationEnabled": true,
+                                  "defaultRest": 120
                                 }"""))
                 .andExpect(status().isNoContent())
                 .andDo(document("user-setting-update", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("내 설정 수정")
-                        .description("설정 전체를 교체한다. socialNotificationEnabled 는 응원·댓글·댓글 좋아요·팔로우 알림을 함께 켜고 끈다. 기본 휴식 시간은 0~600초. 본문 없이 204 로 답한다.")
+                        .description("설정 전체를 교체한다. likeNotificationEnabled 는 피드 좋아요·댓글 좋아요 푸시 알림을 함께 켜고 끈다. 기본 휴식 시간은 0~600초. 본문 없이 204 로 답한다.")
                         .requestFields(
                                 fieldWithPath("restEndNotificationEnabled").type(BOOLEAN).description("휴식 종료 알림 켜짐 여부. 필수"),
-                                fieldWithPath("socialNotificationEnabled").type(BOOLEAN).description("응원·댓글·댓글 좋아요·팔로우 알림 켜짐 여부. 필수"),
-                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초). 필수, 0~600"),
-                                fieldWithPath("workoutAutoShareEnabled").type(BOOLEAN).description("운동 기록 자동 공유 여부. 필수"))
+                                fieldWithPath("likeNotificationEnabled").type(BOOLEAN).description("피드 좋아요·댓글 좋아요 푸시 알림 켜짐 여부. 필수"),
+                                fieldWithPath("commentNotificationEnabled").type(BOOLEAN).description("댓글 푸시 알림 켜짐 여부. 필수"),
+                                fieldWithPath("followNotificationEnabled").type(BOOLEAN).description("팔로우 푸시 알림 켜짐 여부. 필수"),
+                                fieldWithPath("defaultRest").type(NUMBER).description("기본 휴식 시간(초). 필수, 0~600"))
                         .build()));
     }
 }

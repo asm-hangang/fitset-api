@@ -5,13 +5,11 @@ import com.fitset._config.LoginUser;
 import com.fitset.social.dto.BlockedUserResponse;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.social.dto.CreateCommentResponse;
-import com.fitset.social.dto.CreateFeedRequest;
-import com.fitset.social.dto.CreateFeedResponse;
-import com.fitset.social.dto.FeedDetailResponse;
 import com.fitset.social.dto.FeedSummaryResponse;
 import com.fitset.social.dto.FollowUserResponse;
 import com.fitset.social.dto.SocialProfileResponse;
 import com.fitset.social.service.BlockService;
+import com.fitset.social.service.FeedQueryService;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
 import com.fitset.social.service.SocialProfileService;
@@ -33,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SocialController {
 
+    private final FeedQueryService feedQueryService;
     private final FeedService feedService;
     private final FollowService followService;
     private final SocialProfileService socialProfileService;
@@ -45,7 +44,7 @@ public class SocialController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedService.getFeeds(loginUserId, page, limit);
+        return feedQueryService.getFeeds(loginUserId, page, limit);
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -56,34 +55,7 @@ public class SocialController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedService.getUserFeeds(loginUserId, userId, page, limit);
-    }
-
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/feeds/{feedId}")
-    public FeedDetailResponse getFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
-        return feedService.getFeed(loginUserId, feedId);
-    }
-
-    @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping("/api/v1/feeds")
-    public CreateFeedResponse createFeed(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateFeedRequest request
-    ) {
-        return new CreateFeedResponse(feedService.createFeed(loginUserId, request));
-    }
-
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @DeleteMapping("/api/v1/feeds/{feedId}")
-    public void deleteFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
-        feedService.deleteFeed(loginUserId, feedId);
+        return feedQueryService.getUserFeeds(loginUserId, userId, page, limit);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -114,7 +86,7 @@ public class SocialController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedService.getLikers(loginUserId, feedId, page, limit);
+        return feedQueryService.getLikers(loginUserId, feedId, page, limit);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

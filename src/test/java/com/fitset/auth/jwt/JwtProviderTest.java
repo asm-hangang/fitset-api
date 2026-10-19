@@ -45,6 +45,46 @@ class JwtProviderTest {
     }
 
     @Nested
+    class 관리자_토큰과_사용자_토큰은_서로_통하지_않는다 {
+
+        @Test
+        void 관리자_토큰을_파싱하면_원래_관리자_식별자가_나온다() {
+            // given
+            UUID adminId = UUID.randomUUID();
+
+            // when
+            String accessToken = jwtProvider.createAdminAccessToken(adminId);
+
+            // then
+            assertThat(jwtProvider.parseAdminId(accessToken)).isEqualTo(adminId);
+        }
+
+        @Test
+        void 관리자_토큰을_사용자_토큰으로_읽으면_AUTH_TOKEN_INVALID_예외() {
+            // given
+            String adminToken = jwtProvider.createAdminAccessToken(UUID.randomUUID());
+
+            // when & then
+            assertThatThrownBy(() -> jwtProvider.parseUserId(adminToken))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
+        }
+
+        @Test
+        void 사용자_토큰을_관리자_토큰으로_읽으면_AUTH_TOKEN_INVALID_예외() {
+            // given
+            String userToken = jwtProvider.createAccessToken(UUID.randomUUID());
+
+            // when & then
+            assertThatThrownBy(() -> jwtProvider.parseAdminId(userToken))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
+        }
+    }
+
+    @Nested
     class access_만료를_초로_제공한다 {
 
         @Test

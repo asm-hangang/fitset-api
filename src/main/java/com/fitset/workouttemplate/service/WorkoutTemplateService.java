@@ -17,6 +17,7 @@ import com.fitset.workouttemplate.domain.WorkoutExerciseTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
 import com.fitset.workouttemplate.domain.WorkoutTemplateSummary;
 import com.fitset.workouttemplate.dto.CreateWorkoutTemplateRequest;
+import com.fitset.workouttemplate.dto.UpdateWorkoutTemplateRequest;
 import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
 import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
@@ -26,6 +27,7 @@ import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -99,6 +101,13 @@ public class WorkoutTemplateService {
         return WorkoutTemplateDetailResponse.of(found, exercises);
     }
 
+    public Optional<UUID> findWorkoutTemplateId(UUID loginUserId, UUID clientId) {
+        Optional<WorkoutTemplate> found = workoutTemplateRepository.findByUserIdAndClientId(loginUserId, clientId);
+        found.ifPresent(WorkoutTemplate::verifyNotDeleted);
+
+        return found.map(WorkoutTemplate::getId);
+    }
+
     @Transactional
     public UUID createWorkoutTemplate(UUID loginUserId, CreateWorkoutTemplateRequest request) {
         verifyExercisesExist(request.exerciseIds());
@@ -110,14 +119,14 @@ public class WorkoutTemplateService {
     public void updateWorkoutTemplate(
             UUID loginUserId,
             UUID workoutTemplateId,
-            CreateWorkoutTemplateRequest request
+            UpdateWorkoutTemplateRequest request
     ) {
         WorkoutTemplate workoutTemplate = workoutTemplateRepository.findByIdAndDeletedAtIsNull(workoutTemplateId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
         workoutTemplate.verifyOwner(loginUserId);
         verifyExercisesExist(request.exerciseIds());
 
-        workoutTemplate.replaceWith(request.toWorkoutTemplate(loginUserId));
+        workoutTemplate.replaceWith(request.toWorkoutTemplate(loginUserId, workoutTemplate.getClientId()));
     }
 
     @Transactional

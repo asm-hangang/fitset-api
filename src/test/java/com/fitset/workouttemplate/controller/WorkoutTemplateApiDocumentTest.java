@@ -27,6 +27,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -35,6 +36,7 @@ import org.springframework.restdocs.payload.FieldDescriptor;
 class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "루틴";
+    private static final UUID CLIENT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
     private static final UUID ROUTINE_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000101");
     private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
 
@@ -62,6 +64,14 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].targetReps").type(NUMBER).description("목표 횟수. 생략하면 0").optional(),
             fieldWithPath("exercises[].sets[].targetDuration").type(NUMBER).description("목표 시간(초). 생략하면 0").optional()
     };
+
+    private static final String ROUTINE_CREATE_BODY =
+            ROUTINE_BODY.replaceFirst("\\{", "{\n  \"clientId\": \"" + CLIENT_ID + "\",");
+
+    private static final FieldDescriptor[] ROUTINE_CREATE_REQUEST_FIELDS = Stream.concat(
+                    Stream.of(fieldWithPath("clientId").type(STRING).description("앱이 만든 식별자(UUID). 필수. 같은 사용자가 같은 clientId 로 다시 보내면 새로 만들지 않고 처음 만든 것을 그대로 돌려준다")),
+                    Stream.of(ROUTINE_REQUEST_FIELDS))
+            .toArray(FieldDescriptor[]::new);
 
     @Test
     void 루틴_목록_조회() throws Exception {
@@ -148,13 +158,15 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
         mockMvc.perform(post("/api/v1/routines")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(ROUTINE_BODY))
+                        .content(ROUTINE_CREATE_BODY))
                 .andExpect(status().isCreated())
                 .andDo(document("routine-create", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("루틴 생성")
-                        .description("이름·종목·세트 스냅샷으로 루틴을 만들고 만들어진 식별자를 돌려준다.")
-                        .requestFields(ROUTINE_REQUEST_FIELDS)
+                        .description("이름·종목·세트 스냅샷으로 루틴을 만들고 만들어진 식별자를 돌려준다. "
+                                + "같은 clientId 로 다시 보내면 새로 만들지 않고 처음 만든 식별자를 201 로 돌려준다(본문 내용은 무시). "
+                                + "그 루틴을 이미 지웠으면 409 ROUTINE_DELETED.")
+                        .requestFields(ROUTINE_CREATE_REQUEST_FIELDS)
                         .responseFields(fieldWithPath("routineId").type(STRING).description("만들어진 루틴 ID"))
                         .build()));
     }

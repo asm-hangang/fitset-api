@@ -38,4 +38,26 @@ class WorkoutTemplateTest {
             assertThatCode(() -> workoutTemplate.verifyOwner(ownerId)).doesNotThrowAnyException();
         }
     }
+
+    @Nested
+    class 지운_루틴은_다시_만들_수_없다 {
+
+        @Test
+        void 지웠으면_ROUTINE_DELETED_예외() {
+            WorkoutTemplate workoutTemplate = 루틴(UUID.randomUUID());
+            workoutTemplate.delete();
+
+            assertThatThrownBy(workoutTemplate::verifyNotDeleted)
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_DELETED);
+        }
+
+        @Test
+        void 지우지_않았으면_통과한다() {
+            WorkoutTemplate workoutTemplate = 루틴(UUID.randomUUID());
+
+            assertThatCode(workoutTemplate::verifyNotDeleted).doesNotThrowAnyException();
+        }
+    }
 }

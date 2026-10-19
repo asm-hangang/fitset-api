@@ -30,7 +30,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, feed, null);
+            PushMessage message = PushMessage.of(notification, actor, null, FeedFixture.BENCH_FEED_TITLE, null);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 응원했어요");
@@ -45,7 +45,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.comment(feed, comment));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, feed, comment);
+            PushMessage message = PushMessage.of(notification, actor, null, null, comment);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 댓글을 남겼어요");
@@ -59,7 +59,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.commentLike(comment, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, comment);
+            PushMessage message = PushMessage.of(notification, actor, null, null, comment);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 내 댓글을 좋아해요");
@@ -72,7 +72,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.follow(new Follow(actorId, owner)));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, null);
+            PushMessage message = PushMessage.of(notification, actor, null, null, null);
 
             // then
             assertThat(message.title()).isEqualTo("이주한님이 나를 팔로우했어요");
@@ -91,7 +91,7 @@ class PushMessageTest {
             Notification notification = NotificationFixture.withId(Notification.commentLike(comment, actorId));
 
             // when
-            PushMessage message = PushMessage.of(notification, actor, null, comment);
+            PushMessage message = PushMessage.of(notification, actor, null, null, comment);
 
             // then
             assertThat(message.data())
@@ -100,6 +100,20 @@ class PushMessageTest {
                     .containsEntry("actorId", actorId.toString())
                     .containsEntry("feedId", feedId.toString())
                     .doesNotContainKey("commentId");
+        }
+
+        @Test
+        void 피드_알림은_운동_기록_식별자도_담는다() {
+            // given
+            Feed feed = FeedFixture.benchFeed(owner);
+            Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));
+            UUID workoutId = UUID.randomUUID();
+
+            // when
+            PushMessage message = PushMessage.of(notification, actor, workoutId, FeedFixture.BENCH_FEED_TITLE, null);
+
+            // then
+            assertThat(message.data()).containsEntry("workoutId", workoutId.toString());
         }
     }
 }

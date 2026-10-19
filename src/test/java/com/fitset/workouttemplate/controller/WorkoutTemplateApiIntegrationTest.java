@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
+import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
 import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
 import com.fitset.workouttemplate.domain.WorkoutTemplate;
@@ -29,11 +30,13 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
 
     private static final String WORKOUT_BODY = """
             {
+              "clientId": "%s",
               "routineId": "%s",
               "startedAt": "2026-07-03T09:00:00Z",
               "endedAt": "2026-07-03T10:05:00Z",
               "activeDuration": 3600,
-              "exercises": [ { "exerciseId": "%s", "sets": [ { "weight": 60.0, "reps": 10, "duration": 0, "rest": 90 } ] } ]
+              "exercises": [ { "exerciseId": "%s", "sets": [ { "weight": 60.0, "reps": 10, "duration": 0, "rest": 90 } ] } ],
+              "feed": { "visibility": "PUBLIC" }
             }""";
 
     private UUID 커밋한다(UUID userId, String body) throws Exception {
@@ -50,6 +53,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
     private String commitBody(UUID exerciseId) {
         return """
                 {
+                  "clientId": "%s",
                   "name": "새 루틴",
                   "isAiGenerated": false,
                   "exercises": [
@@ -60,7 +64,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                       ]
                     }
                   ]
-                }""".formatted(exerciseId);
+                }""".formatted(UUID.randomUUID(), exerciseId);
     }
 
     @Nested
@@ -160,6 +164,109 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content(commitBody(UUID.randomUUID())))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        }
+    }
+
+    @Nested
+    class 앱이_같은_루틴을_다시_보내도_하나만_만들어진다 {
+
+        private String bodyWith(UUID clientId, UUID exerciseId) {
+            return commitBody(exerciseId).replaceFirst("\"clientId\": \"[^\"]+\"", "\"clientId\": \"" + clientId + "\"");
+        }
+
+        private long 루틴_수(UUID userId) {
+            em.flush();
+            em.clear();
+            return em.createQuery("select count(t) from WorkoutTemplate t where t.userId = :userId", Long.class)
+                    .setParameter("userId", userId)
+                    .getSingleResult();
+        }
+
+        @Test
+        void 같은_clientId면_내용이_달라도_처음_만든_루틴_ID를_201로_돌려준다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID clientId = UUID.randomUUID();
+            UUID routineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+
+            // when
+            UUID resentRoutineId = 커밋한다(userId, bodyWith(clientId, bench.getId()).replace("새 루틴", "다른 루틴"));
+
+            // then
+            assertThat(resentRoutineId).isEqualTo(routineId);
+            assertThat(루틴_수(userId)).isEqualTo(1);
+            assertThat(em.find(WorkoutTemplate.class, routineId).getName()).isEqualTo("새 루틴");
+        }
+
+        @Test
+        void 다른_사용자가_같은_clientId를_보내면_따로_만든다() throws Exception {
+            // given
+            UUID clientId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID otherRoutineId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
+
+            // when
+            UUID routineId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
+
+            // then
+            assertThat(routineId).isNotEqualTo(otherRoutineId);
+        }
+
+        @Test
+        void 지운_루틴의_clientId면_409_ROUTINE_DELETED() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID clientId = UUID.randomUUID();
+            UUID routineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+            mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", routineId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isNoContent());
+
+            // when & then
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(bodyWith(clientId, bench.getId())))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("ROUTINE_DELETED"));
+            assertThat(루틴_수(userId)).isEqualTo(1);
+        }
+
+        @Test
+        void clientId가_없으면_400_INVALID_REQUEST() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            // when & then
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(commitBody(bench.getId()).replaceFirst("\"clientId\": \"[^\"]+\",", "")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 수정해도_처음_보낸_clientId로_알아본다() throws Exception {
+            // given
+            UUID userId = UUID.randomUUID();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID clientId = UUID.randomUUID();
+            UUID routineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+            mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", routineId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(bodyWith(UUID.randomUUID(), bench.getId())))
+                    .andExpect(status().isNoContent());
+
+            // when
+            UUID resentRoutineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
+
+            // then
+            assertThat(resentRoutineId).isEqualTo(routineId);
         }
     }
 
@@ -273,12 +380,13 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             Exercise squat = ExercisePersister.persistSquat(em, bench.getEquipmentId());
             커밋한다(ownerId, """
                     {
+                      "clientId": "%s",
                       "name": "하체·가슴",
                       "exercises": [
                         { "exerciseId": "%s", "sets": [ { "targetReps": 10 } ] },
                         { "exerciseId": "%s", "sets": [ { "targetReps": 10 } ] }
                       ]
-                    }""".formatted(squat.getId(), bench.getId()));
+                    }""".formatted(UUID.randomUUID(), squat.getId(), bench.getId()));
 
             // when & then
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -474,7 +582,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_루틴은_목록에_잡히지_않고_그_루틴으로_운동을_시작할_수_없다() throws Exception {
             // given
-            UUID ownerId = UUID.randomUUID();
+            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
             UUID routineId = WorkoutTemplatePersister.persistChestTemplate(em, ownerId, bench);
             지운다(ownerId, routineId);
@@ -485,7 +593,7 @@ class WorkoutTemplateApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(WORKOUT_BODY.formatted(routineId, bench.getId())))
+                            .content(WORKOUT_BODY.formatted(UUID.randomUUID(), routineId, bench.getId())))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
         }

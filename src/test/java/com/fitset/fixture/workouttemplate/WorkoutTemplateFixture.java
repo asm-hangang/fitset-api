@@ -18,7 +18,7 @@ public final class WorkoutTemplateFixture {
     }
 
     public static CreateWorkoutTemplateRequest templateRequest(String name, UUID exerciseId) {
-        return new CreateWorkoutTemplateRequest(name, false,
+        return new CreateWorkoutTemplateRequest(UUID.randomUUID(), name, false,
                 List.of(new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, 0),
                         new InnerSetRequest(new BigDecimal("60.00"), 8, 0)))));

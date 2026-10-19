@@ -18,7 +18,7 @@ class ModelUrlSignerTest {
             .build();
     private final ModelUrlSigner signer = new ModelUrlSigner(
             presigner,
-            new MlModelProperties("https://ml.test", "fitset-models", "fitset-phase-models"));
+            new MlModelProperties("https://ml.test", "dev", "fitset-models", "fitset-phase-models"));
 
     @AfterEach
     void tearDown() {

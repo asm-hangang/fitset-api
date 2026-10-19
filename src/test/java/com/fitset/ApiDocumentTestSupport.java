@@ -9,6 +9,7 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset._config.JwtAuthenticationFilter;
 import com.fitset.auth.jwt.JwtProvider;
+import com.fitset.auth.service.AdminAuthService;
 import com.fitset.auth.service.AuthService;
 import com.fitset.auth.service.WithdrawalService;
 import com.fitset.exercise.service.ExerciseService;
@@ -18,10 +19,13 @@ import com.fitset.notification.service.PushTokenService;
 import com.fitset.ranking.service.WorkoutDurationRankingService;
 import com.fitset.ranking.service.WorkoutVolumeRankingService;
 import com.fitset.recovery.service.MuscleRecoveryService;
+import com.fitset.report.service.ReportService;
 import com.fitset.social.service.BlockService;
+import com.fitset.social.service.FeedQueryService;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
 import com.fitset.social.service.SocialProfileService;
+import com.fitset.stats.service.ServiceMetricsService;
 import com.fitset.stats.service.WorkoutStatsService;
 import com.fitset.user.service.BodyWeightHistoryService;
 import com.fitset.user.service.UserAvoidedMuscleService;
@@ -50,6 +54,7 @@ import org.springframework.web.context.WebApplicationContext;
 public abstract class ApiDocumentTestSupport {
 
     protected static final UUID LOGIN_USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000001");
+    protected static final UUID LOGIN_ADMIN_ID = UUID.fromString("0199a1b2-0000-7000-8000-0000000000a1");
 
     @Autowired
     private WebApplicationContext context;
@@ -60,6 +65,8 @@ public abstract class ApiDocumentTestSupport {
     @Autowired
     private JwtProvider jwtProvider;
 
+    @MockitoBean
+    protected AdminAuthService adminAuthService;
     @MockitoBean
     protected AuthService authService;
     @MockitoBean
@@ -79,6 +86,10 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected MuscleRecoveryService muscleRecoveryService;
     @MockitoBean
+    protected ReportService reportService;
+    @MockitoBean
+    protected FeedQueryService feedQueryService;
+    @MockitoBean
     protected FeedService feedService;
     @MockitoBean
     protected FollowService followService;
@@ -88,6 +99,8 @@ public abstract class ApiDocumentTestSupport {
     protected BlockService blockService;
     @MockitoBean
     protected WorkoutStatsService workoutStatsService;
+    @MockitoBean
+    protected ServiceMetricsService serviceMetricsService;
     @MockitoBean
     protected UserProfileService userProfileService;
     @MockitoBean
@@ -117,6 +130,10 @@ public abstract class ApiDocumentTestSupport {
 
     protected String bearer() {
         return "Bearer " + jwtProvider.createAccessToken(LOGIN_USER_ID);
+    }
+
+    protected String adminBearer() {
+        return "Bearer " + jwtProvider.createAdminAccessToken(LOGIN_ADMIN_ID);
     }
 
     protected ResultHandler document(String identifier, ResourceSnippetParameters parameters) {

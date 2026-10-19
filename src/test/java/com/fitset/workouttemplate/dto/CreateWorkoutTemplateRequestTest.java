@@ -30,7 +30,7 @@ class CreateWorkoutTemplateRequestTest {
             .getValidator();
 
     private static CreateWorkoutTemplateRequest 요청(List<InnerExerciseRequest> exercises) {
-        return new CreateWorkoutTemplateRequest("가슴·삼두 루틴 A", false, exercises);
+        return new CreateWorkoutTemplateRequest(UUID.randomUUID(), "가슴·삼두 루틴 A", false, exercises);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {
@@ -108,7 +108,7 @@ class CreateWorkoutTemplateRequestTest {
 
         @Test
         void 이름이_비면_거른다() {
-            CreateWorkoutTemplateRequest request = new CreateWorkoutTemplateRequest(
+            CreateWorkoutTemplateRequest request = new CreateWorkoutTemplateRequest(UUID.randomUUID(),
                     " ", false, List.of(종목(List.of(세트("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
@@ -137,7 +137,7 @@ class CreateWorkoutTemplateRequestTest {
         @Test
         void isAiGenerated가_null이면_false로_채운다() {
             // given
-            CreateWorkoutTemplateRequest request = new CreateWorkoutTemplateRequest(
+            CreateWorkoutTemplateRequest request = new CreateWorkoutTemplateRequest(UUID.randomUUID(),
                     "가슴·삼두 루틴 A", null, List.of(종목(List.of(세트("60.00", 10, null)))));
 
             // when & then

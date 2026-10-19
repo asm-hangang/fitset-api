@@ -50,10 +50,10 @@ class PushNotificationServiceTest {
     class 사용자는_받은_소셜_알림을_푸시로_받는다 {
 
         @Test
-        void 소셜_알림을_꺼_두면_보내지_않는다() {
+        void 팔로우_알림을_꺼_두면_팔로우_알림을_보내지_않는다() {
             // given
             UserSetting setting = UserSetting.defaultOf(followee);
-            setting.apply(true, false, 90, false);
+            setting.apply(true, true, true, false, 90);
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.of(setting));
 
             // when

@@ -35,6 +35,7 @@ fitset:
       client-id: fitset-test-client-id
   ml-model:
     server-base-url: https://ml.test
+    env: dev
     classifier-bucket: fitset-models
     phase-bucket: fitset-phase-models
 

@@ -35,6 +35,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID NOTIFICATION_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000501");
     private static final UUID ACTOR_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000002");
     private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
+    private static final UUID WORKOUT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000801");
     private static final UUID COMMENT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000701");
 
     private static final String READ_BODY = """
@@ -66,7 +67,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
                 .willReturn(new PaginationResponse<>(List.of(new NotificationResponse(
                         NOTIFICATION_ID, NotificationType.COMMENT,
                         new NotificationResponse.InnerActorResponse(ACTOR_ID, "철수", "https://example.com/profile/chulsoo.jpg"),
-                        FEED_ID, "오늘 가슴 운동", COMMENT_ID, "벤치 무게 많이 늘었네요!", false,
+                        FEED_ID, WORKOUT_ID, "오늘 가슴 운동", COMMENT_ID, "벤치 무게 많이 늘었네요!", false,
                         Instant.parse("2026-09-27T09:00:00Z"))),
                         false));
 
@@ -91,6 +92,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("items[].actor.nickname").type(STRING).description("닉네임"),
                                 fieldWithPath("items[].actor.profileImageUrl").type(STRING).description("프로필 사진 URL"),
                                 fieldWithPath("items[].feedId").type(STRING).description("관련 피드 ID. FOLLOW 면 null").optional(),
+                                fieldWithPath("items[].workoutId").type(STRING).description("관련 피드의 운동 기록 ID. 눌렀을 때 운동 기록 상세(GET /api/v1/workouts/{workoutId})로 이동. FOLLOW 면 null").optional(),
                                 fieldWithPath("items[].feedTitle").type(STRING).description("관련 피드 제목. 해당 없으면 null").optional(),
                                 fieldWithPath("items[].commentId").type(STRING).description("관련 댓글 ID. COMMENT·COMMENT_LIKE 가 아니면 null").optional(),
                                 fieldWithPath("items[].commentContent").type(STRING).description("관련 댓글 내용. 해당 없으면 null").optional(),

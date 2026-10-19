@@ -16,7 +16,7 @@ import org.springframework.http.MediaType;
 class UserSettingApiIntegrationTest extends ApiIntegrationTestSupport {
 
     private static final String SETTING = """
-            {"restEndNotificationEnabled":false,"socialNotificationEnabled":false,"defaultRest":120,"workoutAutoShareEnabled":true}""";
+            {"restEndNotificationEnabled":false,"likeNotificationEnabled":false,"commentNotificationEnabled":true,"followNotificationEnabled":false,"defaultRest":120}""";
 
     @Nested
     class 사용자는_내_설정을_조회할_수_있다 {
@@ -27,9 +27,10 @@ class UserSettingApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.restEndNotificationEnabled").value(true))
-                    .andExpect(jsonPath("$.socialNotificationEnabled").value(true))
-                    .andExpect(jsonPath("$.defaultRest").value(90))
-                    .andExpect(jsonPath("$.workoutAutoShareEnabled").value(false));
+                    .andExpect(jsonPath("$.likeNotificationEnabled").value(true))
+                    .andExpect(jsonPath("$.commentNotificationEnabled").value(true))
+                    .andExpect(jsonPath("$.followNotificationEnabled").value(true))
+                    .andExpect(jsonPath("$.defaultRest").value(90));
         }
     }
 
@@ -53,9 +54,10 @@ class UserSettingApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.restEndNotificationEnabled").value(false))
-                    .andExpect(jsonPath("$.socialNotificationEnabled").value(false))
-                    .andExpect(jsonPath("$.defaultRest").value(120))
-                    .andExpect(jsonPath("$.workoutAutoShareEnabled").value(true));
+                    .andExpect(jsonPath("$.likeNotificationEnabled").value(false))
+                    .andExpect(jsonPath("$.commentNotificationEnabled").value(true))
+                    .andExpect(jsonPath("$.followNotificationEnabled").value(false))
+                    .andExpect(jsonPath("$.defaultRest").value(120));
         }
 
         @Test
@@ -85,7 +87,7 @@ class UserSettingApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"restEndNotificationEnabled":true,"socialNotificationEnabled":true,"defaultRest":601,"workoutAutoShareEnabled":false}"""))
+                                    {"restEndNotificationEnabled":true,"likeNotificationEnabled":true,"commentNotificationEnabled":true,"followNotificationEnabled":true,"defaultRest":601}"""))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }

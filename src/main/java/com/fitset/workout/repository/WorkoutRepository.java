@@ -2,6 +2,7 @@ package com.fitset.workout.repository;
 
 import com.fitset.workout.domain.Workout;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,7 +13,18 @@ import org.springframework.data.repository.Repository;
 
 public interface WorkoutRepository extends Repository<Workout, UUID> {
 
+    Optional<Workout> findById(UUID id);
+
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
+
+    @Query("select distinct w from Workout w left join fetch w.exercises where w.id in :ids")
+    List<Workout> findAllByIdIn(@Param("ids") Collection<UUID> ids);
+
+    Optional<Workout> findByUserIdAndClientId(UUID userId, UUID clientId);
+
+    long countByUserIdAndDeletedAtIsNull(UUID userId);
+
+    long countByDeletedAtIsNull();
 
     @Query("select w.startedAt from Workout w where w.userId = :userId and w.deletedAt is null")
     List<Instant> findStartedAtByUserId(UUID userId);

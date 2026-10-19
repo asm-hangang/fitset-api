@@ -153,6 +153,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].actor.userId").value(actor.toString()))
                     .andExpect(jsonPath("$.items[0].actor.nickname").value("이주한"))
                     .andExpect(jsonPath("$.items[0].feedId").value(feedId.toString()))
+                    .andExpect(jsonPath("$.items[0].workoutId").value(em.find(Feed.class, feedId).getWorkoutId().toString()))
                     .andExpect(jsonPath("$.items[0].feedTitle").value(FeedFixture.BENCH_FEED_TITLE))
                     .andExpect(jsonPath("$.items[0].commentId").isEmpty())
                     .andExpect(jsonPath("$.items[0].read").value(false))
@@ -248,7 +249,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 피드를_지우면_그_피드의_알림도_지워진다() throws Exception {
+        void 운동_기록을_지우면_그_피드의_알림도_지워진다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
@@ -259,7 +260,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
                     .header(HttpHeaders.AUTHORIZATION, bearer(actor)));
 
             // when
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", em.find(Feed.class, feedId).getWorkoutId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNoContent());
 
@@ -270,7 +271,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 타인_댓글이_달린_피드를_지우면_댓글_알림도_함께_지워진다() throws Exception {
+        void 타인_댓글이_달린_운동_기록을_지우면_댓글_알림도_함께_지워진다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
@@ -285,7 +286,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             em.clear();
 
             // when
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}", feedId)
+            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", em.find(Feed.class, feedId).getWorkoutId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNoContent());
             em.flush();

@@ -1,23 +1,35 @@
 package com.fitset.workout.domain;
 
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
+import com.fitset.exercise.domain.ExerciseMuscle;
+import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleRole;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -26,16 +38,22 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "workout_history")
+@Table(
+        name = "workout_history",
+        uniqueConstraints = @UniqueConstraint(name = "uk_workout_history_client", columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
 
     private static final BigDecimal WEIGHT_TRAINING_MET = new BigDecimal("3.5");
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
+
+    @Column(name = "client_id", nullable = false)
+    private UUID clientId;
 
     @Column(name = "workout_template_id")
     private UUID workoutTemplateId;
@@ -49,6 +67,9 @@ public class Workout extends BaseEntity {
     @Column(name = "active_duration", nullable = false)
     private int activeDuration;
 
+    @Column(name = "total_volume", nullable = false)
+    private BigDecimal totalVolume = BigDecimal.ZERO;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -56,9 +77,17 @@ public class Workout extends BaseEntity {
     @OrderBy("sortOrder asc")
     private final List<WorkoutExercise> exercises = new ArrayList<>();
 
-    public Workout(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
+    public Workout(
+            UUID userId,
+            UUID clientId,
+            UUID workoutTemplateId,
+            Instant startedAt,
+            Instant endedAt,
+            int activeDuration
+    ) {
         verifyPeriod(startedAt, endedAt, activeDuration);
         this.userId = userId;
+        this.clientId = clientId;
         this.workoutTemplateId = workoutTemplateId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
@@ -80,6 +109,12 @@ public class Workout extends BaseEntity {
         }
     }
 
+    public void verifyNotDeleted() {
+        if (deletedAt != null) {
+            throw new FitsetClientErrorException(ClientErrorCode.WORKOUT_DELETED);
+        }
+    }
+
     public void delete() {
         this.deletedAt = Instant.now();
     }
@@ -89,6 +124,7 @@ public class Workout extends BaseEntity {
         this.startedAt = source.startedAt;
         this.endedAt = source.endedAt;
         this.activeDuration = source.activeDuration;
+        this.totalVolume = BigDecimal.ZERO;
         exercises.clear();
         source.exercises.forEach(this::copy);
         markUpdated();
@@ -111,11 +147,8 @@ public class Workout extends BaseEntity {
         return exercises.stream().map(WorkoutExercise::getExerciseId).collect(toUnmodifiableSet());
     }
 
-    public BigDecimal totalVolume() {
-        return exercises.stream()
-                .flatMap(exercise -> exercise.getSets().stream())
-                .map(WorkoutExerciseSet::volume)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    void addVolume(BigDecimal volume) {
+        this.totalVolume = totalVolume.add(volume);
     }
 
     public int calories(BigDecimal bodyWeight) {
@@ -137,5 +170,62 @@ public class Workout extends BaseEntity {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null);
+    }
+
+    public List<Muscle> primaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        return musclesOf(MuscleRole.PRIMARY, exerciseMuscles, muscles);
+    }
+
+    public List<Muscle> secondaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        Set<UUID> primaryIds = primaryMuscles(exerciseMuscles, muscles).stream()
+                .map(Muscle::getId)
+                .collect(toUnmodifiableSet());
+
+        return musclesOf(MuscleRole.SECONDARY, exerciseMuscles, muscles).stream()
+                .filter(muscle -> !primaryIds.contains(muscle.getId()))
+                .toList();
+    }
+
+    private List<Muscle> musclesOf(MuscleRole role, List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+
+        return exercises.stream()
+                .flatMap(exercise -> exerciseMuscles.stream()
+                        .filter(exerciseMuscle -> exerciseMuscle.getExerciseId().equals(exercise.getExerciseId()))
+                        .filter(exerciseMuscle -> exerciseMuscle.getRole() == role))
+                .map(ExerciseMuscle::getMuscleId)
+                .distinct()
+                .map(muscleById::get)
+                .toList();
+    }
+
+    public String title(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+        ZonedDateTime started = startedAt.atZone(KST);
+        String weekday = started.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.KOREAN);
+        String timeOfDay = timeOfDayOf(started.getHour());
+        List<Muscle> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
+        if (primaryMuscles.isEmpty()) {
+            return "%s %s 운동".formatted(weekday, timeOfDay);
+        }
+
+        return "%s %s %s 운동".formatted(
+                weekday, timeOfDay, primaryMuscles.stream().map(Muscle::getName).collect(joining("·")));
+    }
+
+    private static String timeOfDayOf(int hour) {
+        if (hour < 6) {
+            return "새벽";
+        }
+        if (hour < 12) {
+            return "아침";
+        }
+        if (hour < 18) {
+            return "오후";
+        }
+        if (hour < 22) {
+            return "저녁";
+        }
+
+        return "밤";
     }
 }

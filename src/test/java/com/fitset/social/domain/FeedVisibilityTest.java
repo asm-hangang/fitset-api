@@ -12,19 +12,13 @@ class FeedVisibilityTest {
 
         @Test
         void 작성자_본인은_모든_공개_범위를_본다() {
-            assertThat(FeedVisibility.visibleTo(true, false))
-                    .containsExactly(FeedVisibility.PUBLIC, FeedVisibility.FOLLOWERS, FeedVisibility.PRIVATE);
+            assertThat(FeedVisibility.visibleTo(true))
+                    .containsExactly(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE);
         }
 
         @Test
-        void 팔로워는_전체_공개와_팔로워만을_본다() {
-            assertThat(FeedVisibility.visibleTo(false, true))
-                    .containsExactly(FeedVisibility.PUBLIC, FeedVisibility.FOLLOWERS);
-        }
-
-        @Test
-        void 그_밖의_사람은_전체_공개만_본다() {
-            assertThat(FeedVisibility.visibleTo(false, false)).containsExactly(FeedVisibility.PUBLIC);
+        void 그_밖의_사람은_공개만_본다() {
+            assertThat(FeedVisibility.visibleTo(false)).containsExactly(FeedVisibility.PUBLIC);
         }
     }
 }
