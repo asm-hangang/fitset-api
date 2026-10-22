@@ -12,6 +12,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
@@ -29,18 +30,18 @@ public class RsaKeyProvider {
         String privateKeyPem = properties.privateKey();
         String keyId = properties.keyId();
         if (environment.matchesProfiles("dev | prod")) {
-            if (privateKeyPem == null || privateKeyPem.isBlank()) {
+            if (StringUtils.isBlank(privateKeyPem)) {
                 throw new FitsetInitializationException(InitializationErrorCode.JWT_PRIVATE_KEY_EMPTY);
             }
-            if (keyId == null || keyId.isBlank()) {
+            if (StringUtils.isBlank(keyId)) {
                 throw new FitsetInitializationException(InitializationErrorCode.JWT_KEY_ID_EMPTY);
             }
         }
-        if (privateKeyPem != null && !privateKeyPem.isBlank()) {
+        if (StringUtils.isNotBlank(privateKeyPem)) {
             RSAPrivateCrtKey loaded = loadPrivateKey(privateKeyPem);
             this.privateKey = loaded;
             this.publicKey = derivePublicKey(loaded);
-            this.keyId = keyId == null || keyId.isBlank() ? "fitset" : keyId;
+            this.keyId = StringUtils.defaultIfBlank(keyId, "fitset");
         } else {
             // 로컬·테스트: 개인키 주입이 없으면 기동 시 키페어를 생성한다(재시작 시 기존 토큰 무효).
             KeyPair generated = generateKeyPair();

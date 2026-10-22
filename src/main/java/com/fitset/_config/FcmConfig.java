@@ -9,6 +9,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +20,7 @@ public class FcmConfig {
 
     @Bean
     public FcmClient fcmClient(FirebaseProperties properties) throws IOException {
-        if (properties.serviceAccount() == null || properties.serviceAccount().isBlank()) {
+        if (StringUtils.isBlank(properties.serviceAccount())) {
             return new FcmClient(null);
         }
         GoogleCredentials credentials = GoogleCredentials.fromStream(
