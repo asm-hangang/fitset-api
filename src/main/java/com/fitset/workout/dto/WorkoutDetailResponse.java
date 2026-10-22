@@ -144,6 +144,7 @@ public record WorkoutDetailResponse(
             Map<UUID, Long> likeCountByCommentId = commentLikeCounts.stream()
                     .collect(toMap(CommentLikeCount::commentId, CommentLikeCount::count));
             Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
+            Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
 
             return new InnerFeedResponse(
                     feed.getId(),
@@ -152,8 +153,8 @@ public record WorkoutDetailResponse(
                     feed.getContent(),
                     feed.getVisibility(),
                     feed.isHideWeight(),
-                    FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles)),
-                    FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles)),
+                    FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
+                    FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
                     likeCount,
                     likedByMe,
                     comments.stream()

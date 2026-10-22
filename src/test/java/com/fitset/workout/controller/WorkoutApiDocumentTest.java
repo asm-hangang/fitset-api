@@ -147,9 +147,11 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("feed.primaryMuscles").type(ARRAY).description("주동근"),
             fieldWithPath("feed.primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("feed.primaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("feed.primaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
             fieldWithPath("feed.secondaryMuscles").type(ARRAY).description("보조근 (주동근과 겹치는 근육은 빠진다)"),
             fieldWithPath("feed.secondaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("feed.secondaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("feed.secondaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
             fieldWithPath("feed.likeCount").type(NUMBER).description("좋아요 수"),
             fieldWithPath("feed.likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
             fieldWithPath("feed.comments").type(ARRAY).description("댓글 (오래된 순, 나와 차단 관계인 사용자의 댓글은 빠진다)"),
@@ -181,8 +183,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                                 null, null, 60, 60, null, false)))),
                 new WorkoutDetailResponse.InnerFeedResponse(
                         FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false,
-                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴")),
-                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두")),
+                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
+                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
                         List.of(new WorkoutDetailResponse.InnerCommentResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
