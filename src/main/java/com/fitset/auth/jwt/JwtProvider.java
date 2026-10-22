@@ -70,7 +70,7 @@ public class JwtProvider {
             return Jwts.parser().verifyWith(keyProvider.publicKey()).build()
                     .parseSignedClaims(token).getPayload();
         } catch (JwtException | IllegalArgumentException e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }
     }
 

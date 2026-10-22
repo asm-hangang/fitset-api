@@ -53,7 +53,7 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
             }
             return body;
         } catch (RestClientException e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }
     }
 }
