@@ -14,6 +14,7 @@ import com.fitset.fixture.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -170,6 +171,42 @@ class WorkoutTest {
                     .containsExactly(chestId, tricepsId);
             assertThat(workout.secondaryMuscles(exerciseMuscles, muscles)).extracting(Muscle::getId)
                     .containsExactly(shoulderId);
+        }
+    }
+
+    @Nested
+    class 근육별_활성화도는_가장_많이_쓴_근육을_100으로_둔_상대값이다 {
+
+        @Test
+        void 세트_수에_주동은_1_보조는_0_5를_곱해_근육별로_더한다() {
+            // given
+            UUID benchId = UUID.randomUUID();
+            UUID dipsId = UUID.randomUUID();
+            UUID chestId = UUID.randomUUID();
+            UUID tricepsId = UUID.randomUUID();
+            UUID shoulderId = UUID.randomUUID();
+            Instant startedAt = Instant.parse("2026-07-03T09:00:00Z");
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
+            WorkoutExercise bench = workout.addExercise(benchId);
+            bench.addSet(new BigDecimal("60.00"), 10, null, 0);
+            bench.addSet(new BigDecimal("60.00"), 10, null, 0);
+            bench.addSet(new BigDecimal("60.00"), 10, null, 0);
+            workout.addExercise(dipsId).addSet(null, 12, null, 0);
+            List<ExerciseMuscle> exerciseMuscles = List.of(
+                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
+                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
+                    new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
+                    new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
+                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY));
+
+            // when
+            Map<UUID, Integer> activations = workout.muscleActivations(exerciseMuscles);
+
+            // then
+            assertThat(activations).containsExactlyInAnyOrderEntriesOf(Map.of(
+                    chestId, 100,
+                    tricepsId, 71,
+                    shoulderId, 43));
         }
     }
 

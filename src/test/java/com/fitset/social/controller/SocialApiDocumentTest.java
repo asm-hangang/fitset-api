@@ -56,8 +56,8 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             FEED_ID, WORKOUT_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
             Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false,
             new BigDecimal("5240.00"), new BigDecimal("80.00"),
-            List.of(new FeedMuscleResponse(CHEST_ID, "가슴")),
-            List.of(new FeedMuscleResponse(TRICEPS_ID, "삼두")),
+            List.of(new FeedMuscleResponse(CHEST_ID, "가슴", 100)),
+            List.of(new FeedMuscleResponse(TRICEPS_ID, "삼두", 50)),
             12, true, 3, Instant.parse("2026-09-27T00:40:00Z"));
 
     private static final FollowUserResponse FOLLOW_USER = new FollowUserResponse(
@@ -84,9 +84,11 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("items[].primaryMuscles").type(ARRAY).description("주동근"),
             fieldWithPath("items[].primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("items[].primaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("items[].primaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
             fieldWithPath("items[].secondaryMuscles").type(ARRAY).description("보조근 (주동근과 겹치는 근육은 빠진다)"),
             fieldWithPath("items[].secondaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("items[].secondaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("items[].secondaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
             fieldWithPath("items[].likeCount").type(NUMBER).description("좋아요 수"),
             fieldWithPath("items[].likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
             fieldWithPath("items[].commentCount").type(NUMBER).description("댓글 수"),

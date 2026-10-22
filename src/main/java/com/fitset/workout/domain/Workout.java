@@ -48,6 +48,7 @@ public class Workout extends BaseEntity {
     private static final BigDecimal WEIGHT_TRAINING_MET = new BigDecimal("3.5");
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final int FULL_ACTIVATION = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -197,6 +198,23 @@ public class Workout extends BaseEntity {
                 .distinct()
                 .map(muscleById::get)
                 .toList();
+    }
+
+    public Map<UUID, Integer> muscleActivations(List<ExerciseMuscle> exerciseMuscles) {
+        Map<UUID, Double> effectiveSetsByMuscleId = exercises.stream()
+                .flatMap(exercise -> exerciseMuscles.stream()
+                        .filter(exerciseMuscle -> exerciseMuscle.getExerciseId().equals(exercise.getExerciseId()))
+                        .map(exerciseMuscle -> Map.entry(exerciseMuscle.getMuscleId(),
+                                exercise.getSets().size() * exerciseMuscle.getRole().getWeight())))
+                .collect(toMap(Map.Entry::getKey, Map.Entry::getValue, Double::sum));
+        double maxEffectiveSets = effectiveSetsByMuscleId.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .max()
+                .orElse(0);
+
+        return effectiveSetsByMuscleId.entrySet().stream()
+                .collect(toMap(Map.Entry::getKey,
+                        entry -> (int) Math.round(entry.getValue() / maxEffectiveSets * FULL_ACTIVATION)));
     }
 
     public String title(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
