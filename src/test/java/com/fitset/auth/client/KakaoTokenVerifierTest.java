@@ -1,15 +1,19 @@
 package com.fitset.auth.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
+import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset.auth.domain.SocialIdentity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 class KakaoTokenVerifierTest {
@@ -60,6 +64,17 @@ class KakaoTokenVerifierTest {
 
             // then
             assertThat(identity.email()).isEqualTo("kakao_123@fitset.invalid");
+        }
+
+        @Test
+        void 카카오가_토큰을_거절하면_거절_응답을_원인으로_담는다() {
+            // given
+            server.expect(requestTo(USER_INFO_URI)).andRespond(withUnauthorizedRequest());
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify("token"))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .hasCauseInstanceOf(HttpClientErrorException.Unauthorized.class);
         }
     }
 }

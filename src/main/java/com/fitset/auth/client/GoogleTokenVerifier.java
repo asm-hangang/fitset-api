@@ -67,7 +67,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
         } catch (FitsetErrorResponseException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }
     }
 
@@ -112,7 +112,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
             BigInteger exponent = new BigInteger(1, Base64.getUrlDecoder().decode((String) jwk.get("e")));
             return KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(modulus, exponent));
         } catch (Exception e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }
     }
 }

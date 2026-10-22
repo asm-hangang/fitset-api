@@ -7,6 +7,7 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 
+import io.jsonwebtoken.JwtException;
 import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -41,6 +42,14 @@ class JwtProviderTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
+        }
+
+        @Test
+        void 위조된_토큰이면_파싱_실패_원인을_예외에_담는다() {
+            // when & then
+            assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .hasCauseInstanceOf(JwtException.class);
         }
     }
 
