@@ -3,13 +3,16 @@ package com.fitset.auth.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.custom.FitsetInitializationException;
+import com.fitset._common.exception.custom.FitsetServerErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset._common.exception.errorcode.ServerErrorCode;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
@@ -110,6 +113,24 @@ class GoogleTokenVerifierTest {
             assertThatThrownBy(() -> verifier().verify(idToken))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .hasCauseInstanceOf(ExpiredJwtException.class);
+        }
+    }
+
+    @Nested
+    class 구글_서버_장애는_서버_오류로_알린다 {
+
+        @Test
+        void 공개키_조회가_5xx면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+            // given
+            server.reset();
+            server.expect(requestTo(CERTS_URI)).andRespond(withServerError());
+            String idToken = idToken("https://accounts.google.com", CLIENT_ID);
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify(idToken))
+                    .isInstanceOf(FitsetServerErrorException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ServerErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         }
     }
 
