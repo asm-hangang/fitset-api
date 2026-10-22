@@ -4,6 +4,7 @@ import com.fitset._common.exception.errorcode.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
@@ -33,7 +34,7 @@ public class SlackErrorNotifier {
     }
 
     public void notify(ErrorCode code, Exception e, HttpServletRequest request) {
-        if (webhookUrl == null || webhookUrl.isBlank()) {
+        if (StringUtils.isBlank(webhookUrl)) {
             return;
         }
         String text = ":rotating_light: *%s* `%s %s`\n```%s```\ntrace_id: %s".formatted(

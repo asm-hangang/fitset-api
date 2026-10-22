@@ -2,6 +2,7 @@ package com.fitset.auth.client;
 
 import com.fitset._common.exception.custom.FitsetInitializationException;
 import com.fitset._common.exception.errorcode.InitializationErrorCode;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "fitset.oauth")
@@ -26,7 +27,7 @@ public record OAuthProperties(
     ) {
 
         public Kakao {
-            if (userInfoUri == null || userInfoUri.isBlank() || unlinkUri == null || unlinkUri.isBlank()) {
+            if (StringUtils.isAnyBlank(userInfoUri, unlinkUri)) {
                 throw new FitsetInitializationException(InitializationErrorCode.OAUTH_KAKAO_PROPERTIES_EMPTY);
             }
         }
@@ -38,7 +39,7 @@ public record OAuthProperties(
     ) {
 
         public Google {
-            if (certsUri == null || certsUri.isBlank()) {
+            if (StringUtils.isBlank(certsUri)) {
                 throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_PROPERTIES_EMPTY);
             }
         }

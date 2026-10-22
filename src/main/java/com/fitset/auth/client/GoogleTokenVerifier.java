@@ -19,6 +19,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -39,7 +40,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
             Environment environment
     ) {
         String clientId = properties.google().clientId();
-        if (environment.matchesProfiles("dev | prod") && (clientId == null || clientId.isBlank())) {
+        if (environment.matchesProfiles("dev | prod") && StringUtils.isBlank(clientId)) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_CLIENT_ID_EMPTY);
         }
         this.certsUri = properties.google().certsUri();
@@ -77,7 +78,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     }
 
     private void validateAudience(Set<String> audience) {
-        if (clientId != null && !clientId.isBlank() && (audience == null || !audience.contains(clientId))) {
+        if (StringUtils.isNotBlank(clientId) && (audience == null || !audience.contains(clientId))) {
             throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }

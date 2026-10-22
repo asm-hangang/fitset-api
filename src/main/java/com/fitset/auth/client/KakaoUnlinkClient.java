@@ -3,6 +3,7 @@ package com.fitset.auth.client;
 import com.fitset._common.exception.custom.FitsetInitializationException;
 import com.fitset._common.exception.errorcode.InitializationErrorCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
@@ -27,7 +28,7 @@ public class KakaoUnlinkClient {
             Environment environment
     ) {
         String adminKey = properties.kakao().adminKey();
-        if (environment.matchesProfiles("dev | prod") && (adminKey == null || adminKey.isBlank())) {
+        if (environment.matchesProfiles("dev | prod") && StringUtils.isBlank(adminKey)) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_KAKAO_ADMIN_KEY_EMPTY);
         }
         this.unlinkUri = properties.kakao().unlinkUri();
@@ -36,7 +37,7 @@ public class KakaoUnlinkClient {
     }
 
     public void unlink(String providerUserId) {
-        if (adminKey == null || adminKey.isBlank()) {
+        if (StringUtils.isBlank(adminKey)) {
             return;
         }
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
