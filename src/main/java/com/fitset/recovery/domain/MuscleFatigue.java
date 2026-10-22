@@ -19,9 +19,6 @@ public record MuscleFatigue(
         double effectiveSets
 ) {
 
-    private static final double PRIMARY_WEIGHT = 1;
-    private static final double SECONDARY_WEIGHT = 0.5;
-
     public static List<MuscleFatigue> foldAll(
             List<ExerciseLoad> loads,
             List<ExerciseMuscle> exerciseMuscles,
@@ -54,13 +51,6 @@ public record MuscleFatigue(
     private static double remainingOf(ExerciseLoad load, MuscleRole role, HalfLife halfLife, Instant now) {
         Duration elapsed = Duration.between(load.endedAt(), now);
 
-        return load.setCount() * weightOf(role) * halfLife.remainingAfter(elapsed);
-    }
-
-    private static double weightOf(MuscleRole role) {
-        return switch (role) {
-            case PRIMARY -> PRIMARY_WEIGHT;
-            case SECONDARY -> SECONDARY_WEIGHT;
-        };
+        return load.setCount() * role.getWeight() * halfLife.remainingAfter(elapsed);
     }
 }

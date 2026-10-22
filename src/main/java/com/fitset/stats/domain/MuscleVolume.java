@@ -3,7 +3,6 @@ package com.fitset.stats.domain;
 import static java.util.Comparator.comparing;
 import static java.util.stream.Collectors.groupingBy;
 
-import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -16,8 +15,6 @@ public record MuscleVolume(
         BigDecimal setCount,
         BigDecimal volume
 ) {
-
-    private static final BigDecimal SECONDARY_WEIGHT = new BigDecimal("0.5");
 
     public static List<MuscleVolume> foldAll(List<ExerciseVolume> volumes, List<ExerciseMuscle> muscles) {
         Map<UUID, List<ExerciseMuscle>> musclesByExerciseId =
@@ -35,18 +32,11 @@ public record MuscleVolume(
     }
 
     private static MuscleVolume attributedTo(ExerciseVolume volume, ExerciseMuscle muscle) {
-        BigDecimal weight = weightOf(muscle.getRole());
+        BigDecimal weight = BigDecimal.valueOf(muscle.getRole().getWeight());
 
         return new MuscleVolume(muscle.getMuscleId(),
                 BigDecimal.valueOf(volume.setCount()).multiply(weight),
                 volume.volume().multiply(weight));
-    }
-
-    private static BigDecimal weightOf(MuscleRole role) {
-        return switch (role) {
-            case PRIMARY -> BigDecimal.ONE;
-            case SECONDARY -> SECONDARY_WEIGHT;
-        };
     }
 
     private MuscleVolume plus(MuscleVolume other) {
