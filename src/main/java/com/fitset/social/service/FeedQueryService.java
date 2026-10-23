@@ -51,13 +51,13 @@ public class FeedQueryService {
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
         List<UUID> authorIds = Stream.concat(
                 Stream.of(loginUserId), followRepository.findFolloweeIdsByFollowerId(loginUserId).stream()).toList();
-        Slice<Feed> found = feedRepository.findTimelinePage(
+        Slice<UUID> feedIds = feedRepository.findTimelineIdPage(
                 loginUserId, authorIds, FeedVisibility.PRIVATE, PageQuery.of(page, limit).toPageRequest());
-        List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
+        List<Feed> feeds = feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds.getContent());
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
-                found.getContent().stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
+                feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
         List<Workout> workouts = workoutRepository.findAllByIdIn(
-                found.getContent().stream().map(Feed::getWorkoutId).toList());
+                feeds.stream().map(Feed::getWorkoutId).toList());
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
@@ -65,15 +65,15 @@ public class FeedQueryService {
         return new PaginationResponse<>(
                 FeedSummaryResponse.ofAll(
                         loginUserId,
-                        found.getContent(),
+                        feeds,
                         workouts,
                         exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
                         muscleRepository.findAllByExerciseIdIn(exerciseIds),
                         authors,
-                        feedLikeRepository.countAllByFeedIdIn(feedIds),
-                        feedCommentRepository.countAllByFeedIdIn(feedIds),
-                        feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds)),
-                found.hasNext());
+                        feedLikeRepository.countAllByFeedIdIn(feedIds.getContent()),
+                        feedCommentRepository.countAllByFeedIdIn(feedIds.getContent()),
+                        feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds.getContent())),
+                feedIds.hasNext());
     }
 
     public PaginationResponse<FeedSummaryResponse> getUserFeeds(UUID loginUserId, UUID userId, int page, int limit) {
