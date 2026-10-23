@@ -1,0 +1,56 @@
+package com.fitset.appconfig.domain;
+
+import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "app_config")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class AppConfig extends BaseEntity {
+
+    private static final String UNRESTRICTED_VERSION = "0.0.0";
+    private static final String DEFAULT_UPDATE_MESSAGE = "새 버전으로 업데이트해 주세요.";
+
+    @Column(name = "android_min_version", nullable = false, length = 20)
+    private String androidMinVersion;
+
+    @Column(name = "ios_min_version", nullable = false, length = 20)
+    private String iosMinVersion;
+
+    @Column(name = "android_store_url", length = 500)
+    private String androidStoreUrl;
+
+    @Column(name = "ios_store_url", length = 500)
+    private String iosStoreUrl;
+
+    @Column(name = "update_message", nullable = false, length = 200)
+    private String updateMessage;
+
+    public static AppConfig initial() {
+        AppConfig config = new AppConfig();
+        config.update(UNRESTRICTED_VERSION, UNRESTRICTED_VERSION, null, null, DEFAULT_UPDATE_MESSAGE);
+
+        return config;
+    }
+
+    public void update(
+            String androidMinVersion,
+            String iosMinVersion,
+            String androidStoreUrl,
+            String iosStoreUrl,
+            String updateMessage
+    ) {
+        this.androidMinVersion = androidMinVersion;
+        this.iosMinVersion = iosMinVersion;
+        this.androidStoreUrl = androidStoreUrl;
+        this.iosStoreUrl = iosStoreUrl;
+        this.updateMessage = updateMessage;
+        markUpdated();
+    }
+}
