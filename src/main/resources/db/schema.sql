@@ -323,7 +323,10 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
 -- 복사하지 않고 workout_id 로 기록을 읽어 응답을 만든다. 기록이 바뀌면 피드도 바뀌고, 기록을 지우면 피드도 지운다.
 -- visibility: PUBLIC(공개)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
 -- uk_feed_workout: 한 기록에는 피드가 하나뿐이다.
--- idx_feed_created_at: 피드는 나와 팔로잉의 것을 최신순으로 읽는다. 그 정렬용.
+-- idx_feed_user_created_at: 홈 피드는 나와 팔로잉을 작성자로 먼저 좁혀 최신순으로 읽는다. 사용자 피드 목록도 같은 인덱스.
+--   홈 피드 쿼리는 이 인덱스를 힌트로 고정한다. 옵티마이저는 LIMIT 를 보고 idx_feed_created_at 역순 스캔을 고르기도 하는데,
+--   팔로잉의 글이 오래됐으면 맞는 글이 나올 때까지 피드 전체를 읽는다. 힌트가 이 이름을 쓰므로 바꾸면 쿼리가 실패한다.
+-- idx_feed_created_at: 관리자 피드 목록(전체 최신순) 정렬용.
 CREATE TABLE IF NOT EXISTS feed (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
@@ -335,8 +338,9 @@ CREATE TABLE IF NOT EXISTS feed (
     updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_feed_workout (workout_id),
+    KEY idx_feed_user_created_at (user_id, created_at),
     KEY idx_feed_created_at (created_at),
-    CONSTRAINT fk_feed_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
+    CONSTRAINT fk_feed_user   FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
