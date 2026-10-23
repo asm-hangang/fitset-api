@@ -304,7 +304,6 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             ConsentPersister.persistAllAgreed(em, me);
             UserPersister.persistBodyWeightHistory(em, me, "70.0", "2026-09-01T00:00:00Z");
             UserPersister.persistAvoided(em, me, chest.getId());
-            UserPersister.persistFavoriteExercise(em, me, bench.getId());
             PushTokenPersister.persistPushToken(em, me, "fcm-token-me");
             WorkoutTemplatePersister.persistChestTemplate(em, me, bench);
             WorkoutPersister.persistBenchWorkoutWithHeartRate(em, me, bench, true);
@@ -343,7 +342,6 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(countInvolvingMe("select count(t) from PushToken t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(h) from BodyWeightHistory h where h.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(a) from UserAvoidedMuscle a where a.userId = :userId")).isZero();
-            assertThat(countInvolvingMe("select count(f) from UserFavoriteExercise f where f.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(t) from WorkoutTemplate t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(h) from WorkoutHeartRate h where h.userId = :userId")).isZero();

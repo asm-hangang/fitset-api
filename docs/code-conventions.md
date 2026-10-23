@@ -35,7 +35,7 @@ src/main/java/com/fitset
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 │                     피드는 목록 조회가 무거워 FeedQueryService(읽기)·FeedService(쓰기)로 가른다
 │   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
-├── stats/            controller/ · service/ · dao/ + domain/ · dto/
+├── stats/            service/ · dao/ + domain/ — 관리자 대시보드 지표. 컨트롤러·DTO 는 admin/ 에
 │                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
 ├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
@@ -234,7 +234,7 @@ public class WorkoutService {
   - **널검사·방어적 복사·널 보정을 하지 않는다.** 입력 검증은 요청 DTO 의 `@Valid` 가, 생략된 값 채우기는 요청 DTO 가 이미 맡는다.
   - `@Setter` 전면 개방 금지. 상태 변경은 의미 있는 메서드 하나로 노출한다.
   - 요청·응답 DTO 를 참조하지 않는다. 엔티티는 와이어 포맷을 몰라야 한다.
-  - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`AuthProvider`). 계산 규칙과 테스트를 가진 값 객체는 남긴다(`RecoveryWindow`·`StatsPeriod`).
+  - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`AuthProvider`). 계산 규칙과 테스트를 가진 값 객체는 남긴다(`RecoveryWindow`·`RankingWindow`).
 - **테스트**
   - 엔티티 식별자는 영속화 시점에 생기므로 **DB 없이 도는 단위 테스트에서는 비어 있다.** id 로 맞물리는 테스트가 필요하면 픽스처가 리플렉션으로 심는다(`MuscleFixture.chestEntity(id)`). 목으로 엔티티를 흉내 내지 않는다.
 

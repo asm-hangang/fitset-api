@@ -37,27 +37,32 @@ class WorkoutTest {
     }
 }
 
-// Service — 목으로 세우는 것은 리포지토리다
+// Service — 목으로 세우는 것은 리포지토리·DAO 다
 @ExtendWith(MockitoExtension.class)
-class WorkoutStatsServiceTest {
+class WorkoutVolumeRankingServiceTest {
 
-    @Mock WorkoutStatsDao workoutStatsDao;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
-    @InjectMocks WorkoutStatsService workoutStatsService;
+    @Mock WorkoutVolumeRankingDao workoutVolumeRankingDao;
+    @Mock UserProfileRepository userProfileRepository;
+    @Mock FollowRepository followRepository;
+    @InjectMocks WorkoutVolumeRankingService service;
 
     @Nested
-    class 사용자는_기간별_운동_통계를_조회할_수_있다 {
+    class 사용자는_기간별_볼륨_랭킹을_조회할_수_있다 {
 
         @Test
-        void 기간이_잘못되면_조회하지_않고_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> workoutStatsService.getWorkoutStats(
-                    UUID.randomUUID(), LocalDate.parse("2026-07-09"), LocalDate.parse("2026-07-03")))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        void 조회된_차례대로_순번과_프로필이_붙는다() {
+            given(workoutVolumeRankingDao.findPage(any(), any(), any())).willReturn(new PaginationResponse<>(List.of(
+                    new UserVolume(loginUserId, new BigDecimal("2160.00")),
+                    new UserVolume(otherUserId, new BigDecimal("1080.00"))), true));
+            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
+                    UserProfileFixture.profile(loginUserId, "일등"),
+                    UserProfileFixture.profile(otherUserId, "이등")));
 
-            verifyNoInteractions(workoutStatsDao, exerciseMuscleRepository, muscleRepository);
+            PaginationResponse<WorkoutVolumeRankingResponse> page =
+                    service.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20);
+
+            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
+            assertThat(page.hasNext()).isTrue();
         }
     }
 }

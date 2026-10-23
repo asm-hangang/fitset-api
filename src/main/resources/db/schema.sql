@@ -227,20 +227,6 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 사용자가 즐겨찾기한 종목. exercise 를 참조하므로 exercise 생성 이후에 둔다.
--- uk_user_favorite_exercise: 한 종목은 한 번만 즐겨찾기한다. 서비스가 중복을 거르지만 동시 요청의 보루이자 사용자별 조회용.
-CREATE TABLE IF NOT EXISTS user_favorite_exercise (
-    id          BINARY(16)  NOT NULL,
-    user_id     BINARY(16)  NOT NULL,
-    exercise_id BINARY(16)  NOT NULL,
-    created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_user_favorite_exercise (user_id, exercise_id),
-    CONSTRAINT fk_user_favorite_exercise_user     FOREIGN KEY (user_id)     REFERENCES social_user (id),
-    CONSTRAINT fk_user_favorite_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
 -- 루틴(운동 템플릿) 계층: workout_template → workout_exercise_template → workout_exercise_set_template.
 -- is_ai_generated 은 Hibernate 의 boolean → BIT(1) 매핑과 정합.
 -- deleted_at: 지우면 행과 하위 종목·세트를 남기고 시각만 적는다(다른 기기 동기화·어드민 조회용). 조회는 deleted_at IS NULL 로 거른다.

@@ -22,7 +22,6 @@ import com.fitset.user.domain.Level;
 import com.fitset.user.domain.WorkoutGoal;
 import com.fitset.user.dto.AvoidedMuscleResponse;
 import com.fitset.user.dto.BodyWeightHistoryResponse;
-import com.fitset.user.dto.FavoriteExerciseResponse;
 import com.fitset.user.dto.UserProfileResponse;
 import com.fitset.user.dto.UserSettingResponse;
 import java.math.BigDecimal;
@@ -194,53 +193,6 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
                         .summary("체중 기록 삭제")
                         .description("체중 기록 1건을 삭제한다. 본인 소유만. 본문 없이 204 로 답한다.")
                         .pathParameters(parameterWithName("bodyWeightHistoryId").description("체중 기록 ID"))
-                        .build()));
-    }
-
-    @Test
-    void 즐겨찾기한_종목_조회() throws Exception {
-        given(userFavoriteExerciseService.getFavoriteExercises(LOGIN_USER_ID))
-                .willReturn(List.of(new FavoriteExerciseResponse(
-                        BENCH_PRESS_ID, "벤치 프레스", Instant.parse("2026-09-27T09:00:00Z"))));
-
-        mockMvc.perform(get("/api/v1/users/me/favorite-exercises")
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isOk())
-                .andDo(document("user-favorite-exercise-list", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("즐겨찾기한 종목 조회")
-                        .description("즐겨찾기한 종목을 최근 추가한 순으로 반환한다.")
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("즐겨찾기한 종목 목록"),
-                                fieldWithPath("items[].exerciseId").type(STRING).description("종목 ID"),
-                                fieldWithPath("items[].name").type(STRING).description("종목 이름"),
-                                fieldWithPath("items[].favoritedAt").type(STRING).description("즐겨찾기한 시각"))
-                        .build()));
-    }
-
-    @Test
-    void 종목_즐겨찾기() throws Exception {
-        mockMvc.perform(put("/api/v1/users/me/favorite-exercises/{exerciseId}", BENCH_PRESS_ID)
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isNoContent())
-                .andDo(document("user-favorite-exercise-add", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("종목 즐겨찾기")
-                        .description("종목을 즐겨찾기에 추가한다. 이미 있으면 그대로 둔다. 없는 종목이면 404. 본문 없이 204 로 답한다.")
-                        .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
-                        .build()));
-    }
-
-    @Test
-    void 종목_즐겨찾기_해제() throws Exception {
-        mockMvc.perform(delete("/api/v1/users/me/favorite-exercises/{exerciseId}", BENCH_PRESS_ID)
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isNoContent())
-                .andDo(document("user-favorite-exercise-remove", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("종목 즐겨찾기 해제")
-                        .description("종목을 즐겨찾기에서 뺀다. 즐겨찾기에 없으면 그대로 둔다. 없는 종목이면 404. 본문 없이 204 로 답한다.")
-                        .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
                         .build()));
     }
 
