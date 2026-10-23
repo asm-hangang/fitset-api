@@ -2,22 +2,18 @@ package com.fitset.social.repository;
 
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
-import jakarta.persistence.QueryHint;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 public interface FeedRepository extends Repository<Feed, UUID> {
 
-    @QueryHints(@QueryHint(name = HibernateHints.HINT_QUERY_DATABASE, value = "idx_feed_user_created_at"))
     @Query("""
             select f from Feed f
             where f.userId in :authorIds
