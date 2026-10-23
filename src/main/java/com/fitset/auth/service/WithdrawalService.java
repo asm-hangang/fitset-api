@@ -4,6 +4,7 @@ import com.fitset.auth.client.KakaoUnlinkClient;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.repository.RefreshTokenRepository;
+import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.notification.repository.PushTokenRepository;
@@ -47,6 +48,7 @@ public class WithdrawalService {
     private final UserProfileRepository userProfileRepository;
     private final PushTokenRepository pushTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserConsentRepository userConsentRepository;
     private final UserRepository userRepository;
     private final KakaoUnlinkClient kakaoUnlinkClient;
 
@@ -68,6 +70,7 @@ public class WithdrawalService {
         userProfileRepository.deleteByUserId(loginUserId);
         pushTokenRepository.deleteAllByUserId(loginUserId);
         refreshTokenRepository.deleteByUserId(loginUserId);
+        userConsentRepository.deleteAllByUserId(loginUserId);
         userRepository.deleteById(loginUserId);
         user.filter(socialUser -> socialUser.getProvider() == AuthProvider.KAKAO)
                 .ifPresent(socialUser -> kakaoUnlinkClient.unlink(socialUser.getProviderUserId()));

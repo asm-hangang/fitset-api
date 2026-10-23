@@ -35,7 +35,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
         ReflectionTestUtils.setField(user, "id", LOGIN_USER_ID);
         given(authService.login(any()))
                 .willReturn(new LoginResult(new RegisteredUser(user, true),
-                        new AuthToken(ACCESS_TOKEN, REFRESH_TOKEN, 900), false));
+                        new AuthToken(ACCESS_TOKEN, REFRESH_TOKEN, 900), false, false));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -43,17 +43,32 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
                                 {
                                   "provider": "KAKAO",
                                   "providerToken": "kakao-access-token-from-sdk",
-                                  "agreedToPrivacyPolicy": true
+                                  "consent": {
+                                    "version": "2026-10-23",
+                                    "ageOver14": true,
+                                    "terms": true,
+                                    "sensitiveHealth": true,
+                                    "analytics": false
+                                  }
                                 }"""))
                 .andExpect(status().isOk())
                 .andDo(document("auth-login", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("소셜 로그인/가입")
-                        .description("소셜 공급자 토큰을 검증해 로그인하고, 최초면 가입 후 앱 JWT 를 발급한다. 최초 가입 여부는 응답의 isNewUser 가 말한다.")
+                        .description("""
+                                소셜 공급자 토큰을 검증해 로그인하고, 최초면 가입 후 앱 JWT 를 발급한다. 최초 가입 여부는 응답의 isNewUser 가 말한다.
+                                처음 보는 계정은 consent 가 있어야 가입된다 — 없으면 403 CONSENT_REQUIRED 를 돌려주고 계정을 만들지 않으므로, \
+                                앱은 동의 화면을 거친 뒤 consent 를 담아 같은 요청을 다시 보낸다. 이미 가입한 계정은 consent 없이 로그인된다.
+                                필수 항목(ageOver14·terms·sensitiveHealth)을 거부하면 403 CONSENT_REQUIRED, version 이 현재와 다르면 409 CONSENT_VERSION_OUTDATED.""")
                         .requestFields(
                                 fieldWithPath("provider").type(STRING).description("소셜 공급자 (KAKAO·GOOGLE, 대소문자 무관). 필수"),
                                 fieldWithPath("providerToken").type(STRING).description("소셜 SDK 가 준 공급자 토큰. 필수"),
-                                fieldWithPath("agreedToPrivacyPolicy").type(BOOLEAN).description("개인정보 처리방침 동의 여부. 필수, false 면 거부된다"))
+                                fieldWithPath("consent").type(OBJECT).description("가입 동의. 처음 보는 계정이면 필수, 이미 가입한 계정이면 무시").optional(),
+                                fieldWithPath("consent.version").type(STRING).description("동의 화면 버전. GET /api/v1/users/me/consents 의 version 과 같아야 한다"),
+                                fieldWithPath("consent.ageOver14").type(BOOLEAN).description("[필수] 만 14세 이상"),
+                                fieldWithPath("consent.terms").type(BOOLEAN).description("[필수] 이용약관"),
+                                fieldWithPath("consent.sensitiveHealth").type(BOOLEAN).description("[필수] 건강 관련 민감정보 처리"),
+                                fieldWithPath("consent.analytics").type(BOOLEAN).description("[선택] 이용 통계 수집"))
                         .responseFields(
                                 fieldWithPath("tokenType").type(STRING).description("토큰 스킴. 항상 Bearer"),
                                 fieldWithPath("accessToken").type(STRING).description("액세스 토큰(JWT)"),
@@ -61,6 +76,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("accessTokenExpiresIn").type(NUMBER).description("액세스 토큰 유효 시간(초)"),
                                 fieldWithPath("isNewUser").type(BOOLEAN).description("이번 요청으로 새로 가입했는지 여부"),
                                 fieldWithPath("hasProfile").type(BOOLEAN).description("프로필을 이미 만들었는지 여부"),
+                                fieldWithPath("consentRequired").type(BOOLEAN).description("현재 버전의 동의 화면에 다시 동의해야 하는지 여부. 약관이 바뀌면 참이 되고, PUT /api/v1/users/me/consents 로 동의한다"),
                                 fieldWithPath("user").type(OBJECT).description("로그인한 사용자"),
                                 fieldWithPath("user.id").type(STRING).description("사용자 ID"),
                                 fieldWithPath("user.provider").type(STRING).description("소셜 공급자 (KAKAO·GOOGLE)"),

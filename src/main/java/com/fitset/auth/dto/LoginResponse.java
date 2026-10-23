@@ -11,6 +11,7 @@ public record LoginResponse(
         long accessTokenExpiresIn,
         boolean isNewUser,
         boolean hasProfile,
+        boolean consentRequired,
         InnerUserResponse user
 ) {
 
@@ -22,6 +23,7 @@ public record LoginResponse(
                 loginResult.token().accessTokenExpiresIn(),
                 loginResult.registeredUser().isNew(),
                 loginResult.hasProfile(),
+                loginResult.consentRequired(),
                 InnerUserResponse.from(loginResult.registeredUser().user()));
     }
 
