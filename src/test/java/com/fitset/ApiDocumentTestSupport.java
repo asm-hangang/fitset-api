@@ -11,6 +11,7 @@ import com.fitset._config.JwtAuthenticationFilter;
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.auth.service.AdminAuthService;
 import com.fitset.auth.service.AuthService;
+import com.fitset.auth.service.ConsentService;
 import com.fitset.auth.service.WithdrawalService;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.mlmodel.service.MlModelService;
@@ -71,6 +72,8 @@ public abstract class ApiDocumentTestSupport {
     protected AuthService authService;
     @MockitoBean
     protected WithdrawalService withdrawalService;
+    @MockitoBean
+    protected ConsentService consentService;
     @MockitoBean
     protected ExerciseService exerciseService;
     @MockitoBean

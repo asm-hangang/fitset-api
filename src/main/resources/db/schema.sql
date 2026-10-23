@@ -86,6 +86,22 @@ CREATE TABLE IF NOT EXISTS user_setting (
     CONSTRAINT fk_user_setting_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- 가입 동의 이력. 행을 고치지 않고 바뀐 항목만 추가한다 — 항목별 최신 행이 현재 상태다.
+-- type: AGE_OVER_14·TERMS·SENSITIVE_HEALTH 는 필수, ANALYTICS 는 선택. version: 동의한 동의 화면 버전(fitset.consent.version).
+-- idx_user_consent_user_type_created_at: 항목별 최신 행과 현재 버전 동의 여부를 찾는다.
+CREATE TABLE IF NOT EXISTS user_consent (
+    id         BINARY(16)   NOT NULL,
+    user_id    BINARY(16)   NOT NULL,
+    type       ENUM('AGE_OVER_14', 'ANALYTICS', 'SENSITIVE_HEALTH', 'TERMS') NOT NULL,
+    agreed     BIT(1)       NOT NULL,
+    version    VARCHAR(20)  NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_user_consent_user_type_created_at (user_id, type, created_at),
+    CONSTRAINT fk_user_consent_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS refresh_token (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,

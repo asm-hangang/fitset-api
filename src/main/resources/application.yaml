@@ -53,6 +53,9 @@ fitset:
     key-id: ${JWT_KEY_ID:}
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
+  consent:
+    # 가입 동의 화면(이용약관·처리방침) 버전. 약관이 바뀌면 올린다 — 이 버전에 동의한 기록이 없는 사용자는 로그인 응답에 consentRequired 가 붙는다.
+    version: "2026-10-23"
   oauth:
     kakao:
       user-info-uri: https://kapi.kakao.com/v2/user/me
