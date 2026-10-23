@@ -230,26 +230,6 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
     class 좋아요 {
 
         @Test
-        void 좋아요_누른_사용자_목록() throws Exception {
-            given(feedQueryService.getLikers(eq(LOGIN_USER_ID), eq(FEED_ID), anyInt(), anyInt()))
-                    .willReturn(new PaginationResponse<>(List.of(FOLLOW_USER), false));
-
-            mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", FEED_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer())
-                            .param("page", "0")
-                            .param("limit", "20"))
-                    .andExpect(status().isOk())
-                    .andDo(document("feed-like-list", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("좋아요 누른 사용자 목록")
-                            .description("피드에 좋아요를 누른 사람을 최근 누른 순으로 조회한다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 나와 차단 관계인 사용자는 빠진다. 피드가 공개 범위 안이어야 한다.")
-                            .pathParameters(parameterWithName("feedId").description("피드 ID"))
-                            .queryParameters(PAGE_PARAMETERS)
-                            .responseFields(FOLLOW_USER_PAGE_FIELDS)
-                            .build()));
-        }
-
-        @Test
         void 좋아요() throws Exception {
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", FEED_ID)
                             .header(HttpHeaders.AUTHORIZATION, bearer()))

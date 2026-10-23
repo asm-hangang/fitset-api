@@ -22,7 +22,7 @@ src/main/java/com/fitset
 ├── exercise/           종목·근육·장비를 한 폴더에서 본다
 ├── workout/            운동 기록 (세션)
 ├── workouttemplate/    운동 템플릿 (루틴)
-├── stats/              기간별 통계 — 제 테이블이 없다
+├── stats/              관리자 대시보드 지표 — 제 테이블이 없다
 ├── recovery/           부위별 회복도 — 제 테이블이 없다
 └── ranking/            사용자 간 볼륨 순위 — 제 테이블이 없다
 ```

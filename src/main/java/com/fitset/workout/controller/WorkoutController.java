@@ -1,13 +1,9 @@
 package com.fitset.workout.controller;
 
 import com.fitset._config.LoginUser;
-import com.fitset._common.dto.ListApiResponse;
 import com.fitset._common.dto.PaginationResponse;
 import com.fitset.workout.dto.CreateWorkoutRequest;
-import com.fitset.workout.dto.ExerciseRecordResponse;
-import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.UpdateWorkoutRequest;
-import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import com.fitset.workout.service.WorkoutQueryService;
@@ -49,32 +45,6 @@ public class WorkoutController {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return workoutQueryService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, page, limit);
-    }
-
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/workouts/calendar")
-    public ListApiResponse<WorkoutCalendarDayResponse> getWorkoutCalendar(
-            @LoginUser UUID loginUserId,
-            @RequestParam YearMonth yearMonth
-    ) {
-        return ListApiResponse.of(workoutQueryService.getWorkoutCalendar(loginUserId, yearMonth));
-    }
-
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/workouts/exercises/records")
-    public ListApiResponse<ExerciseRecordResponse> getExerciseRecords(@LoginUser UUID loginUserId) {
-        return ListApiResponse.of(workoutQueryService.getExerciseRecords(loginUserId));
-    }
-
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/workouts/exercises/{exerciseId}/sets")
-    public PaginationResponse<ExerciseSetHistoryResponse> getExerciseSetHistories(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID exerciseId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
-        return workoutQueryService.getExerciseSetHistories(loginUserId, exerciseId, page, limit);
     }
 
     @ResponseStatus(HttpStatus.OK)

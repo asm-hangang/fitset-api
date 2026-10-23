@@ -27,15 +27,10 @@ import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.FeedMuscleResponse;
 import com.fitset.social.dto.UserSummaryResponse;
 import com.fitset.workout.domain.HeartRateBar;
-import com.fitset.workout.dto.ExerciseRecordResponse;
-import com.fitset.workout.dto.ExerciseSetHistoryResponse;
-import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -262,96 +257,6 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("items[].totalVolume").type(NUMBER).description("총 볼륨(kg). 세트별 weight × reps 합, 없으면 0"),
                                 fieldWithPath("items[].updatedAt").type(STRING).description("마지막 수정 시각"),
                                 fieldWithPath("items[].deletedAt").type(STRING).description("지운 시각. updatedSince 를 줬을 때 지운 기록만 채워진다").optional(),
-                                fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
-                        .build()));
-    }
-
-    @Test
-    void 월별_운동_달력_조회() throws Exception {
-        given(workoutQueryService.getWorkoutCalendar(LOGIN_USER_ID, YearMonth.of(2026, 9)))
-                .willReturn(List.of(new WorkoutCalendarDayResponse(
-                        LocalDate.of(2026, 9, 27), 1, 3300, new BigDecimal("600.00"))));
-
-        mockMvc.perform(get("/api/v1/workouts/calendar")
-                        .header(HttpHeaders.AUTHORIZATION, bearer())
-                        .param("yearMonth", "2026-09"))
-                .andExpect(status().isOk())
-                .andDo(document("workout-calendar", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("월별 운동 달력 조회")
-                        .description("한 달 동안 운동한 날을 날짜별 집계(횟수·운동 시간·총 볼륨)로 조회한다. 날짜 경계는 KST 기준이다. 운동하지 않은 날은 빠진다.")
-                        .queryParameters(
-                                parameterWithName("yearMonth").description("조회할 달 (yyyy-MM, KST 기준). 필수"))
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("운동한 날 목록(날짜 오름차순)"),
-                                fieldWithPath("items[].date").type(STRING).description("날짜 (yyyy-MM-dd, KST)"),
-                                fieldWithPath("items[].workoutCount").type(NUMBER).description("그날 운동 기록 수"),
-                                fieldWithPath("items[].totalActiveDuration").type(NUMBER).description("그날 실제 운동한 시간 합(초)"),
-                                fieldWithPath("items[].totalVolume").type(NUMBER).description("그날 총 볼륨(kg). 세트별 weight × reps 합"))
-                        .build()));
-    }
-
-    @Test
-    void 종목별_기록_요약() throws Exception {
-        given(workoutQueryService.getExerciseRecords(LOGIN_USER_ID))
-                .willReturn(List.of(new ExerciseRecordResponse(
-                        BENCH_PRESS_ID, "벤치 프레스", new BigDecimal("60.00"), new BigDecimal("80.00"), 10, null,
-                        new BigDecimal("600.00"), 1, STARTED_AT)));
-
-        mockMvc.perform(get("/api/v1/workouts/exercises/records")
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isOk())
-                .andDo(document("workout-exercise-records", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("종목별 기록 요약")
-                        .description("내가 한 종목마다 최고 중량·최고 1RM·최고 횟수·최장 시간·누적 볼륨·누적 세트·마지막으로 한 시각을 조회한다. 마지막으로 한 순. 본인 기록만(지운 기록 제외).")
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("종목별 기록 목록(마지막으로 한 순)"),
-                                fieldWithPath("items[].exerciseId").type(STRING).description("종목 ID"),
-                                fieldWithPath("items[].exerciseName").type(STRING).description("종목 이름"),
-                                fieldWithPath("items[].maxWeight").type(NUMBER).description("최고 무게(kg). 무게 기록이 없으면 null").optional(),
-                                fieldWithPath("items[].maxOneRepMax").type(NUMBER).description("최고 1RM 추정치(kg). 무게·횟수 기록이 없으면 null").optional(),
-                                fieldWithPath("items[].maxReps").type(NUMBER).description("최고 횟수. 횟수 기록이 없으면 null").optional(),
-                                fieldWithPath("items[].maxDuration").type(NUMBER).description("최장 수행 시간(초). 시간 기록이 없으면 null").optional(),
-                                fieldWithPath("items[].totalVolume").type(NUMBER).description("누적 볼륨(kg). 세트별 weight × reps 합, 없으면 0"),
-                                fieldWithPath("items[].setCount").type(NUMBER).description("누적 세트 수"),
-                                fieldWithPath("items[].lastPerformedAt").type(STRING).description("마지막으로 한 운동의 시작 시각"))
-                        .build()));
-    }
-
-    @Test
-    void 종목별_세트_기록_조회() throws Exception {
-        given(workoutQueryService.getExerciseSetHistories(eq(LOGIN_USER_ID), eq(BENCH_PRESS_ID), anyInt(), anyInt()))
-                .willReturn(new PaginationResponse<>(List.of(new ExerciseSetHistoryResponse(
-                        UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), Instant.parse("2026-09-27T10:00:05Z"),
-                        STARTED_AT, 0, new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true)),
-                        false));
-
-        mockMvc.perform(get("/api/v1/workouts/exercises/{exerciseId}/sets", BENCH_PRESS_ID)
-                        .header(HttpHeaders.AUTHORIZATION, bearer())
-                        .param("page", "0")
-                        .param("limit", "20"))
-                .andExpect(status().isOk())
-                .andDo(document("workout-exercise-sets", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("종목별 세트 기록 조회")
-                        .description("한 종목으로 기록한 세트를 남긴 시각 역순으로 조회한다. 세트마다 운동한 시각(performedAt)과 1RM 추정치를 준다. 그 종목의 최고 기록인 세트는 personalRecord 가 true 다. 본인 기록만(지운 기록 제외). page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
-                        .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
-                        .queryParameters(
-                                parameterWithName("page").type(SimpleType.INTEGER).description("0 부터 시작하는 페이지 번호. 기본 0").optional(),
-                                parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수 (1~100). 기본 20").optional())
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("세트 기록 목록(남긴 시각 역순)"),
-                                fieldWithPath("items[].id").type(STRING).description("세트 ID"),
-                                fieldWithPath("items[].createdAt").type(STRING).description("세트를 남긴(저장한) 시각"),
-                                fieldWithPath("items[].performedAt").type(STRING).description("운동한 시각(그 운동 기록의 시작 시각)"),
-                                fieldWithPath("items[].sortOrder").type(NUMBER).description("종목 안 세트 순서 (0 부터)"),
-                                fieldWithPath("items[].weight").type(NUMBER).description("무게(kg). 기록하지 않았으면 null").optional(),
-                                fieldWithPath("items[].reps").type(NUMBER).description("횟수. 기록하지 않았으면 null").optional(),
-                                fieldWithPath("items[].duration").type(NUMBER).description("수행 시간(초). 기록하지 않았으면 null").optional(),
-                                fieldWithPath("items[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초)"),
-                                fieldWithPath("items[].oneRepMax").type(NUMBER).description("1RM 추정치(kg, Epley). weight·reps 중 하나라도 없으면 null").optional(),
-                                fieldWithPath("items[].personalRecord").type(BOOLEAN).description("그 종목의 최고 기록 세트 여부"),
                                 fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
                         .build()));
     }

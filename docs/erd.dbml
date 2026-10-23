@@ -77,18 +77,6 @@ Table user_avoided_muscle {
   }
 }
 
-Table user_favorite_exercise {
-  id          binary(16)  [pk]
-  user_id     binary(16)  [not null, ref: > social_user.id]
-  exercise_id binary(16)  [not null, ref: > exercise.id]
-  created_at  datetime(6) [not null, default: `now(6)`]
-  updated_at  datetime(6) [not null, default: `now(6)`]
-
-  indexes {
-    (user_id, exercise_id) [unique, name: 'uk_user_favorite_exercise']
-  }
-}
-
 Table user_setting {
   id                            binary(16)  [pk]
   user_id                       binary(16)  [not null, ref: - social_user.id, note: '유저당 1건. 없으면 기본값으로 조회, 수정 시 생성']

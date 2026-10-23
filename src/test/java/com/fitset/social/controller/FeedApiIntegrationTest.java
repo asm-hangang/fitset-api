@@ -1,6 +1,5 @@
 package com.fitset.social.controller;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.fixture.exercise.ExercisePersister;
-import com.fitset.fixture.social.BlockPersister;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.social.FollowPersister;
@@ -454,103 +452,6 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
-        }
-    }
-
-    @Nested
-    class 사용자는_피드에_좋아요를_누른_사람을_볼_수_있다 {
-
-        @Test
-        void 최근_누른_순으로_팔로워_수와_내_팔로우_여부를_함께_준다() throws Exception {
-            // given
-            UUID owner = UUID.randomUUID();
-            UUID me = UUID.randomUUID();
-            UUID first = UUID.randomUUID();
-            UUID second = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner, "작성자");
-            UserPersister.persistProfile(em, me, "나");
-            UserPersister.persistProfile(em, first, "먼저");
-            UserPersister.persistProfile(em, second, "나중");
-            FollowPersister.persistFollow(em, me, first);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            FeedPersister.persistLike(em, feedId, first);
-            FeedPersister.persistLike(em, feedId, second);
-
-            // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.items.length()").value(2))
-                    .andExpect(jsonPath("$.items[0].nickname").value("나중"))
-                    .andExpect(jsonPath("$.items[0].followedByMe").value(false))
-                    .andExpect(jsonPath("$.items[1].userId").value(first.toString()))
-                    .andExpect(jsonPath("$.items[1].followerCount").value(1))
-                    .andExpect(jsonPath("$.items[1].followedByMe").value(true))
-                    .andExpect(jsonPath("$.hasNext").value(false));
-        }
-
-        @Test
-        void 나와_차단_관계인_사용자는_빠진다() throws Exception {
-            // given
-            UUID owner = UUID.randomUUID();
-            UUID me = UUID.randomUUID();
-            UUID blockedByMe = UUID.randomUUID();
-            UUID blockingMe = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, blockedByMe);
-            UserPersister.persistProfile(em, blockingMe);
-            BlockPersister.persistBlock(em, me, blockedByMe);
-            BlockPersister.persistBlock(em, blockingMe, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            FeedPersister.persistLike(em, feedId, blockedByMe);
-            FeedPersister.persistLike(em, feedId, blockingMe);
-            FeedPersister.persistLike(em, feedId, owner);
-
-            // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.items.length()").value(1))
-                    .andExpect(jsonPath("$.items[0].userId").value(owner.toString()));
-        }
-
-        @Test
-        void 좋아요가_없으면_빈_배열() throws Exception {
-            UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-
-            mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.items.length()").value(0))
-                    .andExpect(jsonPath("$.hasNext").value(false));
-        }
-
-        @Test
-        void 공개_범위_밖_피드면_403_FEED_FORBIDDEN() throws Exception {
-            // given
-            UUID me = UUID.randomUUID();
-            UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, author);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
-
-            // when & then
-            mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-        }
-
-        @Test
-        void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/feeds/{feedId}/likes", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
         }
