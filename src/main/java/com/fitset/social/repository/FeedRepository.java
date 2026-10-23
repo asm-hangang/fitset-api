@@ -16,12 +16,12 @@ public interface FeedRepository extends Repository<Feed, UUID> {
 
     @Query("""
             select f from Feed f
-            where f.userId = :userId
-               or (f.userId in (select fo.followeeId from Follow fo where fo.followerId = :userId)
-                   and f.visibility <> :hidden)
+            where f.userId in :authorIds
+              and (f.userId = :userId or f.visibility <> :hidden)
             order by f.createdAt desc, f.id desc""")
     Slice<Feed> findTimelinePage(
             @Param("userId") UUID userId,
+            @Param("authorIds") Collection<UUID> authorIds,
             @Param("hidden") FeedVisibility hidden,
             Pageable pageable
     );

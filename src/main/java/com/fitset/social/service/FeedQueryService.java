@@ -27,6 +27,7 @@ import com.fitset.workout.repository.WorkoutRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -48,8 +49,10 @@ public class FeedQueryService {
     private final MuscleRepository muscleRepository;
 
     public PaginationResponse<FeedSummaryResponse> getFeeds(UUID loginUserId, int page, int limit) {
+        List<UUID> authorIds = Stream.concat(
+                Stream.of(loginUserId), followRepository.findFolloweeIdsByFollowerId(loginUserId).stream()).toList();
         Slice<Feed> found = feedRepository.findTimelinePage(
-                loginUserId, FeedVisibility.PRIVATE, PageQuery.of(page, limit).toPageRequest());
+                loginUserId, authorIds, FeedVisibility.PRIVATE, PageQuery.of(page, limit).toPageRequest());
         List<UUID> feedIds = found.getContent().stream().map(Feed::getId).toList();
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
                 found.getContent().stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
