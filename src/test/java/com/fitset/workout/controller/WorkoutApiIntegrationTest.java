@@ -26,6 +26,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -1390,6 +1391,161 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(exercise.getId())))
                     .andExpect(status().isNoContent());
+        }
+    }
+
+    @Nested
+    class 사용자는_워치_심박_요약을_기록과_함께_남길_수_있다 {
+
+        private String bars(int count) {
+            return String.join(", ", Collections.nCopies(count, "{ \"min\": 120, \"max\": 150 }"));
+        }
+
+        private String heartRateBody(UUID exerciseId, String bars, String zoneSeconds, String hideHeartRate) {
+            return """
+                    {
+                      "clientId": "%s",
+                      "startedAt": "2026-07-03T09:00:00Z",
+                      "endedAt": "2026-07-03T10:05:00Z",
+                      "activeDuration": 3600,
+                      "exercises": [
+                        { "exerciseId": "%s", "sets": [ { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 } ] }
+                      ],
+                      "heartRate": {
+                        "averageBpm": 135,
+                        "maxBpm": 190,
+                        "bars": [%s],
+                        "zoneSeconds": [%s]
+                      },
+                      "feed": { "content": null, "visibility": "PUBLIC", "hideWeight": false, "hideHeartRate": %s }
+                    }""".formatted(UUID.randomUUID(), exerciseId, bars, zoneSeconds, hideHeartRate);
+        }
+
+        @Test
+        void 심박_요약을_보내면_상세에_그대로_돌아온다() throws Exception {
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(heartRateBody(bench.getId(), bars(39) + ", null", "0, 600, 1800, 900, 300", "false")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.heartRate.averageBpm").value(135))
+                    .andExpect(jsonPath("$.heartRate.maxBpm").value(190))
+                    .andExpect(jsonPath("$.heartRate.bars.length()").value(40))
+                    .andExpect(jsonPath("$.heartRate.bars[0].min").value(120))
+                    .andExpect(jsonPath("$.heartRate.bars[0].max").value(150))
+                    .andExpect(jsonPath("$.heartRate.bars[39]").value(nullValue()))
+                    .andExpect(jsonPath("$.heartRate.zoneSeconds[2]").value(1800))
+                    .andExpect(jsonPath("$.feed.hideHeartRate").value(false));
+        }
+
+        @Test
+        void 워치_없이_한_운동이면_heartRate_가_null() throws Exception {
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
+
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.heartRate").value(nullValue()));
+        }
+
+        @Test
+        void 막대가_40개가_아니면_400_INVALID_REQUEST() throws Exception {
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(heartRateBody(bench.getId(), bars(39), "0, 600, 1800, 900, 300", "false")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 구간이_5개가_아니면_400_INVALID_REQUEST() throws Exception {
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(heartRateBody(bench.getId(), bars(40), "0, 600, 1800, 900", "false")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 심박_숨기기를_비우면_기본으로_숨긴다() throws Exception {
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            String body = heartRateBody(bench.getId(), bars(40), "0, 600, 1800, 900, 300", "false")
+                    .replace(", \"hideHeartRate\": false", "");
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.feed.hideHeartRate").value(true))
+                    .andExpect(jsonPath("$.heartRate.averageBpm").value(135));
+        }
+
+        @Test
+        void 심박을_숨긴_글은_작성자가_아니면_heartRate_가_null() throws Exception {
+            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutWithHeartRate(em, ownerId, bench, true);
+
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.feed.hideHeartRate").value(true))
+                    .andExpect(jsonPath("$.heartRate").value(nullValue()));
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.heartRate.averageBpm").value(WorkoutFixture.AVERAGE_BPM))
+                    .andExpect(jsonPath("$.heartRate.maxBpm").value(WorkoutFixture.MAX_BPM));
+        }
+
+        @Test
+        void 숨기지_않은_글은_다른_사용자에게_최대_심박_없이_보인다() throws Exception {
+            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutWithHeartRate(em, ownerId, bench, false);
+
+            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.feed.hideHeartRate").value(false))
+                    .andExpect(jsonPath("$.heartRate.averageBpm").value(WorkoutFixture.AVERAGE_BPM))
+                    .andExpect(jsonPath("$.heartRate.maxBpm").value(nullValue()))
+                    .andExpect(jsonPath("$.heartRate.bars.length()").value(40))
+                    .andExpect(jsonPath("$.heartRate.zoneSeconds.length()").value(5));
+        }
+
+        @Test
+        void 기록을_지우면_심박_요약은_바로_지워진다() throws Exception {
+            // given
+            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID workoutId = WorkoutPersister.persistBenchWorkoutWithHeartRate(em, ownerId, bench, true);
+
+            // when
+            지운다(ownerId, workoutId);
+
+            // then
+            em.flush();
+            em.clear();
+            assertThat(em.find(Workout.class, workoutId).getDeletedAt()).isNotNull();
+            assertThat(em.createQuery("select count(h) from WorkoutHeartRate h where h.workoutId = :workoutId", Long.class)
+                    .setParameter("workoutId", workoutId)
+                    .getSingleResult()).isZero();
         }
     }
 }

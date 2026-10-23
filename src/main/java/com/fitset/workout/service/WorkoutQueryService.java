@@ -29,12 +29,14 @@ import com.fitset.workout.domain.ExerciseRecord;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutDay;
 import com.fitset.workout.domain.WorkoutExerciseSet;
+import com.fitset.workout.domain.WorkoutHeartRate;
 import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse;
 import com.fitset.workout.dto.WorkoutDetailResponse.InnerFeedResponse;
 import com.fitset.workout.dto.WorkoutSummaryResponse;
+import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -64,6 +66,7 @@ public class WorkoutQueryService {
 
     private final JPAQueryFactory queryFactory;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
+    private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final FeedRepository feedRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final FeedCommentRepository feedCommentRepository;
@@ -229,14 +232,19 @@ public class WorkoutQueryService {
                 .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(found.getUserId()))
                 .map(BodyWeightHistory::getWeight)
                 .orElse(null);
+        WorkoutHeartRate heartRate = feed != null && feed.isHeartRateHiddenFrom(loginUserId)
+                ? null
+                : workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
 
         return WorkoutDetailResponse.of(
                 found,
                 exercises,
                 findBestSets(found.getUserId(), exercises),
                 bodyWeight,
+                heartRate,
                 feed == null ? null : feedOf(loginUserId, feed, found),
-                feed != null && feed.isWeightHiddenFrom(loginUserId));
+                feed != null && feed.isWeightHiddenFrom(loginUserId),
+                found.getUserId().equals(loginUserId));
     }
 
     private InnerFeedResponse feedOf(UUID loginUserId, Feed feed, Workout found) {

@@ -36,12 +36,16 @@ public class Feed extends BaseEntity {
     @Column(name = "hide_weight", nullable = false)
     private boolean hideWeight;
 
-    public Feed(Workout workout, String content, FeedVisibility visibility, boolean hideWeight) {
+    @Column(name = "hide_heart_rate", nullable = false)
+    private boolean hideHeartRate;
+
+    public Feed(Workout workout, String content, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
         this.content = content;
         this.visibility = visibility;
         this.hideWeight = hideWeight;
+        this.hideHeartRate = hideHeartRate;
     }
 
     public void verifyVisibleTo(UUID viewerId, boolean blocked) {
@@ -55,5 +59,9 @@ public class Feed extends BaseEntity {
 
     public boolean isWeightHiddenFrom(UUID viewerId) {
         return hideWeight && !userId.equals(viewerId);
+    }
+
+    public boolean isHeartRateHiddenFrom(UUID viewerId) {
+        return hideHeartRate && !userId.equals(viewerId);
     }
 }

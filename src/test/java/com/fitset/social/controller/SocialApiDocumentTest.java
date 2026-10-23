@@ -54,7 +54,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final FeedSummaryResponse FEED_SUMMARY = new FeedSummaryResponse(
             FEED_ID, WORKOUT_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
-            Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false,
+            Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false, true,
             new BigDecimal("5240.00"), new BigDecimal("80.00"),
             List.of(new FeedMuscleResponse(CHEST_ID, "가슴", 100)),
             List.of(new FeedMuscleResponse(TRICEPS_ID, "삼두", 50)),
@@ -79,6 +79,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("items[].exerciseCount").type(NUMBER).description("종목 수"),
             fieldWithPath("items[].setCount").type(NUMBER).description("세트 수"),
             fieldWithPath("items[].hideWeight").type(BOOLEAN).description("무게 숨기기 여부"),
+            fieldWithPath("items[].hideHeartRate").type(BOOLEAN).description("심박 숨기기 여부. 심박 요약은 기록 상세에서만 내려 준다"),
             fieldWithPath("items[].totalVolume").type(NUMBER).description("총 중량(kg). 무게 숨기기 피드는 작성자가 아니면 null").optional(),
             fieldWithPath("items[].maxWeight").type(NUMBER).description("최고 무게(kg). 무게 숨기기 피드는 작성자가 아니면 null, 무게 기록이 없어도 null").optional(),
             fieldWithPath("items[].primaryMuscles").type(ARRAY).description("주동근"),

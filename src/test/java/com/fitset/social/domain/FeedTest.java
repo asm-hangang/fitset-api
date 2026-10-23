@@ -77,4 +77,30 @@ class FeedTest {
             assertThat(feed.isWeightHiddenFrom(UUID.randomUUID())).isFalse();
         }
     }
+
+    @Nested
+    class 심박_숨기기면_작성자_말고는_심박_요약을_볼_수_없다 {
+
+        @Test
+        void 작성자가_아니면_숨긴다() {
+            Feed feed = FeedFixture.benchFeedWithHeartRate(UUID.randomUUID(), true);
+
+            assertThat(feed.isHeartRateHiddenFrom(UUID.randomUUID())).isTrue();
+        }
+
+        @Test
+        void 작성자에게는_보인다() {
+            UUID ownerId = UUID.randomUUID();
+            Feed feed = FeedFixture.benchFeedWithHeartRate(ownerId, true);
+
+            assertThat(feed.isHeartRateHiddenFrom(ownerId)).isFalse();
+        }
+
+        @Test
+        void 숨기지_않았으면_누구에게나_보인다() {
+            Feed feed = FeedFixture.benchFeedWithHeartRate(UUID.randomUUID(), false);
+
+            assertThat(feed.isHeartRateHiddenFrom(UUID.randomUUID())).isFalse();
+        }
+    }
 }

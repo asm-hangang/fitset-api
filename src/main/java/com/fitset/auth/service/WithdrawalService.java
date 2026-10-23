@@ -19,6 +19,7 @@ import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.user.repository.UserFavoriteExerciseRepository;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.user.repository.UserSettingRepository;
+import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
 import java.util.Optional;
@@ -39,6 +40,7 @@ public class WithdrawalService {
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
     private final FeedRepository feedRepository;
+    private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final WorkoutRepository workoutRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
@@ -61,6 +63,7 @@ public class WithdrawalService {
         followRepository.deleteAllInvolvingUser(loginUserId);
         blockRepository.deleteAllInvolvingUser(loginUserId);
         feedRepository.deleteAllByUserId(loginUserId);
+        workoutHeartRateRepository.deleteAllByUserId(loginUserId);
         workoutRepository.deleteAllByUserId(loginUserId);
         workoutTemplateRepository.deleteAllByUserId(loginUserId);
         bodyWeightHistoryRepository.deleteAllByUserId(loginUserId);

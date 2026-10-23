@@ -659,6 +659,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.feed.visibility").value("PRIVATE"))
                     .andExpect(jsonPath("$.feed.hideWeight").value(true))
+                    .andExpect(jsonPath("$.feed.hideHeartRate").value(true))
                     .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(60.0));
         }
 

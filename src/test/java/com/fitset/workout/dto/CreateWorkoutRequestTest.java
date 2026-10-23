@@ -4,13 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
+import com.fitset.workout.domain.HeartRateBar;
+import com.fitset.workout.domain.Workout;
+import com.fitset.workout.domain.WorkoutHeartRate;
 import com.fitset.workout.dto.CreateWorkoutRequest.InnerExerciseRequest;
 import com.fitset.workout.dto.CreateWorkoutRequest.InnerFeedRequest;
+import com.fitset.workout.dto.CreateWorkoutRequest.InnerHeartRateRequest;
 import com.fitset.workout.dto.CreateWorkoutRequest.InnerSetRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -38,11 +43,28 @@ class CreateWorkoutRequestTest {
     }
 
     private static CreateWorkoutRequest 요청(int activeDuration, List<InnerExerciseRequest> exercises, InnerFeedRequest feed) {
-        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, activeDuration, exercises, feed);
+        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, activeDuration, exercises, null, feed);
+    }
+
+    private static CreateWorkoutRequest 심박_요청(InnerHeartRateRequest heartRate) {
+        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, List.of(종목(List.of(기본_세트()))),
+                heartRate, 피드(null, FeedVisibility.PUBLIC, false));
+    }
+
+    private static InnerHeartRateRequest 심박(Integer averageBpm, Integer maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+        return new InnerHeartRateRequest(averageBpm, maxBpm, bars, zoneSeconds);
+    }
+
+    private static List<HeartRateBar> 막대(int count) {
+        return Collections.nCopies(count, new HeartRateBar(120, 150));
     }
 
     private static InnerFeedRequest 피드(String content, FeedVisibility visibility, Boolean hideWeight) {
-        return new InnerFeedRequest(content, visibility, hideWeight);
+        return 피드(content, visibility, hideWeight, null);
+    }
+
+    private static InnerFeedRequest 피드(String content, FeedVisibility visibility, Boolean hideWeight, Boolean hideHeartRate) {
+        return new InnerFeedRequest(content, visibility, hideWeight, hideHeartRate);
     }
 
     private static InnerExerciseRequest 종목(List<InnerSetRequest> sets) {
@@ -157,6 +179,94 @@ class CreateWorkoutRequestTest {
     }
 
     @Nested
+    class 심박_요약은_없어도_되고_있으면_모양을_지킨다 {
+
+        private static final List<Integer> 구간 = List.of(0, 600, 1800, 900, 300);
+
+        @Test
+        void 없으면_통과한다() {
+            assertThat(VALIDATOR.validate(심박_요청(null))).isEmpty();
+        }
+
+        @Test
+        void 막대_40개_구간_5개면_통과한다() {
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(40), 구간)))).isEmpty();
+        }
+
+        @Test
+        void 잰_값이_없는_막대_칸은_비워도_통과한다() {
+            List<HeartRateBar> bars = new ArrayList<>(막대(40));
+            bars.set(0, null);
+
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, bars, 구간)))).isEmpty();
+        }
+
+        @Test
+        void 막대가_40개가_아니면_거른다() {
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(39), 구간)))).isNotEmpty();
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(41), 구간)))).isNotEmpty();
+        }
+
+        @Test
+        void 막대_칸_안의_최저_최고가_비면_거른다() {
+            List<HeartRateBar> bars = new ArrayList<>(막대(40));
+            bars.set(0, new HeartRateBar(null, 150));
+
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, bars, 구간)))).isNotEmpty();
+        }
+
+        @Test
+        void 구간이_5개가_아니면_거른다() {
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(40), List.of(0, 600, 1800, 900))))).isNotEmpty();
+        }
+
+        @Test
+        void 구간_시간이_음수거나_비면_거른다() {
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(40), List.of(0, 600, -1, 900, 300))))).isNotEmpty();
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(40), java.util.Arrays.asList(0, 600, null, 900, 300)))))
+                    .isNotEmpty();
+        }
+
+        @Test
+        void 평균_최대_심박이_없거나_0_이하면_거른다() {
+            assertThat(VALIDATOR.validate(심박_요청(심박(null, 190, 막대(40), 구간)))).isNotEmpty();
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 0, 막대(40), 구간)))).isNotEmpty();
+        }
+    }
+
+    @Nested
+    class 심박_요약은_기록에_붙어_저장된다 {
+
+        @Test
+        void 보낸_값을_그대로_담는다() {
+            // given
+            List<HeartRateBar> bars = new ArrayList<>(막대(40));
+            bars.set(39, null);
+            CreateWorkoutRequest request = 심박_요청(심박(135, 190, bars, List.of(0, 600, 1800, 900, 300)));
+            UUID userId = UUID.randomUUID();
+            Workout workout = request.toWorkout(userId);
+
+            // when
+            WorkoutHeartRate heartRate = request.toHeartRate(workout).orElseThrow();
+
+            // then
+            assertThat(heartRate.getUserId()).isEqualTo(userId);
+            assertThat(heartRate.getAverageBpm()).isEqualTo(135);
+            assertThat(heartRate.getMaxBpm()).isEqualTo(190);
+            assertThat(heartRate.getBars()).hasSize(40);
+            assertThat(heartRate.getBars().getLast()).isNull();
+            assertThat(heartRate.getZoneSeconds()).containsExactly(0, 600, 1800, 900, 300);
+        }
+
+        @Test
+        void 워치_없이_한_운동이면_비어_있다() {
+            CreateWorkoutRequest request = 심박_요청(null);
+
+            assertThat(request.toHeartRate(request.toWorkout(UUID.randomUUID()))).isEmpty();
+        }
+    }
+
+    @Nested
     class 피드는_고른_옵션을_그대로_담는다 {
 
         @Test
@@ -182,6 +292,24 @@ class CreateWorkoutRequestTest {
             Feed feed = request.toFeed(request.toWorkout(UUID.randomUUID()));
 
             assertThat(feed.isHideWeight()).isFalse();
+        }
+
+        @Test
+        void 심박_숨기기를_비우면_숨긴다() {
+            CreateWorkoutRequest request = 요청(3600, List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, null));
+
+            Feed feed = request.toFeed(request.toWorkout(UUID.randomUUID()));
+
+            assertThat(feed.isHideHeartRate()).isTrue();
+        }
+
+        @Test
+        void 심박_숨기기를_끄면_보인다() {
+            CreateWorkoutRequest request = 요청(3600, List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, false));
+
+            Feed feed = request.toFeed(request.toWorkout(UUID.randomUUID()));
+
+            assertThat(feed.isHideHeartRate()).isFalse();
         }
     }
 }

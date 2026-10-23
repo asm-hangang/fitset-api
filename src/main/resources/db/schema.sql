@@ -338,6 +338,25 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
 -- feed 는 운동 기록을 저장할 때 함께 만들어진다. 제목·시작 시각·지속 시간·총 중량·최고 중량·종목 수·세트 수·근육은
 -- 복사하지 않고 workout_id 로 기록을 읽어 응답을 만든다. 기록이 바뀌면 피드도 바뀌고, 기록을 지우면 피드도 지운다.
 -- visibility: PUBLIC(공개)·PRIVATE(나만). hide_weight 면 작성자 말고는 중량을 받지 않는다.
+-- 워치가 잰 심박 요약. 건강 민감정보라 기록이 소프트 삭제돼도 이 행은 바로 지운다.
+-- user_id 는 회원 탈퇴 때 한 번에 지우려고 함께 둔다.
+CREATE TABLE IF NOT EXISTS workout_heart_rate (
+    id           BINARY(16)  NOT NULL,
+    workout_id   BINARY(16)  NOT NULL,
+    user_id      BINARY(16)  NOT NULL,
+    average_bpm  INTEGER     NOT NULL,
+    max_bpm      INTEGER     NOT NULL,
+    bars         JSON        NOT NULL,
+    zone_seconds JSON        NOT NULL,
+    created_at   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_workout_heart_rate_workout (workout_id),
+    KEY idx_workout_heart_rate_user (user_id),
+    CONSTRAINT fk_workout_heart_rate_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id),
+    CONSTRAINT fk_workout_heart_rate_user    FOREIGN KEY (user_id)    REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 -- uk_feed_workout: 한 기록에는 피드가 하나뿐이다.
 -- idx_feed_user_created_visibility: 홈 피드는 나와 팔로잉을 작성자로 먼저 좁혀 최신순으로 읽는다. 사용자 피드 목록도 같은 인덱스.
 --   visibility 까지 담아 홈 피드는 이 인덱스만으로 한 페이지의 id 를 고르고, 고른 id 만 행을 읽는다.
@@ -351,6 +370,7 @@ CREATE TABLE IF NOT EXISTS feed (
     content     VARCHAR(500),
     visibility  VARCHAR(20)  NOT NULL,
     hide_weight BIT(1)       NOT NULL,
+    hide_heart_rate BIT(1)   NOT NULL DEFAULT b'1',
     created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),

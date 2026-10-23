@@ -26,6 +26,7 @@ import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.FeedMuscleResponse;
 import com.fitset.social.dto.UserSummaryResponse;
+import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.dto.ExerciseRecordResponse;
 import com.fitset.workout.dto.ExerciseSetHistoryResponse;
 import com.fitset.workout.dto.WorkoutCalendarDayResponse;
@@ -35,8 +36,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -93,21 +96,40 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0 이상. 생략하면 0").optional()
     };
 
+    private static final List<HeartRateBar> HEART_RATE_BARS = Collections.nCopies(40, new HeartRateBar(118, 152));
+    private static final List<Integer> ZONE_SECONDS = List.of(120, 600, 1800, 660, 120);
+
     private static final String WORKOUT_CREATE_BODY =
             WORKOUT_BODY.replaceFirst("\\{", "{\n  \"clientId\": \"" + CLIENT_ID + "\",")
                     .replaceFirst("]\\s*}$", """
                             ],
-                              "feed": { "content": "오늘 벤치 PR 갱신", "visibility": "PUBLIC", "hideWeight": false }
-                            }""");
+                              "heartRate": {
+                                "averageBpm": 134,
+                                "maxBpm": 192,
+                                "bars": [%s],
+                                "zoneSeconds": [120, 600, 1800, 660, 120]
+                              },
+                              "feed": { "content": "오늘 벤치 PR 갱신", "visibility": "PUBLIC", "hideWeight": false, "hideHeartRate": false }
+                            }""".formatted(HEART_RATE_BARS.stream()
+                            .map(bar -> "{ \"min\": %d, \"max\": %d }".formatted(bar.min(), bar.max()))
+                            .collect(Collectors.joining(", "))));
 
     private static final FieldDescriptor[] WORKOUT_CREATE_REQUEST_FIELDS = Stream.of(
                     Stream.of(fieldWithPath("clientId").type(STRING).description("앱이 만든 식별자(UUID). 필수. 같은 사용자가 같은 clientId 로 다시 보내면 새로 만들지 않고 처음 만든 것을 그대로 돌려준다")),
                     Stream.of(WORKOUT_REQUEST_FIELDS),
                     Stream.of(
+                            fieldWithPath("heartRate").type(OBJECT).description("워치가 잰 심박 요약. 앱이 운동을 끝낼 때 계산한 값을 그대로 저장한다. 워치 없이 한 운동이면 생략하거나 null").optional(),
+                            fieldWithPath("heartRate.averageBpm").type(NUMBER).description("평균 심박(bpm). 필수, 1 이상"),
+                            fieldWithPath("heartRate.maxBpm").type(NUMBER).description("그때의 최대 심박(bpm, 220 − 나이). 필수, 1 이상. 다른 사람의 글에도 구간을 같은 기준으로 보이려고 기록에 함께 둔다"),
+                            fieldWithPath("heartRate.bars").type(ARRAY).description("차트 막대 40개. 운동 시간을 40칸으로 나눈 칸마다 최저·최고 bpm. 잰 값이 없는 칸은 null. 정확히 40개"),
+                            fieldWithPath("heartRate.bars[].min").type(NUMBER).description("그 칸의 최저 심박(bpm). 1 이상"),
+                            fieldWithPath("heartRate.bars[].max").type(NUMBER).description("그 칸의 최고 심박(bpm). 1 이상"),
+                            fieldWithPath("heartRate.zoneSeconds").type(ARRAY).description("심박 구간 1~5에 머문 시간(초) 5개. 정확히 5개, 각 0 이상"),
                             fieldWithPath("feed").type(OBJECT).description("함께 만들 피드. 필수"),
                             fieldWithPath("feed.content").type(STRING).description("피드 본문 (최대 500자). 생략하면 null").optional(),
                             fieldWithPath("feed.visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기). 필수"),
-                            fieldWithPath("feed.hideWeight").type(BOOLEAN).description("무게 숨기기. 생략하면 false").optional()))
+                            fieldWithPath("feed.hideWeight").type(BOOLEAN).description("무게 숨기기. 생략하면 false").optional(),
+                            fieldWithPath("feed.hideHeartRate").type(BOOLEAN).description("심박 숨기기. 생략하면 true(기본 숨김). 심박은 민감정보라 끄겠다고 고른 글만 다른 사람에게 보인다").optional()))
             .flatMap(identity())
             .toArray(FieldDescriptor[]::new);
 
@@ -134,6 +156,13 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초)"),
             fieldWithPath("exercises[].sets[].oneRepMax").type(NUMBER).description("1RM 추정치(kg, Epley). weight·reps 중 하나라도 없으면 null").optional(),
             fieldWithPath("exercises[].sets[].personalRecord").type(BOOLEAN).description("그 종목의 최고 기록 세트 여부 (작성자 기준)"),
+            fieldWithPath("heartRate").type(OBJECT).description("워치 심박 요약. 워치 없이 한 운동이거나, 심박 숨기기 글을 작성자가 아닌 사람이 보면 null").optional(),
+            fieldWithPath("heartRate.averageBpm").type(NUMBER).description("평균 심박(bpm)"),
+            fieldWithPath("heartRate.maxBpm").type(NUMBER).description("그때의 최대 심박(bpm). 작성자에게만 주고 다른 사람에게는 null (구간 경계로 나이를 짐작할 수 있어서)").optional(),
+            fieldWithPath("heartRate.bars").type(ARRAY).description("차트 막대 40개. 잰 값이 없는 칸은 null"),
+            fieldWithPath("heartRate.bars[].min").type(NUMBER).description("그 칸의 최저 심박(bpm)"),
+            fieldWithPath("heartRate.bars[].max").type(NUMBER).description("그 칸의 최고 심박(bpm)"),
+            fieldWithPath("heartRate.zoneSeconds").type(ARRAY).description("심박 구간 1~5에 머문 시간(초) 5개"),
             fieldWithPath("feed").type(OBJECT).description("이 기록의 피드. 피드 없이 저장된 옛 기록이면 null").optional(),
             fieldWithPath("feed.id").type(STRING).description("피드 ID. 좋아요·댓글 API 의 feedId"),
             fieldWithPath("feed.author").type(OBJECT).description("작성자"),
@@ -144,6 +173,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("feed.content").type(STRING).description("본문. 없으면 null").optional(),
             fieldWithPath("feed.visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
             fieldWithPath("feed.hideWeight").type(BOOLEAN).description("무게 숨기기 여부"),
+            fieldWithPath("feed.hideHeartRate").type(BOOLEAN).description("심박 숨기기 여부"),
             fieldWithPath("feed.primaryMuscles").type(ARRAY).description("주동근"),
             fieldWithPath("feed.primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("feed.primaryMuscles[].name").type(STRING).description("근육 이름"),
@@ -181,8 +211,9 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                         new WorkoutDetailResponse.InnerSetResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
                                 null, null, 60, 60, null, false)))),
+                new WorkoutDetailResponse.InnerHeartRateResponse(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
                 new WorkoutDetailResponse.InnerFeedResponse(
-                        FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false,
+                        FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false, false,
                         List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
                         List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
@@ -338,6 +369,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                         .description("운동 기록과 그 피드(작성자·본문·공개 범위·근육·좋아요·댓글)를 함께 조회한다. 피드 상세 화면도 이 API 를 쓴다. "
                                 + "본인 기록은 늘 보이고, 다른 사람 기록은 피드 공개 범위를 따른다 — 나만 보기면 403 FEED_FORBIDDEN, 작성자와 차단 관계면 404 FEED_NOT_FOUND. "
                                 + "무게 숨기기 피드를 작성자가 아닌 사람이 보면 세트의 weight·oneRepMax 가 null 이다. "
+                                + "심박 숨기기 피드를 작성자가 아닌 사람이 보면 heartRate 가 null 이고, 숨기지 않았어도 maxBpm 은 작성자에게만 준다. "
                                 + "calories·personalRecord 는 보는 사람과 관계없이 작성자 기준이다. 지운 기록이면 404 WORKOUT_NOT_FOUND.")
                         .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
                         .responseFields(WORKOUT_DETAIL_RESPONSE_FIELDS)
@@ -359,7 +391,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                         .summary("운동 기록 저장")
                         .description("완료한 운동을 종목·세트까지 통째로 기록하고, 저장된 상세를 조회와 같은 모양으로 돌려준다. "
                                 + "이번 운동이 최고 기록을 갈아치웠다면 그 세트의 personalRecord 가 true 다. "
-                                + "feed 로 받은 본문·공개 범위·무게 숨기기로 피드도 함께 만든다. 피드의 제목·운동 시간·중량·근육은 이 기록에서 읽으므로 기록을 고치면 피드에도 반영된다. "
+                                + "heartRate 로 받은 워치 심박 요약은 기록에 붙여 두고 상세에서 같은 모양으로 돌려준다. 전체 수정(PUT)으로는 바뀌지 않는다. "
+                                + "feed 로 받은 본문·공개 범위·무게 숨기기·심박 숨기기로 피드도 함께 만든다. 피드의 제목·운동 시간·중량·근육은 이 기록에서 읽으므로 기록을 고치면 피드에도 반영된다. "
                                 + "소셜 프로필이 없으면 404 PROFILE_NOT_FOUND 이고 기록도 남지 않는다. "
                                 + "같은 clientId 로 다시 보내면 새로 만들거나 피드를 다시 만들지 않고 처음 저장한 상세를 201 로 돌려준다(본문 내용은 무시). "
                                 + "그 기록을 이미 지웠으면 409 WORKOUT_DELETED.")

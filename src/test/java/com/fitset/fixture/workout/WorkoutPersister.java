@@ -2,6 +2,7 @@ package com.fitset.fixture.workout;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
+import com.fitset.workout.dto.CreateWorkoutRequest;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.UUID;
@@ -50,6 +51,24 @@ public final class WorkoutPersister {
         workout.addExercise(exercise.getId()).addSet(null, 10, null, 60);
 
         persist(em, workout);
+    }
+
+    /** 워치 심박 요약과 공개 피드를 함께 심는다. 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든다. */
+    public static UUID persistBenchWorkoutWithHeartRate(
+            EntityManager em,
+            UUID userId,
+            Exercise exercise,
+            boolean hideHeartRate
+    ) {
+        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
+        Workout workout = request.toWorkout(userId);
+        em.persist(workout);
+        request.toHeartRate(workout).ifPresent(em::persist);
+        em.persist(request.toFeed(workout));
+        em.flush();
+        em.clear();
+
+        return workout.getId();
     }
 
     public static void deleteWorkout(EntityManager em, UUID workoutId) {
