@@ -3,11 +3,14 @@ package com.fitset.auth.client;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetServerErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset._common.exception.errorcode.ServerErrorCode;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -52,8 +55,10 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
                 throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
             }
             return body;
+        } catch (HttpClientErrorException e) {
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         } catch (RestClientException e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetServerErrorException(ServerErrorCode.AUTH_PROVIDER_UNAVAILABLE, e);
         }
     }
 }

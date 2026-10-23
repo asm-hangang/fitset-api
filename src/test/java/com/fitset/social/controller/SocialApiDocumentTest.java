@@ -54,10 +54,10 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final FeedSummaryResponse FEED_SUMMARY = new FeedSummaryResponse(
             FEED_ID, WORKOUT_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
-            Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false,
+            Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false, true,
             new BigDecimal("5240.00"), new BigDecimal("80.00"),
-            List.of(new FeedMuscleResponse(CHEST_ID, "가슴")),
-            List.of(new FeedMuscleResponse(TRICEPS_ID, "삼두")),
+            List.of(new FeedMuscleResponse(CHEST_ID, "가슴", 100)),
+            List.of(new FeedMuscleResponse(TRICEPS_ID, "삼두", 50)),
             12, true, 3, Instant.parse("2026-09-27T00:40:00Z"));
 
     private static final FollowUserResponse FOLLOW_USER = new FollowUserResponse(
@@ -79,14 +79,17 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("items[].exerciseCount").type(NUMBER).description("종목 수"),
             fieldWithPath("items[].setCount").type(NUMBER).description("세트 수"),
             fieldWithPath("items[].hideWeight").type(BOOLEAN).description("무게 숨기기 여부"),
+            fieldWithPath("items[].hideHeartRate").type(BOOLEAN).description("심박 숨기기 여부. 심박 요약은 기록 상세에서만 내려 준다"),
             fieldWithPath("items[].totalVolume").type(NUMBER).description("총 중량(kg). 무게 숨기기 피드는 작성자가 아니면 null").optional(),
             fieldWithPath("items[].maxWeight").type(NUMBER).description("최고 무게(kg). 무게 숨기기 피드는 작성자가 아니면 null, 무게 기록이 없어도 null").optional(),
             fieldWithPath("items[].primaryMuscles").type(ARRAY).description("주동근"),
             fieldWithPath("items[].primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("items[].primaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("items[].primaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
             fieldWithPath("items[].secondaryMuscles").type(ARRAY).description("보조근 (주동근과 겹치는 근육은 빠진다)"),
             fieldWithPath("items[].secondaryMuscles[].muscleId").type(STRING).description("근육 ID"),
             fieldWithPath("items[].secondaryMuscles[].name").type(STRING).description("근육 이름"),
+            fieldWithPath("items[].secondaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
             fieldWithPath("items[].likeCount").type(NUMBER).description("좋아요 수"),
             fieldWithPath("items[].likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
             fieldWithPath("items[].commentCount").type(NUMBER).description("댓글 수"),

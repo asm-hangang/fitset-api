@@ -5,6 +5,7 @@ import com.fitset.report.domain.Report;
 import java.util.Map;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.MediaType;
@@ -33,7 +34,7 @@ public class SlackReportNotifier {
 
     @TransactionalEventListener
     public void notify(Report report) {
-        if (webhookUrl == null || webhookUrl.isBlank()) {
+        if (StringUtils.isBlank(webhookUrl)) {
             return;
         }
         String text = """

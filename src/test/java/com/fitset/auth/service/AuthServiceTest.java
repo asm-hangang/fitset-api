@@ -11,6 +11,7 @@ import com.fitset.auth.component.AuthTokenManager;
 import com.fitset.auth.component.SocialIdentityVerifier;
 import com.fitset.auth.component.UserRegistrar;
 import com.fitset.auth.domain.AuthProvider;
+import com.fitset.auth.domain.ConsentProperties;
 import com.fitset.auth.domain.RegisteredUser;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.dto.LoginRequest;
@@ -18,9 +19,11 @@ import com.fitset.auth.domain.LoginResult;
 import com.fitset.auth.dto.TokenRefreshRequest;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthToken;
+import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.notification.repository.PushTokenRepository;
 import com.fitset.user.repository.UserProfileRepository;
 
@@ -53,11 +56,15 @@ class AuthServiceTest {
     @Mock
     PushTokenRepository pushTokenRepository;
 
+    @Mock
+    UserConsentRepository userConsentRepository;
+
     AuthService authService;
 
     private AuthService authService() {
         return new AuthService(
-                socialIdentityVerifier, userRegistrar, userProfileRepository, authTokenManager, pushTokenRepository);
+                socialIdentityVerifier, userRegistrar, userProfileRepository, authTokenManager, pushTokenRepository,
+                userConsentRepository, new ConsentProperties(ConsentFixture.VERSION));
     }
 
     private static SocialUser 사용자(UUID id) {
@@ -71,31 +78,33 @@ class AuthServiceTest {
     class 사용자는_소셜_로그인을_할_수_있다 {
 
         @Test
-        void 개인정보_미동의면_PRIVACY_CONSENT_REQUIRED_예외() {
+        void 처음_보는_계정에_동의가_없으면_CONSENT_REQUIRED_예외() {
             // given
             authService = authService();
-            LoginRequest request = new LoginRequest("kakao", "token", false);
+            소셜_검증_통과();
+            willThrow(new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED))
+                    .given(userRegistrar).findOrRegister(AuthProvider.KAKAO, "kakao-123", "user@example.com", null);
 
             // when & then
-            assertThatThrownBy(() -> authService.login(request))
+            assertThatThrownBy(() -> authService.login(new LoginRequest("kakao", "token", null)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.PRIVACY_CONSENT_REQUIRED);
+                    .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
         }
 
         @Test
-        void 처음_보는_소셜_계정이면_가입시키고_신규로_표시한다() {
+        void 처음_보는_소셜_계정이면_동의와_함께_가입시키고_신규로_표시한다() {
             // given
             authService = authService();
             UUID userId = UUID.randomUUID();
             소셜_검증_통과();
             RegisteredUser registered = new RegisteredUser(사용자(userId), true);
             given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
-                    "user@example.com")).willReturn(registered);
+                    "user@example.com", ConsentFixture.allAgreed())).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
-            LoginResult result = authService.login(new LoginRequest("kakao", "token", true));
+            LoginResult result = authService.login(new LoginRequest("kakao", "token", ConsentFixture.allAgreed()));
 
             // then
             assertThat(result.token().accessToken()).isEqualTo("access-jwt");
@@ -113,11 +122,11 @@ class AuthServiceTest {
             소셜_검증_통과();
             RegisteredUser registered = new RegisteredUser(사용자(userId), false);
             given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
-                    "user@example.com")).willReturn(registered);
+                    "user@example.com", null)).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
 
             // when
-            LoginResult result = authService.login(new LoginRequest("kakao", "token", true));
+            LoginResult result = authService.login(new LoginRequest("kakao", "token", null));
 
             // then
             assertThat(result.registeredUser().isNew()).isFalse();
@@ -131,12 +140,42 @@ class AuthServiceTest {
             소셜_검증_통과();
             RegisteredUser registered = new RegisteredUser(사용자(userId), false);
             given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
-                    "user@example.com")).willReturn(registered);
+                    "user@example.com", null)).willReturn(registered);
             토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
             given(userProfileRepository.existsByUserId(userId)).willReturn(true);
 
             // when & then
-            assertThat(authService.login(new LoginRequest("kakao", "token", true)).hasProfile()).isTrue();
+            assertThat(authService.login(new LoginRequest("kakao", "token", null)).hasProfile()).isTrue();
+        }
+
+        @Test
+        void 현재_버전에_동의한_기록이_없으면_재동의가_필요하다고_알려준다() {
+            // given
+            authService = authService();
+            UUID userId = UUID.randomUUID();
+            소셜_검증_통과();
+            given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
+                    "user@example.com", null)).willReturn(new RegisteredUser(사용자(userId), false));
+            토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
+            given(userConsentRepository.existsByUserIdAndVersion(userId, ConsentFixture.VERSION)).willReturn(false);
+
+            // when & then
+            assertThat(authService.login(new LoginRequest("kakao", "token", null)).consentRequired()).isTrue();
+        }
+
+        @Test
+        void 현재_버전에_동의했으면_재동의가_필요하지_않다() {
+            // given
+            authService = authService();
+            UUID userId = UUID.randomUUID();
+            소셜_검증_통과();
+            given(userRegistrar.findOrRegister(AuthProvider.KAKAO, "kakao-123",
+                    "user@example.com", null)).willReturn(new RegisteredUser(사용자(userId), false));
+            토큰_발급_스텁(userId, "access-jwt", "refresh-opaque");
+            given(userConsentRepository.existsByUserIdAndVersion(userId, ConsentFixture.VERSION)).willReturn(true);
+
+            // when & then
+            assertThat(authService.login(new LoginRequest("kakao", "token", null)).consentRequired()).isFalse();
         }
 
         private void 소셜_검증_통과() {

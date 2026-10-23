@@ -5,13 +5,13 @@ import com.fitset.auth.component.SocialIdentityVerifier;
 import com.fitset.auth.component.UserRegistrar;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.AuthToken;
+import com.fitset.auth.domain.ConsentProperties;
 import com.fitset.auth.domain.LoginResult;
 import com.fitset.auth.domain.RegisteredUser;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.dto.LoginRequest;
 import com.fitset.auth.dto.TokenRefreshRequest;
-import com.fitset._common.exception.custom.FitsetClientErrorException;
-import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.notification.repository.PushTokenRepository;
 import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
@@ -29,18 +29,23 @@ public class AuthService {
     private final UserProfileRepository userProfileRepository;
     private final AuthTokenManager authTokenManager;
     private final PushTokenRepository pushTokenRepository;
+    private final UserConsentRepository userConsentRepository;
+    private final ConsentProperties consentProperties;
 
     @Transactional
     public LoginResult login(LoginRequest request) {
-        verifyPrivacyConsent(request);
-
         AuthProvider provider = AuthProvider.from(request.provider());
         SocialIdentity socialIdentity = socialIdentityVerifier.verify(provider, request.providerToken());
         RegisteredUser registeredUser = userRegistrar.findOrRegister(
-                provider, socialIdentity.providerUserId(), socialIdentity.email());
-        AuthToken token = authTokenManager.issue(registeredUser.user().getId());
+                provider, socialIdentity.providerUserId(), socialIdentity.email(), request.consent());
+        UUID userId = registeredUser.user().getId();
+        AuthToken token = authTokenManager.issue(userId);
 
-        return new LoginResult(registeredUser, token, userProfileRepository.existsByUserId(registeredUser.user().getId()));
+        return new LoginResult(
+                registeredUser,
+                token,
+                userProfileRepository.existsByUserId(userId),
+                !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version()));
     }
 
     @Transactional
@@ -52,11 +57,5 @@ public class AuthService {
     public void logout(UUID loginUserId) {
         authTokenManager.revoke(loginUserId);
         pushTokenRepository.deleteAllByUserId(loginUserId);
-    }
-
-    private void verifyPrivacyConsent(LoginRequest request) {
-        if (!request.agreedToPrivacyPolicy()) {
-            throw new FitsetClientErrorException(ClientErrorCode.PRIVACY_CONSENT_REQUIRED);
-        }
     }
 }

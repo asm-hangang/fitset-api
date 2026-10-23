@@ -1,5 +1,6 @@
 package com.fitset._config;
 
+import com.fitset.auth.domain.ConsentProperties;
 import com.fitset.auth.jwt.TokenProperties;
 import java.util.List;
 
@@ -15,7 +16,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 @RequiredArgsConstructor
-@EnableConfigurationProperties(TokenProperties.class)
+@EnableConfigurationProperties({TokenProperties.class, ConsentProperties.class})
 public class AuthConfig implements WebMvcConfigurer {
 
     private final LoginUserArgumentResolver loginUserArgumentResolver;

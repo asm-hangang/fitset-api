@@ -3,13 +3,17 @@ package com.fitset.auth.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.custom.FitsetInitializationException;
+import com.fitset._common.exception.custom.FitsetServerErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset._common.exception.errorcode.ServerErrorCode;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -99,16 +103,49 @@ class GoogleTokenVerifierTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
+
+        @Test
+        void 만료된_토큰이면_만료_원인을_예외에_담는다() {
+            // given
+            String idToken = idToken("https://accounts.google.com", CLIENT_ID, Instant.now().minusSeconds(300));
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify(idToken))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .hasCauseInstanceOf(ExpiredJwtException.class);
+        }
+    }
+
+    @Nested
+    class 구글_서버_장애는_서버_오류로_알린다 {
+
+        @Test
+        void 공개키_조회가_5xx면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+            // given
+            server.reset();
+            server.expect(requestTo(CERTS_URI)).andRespond(withServerError());
+            String idToken = idToken("https://accounts.google.com", CLIENT_ID);
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify(idToken))
+                    .isInstanceOf(FitsetServerErrorException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ServerErrorCode.AUTH_PROVIDER_UNAVAILABLE);
+        }
     }
 
     private static String idToken(String issuer, String audience) {
+        return idToken(issuer, audience, Instant.now().plusSeconds(300));
+    }
+
+    private static String idToken(String issuer, String audience, Instant expiration) {
         return Jwts.builder()
                 .header().keyId(KID).and()
                 .issuer(issuer)
                 .audience().add(audience).and()
                 .subject("google-sub-1")
                 .claim("email", "user@gmail.com")
-                .expiration(Date.from(Instant.now().plusSeconds(300)))
+                .expiration(Date.from(expiration))
                 .signWith((PrivateKey) KEY_PAIR.getPrivate(), Jwts.SIG.RS256)
                 .compact();
     }

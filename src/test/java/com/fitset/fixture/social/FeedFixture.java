@@ -28,4 +28,10 @@ public final class FeedFixture {
 
         return request.toFeed(request.toWorkout(userId));
     }
+
+    public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
+        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
+
+        return request.toFeed(request.toWorkout(userId));
+    }
 }

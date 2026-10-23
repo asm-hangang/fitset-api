@@ -1,15 +1,24 @@
 package com.fitset.auth.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetServerErrorException;
+import com.fitset._common.exception.errorcode.ServerErrorCode;
 import com.fitset.auth.domain.SocialIdentity;
+import java.net.SocketTimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 class KakaoTokenVerifierTest {
@@ -60,6 +69,45 @@ class KakaoTokenVerifierTest {
 
             // then
             assertThat(identity.email()).isEqualTo("kakao_123@fitset.invalid");
+        }
+
+        @Test
+        void 카카오가_토큰을_거절하면_거절_응답을_원인으로_담는다() {
+            // given
+            server.expect(requestTo(USER_INFO_URI)).andRespond(withUnauthorizedRequest());
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify("token"))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .hasCauseInstanceOf(HttpClientErrorException.Unauthorized.class);
+        }
+    }
+
+    @Nested
+    class 카카오_서버_장애는_서버_오류로_알린다 {
+
+        @Test
+        void 카카오가_5xx로_응답하면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+            // given
+            server.expect(requestTo(USER_INFO_URI)).andRespond(withServerError());
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify("token"))
+                    .isInstanceOf(FitsetServerErrorException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ServerErrorCode.AUTH_PROVIDER_UNAVAILABLE);
+        }
+
+        @Test
+        void 카카오_응답이_시간_초과되면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+            // given
+            server.expect(requestTo(USER_INFO_URI)).andRespond(withException(new SocketTimeoutException()));
+
+            // when & then
+            assertThatThrownBy(() -> verifier().verify("token"))
+                    .isInstanceOf(FitsetServerErrorException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ServerErrorCode.AUTH_PROVIDER_UNAVAILABLE);
         }
     }
 }

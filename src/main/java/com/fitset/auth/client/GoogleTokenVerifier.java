@@ -6,8 +6,10 @@ import com.fitset.auth.domain.SocialIdentity;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.custom.FitsetInitializationException;
+import com.fitset._common.exception.custom.FitsetServerErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.exception.errorcode.InitializationErrorCode;
+import com.fitset._common.exception.errorcode.ServerErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;
@@ -19,10 +21,12 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Component
 public class GoogleTokenVerifier implements OAuthTokenVerifier {
@@ -39,7 +43,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
             Environment environment
     ) {
         String clientId = properties.google().clientId();
-        if (environment.matchesProfiles("dev | prod") && (clientId == null || clientId.isBlank())) {
+        if (environment.matchesProfiles("dev | prod") && StringUtils.isBlank(clientId)) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_CLIENT_ID_EMPTY);
         }
         this.certsUri = properties.google().certsUri();
@@ -66,7 +70,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
         } catch (FitsetErrorResponseException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }
     }
 
@@ -77,7 +81,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     }
 
     private void validateAudience(Set<String> audience) {
-        if (clientId != null && !clientId.isBlank() && (audience == null || !audience.contains(clientId))) {
+        if (StringUtils.isNotBlank(clientId) && (audience == null || !audience.contains(clientId))) {
             throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
         }
     }
@@ -98,11 +102,15 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
     }
 
     private Map<?, ?> fetchJwks() {
-        Map<?, ?> jwks = restClient.get().uri(certsUri).retrieve().body(Map.class);
-        if (jwks == null) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+        try {
+            Map<?, ?> jwks = restClient.get().uri(certsUri).retrieve().body(Map.class);
+            if (jwks == null) {
+                throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            }
+            return jwks;
+        } catch (RestClientException e) {
+            throw new FitsetServerErrorException(ServerErrorCode.AUTH_PROVIDER_UNAVAILABLE, e);
         }
-        return jwks;
     }
 
     private Key toRsaPublicKey(Map<?, ?> jwk) {
@@ -111,7 +119,7 @@ public class GoogleTokenVerifier implements OAuthTokenVerifier {
             BigInteger exponent = new BigInteger(1, Base64.getUrlDecoder().decode((String) jwk.get("e")));
             return KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(modulus, exponent));
         } catch (Exception e) {
-            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID);
+            throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }
     }
 }

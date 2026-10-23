@@ -29,6 +29,7 @@ public record FeedSummaryResponse(
         int exerciseCount,
         int setCount,
         boolean hideWeight,
+        boolean hideHeartRate,
         BigDecimal totalVolume,
         BigDecimal maxWeight,
         List<FeedMuscleResponse> primaryMuscles,
@@ -63,6 +64,7 @@ public record FeedSummaryResponse(
         return feeds.stream()
                 .map(feed -> {
                     Workout workout = workoutById.get(feed.getWorkoutId());
+                    Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
 
                     return new FeedSummaryResponse(
                             feed.getId(),
@@ -76,10 +78,11 @@ public record FeedSummaryResponse(
                             workout.getExercises().size(),
                             workout.setCount(),
                             feed.isHideWeight(),
+                            feed.isHideHeartRate(),
                             feed.isWeightHiddenFrom(viewerId) ? null : workout.getTotalVolume(),
                             feed.isWeightHiddenFrom(viewerId) ? null : workout.maxWeight(),
-                            FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles)),
-                            FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles)),
+                            FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
+                            FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
                             likeCountByFeedId.getOrDefault(feed.getId(), 0L),
                             likedFeedIdSet.contains(feed.getId()),
                             commentCountByFeedId.getOrDefault(feed.getId(), 0L),

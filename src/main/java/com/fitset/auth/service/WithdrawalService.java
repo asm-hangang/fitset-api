@@ -4,6 +4,7 @@ import com.fitset.auth.client.KakaoUnlinkClient;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.repository.RefreshTokenRepository;
+import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.notification.repository.PushTokenRepository;
@@ -18,6 +19,7 @@ import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.user.repository.UserFavoriteExerciseRepository;
 import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.user.repository.UserSettingRepository;
+import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
 import java.util.Optional;
@@ -38,6 +40,7 @@ public class WithdrawalService {
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
     private final FeedRepository feedRepository;
+    private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final WorkoutRepository workoutRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
@@ -47,6 +50,7 @@ public class WithdrawalService {
     private final UserProfileRepository userProfileRepository;
     private final PushTokenRepository pushTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserConsentRepository userConsentRepository;
     private final UserRepository userRepository;
     private final KakaoUnlinkClient kakaoUnlinkClient;
 
@@ -59,6 +63,7 @@ public class WithdrawalService {
         followRepository.deleteAllInvolvingUser(loginUserId);
         blockRepository.deleteAllInvolvingUser(loginUserId);
         feedRepository.deleteAllByUserId(loginUserId);
+        workoutHeartRateRepository.deleteAllByUserId(loginUserId);
         workoutRepository.deleteAllByUserId(loginUserId);
         workoutTemplateRepository.deleteAllByUserId(loginUserId);
         bodyWeightHistoryRepository.deleteAllByUserId(loginUserId);
@@ -68,6 +73,7 @@ public class WithdrawalService {
         userProfileRepository.deleteByUserId(loginUserId);
         pushTokenRepository.deleteAllByUserId(loginUserId);
         refreshTokenRepository.deleteByUserId(loginUserId);
+        userConsentRepository.deleteAllByUserId(loginUserId);
         userRepository.deleteById(loginUserId);
         user.filter(socialUser -> socialUser.getProvider() == AuthProvider.KAKAO)
                 .ifPresent(socialUser -> kakaoUnlinkClient.unlink(socialUser.getProviderUserId()));

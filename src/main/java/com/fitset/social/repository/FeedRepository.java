@@ -15,13 +15,13 @@ import org.springframework.data.repository.query.Param;
 public interface FeedRepository extends Repository<Feed, UUID> {
 
     @Query("""
-            select f from Feed f
-            where f.userId = :userId
-               or (f.userId in (select fo.followeeId from Follow fo where fo.followerId = :userId)
-                   and f.visibility <> :hidden)
+            select f.id from Feed f
+            where f.userId in :authorIds
+              and (f.userId = :userId or f.visibility <> :hidden)
             order by f.createdAt desc, f.id desc""")
-    Slice<Feed> findTimelinePage(
+    Slice<UUID> findTimelineIdPage(
             @Param("userId") UUID userId,
+            @Param("authorIds") Collection<UUID> authorIds,
             @Param("hidden") FeedVisibility hidden,
             Pageable pageable
     );
@@ -44,6 +44,8 @@ public interface FeedRepository extends Repository<Feed, UUID> {
     Optional<Feed> findById(UUID id);
 
     List<Feed> findAllByIdIn(Collection<UUID> ids);
+
+    List<Feed> findAllByIdInOrderByCreatedAtDescIdDesc(Collection<UUID> ids);
 
     long count();
 

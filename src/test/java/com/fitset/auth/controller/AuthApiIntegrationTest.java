@@ -1,6 +1,7 @@
 package com.fitset.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -11,10 +12,14 @@ import com.fitset.ApiIntegrationTestSupport;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.client.KakaoUnlinkClient;
 import com.fitset.auth.client.OAuthTokenVerifier;
+import com.fitset.auth.domain.ConsentType;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.domain.UserConsent;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.Muscle;
+import com.fitset.fixture.auth.ConsentFixture;
+import com.fitset.fixture.auth.ConsentPersister;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.notification.PushTokenPersister;
 import com.fitset.fixture.social.BlockPersister;
@@ -51,7 +56,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
         return mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                                {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                 .andReturn().getResponse().getContentAsString();
     }
 
@@ -63,14 +68,49 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.tokenType").value("Bearer"))
                     .andExpect(jsonPath("$.accessToken").isNotEmpty())
                     .andExpect(jsonPath("$.refreshToken").isNotEmpty())
                     .andExpect(jsonPath("$.isNewUser").value(true))
+                    .andExpect(jsonPath("$.consentRequired").value(false))
                     .andExpect(jsonPath("$.user.provider").value("KAKAO"))
                     .andExpect(jsonPath("$.user.email").value("user@example.com"));
+        }
+
+        @Test
+        void 가입하면_항목별_동의가_네_건_남는다() throws Exception {
+            // when
+            UUID userId = UUID.fromString(JsonPath.read(login(), "$.user.id"));
+
+            // then
+            em.flush();
+            em.clear();
+            assertThat(em.createQuery("select c from UserConsent c where c.userId = :userId", UserConsent.class)
+                    .setParameter("userId", userId)
+                    .getResultList())
+                    .extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
+                    .containsExactlyInAnyOrder(
+                            tuple(ConsentType.AGE_OVER_14, true, "2026-10-23"),
+                            tuple(ConsentType.TERMS, true, "2026-10-23"),
+                            tuple(ConsentType.SENSITIVE_HEALTH, true, "2026-10-23"),
+                            tuple(ConsentType.ANALYTICS, false, "2026-10-23"));
+        }
+
+        @Test
+        void 이미_가입한_계정은_동의_없이_로그인된다() throws Exception {
+            // given
+            login();
+
+            // when & then
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token"}"""))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.isNewUser").value(false))
+                    .andExpect(jsonPath("$.consentRequired").value(false));
         }
 
         @Test
@@ -78,19 +118,62 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"provider":"kakao","agreedToPrivacyPolicy":true}"""))
+                                    {"provider":"kakao"}"""))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
-        void 개인정보_미동의면_403_PRIVACY_CONSENT_REQUIRED() throws Exception {
+        void 처음_보는_계정이_동의_없이_오면_403_CONSENT_REQUIRED_이고_계정을_만들지_않는다() throws Exception {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":false}"""))
+                                    {"provider":"kakao","providerToken":"social-token"}"""))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("PRIVACY_CONSENT_REQUIRED"));
+                    .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+
+            assertThat(em.createQuery("select count(u) from SocialUser u", Long.class).getSingleResult()).isZero();
+        }
+
+        @Test
+        void 필수_항목을_거부하면_403_CONSENT_REQUIRED() throws Exception {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":false,"analytics":true}}"""))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+        }
+
+        @Test
+        void 동의_화면_버전이_현재와_다르면_409_CONSENT_VERSION_OUTDATED() throws Exception {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-01-01","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":true}}"""))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("CONSENT_VERSION_OUTDATED"));
+        }
+    }
+
+    @Nested
+    class 클라이언트는_로그인_응답으로_재동의_필요_여부를_알_수_있다 {
+
+        @Test
+        void 옛_버전에만_동의한_사용자면_consentRequired는_true() throws Exception {
+            // given
+            UUID userId = UUID.fromString(JsonPath.read(login(), "$.user.id"));
+            em.createQuery("delete from UserConsent c where c.userId = :userId").setParameter("userId", userId)
+                    .executeUpdate();
+            ConsentPersister.persist(em, userId, ConsentFixture.allAgreed("2026-01-01"));
+
+            // when & then
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"provider":"kakao","providerToken":"social-token"}"""))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.consentRequired").value(true));
         }
     }
 
@@ -102,7 +185,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                     .andExpect(jsonPath("$.hasProfile").value(false));
         }
 
@@ -116,7 +199,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                     .andExpect(jsonPath("$.isNewUser").value(false))
                     .andExpect(jsonPath("$.hasProfile").value(true));
         }
@@ -130,7 +213,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(post("/api/v1/auth/login")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"provider":"kakao","providerToken":"social-token","agreedToPrivacyPolicy":true}"""))
+                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                     .andExpect(jsonPath("$.isNewUser").value(false))
                     .andExpect(jsonPath("$.hasProfile").value(false));
         }
@@ -218,11 +301,13 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
             UserPersister.persistSetting(em, me);
             UserPersister.persistRefreshToken(em, me);
+            ConsentPersister.persistAllAgreed(em, me);
             UserPersister.persistBodyWeightHistory(em, me, "70.0", "2026-09-01T00:00:00Z");
             UserPersister.persistAvoided(em, me, chest.getId());
             UserPersister.persistFavoriteExercise(em, me, bench.getId());
             PushTokenPersister.persistPushToken(em, me, "fcm-token-me");
             WorkoutTemplatePersister.persistChestTemplate(em, me, bench);
+            WorkoutPersister.persistBenchWorkoutWithHeartRate(em, me, bench, true);
             UUID myFeedId = FeedPersister.persistBenchFeed(em, me, bench);
             otherFeedId = FeedPersister.persistBenchFeed(em, other, bench);
 
@@ -254,12 +339,14 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(countInvolvingMe("select count(p) from UserProfile p where p.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(s) from UserSetting s where s.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(t) from RefreshToken t where t.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(c) from UserConsent c where c.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(t) from PushToken t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(h) from BodyWeightHistory h where h.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(a) from UserAvoidedMuscle a where a.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(f) from UserFavoriteExercise f where f.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(t) from WorkoutTemplate t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(h) from WorkoutHeartRate h where h.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(f) from Feed f where f.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(c) from FeedComment c where c.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(l) from FeedLike l where l.userId = :userId")).isZero();
