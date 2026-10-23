@@ -9,6 +9,7 @@ import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.UpdateWorkoutRequest;
+import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
 import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkoutService {
 
     private final WorkoutRepository workoutRepository;
+    private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final ExerciseRepository exerciseRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final UserProfileRepository userProfileRepository;
@@ -46,6 +48,7 @@ public class WorkoutService {
         verifyExercisesExist(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId));
+        request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
         feedRepository.save(request.toFeed(workout));
 
         return workout.getId();
@@ -67,6 +70,7 @@ public class WorkoutService {
         workout.verifyOwner(loginUserId);
 
         workout.delete();
+        workoutHeartRateRepository.deleteByWorkoutId(workoutId);
         feedRepository.findByWorkoutId(workoutId).ifPresent(feedDeleter::delete);
     }
 

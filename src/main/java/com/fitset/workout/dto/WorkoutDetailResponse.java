@@ -15,9 +15,11 @@ import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.FeedMuscleResponse;
 import com.fitset.social.dto.UserSummaryResponse;
 import com.fitset.user.domain.UserProfile;
+import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
+import com.fitset.workout.domain.WorkoutHeartRate;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -34,6 +36,7 @@ public record WorkoutDetailResponse(
         int activeDuration,
         Integer calories,
         List<InnerExerciseResponse> exercises,
+        InnerHeartRateResponse heartRate,
         InnerFeedResponse feed
 ) {
 
@@ -42,8 +45,10 @@ public record WorkoutDetailResponse(
             List<Exercise> exercises,
             List<WorkoutExerciseSet> personalRecords,
             BigDecimal bodyWeight,
+            WorkoutHeartRate heartRate,
             InnerFeedResponse feed,
-            boolean weightHidden
+            boolean weightHidden,
+            boolean owner
     ) {
         Map<UUID, Exercise> exerciseById = exercises.stream()
                 .collect(toMap(Exercise::getId, identity()));
@@ -64,7 +69,21 @@ public record WorkoutDetailResponse(
                         .map(exercise -> InnerExerciseResponse.of(
                                 exercise, exerciseById.get(exercise.getExerciseId()), personalRecordSetIds, weightHidden))
                         .toList(),
+                heartRate == null ? null : InnerHeartRateResponse.of(heartRate, owner),
                 feed);
+    }
+
+    public record InnerHeartRateResponse(
+            int averageBpm,
+            Integer maxBpm,
+            List<HeartRateBar> bars,
+            List<Integer> zoneSeconds
+    ) {
+
+        static InnerHeartRateResponse of(WorkoutHeartRate heartRate, boolean owner) {
+            return new InnerHeartRateResponse(heartRate.getAverageBpm(), owner ? heartRate.getMaxBpm() : null,
+                    heartRate.getBars(), heartRate.getZoneSeconds());
+        }
     }
 
     public record InnerExerciseResponse(
@@ -119,6 +138,7 @@ public record WorkoutDetailResponse(
             String content,
             FeedVisibility visibility,
             boolean hideWeight,
+            boolean hideHeartRate,
             List<FeedMuscleResponse> primaryMuscles,
             List<FeedMuscleResponse> secondaryMuscles,
             long likeCount,
@@ -153,6 +173,7 @@ public record WorkoutDetailResponse(
                     feed.getContent(),
                     feed.getVisibility(),
                     feed.isHideWeight(),
+                    feed.isHideHeartRate(),
                     FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
                     FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
                     likeCount,

@@ -307,6 +307,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             UserPersister.persistFavoriteExercise(em, me, bench.getId());
             PushTokenPersister.persistPushToken(em, me, "fcm-token-me");
             WorkoutTemplatePersister.persistChestTemplate(em, me, bench);
+            WorkoutPersister.persistBenchWorkoutWithHeartRate(em, me, bench, true);
             UUID myFeedId = FeedPersister.persistBenchFeed(em, me, bench);
             otherFeedId = FeedPersister.persistBenchFeed(em, other, bench);
 
@@ -345,6 +346,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(countInvolvingMe("select count(f) from UserFavoriteExercise f where f.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(t) from WorkoutTemplate t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(h) from WorkoutHeartRate h where h.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(f) from Feed f where f.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(c) from FeedComment c where c.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(l) from FeedLike l where l.userId = :userId")).isZero();
