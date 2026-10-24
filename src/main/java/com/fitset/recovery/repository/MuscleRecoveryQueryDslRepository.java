@@ -1,4 +1,4 @@
-package com.fitset.recovery.dao;
+package com.fitset.recovery.repository;
 
 import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class MuscleRecoveryDao {
+public class MuscleRecoveryQueryDslRepository {
 
     private static final NumberExpression<Long> SET_COUNT = workoutExerciseSet.count();
 

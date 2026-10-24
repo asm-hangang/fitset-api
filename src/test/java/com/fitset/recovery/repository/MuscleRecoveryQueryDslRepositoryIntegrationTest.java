@@ -1,4 +1,4 @@
-package com.fitset.recovery.dao;
+package com.fitset.recovery.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,14 +16,14 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
+class MuscleRecoveryQueryDslRepositoryIntegrationTest extends ApiIntegrationTestSupport {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
     private static final RecoveryWindow 최근_여드레 =
             new RecoveryWindow(Instant.parse("2026-09-12T09:00:00Z"), NOW);
 
     @Autowired
-    MuscleRecoveryDao muscleRecoveryDao;
+    MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
 
     private UUID ownerId;
     private Exercise bench;
@@ -46,7 +46,7 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
         void 종목의_세트_수를_운동_종료_시각과_함께_돌려준다() {
             운동을_마친다(ownerId, "2026-09-19T10:00:00Z");
 
-            List<ExerciseLoad> loads = muscleRecoveryDao.findExerciseLoadsOwnedBy(ownerId, 최근_여드레);
+            List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(ownerId, 최근_여드레);
 
             assertThat(loads).singleElement()
                     .satisfies(load -> {
@@ -61,7 +61,7 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_마친다(ownerId, "2026-09-19T10:00:00Z");
             운동을_마친다(ownerId, "2026-09-17T10:00:00Z");
 
-            List<ExerciseLoad> loads = muscleRecoveryDao.findExerciseLoadsOwnedBy(ownerId, 최근_여드레);
+            List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(ownerId, 최근_여드레);
 
             assertThat(loads).hasSize(2)
                     .extracting(ExerciseLoad::endedAt)
@@ -71,7 +71,7 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기록이_없으면_빈_목록이다() {
-            assertThat(muscleRecoveryDao.findExerciseLoadsOwnedBy(ownerId, 최근_여드레)).isEmpty();
+            assertThat(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(ownerId, 최근_여드레)).isEmpty();
         }
     }
 
@@ -82,14 +82,14 @@ class MuscleRecoveryDaoIntegrationTest extends ApiIntegrationTestSupport {
         void 구간보다_먼저_끝난_운동은_빠진다() {
             운동을_마친다(ownerId, "2026-09-11T10:00:00Z");
 
-            assertThat(muscleRecoveryDao.findExerciseLoadsOwnedBy(ownerId, 최근_여드레)).isEmpty();
+            assertThat(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(ownerId, 최근_여드레)).isEmpty();
         }
 
         @Test
         void 남의_기록은_섞이지_않는다() {
             운동을_마친다(UUID.randomUUID(), "2026-09-19T10:00:00Z");
 
-            assertThat(muscleRecoveryDao.findExerciseLoadsOwnedBy(ownerId, 최근_여드레)).isEmpty();
+            assertThat(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(ownerId, 최근_여드레)).isEmpty();
         }
     }
 }

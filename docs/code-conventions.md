@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user`·`recovery` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`social`·`stats`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -54,7 +54,7 @@ src/main/java/com/fitset
 ├── social/           (옛 규약) 운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 │   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
 ├── stats/            (옛 규약) service/ · dao/ + domain/ — 관리자 대시보드 지표. 컨트롤러·DTO 는 admin/ 에
-├── recovery/         (옛 규약) 부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
+├── recovery/         부위별 회복도. 집계는 repository/MuscleRecoveryQueryDslRepository, 회복 계산은 domain/ 의 값 객체
 ├── ranking/          (옛 규약) 사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
 ├── notification/     (옛 규약) 푸시 토큰·알림 목록·푸시 발송. social 이 발행한 이벤트를 받아 알림을 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
@@ -382,7 +382,7 @@ public class Routine extends BaseEntity {
   - **파생 쿼리로 먼저 쓴다.** 조건·정렬이 이름에 다 들어가면 그대로 둔다(`findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc`). 이름으로 안 되는 조회는 `@Query`(JPQL)로 선언한다.
   - **엔티티로 읽을 수 있으면 읽기 모델을 만들지 않는다.** 루틴 목록은 `Slice<Routine>` 로 읽고 종목 수·세트 수는 엔티티가 센다. 다른 테이블의 집계 하나만 필요하면 그 값만 담는 작은 record 를 그 쿼리가 있는 feature 의 `domain/` 에 둔다(`workout.domain.RoutineLastPerformed`). 응답 모양을 통째로 투영하는 `XxxSummary` 는 두지 않는다.
   - **QueryDSL 은 동적 조건·집계에만 쓴다.**
-    - 제 테이블이 없는 읽기 전용 집계는 `dao/` 에 `XxxDao` 로 둔다(`stats`·`ranking`·`recovery`). 이름이 `Repository` 가 아닌 것이 스프링 데이터가 아니라는 신호다.
+    - 제 테이블이 없는 읽기 전용 집계도 `repository/` 의 `XxxQueryDslRepository`(`@Repository`)에 둔다(`MuscleRecoveryQueryDslRepository`). `dao/`·`XxxDao` 는 옛 규약 feature 에만 남아 있다.
     - 제 테이블이 있는 feature 에서 조건이 요청마다 달라지는 조회는 `repository/` 의 `XxxQueryDslRepository`(`@Repository`)에 둔다. 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
   - **Q 타입은 static import 로 소문자 그대로 쓴다**(`workout.userId.eq(userId)`). 대문자 상수로 다시 이름 붙이지 않는다 — 이미 싱글턴이다. 같은 테이블을 한 쿼리에서 두 번 가리킬 때만 별칭을 새로 만든다(`new QWorkoutExerciseSet("rival")`).
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
