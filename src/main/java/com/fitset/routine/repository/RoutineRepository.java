@@ -2,6 +2,8 @@ package com.fitset.routine.repository;
 
 import com.fitset.routine.domain.Routine;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +17,8 @@ public interface RoutineRepository extends Repository<Routine, UUID> {
     Optional<Routine> findByUserIdAndClientId(UUID userId, UUID clientId);
 
     boolean existsByIdAndDeletedAtIsNull(UUID id);
+
+    List<Routine> findAllByIdIn(Collection<UUID> ids);
 
     Slice<Routine> findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(UUID userId, Pageable pageable);
 

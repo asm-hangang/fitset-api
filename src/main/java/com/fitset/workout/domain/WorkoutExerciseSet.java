@@ -1,6 +1,8 @@
 package com.fitset.workout.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -61,6 +63,10 @@ public class WorkoutExerciseSet extends BaseEntity {
             Integer duration,
             int rest
     ) {
+        if ((weight != null && weight.signum() < 0) || (reps != null && reps < 0)
+                || (duration != null && duration < 0) || rest < 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.workoutExercise = workoutExercise;
         this.userId = userId;
         this.exerciseId = exerciseId;

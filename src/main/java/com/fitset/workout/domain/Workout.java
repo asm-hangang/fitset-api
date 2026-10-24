@@ -36,6 +36,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(
@@ -49,6 +50,7 @@ public class Workout extends BaseEntity {
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final int FULL_ACTIVATION = 100;
+    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -76,6 +78,7 @@ public class Workout extends BaseEntity {
 
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
+    @BatchSize(size = 100)
     private final List<WorkoutExercise> exercises = new ArrayList<>();
 
     public Workout(
@@ -96,6 +99,9 @@ public class Workout extends BaseEntity {
     }
 
     private static void verifyPeriod(Instant startedAt, Instant endedAt, int activeDuration) {
+        if (activeDuration < 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         if (endedAt.isBefore(startedAt)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
@@ -138,6 +144,9 @@ public class Workout extends BaseEntity {
     }
 
     public WorkoutExercise addExercise(UUID exerciseId) {
+        if (exercises.size() >= MAX_EXERCISES) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         WorkoutExercise exercise = new WorkoutExercise(this, exerciseId, exercises.size());
         exercises.add(exercise);
 
@@ -158,6 +167,10 @@ public class Workout extends BaseEntity {
                 .multiply(BigDecimal.valueOf(activeDuration))
                 .divide(SECONDS_PER_HOUR, 0, RoundingMode.HALF_UP)
                 .intValue();
+    }
+
+    public int pause() {
+        return (int) Duration.between(startedAt, endedAt).toSeconds() - activeDuration;
     }
 
     public int setCount() {

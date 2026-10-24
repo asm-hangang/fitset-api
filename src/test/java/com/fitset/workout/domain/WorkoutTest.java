@@ -29,7 +29,7 @@ class WorkoutTest {
         @Test
         void 체중_70kg_으로_1시간_운동하면_245kcal() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toWorkout(UUID.randomUUID());
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
 
             // when & then
             assertThat(workout.calories(new BigDecimal("70"))).isEqualTo(245);
@@ -120,7 +120,7 @@ class WorkoutTest {
         @Test
         void 지웠으면_WORKOUT_DELETED_예외() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toWorkout(UUID.randomUUID());
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
             workout.delete();
 
             // when & then
@@ -133,7 +133,7 @@ class WorkoutTest {
         @Test
         void 지우지_않았으면_통과한다() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toWorkout(UUID.randomUUID());
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
 
             // when & then
             assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();
@@ -246,6 +246,91 @@ class WorkoutTest {
         void 주동_근육이_없으면_근육_없이_만든다() {
             assertThat(기록(Instant.parse("2026-07-03T09:00:00Z")).title(List.of(), List.of()))
                     .isEqualTo("금요일 저녁 운동");
+        }
+    }
+
+    @Nested
+    class 운동_기록은_종목을_100개까지_담는다 {
+
+        @Test
+        void 백한_번째_종목은_INVALID_REQUEST_예외() {
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
+            for (int i = 0; i < 100; i++) {
+                workout.addExercise(UUID.randomUUID());
+            }
+
+            assertThatThrownBy(() -> workout.addExercise(UUID.randomUUID()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    class 종목은_세트를_100개까지_담는다 {
+
+        @Test
+        void 백한_번째_세트는_INVALID_REQUEST_예외() {
+            WorkoutExercise exercise = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600)
+                    .addExercise(UUID.randomUUID());
+            for (int i = 0; i < 100; i++) {
+                exercise.addSet(new BigDecimal("60.00"), 10, null, 60);
+            }
+
+            assertThatThrownBy(() -> exercise.addSet(new BigDecimal("60.00"), 10, null, 60))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    class 기록값은_음수가_아니면_된다 {
+
+        private WorkoutExercise 종목() {
+            return new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600)
+                    .addExercise(UUID.randomUUID());
+        }
+
+        @Test
+        void 실제_운동_시간이_음수면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), -1))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 무게가_음수면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("-1.00"), 10, null, 60))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 횟수가_음수면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("60.00"), -1, null, 60))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 휴식_시간이_음수면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("60.00"), 10, null, -1))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 값이_없으면_통과한다() {
+            assertThatCode(() -> 종목().addSet(null, null, null, 0)).doesNotThrowAnyException();
         }
     }
 }

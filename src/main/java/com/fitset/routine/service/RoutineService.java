@@ -21,4 +21,10 @@ public class RoutineService {
 
         return found;
     }
+
+    public void verifyRoutineExists(UUID routineId) {
+        if (routineId != null && !routineRepository.existsByIdAndDeletedAtIsNull(routineId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
+        }
+    }
 }

@@ -30,7 +30,7 @@
 
 - 응답은 DTO 그대로(목록은 `items`, 페이지는 `items`+`hasNext`) / 실패는 `code`·`message`·`details`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
-- 계층은 `controller` → `usecase` → (`service`) → `repository`/`dao`. 유스케이스가 흐름·`Input`/`Output`·트랜잭션 경계를 갖고 리포지토리를 직접 쓴다. 서비스는 둘 이상의 유스케이스가 공유하는 규칙만(`RoutineService.getRoutine`), 필요할 때만 만든다. 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 기준 구현은 `routine` 이고 나머지 feature 는 옛 규약(서비스가 흐름·규칙·조립을 모두 가짐)이라 손대는 순서로 옮긴다.
+- 계층은 `controller` → `usecase` → (`service`) → `repository`/`dao`. 유스케이스가 흐름·`Input`/`Output`·트랜잭션 경계를 갖고 리포지토리를 직접 쓴다. 서비스는 둘 이상의 유스케이스가 공유하는 규칙만(`RoutineService.getRoutine`), 필요할 때만 만든다. 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 기준 구현은 `routine`·`workout` 이고 나머지 feature 는 옛 규약(서비스가 흐름·규칙·조립을 모두 가짐)이라 손대는 순서로 옮긴다.
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
 - 유스케이스 안 `Input` 이 엔티티를 만들고(`toRoutine()`), `Output.of(...)` 가 조회 결과를 조립한다. 본문 DTO 는 `controller/XxxRequest.toInput(...)`. 검증 애너테이션은 비었는지(`@NotNull`·`@NotBlank`·`@NotEmpty`)만 걸고, 값 범위·개수 상한은 도메인이 `INVALID_REQUEST` 로 막는다.
 - 예외는 `FitsetErrorResponseException` 계열(`FitsetClientErrorException`·`FitsetServerErrorException`)로 통일, 변환은 `@RestControllerAdvice`. 4xx 는 warn·5xx 는 error 로그.

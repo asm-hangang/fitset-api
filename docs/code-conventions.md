@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`user`·`exercise`·`workout`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`·`mlmodel`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`user`·`exercise`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`·`mlmodel`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -41,7 +41,12 @@ src/main/java/com/fitset
 │   └── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
 ├── user/             (옛 규약) 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
 ├── exercise/         (옛 규약) 종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
-├── workout/          (옛 규약) 운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
+├── workout/          운동 기록. 이 규약의 기준 구현
+│   ├── controller/   WorkoutController · CreateWorkoutRequest · UpdateWorkoutRequest
+│   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
+│   ├── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
+│   ├── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
+│   └── domain/       Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
 ├── social/           (옛 규약) 운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 │   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
 ├── stats/            (옛 규약) service/ · dao/ + domain/ — 관리자 대시보드 지표. 컨트롤러·DTO 는 admin/ 에
