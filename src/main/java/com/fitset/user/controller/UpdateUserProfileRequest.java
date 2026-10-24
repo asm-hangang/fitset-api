@@ -1,13 +1,14 @@
-package com.fitset.user.dto;
+package com.fitset.user.controller;
 
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
-import com.fitset.user.domain.UserProfile;
 import com.fitset.user.domain.WorkoutGoal;
+import com.fitset.user.usecase.UpdateProfileUseCase;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record UpdateUserProfileRequest(
         @NotBlank String nickname,
@@ -19,7 +20,8 @@ public record UpdateUserProfileRequest(
         @NotNull Level level
 ) {
 
-    public void applyTo(UserProfile userProfile) {
-        userProfile.apply(nickname, profileImageUrl, gender, birthDate, height, workoutGoal, level);
+    public UpdateProfileUseCase.Input toInput(UUID loginUserId) {
+        return new UpdateProfileUseCase.Input(
+                loginUserId, nickname, profileImageUrl, gender, birthDate, height, workoutGoal, level);
     }
 }

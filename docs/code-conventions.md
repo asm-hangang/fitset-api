@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`user`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -41,7 +41,7 @@ src/main/java/com/fitset
 │   ├── client/       공급자에게 물어보는 기술 — RestClient
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
 │   └── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
-├── user/             (옛 규약) 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
+├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다 — 관리자 사용자 조회(AdminGetUsersUseCase·AdminGetUserUseCase)도 여기
 ├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다 — service/ 는 verifyExercisesExist 하나
 ├── workout/          운동 기록. 이 규약의 기준 구현
 │   ├── controller/   WorkoutController · CreateWorkoutRequest · UpdateWorkoutRequest

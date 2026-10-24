@@ -1,22 +1,16 @@
 package com.fitset.user.controller;
 
 import com.fitset._config.LoginUser;
-import com.fitset._common.dto.ListApiResponse;
-import com.fitset.user.dto.AvoidedMuscleResponse;
-import com.fitset.user.dto.BodyWeightHistoryResponse;
-import com.fitset.user.dto.CreateBodyWeightHistoryRequest;
-import com.fitset.user.dto.CreateBodyWeightHistoryResponse;
-import com.fitset.user.dto.CreateUserProfileRequest;
-import com.fitset.user.dto.CreateUserProfileResponse;
-import com.fitset.user.dto.UpdateUserProfileRequest;
-import com.fitset.user.dto.UpdateAvoidedMusclesRequest;
-import com.fitset.user.dto.UpdateUserSettingRequest;
-import com.fitset.user.dto.UserProfileResponse;
-import com.fitset.user.dto.UserSettingResponse;
-import com.fitset.user.service.BodyWeightHistoryService;
-import com.fitset.user.service.UserAvoidedMuscleService;
-import com.fitset.user.service.UserProfileService;
-import com.fitset.user.service.UserSettingService;
+import com.fitset.user.usecase.CreateBodyWeightHistoryUseCase;
+import com.fitset.user.usecase.CreateProfileUseCase;
+import com.fitset.user.usecase.DeleteBodyWeightHistoryUseCase;
+import com.fitset.user.usecase.GetAvoidedMusclesUseCase;
+import com.fitset.user.usecase.GetBodyWeightHistoriesUseCase;
+import com.fitset.user.usecase.GetProfileUseCase;
+import com.fitset.user.usecase.GetSettingUseCase;
+import com.fitset.user.usecase.UpdateAvoidedMusclesUseCase;
+import com.fitset.user.usecase.UpdateProfileUseCase;
+import com.fitset.user.usecase.UpdateSettingUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,24 +28,30 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserProfileService userProfileService;
-    private final BodyWeightHistoryService bodyWeightHistoryService;
-    private final UserAvoidedMuscleService userAvoidedMuscleService;
-    private final UserSettingService userSettingService;
+    private final GetProfileUseCase getProfileUseCase;
+    private final CreateProfileUseCase createProfileUseCase;
+    private final UpdateProfileUseCase updateProfileUseCase;
+    private final CreateBodyWeightHistoryUseCase createBodyWeightHistoryUseCase;
+    private final GetBodyWeightHistoriesUseCase getBodyWeightHistoriesUseCase;
+    private final DeleteBodyWeightHistoryUseCase deleteBodyWeightHistoryUseCase;
+    private final GetAvoidedMusclesUseCase getAvoidedMusclesUseCase;
+    private final UpdateAvoidedMusclesUseCase updateAvoidedMusclesUseCase;
+    private final GetSettingUseCase getSettingUseCase;
+    private final UpdateSettingUseCase updateSettingUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/profile")
-    public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
-        return userProfileService.getProfile(loginUserId);
+    public GetProfileUseCase.Output getProfile(@LoginUser UUID loginUserId) {
+        return getProfileUseCase.execute(new GetProfileUseCase.Input(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/users/me/profile")
-    public CreateUserProfileResponse createProfile(
+    public CreateProfileUseCase.Output createProfile(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateUserProfileRequest request
     ) {
-        return new CreateUserProfileResponse(userProfileService.createProfile(loginUserId, request));
+        return createProfileUseCase.execute(request.toInput(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -60,23 +60,22 @@ public class UserController {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody UpdateUserProfileRequest request
     ) {
-        userProfileService.updateProfile(loginUserId, request);
+        updateProfileUseCase.execute(request.toInput(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/body-weight-logs")
-    public CreateBodyWeightHistoryResponse createBodyWeightHistory(
+    public CreateBodyWeightHistoryUseCase.Output createBodyWeightHistory(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateBodyWeightHistoryRequest request
     ) {
-        return new CreateBodyWeightHistoryResponse(
-                bodyWeightHistoryService.createBodyWeightHistory(loginUserId, request));
+        return createBodyWeightHistoryUseCase.execute(request.toInput(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/body-weight-logs")
-    public ListApiResponse<BodyWeightHistoryResponse> getBodyWeightHistories(@LoginUser UUID loginUserId) {
-        return ListApiResponse.of(bodyWeightHistoryService.getBodyWeightHistories(loginUserId));
+    public GetBodyWeightHistoriesUseCase.Output getBodyWeightHistories(@LoginUser UUID loginUserId) {
+        return getBodyWeightHistoriesUseCase.execute(new GetBodyWeightHistoriesUseCase.Input(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -85,13 +84,13 @@ public class UserController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID bodyWeightHistoryId
     ) {
-        bodyWeightHistoryService.deleteBodyWeightHistory(loginUserId, bodyWeightHistoryId);
+        deleteBodyWeightHistoryUseCase.execute(new DeleteBodyWeightHistoryUseCase.Input(loginUserId, bodyWeightHistoryId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/avoided-muscles")
-    public ListApiResponse<AvoidedMuscleResponse> getAvoidedMuscles(@LoginUser UUID loginUserId) {
-        return ListApiResponse.of(userAvoidedMuscleService.getAvoidedMuscles(loginUserId));
+    public GetAvoidedMusclesUseCase.Output getAvoidedMuscles(@LoginUser UUID loginUserId) {
+        return getAvoidedMusclesUseCase.execute(new GetAvoidedMusclesUseCase.Input(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -100,13 +99,13 @@ public class UserController {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody UpdateAvoidedMusclesRequest request
     ) {
-        userAvoidedMuscleService.updateAvoidedMuscles(loginUserId, request.distinctMuscleIds());
+        updateAvoidedMusclesUseCase.execute(request.toInput(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/settings")
-    public UserSettingResponse getSetting(@LoginUser UUID loginUserId) {
-        return userSettingService.getSetting(loginUserId);
+    public GetSettingUseCase.Output getSetting(@LoginUser UUID loginUserId) {
+        return getSettingUseCase.execute(new GetSettingUseCase.Input(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -115,6 +114,6 @@ public class UserController {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody UpdateUserSettingRequest request
     ) {
-        userSettingService.updateSetting(loginUserId, request);
+        updateSettingUseCase.execute(request.toInput(loginUserId));
     }
 }

@@ -1,6 +1,8 @@
 package com.fitset.user.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.notification.domain.NotificationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,6 +19,7 @@ import lombok.NoArgsConstructor;
 public class UserSetting extends BaseEntity {
 
     private static final int DEFAULT_REST = 90;
+    private static final int MAX_DEFAULT_REST = 600;
 
     @Column(name = "user_id", nullable = false, unique = true)
     private UUID userId;
@@ -52,6 +55,9 @@ public class UserSetting extends BaseEntity {
             boolean followNotificationEnabled,
             int defaultRest
     ) {
+        if (defaultRest < 0 || defaultRest > MAX_DEFAULT_REST) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.restEndNotificationEnabled = restEndNotificationEnabled;
         this.likeNotificationEnabled = likeNotificationEnabled;
         this.commentNotificationEnabled = commentNotificationEnabled;

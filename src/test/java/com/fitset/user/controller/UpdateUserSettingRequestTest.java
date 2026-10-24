@@ -1,4 +1,4 @@
-package com.fitset.user.dto;
+package com.fitset.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,18 +19,12 @@ class UpdateUserSettingRequestTest {
             .getValidator();
 
     @Nested
-    class 설정_수정_요청은_모든_값과_0에서_600초_사이의_기본_휴식_시간을_담는다 {
+    class 설정_수정_요청은_모든_값을_담는다 {
 
         @ParameterizedTest
         @ValueSource(ints = {0, 90, 600})
         void 범위_안의_휴식_시간이면_통과한다(int defaultRest) {
             assertThat(VALIDATOR.validate(new UpdateUserSettingRequest(true, true, true, true, defaultRest))).isEmpty();
-        }
-
-        @ParameterizedTest
-        @ValueSource(ints = {-1, 601})
-        void 범위_밖의_휴식_시간이면_거른다(int defaultRest) {
-            assertThat(VALIDATOR.validate(new UpdateUserSettingRequest(true, true, true, true, defaultRest))).isNotEmpty();
         }
 
         @Test

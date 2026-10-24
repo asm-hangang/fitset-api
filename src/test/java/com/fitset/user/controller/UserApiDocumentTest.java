@@ -2,7 +2,6 @@ package com.fitset.user.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -20,10 +19,14 @@ import com.fitset.ApiDocumentTestSupport;
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
 import com.fitset.user.domain.WorkoutGoal;
-import com.fitset.user.dto.AvoidedMuscleResponse;
-import com.fitset.user.dto.BodyWeightHistoryResponse;
-import com.fitset.user.dto.UserProfileResponse;
-import com.fitset.user.dto.UserSettingResponse;
+import com.fitset.user.usecase.CreateBodyWeightHistoryUseCase;
+import com.fitset.user.usecase.CreateProfileUseCase;
+import com.fitset.user.usecase.GetAvoidedMusclesUseCase;
+import com.fitset.user.usecase.GetBodyWeightHistoriesUseCase;
+import com.fitset.user.usecase.GetProfileUseCase;
+import com.fitset.user.usecase.GetSettingUseCase;
+import com.fitset.user.usecase.output.AvoidedMuscleOutput;
+import com.fitset.user.usecase.output.BodyWeightHistoryOutput;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,8 +50,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 내_프로필_조회() throws Exception {
-        given(userProfileService.getProfile(LOGIN_USER_ID))
-                .willReturn(new UserProfileResponse(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
+        given(getProfileUseCase.execute(new GetProfileUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetProfileUseCase.Output(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
                         Gender.MALE, LocalDate.parse("1998-03-15"), new BigDecimal("175.5"),
                         WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
 
@@ -73,7 +76,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 프로필_생성() throws Exception {
-        given(userProfileService.createProfile(eq(LOGIN_USER_ID), any())).willReturn(PROFILE_ID);
+        given(createProfileUseCase.execute(any())).willReturn(new CreateProfileUseCase.Output(PROFILE_ID));
 
         mockMvc.perform(post("/api/v1/users/me/profile")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -140,7 +143,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 체중_기록_생성() throws Exception {
-        given(bodyWeightHistoryService.createBodyWeightHistory(eq(LOGIN_USER_ID), any())).willReturn(BODY_WEIGHT_HISTORY_ID);
+        given(createBodyWeightHistoryUseCase.execute(any()))
+                .willReturn(new CreateBodyWeightHistoryUseCase.Output(BODY_WEIGHT_HISTORY_ID));
 
         mockMvc.perform(post("/api/v1/body-weight-logs")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -164,9 +168,9 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 체중_기록_목록_조회() throws Exception {
-        given(bodyWeightHistoryService.getBodyWeightHistories(LOGIN_USER_ID))
-                .willReturn(List.of(new BodyWeightHistoryResponse(
-                        BODY_WEIGHT_HISTORY_ID, new BigDecimal("72.3"), Instant.parse("2026-09-27T07:30:00Z"))));
+        given(getBodyWeightHistoriesUseCase.execute(new GetBodyWeightHistoriesUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetBodyWeightHistoriesUseCase.Output(List.of(new BodyWeightHistoryOutput(
+                        BODY_WEIGHT_HISTORY_ID, new BigDecimal("72.3"), Instant.parse("2026-09-27T07:30:00Z")))));
 
         mockMvc.perform(get("/api/v1/body-weight-logs")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -198,8 +202,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 기피_근육_조회() throws Exception {
-        given(userAvoidedMuscleService.getAvoidedMuscles(LOGIN_USER_ID))
-                .willReturn(List.of(new AvoidedMuscleResponse(CHEST_ID, "대흉근")));
+        given(getAvoidedMusclesUseCase.execute(new GetAvoidedMusclesUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetAvoidedMusclesUseCase.Output(List.of(new AvoidedMuscleOutput(CHEST_ID, "대흉근"))));
 
         mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -235,8 +239,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 내_설정_조회() throws Exception {
-        given(userSettingService.getSetting(LOGIN_USER_ID))
-                .willReturn(new UserSettingResponse(true, true, true, true, 90));
+        given(getSettingUseCase.execute(new GetSettingUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetSettingUseCase.Output(true, true, true, true, 90));
 
         mockMvc.perform(get("/api/v1/users/me/settings")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
