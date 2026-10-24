@@ -444,7 +444,7 @@ public class GlobalExceptionHandler {
 
 - **설정값이 비면 요청을 받기 전에 기동을 멈춘다.** `@ConfigurationProperties` record 의 compact 생성자에서 검증하고 `FitsetInitializationException` 을 던진다.
 - 이건 **HTTP 에러가 아니다.** `InitializationErrorCode` 는 `ErrorCode` 를 구현하지 않고 상태 코드도 없다. `FitsetInitializationException` 도 `FitsetErrorResponseException` 을 상속하지 않는다 — 전역 핸들러가 잡을 일이 없다.
-- **선택값은 검증하지 않는다.** `fitset.jwt.private-key`·`key-id`(미주입 시 `RsaKeyProvider` 가 기동 시 키페어 생성) · `fitset.oauth.google.client-id`(미설정 시 `aud` 검증 생략)가 그렇다. 기본값이 있는 설정을 필수로 막으면 로컬 기동이 깨진다.
+- **선택값은 검증하지 않는다.** `fitset.jwt.private-key`·`key-id`(미주입 시 `RsaKeyProvider` 가 기동 시 키페어 생성) · `fitset.oauth.google.client-id`·`apple.client-ids`(미설정 시 `aud` 검증 생략)가 그렇다. 기본값이 있는 설정을 필수로 막으면 로컬 기동이 깨진다.
 
 ```java
 @ConfigurationProperties(prefix = "fitset.media")

@@ -2,13 +2,15 @@ package com.fitset.auth.client;
 
 import com.fitset._common.exception.custom.FitsetInitializationException;
 import com.fitset._common.exception.errorcode.InitializationErrorCode;
+import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "fitset.oauth")
 public record OAuthProperties(
         Kakao kakao,
-        Google google
+        Google google,
+        Apple apple
 ) {
 
     public OAuthProperties {
@@ -17,6 +19,9 @@ public record OAuthProperties(
         }
         if (google == null) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_PROPERTIES_EMPTY);
+        }
+        if (apple == null) {
+            throw new FitsetInitializationException(InitializationErrorCode.OAUTH_APPLE_PROPERTIES_EMPTY);
         }
     }
 
@@ -42,6 +47,19 @@ public record OAuthProperties(
             if (StringUtils.isBlank(certsUri)) {
                 throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_PROPERTIES_EMPTY);
             }
+        }
+    }
+
+    public record Apple(
+            String certsUri,
+            List<String> clientIds
+    ) {
+
+        public Apple {
+            if (StringUtils.isBlank(certsUri)) {
+                throw new FitsetInitializationException(InitializationErrorCode.OAUTH_APPLE_PROPERTIES_EMPTY);
+            }
+            clientIds = clientIds == null ? List.of() : List.copyOf(clientIds);
         }
     }
 }
