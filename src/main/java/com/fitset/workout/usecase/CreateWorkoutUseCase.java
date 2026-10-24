@@ -5,17 +5,12 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.routine.service.RoutineService;
 import com.fitset.social.domain.Feed;
-import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.service.UserProfileService;
-import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.domain.WorkoutHeartRate;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -68,26 +63,6 @@ public class CreateWorkoutUseCase {
             return new Feed(workout, feed.content(), feed.visibility(), Boolean.TRUE.equals(feed.hideWeight()),
                     !Boolean.FALSE.equals(feed.hideHeartRate()));
         }
-    }
-
-    public record HeartRateInput(
-            @NotNull Integer averageBpm,
-            @NotNull Integer maxBpm,
-            @NotNull List<@Valid HeartRateBar> bars,
-            @NotNull List<@NotNull Integer> zoneSeconds
-    ) {
-
-        private WorkoutHeartRate toHeartRate(Workout workout) {
-            return new WorkoutHeartRate(workout, averageBpm, maxBpm, bars, zoneSeconds);
-        }
-    }
-
-    public record FeedInput(
-            @Size(max = 500) String content,
-            @NotNull FeedVisibility visibility,
-            Boolean hideWeight,
-            Boolean hideHeartRate
-    ) {
     }
 
     public record Output(

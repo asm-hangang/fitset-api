@@ -7,30 +7,20 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.exercise.domain.Muscle;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.exercise.repository.MuscleRepository;
-import com.fitset.social.domain.CommentLikeCount;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
-import com.fitset.social.domain.FeedVisibility;
-import com.fitset.social.dto.FeedMuscleResponse;
-import com.fitset.social.dto.UserSummaryResponse;
 import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.domain.BodyWeightHistory;
-import com.fitset.user.domain.UserProfile;
 import com.fitset.user.repository.BodyWeightHistoryRepository;
 import com.fitset.user.repository.UserProfileRepository;
-import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import com.fitset.workout.domain.WorkoutHeartRate;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
@@ -115,134 +105,6 @@ public class GetWorkoutUseCase {
                     heartRate == null ? null : HeartRateOutput.of(heartRate, owner),
                     feed);
         }
-    }
-
-    public record ExerciseOutput(
-            UUID id,
-            UUID exerciseId,
-            String exerciseName,
-            ExerciseType exerciseType,
-            int sortOrder,
-            List<SetOutput> sets
-    ) {
-
-        static ExerciseOutput of(
-                WorkoutExercise workoutExercise,
-                Exercise exercise,
-                Set<UUID> personalRecordSetIds,
-                boolean weightHidden
-        ) {
-            return new ExerciseOutput(
-                    workoutExercise.getId(),
-                    exercise.getId(),
-                    exercise.getName(),
-                    exercise.getExerciseType(),
-                    workoutExercise.getSortOrder(),
-                    workoutExercise.getSets().stream()
-                            .map(set -> SetOutput.of(set, personalRecordSetIds.contains(set.getId()), weightHidden))
-                            .toList());
-        }
-    }
-
-    public record SetOutput(
-            UUID id,
-            int sortOrder,
-            BigDecimal weight,
-            Integer reps,
-            Integer duration,
-            int rest,
-            BigDecimal oneRepMax,
-            boolean personalRecord
-    ) {
-
-        static SetOutput of(WorkoutExerciseSet set, boolean personalRecord, boolean weightHidden) {
-            return new SetOutput(set.getId(), set.getSortOrder(), weightHidden ? null : set.getWeight(),
-                    set.getReps(), set.getDuration(), set.getRest(), weightHidden ? null : set.getOneRepMax(),
-                    personalRecord);
-        }
-    }
-
-    public record HeartRateOutput(
-            int averageBpm,
-            Integer maxBpm,
-            List<HeartRateBar> bars,
-            List<Integer> zoneSeconds
-    ) {
-
-        static HeartRateOutput of(WorkoutHeartRate heartRate, boolean owner) {
-            return new HeartRateOutput(heartRate.getAverageBpm(), owner ? heartRate.getMaxBpm() : null,
-                    heartRate.getBars(), heartRate.getZoneSeconds());
-        }
-    }
-
-    public record FeedOutput(
-            UUID id,
-            UserSummaryResponse author,
-            String title,
-            String content,
-            FeedVisibility visibility,
-            boolean hideWeight,
-            boolean hideHeartRate,
-            List<FeedMuscleResponse> primaryMuscles,
-            List<FeedMuscleResponse> secondaryMuscles,
-            long likeCount,
-            boolean likedByMe,
-            List<CommentOutput> comments,
-            Instant createdAt
-    ) {
-
-        static FeedOutput of(
-                Feed feed,
-                Workout workout,
-                List<ExerciseMuscle> exerciseMuscles,
-                List<Muscle> muscles,
-                List<FeedComment> comments,
-                List<UserProfile> participants,
-                long likeCount,
-                boolean likedByMe,
-                List<CommentLikeCount> commentLikeCounts,
-                List<UUID> likedCommentIds
-        ) {
-            Map<UUID, UserProfile> profileByUserId = participants.stream()
-                    .collect(toMap(UserProfile::getUserId, identity()));
-            Map<UUID, Long> likeCountByCommentId = commentLikeCounts.stream()
-                    .collect(toMap(CommentLikeCount::commentId, CommentLikeCount::count));
-            Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
-            Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
-
-            return new FeedOutput(
-                    feed.getId(),
-                    UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
-                    workout.title(exerciseMuscles, muscles),
-                    feed.getContent(),
-                    feed.getVisibility(),
-                    feed.isHideWeight(),
-                    feed.isHideHeartRate(),
-                    FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                    FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                    likeCount,
-                    likedByMe,
-                    comments.stream()
-                            .map(comment -> new CommentOutput(
-                                    comment.getId(),
-                                    UserSummaryResponse.of(profileByUserId.get(comment.getUserId())),
-                                    comment.getContent(),
-                                    likeCountByCommentId.getOrDefault(comment.getId(), 0L),
-                                    likedCommentIdSet.contains(comment.getId()),
-                                    comment.getCreatedAt()))
-                            .toList(),
-                    feed.getCreatedAt());
-        }
-    }
-
-    public record CommentOutput(
-            UUID id,
-            UserSummaryResponse author,
-            String content,
-            long likeCount,
-            boolean likedByMe,
-            Instant createdAt
-    ) {
     }
 
     public Output execute(Input input) {

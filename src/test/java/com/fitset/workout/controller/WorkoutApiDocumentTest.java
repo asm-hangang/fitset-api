@@ -24,9 +24,15 @@ import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.FeedMuscleResponse;
 import com.fitset.social.dto.UserSummaryResponse;
 import com.fitset.workout.domain.HeartRateBar;
+import com.fitset.workout.usecase.CommentOutput;
 import com.fitset.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.workout.usecase.ExerciseOutput;
+import com.fitset.workout.usecase.FeedOutput;
 import com.fitset.workout.usecase.GetWorkoutUseCase;
 import com.fitset.workout.usecase.GetWorkoutsUseCase;
+import com.fitset.workout.usecase.HeartRateOutput;
+import com.fitset.workout.usecase.SetOutput;
+import com.fitset.workout.usecase.WorkoutOutput;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
@@ -192,25 +198,25 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     private static GetWorkoutUseCase.Output workoutDetail() {
         return new GetWorkoutUseCase.Output(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
-                new GetWorkoutUseCase.ExerciseOutput(
+                new ExerciseOutput(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000601"), BENCH_PRESS_ID, "벤치 프레스",
                         ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                        new GetWorkoutUseCase.SetOutput(
+                        new SetOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), 0,
                                 new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true))),
-                new GetWorkoutUseCase.ExerciseOutput(
+                new ExerciseOutput(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000602"), PLANK_ID, "플랭크",
                         ExerciseType.DURATION, 1, List.of(
-                        new GetWorkoutUseCase.SetOutput(
+                        new SetOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
                                 null, null, 60, 60, null, false)))),
-                new GetWorkoutUseCase.HeartRateOutput(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
-                new GetWorkoutUseCase.FeedOutput(
+                new HeartRateOutput(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
+                new FeedOutput(
                         FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false, false,
                         List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
                         List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
-                        List.of(new GetWorkoutUseCase.CommentOutput(
+                        List.of(new CommentOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
                                 new UserSummaryResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
                                 "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
@@ -220,7 +226,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 운동_기록_목록_조회() throws Exception {
         given(getWorkoutsUseCase.execute(any()))
-                .willReturn(new GetWorkoutsUseCase.Output(List.of(new GetWorkoutsUseCase.WorkoutOutput(
+                .willReturn(new GetWorkoutsUseCase.Output(List.of(new WorkoutOutput(
                         WORKOUT_ID, "가슴·삼두 루틴 A", STARTED_AT, ENDED_AT, 300, 3300, 2, new BigDecimal("600.00"),
                         Instant.parse("2026-09-27T10:00:05Z"), null)),
                         false));

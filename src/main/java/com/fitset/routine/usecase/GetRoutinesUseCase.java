@@ -57,44 +57,6 @@ public class GetRoutinesUseCase {
         }
     }
 
-    public record RoutineOutput(
-            UUID id,
-            String name,
-            boolean isAiGenerated,
-            int exerciseCount,
-            int setCount,
-            Instant lastPerformedAt,
-            Instant updatedAt,
-            Instant deletedAt,
-            List<ExerciseOutput> exercises
-    ) {
-
-        static RoutineOutput of(Routine routine, Instant lastPerformedAt, Map<UUID, Exercise> exerciseById) {
-            return new RoutineOutput(
-                    routine.getId(),
-                    routine.getName(),
-                    routine.isAiGenerated(),
-                    routine.getExercises().size(),
-                    routine.setCount(),
-                    lastPerformedAt,
-                    routine.getUpdatedAt(),
-                    routine.getDeletedAt(),
-                    routine.getExercises().stream()
-                            .map(routineExercise -> ExerciseOutput.of(exerciseById.get(routineExercise.getExerciseId())))
-                            .toList());
-        }
-    }
-
-    public record ExerciseOutput(
-            UUID exerciseId,
-            String exerciseName
-    ) {
-
-        static ExerciseOutput of(Exercise exercise) {
-            return new ExerciseOutput(exercise.getId(), exercise.getName());
-        }
-    }
-
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Routine> routines = input.updatedSince() == null

@@ -8,7 +8,6 @@ import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutQueryDslRepository;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
@@ -51,34 +50,6 @@ public class GetWorkoutsUseCase {
                             .map(workout -> WorkoutOutput.of(workout, routineById.get(workout.getRoutineId())))
                             .toList(),
                     workouts.hasNext());
-        }
-    }
-
-    public record WorkoutOutput(
-            UUID id,
-            String routineName,
-            Instant startedAt,
-            Instant endedAt,
-            int pause,
-            int activeDuration,
-            int exerciseCount,
-            BigDecimal totalVolume,
-            Instant updatedAt,
-            Instant deletedAt
-    ) {
-
-        static WorkoutOutput of(Workout workout, Routine routine) {
-            return new WorkoutOutput(
-                    workout.getId(),
-                    routine == null ? null : routine.getName(),
-                    workout.getStartedAt(),
-                    workout.getEndedAt(),
-                    workout.pause(),
-                    workout.getActiveDuration(),
-                    workout.getExercises().size(),
-                    workout.getTotalVolume(),
-                    workout.getUpdatedAt(),
-                    workout.getDeletedAt());
         }
     }
 
