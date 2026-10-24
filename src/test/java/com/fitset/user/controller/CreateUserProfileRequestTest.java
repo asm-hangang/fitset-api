@@ -1,4 +1,4 @@
-package com.fitset.user.dto;
+package com.fitset.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * 빈 값·존재 규칙은 도메인이 아니라 요청 계약이 지킨다. 그 계약이 실제로 거르는지 확인한다.
+ * 요청 계약은 값이 비었는지만 본다. 체중 양수 규칙은 BodyWeightHistoryTest 가 덮는다.
  */
 class CreateUserProfileRequestTest {
 
@@ -64,12 +64,6 @@ class CreateUserProfileRequestTest {
         @Test
         void 체중이_없으면_거른다() {
             assertThat(VALIDATOR.validate(요청("헬창러", "https://cdn.fitset.app/p1.webp", Gender.MALE, null)))
-                    .isNotEmpty();
-        }
-
-        @Test
-        void 체중이_0_이하면_거른다() {
-            assertThat(VALIDATOR.validate(요청("헬창러", "https://cdn.fitset.app/p1.webp", Gender.MALE, BigDecimal.ZERO)))
                     .isNotEmpty();
         }
     }

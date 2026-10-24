@@ -14,9 +14,10 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
-import com.fitset.admin.dto.AdminUserDetailResponse;
-import com.fitset.admin.dto.AdminUserSummaryResponse;
+import com.fitset.user.usecase.AdminGetUserUseCase;
+import com.fitset.user.usecase.AdminGetUsersUseCase;
+import com.fitset.user.usecase.output.ProfileOutput;
+import com.fitset.user.usecase.output.UserSummaryOutput;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
@@ -36,8 +37,8 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_사용자_목록_조회() throws Exception {
-        given(userProfileService.getUsers("진호", 0, 20)).willReturn(new PaginationResponse<>(List.of(
-                new AdminUserSummaryResponse(
+        given(adminGetUsersUseCase.execute(new AdminGetUsersUseCase.Input("진호", 0, 20))).willReturn(new AdminGetUsersUseCase.Output(List.of(
+                new UserSummaryOutput(
                         USER_ID, "김진호", "jinho@kakao.com", AuthProvider.KAKAO, Instant.parse("2026-09-01T03:00:00Z"))),
                 false));
 
@@ -68,12 +69,12 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_사용자_상세_조회() throws Exception {
-        given(userProfileService.getUser(USER_ID)).willReturn(new AdminUserDetailResponse(
+        given(adminGetUserUseCase.execute(new AdminGetUserUseCase.Input(USER_ID))).willReturn(new AdminGetUserUseCase.Output(
                 USER_ID,
                 AuthProvider.KAKAO,
                 "jinho@kakao.com",
                 Instant.parse("2026-09-01T03:00:00Z"),
-                new AdminUserDetailResponse.InnerProfileResponse(
+                new ProfileOutput(
                         "김진호",
                         "https://k.kakaocdn.net/dn/profile.jpg",
                         Gender.MALE,

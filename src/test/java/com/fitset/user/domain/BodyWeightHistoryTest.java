@@ -7,6 +7,8 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,28 @@ class BodyWeightHistoryTest {
 
             // when & then
             assertThatCode(() -> history.verifyOwner(ownerId)).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    class 체중은_양수여야_한다 {
+
+        @Test
+        void 체중이_0_이하면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), BigDecimal.ZERO, Instant.now()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("-1.00"), Instant.now()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 양수면_만들어진다() {
+            assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now()))
+                    .doesNotThrowAnyException();
         }
     }
 }

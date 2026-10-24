@@ -32,10 +32,18 @@ import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
 import com.fitset.social.service.SocialProfileService;
 import com.fitset.stats.service.ServiceMetricsService;
-import com.fitset.user.service.BodyWeightHistoryService;
-import com.fitset.user.service.UserAvoidedMuscleService;
-import com.fitset.user.service.UserProfileService;
-import com.fitset.user.service.UserSettingService;
+import com.fitset.user.usecase.AdminGetUserUseCase;
+import com.fitset.user.usecase.AdminGetUsersUseCase;
+import com.fitset.user.usecase.CreateBodyWeightHistoryUseCase;
+import com.fitset.user.usecase.CreateProfileUseCase;
+import com.fitset.user.usecase.DeleteBodyWeightHistoryUseCase;
+import com.fitset.user.usecase.GetAvoidedMusclesUseCase;
+import com.fitset.user.usecase.GetBodyWeightHistoriesUseCase;
+import com.fitset.user.usecase.GetProfileUseCase;
+import com.fitset.user.usecase.GetSettingUseCase;
+import com.fitset.user.usecase.UpdateAvoidedMusclesUseCase;
+import com.fitset.user.usecase.UpdateProfileUseCase;
+import com.fitset.user.usecase.UpdateSettingUseCase;
 import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import com.fitset.workout.usecase.DeleteWorkoutUseCase;
 import com.fitset.workout.usecase.GetWorkoutUseCase;
@@ -123,13 +131,29 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected ServiceMetricsService serviceMetricsService;
     @MockitoBean
-    protected UserProfileService userProfileService;
+    protected GetProfileUseCase getProfileUseCase;
     @MockitoBean
-    protected BodyWeightHistoryService bodyWeightHistoryService;
+    protected CreateProfileUseCase createProfileUseCase;
     @MockitoBean
-    protected UserAvoidedMuscleService userAvoidedMuscleService;
+    protected UpdateProfileUseCase updateProfileUseCase;
     @MockitoBean
-    protected UserSettingService userSettingService;
+    protected CreateBodyWeightHistoryUseCase createBodyWeightHistoryUseCase;
+    @MockitoBean
+    protected GetBodyWeightHistoriesUseCase getBodyWeightHistoriesUseCase;
+    @MockitoBean
+    protected DeleteBodyWeightHistoryUseCase deleteBodyWeightHistoryUseCase;
+    @MockitoBean
+    protected GetAvoidedMusclesUseCase getAvoidedMusclesUseCase;
+    @MockitoBean
+    protected UpdateAvoidedMusclesUseCase updateAvoidedMusclesUseCase;
+    @MockitoBean
+    protected GetSettingUseCase getSettingUseCase;
+    @MockitoBean
+    protected UpdateSettingUseCase updateSettingUseCase;
+    @MockitoBean
+    protected AdminGetUsersUseCase adminGetUsersUseCase;
+    @MockitoBean
+    protected AdminGetUserUseCase adminGetUserUseCase;
     @MockitoBean
     protected GetWorkoutsUseCase getWorkoutsUseCase;
     @MockitoBean
