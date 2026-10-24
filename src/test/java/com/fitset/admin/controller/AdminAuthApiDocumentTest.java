@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset.admin.dto.AdminResponse;
-import com.fitset.admin.dto.AdminTokenResponse;
+import com.fitset.auth.usecase.AdminGetMeUseCase;
+import com.fitset.auth.usecase.AdminLoginUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -24,7 +24,7 @@ class AdminAuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_로그인() throws Exception {
-        given(adminAuthService.login(any())).willReturn(AdminTokenResponse.of(ACCESS_TOKEN, 28800));
+        given(adminLoginUseCase.execute(any())).willReturn(AdminLoginUseCase.Output.of(ACCESS_TOKEN, 28800));
 
         mockMvc.perform(post("/api/v1/admin/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -50,8 +50,8 @@ class AdminAuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_내_정보_조회() throws Exception {
-        given(adminAuthService.getAdmin(LOGIN_ADMIN_ID))
-                .willReturn(new AdminResponse(LOGIN_ADMIN_ID, "operator", "운영자"));
+        given(adminGetMeUseCase.execute(new AdminGetMeUseCase.Input(LOGIN_ADMIN_ID)))
+                .willReturn(new AdminGetMeUseCase.Output(LOGIN_ADMIN_ID, "operator", "운영자"));
 
         mockMvc.perform(get("/api/v1/admin/me")
                         .header(HttpHeaders.AUTHORIZATION, adminBearer()))

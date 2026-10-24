@@ -1,4 +1,4 @@
-package com.fitset.auth.dto;
+package com.fitset.auth.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class ConsentResponseTest {
+class GetConsentsUseCaseTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
@@ -22,7 +22,7 @@ class ConsentResponseTest {
             List<UserConsent> latest = List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, "v1"));
 
             // when
-            ConsentResponse response = ConsentResponse.of("v1", false, latest);
+            GetConsentsUseCase.Output response = GetConsentsUseCase.Output.of("v1", false, latest);
 
             // then
             assertThat(response.terms()).isTrue();
@@ -34,7 +34,7 @@ class ConsentResponseTest {
         @Test
         void 현재_버전과_재동의_필요_여부를_그대로_담는다() {
             // when
-            ConsentResponse response = ConsentResponse.of("v2", true, List.of());
+            GetConsentsUseCase.Output response = GetConsentsUseCase.Output.of("v2", true, List.of());
 
             // then
             assertThat(response.version()).isEqualTo("v2");

@@ -1,7 +1,6 @@
 package com.fitset.auth.controller;
 
-import com.fitset.auth.dto.TokenResponse;
-import com.fitset.auth.service.TestLoginService;
+import com.fitset.auth.usecase.TestLoginUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -14,11 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TestLoginController {
 
-    private final TestLoginService testLoginService;
+    private final TestLoginUseCase testLoginUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/test-login")
-    public TokenResponse login() {
-        return TokenResponse.from(testLoginService.login());
+    public TestLoginUseCase.Output login() {
+        return testLoginUseCase.execute();
     }
 }

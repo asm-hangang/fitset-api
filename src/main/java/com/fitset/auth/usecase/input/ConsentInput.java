@@ -1,18 +1,16 @@
-package com.fitset.auth.dto;
+package com.fitset.auth.usecase.input;
 
 import com.fitset.auth.domain.ConsentType;
 import com.fitset.auth.domain.UserConsent;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
 
-public record ConsentRequest(
-        @NotBlank String version,
-        @NotNull Boolean ageOver14,
-        @NotNull Boolean terms,
-        @NotNull Boolean sensitiveHealth,
-        @NotNull Boolean analytics
+public record ConsentInput(
+        String version,
+        boolean ageOver14,
+        boolean terms,
+        boolean sensitiveHealth,
+        boolean analytics
 ) {
 
     public List<UserConsent> toConsents(UUID userId) {

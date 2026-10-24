@@ -1,9 +1,8 @@
 package com.fitset.auth.controller;
 
 import com.fitset._config.LoginUser;
-import com.fitset.auth.dto.ConsentRequest;
-import com.fitset.auth.dto.ConsentResponse;
-import com.fitset.auth.service.ConsentService;
+import com.fitset.auth.usecase.GetConsentsUseCase;
+import com.fitset.auth.usecase.UpdateConsentsUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ConsentController {
 
-    private final ConsentService consentService;
+    private final GetConsentsUseCase getConsentsUseCase;
+    private final UpdateConsentsUseCase updateConsentsUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/consents")
-    public ConsentResponse getConsents(@LoginUser UUID loginUserId) {
-        return consentService.getConsents(loginUserId);
+    public GetConsentsUseCase.Output getConsents(@LoginUser UUID loginUserId) {
+        return getConsentsUseCase.execute(new GetConsentsUseCase.Input(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -32,6 +32,6 @@ public class ConsentController {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody ConsentRequest request
     ) {
-        consentService.updateConsents(loginUserId, request);
+        updateConsentsUseCase.execute(new UpdateConsentsUseCase.Input(loginUserId, request.toInput()));
     }
 }

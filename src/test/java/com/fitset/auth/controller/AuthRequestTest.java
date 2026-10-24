@@ -1,4 +1,4 @@
-package com.fitset.auth.dto;
+package com.fitset.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,7 +25,7 @@ class AuthRequestTest {
 
         @Test
         void 유효하면_통과한다() {
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", ConsentFixture.allAgreed())))
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", ConsentFixture.allAgreedRequest())))
                     .isEmpty();
         }
 
@@ -58,7 +58,7 @@ class AuthRequestTest {
 
         @Test
         void 유효하면_통과한다() {
-            assertThat(VALIDATOR.validate(ConsentFixture.allAgreed())).isEmpty();
+            assertThat(VALIDATOR.validate(ConsentFixture.allAgreedRequest())).isEmpty();
         }
 
         @Test

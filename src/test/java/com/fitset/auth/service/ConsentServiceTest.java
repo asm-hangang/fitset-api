@@ -1,4 +1,4 @@
-package com.fitset.auth.component;
+package com.fitset.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -13,7 +13,6 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.auth.domain.ConsentProperties;
 import com.fitset.auth.domain.ConsentType;
 import com.fitset.auth.domain.UserConsent;
-import com.fitset.auth.dto.ConsentRequest;
 import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import java.util.List;
@@ -26,15 +25,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class ConsentRecorderTest {
+class ConsentServiceTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Mock
     UserConsentRepository userConsentRepository;
 
-    ConsentRecorder consentRecorder() {
-        return new ConsentRecorder(new ConsentProperties(ConsentFixture.VERSION), userConsentRepository);
+    ConsentService consentService() {
+        return new ConsentService(new ConsentProperties(ConsentFixture.VERSION), userConsentRepository);
     }
 
     @Nested
@@ -42,7 +41,7 @@ class ConsentRecorderTest {
 
         @Test
         void 버전이_현재와_다르면_CONSENT_VERSION_OUTDATED_예외() {
-            assertThatThrownBy(() -> consentRecorder().record(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
+            assertThatThrownBy(() -> consentService().record(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
@@ -52,7 +51,7 @@ class ConsentRecorderTest {
 
         @Test
         void 필수_항목을_거부하면_CONSENT_REQUIRED_예외() {
-            assertThatThrownBy(() -> consentRecorder().record(USER_ID, ConsentFixture.withoutSensitiveHealth()))
+            assertThatThrownBy(() -> consentService().record(USER_ID, ConsentFixture.withoutSensitiveHealth()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -66,7 +65,7 @@ class ConsentRecorderTest {
             given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
             // when
-            consentRecorder().record(USER_ID, ConsentFixture.requiredOnly());
+            consentService().record(USER_ID, ConsentFixture.requiredOnly());
 
             // then
             assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
@@ -84,7 +83,7 @@ class ConsentRecorderTest {
                     .willReturn(ConsentFixture.allAgreed().toConsents(USER_ID));
 
             // when
-            consentRecorder().record(USER_ID, ConsentFixture.requiredOnly());
+            consentService().record(USER_ID, ConsentFixture.requiredOnly());
 
             // then
             assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed)
@@ -98,7 +97,7 @@ class ConsentRecorderTest {
                     .willReturn(ConsentFixture.allAgreed("2026-01-01").toConsents(USER_ID));
 
             // when
-            consentRecorder().record(USER_ID, ConsentFixture.allAgreed());
+            consentService().record(USER_ID, ConsentFixture.allAgreed());
 
             // then
             assertThat(saved()).hasSize(4)

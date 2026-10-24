@@ -13,15 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset.auth.domain.AuthProvider;
-import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.domain.LoginResult;
-import com.fitset.auth.domain.RegisteredUser;
-import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.usecase.LoginUseCase;
+import com.fitset.auth.usecase.RefreshTokenUseCase;
+import com.fitset.auth.usecase.output.UserOutput;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
@@ -31,11 +28,9 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 소셜_로그인() throws Exception {
-        SocialUser user = new SocialUser(AuthProvider.KAKAO, "kakao-3812345678", "fitset.user@kakao.com");
-        ReflectionTestUtils.setField(user, "id", LOGIN_USER_ID);
-        given(authService.login(any()))
-                .willReturn(new LoginResult(new RegisteredUser(user, true),
-                        new AuthToken(ACCESS_TOKEN, REFRESH_TOKEN, 900), false, false));
+        given(loginUseCase.execute(any())).willReturn(new LoginUseCase.Output(
+                "Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900, true, false, false,
+                new UserOutput(LOGIN_USER_ID, "KAKAO", "fitset.user@kakao.com")));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -86,7 +81,8 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 액세스_토큰_재발급() throws Exception {
-        given(authService.refresh(any())).willReturn(new AuthToken(ACCESS_TOKEN, REFRESH_TOKEN, 900));
+        given(refreshTokenUseCase.execute(any()))
+                .willReturn(new RefreshTokenUseCase.Output("Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900));
 
         mockMvc.perform(post("/api/v1/auth/token/refresh")
                         .contentType(MediaType.APPLICATION_JSON)

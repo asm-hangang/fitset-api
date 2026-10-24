@@ -1,6 +1,5 @@
-package com.fitset.auth.component;
+package com.fitset.auth.jwt;
 
-import com.fitset.auth.jwt.TokenProperties;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;

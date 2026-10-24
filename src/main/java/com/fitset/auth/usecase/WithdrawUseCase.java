@@ -1,4 +1,4 @@
-package com.fitset.auth.service;
+package com.fitset.auth.usecase;
 
 import com.fitset.auth.client.KakaoUnlinkClient;
 import com.fitset.auth.domain.AuthProvider;
@@ -8,6 +8,7 @@ import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.notification.repository.PushTokenRepository;
+import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
@@ -20,17 +21,16 @@ import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.user.repository.UserSettingRepository;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
-import com.fitset.routine.repository.RoutineRepository;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
+@Component
 @RequiredArgsConstructor
 @Transactional
-public class WithdrawalService {
+public class WithdrawUseCase {
 
     private final NotificationRepository notificationRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
@@ -52,26 +52,32 @@ public class WithdrawalService {
     private final UserRepository userRepository;
     private final KakaoUnlinkClient kakaoUnlinkClient;
 
-    public void withdraw(UUID loginUserId) {
-        Optional<SocialUser> user = userRepository.findById(loginUserId);
-        notificationRepository.deleteAllInvolvingUser(loginUserId);
-        feedCommentLikeRepository.deleteAllInvolvingUser(loginUserId);
-        feedCommentRepository.deleteAllInvolvingUser(loginUserId);
-        feedLikeRepository.deleteAllInvolvingUser(loginUserId);
-        followRepository.deleteAllInvolvingUser(loginUserId);
-        blockRepository.deleteAllInvolvingUser(loginUserId);
-        feedRepository.deleteAllByUserId(loginUserId);
-        workoutHeartRateRepository.deleteAllByUserId(loginUserId);
-        workoutRepository.deleteAllByUserId(loginUserId);
-        routineRepository.deleteAllByUserId(loginUserId);
-        bodyWeightHistoryRepository.deleteAllByUserId(loginUserId);
-        userAvoidedMuscleRepository.deleteAllByUserId(loginUserId);
-        userSettingRepository.deleteByUserId(loginUserId);
-        userProfileRepository.deleteByUserId(loginUserId);
-        pushTokenRepository.deleteAllByUserId(loginUserId);
-        refreshTokenRepository.deleteByUserId(loginUserId);
-        userConsentRepository.deleteAllByUserId(loginUserId);
-        userRepository.deleteById(loginUserId);
+    public record Input(
+            UUID loginUserId
+    ) {
+    }
+
+    public void execute(Input input) {
+        UUID userId = input.loginUserId();
+        Optional<SocialUser> user = userRepository.findById(userId);
+        notificationRepository.deleteAllInvolvingUser(userId);
+        feedCommentLikeRepository.deleteAllInvolvingUser(userId);
+        feedCommentRepository.deleteAllInvolvingUser(userId);
+        feedLikeRepository.deleteAllInvolvingUser(userId);
+        followRepository.deleteAllInvolvingUser(userId);
+        blockRepository.deleteAllInvolvingUser(userId);
+        feedRepository.deleteAllByUserId(userId);
+        workoutHeartRateRepository.deleteAllByUserId(userId);
+        workoutRepository.deleteAllByUserId(userId);
+        routineRepository.deleteAllByUserId(userId);
+        bodyWeightHistoryRepository.deleteAllByUserId(userId);
+        userAvoidedMuscleRepository.deleteAllByUserId(userId);
+        userSettingRepository.deleteByUserId(userId);
+        userProfileRepository.deleteByUserId(userId);
+        pushTokenRepository.deleteAllByUserId(userId);
+        refreshTokenRepository.deleteByUserId(userId);
+        userConsentRepository.deleteAllByUserId(userId);
+        userRepository.deleteById(userId);
         user.filter(socialUser -> socialUser.getProvider() == AuthProvider.KAKAO)
                 .ifPresent(socialUser -> kakaoUnlinkClient.unlink(socialUser.getProviderUserId()));
     }

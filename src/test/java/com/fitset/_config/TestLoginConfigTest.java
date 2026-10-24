@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.fitset._common.exception.custom.FitsetInitializationException;
-import com.fitset.auth.component.AuthTokenManager;
+import com.fitset.auth.service.AuthTokenService;
 import com.fitset.auth.controller.TestLoginController;
 import com.fitset.auth.domain.TestLoginProperties;
 import com.fitset.auth.repository.UserRepository;
-import com.fitset.auth.service.TestLoginService;
+import com.fitset.auth.usecase.TestLoginUseCase;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -19,9 +19,9 @@ class TestLoginConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
-            .withUserConfiguration(TestLoginConfig.class, TestLoginService.class, TestLoginController.class)
+            .withUserConfiguration(TestLoginConfig.class, TestLoginUseCase.class, TestLoginController.class)
             .withBean(UserRepository.class, () -> mock(UserRepository.class))
-            .withBean(AuthTokenManager.class, () -> mock(AuthTokenManager.class));
+            .withBean(AuthTokenService.class, () -> mock(AuthTokenService.class));
 
     @Nested
     class 테스트_로그인은_dev_프로필에서만_뜬다 {
@@ -32,7 +32,7 @@ class TestLoginConfigTest {
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
                     .run(context -> assertThat(context).hasNotFailed()
                             .hasSingleBean(TestLoginProperties.class)
-                            .hasSingleBean(TestLoginService.class)
+                            .hasSingleBean(TestLoginUseCase.class)
                             .hasSingleBean(TestLoginController.class));
         }
 
@@ -42,7 +42,7 @@ class TestLoginConfigTest {
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
                     .run(context -> assertThat(context).hasNotFailed()
                             .doesNotHaveBean(TestLoginProperties.class)
-                            .doesNotHaveBean(TestLoginService.class)
+                            .doesNotHaveBean(TestLoginUseCase.class)
                             .doesNotHaveBean(TestLoginController.class));
         }
 
