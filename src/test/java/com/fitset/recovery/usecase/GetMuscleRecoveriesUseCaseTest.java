@@ -1,4 +1,4 @@
-package com.fitset.recovery.service;
+package com.fitset.recovery.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -16,13 +16,12 @@ import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.fixture.exercise.MuscleFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.recovery.dao.MuscleRecoveryDao;
+import com.fitset.recovery.repository.MuscleRecoveryQueryDslRepository;
 import com.fitset.recovery.domain.ExerciseLoad;
-import com.fitset.recovery.dto.MuscleRecoveryResponse;
-import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.recovery.usecase.output.MuscleRecoveryOutput;
+import com.fitset.user.service.UserProfileService;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -33,10 +32,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class MuscleRecoveryServiceTest {
+class GetMuscleRecoveriesUseCaseTest {
 
     @Mock
-    MuscleRecoveryDao muscleRecoveryDao;
+    MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
 
     @Mock
     MuscleRepository muscleRepository;
@@ -45,10 +44,10 @@ class MuscleRecoveryServiceTest {
     ExerciseMuscleRepository exerciseMuscleRepository;
 
     @Mock
-    UserProfileRepository userProfileRepository;
+    UserProfileService userProfileService;
 
     @InjectMocks
-    MuscleRecoveryService muscleRecoveryService;
+    GetMuscleRecoveriesUseCase getMuscleRecoveriesUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final Muscle 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
@@ -60,14 +59,14 @@ class MuscleRecoveryServiceTest {
     }
 
     private void 방금_끝낸_운동이_있다(UUID benchId, int setCount) {
-        given(muscleRecoveryDao.findExerciseLoadsOwnedBy(any(), any()))
+        given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
                 .willReturn(List.of(new ExerciseMuscle(benchId, 가슴.getId(), MuscleRole.PRIMARY),
                         new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY)));
     }
 
-    private int 회복도(List<MuscleRecoveryResponse> recoveries, Muscle muscle) {
+    private int 회복도(List<MuscleRecoveryOutput> recoveries, Muscle muscle) {
         return recoveries.stream()
                 .filter(recovery -> recovery.muscleId().equals(muscle.getId()))
                 .findFirst()
@@ -80,12 +79,11 @@ class MuscleRecoveryServiceTest {
 
         @Test
         void 기록이_없으면_전_부위가_100_이다() {
-            given(muscleRecoveryDao.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
+            given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
-            given(userProfileRepository.findByUserId(loginUserId))
-                    .willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
+            given(userProfileService.getProfile(loginUserId)).willReturn(UserProfileFixture.profile(loginUserId));
 
-            List<MuscleRecoveryResponse> recoveries = muscleRecoveryService.getMuscleRecoveries(loginUserId);
+            List<MuscleRecoveryOutput> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
 
             assertThat(recoveries).hasSize(2).allSatisfy(recovery -> {
                 assertThat(recovery.recoveryRate()).isEqualTo(100);
@@ -96,10 +94,9 @@ class MuscleRecoveryServiceTest {
         @Test
         void 방금_끝낸_운동은_친_부위의_회복도를_떨어뜨린다() {
             방금_끝낸_운동이_있다(UUID.randomUUID(), 7);
-            given(userProfileRepository.findByUserId(loginUserId))
-                    .willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
+            given(userProfileService.getProfile(loginUserId)).willReturn(UserProfileFixture.profile(loginUserId));
 
-            List<MuscleRecoveryResponse> recoveries = muscleRecoveryService.getMuscleRecoveries(loginUserId);
+            List<MuscleRecoveryOutput> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
 
             assertThat(회복도(recoveries, 가슴)).isEqualTo(50);
             assertThat(회복도(recoveries, 삼두)).isEqualTo(75);
@@ -107,11 +104,12 @@ class MuscleRecoveryServiceTest {
 
         @Test
         void 프로필이_없으면_PROFILE_NOT_FOUND_예외() {
-            given(muscleRecoveryDao.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
+            given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
-            given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.empty());
+            given(userProfileService.getProfile(loginUserId))
+                    .willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
 
-            assertThatThrownBy(() -> muscleRecoveryService.getMuscleRecoveries(loginUserId))
+            assertThatThrownBy(() -> getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items())
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
