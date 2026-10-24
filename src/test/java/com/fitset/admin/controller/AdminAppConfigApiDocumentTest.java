@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset.appconfig.dto.AppConfigResponse;
+import com.fitset.appconfig.usecase.GetAppConfigUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -20,7 +20,7 @@ class AdminAppConfigApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_앱_설정_조회() throws Exception {
-        given(appConfigService.getAppConfig()).willReturn(new AppConfigResponse(
+        given(getAppConfigUseCase.execute()).willReturn(new GetAppConfigUseCase.Output(
                 "1.2.0", "1.2.0",
                 "https://play.google.com/store/apps/details?id=com.fitset.app",
                 "https://apps.apple.com/kr/app/fitset/id0000000000",

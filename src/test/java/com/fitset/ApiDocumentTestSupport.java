@@ -9,7 +9,8 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset._config.JwtAuthenticationFilter;
 import com.fitset.auth.jwt.JwtProvider;
-import com.fitset.appconfig.service.AppConfigService;
+import com.fitset.appconfig.usecase.AdminUpdateAppConfigUseCase;
+import com.fitset.appconfig.usecase.GetAppConfigUseCase;
 import com.fitset.auth.service.AdminAuthService;
 import com.fitset.auth.service.AuthService;
 import com.fitset.auth.service.ConsentService;
@@ -78,7 +79,9 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected AdminAuthService adminAuthService;
     @MockitoBean
-    protected AppConfigService appConfigService;
+    protected GetAppConfigUseCase getAppConfigUseCase;
+    @MockitoBean
+    protected AdminUpdateAppConfigUseCase adminUpdateAppConfigUseCase;
     @MockitoBean
     protected AuthService authService;
     @MockitoBean
