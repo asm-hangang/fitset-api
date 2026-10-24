@@ -17,7 +17,7 @@ import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.fixture.workout.WorkoutPersister;
-import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
+import com.fitset.fixture.routine.RoutinePersister;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.workout.domain.Workout;
@@ -50,7 +50,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         return commitBody(null, exerciseId);
     }
 
-    private String commitBody(UUID workoutTemplateId, UUID exerciseId) {
+    private String commitBody(UUID routineId, UUID exerciseId) {
         return """
                 {
                   "clientId": "%s",
@@ -67,7 +67,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     }
                   ],
                   "feed": { "content": "오운완", "visibility": "PRIVATE", "hideWeight": true }
-                }""".formatted(UUID.randomUUID(), workoutTemplateId == null ? "null" : "\"" + workoutTemplateId + "\"", exerciseId);
+                }""".formatted(UUID.randomUUID(), routineId == null ? "null" : "\"" + routineId + "\"", exerciseId);
     }
 
     @Nested
@@ -112,12 +112,12 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 루틴으로_시작한_운동_기록이면_routineId가_남는다() throws Exception {
             UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
-            UUID workoutId = 커밋한다(userId, commitBody(workoutTemplateId, bench.getId()));
+            UUID routineId = RoutinePersister.persistChestTemplate(em, userId, bench);
+            UUID workoutId = 커밋한다(userId, commitBody(routineId, bench.getId()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                    .andExpect(jsonPath("$.routineId").value(workoutTemplateId.toString()));
+                    .andExpect(jsonPath("$.routineId").value(routineId.toString()));
         }
 
         @Test
@@ -135,12 +135,12 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_routineId여도_201로_시작된다() throws Exception {
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutTemplateId = WorkoutTemplatePersister.persistChestTemplate(em, UUID.randomUUID(), bench);
+            UUID routineId = RoutinePersister.persistChestTemplate(em, UUID.randomUUID(), bench);
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(workoutTemplateId, bench.getId())))
+                            .content(commitBody(routineId, bench.getId())))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").exists());
         }
@@ -882,7 +882,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID userId = UUID.randomUUID();
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = WorkoutTemplatePersister.persistChestTemplate(em, userId, bench);
+            UUID routineId = RoutinePersister.persistChestTemplate(em, userId, bench);
             UUID older = WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench,
                     Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z"));
             UUID newer = WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench,

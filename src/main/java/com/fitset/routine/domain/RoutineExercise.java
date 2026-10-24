@@ -1,6 +1,8 @@
-package com.fitset.workouttemplate.domain;
+package com.fitset.routine.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,11 +25,13 @@ import org.hibernate.annotations.BatchSize;
 @Table(name = "workout_exercise_template")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutExerciseTemplate extends BaseEntity {
+public class RoutineExercise extends BaseEntity {
+
+    private static final int MAX_SETS = 100;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_template_id", nullable = false)
-    private WorkoutTemplate workoutTemplate;
+    private Routine routine;
 
     @Column(name = "exercise_id", nullable = false)
     private UUID exerciseId;
@@ -35,19 +39,22 @@ public class WorkoutExerciseTemplate extends BaseEntity {
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
-    @OneToMany(mappedBy = "workoutExerciseTemplate", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "routineExercise", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
     @BatchSize(size = 100)
-    private final List<WorkoutExerciseSetTemplate> sets = new ArrayList<>();
+    private final List<RoutineSet> sets = new ArrayList<>();
 
-    WorkoutExerciseTemplate(WorkoutTemplate workoutTemplate, UUID exerciseId, int sortOrder) {
-        this.workoutTemplate = workoutTemplate;
+    RoutineExercise(Routine routine, UUID exerciseId, int sortOrder) {
+        this.routine = routine;
         this.exerciseId = exerciseId;
         this.sortOrder = sortOrder;
     }
 
-    public WorkoutExerciseSetTemplate addSet(BigDecimal defaultWeight, int targetReps, int targetDuration) {
-        WorkoutExerciseSetTemplate set = new WorkoutExerciseSetTemplate(
+    public RoutineSet addSet(BigDecimal defaultWeight, int targetReps, int targetDuration) {
+        if (sets.size() >= MAX_SETS) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        RoutineSet set = new RoutineSet(
                 this, sets.size(), defaultWeight, targetReps, targetDuration);
         sets.add(set);
 

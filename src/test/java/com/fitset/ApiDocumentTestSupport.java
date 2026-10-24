@@ -34,7 +34,11 @@ import com.fitset.user.service.UserProfileService;
 import com.fitset.user.service.UserSettingService;
 import com.fitset.workout.service.WorkoutQueryService;
 import com.fitset.workout.service.WorkoutService;
-import com.fitset.workouttemplate.service.WorkoutTemplateService;
+import com.fitset.routine.usecase.CreateRoutineUseCase;
+import com.fitset.routine.usecase.DeleteRoutineUseCase;
+import com.fitset.routine.usecase.GetRoutineUseCase;
+import com.fitset.routine.usecase.GetRoutinesUseCase;
+import com.fitset.routine.usecase.UpdateRoutineUseCase;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -116,7 +120,15 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected WorkoutService workoutService;
     @MockitoBean
-    protected WorkoutTemplateService workoutTemplateService;
+    protected GetRoutinesUseCase getRoutinesUseCase;
+    @MockitoBean
+    protected GetRoutineUseCase getRoutineUseCase;
+    @MockitoBean
+    protected CreateRoutineUseCase createRoutineUseCase;
+    @MockitoBean
+    protected UpdateRoutineUseCase updateRoutineUseCase;
+    @MockitoBean
+    protected DeleteRoutineUseCase deleteRoutineUseCase;
 
     protected MockMvc mockMvc;
 
