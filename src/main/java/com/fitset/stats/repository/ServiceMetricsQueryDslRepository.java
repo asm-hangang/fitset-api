@@ -1,4 +1,4 @@
-package com.fitset.stats.dao;
+package com.fitset.stats.repository;
 
 import static com.fitset.auth.domain.QSocialUser.socialUser;
 import static com.fitset.workout.domain.QWorkout.workout;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class ServiceMetricsDao {
+public class ServiceMetricsQueryDslRepository {
 
     private static final DateExpression<LocalDate> SIGNUP_DATE =
             Expressions.dateTemplate(LocalDate.class, "cast({0} + 9 hour as LocalDate)", socialUser.createdAt);

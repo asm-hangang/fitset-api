@@ -10,10 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset.admin.dto.AdminDashboardResponse;
 import com.fitset.stats.domain.DailySignup;
 import com.fitset.stats.domain.DailyWorkout;
 import com.fitset.stats.domain.MetricsPeriod;
+import com.fitset.stats.usecase.AdminGetDashboardUseCase;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,7 +24,7 @@ class AdminDashboardApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_대시보드_조회() throws Exception {
-        given(serviceMetricsService.getDashboard()).willReturn(AdminDashboardResponse.of(
+        given(adminGetDashboardUseCase.execute()).willReturn(AdminGetDashboardUseCase.Output.of(
                 MetricsPeriod.recentDaysUntil(Instant.parse("2026-10-01T03:00:00Z")),
                 1280,
                 15420,

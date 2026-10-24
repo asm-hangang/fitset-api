@@ -33,7 +33,7 @@ import com.fitset.social.service.FeedQueryService;
 import com.fitset.social.service.FeedService;
 import com.fitset.social.service.FollowService;
 import com.fitset.social.service.SocialProfileService;
-import com.fitset.stats.service.ServiceMetricsService;
+import com.fitset.stats.usecase.AdminGetDashboardUseCase;
 import com.fitset.user.usecase.AdminGetUserUseCase;
 import com.fitset.user.usecase.AdminGetUsersUseCase;
 import com.fitset.user.usecase.CreateBodyWeightHistoryUseCase;
@@ -135,7 +135,7 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected BlockService blockService;
     @MockitoBean
-    protected ServiceMetricsService serviceMetricsService;
+    protected AdminGetDashboardUseCase adminGetDashboardUseCase;
     @MockitoBean
     protected GetProfileUseCase getProfileUseCase;
     @MockitoBean
