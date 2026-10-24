@@ -52,11 +52,16 @@ public record OAuthProperties(
 
     public record Apple(
             String certsUri,
-            List<String> clientIds
+            List<String> clientIds,
+            String tokenUri,
+            String revokeUri,
+            String teamId,
+            String keyId,
+            String privateKey
     ) {
 
         public Apple {
-            if (StringUtils.isBlank(certsUri)) {
+            if (StringUtils.isAnyBlank(certsUri, tokenUri, revokeUri)) {
                 throw new FitsetInitializationException(InitializationErrorCode.OAUTH_APPLE_PROPERTIES_EMPTY);
             }
             clientIds = clientIds == null ? List.of() : List.copyOf(clientIds);

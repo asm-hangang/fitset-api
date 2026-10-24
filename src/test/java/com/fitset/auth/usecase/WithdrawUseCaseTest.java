@@ -5,9 +5,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.auth.client.AppleTokenClient;
 import com.fitset.auth.client.KakaoUnlinkClient;
+import com.fitset.auth.domain.AppleToken;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.repository.AppleTokenRepository;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
@@ -55,9 +58,11 @@ class WithdrawUseCaseTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock PushTokenRepository pushTokenRepository;
     @Mock RefreshTokenRepository refreshTokenRepository;
+    @Mock AppleTokenRepository appleTokenRepository;
     @Mock UserConsentRepository userConsentRepository;
     @Mock UserRepository userRepository;
     @Mock KakaoUnlinkClient kakaoUnlinkClient;
+    @Mock AppleTokenClient appleTokenClient;
 
     @InjectMocks
     WithdrawUseCase withdrawUseCase;
@@ -125,6 +130,29 @@ class WithdrawUseCaseTest {
 
             verify(userRepository).deleteById(userId);
             verify(kakaoUnlinkClient, never()).unlink(any());
+        }
+
+        @Test
+        void 애플_refresh_token_을_보관하고_있으면_revoke_하고_지운다() {
+            given(userRepository.findById(userId))
+                    .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
+            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(new AppleToken(userId, "apple-refresh")));
+
+            탈퇴한다();
+
+            verify(appleTokenClient).revoke("apple-refresh");
+            verify(appleTokenRepository).deleteByUserId(userId);
+        }
+
+        @Test
+        void 보관한_애플_토큰이_없으면_revoke_를_부르지_않는다() {
+            given(userRepository.findById(userId))
+                    .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
+            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
+
+            탈퇴한다();
+
+            verify(appleTokenClient, never()).revoke(any());
         }
     }
 }

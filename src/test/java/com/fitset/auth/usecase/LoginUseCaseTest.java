@@ -9,12 +9,15 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.auth.client.AppleTokenClient;
 import com.fitset.auth.client.SocialIdentityVerifier;
+import com.fitset.auth.domain.AppleToken;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.ConsentProperties;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.repository.AppleTokenRepository;
 import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.auth.service.AuthTokenService;
@@ -27,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -38,9 +42,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 class LoginUseCaseTest {
 
     @Mock SocialIdentityVerifier socialIdentityVerifier;
+    @Mock AppleTokenClient appleTokenClient;
     @Mock UserRepository userRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock UserConsentRepository userConsentRepository;
+    @Mock AppleTokenRepository appleTokenRepository;
     @Mock AuthTokenService authTokenService;
     @Mock ConsentService consentService;
 
@@ -50,11 +56,21 @@ class LoginUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        loginUseCase = new LoginUseCase(socialIdentityVerifier, userRepository, userProfileRepository,
-                userConsentRepository, authTokenService, consentService, new ConsentProperties(ConsentFixture.VERSION));
+        loginUseCase = new LoginUseCase(socialIdentityVerifier, appleTokenClient, userRepository, userProfileRepository,
+                userConsentRepository, appleTokenRepository, authTokenService, consentService,
+                new ConsentProperties(ConsentFixture.VERSION));
         given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
         given(authTokenService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
+        given(socialIdentityVerifier.verify(AuthProvider.APPLE, "identity-token"))
+                .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
+    }
+
+    private void 가입된_애플_사용자가_있다() {
+        SocialUser user = new SocialUser(AuthProvider.APPLE, "apple-123", "user@privaterelay.appleid.com");
+        ReflectionTestUtils.setField(user, "id", userId);
+        given(userRepository.findByProviderAndProviderUserId(AuthProvider.APPLE, "apple-123"))
+                .willReturn(Optional.of(user));
     }
 
     private SocialUser 사용자() {
@@ -86,7 +102,7 @@ class LoginUseCaseTest {
         void 동의가_없으면_CONSENT_REQUIRED_예외이고_가입시키지_않는다() {
             처음_보는_사용자다();
 
-            assertThatThrownBy(() -> loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null)))
+            assertThatThrownBy(() -> loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -98,7 +114,7 @@ class LoginUseCaseTest {
             처음_보는_사용자다();
 
             LoginUseCase.Output output =
-                    loginUseCase.execute(new LoginUseCase.Input("kakao", "token", ConsentFixture.allAgreed()));
+                    loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, ConsentFixture.allAgreed()));
 
             assertThat(output.isNewUser()).isTrue();
             assertThat(output.user().id()).isEqualTo(userId);
@@ -117,7 +133,7 @@ class LoginUseCaseTest {
         void 동의_없이도_로그인되고_신규로_표시하지_않는다() {
             가입된_사용자가_있다();
 
-            LoginUseCase.Output output = loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null));
+            LoginUseCase.Output output = loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null));
 
             assertThat(output.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
@@ -129,7 +145,7 @@ class LoginUseCaseTest {
             가입된_사용자가_있다();
             given(userProfileRepository.existsByUserId(userId)).willReturn(true);
 
-            assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null)).hasProfile()).isTrue();
+            assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null)).hasProfile()).isTrue();
         }
 
         @Test
@@ -137,7 +153,7 @@ class LoginUseCaseTest {
             가입된_사용자가_있다();
             given(userConsentRepository.existsByUserIdAndVersion(userId, ConsentFixture.VERSION)).willReturn(false);
 
-            assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null)).consentRequired()).isTrue();
+            assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null)).consentRequired()).isTrue();
         }
 
         @Test
@@ -145,7 +161,64 @@ class LoginUseCaseTest {
             가입된_사용자가_있다();
             given(userConsentRepository.existsByUserIdAndVersion(userId, ConsentFixture.VERSION)).willReturn(true);
 
-            assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null)).consentRequired()).isFalse();
+            assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null)).consentRequired()).isFalse();
+        }
+    }
+
+    @Nested
+    class 애플_로그인은_authorization_code_를_교환해_refresh_token_을_보관한다 {
+
+        private final LoginUseCase.Input appleInput = new LoginUseCase.Input("apple", "identity-token", "auth-code", null);
+
+        @Test
+        void 교환에_성공하면_새_토큰을_저장한다() {
+            가입된_애플_사용자가_있다();
+            given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.of("apple-refresh"));
+            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
+            given(appleTokenRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+            loginUseCase.execute(appleInput);
+
+            ArgumentCaptor<AppleToken> captor = ArgumentCaptor.forClass(AppleToken.class);
+            verify(appleTokenRepository).save(captor.capture());
+            assertThat(captor.getValue().getUserId()).isEqualTo(userId);
+            assertThat(captor.getValue().getRefreshToken()).isEqualTo("apple-refresh");
+        }
+
+        @Test
+        void 이미_보관한_토큰이_있으면_새_값으로_덮어쓴다() {
+            가입된_애플_사용자가_있다();
+            AppleToken existing = new AppleToken(userId, "old-refresh");
+            given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.of("new-refresh"));
+            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
+
+            loginUseCase.execute(appleInput);
+
+            assertThat(existing.getRefreshToken()).isEqualTo("new-refresh");
+            verify(appleTokenRepository, never()).save(any());
+        }
+
+        @Test
+        void 교환_결과가_없으면_아무것도_저장하지_않고_로그인은_된다() {
+            가입된_애플_사용자가_있다();
+            given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.empty());
+
+            LoginUseCase.Output output = loginUseCase.execute(appleInput);
+
+            assertThat(output.accessToken()).isEqualTo("access-jwt");
+            verify(appleTokenRepository, never()).save(any());
+        }
+
+        @Test
+        void 동의가_없어_가입이_막히면_코드를_교환하지_않는다() {
+            given(userRepository.findByProviderAndProviderUserId(AuthProvider.APPLE, "apple-123"))
+                    .willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> loginUseCase.execute(appleInput))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
+            verify(appleTokenClient, never()).exchange(any(), any());
         }
     }
 }

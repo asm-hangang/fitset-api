@@ -58,6 +58,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
                         .requestFields(
                                 fieldWithPath("provider").type(STRING).description("소셜 공급자 (KAKAO·GOOGLE, 대소문자 무관). 필수"),
                                 fieldWithPath("providerToken").type(STRING).description("소셜 SDK 가 준 공급자 토큰. 필수"),
+                                fieldWithPath("authorizationCode").type(STRING).description("Apple 로그인의 ASAuthorization authorizationCode. 로그인이 성공했을 때만 서버가 교환해 refresh token 을 보관하고 탈퇴 때 revoke 한다. 403(동의 필요) 응답을 받았으면 동의 뒤 같은 코드로 다시 보내면 된다. 다른 공급자는 생략").optional(),
                                 fieldWithPath("consent").type(OBJECT).description("가입 동의. 처음 보는 계정이면 필수, 이미 가입한 계정이면 무시").optional(),
                                 fieldWithPath("consent.version").type(STRING).description("동의 화면 버전. GET /api/v1/users/me/consents 의 version 과 같아야 한다"),
                                 fieldWithPath("consent.ageOver14").type(BOOLEAN).description("[필수] 만 14세 이상"),

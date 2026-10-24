@@ -128,6 +128,18 @@ CREATE TABLE IF NOT EXISTS refresh_token (
     CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- Apple 로그인 사용자의 Apple refresh token. 로그인 때 authorization code 를 교환해 두고, 탈퇴 때 revoke 에 쓴다(심사 지침 5.1.1(v)).
+CREATE TABLE IF NOT EXISTS apple_token (
+    id            BINARY(16)   NOT NULL,
+    user_id       BINARY(16)   NOT NULL,
+    refresh_token VARCHAR(512) NOT NULL,
+    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_apple_token_user (user_id),
+    CONSTRAINT fk_apple_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS equipment (
     id            BINARY(16)   NOT NULL,
     thumbnail_key VARCHAR(255) NOT NULL,
