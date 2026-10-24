@@ -1,4 +1,4 @@
-package com.fitset.auth.component;
+package com.fitset.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
 import com.fitset.auth.jwt.JwtProvider;
+import com.fitset.auth.jwt.RefreshTokenGenerator;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
@@ -32,7 +33,7 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class AuthTokenManagerTest {
+class AuthTokenServiceTest {
 
     @Mock
     RefreshTokenRepository refreshTokenRepository;
@@ -44,7 +45,7 @@ class AuthTokenManagerTest {
     JwtProvider jwtProvider;
 
     @InjectMocks
-    AuthTokenManager authTokenManager;
+    AuthTokenService authTokenService;
 
     @BeforeEach
     void setUp() {
@@ -64,7 +65,7 @@ class AuthTokenManagerTest {
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
 
             // when
-            AuthToken issued = authTokenManager.issue(userId);
+            AuthToken issued = authTokenService.issue(userId);
 
             // then
             ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
@@ -84,7 +85,7 @@ class AuthTokenManagerTest {
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
 
             // when
-            authTokenManager.issue(userId);
+            authTokenService.issue(userId);
 
             // then
             assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");
@@ -101,7 +102,7 @@ class AuthTokenManagerTest {
             given(refreshTokenRepository.findByTokenValue("bad-token")).willReturn(Optional.empty());
 
             // when & then
-            assertThatThrownBy(() -> authTokenManager.reissue("bad-token"))
+            assertThatThrownBy(() -> authTokenService.reissue("bad-token"))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID);
@@ -115,7 +116,7 @@ class AuthTokenManagerTest {
             given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
 
             // when & then
-            assertThatThrownBy(() -> authTokenManager.reissue("refresh-opaque"))
+            assertThatThrownBy(() -> authTokenService.reissue("refresh-opaque"))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
@@ -133,7 +134,7 @@ class AuthTokenManagerTest {
             given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
 
             // when
-            AuthToken rotated = authTokenManager.reissue("old-refresh");
+            AuthToken rotated = authTokenService.reissue("old-refresh");
 
             // then
             assertThat(rotated.refreshToken()).isEqualTo("new-refresh");
@@ -152,7 +153,7 @@ class AuthTokenManagerTest {
             UUID userId = UUID.randomUUID();
 
             // when
-            authTokenManager.revoke(userId);
+            authTokenService.revoke(userId);
 
             // then
             verify(refreshTokenRepository).deleteByUserId(userId);

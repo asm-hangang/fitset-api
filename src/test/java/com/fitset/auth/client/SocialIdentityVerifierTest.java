@@ -1,10 +1,9 @@
-package com.fitset.auth.component;
+package com.fitset.auth.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.auth.client.OAuthTokenVerifier;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset._common.exception.custom.FitsetClientErrorException;

@@ -1,4 +1,4 @@
-package com.fitset.auth.component;
+package com.fitset.auth.service;
 
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.RefreshToken;
@@ -9,11 +9,12 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import com.fitset.auth.jwt.RefreshTokenGenerator;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
 @RequiredArgsConstructor
-public class AuthTokenManager {
+public class AuthTokenService {
 
     private final JwtProvider jwtProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;

@@ -1,0 +1,38 @@
+package com.fitset.auth.usecase;
+
+import com.fitset.auth.domain.AuthToken;
+import com.fitset.auth.service.AuthTokenService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+@Transactional
+public class RefreshTokenUseCase {
+
+    private final AuthTokenService authTokenService;
+
+    public record Input(
+            String refreshToken
+    ) {
+    }
+
+    public record Output(
+            String tokenType,
+            String accessToken,
+            String refreshToken,
+            long accessTokenExpiresIn
+    ) {
+
+        private static final String TOKEN_TYPE = "Bearer";
+
+        static Output of(AuthToken token) {
+            return new Output(TOKEN_TYPE, token.accessToken(), token.refreshToken(), token.accessTokenExpiresIn());
+        }
+    }
+
+    public Output execute(Input input) {
+        return Output.of(authTokenService.reissue(input.refreshToken()));
+    }
+}

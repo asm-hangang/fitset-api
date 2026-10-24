@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset.auth.dto.ConsentResponse;
+import com.fitset.auth.usecase.GetConsentsUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -21,8 +21,8 @@ class ConsentApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 동의_상태_조회() throws Exception {
-        given(consentService.getConsents(LOGIN_USER_ID))
-                .willReturn(new ConsentResponse("2026-10-23", false, true, true, true, false));
+        given(getConsentsUseCase.execute(new GetConsentsUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetConsentsUseCase.Output("2026-10-23", false, true, true, true, false));
 
         mockMvc.perform(get("/api/v1/users/me/consents")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))

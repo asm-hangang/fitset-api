@@ -11,10 +11,14 @@ import com.fitset._config.JwtAuthenticationFilter;
 import com.fitset.auth.jwt.JwtProvider;
 import com.fitset.appconfig.usecase.AdminUpdateAppConfigUseCase;
 import com.fitset.appconfig.usecase.GetAppConfigUseCase;
-import com.fitset.auth.service.AdminAuthService;
-import com.fitset.auth.service.AuthService;
-import com.fitset.auth.service.ConsentService;
-import com.fitset.auth.service.WithdrawalService;
+import com.fitset.auth.usecase.AdminGetMeUseCase;
+import com.fitset.auth.usecase.AdminLoginUseCase;
+import com.fitset.auth.usecase.GetConsentsUseCase;
+import com.fitset.auth.usecase.LoginUseCase;
+import com.fitset.auth.usecase.LogoutUseCase;
+import com.fitset.auth.usecase.RefreshTokenUseCase;
+import com.fitset.auth.usecase.UpdateConsentsUseCase;
+import com.fitset.auth.usecase.WithdrawUseCase;
 import com.fitset.exercise.usecase.GetEquipmentsUseCase;
 import com.fitset.exercise.usecase.GetExerciseUseCase;
 import com.fitset.exercise.usecase.GetExercisesUseCase;
@@ -109,17 +113,25 @@ public abstract class ApiDocumentTestSupport {
     private JwtProvider jwtProvider;
 
     @MockitoBean
-    protected AdminAuthService adminAuthService;
+    protected AdminLoginUseCase adminLoginUseCase;
+    @MockitoBean
+    protected AdminGetMeUseCase adminGetMeUseCase;
     @MockitoBean
     protected GetAppConfigUseCase getAppConfigUseCase;
     @MockitoBean
     protected AdminUpdateAppConfigUseCase adminUpdateAppConfigUseCase;
     @MockitoBean
-    protected AuthService authService;
+    protected LoginUseCase loginUseCase;
     @MockitoBean
-    protected WithdrawalService withdrawalService;
+    protected RefreshTokenUseCase refreshTokenUseCase;
     @MockitoBean
-    protected ConsentService consentService;
+    protected LogoutUseCase logoutUseCase;
+    @MockitoBean
+    protected WithdrawUseCase withdrawUseCase;
+    @MockitoBean
+    protected GetConsentsUseCase getConsentsUseCase;
+    @MockitoBean
+    protected UpdateConsentsUseCase updateConsentsUseCase;
     @MockitoBean
     protected GetExercisesUseCase getExercisesUseCase;
     @MockitoBean
