@@ -1,0 +1,234 @@
+package com.fitset.report.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.fixture.social.FeedFixture;
+import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.report.domain.Report;
+import com.fitset.report.domain.ReportReason;
+import com.fitset.report.domain.ReportStatus;
+import com.fitset.report.domain.ReportTargetType;
+import com.fitset.report.repository.ReportRepository;
+import com.fitset.social.domain.Feed;
+import com.fitset.social.domain.FeedComment;
+import com.fitset.social.repository.FeedCommentRepository;
+import com.fitset.social.repository.FeedRepository;
+import com.fitset.user.repository.UserProfileRepository;
+import com.fitset.workout.domain.Workout;
+import com.fitset.workout.repository.WorkoutRepository;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(MockitoExtension.class)
+class CreateReportUseCaseTest {
+
+    private static final String DETAIL = "광고 링크를 반복해서 올립니다";
+
+    @Mock ReportRepository reportRepository;
+    @Mock FeedRepository feedRepository;
+    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock UserProfileRepository userProfileRepository;
+    @Mock WorkoutRepository workoutRepository;
+    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
+    @Mock MuscleRepository muscleRepository;
+    @InjectMocks CreateReportUseCase createReportUseCase;
+
+    private final UUID reporter = UUID.randomUUID();
+    private final UUID author = UUID.randomUUID();
+    private final UUID targetId = UUID.randomUUID();
+
+    private void 신고(ReportTargetType targetType) {
+        createReportUseCase.execute(new CreateReportUseCase.Input(reporter, targetType, targetId, ReportReason.SPAM, DETAIL));
+    }
+
+    private void 처음_신고한다(ReportTargetType targetType) {
+        given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, targetType, targetId)).willReturn(false);
+    }
+
+    private Report 저장된_신고() {
+        ArgumentCaptor<Report> captor = ArgumentCaptor.forClass(Report.class);
+        verify(reportRepository).save(captor.capture());
+
+        return captor.getValue();
+    }
+
+    @Nested
+    class 사용자는_피드를_신고할_수_있다 {
+
+        private Feed 피드가_있다() {
+            CreateWorkoutUseCase.Input workoutInput = WorkoutFixture
+                    .benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID()).toInput(author);
+            Workout workout = workoutInput.toWorkout();
+            ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
+            Feed feed = workoutInput.toFeed(workout);
+            given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
+            given(workoutRepository.findById(workout.getId())).willReturn(Optional.of(workout));
+
+            return feed;
+        }
+
+        @Test
+        void 이미_신고한_피드면_다시_저장하지_않는다() {
+            given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, ReportTargetType.FEED, targetId))
+                    .willReturn(true);
+
+            신고(ReportTargetType.FEED);
+
+            verify(reportRepository, never()).save(any());
+        }
+
+        @Test
+        void 존재하지_않는_피드면_FEED_NOT_FOUND_예외() {
+            처음_신고한다(ReportTargetType.FEED);
+            given(feedRepository.findById(targetId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+        }
+
+        @Test
+        void 피드_작성자_프로필이_없으면_USER_NOT_FOUND_예외() {
+            처음_신고한다(ReportTargetType.FEED);
+            given(feedRepository.findById(targetId)).willReturn(Optional.of(FeedFixture.benchFeed(author)));
+            given(userProfileRepository.findByUserId(author)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+        }
+
+        @Test
+        void 피드의_운동_기록이_없으면_WORKOUT_NOT_FOUND_예외() {
+            처음_신고한다(ReportTargetType.FEED);
+            Feed feed = FeedFixture.benchFeed(author);
+            given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
+            given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
+            given(workoutRepository.findById(feed.getWorkoutId())).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
+        }
+
+        @Test
+        void 피드_제목과_내용을_담아_접수_상태로_저장한다() {
+            처음_신고한다(ReportTargetType.FEED);
+            Feed feed = 피드가_있다();
+            given(userProfileRepository.findByUserId(author))
+                    .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
+
+            신고(ReportTargetType.FEED);
+
+            Report saved = 저장된_신고();
+            assertThat(saved.getReporterId()).isEqualTo(reporter);
+            assertThat(saved.getTargetType()).isEqualTo(ReportTargetType.FEED);
+            assertThat(saved.getTargetId()).isEqualTo(targetId);
+            assertThat(saved.getTargetUserId()).isEqualTo(author);
+            assertThat(saved.getTargetNickname()).isEqualTo("작성자");
+            assertThat(saved.getTargetTitle()).isEqualTo("금요일 저녁 운동");
+            assertThat(saved.getTargetContent()).isEqualTo(feed.getContent());
+            assertThat(saved.getReason()).isEqualTo(ReportReason.SPAM);
+            assertThat(saved.getDetail()).isEqualTo(DETAIL);
+            assertThat(saved.getStatus()).isEqualTo(ReportStatus.RECEIVED);
+        }
+    }
+
+    @Nested
+    class 사용자는_댓글을_신고할_수_있다 {
+
+        @Test
+        void 존재하지_않는_댓글이면_COMMENT_NOT_FOUND_예외() {
+            처음_신고한다(ReportTargetType.COMMENT);
+            given(feedCommentRepository.findById(targetId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> 신고(ReportTargetType.COMMENT))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
+        }
+
+        @Test
+        void 댓글_내용을_담고_제목_없이_저장한다() {
+            처음_신고한다(ReportTargetType.COMMENT);
+            given(feedCommentRepository.findById(targetId))
+                    .willReturn(Optional.of(new FeedComment(UUID.randomUUID(), author, FeedFixture.COMMENT_CONTENT)));
+            given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
+
+            신고(ReportTargetType.COMMENT);
+
+            Report saved = 저장된_신고();
+            assertThat(saved.getTargetType()).isEqualTo(ReportTargetType.COMMENT);
+            assertThat(saved.getTargetUserId()).isEqualTo(author);
+            assertThat(saved.getTargetTitle()).isNull();
+            assertThat(saved.getTargetContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
+        }
+    }
+
+    @Nested
+    class 사용자는_다른_사용자를_신고할_수_있다 {
+
+        @Test
+        void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
+            처음_신고한다(ReportTargetType.USER);
+            given(userProfileRepository.findByUserId(targetId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> 신고(ReportTargetType.USER))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+        }
+
+        @Test
+        void 자기_자신을_신고하면_REPORT_SELF_NOT_ALLOWED_예외() {
+            given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, ReportTargetType.USER, reporter))
+                    .willReturn(false);
+            given(userProfileRepository.findByUserId(reporter)).willReturn(Optional.of(UserProfileFixture.profile(reporter)));
+
+            assertThatThrownBy(() -> createReportUseCase.execute(
+                    new CreateReportUseCase.Input(reporter, ReportTargetType.USER, reporter, ReportReason.SPAM, null)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
+            verify(reportRepository, never()).save(any());
+        }
+
+        @Test
+        void 제목과_내용_없이_대상_사용자_정보만_담아_저장한다() {
+            처음_신고한다(ReportTargetType.USER);
+            given(userProfileRepository.findByUserId(targetId))
+                    .willReturn(Optional.of(UserProfileFixture.profile(targetId, "대상자")));
+
+            신고(ReportTargetType.USER);
+
+            Report saved = 저장된_신고();
+            assertThat(saved.getTargetType()).isEqualTo(ReportTargetType.USER);
+            assertThat(saved.getTargetUserId()).isEqualTo(targetId);
+            assertThat(saved.getTargetNickname()).isEqualTo("대상자");
+            assertThat(saved.getTargetTitle()).isNull();
+            assertThat(saved.getTargetContent()).isNull();
+        }
+    }
+}
