@@ -3,13 +3,9 @@ package com.fitset.routine.usecase;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.exercise.service.ExerciseService;
-import com.fitset.routine.domain.RoutineExercise;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import java.math.BigDecimal;
+import com.fitset.routine.usecase.input.ExerciseInput;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -46,38 +42,13 @@ public class CreateRoutineUseCase {
         }
     }
 
-    public record ExerciseInput(
-            @NotNull UUID exerciseId,
-            @NotEmpty @Valid List<SetInput> sets
-    ) {
-
-        private void addTo(Routine routine) {
-            RoutineExercise added = routine.addExercise(exerciseId);
-            sets.forEach(set -> set.addTo(added));
-        }
-    }
-
-    public record SetInput(
-            BigDecimal defaultWeight,
-            Integer targetReps,
-            Integer targetDuration
-    ) {
-
-        private void addTo(RoutineExercise exercise) {
-            exercise.addSet(defaultWeight == null ? BigDecimal.ZERO : defaultWeight,
-                    targetReps == null ? 0 : targetReps,
-                    targetDuration == null ? 0 : targetDuration);
-        }
-    }
-
     public record Output(
             UUID routineId
     ) {
     }
 
     public Output execute(Input input) {
-        Optional<Routine> created =
-                routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
+        Optional<Routine> created = routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
         if (created.isPresent()) {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());

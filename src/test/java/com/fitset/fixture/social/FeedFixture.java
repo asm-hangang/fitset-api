@@ -4,7 +4,7 @@ import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.CreateCommentRequest;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import java.util.UUID;
 
 public final class FeedFixture {
@@ -24,14 +24,16 @@ public final class FeedFixture {
     }
 
     public static Feed benchFeed(UUID userId, FeedVisibility visibility, boolean hideWeight) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight);
+        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight)
+                .toInput(userId);
 
-        return request.toFeed(request.toWorkout(userId));
+        return input.toFeed(input.toWorkout());
     }
 
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
+        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate)
+                .toInput(userId);
 
-        return request.toFeed(request.toWorkout(userId));
+        return input.toFeed(input.toWorkout());
     }
 }

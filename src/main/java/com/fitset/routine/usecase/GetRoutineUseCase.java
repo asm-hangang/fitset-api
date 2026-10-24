@@ -4,13 +4,10 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
-import com.fitset.routine.domain.RoutineExercise;
-import com.fitset.routine.domain.RoutineSet;
 import com.fitset.routine.service.RoutineService;
-import java.math.BigDecimal;
+import com.fitset.routine.usecase.output.ExerciseOutput;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -50,40 +47,6 @@ public class GetRoutineUseCase {
                             .map(routineExercise -> ExerciseOutput.of(
                                     routineExercise, exerciseById.get(routineExercise.getExerciseId())))
                             .toList());
-        }
-    }
-
-    public record ExerciseOutput(
-            UUID id,
-            UUID exerciseId,
-            String exerciseName,
-            ExerciseType exerciseType,
-            int sortOrder,
-            List<SetOutput> sets
-    ) {
-
-        static ExerciseOutput of(RoutineExercise routineExercise, Exercise exercise) {
-            return new ExerciseOutput(
-                    routineExercise.getId(),
-                    exercise.getId(),
-                    exercise.getName(),
-                    exercise.getExerciseType(),
-                    routineExercise.getSortOrder(),
-                    routineExercise.getSets().stream().map(SetOutput::of).toList());
-        }
-    }
-
-    public record SetOutput(
-            UUID id,
-            int sortOrder,
-            BigDecimal defaultWeight,
-            int targetReps,
-            int targetDuration
-    ) {
-
-        static SetOutput of(RoutineSet set) {
-            return new SetOutput(set.getId(), set.getSortOrder(), set.getDefaultWeight(),
-                    set.getTargetReps(), set.getTargetDuration());
         }
     }
 

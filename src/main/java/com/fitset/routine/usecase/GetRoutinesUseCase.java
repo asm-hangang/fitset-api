@@ -9,6 +9,7 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
+import com.fitset.routine.usecase.output.RoutineOutput;
 import com.fitset.workout.domain.RoutineLastPerformed;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.time.Instant;
@@ -54,44 +55,6 @@ public class GetRoutinesUseCase {
                                     routine, lastPerformedAtByRoutineId.get(routine.getId()), exerciseById))
                             .toList(),
                     routines.hasNext());
-        }
-    }
-
-    public record RoutineOutput(
-            UUID id,
-            String name,
-            boolean isAiGenerated,
-            int exerciseCount,
-            int setCount,
-            Instant lastPerformedAt,
-            Instant updatedAt,
-            Instant deletedAt,
-            List<ExerciseOutput> exercises
-    ) {
-
-        static RoutineOutput of(Routine routine, Instant lastPerformedAt, Map<UUID, Exercise> exerciseById) {
-            return new RoutineOutput(
-                    routine.getId(),
-                    routine.getName(),
-                    routine.isAiGenerated(),
-                    routine.getExercises().size(),
-                    routine.setCount(),
-                    lastPerformedAt,
-                    routine.getUpdatedAt(),
-                    routine.getDeletedAt(),
-                    routine.getExercises().stream()
-                            .map(routineExercise -> ExerciseOutput.of(exerciseById.get(routineExercise.getExerciseId())))
-                            .toList());
-        }
-    }
-
-    public record ExerciseOutput(
-            UUID exerciseId,
-            String exerciseName
-    ) {
-
-        static ExerciseOutput of(Exercise exercise) {
-            return new ExerciseOutput(exercise.getId(), exercise.getName());
         }
     }
 

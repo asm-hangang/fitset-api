@@ -42,6 +42,12 @@ public class UserProfileService {
         return UserProfileResponse.of(readProfile(loginUserId));
     }
 
+    public void verifyProfileExists(UUID userId) {
+        if (!userProfileRepository.existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
+
     @Transactional
     public UUID createProfile(UUID loginUserId, CreateUserProfileRequest request) {
         if (userProfileRepository.existsByUserId(loginUserId)) {

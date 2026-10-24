@@ -3,8 +3,6 @@ package com.fitset.workout.controller;
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static java.util.function.Function.identity;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -21,14 +19,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.dto.FeedMuscleResponse;
 import com.fitset.social.dto.UserSummaryResponse;
 import com.fitset.workout.domain.HeartRateBar;
-import com.fitset.workout.dto.WorkoutDetailResponse;
-import com.fitset.workout.dto.WorkoutSummaryResponse;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.workout.usecase.GetWorkoutUseCase;
+import com.fitset.workout.usecase.GetWorkoutsUseCase;
+import com.fitset.workout.usecase.output.CommentOutput;
+import com.fitset.workout.usecase.output.ExerciseOutput;
+import com.fitset.workout.usecase.output.FeedOutput;
+import com.fitset.workout.usecase.output.HeartRateOutput;
+import com.fitset.workout.usecase.output.SetOutput;
+import com.fitset.workout.usecase.output.WorkoutOutput;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
@@ -192,27 +196,27 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("feed.createdAt").type(STRING).description("피드가 만들어진 시각")
     };
 
-    private static WorkoutDetailResponse workoutDetail() {
-        return new WorkoutDetailResponse(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
-                new WorkoutDetailResponse.InnerExerciseResponse(
+    private static GetWorkoutUseCase.Output workoutDetail() {
+        return new GetWorkoutUseCase.Output(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
+                new ExerciseOutput(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000601"), BENCH_PRESS_ID, "벤치 프레스",
                         ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                        new WorkoutDetailResponse.InnerSetResponse(
+                        new SetOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), 0,
                                 new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true))),
-                new WorkoutDetailResponse.InnerExerciseResponse(
+                new ExerciseOutput(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000602"), PLANK_ID, "플랭크",
                         ExerciseType.DURATION, 1, List.of(
-                        new WorkoutDetailResponse.InnerSetResponse(
+                        new SetOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
                                 null, null, 60, 60, null, false)))),
-                new WorkoutDetailResponse.InnerHeartRateResponse(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
-                new WorkoutDetailResponse.InnerFeedResponse(
+                new HeartRateOutput(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
+                new FeedOutput(
                         FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false, false,
                         List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
                         List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
-                        List.of(new WorkoutDetailResponse.InnerCommentResponse(
+                        List.of(new CommentOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
                                 new UserSummaryResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
                                 "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
@@ -221,8 +225,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 운동_기록_목록_조회() throws Exception {
-        given(workoutQueryService.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), anyInt(), anyInt()))
-                .willReturn(new PaginationResponse<>(List.of(new WorkoutSummaryResponse(
+        given(getWorkoutsUseCase.execute(any()))
+                .willReturn(new GetWorkoutsUseCase.Output(List.of(new WorkoutOutput(
                         WORKOUT_ID, "가슴·삼두 루틴 A", STARTED_AT, ENDED_AT, 300, 3300, 2, new BigDecimal("600.00"),
                         Instant.parse("2026-09-27T10:00:05Z"), null)),
                         false));
@@ -263,7 +267,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 운동_기록_상세_조회() throws Exception {
-        given(workoutQueryService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
+        given(getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(LOGIN_USER_ID, WORKOUT_ID))).willReturn(workoutDetail());
 
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", WORKOUT_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -283,8 +287,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 운동_기록_저장() throws Exception {
-        given(workoutService.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(WORKOUT_ID);
-        given(workoutQueryService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
+        given(createWorkoutUseCase.execute(any())).willReturn(new CreateWorkoutUseCase.Output(WORKOUT_ID));
+        given(getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(LOGIN_USER_ID, WORKOUT_ID))).willReturn(workoutDetail());
 
         mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer())

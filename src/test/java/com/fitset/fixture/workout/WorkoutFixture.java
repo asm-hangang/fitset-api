@@ -1,12 +1,12 @@
 package com.fitset.fixture.workout;
 
 import com.fitset.social.domain.FeedVisibility;
+import com.fitset.workout.controller.CreateWorkoutRequest;
 import com.fitset.workout.domain.HeartRateBar;
-import com.fitset.workout.dto.CreateWorkoutRequest;
-import com.fitset.workout.dto.CreateWorkoutRequest.InnerExerciseRequest;
-import com.fitset.workout.dto.CreateWorkoutRequest.InnerFeedRequest;
-import com.fitset.workout.dto.CreateWorkoutRequest.InnerHeartRateRequest;
-import com.fitset.workout.dto.CreateWorkoutRequest.InnerSetRequest;
+import com.fitset.workout.usecase.input.ExerciseInput;
+import com.fitset.workout.usecase.input.FeedInput;
+import com.fitset.workout.usecase.input.HeartRateInput;
+import com.fitset.workout.usecase.input.SetInput;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -26,11 +26,11 @@ public final class WorkoutFixture {
     private WorkoutFixture() {}
 
     /** 막대 40개 중 마지막 칸은 잰 값이 없어 비어 있다. */
-    public static InnerHeartRateRequest heartRateRequest() {
+    public static HeartRateInput heartRateRequest() {
         List<HeartRateBar> bars = new ArrayList<>(Collections.nCopies(40, new HeartRateBar(120, 150)));
         bars.set(39, null);
 
-        return new InnerHeartRateRequest(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+        return new HeartRateInput(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {
@@ -44,7 +44,7 @@ public final class WorkoutFixture {
             Instant endedAt
     ) {
         return benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt, null,
-                new InnerFeedRequest(null, FeedVisibility.PUBLIC, false, null));
+                new FeedInput(null, FeedVisibility.PUBLIC, false, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(
@@ -53,12 +53,12 @@ public final class WorkoutFixture {
             boolean hideWeight
     ) {
         return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, null,
-                new InnerFeedRequest(null, visibility, hideWeight, null));
+                new FeedInput(null, visibility, hideWeight, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequestWithHeartRate(UUID exerciseId, boolean hideHeartRate) {
         return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, heartRateRequest(),
-                new InnerFeedRequest(null, FeedVisibility.PUBLIC, false, hideHeartRate));
+                new FeedInput(null, FeedVisibility.PUBLIC, false, hideHeartRate));
     }
 
     private static CreateWorkoutRequest benchWorkoutRequest(
@@ -66,13 +66,13 @@ public final class WorkoutFixture {
             UUID exerciseId,
             Instant startedAt,
             Instant endedAt,
-            InnerHeartRateRequest heartRate,
-            InnerFeedRequest feed
+            HeartRateInput heartRate,
+            FeedInput feed
     ) {
         return new CreateWorkoutRequest(UUID.randomUUID(), routineId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
-                List.of(new InnerExerciseRequest(exerciseId, List.of(
-                        new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
-                        new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
+                List.of(new ExerciseInput(exerciseId, List.of(
+                        new SetInput(new BigDecimal("60.00"), 10, 45, 90),
+                        new SetInput(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
     }

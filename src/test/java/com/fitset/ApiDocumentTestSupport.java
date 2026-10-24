@@ -32,8 +32,11 @@ import com.fitset.user.service.BodyWeightHistoryService;
 import com.fitset.user.service.UserAvoidedMuscleService;
 import com.fitset.user.service.UserProfileService;
 import com.fitset.user.service.UserSettingService;
-import com.fitset.workout.service.WorkoutQueryService;
-import com.fitset.workout.service.WorkoutService;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.workout.usecase.DeleteWorkoutUseCase;
+import com.fitset.workout.usecase.GetWorkoutUseCase;
+import com.fitset.workout.usecase.GetWorkoutsUseCase;
+import com.fitset.workout.usecase.UpdateWorkoutUseCase;
 import com.fitset.routine.usecase.CreateRoutineUseCase;
 import com.fitset.routine.usecase.DeleteRoutineUseCase;
 import com.fitset.routine.usecase.GetRoutineUseCase;
@@ -116,9 +119,15 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected UserSettingService userSettingService;
     @MockitoBean
-    protected WorkoutQueryService workoutQueryService;
+    protected GetWorkoutsUseCase getWorkoutsUseCase;
     @MockitoBean
-    protected WorkoutService workoutService;
+    protected GetWorkoutUseCase getWorkoutUseCase;
+    @MockitoBean
+    protected CreateWorkoutUseCase createWorkoutUseCase;
+    @MockitoBean
+    protected UpdateWorkoutUseCase updateWorkoutUseCase;
+    @MockitoBean
+    protected DeleteWorkoutUseCase deleteWorkoutUseCase;
     @MockitoBean
     protected GetRoutinesUseCase getRoutinesUseCase;
     @MockitoBean

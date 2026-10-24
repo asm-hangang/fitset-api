@@ -1,6 +1,8 @@
 package com.fitset.workout.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,6 +27,8 @@ import org.hibernate.annotations.BatchSize;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutExercise extends BaseEntity {
 
+    private static final int MAX_SETS = 100;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_history_id", nullable = false)
     private Workout workout;
@@ -47,6 +51,9 @@ public class WorkoutExercise extends BaseEntity {
     }
 
     public WorkoutExerciseSet addSet(BigDecimal weight, Integer reps, Integer duration, int rest) {
+        if (sets.size() >= MAX_SETS) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         WorkoutExerciseSet set = new WorkoutExerciseSet(
                 this, workout.getUserId(), exerciseId, sets.size(), weight, reps, duration, rest);
         sets.add(set);

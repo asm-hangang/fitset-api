@@ -9,7 +9,7 @@ import com.fitset.social.domain.FeedVisibility;
 import com.fitset.fixture.exercise.ExercisePersister;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 
@@ -34,10 +34,11 @@ public final class FeedPersister {
             FeedVisibility visibility,
             boolean hideWeight
     ) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight);
-        Workout workout = request.toWorkout(userId);
+        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight)
+                .toInput(userId);
+        Workout workout = input.toWorkout();
         em.persist(workout);
-        Feed feed = request.toFeed(workout);
+        Feed feed = input.toFeed(workout);
         em.persist(feed);
         em.flush();
         em.clear();
