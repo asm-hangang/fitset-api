@@ -1,17 +1,18 @@
-package com.fitset.admin.dto;
+package com.fitset.stats.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.stats.domain.DailySignup;
 import com.fitset.stats.domain.DailyWorkout;
 import com.fitset.stats.domain.MetricsPeriod;
+import com.fitset.stats.usecase.output.DailyMetricsOutput;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class AdminDashboardResponseTest {
+class AdminGetDashboardUseCaseTest {
 
     private static final MetricsPeriod PERIOD = MetricsPeriod.recentDaysUntil(Instant.parse("2026-10-01T03:00:00Z"));
 
@@ -21,7 +22,7 @@ class AdminDashboardResponseTest {
         @Test
         void 기록이_없는_날은_0으로_채워_30일을_모두_담는다() {
             // when
-            AdminDashboardResponse response = AdminDashboardResponse.of(
+            AdminGetDashboardUseCase.Output response = AdminGetDashboardUseCase.Output.of(
                     PERIOD, 0, 0, 0, 0,
                     List.of(new DailySignup(LocalDate.parse("2026-09-15"), 2)),
                     List.of());
@@ -29,14 +30,14 @@ class AdminDashboardResponseTest {
             // then
             assertThat(response.daily()).hasSize(30);
             assertThat(response.daily().get(13))
-                    .isEqualTo(new AdminDashboardResponse.InnerDailyResponse(LocalDate.parse("2026-09-15"), 2, 0, 0));
+                    .isEqualTo(new DailyMetricsOutput(LocalDate.parse("2026-09-15"), 2, 0, 0));
             assertThat(response.daily().getFirst().signupCount()).isZero();
         }
 
         @Test
         void 오늘은_마지막_날_최근_7일은_오늘_포함_7일의_합이다() {
             // when
-            AdminDashboardResponse response = AdminDashboardResponse.of(
+            AdminGetDashboardUseCase.Output response = AdminGetDashboardUseCase.Output.of(
                     PERIOD, 100, 500, 40, 3,
                     List.of(
                             new DailySignup(LocalDate.parse("2026-09-24"), 5),
