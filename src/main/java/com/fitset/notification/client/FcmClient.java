@@ -1,6 +1,5 @@
 package com.fitset.notification.client;
 
-import com.fitset.notification.dto.PushMessage;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.MessagingErrorCode;

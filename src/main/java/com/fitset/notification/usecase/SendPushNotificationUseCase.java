@@ -1,11 +1,11 @@
-package com.fitset.notification.service;
+package com.fitset.notification.usecase;
 
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import com.fitset.notification.client.FcmClient;
+import com.fitset.notification.client.PushMessage;
 import com.fitset.notification.domain.Notification;
 import com.fitset.notification.domain.PushToken;
-import com.fitset.notification.dto.PushMessage;
 import com.fitset.notification.repository.PushTokenRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedRepository;
@@ -18,14 +18,14 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-@Service
+@Component
 @RequiredArgsConstructor
-public class PushNotificationService {
+public class SendPushNotificationUseCase {
 
     private final UserSettingRepository userSettingRepository;
     private final PushTokenRepository pushTokenRepository;
@@ -40,7 +40,7 @@ public class PushNotificationService {
     @Async
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void sendPushNotification(Notification notification) {
+    public void execute(Notification notification) {
         UserSetting setting = userSettingRepository.findByUserId(notification.getRecipientId())
                 .orElseGet(() -> UserSetting.defaultOf(notification.getRecipientId()));
         if (!setting.allowsPush(notification.getType())) {

@@ -1,4 +1,4 @@
-package com.fitset.notification.dto;
+package com.fitset.notification.client;
 
 import com.fitset.notification.domain.Notification;
 import com.fitset.social.domain.FeedComment;

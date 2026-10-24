@@ -1,6 +1,8 @@
 package com.fitset.notification.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -15,6 +17,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PushToken extends BaseEntity {
 
+    private static final int MAX_TOKEN_LENGTH = 512;
+
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
@@ -22,6 +26,9 @@ public class PushToken extends BaseEntity {
     private String token;
 
     public PushToken(UUID userId, String token) {
+        if (token.length() > MAX_TOKEN_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.userId = userId;
         this.token = token;
     }

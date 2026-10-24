@@ -1,4 +1,4 @@
-package com.fitset.notification.dto;
+package com.fitset.notification.controller;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;

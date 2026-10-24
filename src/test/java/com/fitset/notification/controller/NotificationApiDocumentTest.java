@@ -1,8 +1,7 @@
 package com.fitset.notification.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.patch;
@@ -18,10 +17,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
 import com.fitset.notification.domain.NotificationType;
-import com.fitset.notification.dto.NotificationResponse;
-import com.fitset.notification.dto.UnreadNotificationCountResponse;
+import com.fitset.notification.usecase.GetNotificationsUseCase;
+import com.fitset.notification.usecase.GetUnreadNotificationCountUseCase;
+import com.fitset.notification.usecase.output.ActorOutput;
+import com.fitset.notification.usecase.output.NotificationOutput;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -63,10 +63,10 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 알림_목록_조회() throws Exception {
-        given(notificationService.getNotifications(eq(LOGIN_USER_ID), anyInt(), anyInt()))
-                .willReturn(new PaginationResponse<>(List.of(new NotificationResponse(
+        given(getNotificationsUseCase.execute(any()))
+                .willReturn(new GetNotificationsUseCase.Output(List.of(new NotificationOutput(
                         NOTIFICATION_ID, NotificationType.COMMENT,
-                        new NotificationResponse.InnerActorResponse(ACTOR_ID, "철수", "https://example.com/profile/chulsoo.jpg"),
+                        new ActorOutput(ACTOR_ID, "철수", "https://example.com/profile/chulsoo.jpg"),
                         FEED_ID, WORKOUT_ID, "오늘 가슴 운동", COMMENT_ID, "벤치 무게 많이 늘었네요!", false,
                         Instant.parse("2026-09-27T09:00:00Z"))),
                         false));
@@ -104,8 +104,8 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 안_읽은_알림_개수_조회() throws Exception {
-        given(notificationService.getUnreadNotificationCount(LOGIN_USER_ID))
-                .willReturn(new UnreadNotificationCountResponse(3));
+        given(getUnreadNotificationCountUseCase.execute(new GetUnreadNotificationCountUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetUnreadNotificationCountUseCase.Output(3));
 
         mockMvc.perform(get("/api/v1/notifications/unread-count")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))

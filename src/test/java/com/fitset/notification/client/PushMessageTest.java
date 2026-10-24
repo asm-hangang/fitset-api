@@ -1,4 +1,4 @@
-package com.fitset.notification.dto;
+package com.fitset.notification.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
