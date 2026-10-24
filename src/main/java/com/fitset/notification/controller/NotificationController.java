@@ -1,17 +1,17 @@
 package com.fitset.notification.controller;
 
-import com.fitset._common.dto.PaginationResponse;
 import com.fitset._config.LoginUser;
-import com.fitset.notification.dto.NotificationResponse;
-import com.fitset.notification.dto.RegisterPushTokenRequest;
-import com.fitset.notification.dto.UnreadNotificationCountResponse;
-import com.fitset.notification.dto.UpdateNotificationRequest;
-import com.fitset.notification.service.NotificationService;
-import com.fitset.notification.service.PushTokenService;
+import com.fitset.notification.usecase.GetNotificationsUseCase;
+import com.fitset.notification.usecase.GetUnreadNotificationCountUseCase;
+import com.fitset.notification.usecase.RegisterPushTokenUseCase;
+import com.fitset.notification.usecase.UpdateNotificationUseCase;
+import com.fitset.notification.usecase.UpdateNotificationsUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,32 +25,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class NotificationController {
 
-    private final PushTokenService pushTokenService;
-    private final NotificationService notificationService;
+    private final RegisterPushTokenUseCase registerPushTokenUseCase;
+    private final GetNotificationsUseCase getNotificationsUseCase;
+    private final GetUnreadNotificationCountUseCase getUnreadNotificationCountUseCase;
+    private final UpdateNotificationUseCase updateNotificationUseCase;
+    private final UpdateNotificationsUseCase updateNotificationsUseCase;
 
+    @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/push-tokens")
     public void registerPushToken(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody RegisterPushTokenRequest request
     ) {
-        pushTokenService.registerPushToken(loginUserId, request);
+        registerPushTokenUseCase.execute(request.toInput(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/notifications")
-    public PaginationResponse<NotificationResponse> getNotifications(
+    public GetNotificationsUseCase.Output getNotifications(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return notificationService.getNotifications(loginUserId, page, limit);
+        return getNotificationsUseCase.execute(new GetNotificationsUseCase.Input(loginUserId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/notifications/unread-count")
-    public UnreadNotificationCountResponse getUnreadNotificationCount(@LoginUser UUID loginUserId) {
-        return notificationService.getUnreadNotificationCount(loginUserId);
+    public GetUnreadNotificationCountUseCase.Output getUnreadNotificationCount(@LoginUser UUID loginUserId) {
+        return getUnreadNotificationCountUseCase.execute(new GetUnreadNotificationCountUseCase.Input(loginUserId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -60,7 +64,7 @@ public class NotificationController {
             @PathVariable UUID notificationId,
             @Valid @RequestBody UpdateNotificationRequest request
     ) {
-        notificationService.updateNotification(loginUserId, notificationId);
+        updateNotificationUseCase.execute(new UpdateNotificationUseCase.Input(loginUserId, notificationId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -69,6 +73,6 @@ public class NotificationController {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody UpdateNotificationRequest request
     ) {
-        notificationService.updateNotifications(loginUserId);
+        updateNotificationsUseCase.execute(new UpdateNotificationsUseCase.Input(loginUserId));
     }
 }

@@ -1,4 +1,4 @@
-package com.fitset.notification.service;
+package com.fitset.notification.usecase;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -12,7 +12,7 @@ import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.notification.client.FcmClient;
 import com.fitset.notification.domain.Notification;
-import com.fitset.notification.dto.RegisterPushTokenRequest;
+import com.fitset.notification.domain.PushToken;
 import com.fitset.notification.repository.PushTokenRepository;
 import com.fitset.social.domain.Follow;
 import com.fitset.social.repository.FeedCommentRepository;
@@ -31,7 +31,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class PushNotificationServiceTest {
+class SendPushNotificationUseCaseTest {
 
     @Mock UserSettingRepository userSettingRepository;
     @Mock PushTokenRepository pushTokenRepository;
@@ -39,7 +39,7 @@ class PushNotificationServiceTest {
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FcmClient fcmClient;
-    @InjectMocks PushNotificationService pushNotificationService;
+    @InjectMocks SendPushNotificationUseCase sendPushNotificationUseCase;
 
     private final UUID follower = UUID.randomUUID();
     private final UUID followee = UUID.randomUUID();
@@ -57,7 +57,7 @@ class PushNotificationServiceTest {
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.of(setting));
 
             // when
-            pushNotificationService.sendPushNotification(notification);
+            sendPushNotificationUseCase.execute(notification);
 
             // then
             verifyNoInteractions(pushTokenRepository, fcmClient);
@@ -70,7 +70,7 @@ class PushNotificationServiceTest {
             given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of());
 
             // when
-            pushNotificationService.sendPushNotification(notification);
+            sendPushNotificationUseCase.execute(notification);
 
             // then
             verifyNoInteractions(fcmClient);
@@ -82,14 +82,14 @@ class PushNotificationServiceTest {
             // given
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.empty());
             given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of(
-                    new RegisterPushTokenRequest("alive").toPushToken(followee),
-                    new RegisterPushTokenRequest("dead").toPushToken(followee)));
+                    new PushToken(followee, "alive"),
+                    new PushToken(followee, "dead")));
             given(userProfileRepository.findByUserId(follower))
                     .willReturn(Optional.of(UserProfileFixture.profile(follower)));
             given(fcmClient.send(any(), any())).willReturn(List.of("dead"));
 
             // when
-            pushNotificationService.sendPushNotification(notification);
+            sendPushNotificationUseCase.execute(notification);
 
             // then
             verify(fcmClient).send(eq(List.of("alive", "dead")), any());

@@ -20,8 +20,11 @@ import com.fitset.exercise.usecase.GetExerciseUseCase;
 import com.fitset.exercise.usecase.GetExercisesUseCase;
 import com.fitset.exercise.usecase.GetMusclesUseCase;
 import com.fitset.mlmodel.usecase.GetLatestModelsUseCase;
-import com.fitset.notification.service.NotificationService;
-import com.fitset.notification.service.PushTokenService;
+import com.fitset.notification.usecase.GetNotificationsUseCase;
+import com.fitset.notification.usecase.GetUnreadNotificationCountUseCase;
+import com.fitset.notification.usecase.RegisterPushTokenUseCase;
+import com.fitset.notification.usecase.UpdateNotificationUseCase;
+import com.fitset.notification.usecase.UpdateNotificationsUseCase;
 import com.fitset.ranking.usecase.GetMyWorkoutDurationRankUseCase;
 import com.fitset.ranking.usecase.GetMyWorkoutVolumeRankUseCase;
 import com.fitset.ranking.usecase.GetWorkoutDurationRankingUseCase;
@@ -111,9 +114,15 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected GetLatestModelsUseCase getLatestModelsUseCase;
     @MockitoBean
-    protected PushTokenService pushTokenService;
+    protected RegisterPushTokenUseCase registerPushTokenUseCase;
     @MockitoBean
-    protected NotificationService notificationService;
+    protected GetNotificationsUseCase getNotificationsUseCase;
+    @MockitoBean
+    protected GetUnreadNotificationCountUseCase getUnreadNotificationCountUseCase;
+    @MockitoBean
+    protected UpdateNotificationUseCase updateNotificationUseCase;
+    @MockitoBean
+    protected UpdateNotificationsUseCase updateNotificationsUseCase;
     @MockitoBean
     protected GetWorkoutVolumeRankingUseCase getWorkoutVolumeRankingUseCase;
     @MockitoBean
