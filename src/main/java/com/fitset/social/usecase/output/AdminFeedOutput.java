@@ -1,4 +1,4 @@
-package com.fitset.admin.dto;
+package com.fitset.social.usecase.output;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public record AdminFeedResponse(
+public record AdminFeedOutput(
         UUID id,
         UUID userId,
         String nickname,
@@ -27,7 +27,7 @@ public record AdminFeedResponse(
         Instant createdAt
 ) {
 
-    public static List<AdminFeedResponse> ofAll(
+    public static List<AdminFeedOutput> ofAll(
             List<Feed> feeds,
             List<Workout> workouts,
             List<ExerciseMuscle> exerciseMuscles,
@@ -36,22 +36,16 @@ public record AdminFeedResponse(
             List<FeedCount> likeCounts,
             List<FeedCount> commentCounts
     ) {
-        Map<UUID, Workout> workoutById = workouts.stream()
-                .collect(toMap(Workout::getId, identity()));
-        Map<UUID, UserProfile> authorByUserId = authors.stream()
-                .collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Long> likeCountByFeedId = likeCounts.stream()
-                .collect(toMap(FeedCount::feedId, FeedCount::count));
-        Map<UUID, Long> commentCountByFeedId = commentCounts.stream()
-                .collect(toMap(FeedCount::feedId, FeedCount::count));
+        Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
+        Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
+        Map<UUID, Long> likeCountByFeedId = likeCounts.stream().collect(toMap(FeedCount::feedId, FeedCount::count));
+        Map<UUID, Long> commentCountByFeedId = commentCounts.stream().collect(toMap(FeedCount::feedId, FeedCount::count));
 
         return feeds.stream()
-                .map(feed -> new AdminFeedResponse(
+                .map(feed -> new AdminFeedOutput(
                         feed.getId(),
                         feed.getUserId(),
-                        authorByUserId.containsKey(feed.getUserId())
-                                ? authorByUserId.get(feed.getUserId()).getNickname()
-                                : null,
+                        authorByUserId.containsKey(feed.getUserId()) ? authorByUserId.get(feed.getUserId()).getNickname() : null,
                         workoutById.get(feed.getWorkoutId()).title(exerciseMuscles, muscles),
                         feed.getContent(),
                         feed.getVisibility(),

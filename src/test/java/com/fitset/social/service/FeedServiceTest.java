@@ -1,4 +1,4 @@
-package com.fitset.social.component;
+package com.fitset.social.service;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
@@ -8,6 +8,7 @@ import com.fitset.social.domain.CommentDeletedEvent;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedDeletedEvent;
+import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
@@ -23,7 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
-class FeedDeleterTest {
+class FeedServiceTest {
 
     @Mock
     FeedRepository feedRepository;
@@ -38,10 +39,13 @@ class FeedDeleterTest {
     FeedLikeRepository feedLikeRepository;
 
     @Mock
+    BlockRepository blockRepository;
+
+    @Mock
     ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
-    FeedDeleter feedDeleter;
+    FeedService feedService;
 
     @Nested
     class 피드를_지우면_딸린_데이터를_먼저_지운다 {
@@ -54,7 +58,7 @@ class FeedDeleterTest {
             given(feed.getId()).willReturn(feedId);
 
             // when
-            feedDeleter.delete(feed);
+            feedService.deleteFeed(feed);
 
             // then
             InOrder order = inOrder(
@@ -78,7 +82,7 @@ class FeedDeleterTest {
             given(comment.getId()).willReturn(commentId);
 
             // when
-            feedDeleter.delete(comment);
+            feedService.deleteComment(comment);
 
             // then
             InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);

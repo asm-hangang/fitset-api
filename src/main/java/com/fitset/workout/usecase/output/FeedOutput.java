@@ -9,8 +9,8 @@ import com.fitset.social.domain.CommentLikeCount;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.social.dto.FeedMuscleResponse;
-import com.fitset.social.dto.UserSummaryResponse;
+import com.fitset.social.usecase.output.FeedMuscleOutput;
+import com.fitset.social.usecase.output.UserSummaryOutput;
 import com.fitset.user.domain.UserProfile;
 import com.fitset.workout.domain.Workout;
 import java.time.Instant;
@@ -21,14 +21,14 @@ import java.util.UUID;
 
 public record FeedOutput(
         UUID id,
-        UserSummaryResponse author,
+        UserSummaryOutput author,
         String title,
         String content,
         FeedVisibility visibility,
         boolean hideWeight,
         boolean hideHeartRate,
-        List<FeedMuscleResponse> primaryMuscles,
-        List<FeedMuscleResponse> secondaryMuscles,
+        List<FeedMuscleOutput> primaryMuscles,
+        List<FeedMuscleOutput> secondaryMuscles,
         long likeCount,
         boolean likedByMe,
         List<CommentOutput> comments,
@@ -56,20 +56,20 @@ public record FeedOutput(
 
         return new FeedOutput(
                 feed.getId(),
-                UserSummaryResponse.of(profileByUserId.get(feed.getUserId())),
+                UserSummaryOutput.of(profileByUserId.get(feed.getUserId())),
                 workout.title(exerciseMuscles, muscles),
                 feed.getContent(),
                 feed.getVisibility(),
                 feed.isHideWeight(),
                 feed.isHideHeartRate(),
-                FeedMuscleResponse.ofAll(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                FeedMuscleResponse.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
+                FeedMuscleOutput.ofAll(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
+                FeedMuscleOutput.ofAll(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
                 likeCount,
                 likedByMe,
                 comments.stream()
                         .map(comment -> new CommentOutput(
                                 comment.getId(),
-                                UserSummaryResponse.of(profileByUserId.get(comment.getUserId())),
+                                UserSummaryOutput.of(profileByUserId.get(comment.getUserId())),
                                 comment.getContent(),
                                 likeCountByCommentId.getOrDefault(comment.getId(), 0L),
                                 likedCommentIdSet.contains(comment.getId()),

@@ -5,9 +5,9 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.repository.ReportRepository;
-import com.fitset.social.component.FeedDeleter;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedRepository;
+import com.fitset.social.service.FeedService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -21,7 +21,7 @@ public class AdminUpdateReportUseCase {
     private final ReportRepository reportRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedDeleter feedDeleter;
+    private final FeedService feedService;
 
     public record Input(
             UUID reportId,
@@ -42,8 +42,8 @@ public class AdminUpdateReportUseCase {
         }
 
         switch (report.getTargetType()) {
-            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedDeleter::delete);
-            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(feedDeleter::delete);
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedService::deleteFeed);
+            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(feedService::deleteComment);
             case USER -> {
             }
         }

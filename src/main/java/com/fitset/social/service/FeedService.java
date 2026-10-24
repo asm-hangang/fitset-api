@@ -1,32 +1,23 @@
 package com.fitset.social.service;
 
-
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
-import com.fitset.social.component.FeedDeleter;
-import com.fitset.social.domain.CommentCreatedEvent;
-import com.fitset.social.domain.CommentLikedEvent;
+import com.fitset.social.domain.CommentDeletedEvent;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
-import com.fitset.social.domain.FeedCommentLike;
-import com.fitset.social.domain.FeedLike;
-import com.fitset.social.domain.FeedLikedEvent;
-import com.fitset.social.dto.CreateCommentRequest;
+import com.fitset.social.domain.FeedDeletedEvent;
 import com.fitset.social.repository.BlockRepository;
 import com.fitset.social.repository.FeedCommentLikeRepository;
 import com.fitset.social.repository.FeedCommentRepository;
 import com.fitset.social.repository.FeedLikeRepository;
 import com.fitset.social.repository.FeedRepository;
-import com.fitset.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class FeedService {
 
     private final FeedRepository feedRepository;
@@ -34,93 +25,27 @@ public class FeedService {
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final BlockRepository blockRepository;
-    private final UserProfileRepository userProfileRepository;
-    private final FeedDeleter feedDeleter;
     private final ApplicationEventPublisher eventPublisher;
 
-    public void deleteFeed(UUID feedId) {
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-
-        feedDeleter.delete(feed);
-    }
-
-    public UUID createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {
-        verifyProfileExists(loginUserId);
+    public Feed getVisibleFeed(UUID loginUserId, UUID feedId) {
         Feed feed = feedRepository.findById(feedId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
         feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
 
-        FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
-        eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
-
-        return comment.getId();
+        return feed;
     }
 
-    public void deleteComment(UUID loginUserId, UUID feedId, UUID commentId) {
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        FeedComment comment = feedCommentRepository.findByIdAndFeedId(commentId, feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-        comment.verifyRemovableBy(loginUserId, feed);
-
-        feedDeleter.delete(comment);
+    public void deleteFeed(Feed feed) {
+        eventPublisher.publishEvent(new FeedDeletedEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
     }
 
-    public void deleteComment(UUID commentId) {
-        FeedComment comment = feedCommentRepository.findById(commentId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-
-        feedDeleter.delete(comment);
-    }
-
-    public void likeFeed(UUID loginUserId, UUID feedId) {
-        verifyProfileExists(loginUserId);
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
-        if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
-            return;
-        }
-
-        feedLikeRepository.save(new FeedLike(feedId, loginUserId));
-        eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
-    }
-
-    public void unlikeFeed(UUID loginUserId, UUID feedId) {
-        if (!feedRepository.existsById(feedId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
-
-        feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId);
-    }
-
-    public void likeComment(UUID loginUserId, UUID feedId, UUID commentId) {
-        verifyProfileExists(loginUserId);
-        Feed feed = feedRepository.findById(feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
-        FeedComment comment = feedCommentRepository.findByIdAndFeedId(commentId, feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-        if (feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, loginUserId)) {
-            return;
-        }
-
-        feedCommentLikeRepository.save(new FeedCommentLike(comment, loginUserId));
-        eventPublisher.publishEvent(new CommentLikedEvent(comment, loginUserId));
-    }
-
-    public void unlikeComment(UUID loginUserId, UUID feedId, UUID commentId) {
-        if (feedCommentRepository.findByIdAndFeedId(commentId, feedId).isEmpty()) {
-            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
-        }
-
-        feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
-    }
-
-    private void verifyProfileExists(UUID userId) {
-        if (!userProfileRepository.existsByUserId(userId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
-        }
+    public void deleteComment(FeedComment comment) {
+        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
+        eventPublisher.publishEvent(new CommentDeletedEvent(comment.getId()));
+        feedCommentRepository.delete(comment);
     }
 }

@@ -1,4 +1,4 @@
-package com.fitset.admin.dto;
+package com.fitset.social.usecase.output;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public record AdminCommentResponse(
+public record AdminCommentOutput(
         UUID id,
         UUID feedId,
         UUID userId,
@@ -19,18 +19,15 @@ public record AdminCommentResponse(
         Instant createdAt
 ) {
 
-    public static List<AdminCommentResponse> ofAll(List<FeedComment> comments, List<UserProfile> authors) {
-        Map<UUID, UserProfile> authorByUserId = authors.stream()
-                .collect(toMap(UserProfile::getUserId, identity()));
+    public static List<AdminCommentOutput> ofAll(List<FeedComment> comments, List<UserProfile> authors) {
+        Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return comments.stream()
-                .map(comment -> new AdminCommentResponse(
+                .map(comment -> new AdminCommentOutput(
                         comment.getId(),
                         comment.getFeedId(),
                         comment.getUserId(),
-                        authorByUserId.containsKey(comment.getUserId())
-                                ? authorByUserId.get(comment.getUserId()).getNickname()
-                                : null,
+                        authorByUserId.containsKey(comment.getUserId()) ? authorByUserId.get(comment.getUserId()).getNickname() : null,
                         comment.getContent(),
                         comment.getCreatedAt()))
                 .toList();

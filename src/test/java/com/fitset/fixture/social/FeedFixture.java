@@ -2,7 +2,7 @@ package com.fitset.fixture.social;
 
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.social.dto.CreateCommentRequest;
+import com.fitset.social.controller.CreateCommentRequest;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import java.util.UUID;

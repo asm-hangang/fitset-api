@@ -127,13 +127,6 @@ class CreateWorkoutRequestTest {
         }
 
         @Test
-        void 한마디가_500자를_넘으면_거른다() {
-            assertThat(VALIDATOR.validate(
-                    요청(List.of(종목(List.of(기본_세트()))), 피드("가".repeat(501), FeedVisibility.PUBLIC, false))))
-                    .isNotEmpty();
-        }
-
-        @Test
         void 한마디와_무게_숨기기는_비워도_통과한다() {
             assertThat(VALIDATOR.validate(요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PRIVATE, null))))
                     .isEmpty();

@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user`·`recovery`·`ranking`·`stats`·`report`·`notification` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`social`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user`·`recovery`·`ranking`·`stats`·`report`·`notification`·`social` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -51,8 +51,8 @@ src/main/java/com/fitset
 │   ├── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
 │   ├── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
 │   └── domain/       Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
-├── social/           (옛 규약) 운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
-│   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
+├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
+│                     service/ 는 FeedService(보이는 피드 조회·피드·댓글 연쇄 삭제)·SocialUserService(상대 사용자 존재·차단 확인)
 ├── stats/            usecase/ · repository/ + domain/ — 관리자 대시보드 지표(AdminGetDashboardUseCase). 컨트롤러는 admin/ 에
 ├── recovery/         부위별 회복도. 집계는 repository/MuscleRecoveryQueryDslRepository, 회복 계산은 domain/ 의 값 객체
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
@@ -72,7 +72,7 @@ src/main/java/com/fitset
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 `domain/` 에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`service/` 는 필요에 의해서만 생긴다.** 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때 그 규칙 하나를 담는다(§3). 처음부터 만들어 두지 않는다.
-- **`component/` 는 기술 협력자에 남긴다.** 토큰 회전·만료(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`)처럼 기술을 감싼 협력자다. 둘 이상의 유스케이스가 지키는 **비즈니스 규칙**은 `component/` 가 아니라 `service/` 로 간다. 어느 쪽이든 리포지토리 호출 하나를 감싸기만 하는 클래스는 들어올 수 없다.
+- **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 `client/`·`jwt/` 다. 피드·댓글 연쇄 삭제는 `FeedService.deleteFeed`·`deleteComment` 가 되었다.
 - **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
 - **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 관리자 컨트롤러는 대상 feature 의 유스케이스를 부른다. 관리자 전용 유스케이스도 대상 feature 의 `usecase/` 에 두고 `AdminXxxUseCase` 로 이름 짓는다 — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
@@ -89,7 +89,7 @@ src/main/java/com/fitset
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `MediaConfig` 의 `MediaProperties`).
 
-**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxUseCase` → (`XxxService`·`component/`) → `XxxRepository`·`XxxDao`·`XxxClient`. 유스케이스는 서비스를 거치지 않고 리포지토리를 바로 볼 수 있다.
+**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxUseCase` → (`XxxService`) → `XxxRepository`·`XxxDao`·`XxxClient`. 유스케이스는 서비스를 거치지 않고 리포지토리를 바로 볼 수 있다.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
@@ -280,7 +280,7 @@ public Output execute(Input input) {
   - 유스케이스 하나만 쓰는 규칙은 그 유스케이스에 둔다. 두 번째 호출자가 생길 때 서비스로 올린다.
 - **해야 할 일**
   - 규칙 하나를 가진 메서드를 둔다(`verify`·`get`). 엔티티·값을 돌려주고 **`Output` 을 만들지 않는다.**
-  - 자기 feature 의 리포지토리·DAO·`component/`·`client/` 만 주입한다. 규칙의 주인 feature 에 둔다 — 종목 존재 검증은 `routine` 이 쓰더라도 `exercise` 의 서비스다.
+  - 자기 feature 의 리포지토리·DAO·`client/` 만 주입한다. 규칙의 주인 feature 에 둔다 — 종목 존재 검증은 `routine` 이 쓰더라도 `exercise` 의 서비스다.
 - **하지 말 것**
   - **한 줄 위임을 두지 않는다.** `routineRepository.deleteAllByUserId(userId)` 를 감싸기만 하는 메서드는 서비스가 아니라 간접 참조다. 유스케이스가 리포지토리를 직접 부른다.
   - 서비스가 서비스를 부르지 않는다. 트랜잭션을 걸지 않는다(유스케이스 몫).

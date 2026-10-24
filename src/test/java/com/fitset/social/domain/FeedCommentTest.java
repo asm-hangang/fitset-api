@@ -44,4 +44,16 @@ class FeedCommentTest {
                     .isEqualTo(ClientErrorCode.COMMENT_FORBIDDEN);
         }
     }
+
+    @Nested
+    class 댓글_본문은_500자_이하다 {
+
+        @Test
+        void 오백자를_넘으면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new FeedComment(UUID.randomUUID(), UUID.randomUUID(), "가".repeat(501)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
 }
