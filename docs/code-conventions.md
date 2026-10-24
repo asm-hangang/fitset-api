@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine`·`workout`·`mlmodel` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`user`·`exercise`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout`·`mlmodel`·`exercise` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`user`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -42,7 +42,7 @@ src/main/java/com/fitset
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
 │   └── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
 ├── user/             (옛 규약) 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
-├── exercise/         (옛 규약) 종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
+├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다 — service/ 는 verifyExercisesExist 하나
 ├── workout/          운동 기록. 이 규약의 기준 구현
 │   ├── controller/   WorkoutController · CreateWorkoutRequest · UpdateWorkoutRequest
 │   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
@@ -144,7 +144,7 @@ public record Input(
   - 요청 매핑, `@Valid` 로 입력 데이터 유효성 검증, `Input` 조립, 유스케이스의 `execute(Input)` 호출, `Output` 반환.
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
   - **반환 타입은 유스케이스의 `Output` 그대로** 둔다(`GetRoutineUseCase.Output`). 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다.
-  - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 `Output` 이 곧 응답 본문이다. 전건 목록만 `ListApiResponse.of(...)` 로 감싼다. 페이지 목록은 `Output` 이 `items`·`hasNext` 를 직접 가진다(§8).
+  - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 `Output` 이 곧 응답 본문이다. 전건 목록도 페이지 목록도 `Output` 이 `items`(·`hasNext`)를 직접 가진다(§8). `ListApiResponse` 는 옛 규약 feature 만 쓴다.
   - **`Input` 은 컨트롤러가 조립한다.** 모든 API 가 `@LoginUser` 를 받아 요청 본문이 그대로 `Input` 이 되지 않기 때문이다. 본문이 없으면 `new GetRoutineUseCase.Input(loginUserId, routineId)` 처럼 바로 만들고, 본문이 있으면 `controller/` 의 `XxxRequest` 가 `toInput(loginUserId, …)` 로 만든다(§7).
   - **파라미터는 목표 타입으로 직접 받는다.** `@RequestParam Instant updatedSince` 면 파싱·형식 오류·필수 누락을 스프링이 처리하고 `GlobalExceptionHandler` 가 400 `INVALID_REQUEST` 로 바꾼다. `String` 으로 받아 유스케이스에서 파싱하지 않는다.
 - **하지 말 것**
@@ -213,7 +213,7 @@ public class RoutineController {
   - 응답 조립(`toMap`·`groupingBy`·중첩 변환)을 `execute()` 에 펼치지 않는다 → `Output.of` 로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
   - **두세 줄짜리 private 메서드를 만들지 않는다.** void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다. 흐름이 한 메서드에 그대로 보여야 한다.
 - **규칙**
-  - 클래스명 `{동사}{대상}UseCase`(`CreateRoutineUseCase`·`GetRoutinesUseCase`), 공개 메서드는 **`execute(Input)` 하나**. `@Component` + `@RequiredArgsConstructor`.
+  - 클래스명 `{동사}{대상}UseCase`(`CreateRoutineUseCase`·`GetRoutinesUseCase`), 공개 메서드는 **`execute(Input)` 하나**. 받을 것이 없는 조회는 `execute()` 로 두고 `Input` 을 만들지 않는다(`GetExercisesUseCase`). `@Component` + `@RequiredArgsConstructor`.
   - **기능 하나 = 클래스 하나.** 엔드포인트마다, 이벤트마다 유스케이스가 하나씩 있다. 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminXxxUseCase`).
 
 ```java
@@ -628,7 +628,7 @@ public record Output(
 
 - **성공 응답은 봉투가 없다.** Controller 가 반환한 `Output` 이 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
 - 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다. 4xx 는 `warn`, 5xx 는 `error` 로 로그가 남는다.
-- 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`)를 Controller 가 `ListApiResponse.of(...)` 로 감싼다. **페이지네이션 목록은 유스케이스의 `Output` 이 `items` + `hasNext` 를 직접 가진다.** 어느 쪽이든 아이템 배열 키는 `items`로 통일한다. 옛 규약 feature 의 `PaginationResponse<T>` 도 같은 JSON 이다.
+- **목록은 유스케이스의 `Output` 이 `items`(페이지면 + `hasNext`)를 직접 가진다.** 옛 규약 feature 의 전건 목록은 Controller 가 `ListApiResponse.of(...)` 로 감싼다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다. 옛 규약 feature 의 `PaginationResponse<T>` 도 같은 JSON 이다.
 - **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao`)이 만든다.** `PageQuery`(page + limit)가 범위를 검증하고 `Pageable` 로 바꾸며, 리포지토리가 한 건 더 읽어 `Slice<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
 - **API 버전은 매핑 경로에 직접 적는다**(`@GetMapping("/api/v1/routines")`). 공통 접두어 설정이나 `version` 속성을 두지 않는다 — 경로만 보면 어디로 붙는 엔드포인트인지 알 수 있어야 한다.
 
