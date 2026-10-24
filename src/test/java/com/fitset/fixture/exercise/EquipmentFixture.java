@@ -3,6 +3,7 @@ package com.fitset.fixture.exercise;
 import com.fitset.exercise.domain.Equipment;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class EquipmentFixture {
 
@@ -17,6 +18,13 @@ public final class EquipmentFixture {
 
     public static Equipment barbellEntity() {
         return new Equipment(BARBELL_THUMBNAIL_KEY, BARBELL_NAME, BARBELL_DESCRIPTION);
+    }
+
+    public static Equipment barbellEntity(UUID id) {
+        Equipment entity = barbellEntity();
+        ReflectionTestUtils.setField(entity, "id", id);
+
+        return entity;
     }
 
     public static List<Equipment> defaultEntities() {

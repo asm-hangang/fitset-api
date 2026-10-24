@@ -1,0 +1,63 @@
+package com.fitset.routine.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
+import static org.mockito.BDDMockito.given;
+
+import com.fitset.exercise.domain.ExerciseType;
+import com.fitset.exercise.repository.ExerciseRepository;
+import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.routine.RoutineFixture;
+import com.fitset.routine.domain.Routine;
+import com.fitset.routine.service.RoutineService;
+import com.fitset.routine.usecase.output.SetOutput;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class GetRoutineUseCaseTest {
+
+    @Mock RoutineService routineService;
+    @Mock ExerciseRepository exerciseRepository;
+    @InjectMocks GetRoutineUseCase getRoutineUseCase;
+
+    private final UUID owner = UUID.randomUUID();
+    private final UUID routineId = UUID.randomUUID();
+    private final UUID exerciseId = UUID.randomUUID();
+
+    @Nested
+    class 사용자는_루틴_상세를_볼_수_있다 {
+
+        @Test
+        void 종목_이름과_종류_세트가_순서대로_붙는다() {
+            Routine routine = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
+            given(routineService.getRoutine(owner, routineId)).willReturn(routine);
+            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID())));
+
+            GetRoutineUseCase.Output output = getRoutineUseCase.execute(new GetRoutineUseCase.Input(owner, routineId));
+
+            assertThat(output.id()).isEqualTo(routineId);
+            assertThat(output.name()).isEqualTo(RoutineFixture.CHEST_TEMPLATE_NAME);
+            assertThat(output.isAiGenerated()).isFalse();
+            assertThat(output.exercises()).singleElement()
+                    .satisfies(exercise -> {
+                        assertThat(exercise.exerciseId()).isEqualTo(exerciseId);
+                        assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
+                        assertThat(exercise.exerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
+                        assertThat(exercise.sets()).extracting(SetOutput::sortOrder, SetOutput::targetReps)
+                                .containsExactly(tuple(0, 10), tuple(1, 8));
+                        assertThat(exercise.sets()).extracting(SetOutput::defaultWeight)
+                                .containsOnly(new BigDecimal("60.00"));
+                    });
+        }
+    }
+}

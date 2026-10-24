@@ -3,6 +3,7 @@ package com.fitset.fixture.workout;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.workout.controller.CreateWorkoutRequest;
 import com.fitset.workout.domain.HeartRateBar;
+import com.fitset.workout.domain.Workout;
 import com.fitset.workout.usecase.input.ExerciseInput;
 import com.fitset.workout.usecase.input.FeedInput;
 import com.fitset.workout.usecase.input.HeartRateInput;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class WorkoutFixture {
 
@@ -75,5 +77,15 @@ public final class WorkoutFixture {
                         new SetInput(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
+    }
+
+    /** 저장된 것처럼 기록과 세트에 id 가 심긴 벤치프레스 기록. */
+    public static Workout benchWorkout(UUID userId, UUID workoutId, UUID routineId, UUID exerciseId) {
+        Workout workout = benchWorkoutRequest(routineId, exerciseId).toInput(userId).toWorkout();
+        ReflectionTestUtils.setField(workout, "id", workoutId);
+        workout.getExercises().forEach(exercise -> exercise.getSets()
+                .forEach(set -> ReflectionTestUtils.setField(set, "id", UUID.randomUUID())));
+
+        return workout;
     }
 }

@@ -1,0 +1,97 @@
+package com.fitset.social.usecase;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.social.domain.Follow;
+import com.fitset.social.domain.FollowedEvent;
+import com.fitset.social.repository.FollowRepository;
+import com.fitset.social.service.SocialUserService;
+import com.fitset.user.service.UserProfileService;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+@ExtendWith(MockitoExtension.class)
+class CreateFollowUseCaseTest {
+
+    @Mock FollowRepository followRepository;
+    @Mock SocialUserService socialUserService;
+    @Mock UserProfileService userProfileService;
+    @Mock ApplicationEventPublisher eventPublisher;
+    @InjectMocks CreateFollowUseCase createFollowUseCase;
+
+    private final UUID me = UUID.randomUUID();
+    private final UUID target = UUID.randomUUID();
+
+    @Nested
+    class 사용자는_다른_사용자를_팔로우할_수_있다 {
+
+        @Test
+        void 처음_팔로우하면_저장하고_팔로우_이벤트를_발행한다() {
+            // given
+            given(followRepository.existsByFollowerIdAndFolloweeId(me, target)).willReturn(false);
+            given(followRepository.save(any(Follow.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+            // when
+            createFollowUseCase.execute(new CreateFollowUseCase.Input(me, target));
+
+            // then
+            verify(followRepository).save(any(Follow.class));
+            verify(eventPublisher).publishEvent(any(FollowedEvent.class));
+        }
+
+        @Test
+        void 이미_팔로우_중이면_다시_저장하지_않는다() {
+            // given
+            given(followRepository.existsByFollowerIdAndFolloweeId(me, target)).willReturn(true);
+
+            // when
+            createFollowUseCase.execute(new CreateFollowUseCase.Input(me, target));
+
+            // then
+            verify(followRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @Test
+        void 자기_자신이면_FOLLOW_SELF_NOT_ALLOWED_예외() {
+            CreateFollowUseCase.Input input = new CreateFollowUseCase.Input(me, me);
+
+            assertThatThrownBy(() -> createFollowUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FOLLOW_SELF_NOT_ALLOWED);
+            verify(followRepository, never()).save(any());
+        }
+
+        @Test
+        void 차단_관계면_팔로우하지_않는다() {
+            // given
+            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .given(socialUserService).getReachableProfile(me, target);
+            CreateFollowUseCase.Input input = new CreateFollowUseCase.Input(me, target);
+
+            // when & then
+            assertThatThrownBy(() -> createFollowUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+            verify(followRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
+        }
+    }
+}

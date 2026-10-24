@@ -6,14 +6,20 @@
 
 ## 1. 단위 테스트 (Unit)
 
-스프링 컨텍스트를 띄우지 않는 빠른 테스트. **규칙과 계산**을 검증한다.
+스프링 컨텍스트를 띄우지 않는 빠른 테스트. **규칙·흐름·조립**을 검증한다.
 
-- **Domain(엔티티)** — 불변식·상태 전이·규칙 위반 예외를 검증한다. 생성자가 막는 것(`verifyPeriod`), 소유권(`verifyOwner`), 계산(1RM 환산)이 대상이다.
-- **DTO** — 요청 계약(§4 끝)과 응답 조립(총량 합산·순번 매기기)을 검증한다. 조립이 응답 DTO 로 내려왔으므로 그 테스트도 `dto` 패키지에 둔다.
-- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리** + `@InjectMocks` Service. 검증 대상은 **유스케이스 흐름·예외 변환**이다.
+- **Domain(엔티티)** — 불변식·상태 전이·규칙 위반 예외를 검증한다. 생성자가 막는 것(`verifyPeriod`, 종목 개수·값 범위), 소유권(`verifyOwner`), 계산(1RM 환산)이 대상이다.
+- **Request(요청 record)** — 요청 계약(§5 끝)을 검증한다. 비었는지(`@NotBlank`·`@NotNull`)만 본다 — 값 범위·개수는 도메인 몫이다.
+- **UseCase** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리·서비스·클라이언트** + `@InjectMocks` 유스케이스. 검증 대상은 **흐름의 분기**(소유권·존재 확인·중복 방지·조건부 저장·이벤트 발행)와 **`Output` 조립**(카운트·좋아요 여부·프로필이 제자리에 붙는지, 순번·`hasNext`)이다. 공유 규칙(`XxxService`)은 목으로 세운다 — 그 규칙 자체는 `XxxServiceTest` 가 덮는다.
 - DB·웹 등 외부 의존은 목으로 대체한다. 실제 컨텍스트를 로드하지 않는다.
 
-**서비스 단위 테스트를 언제 쓰나.** 서비스가 조회를 여러 번 하고 그 결과를 DTO 에 넘기기만 하면, 목으로 세울 값이 늘기만 하고 검증하는 것은 흐름뿐이다. 그런 서비스는 **API 통합 테스트가 더 값이 있다.** 목으로 세울 것이 한두 개고 분기(예외 변환·사전조건)가 있는 서비스만 단위 테스트로 덮는다.
+**유스케이스마다 `XxxUseCaseTest` 를 하나씩 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 유스케이스는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. 응답 조립만 복잡하면 `Output.of(...)` 를 직접 불러 조립만 검증해도 된다(`GetSocialProfileUseCaseTest` 의 주간 연속 계산).
+
+- 의존이 전부 빈이면 `@InjectMocks`. 설정 record(`ConsentProperties`)처럼 목이 아닌 값이 생성자에 들어가면 `@BeforeEach` 에서 직접 `new` 한다.
+- 엔티티 식별자는 영속화 시점에 생기므로(§5) 필요하면 `ReflectionTestUtils.setField(entity, "id", id)` 로 심거나, 픽스처가 id 를 심어 주는 메서드(`MuscleFixture.chestEntity(id)`)를 쓴다.
+- 페이지는 `new SliceImpl<>(items, pageable, hasNext)` 로 돌려준다.
+- `verify` 는 결과가 부작용일 때만 — 저장했다/안 했다, 삭제했다/안 했다, 이벤트를 발행했다. 호출 횟수를 세지 않는다.
+- 불필요 스텁 경고(`UnnecessaryStubbingException`)는 그 스텁을 지워서 없앤다. `Strictness.LENIENT` 는 공통 `@BeforeEach` 스텁이 일부 테스트에서만 쓰일 때만 켠다.
 
 ```java
 // Domain
@@ -26,7 +32,7 @@ class WorkoutTest {
         void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
             // given
             Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID())
-                    .toWorkout(UUID.randomUUID());
+                    .toInput(UUID.randomUUID()).toWorkout();
 
             // when & then
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
@@ -37,32 +43,46 @@ class WorkoutTest {
     }
 }
 
-// Service — 목으로 세우는 것은 리포지토리·DAO 다
+// UseCase — 목으로 세우는 것은 리포지토리·서비스·클라이언트다
 @ExtendWith(MockitoExtension.class)
-class WorkoutVolumeRankingServiceTest {
+class CreateRoutineUseCaseTest {
 
-    @Mock WorkoutVolumeRankingDao workoutVolumeRankingDao;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock FollowRepository followRepository;
-    @InjectMocks WorkoutVolumeRankingService service;
+    @Mock RoutineRepository routineRepository;
+    @Mock ExerciseService exerciseService;
+    @InjectMocks CreateRoutineUseCase createRoutineUseCase;
+
+    private final UUID owner = UUID.randomUUID();
+    private final UUID benchPressId = UUID.randomUUID();
+    private final CreateRoutineUseCase.Input input =
+            RoutineFixture.chestTemplateRequest(benchPressId).toInput(owner);
 
     @Nested
-    class 사용자는_기간별_볼륨_랭킹을_조회할_수_있다 {
+    class 앱이_같은_루틴을_다시_보내도_하나만_만들어진다 {
 
         @Test
-        void 조회된_차례대로_순번과_프로필이_붙는다() {
-            given(workoutVolumeRankingDao.findPage(any(), any(), any())).willReturn(new PaginationResponse<>(List.of(
-                    new UserVolume(loginUserId, new BigDecimal("2160.00")),
-                    new UserVolume(otherUserId, new BigDecimal("1080.00"))), true));
-            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
-                    UserProfileFixture.profile(loginUserId, "일등"),
-                    UserProfileFixture.profile(otherUserId, "이등")));
+        void 같은_clientId_가_이미_있으면_저장하지_않고_그_id_를_돌려준다() {
+            // given
+            Routine created = input.toRoutine();
+            ReflectionTestUtils.setField(created, "id", UUID.randomUUID());
+            given(routineRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.of(created));
 
-            PaginationResponse<WorkoutVolumeRankingResponse> page =
-                    service.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20);
+            // when
+            CreateRoutineUseCase.Output output = createRoutineUseCase.execute(input);
 
-            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
-            assertThat(page.hasNext()).isTrue();
+            // then
+            assertThat(output.routineId()).isEqualTo(created.getId());
+            verify(routineRepository, never()).save(any());
+        }
+
+        @Test
+        void 처음_보는_clientId_면_종목을_확인하고_저장한다() {
+            given(routineRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.empty());
+            given(routineRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
+
+            createRoutineUseCase.execute(input);
+
+            verify(exerciseService).verifyExercisesExist(Set.of(benchPressId));
+            verify(routineRepository).save(any(Routine.class));
         }
     }
 }
@@ -70,7 +90,7 @@ class WorkoutVolumeRankingServiceTest {
 
 ## 2. 통합 테스트 (Integration)
 
-`@SpringBootTest`로 실제 컨텍스트를 띄워 **Controller → Service → Repository → DB 흐름**을 검증한다.
+`@SpringBootTest`로 실제 컨텍스트를 띄워 **Controller → UseCase → (Service) → Repository → DB 흐름**을 검증한다.
 
 - `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc`로 HTTP 진입점부터 끝까지 확인한다.
 - 검증할 것: 요청 매핑·검증 실패(`400 INVALID_REQUEST`)·응답 포맷·상태 코드, 그리고 DB에 실제 반영되는지.
@@ -101,7 +121,7 @@ class ExerciseApiIntegrationTest {
 
 - 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`, 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`dto`·`service`·`dao`·`controller`
+  - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`usecase`·`service`·`repository`·`controller`
   - 픽스처: `com.fitset.fixture.<feature>` (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
@@ -110,7 +130,7 @@ class ExerciseApiIntegrationTest {
 - 단언은 **AssertJ**(`assertThat`)로 통일한다. 예외는 `assertThatThrownBy`.
 
 ```java
-class WorkoutTemplateServiceTest {
+class DeleteRoutineUseCaseTest {
 
     @Nested
     class 사용자는_루틴을_삭제할_수_있다 {
@@ -122,7 +142,7 @@ class WorkoutTemplateServiceTest {
         void 소유자가_아니면_ROUTINE_FORBIDDEN_예외() { ... }
 
         @Test
-        void 소유자가_요청하면_루틴이_삭제된다() { ... }
+        void 소유자가_요청하면_루틴이_삭제되고_기록의_루틴_참조가_풀린다() { ... }
     }
 }
 ```
@@ -141,10 +161,10 @@ class WorkoutTemplateServiceTest {
 
 - **위치**: 둘 다 `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
 - **소스셋은 하나다.** 둘 다 `src/test`에 산다. 갈라 두는 것은 클래스이지 소스셋이 아니다.
-- **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 DTO 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
+- **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
 - **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.
 - **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 만들기만 한다.
-- **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 DTO 의 `toXxx(...)` 나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
+- **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 record 의 `toInput(...)` → `Input` 의 `toXxx()` 나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
 - **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다 — 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다.
 - **통합 테스트의 시드는 퍼시스터로.** 테스트 본문에서 `em.persist(...)`를 나열하지 않는다.
 
@@ -154,7 +174,7 @@ class WorkoutTemplateServiceTest {
 // 만들기만 — 단위·통합 공용
 public final class WorkoutFixture {
 
-    public static CreateWorkoutRequest benchWorkoutRequest(UUID workoutTemplateId, UUID exerciseId) { ... }
+    public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) { ... }
 }
 
 // 저장 전담 — 통합 테스트 전용. 프로덕션과 같은 길로 만든다
@@ -162,8 +182,8 @@ public final class WorkoutPersister {
 
     public static UUID persistBenchWorkoutAt(EntityManager em, UUID userId, ... ) {
         Workout workout = WorkoutFixture
-                .benchWorkoutRequest(workoutTemplateId, exercise.getId(), startedAt, endedAt)
-                .toWorkout(userId);
+                .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
+                .toInput(userId).toWorkout();
         em.persist(workout);
         em.flush();
         em.clear();
@@ -175,7 +195,7 @@ public final class WorkoutPersister {
 
 ```java
 // 단위 테스트 — DB 없이
-Workout workout = WorkoutFixture.benchWorkoutRequest(null, exerciseId).toWorkout(userId);
+Workout workout = WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(userId).toWorkout();
 
 // 통합 테스트 — 저장이 필요할 때
 UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
@@ -184,13 +204,16 @@ UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 ```
 src/test/java/com/fitset/
 ├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer
+├── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 모든 유스케이스 @MockitoBean
 ├── workout/                                     // 대상 클래스와 같은 패키지
 │   ├── domain/
 │   │   └── WorkoutExerciseSetTest.java          // 엔티티 단위(1RM 환산)
-│   ├── dto/
-│   │   └── CreateWorkoutRequestTest.java        // 요청 계약
+│   ├── usecase/
+│   │   └── CreateWorkoutUseCaseTest.java        // 유스케이스 단위 — 목 + 흐름 분기
 │   └── controller/
-│       └── WorkoutApiIntegrationTest.java       // 통합
+│       ├── CreateWorkoutRequestTest.java        // 요청 계약
+│       ├── WorkoutApiIntegrationTest.java       // 통합
+│       └── WorkoutApiDocumentTest.java          // 문서
 └── fixture/                                     // 단위·통합이 공유
     └── workout/
         ├── WorkoutFixture.java                  // 만들기만 — EntityManager 를 받지 않는다
@@ -199,32 +222,33 @@ src/test/java/com/fitset/
 
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
 
-**요청 계약도 테스트한다.** 빈 값·범위·개수 규칙이 엔티티가 아니라 요청 DTO 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
+**요청 계약도 테스트한다.** 비었는지 검사는 요청 record 의 애너테이션에 있으므로, `XxxRequestTest` 가 `Validator` 로 그 계약이 실제로 거르는지 확인한다. 값 범위·개수 규칙은 엔티티 생성자에 있으니 `XxxTest`(도메인)가 덮는다. 메시지 보간은 확인 대상이 아니라 EL 구현 없이 `ParameterMessageInterpolator` 로 돌린다.
 
 ## 6. 문서 테스트 (API Document)
 
-API 스펙(Swagger UI 가 보여 주는 OpenAPI 3)은 **문서 테스트가 만든다.** 컨트롤러·DTO 에 스웨거 애너테이션을 달지 않는다.
+API 스펙(Swagger UI 가 보여 주는 OpenAPI 3)은 **문서 테스트가 만든다.** 컨트롤러·요청 record·`Output` 에 스웨거 애너테이션을 달지 않는다.
 
 - Spring REST Docs + `restdocs-api-spec`. 테스트가 실제 요청·응답을 적어 둔 필드 목록과 대조하고, 통과하면 스니펫을 남긴다. 적지 않은 필드가 응답에 있거나 적은 필드가 없으면 **테스트가 실패한다** — 스펙이 코드와 어긋날 수 없다.
-- 컨트롤러 하나에 `{대상}ApiDocumentTest` 하나, 컨트롤러와 같은 패키지. `ApiDocumentTestSupport` 를 상속한다(모든 서비스 `@MockitoBean`, `bearer()`, `document(...)`). 서비스를 목으로 세우므로 DB 흐름은 검증하지 않는다 — 그건 통합 테스트 몫이다.
+- 컨트롤러 하나에 `{대상}ApiDocumentTest` 하나, 컨트롤러와 같은 패키지. `ApiDocumentTestSupport` 를 상속한다(모든 유스케이스 `@MockitoBean`, `bearer()`, `document(...)`). 유스케이스를 목으로 세우고 `given(xxxUseCase.execute(input)).willReturn(output)` 으로 응답을 준다. DB 흐름은 검증하지 않는다 — 그건 통합 테스트 몫이다.
 - 엔드포인트 하나에 성공 케이스 하나. 메서드명은 동작 이름(`루틴_상세_조회`), 스니펫 식별자는 영문 kebab-case(`routine-detail`).
 - 태그·요약·설명·필드 설명은 한글로 `ResourceSnippetParameters` 에 적는다. 요청·응답·경로·쿼리 파라미터를 빠짐없이 적고, null 이거나 생략할 수 있는 것은 `.optional()`.
 - 경로 파라미터는 `RestDocumentationRequestBuilders` 로 요청해야 잡힌다. 숫자·불리언 파라미터는 `ResourceDocumentation.parameterWithName(...).type(SimpleType.XXX)`.
 
 ```java
-class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
+class RoutineApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_상세_조회() throws Exception {
-        given(workoutTemplateService.getWorkoutTemplate(LOGIN_USER_ID, ROUTINE_ID)).willReturn(...);
+        given(getRoutineUseCase.execute(new GetRoutineUseCase.Input(LOGIN_USER_ID, ROUTINE_ID)))
+                .willReturn(new GetRoutineUseCase.Output(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(...)));
 
-        mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", ROUTINE_ID)
+        mockMvc.perform(get("/api/v1/routines/{routineId}", ROUTINE_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isOk())
                 .andDo(document("routine-detail", ResourceSnippetParameters.builder()
                         .tag("루틴")
                         .summary("루틴 상세 조회")
-                        .pathParameters(parameterWithName("workoutTemplateId").description("루틴 ID"))
+                        .pathParameters(parameterWithName("routineId").description("루틴 ID"))
                         .responseFields(
                                 fieldWithPath("id").type(STRING).description("루틴 ID"),
                                 fieldWithPath("exercises[].sets[].defaultWeight").type(NUMBER).description("목표 무게(kg)"))
