@@ -1,4 +1,4 @@
-package com.fitset.ranking.dao;
+package com.fitset.ranking.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
+class WorkoutVolumeRankingQueryDslRepositoryIntegrationTest extends ApiIntegrationTestSupport {
 
     // KST 2026-06-29(월) 00:00 ~ 2026-07-06(월) 00:00.
     private static final RankingWindow 칠월_첫째주 =
@@ -32,7 +32,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
     private static final BigDecimal 한_번의_볼륨 = new BigDecimal("1080.00");
 
     @Autowired
-    WorkoutVolumeRankingDao workoutVolumeRankingDao;
+    WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
 
     private Exercise bench;
     private Exercise pullUp;
@@ -54,7 +54,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     private PaginationResponse<UserVolume> 랭킹을_읽는다(int page, int limit) {
-        return workoutVolumeRankingDao.findPage(칠월_첫째주, RankingAudience.everyone(), PageQuery.of(page, limit));
+        return workoutVolumeRankingQueryDslRepository.findPage(칠월_첫째주, RankingAudience.everyone(), PageQuery.of(page, limit));
     }
 
     @Nested
@@ -140,7 +140,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
             운동을_남긴다(앞선_아이디, "2026-07-02T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.findVolumeOwnedBy(앞선_아이디, 칠월_첫째주))
+            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(앞선_아이디, 칠월_첫째주))
                     .isEqualByComparingTo("2160.00");
         }
 
@@ -148,7 +148,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
         void 기간_안_중량_기록이_없으면_null_이다() {
             맨몸_운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.findVolumeOwnedBy(앞선_아이디, 칠월_첫째주)).isNull();
+            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(앞선_아이디, 칠월_첫째주)).isNull();
         }
 
         @Test
@@ -158,7 +158,7 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
             맨몸_운동을_남긴다(UUID.randomUUID(), "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.countParticipants(칠월_첫째주, RankingAudience.everyone())).isEqualTo(2);
+            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(칠월_첫째주, RankingAudience.everyone())).isEqualTo(2);
         }
 
         @Test
@@ -167,8 +167,8 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(앞선_아이디, "2026-07-02T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
-            assertThat(workoutVolumeRankingDao.countAhead(앞선_아이디, new BigDecimal("2160.00"), 칠월_첫째주, RankingAudience.everyone())).isZero();
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(앞선_아이디, new BigDecimal("2160.00"), 칠월_첫째주, RankingAudience.everyone())).isZero();
         }
 
         @Test
@@ -176,8 +176,8 @@ class WorkoutVolumeRankingDaoIntegrationTest extends ApiIntegrationTestSupport {
             운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingDao.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
-            assertThat(workoutVolumeRankingDao.countAhead(앞선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isZero();
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(앞선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isZero();
         }
     }
 }

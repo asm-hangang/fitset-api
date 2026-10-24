@@ -1,4 +1,4 @@
-package com.fitset.ranking.dto;
+package com.fitset.ranking.usecase.output;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class WorkoutVolumeRankingResponseTest {
+class WorkoutVolumeRankOutputTest {
 
     private final UUID firstUserId = UUID.randomUUID();
     private final UUID secondUserId = UUID.randomUUID();
@@ -29,17 +29,17 @@ class WorkoutVolumeRankingResponseTest {
 
         @Test
         void 첫_페이지는_1위부터_시작한다() {
-            List<WorkoutVolumeRankingResponse> ranks = WorkoutVolumeRankingResponse.ofAll(volumes, profiles, 1);
+            List<WorkoutVolumeRankOutput> ranks = WorkoutVolumeRankOutput.ofAll(volumes, profiles, 1);
 
-            assertThat(ranks).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
-            assertThat(ranks).extracting(WorkoutVolumeRankingResponse::nickname).containsExactly("일등", "이등");
+            assertThat(ranks).extracting(WorkoutVolumeRankOutput::rank).containsExactly(1, 2);
+            assertThat(ranks).extracting(WorkoutVolumeRankOutput::nickname).containsExactly("일등", "이등");
         }
 
         @Test
         void 다음_페이지는_앞_페이지_다음_번호로_이어진다() {
-            List<WorkoutVolumeRankingResponse> ranks = WorkoutVolumeRankingResponse.ofAll(volumes, profiles, 21);
+            List<WorkoutVolumeRankOutput> ranks = WorkoutVolumeRankOutput.ofAll(volumes, profiles, 21);
 
-            assertThat(ranks).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(21, 22);
+            assertThat(ranks).extracting(WorkoutVolumeRankOutput::rank).containsExactly(21, 22);
         }
 
         @Test
@@ -48,12 +48,12 @@ class WorkoutVolumeRankingResponseTest {
                     new UserVolume(firstUserId, new BigDecimal("1080.00")),
                     new UserVolume(secondUserId, new BigDecimal("1080.00")));
 
-            assertThat(WorkoutVolumeRankingResponse.ofAll(tied, profiles, 1)).extracting(WorkoutVolumeRankingResponse::rank).containsExactly(1, 2);
+            assertThat(WorkoutVolumeRankOutput.ofAll(tied, profiles, 1)).extracting(WorkoutVolumeRankOutput::rank).containsExactly(1, 2);
         }
 
         @Test
         void 조회된_것이_없으면_빈_목록이다() {
-            assertThat(WorkoutVolumeRankingResponse.ofAll(List.of(), List.of(), 1)).isEmpty();
+            assertThat(WorkoutVolumeRankOutput.ofAll(List.of(), List.of(), 1)).isEmpty();
         }
     }
 }

@@ -22,8 +22,10 @@ import com.fitset.exercise.usecase.GetMusclesUseCase;
 import com.fitset.mlmodel.usecase.GetLatestModelsUseCase;
 import com.fitset.notification.service.NotificationService;
 import com.fitset.notification.service.PushTokenService;
-import com.fitset.ranking.service.WorkoutDurationRankingService;
-import com.fitset.ranking.service.WorkoutVolumeRankingService;
+import com.fitset.ranking.usecase.GetMyWorkoutDurationRankUseCase;
+import com.fitset.ranking.usecase.GetMyWorkoutVolumeRankUseCase;
+import com.fitset.ranking.usecase.GetWorkoutDurationRankingUseCase;
+import com.fitset.ranking.usecase.GetWorkoutVolumeRankingUseCase;
 import com.fitset.recovery.usecase.GetMuscleRecoveriesUseCase;
 import com.fitset.report.service.ReportService;
 import com.fitset.social.service.BlockService;
@@ -111,9 +113,13 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected NotificationService notificationService;
     @MockitoBean
-    protected WorkoutVolumeRankingService workoutVolumeRankingService;
+    protected GetWorkoutVolumeRankingUseCase getWorkoutVolumeRankingUseCase;
     @MockitoBean
-    protected WorkoutDurationRankingService workoutDurationRankingService;
+    protected GetMyWorkoutVolumeRankUseCase getMyWorkoutVolumeRankUseCase;
+    @MockitoBean
+    protected GetWorkoutDurationRankingUseCase getWorkoutDurationRankingUseCase;
+    @MockitoBean
+    protected GetMyWorkoutDurationRankUseCase getMyWorkoutDurationRankUseCase;
     @MockitoBean
     protected GetMuscleRecoveriesUseCase getMuscleRecoveriesUseCase;
     @MockitoBean

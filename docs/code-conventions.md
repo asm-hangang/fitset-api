@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user`·`recovery` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`social`·`stats`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig`·`user`·`recovery`·`ranking` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`social`·`stats`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -55,7 +55,7 @@ src/main/java/com/fitset
 │   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
 ├── stats/            (옛 규약) service/ · dao/ + domain/ — 관리자 대시보드 지표. 컨트롤러·DTO 는 admin/ 에
 ├── recovery/         부위별 회복도. 집계는 repository/MuscleRecoveryQueryDslRepository, 회복 계산은 domain/ 의 값 객체
-├── ranking/          (옛 규약) 사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
+├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
 ├── notification/     (옛 규약) 푸시 토큰·알림 목록·푸시 발송. social 이 발행한 이벤트를 받아 알림을 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
 ├── report/           (옛 규약) 피드 글·댓글·사용자 신고

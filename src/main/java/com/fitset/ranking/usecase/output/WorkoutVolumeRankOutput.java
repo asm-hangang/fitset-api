@@ -1,4 +1,4 @@
-package com.fitset.ranking.dto;
+package com.fitset.ranking.usecase.output;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
-public record WorkoutVolumeRankingResponse(
+public record WorkoutVolumeRankOutput(
         int rank,
         UUID userId,
         String nickname,
@@ -23,27 +23,20 @@ public record WorkoutVolumeRankingResponse(
 
     private static final int VOLUME_SCALE = 2;
 
-    public static List<WorkoutVolumeRankingResponse> ofAll(
+    public static List<WorkoutVolumeRankOutput> ofAll(
             List<UserVolume> volumes,
             Collection<UserProfile> profiles,
             int firstRank
     ) {
-        Map<UUID, UserProfile> profilesByUserId =
-                profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
+        Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return IntStream.range(0, volumes.size())
-                .mapToObj(index -> of(volumes.get(index), profilesByUserId, firstRank + index))
+                .mapToObj(index -> of(volumes.get(index), profileByUserId.get(volumes.get(index).userId()), firstRank + index))
                 .toList();
     }
 
-    private static WorkoutVolumeRankingResponse of(
-            UserVolume volume,
-            Map<UUID, UserProfile> profilesByUserId,
-            int rank
-    ) {
-        UserProfile profile = profilesByUserId.get(volume.userId());
-
-        return new WorkoutVolumeRankingResponse(rank, profile.getUserId(), profile.getNickname(),
+    private static WorkoutVolumeRankOutput of(UserVolume volume, UserProfile profile, int rank) {
+        return new WorkoutVolumeRankOutput(rank, profile.getUserId(), profile.getNickname(),
                 profile.getProfileImageUrl(), volume.volume().setScale(VOLUME_SCALE, RoundingMode.HALF_UP));
     }
 }

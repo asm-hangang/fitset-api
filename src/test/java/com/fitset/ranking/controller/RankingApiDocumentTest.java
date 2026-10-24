@@ -14,13 +14,14 @@ import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
 import com.fitset.ranking.domain.RankingPeriod;
 import com.fitset.ranking.domain.RankingScope;
-import com.fitset.ranking.dto.MyWorkoutDurationRankResponse;
-import com.fitset.ranking.dto.MyWorkoutVolumeRankResponse;
-import com.fitset.ranking.dto.WorkoutDurationRankingResponse;
-import com.fitset.ranking.dto.WorkoutVolumeRankingResponse;
+import com.fitset.ranking.usecase.GetMyWorkoutDurationRankUseCase;
+import com.fitset.ranking.usecase.GetMyWorkoutVolumeRankUseCase;
+import com.fitset.ranking.usecase.GetWorkoutDurationRankingUseCase;
+import com.fitset.ranking.usecase.GetWorkoutVolumeRankingUseCase;
+import com.fitset.ranking.usecase.output.WorkoutDurationRankOutput;
+import com.fitset.ranking.usecase.output.WorkoutVolumeRankOutput;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -50,10 +51,11 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 기간별_운동_볼륨_랭킹_조회() throws Exception {
-        given(workoutVolumeRankingService.getWorkoutVolumeRanking(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20))
-                .willReturn(new PaginationResponse<>(List.of(
-                        new WorkoutVolumeRankingResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
-                        new WorkoutVolumeRankingResponse(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", new BigDecimal("18750.50"))),
+        given(getWorkoutVolumeRankingUseCase.execute(
+                new GetWorkoutVolumeRankingUseCase.Input(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20)))
+                .willReturn(new GetWorkoutVolumeRankingUseCase.Output(List.of(
+                        new WorkoutVolumeRankOutput(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
+                        new WorkoutVolumeRankOutput(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", new BigDecimal("18750.50"))),
                         true));
 
         mockMvc.perform(get("/api/v1/rankings/workout-volume")
@@ -84,8 +86,9 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 기간별_운동_볼륨_내_순위_조회() throws Exception {
-        given(workoutVolumeRankingService.getMyWorkoutVolumeRank(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL))
-                .willReturn(new MyWorkoutVolumeRankResponse(2, new BigDecimal("18750.50"), 37));
+        given(getMyWorkoutVolumeRankUseCase.execute(
+                new GetMyWorkoutVolumeRankUseCase.Input(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL)))
+                .willReturn(new GetMyWorkoutVolumeRankUseCase.Output(2, new BigDecimal("18750.50"), 37));
 
         mockMvc.perform(get("/api/v1/rankings/workout-volume/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -108,10 +111,11 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 기간별_운동_시간_랭킹_조회() throws Exception {
-        given(workoutDurationRankingService.getWorkoutDurationRanking(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, 0, 20))
-                .willReturn(new PaginationResponse<>(List.of(
-                        new WorkoutDurationRankingResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
-                        new WorkoutDurationRankingResponse(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),
+        given(getWorkoutDurationRankingUseCase.execute(
+                new GetWorkoutDurationRankingUseCase.Input(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, 0, 20)))
+                .willReturn(new GetWorkoutDurationRankingUseCase.Output(List.of(
+                        new WorkoutDurationRankOutput(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
+                        new WorkoutDurationRankOutput(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),
                         false));
 
         mockMvc.perform(get("/api/v1/rankings/workout-duration")
@@ -142,8 +146,9 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 기간별_운동_시간_내_순위_조회() throws Exception {
-        given(workoutDurationRankingService.getMyWorkoutDurationRank(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING))
-                .willReturn(new MyWorkoutDurationRankResponse(2, 43200, 8));
+        given(getMyWorkoutDurationRankUseCase.execute(
+                new GetMyWorkoutDurationRankUseCase.Input(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING)))
+                .willReturn(new GetMyWorkoutDurationRankUseCase.Output(2, 43200, 8));
 
         mockMvc.perform(get("/api/v1/rankings/workout-duration/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
