@@ -5,12 +5,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.service.WorkoutService;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -47,29 +42,6 @@ public class UpdateWorkoutUseCase {
             exercises.forEach(exercise -> exercise.addTo(workout));
 
             return workout;
-        }
-    }
-
-    public record ExerciseInput(
-            @NotNull UUID exerciseId,
-            @NotEmpty @Valid List<SetInput> sets
-    ) {
-
-        private void addTo(Workout workout) {
-            WorkoutExercise added = workout.addExercise(exerciseId);
-            sets.forEach(set -> set.addTo(added));
-        }
-    }
-
-    public record SetInput(
-            BigDecimal weight,
-            Integer reps,
-            Integer duration,
-            Integer rest
-    ) {
-
-        private void addTo(WorkoutExercise exercise) {
-            exercise.addSet(weight, reps, duration, rest == null ? 0 : rest);
         }
     }
 

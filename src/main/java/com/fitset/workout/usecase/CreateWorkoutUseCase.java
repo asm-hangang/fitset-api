@@ -10,15 +10,12 @@ import com.fitset.social.repository.FeedRepository;
 import com.fitset.user.service.UserProfileService;
 import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.domain.WorkoutExercise;
 import com.fitset.workout.domain.WorkoutHeartRate;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -70,29 +67,6 @@ public class CreateWorkoutUseCase {
         public Feed toFeed(Workout workout) {
             return new Feed(workout, feed.content(), feed.visibility(), Boolean.TRUE.equals(feed.hideWeight()),
                     !Boolean.FALSE.equals(feed.hideHeartRate()));
-        }
-    }
-
-    public record ExerciseInput(
-            @NotNull UUID exerciseId,
-            @NotEmpty @Valid List<SetInput> sets
-    ) {
-
-        private void addTo(Workout workout) {
-            WorkoutExercise added = workout.addExercise(exerciseId);
-            sets.forEach(set -> set.addTo(added));
-        }
-    }
-
-    public record SetInput(
-            BigDecimal weight,
-            Integer reps,
-            Integer duration,
-            Integer rest
-    ) {
-
-        private void addTo(WorkoutExercise exercise) {
-            exercise.addSet(weight, reps, duration, rest == null ? 0 : rest);
         }
     }
 

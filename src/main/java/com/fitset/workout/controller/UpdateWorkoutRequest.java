@@ -1,7 +1,7 @@
 package com.fitset.workout.controller;
 
+import com.fitset.workout.usecase.ExerciseInput;
 import com.fitset.workout.usecase.UpdateWorkoutUseCase;
-import com.fitset.workout.usecase.UpdateWorkoutUseCase.ExerciseInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

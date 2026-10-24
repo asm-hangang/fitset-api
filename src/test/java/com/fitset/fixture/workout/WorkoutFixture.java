@@ -1,12 +1,12 @@
 package com.fitset.fixture.workout;
 
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.controller.CreateWorkoutRequest;
-import com.fitset.workout.usecase.CreateWorkoutUseCase.ExerciseInput;
+import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.usecase.CreateWorkoutUseCase.FeedInput;
 import com.fitset.workout.usecase.CreateWorkoutUseCase.HeartRateInput;
-import com.fitset.workout.usecase.CreateWorkoutUseCase.SetInput;
+import com.fitset.workout.usecase.ExerciseInput;
+import com.fitset.workout.usecase.SetInput;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
