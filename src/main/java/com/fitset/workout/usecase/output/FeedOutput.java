@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.output;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
@@ -35,7 +35,7 @@ public record FeedOutput(
         Instant createdAt
 ) {
 
-    static FeedOutput of(
+    public static FeedOutput of(
             Feed feed,
             Workout workout,
             List<ExerciseMuscle> exerciseMuscles,

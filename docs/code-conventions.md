@@ -32,7 +32,8 @@ src/main/java/com/fitset
 ├── routine/          루틴. 이 규약의 기준 구현
 │   ├── controller/   RoutineController · CreateRoutineRequest · UpdateRoutineRequest
 │   ├── usecase/      GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
-│   │                 ExerciseInput · SetInput · RoutineOutput · ExerciseSummaryOutput · ExerciseOutput · SetOutput
+│   │   ├── input/   ExerciseInput · SetInput
+│   │   └── output/  RoutineOutput · ExerciseSummaryOutput · ExerciseOutput · SetOutput
 │   ├── service/      RoutineService — 세 유스케이스가 함께 지키는 소유자 검증 조회
 │   ├── repository/   RoutineRepository
 │   └── domain/       Routine · RoutineExercise · RoutineSet
@@ -45,8 +46,8 @@ src/main/java/com/fitset
 ├── workout/          운동 기록. 이 규약의 기준 구현
 │   ├── controller/   WorkoutController · CreateWorkoutRequest · UpdateWorkoutRequest
 │   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
-│   │                 ExerciseInput · SetInput · HeartRateInput · FeedInput · WorkoutOutput · ExerciseOutput · SetOutput
-│   │                 · HeartRateOutput · FeedOutput · CommentOutput
+│   │   ├── input/   ExerciseInput · SetInput · HeartRateInput · FeedInput
+│   │   └── output/  WorkoutOutput · ExerciseOutput · SetOutput · HeartRateOutput · FeedOutput · CommentOutput
 │   ├── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
 │   ├── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
 │   └── domain/       Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
@@ -66,7 +67,7 @@ src/main/java/com/fitset
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `routine`).
-- **feature 안은 계층 폴더로 나눈다** — `controller/`·`usecase/`·`service/`·`repository/`(또는 `dao/`)·`domain/`. **`dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 에 산다(§7).
+- **feature 안은 계층 폴더로 나눈다** — `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`·`repository/`(또는 `dao/`)·`domain/`. **`dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`report`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 `domain/` 에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
@@ -100,7 +101,7 @@ src/main/java/com/fitset
 
 - **유스케이스는 리포지토리·DAO·클라이언트를 직접 주입한다.** 무엇을 읽고 무엇을 쓰는지 `execute()` 안에서 다 보인다. **다른 feature 의 포트도 직접 주입한다** — `exercise`·`user`·`routine`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다(`GetRoutinesUseCase` → `WorkoutRepository`·`ExerciseRepository`).
 - **유스케이스는 유스케이스를 부르지 않는다.** 하나의 유스케이스는 하나의 액터만 책임진다. 사용자가 보는 루틴 조회와 관리자가 보는 루틴 조회는 코드가 비슷해도 변경 이유가 달라 따로 둔다.
-- **진짜 중복과 우발적 중복을 가른다.** 코드 텍스트가 같아도 액터나 변경 이유가 다르면 중복이 아니다 — 사용자 조회와 관리자 조회는 각자 둔다. 같은 액터가 같은 이유로 바꾸는 규칙은 서비스로(§3), 생성·수정이 함께 받는 입력 조각은 `usecase/` 의 공용 record 로(§2) 뺀다.
+- **진짜 중복과 우발적 중복을 가른다.** 코드 텍스트가 같아도 액터나 변경 이유가 다르면 중복이 아니다 — 사용자 조회와 관리자 조회는 각자 둔다. 같은 액터가 같은 이유로 바꾸는 규칙은 서비스로(§3), 생성·수정이 함께 받는 입력 조각은 `usecase/input/` 의 공용 record 로(§2) 뺀다.
 - **서비스는 서비스를 부르지 않는다.** 조합은 유스케이스 한 곳에서만 한다.
 - **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 `domain/` 에 `XxxEvent` 로 두고, 받는 feature 의 **유스케이스**가 `@EventListener` 로 받는다.
 - **컨트롤러가 여러 유스케이스를 주입하는 것은 괜찮다.** 컨트롤러는 들어온 요청을 위임만 하므로 유스케이스끼리 간섭할 일이 없다. 결과를 **합치는** 것은 생성 응답(식별자 → 상세)만 허용한다(§1).
@@ -199,7 +200,7 @@ public class RoutineController {
 - **해야 할 일**
   - **리포지토리·DAO·클라이언트를 직접 주입한다.** 다른 feature 의 포트도 그대로 주입한다. 조회 하나를 넘기기만 하는 서비스 메서드를 만들지 않는다.
   - **`Input`·`Output` 을 유스케이스 안에 둔다.** 입력 파라미터는 `Input`, 출력은 `Output` 이라는 이름의 public record 로, 이 유스케이스가 핵심이기 때문에 입·출력도 함께 두어 빠르게 이해하고 바꿀 수 있게 한다.
-    - **유스케이스 안에는 `Input`·`Output` 둘만 둔다.** 그 하위 record(종목·세트·심박·피드·댓글)는 전부 `usecase/` 패키지의 최상위 record 로 뺀다 — 유스케이스 파일을 열면 `Input`·`Output`·`execute()` 만 보여야 한다. 이름은 `Inner` 접두어 없이 역할 접미어로 짓는다 — 입력 쪽 `ExerciseInput`·`SetInput`·`HeartRateInput`·`FeedInput`, 출력 쪽 `RoutineOutput`·`ExerciseOutput`·`SetOutput`·`FeedOutput`. 한 패키지 안에서 겹치면 내용으로 가른다(루틴 목록의 `ExerciseSummaryOutput` 과 상세의 `ExerciseOutput`). 엔티티 이름·`java.util.Set`·도메인 `Exercise` 와도 겹치지 않게 한다. 정적 팩토리 `of` 와 `addTo`·`toHeartRate` 는 패키지 안에서만 보이면 된다.
+    - **유스케이스 안에는 `Input`·`Output` 둘만 둔다.** 그 하위 record(종목·세트·심박·피드·댓글)는 전부 `usecase/input/`·`usecase/output/` 의 public record 로 뺀다 — 유스케이스 파일을 열면 `Input`·`Output`·`execute()` 만 보여야 한다. 이름은 `Inner` 접두어 없이 역할 접미어로 짓는다 — 입력 쪽 `ExerciseInput`·`SetInput`·`HeartRateInput`·`FeedInput`, 출력 쪽 `RoutineOutput`·`ExerciseOutput`·`SetOutput`·`FeedOutput`. 한 패키지 안에서 겹치면 내용으로 가른다(루틴 목록의 `ExerciseSummaryOutput` 과 상세의 `ExerciseOutput`). 엔티티 이름·`java.util.Set`·도메인 `Exercise` 와도 겹치지 않게 한다. 패키지가 갈리므로 정적 팩토리 `of` 와 `addTo`·`toHeartRate` 는 public 이다.
     - **`Input` 은 로그인 사용자 id·경로 변수·본문 필드를 함께 가진다**(`Input(UUID loginUserId, UUID routineId, String name, …)`). `execute(Input)` 의 인자는 `Input` 하나다.
     - **`Input` 이 엔티티를 만든다.** `input.toRoutine()` 이 입력을 엔티티 트리로 옮기고, 하위 record 가 `addTo(routine)` 으로 자기 줄만 안다. 생략된 값의 널 보정(`defaultWeight == null ? ZERO : …`)도 여기서 끝난다 — 요청이 비워 둘 수 있다는 사실이 엔티티까지 넘어가지 않는다.
     - **`Output` 조립은 `Output.of(...)` 정적 팩토리가 한다**(§7). `execute()` 는 조회 결과(엔티티·`Slice`·목록)를 `of` 에 넘기기만 한다. 식별자 하나처럼 조립이 없는 `Output` 은 `new Output(id)` 로 만든다.
@@ -582,7 +583,7 @@ public record MediaProperties(String baseUrl) {
 **책임**: 바깥과 주고받는 형태. **`Input` 은 엔티티를 만들고, `Output` 은 조회 결과를 조립한다.** 컨트롤러 전용 record 는 둘 사이를 잇는 불가피한 경우에만 둔다.
 
 - **`Input`·`Output`** — 유스케이스 안에 산다(§2). 기본 단위다. 컨트롤러가 `Input` 을 만들어 넘기고 `Output` 을 그대로 응답한다.
-- **`XxxRequest`** — 요청 본문이 `Input` 과 다를 때만 `controller/` 에 둔다. 우리 API 는 로그인 사용자 id 와 경로 변수를 본문 밖에서 받으므로 본문이 있는 엔드포인트는 모두 여기 해당한다. 이름은 동작으로 시작한다(`CreateRoutineRequest`·`UpdateRoutineRequest`). `toInput(loginUserId, …)` 하나를 가지고 그 밖의 로직은 없다. 본문의 중첩 구조는 `usecase/` 의 입력 record(`ExerciseInput`·`SetInput`·`HeartRateInput`·`FeedInput`)를 그대로 쓴다 — 지금 둘의 모양이 같고, 갈라지는 요구가 생기면 그 유스케이스만 `controller/` 에 중첩 record 를 둔다.
+- **`XxxRequest`** — 요청 본문이 `Input` 과 다를 때만 `controller/` 에 둔다. 우리 API 는 로그인 사용자 id 와 경로 변수를 본문 밖에서 받으므로 본문이 있는 엔드포인트는 모두 여기 해당한다. 이름은 동작으로 시작한다(`CreateRoutineRequest`·`UpdateRoutineRequest`). `toInput(loginUserId, …)` 하나를 가지고 그 밖의 로직은 없다. 본문의 중첩 구조는 `usecase/input/` 의 record(`ExerciseInput`·`SetInput`·`HeartRateInput`·`FeedInput`)를 그대로 쓴다 — 지금 둘의 모양이 같고, 갈라지는 요구가 생기면 그 유스케이스만 `controller/` 에 중첩 record 를 둔다.
 - **`XxxResponse`** 는 두지 않는다. `Output` 이 응답이다. 옛 규약 feature 의 `dto/XxxResponse` 는 이관 때 `Output` 으로 들어간다.
 - **검증 애너테이션**
   - **입력 데이터 유효성만 건다** — `@NotNull`·`@NotBlank`·`@NotEmpty`, 중첩을 타고 들어가는 `@Valid`. `XxxRequest` 의 최상위 필드와, 그것이 품는 유스케이스 하위 record(`ExerciseInput`·`SetInput`)에 붙는다.

@@ -8,6 +8,7 @@ import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutQueryDslRepository;
+import com.fitset.workout.usecase.output.WorkoutOutput;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;

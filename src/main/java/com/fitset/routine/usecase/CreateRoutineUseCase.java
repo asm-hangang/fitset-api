@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.exercise.service.ExerciseService;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
+import com.fitset.routine.usecase.input.ExerciseInput;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;

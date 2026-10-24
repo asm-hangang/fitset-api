@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.output;
 
 import com.fitset.workout.domain.WorkoutExerciseSet;
 import java.math.BigDecimal;
@@ -15,7 +15,7 @@ public record SetOutput(
         boolean personalRecord
 ) {
 
-    static SetOutput of(WorkoutExerciseSet set, boolean personalRecord, boolean weightHidden) {
+    public static SetOutput of(WorkoutExerciseSet set, boolean personalRecord, boolean weightHidden) {
         return new SetOutput(set.getId(), set.getSortOrder(), weightHidden ? null : set.getWeight(),
                 set.getReps(), set.getDuration(), set.getRest(), weightHidden ? null : set.getOneRepMax(),
                 personalRecord);

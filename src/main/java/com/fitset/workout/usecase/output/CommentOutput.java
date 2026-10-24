@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.output;
 
 import com.fitset.social.dto.UserSummaryResponse;
 import java.time.Instant;

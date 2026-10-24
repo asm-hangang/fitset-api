@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.output;
 
 import com.fitset.routine.domain.Routine;
 import com.fitset.workout.domain.Workout;
@@ -19,7 +19,7 @@ public record WorkoutOutput(
         Instant deletedAt
 ) {
 
-    static WorkoutOutput of(Workout workout, Routine routine) {
+    public static WorkoutOutput of(Workout workout, Routine routine) {
         return new WorkoutOutput(
                 workout.getId(),
                 routine == null ? null : routine.getName(),

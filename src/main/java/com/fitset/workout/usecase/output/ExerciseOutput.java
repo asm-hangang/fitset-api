@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.output;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
@@ -16,7 +16,7 @@ public record ExerciseOutput(
         List<SetOutput> sets
 ) {
 
-    static ExerciseOutput of(
+    public static ExerciseOutput of(
             WorkoutExercise workoutExercise,
             Exercise exercise,
             Set<UUID> personalRecordSetIds,

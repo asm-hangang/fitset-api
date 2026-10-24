@@ -1,4 +1,4 @@
-package com.fitset.routine.usecase;
+package com.fitset.routine.usecase.output;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseType;
@@ -15,7 +15,7 @@ public record ExerciseOutput(
         List<SetOutput> sets
 ) {
 
-    static ExerciseOutput of(RoutineExercise routineExercise, Exercise exercise) {
+    public static ExerciseOutput of(RoutineExercise routineExercise, Exercise exercise) {
         return new ExerciseOutput(
                 routineExercise.getId(),
                 exercise.getId(),

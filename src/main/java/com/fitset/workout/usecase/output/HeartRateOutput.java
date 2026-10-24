@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.output;
 
 import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.WorkoutHeartRate;
@@ -11,7 +11,7 @@ public record HeartRateOutput(
         List<Integer> zoneSeconds
 ) {
 
-    static HeartRateOutput of(WorkoutHeartRate heartRate, boolean owner) {
+    public static HeartRateOutput of(WorkoutHeartRate heartRate, boolean owner) {
         return new HeartRateOutput(heartRate.getAverageBpm(), owner ? heartRate.getMaxBpm() : null,
                 heartRate.getBars(), heartRate.getZoneSeconds());
     }

@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.input;
 
 import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.Workout;
@@ -14,7 +14,7 @@ public record HeartRateInput(
         @NotNull List<@NotNull Integer> zoneSeconds
 ) {
 
-    WorkoutHeartRate toHeartRate(Workout workout) {
+    public WorkoutHeartRate toHeartRate(Workout workout) {
         return new WorkoutHeartRate(workout, averageBpm, maxBpm, bars, zoneSeconds);
     }
 }

@@ -1,8 +1,8 @@
 package com.fitset.fixture.routine;
 
 import com.fitset.routine.controller.CreateRoutineRequest;
-import com.fitset.routine.usecase.ExerciseInput;
-import com.fitset.routine.usecase.SetInput;
+import com.fitset.routine.usecase.input.ExerciseInput;
+import com.fitset.routine.usecase.input.SetInput;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

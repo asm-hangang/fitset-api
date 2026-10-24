@@ -9,6 +9,7 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.repository.RoutineRepository;
+import com.fitset.routine.usecase.output.RoutineOutput;
 import com.fitset.workout.domain.RoutineLastPerformed;
 import com.fitset.workout.repository.WorkoutRepository;
 import java.time.Instant;

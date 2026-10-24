@@ -6,6 +6,7 @@ import com.fitset.exercise.service.ExerciseService;
 import com.fitset.routine.service.RoutineService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.service.WorkoutService;
+import com.fitset.workout.usecase.input.ExerciseInput;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;

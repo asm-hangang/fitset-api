@@ -1,4 +1,4 @@
-package com.fitset.routine.usecase;
+package com.fitset.routine.usecase.output;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.routine.domain.Routine;
@@ -19,7 +19,7 @@ public record RoutineOutput(
         List<ExerciseSummaryOutput> exercises
 ) {
 
-    static RoutineOutput of(Routine routine, Instant lastPerformedAt, Map<UUID, Exercise> exerciseById) {
+    public static RoutineOutput of(Routine routine, Instant lastPerformedAt, Map<UUID, Exercise> exerciseById) {
         return new RoutineOutput(
                 routine.getId(),
                 routine.getName(),

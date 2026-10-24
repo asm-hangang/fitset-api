@@ -1,4 +1,4 @@
-package com.fitset.workout.usecase;
+package com.fitset.workout.usecase.input;
 
 import com.fitset.social.domain.FeedVisibility;
 import jakarta.validation.constraints.NotNull;

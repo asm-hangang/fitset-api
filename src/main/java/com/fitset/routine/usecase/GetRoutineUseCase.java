@@ -7,6 +7,7 @@ import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.service.RoutineService;
+import com.fitset.routine.usecase.output.ExerciseOutput;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

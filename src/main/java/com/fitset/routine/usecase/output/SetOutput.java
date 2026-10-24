@@ -1,4 +1,4 @@
-package com.fitset.routine.usecase;
+package com.fitset.routine.usecase.output;
 
 import com.fitset.routine.domain.RoutineSet;
 import java.math.BigDecimal;
@@ -12,7 +12,7 @@ public record SetOutput(
         int targetDuration
 ) {
 
-    static SetOutput of(RoutineSet set) {
+    public static SetOutput of(RoutineSet set) {
         return new SetOutput(set.getId(), set.getSortOrder(), set.getDefaultWeight(),
                 set.getTargetReps(), set.getTargetDuration());
     }

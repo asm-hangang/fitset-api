@@ -1,7 +1,7 @@
 package com.fitset.routine.controller;
 
 import com.fitset.routine.usecase.CreateRoutineUseCase;
-import com.fitset.routine.usecase.ExerciseInput;
+import com.fitset.routine.usecase.input.ExerciseInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineSet;
-import com.fitset.routine.usecase.ExerciseInput;
-import com.fitset.routine.usecase.SetInput;
+import com.fitset.routine.usecase.input.ExerciseInput;
+import com.fitset.routine.usecase.input.SetInput;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;

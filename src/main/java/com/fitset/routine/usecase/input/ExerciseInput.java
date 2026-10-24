@@ -1,4 +1,4 @@
-package com.fitset.routine.usecase;
+package com.fitset.routine.usecase.input;
 
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.domain.RoutineExercise;
@@ -13,7 +13,7 @@ public record ExerciseInput(
         @NotEmpty @Valid List<SetInput> sets
 ) {
 
-    void addTo(Routine routine) {
+    public void addTo(Routine routine) {
         RoutineExercise added = routine.addExercise(exerciseId);
         sets.forEach(set -> set.addTo(added));
     }
