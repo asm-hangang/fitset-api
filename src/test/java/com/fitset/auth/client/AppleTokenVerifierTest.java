@@ -57,7 +57,7 @@ class AppleTokenVerifierTest {
         return new OAuthProperties(
                 new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                 new OAuthProperties.Google("https://oauth2.test/certs", null),
-                new OAuthProperties.Apple(CERTS_URI, clientIds));
+                new OAuthProperties.Apple(CERTS_URI, clientIds, "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
     }
 
     @Nested

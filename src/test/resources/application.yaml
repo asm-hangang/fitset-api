@@ -37,6 +37,8 @@ fitset:
       client-id: fitset-test-client-id
     apple:
       certs-uri: https://appleid.apple.com/auth/keys
+      token-uri: https://appleid.apple.com/auth/token
+      revoke-uri: https://appleid.apple.com/auth/revoke
       client-ids: com.fitset.test
   ml-model:
     server-base-url: https://ml.test

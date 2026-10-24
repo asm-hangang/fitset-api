@@ -1,8 +1,11 @@
 package com.fitset.auth.usecase;
 
+import com.fitset.auth.client.AppleTokenClient;
 import com.fitset.auth.client.KakaoUnlinkClient;
+import com.fitset.auth.domain.AppleToken;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.repository.AppleTokenRepository;
 import com.fitset.auth.repository.RefreshTokenRepository;
 import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
@@ -48,9 +51,11 @@ public class WithdrawUseCase {
     private final UserProfileRepository userProfileRepository;
     private final PushTokenRepository pushTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final AppleTokenRepository appleTokenRepository;
     private final UserConsentRepository userConsentRepository;
     private final UserRepository userRepository;
     private final KakaoUnlinkClient kakaoUnlinkClient;
+    private final AppleTokenClient appleTokenClient;
 
     public record Input(
             UUID loginUserId
@@ -60,6 +65,7 @@ public class WithdrawUseCase {
     public void execute(Input input) {
         UUID userId = input.loginUserId();
         Optional<SocialUser> user = userRepository.findById(userId);
+        Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(userId);
         notificationRepository.deleteAllInvolvingUser(userId);
         feedCommentLikeRepository.deleteAllInvolvingUser(userId);
         feedCommentRepository.deleteAllInvolvingUser(userId);
@@ -76,9 +82,11 @@ public class WithdrawUseCase {
         userProfileRepository.deleteByUserId(userId);
         pushTokenRepository.deleteAllByUserId(userId);
         refreshTokenRepository.deleteByUserId(userId);
+        appleTokenRepository.deleteByUserId(userId);
         userConsentRepository.deleteAllByUserId(userId);
         userRepository.deleteById(userId);
         user.filter(socialUser -> socialUser.getProvider() == AuthProvider.KAKAO)
                 .ifPresent(socialUser -> kakaoUnlinkClient.unlink(socialUser.getProviderUserId()));
+        appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
     }
 }

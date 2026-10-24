@@ -2,13 +2,16 @@ package com.fitset.auth.usecase;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.auth.client.AppleTokenClient;
 import com.fitset.auth.client.SocialIdentityVerifier;
+import com.fitset.auth.domain.AppleToken;
 import com.fitset.auth.domain.AuthProvider;
 import com.fitset.auth.domain.AuthToken;
 import com.fitset.auth.domain.ConsentProperties;
 import com.fitset.auth.domain.RegisteredUser;
 import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.repository.AppleTokenRepository;
 import com.fitset.auth.repository.UserConsentRepository;
 import com.fitset.auth.repository.UserRepository;
 import com.fitset.auth.service.AuthTokenService;
@@ -27,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class LoginUseCase {
 
     private final SocialIdentityVerifier socialIdentityVerifier;
+    private final AppleTokenClient appleTokenClient;
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
     private final UserConsentRepository userConsentRepository;
+    private final AppleTokenRepository appleTokenRepository;
     private final AuthTokenService authTokenService;
     private final ConsentService consentService;
     private final ConsentProperties consentProperties;
@@ -37,6 +42,7 @@ public class LoginUseCase {
     public record Input(
             String provider,
             String providerToken,
+            String authorizationCode,
             ConsentInput consent
     ) {
     }
@@ -75,6 +81,10 @@ public class LoginUseCase {
                 .map(user -> new RegisteredUser(user, false))
                 .orElseGet(() -> new RegisteredUser(register(provider, identity, input.consent()), true));
         UUID userId = registeredUser.user().getId();
+        appleTokenClient.exchange(provider, input.authorizationCode()).ifPresent(refreshToken -> appleTokenRepository
+                .findByUserId(userId)
+                .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
+                .apply(refreshToken));
 
         return Output.of(
                 registeredUser,

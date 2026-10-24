@@ -17,7 +17,7 @@ class OAuthPropertiesTest {
 
     private static final OAuthProperties.Kakao KAKAO = new OAuthProperties.Kakao(KAKAO_USER_INFO_URI, KAKAO_UNLINK_URI, null);
     private static final OAuthProperties.Google GOOGLE = new OAuthProperties.Google(GOOGLE_CERTS_URI, null);
-    private static final OAuthProperties.Apple APPLE = new OAuthProperties.Apple(APPLE_CERTS_URI, null);
+    private static final OAuthProperties.Apple APPLE = new OAuthProperties.Apple(APPLE_CERTS_URI, null, "https://appleid.test/token", "https://appleid.test/revoke", null, null, null);
 
     @Nested
     class OAuth_구성이_비면_기동을_막는다 {
@@ -66,7 +66,7 @@ class OAuthPropertiesTest {
 
         @Test
         void 애플_certsUri_가_비면_예외() {
-            assertThatThrownBy(() -> new OAuthProperties.Apple(" ", List.of("com.fitset.app")))
+            assertThatThrownBy(() -> new OAuthProperties.Apple(" ", List.of("com.fitset.app"), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("애플 OAuth 구성 요소들이 입력되지 않았습니다");
         }

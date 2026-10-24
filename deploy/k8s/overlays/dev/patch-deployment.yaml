@@ -21,6 +21,10 @@ spec:
               value: "http://fitset-ml-admin.fitset-ml:8000"
             - name: ML_MODEL_ENV
               value: dev
+            - name: APPLE_TEAM_ID
+              value: 76Q3QSNMS4
+            - name: APPLE_KEY_ID
+              value: G8Q7LG3J4B
             - name: DD_ENV
               value: dev
             - name: DD_VERSION

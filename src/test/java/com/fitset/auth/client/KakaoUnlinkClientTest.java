@@ -40,7 +40,7 @@ class KakaoUnlinkClientTest {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", UNLINK_URI, adminKey),
                 new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"),
-                new OAuthProperties.Apple("https://appleid.test/keys", List.of()));
+                new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
         return new KakaoUnlinkClient(properties, builder.build(), environment);
     }
 

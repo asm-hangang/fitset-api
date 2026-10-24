@@ -24,6 +24,7 @@ public enum InitializationErrorCode {
     OAUTH_GOOGLE_CLIENT_ID_EMPTY("구글 client-id 가 입력되지 않았습니다"),
     OAUTH_APPLE_PROPERTIES_EMPTY("애플 OAuth 구성 요소들이 입력되지 않았습니다"),
     OAUTH_APPLE_CLIENT_IDS_EMPTY("애플 client-ids 가 입력되지 않았습니다"),
+    OAUTH_APPLE_KEY_EMPTY("애플 Sign in with Apple 키(team-id·key-id·private-key)가 입력되지 않았습니다"),
 
     ML_MODEL_PROPERTIES_EMPTY("운동 인식 모델 구성 요소들이 입력되지 않았습니다");
 

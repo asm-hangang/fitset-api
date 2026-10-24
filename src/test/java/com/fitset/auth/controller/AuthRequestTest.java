@@ -25,31 +25,31 @@ class AuthRequestTest {
 
         @Test
         void 유효하면_통과한다() {
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", ConsentFixture.allAgreedRequest())))
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, ConsentFixture.allAgreedRequest())))
                     .isEmpty();
         }
 
         @Test
         void 동의가_없어도_계약은_통과한다() {
             // 처음 보는 계정이면 동의가 있어야 한다는 규칙은 비즈니스 계층이 본다
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null))).isEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, null))).isEmpty();
         }
 
         @Test
         void 공급자가_비면_거른다() {
-            assertThat(VALIDATOR.validate(new LoginRequest(" ", "social-token", null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest(" ", "social-token", null, null))).isNotEmpty();
         }
 
         @Test
         void 공급자_토큰이_비면_거른다() {
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", " ", null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", " ", null, null))).isNotEmpty();
         }
 
         @Test
         void 동의_항목이_비면_거른다() {
             ConsentRequest consent = new ConsentRequest(ConsentFixture.VERSION, true, null, true, true);
 
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", consent))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, consent))).isNotEmpty();
         }
     }
 
