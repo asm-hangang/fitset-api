@@ -20,6 +20,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Feed extends BaseEntity {
 
+    private static final int MAX_CONTENT_LENGTH = 500;
+
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
@@ -40,6 +42,9 @@ public class Feed extends BaseEntity {
     private boolean hideHeartRate;
 
     public Feed(Workout workout, String content, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
+        if (content != null && content.length() > MAX_CONTENT_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
         this.content = content;

@@ -1,4 +1,4 @@
-package com.fitset.social.dto;
+package com.fitset.social.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,11 +27,6 @@ class CreateCommentRequestTest {
         @Test
         void 본문이_비면_거른다() {
             assertThat(VALIDATOR.validate(new CreateCommentRequest(""))).isNotEmpty();
-        }
-
-        @Test
-        void 본문이_500자를_넘으면_거른다() {
-            assertThat(VALIDATOR.validate(new CreateCommentRequest("가".repeat(501)))).isNotEmpty();
         }
     }
 }

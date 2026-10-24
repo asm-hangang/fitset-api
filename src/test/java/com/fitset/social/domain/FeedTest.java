@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.workout.domain.Workout;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -101,6 +103,20 @@ class FeedTest {
             Feed feed = FeedFixture.benchFeedWithHeartRate(UUID.randomUUID(), false);
 
             assertThat(feed.isHeartRateHiddenFrom(UUID.randomUUID())).isFalse();
+        }
+    }
+
+    @Nested
+    class 피드_한마디는_500자_이하다 {
+
+        @Test
+        void 오백자를_넘으면_INVALID_REQUEST_예외() {
+            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
+
+            assertThatThrownBy(() -> new Feed(workout, "가".repeat(501), FeedVisibility.PUBLIC, false, false))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

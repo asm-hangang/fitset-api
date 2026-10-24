@@ -33,11 +33,28 @@ import com.fitset.recovery.usecase.GetMuscleRecoveriesUseCase;
 import com.fitset.report.usecase.AdminGetReportsUseCase;
 import com.fitset.report.usecase.AdminUpdateReportUseCase;
 import com.fitset.report.usecase.CreateReportUseCase;
-import com.fitset.social.service.BlockService;
-import com.fitset.social.service.FeedQueryService;
-import com.fitset.social.service.FeedService;
-import com.fitset.social.service.FollowService;
-import com.fitset.social.service.SocialProfileService;
+import com.fitset.social.usecase.AdminDeleteCommentUseCase;
+import com.fitset.social.usecase.AdminDeleteFeedUseCase;
+import com.fitset.social.usecase.AdminGetLatestCommentsUseCase;
+import com.fitset.social.usecase.AdminGetLatestFeedsUseCase;
+import com.fitset.social.usecase.CreateBlockUseCase;
+import com.fitset.social.usecase.CreateCommentUseCase;
+import com.fitset.social.usecase.CreateFollowUseCase;
+import com.fitset.social.usecase.DeleteBlockUseCase;
+import com.fitset.social.usecase.DeleteCommentUseCase;
+import com.fitset.social.usecase.DeleteFollowUseCase;
+import com.fitset.social.usecase.GetBlocksUseCase;
+import com.fitset.social.usecase.GetFeedsUseCase;
+import com.fitset.social.usecase.GetFollowersUseCase;
+import com.fitset.social.usecase.GetFollowingsUseCase;
+import com.fitset.social.usecase.GetRecommendedUsersUseCase;
+import com.fitset.social.usecase.GetSocialProfileUseCase;
+import com.fitset.social.usecase.GetUserFeedsUseCase;
+import com.fitset.social.usecase.GetUsersUseCase;
+import com.fitset.social.usecase.LikeCommentUseCase;
+import com.fitset.social.usecase.LikeFeedUseCase;
+import com.fitset.social.usecase.UnlikeCommentUseCase;
+import com.fitset.social.usecase.UnlikeFeedUseCase;
 import com.fitset.stats.usecase.AdminGetDashboardUseCase;
 import com.fitset.user.usecase.AdminGetUserUseCase;
 import com.fitset.user.usecase.AdminGetUsersUseCase;
@@ -140,15 +157,49 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected AdminUpdateReportUseCase adminUpdateReportUseCase;
     @MockitoBean
-    protected FeedQueryService feedQueryService;
+    protected GetFeedsUseCase getFeedsUseCase;
     @MockitoBean
-    protected FeedService feedService;
+    protected GetUserFeedsUseCase getUserFeedsUseCase;
     @MockitoBean
-    protected FollowService followService;
+    protected CreateCommentUseCase createCommentUseCase;
     @MockitoBean
-    protected SocialProfileService socialProfileService;
+    protected DeleteCommentUseCase deleteCommentUseCase;
     @MockitoBean
-    protected BlockService blockService;
+    protected LikeFeedUseCase likeFeedUseCase;
+    @MockitoBean
+    protected UnlikeFeedUseCase unlikeFeedUseCase;
+    @MockitoBean
+    protected LikeCommentUseCase likeCommentUseCase;
+    @MockitoBean
+    protected UnlikeCommentUseCase unlikeCommentUseCase;
+    @MockitoBean
+    protected GetSocialProfileUseCase getSocialProfileUseCase;
+    @MockitoBean
+    protected GetUsersUseCase getUsersUseCase;
+    @MockitoBean
+    protected GetRecommendedUsersUseCase getRecommendedUsersUseCase;
+    @MockitoBean
+    protected CreateFollowUseCase createFollowUseCase;
+    @MockitoBean
+    protected DeleteFollowUseCase deleteFollowUseCase;
+    @MockitoBean
+    protected GetFollowersUseCase getFollowersUseCase;
+    @MockitoBean
+    protected GetFollowingsUseCase getFollowingsUseCase;
+    @MockitoBean
+    protected GetBlocksUseCase getBlocksUseCase;
+    @MockitoBean
+    protected CreateBlockUseCase createBlockUseCase;
+    @MockitoBean
+    protected DeleteBlockUseCase deleteBlockUseCase;
+    @MockitoBean
+    protected AdminGetLatestFeedsUseCase adminGetLatestFeedsUseCase;
+    @MockitoBean
+    protected AdminDeleteFeedUseCase adminDeleteFeedUseCase;
+    @MockitoBean
+    protected AdminGetLatestCommentsUseCase adminGetLatestCommentsUseCase;
+    @MockitoBean
+    protected AdminDeleteCommentUseCase adminDeleteCommentUseCase;
     @MockitoBean
     protected AdminGetDashboardUseCase adminGetDashboardUseCase;
     @MockitoBean

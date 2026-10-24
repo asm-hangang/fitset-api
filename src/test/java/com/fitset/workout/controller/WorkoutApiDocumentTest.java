@@ -21,8 +21,8 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.social.dto.FeedMuscleResponse;
-import com.fitset.social.dto.UserSummaryResponse;
+import com.fitset.social.usecase.output.FeedMuscleOutput;
+import com.fitset.social.usecase.output.UserSummaryOutput;
 import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import com.fitset.workout.usecase.GetWorkoutUseCase;
@@ -54,7 +54,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
     private static final UUID PLANK_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000202");
     private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000b01");
-    private static final UserSummaryResponse AUTHOR = new UserSummaryResponse(
+    private static final UserSummaryOutput AUTHOR = new UserSummaryOutput(
             UUID.fromString("0199a1b2-0000-7000-8000-000000000002"), "헬린이", "https://lh3.googleusercontent.com/a/fitset-sample");
     private static final Instant STARTED_AT = Instant.parse("2026-09-27T09:00:00Z");
     private static final Instant ENDED_AT = Instant.parse("2026-09-27T10:00:00Z");
@@ -213,12 +213,12 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                 new HeartRateOutput(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
                 new FeedOutput(
                         FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false, false,
-                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
-                        List.of(new FeedMuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
+                        List.of(new FeedMuscleOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
+                        List.of(new FeedMuscleOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
                         List.of(new CommentOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
-                                new UserSummaryResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
+                                new UserSummaryOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
                                 "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
                         Instant.parse("2026-09-27T00:40:00Z")));
     }

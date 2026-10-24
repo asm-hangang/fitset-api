@@ -1,7 +1,7 @@
 package com.fitset.workout.usecase;
 
-import com.fitset.social.component.FeedDeleter;
 import com.fitset.social.repository.FeedRepository;
+import com.fitset.social.service.FeedService;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.service.WorkoutService;
@@ -18,7 +18,7 @@ public class DeleteWorkoutUseCase {
     private final WorkoutService workoutService;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final FeedRepository feedRepository;
-    private final FeedDeleter feedDeleter;
+    private final FeedService feedService;
 
     public record Input(
             UUID loginUserId,
@@ -31,6 +31,6 @@ public class DeleteWorkoutUseCase {
 
         workout.delete();
         workoutHeartRateRepository.deleteByWorkoutId(input.workoutId());
-        feedRepository.findByWorkoutId(input.workoutId()).ifPresent(feedDeleter::delete);
+        feedRepository.findByWorkoutId(input.workoutId()).ifPresent(feedService::deleteFeed);
     }
 }

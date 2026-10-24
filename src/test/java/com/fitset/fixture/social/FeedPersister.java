@@ -47,7 +47,7 @@ public final class FeedPersister {
     }
 
     public static UUID persistComment(EntityManager em, UUID feedId, UUID userId) {
-        FeedComment comment = FeedFixture.commentRequest().toComment(feedId, userId);
+        FeedComment comment = new FeedComment(feedId, userId, FeedFixture.commentRequest().content());
         em.persist(comment);
         em.flush();
         em.clear();
