@@ -15,7 +15,7 @@ import com.fitset.auth.service.AuthService;
 import com.fitset.auth.service.ConsentService;
 import com.fitset.auth.service.WithdrawalService;
 import com.fitset.exercise.service.ExerciseService;
-import com.fitset.mlmodel.service.MlModelService;
+import com.fitset.mlmodel.usecase.GetLatestModelsUseCase;
 import com.fitset.notification.service.NotificationService;
 import com.fitset.notification.service.PushTokenService;
 import com.fitset.ranking.service.WorkoutDurationRankingService;
@@ -85,7 +85,7 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected ExerciseService exerciseService;
     @MockitoBean
-    protected MlModelService mlModelService;
+    protected GetLatestModelsUseCase getLatestModelsUseCase;
     @MockitoBean
     protected PushTokenService pushTokenService;
     @MockitoBean

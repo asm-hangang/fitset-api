@@ -1,4 +1,4 @@
-package com.fitset.mlmodel.dto;
+package com.fitset.mlmodel.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -8,13 +8,14 @@ import static org.mockito.Mockito.mock;
 
 import com.fitset.mlmodel.client.LatestModels;
 import com.fitset.mlmodel.client.ModelUrlSigner;
+import com.fitset.mlmodel.usecase.output.PhaseModelOutput;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class LatestModelsResponseTest {
+class GetLatestModelsUseCaseTest {
 
     private final ModelUrlSigner signer = mock(ModelUrlSigner.class);
 
@@ -50,7 +51,7 @@ class LatestModelsResponseTest {
         @Test
         void 분류_모델_metaUrl_은_공개_주소라_그대로_두고_나머지는_서명한다() {
             // when
-            LatestModelsResponse response = LatestModelsResponse.of(latestModels, null, List.of(), signer);
+            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of(), signer);
 
             // then
             assertThat(response.classifier().modelUrl()).isEqualTo("signed-classifier/ios/v1.3/FitSet.mlpackage.zip");
@@ -63,7 +64,7 @@ class LatestModelsResponseTest {
         @Test
         void 배포된_분류_모델이_없으면_classifier_는_null() {
             // when
-            LatestModelsResponse response = LatestModelsResponse.of(new LatestModels(null, List.of()), "v1.2", List.of(), signer);
+            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(new LatestModels(null, List.of()), "v1.2", List.of(), signer);
 
             // then
             assertThat(response.classifier()).isNull();
@@ -76,24 +77,24 @@ class LatestModelsResponseTest {
 
         @Test
         void 분류_모델_버전이_같으면_true_다르면_false() {
-            assertThat(LatestModelsResponse.of(latestModels, "v1.3", List.of(), signer).classifier().isUpToDate()).isTrue();
-            assertThat(LatestModelsResponse.of(latestModels, "v1.4", List.of(), signer).classifier().isUpToDate()).isFalse();
+            assertThat(GetLatestModelsUseCase.Output.of(latestModels, "v1.3", List.of(), signer).classifier().isUpToDate()).isTrue();
+            assertThat(GetLatestModelsUseCase.Output.of(latestModels, "v1.4", List.of(), signer).classifier().isUpToDate()).isFalse();
         }
 
         @Test
         void 분류_모델_버전을_보내지_않으면_false() {
-            assertThat(LatestModelsResponse.of(latestModels, null, List.of(), signer).classifier().isUpToDate()).isFalse();
+            assertThat(GetLatestModelsUseCase.Output.of(latestModels, null, List.of(), signer).classifier().isUpToDate()).isFalse();
         }
 
         @Test
         void 랩카운팅_모델은_종목별로_비교하고_보내지_않은_종목은_false() {
             // when
-            LatestModelsResponse response = LatestModelsResponse.of(latestModels, null, List.of("PUSHUP:v1.1"), signer);
+            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of("PUSHUP:v1.1"), signer);
 
             // then
             assertThat(response.phaseModels())
-                    .extracting(LatestModelsResponse.InnerPhaseModelResponse::exerciseClass,
-                            LatestModelsResponse.InnerPhaseModelResponse::isUpToDate)
+                    .extracting(PhaseModelOutput::exerciseClass,
+                            PhaseModelOutput::isUpToDate)
                     .containsExactly(
                             tuple("PUSHUP", true),
                             tuple("SQUAT", false));
@@ -102,7 +103,7 @@ class LatestModelsResponseTest {
         @Test
         void 롤백으로_최신_버전이_낮아져도_다르면_false() {
             // when
-            LatestModelsResponse response = LatestModelsResponse.of(latestModels, null, List.of("SQUAT:v1.1"), signer);
+            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of("SQUAT:v1.1"), signer);
 
             // then
             assertThat(response.phaseModels().get(1).isUpToDate()).isFalse();
@@ -111,11 +112,11 @@ class LatestModelsResponseTest {
         @Test
         void 형식이_틀린_항목은_보내지_않은_것으로_본다() {
             // when
-            LatestModelsResponse response = LatestModelsResponse.of(latestModels, null, List.of("PUSHUP", "SQUAT:v1.0"), signer);
+            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of("PUSHUP", "SQUAT:v1.0"), signer);
 
             // then
             assertThat(response.phaseModels())
-                    .extracting(LatestModelsResponse.InnerPhaseModelResponse::isUpToDate)
+                    .extracting(PhaseModelOutput::isUpToDate)
                     .containsExactly(false, true);
         }
     }
