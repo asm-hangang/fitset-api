@@ -1,8 +1,6 @@
 package com.fitset.mlmodel.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
 import static org.springframework.restdocs.payload.JsonFieldType.ARRAY;
@@ -15,7 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
 import com.fitset.mlmodel.domain.Platform;
-import com.fitset.mlmodel.dto.LatestModelsResponse;
+import com.fitset.mlmodel.usecase.GetLatestModelsUseCase;
+import com.fitset.mlmodel.usecase.output.ClassifierOutput;
+import com.fitset.mlmodel.usecase.output.PhaseModelOutput;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -28,15 +28,16 @@ class MlModelApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 최신_모델_조회() throws Exception {
-        given(mlModelService.getLatestModels(eq(Platform.IOS), eq("v1.2"), any()))
-                .willReturn(new LatestModelsResponse(
-                        new LatestModelsResponse.InnerClassifierResponse(
+        given(getLatestModelsUseCase.execute(
+                new GetLatestModelsUseCase.Input(Platform.IOS, "v1.2", List.of("PUSHUP:v1.0", "SQUAT:v1.0"))))
+                .willReturn(new GetLatestModelsUseCase.Output(
+                        new ClassifierOutput(
                                 "v1.3",
                                 "https://fitset-classifier.s3.ap-northeast-2.amazonaws.com/ios/v1.3/classifier.mlmodel" + PRESIGNED_QUERY,
                                 "https://fitset-classifier.s3.ap-northeast-2.amazonaws.com/ios/v1.3/meta.json",
                                 Instant.parse("2026-09-25T03:00:00Z"),
                                 false),
-                        List.of(new LatestModelsResponse.InnerPhaseModelResponse(
+                        List.of(new PhaseModelOutput(
                                 "PUSHUP",
                                 "v1.0",
                                 "https://fitset-phase.s3.ap-northeast-2.amazonaws.com/ios/PUSHUP/v1.0/phase.mlmodel" + PRESIGNED_QUERY,

@@ -6,8 +6,8 @@
 
 ## 적용 현황
 
-- **`routine`·`workout` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
-- 나머지 feature(`auth`·`user`·`exercise`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`·`mlmodel`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
+- **`routine`·`workout`·`mlmodel` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`user`·`exercise`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -60,7 +60,7 @@ src/main/java/com/fitset
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
 ├── report/           (옛 규약) 피드 글·댓글·사용자 신고
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
-├── mlmodel/          (옛 규약) 앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
+├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
 │   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
 └── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · dto/ 만 둔다
                       유스케이스·서비스·엔티티·리포지토리는 각 feature 에 있다
