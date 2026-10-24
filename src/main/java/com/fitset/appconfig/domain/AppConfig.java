@@ -1,6 +1,8 @@
 package com.fitset.appconfig.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -16,6 +18,9 @@ public class AppConfig extends BaseEntity {
 
     private static final String UNRESTRICTED_VERSION = "0.0.0";
     private static final String DEFAULT_UPDATE_MESSAGE = "새 버전으로 업데이트해 주세요.";
+    private static final String VERSION = "\\d+\\.\\d+\\.\\d+";
+    private static final int MAX_STORE_URL_LENGTH = 500;
+    private static final int MAX_UPDATE_MESSAGE_LENGTH = 200;
 
     @Column(name = "android_min_version", nullable = false, length = 20)
     private String androidMinVersion;
@@ -46,6 +51,12 @@ public class AppConfig extends BaseEntity {
             String iosStoreUrl,
             String updateMessage
     ) {
+        if (!androidMinVersion.matches(VERSION) || !iosMinVersion.matches(VERSION)
+                || (androidStoreUrl != null && androidStoreUrl.length() > MAX_STORE_URL_LENGTH)
+                || (iosStoreUrl != null && iosStoreUrl.length() > MAX_STORE_URL_LENGTH)
+                || updateMessage.length() > MAX_UPDATE_MESSAGE_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.androidMinVersion = androidMinVersion;
         this.iosMinVersion = iosMinVersion;
         this.androidStoreUrl = androidStoreUrl;

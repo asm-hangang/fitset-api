@@ -6,7 +6,7 @@
 
 ## 적용 현황
 
-- **`routine`·`workout`·`mlmodel`·`exercise` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- **`routine`·`workout`·`mlmodel`·`exercise`·`appconfig` 가 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
 - 나머지 feature(`auth`·`user`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
