@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -32,7 +31,6 @@ public class SlackReportNotifier {
         this.taskExecutor = taskExecutor;
     }
 
-    @TransactionalEventListener
     public void notify(Report report) {
         if (StringUtils.isBlank(webhookUrl)) {
             return;

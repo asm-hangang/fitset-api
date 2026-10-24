@@ -13,8 +13,8 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
-import com.fitset.admin.dto.AdminReportResponse;
+import com.fitset.report.usecase.AdminGetReportsUseCase;
+import com.fitset.report.usecase.output.ReportOutput;
 import com.fitset.report.domain.ReportReason;
 import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.domain.ReportTargetType;
@@ -32,8 +32,9 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_신고_목록_조회() throws Exception {
-        given(reportService.getReports(ReportStatus.RECEIVED, 0, 20)).willReturn(new PaginationResponse<>(List.of(
-                new AdminReportResponse(
+        given(adminGetReportsUseCase.execute(new AdminGetReportsUseCase.Input(ReportStatus.RECEIVED, 0, 20)))
+                .willReturn(new AdminGetReportsUseCase.Output(List.of(
+                new ReportOutput(
                         REPORT_ID,
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000002"),
                         "김진호",

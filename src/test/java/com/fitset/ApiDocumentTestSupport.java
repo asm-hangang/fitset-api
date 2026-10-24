@@ -27,7 +27,9 @@ import com.fitset.ranking.usecase.GetMyWorkoutVolumeRankUseCase;
 import com.fitset.ranking.usecase.GetWorkoutDurationRankingUseCase;
 import com.fitset.ranking.usecase.GetWorkoutVolumeRankingUseCase;
 import com.fitset.recovery.usecase.GetMuscleRecoveriesUseCase;
-import com.fitset.report.service.ReportService;
+import com.fitset.report.usecase.AdminGetReportsUseCase;
+import com.fitset.report.usecase.AdminUpdateReportUseCase;
+import com.fitset.report.usecase.CreateReportUseCase;
 import com.fitset.social.service.BlockService;
 import com.fitset.social.service.FeedQueryService;
 import com.fitset.social.service.FeedService;
@@ -123,7 +125,11 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected GetMuscleRecoveriesUseCase getMuscleRecoveriesUseCase;
     @MockitoBean
-    protected ReportService reportService;
+    protected CreateReportUseCase createReportUseCase;
+    @MockitoBean
+    protected AdminGetReportsUseCase adminGetReportsUseCase;
+    @MockitoBean
+    protected AdminUpdateReportUseCase adminUpdateReportUseCase;
     @MockitoBean
     protected FeedQueryService feedQueryService;
     @MockitoBean
