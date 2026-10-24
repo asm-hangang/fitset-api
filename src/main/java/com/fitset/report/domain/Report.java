@@ -24,6 +24,8 @@ import org.springframework.data.domain.DomainEvents;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Report extends BaseEntity {
 
+    private static final int MAX_DETAIL_LENGTH = 500;
+
     @Column(name = "reporter_id", nullable = false)
     private UUID reporterId;
 
@@ -70,6 +72,9 @@ public class Report extends BaseEntity {
     ) {
         if (reporterId.equals(targetUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
+        }
+        if (detail != null && detail.length() > MAX_DETAIL_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
         this.reporterId = reporterId;
         this.targetType = targetType;

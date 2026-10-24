@@ -1,4 +1,4 @@
-package com.fitset.report.dto;
+package com.fitset.report.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,13 +47,6 @@ class CreateReportRequestTest {
         void 사유가_없으면_거른다() {
             assertThat(VALIDATOR.validate(
                     new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), null, null)))
-                    .isNotEmpty();
-        }
-
-        @Test
-        void 상세가_500자를_넘으면_거른다() {
-            assertThat(VALIDATOR.validate(new CreateReportRequest(
-                    ReportTargetType.FEED, UUID.randomUUID(), ReportReason.OTHER, "가".repeat(501))))
                     .isNotEmpty();
         }
     }

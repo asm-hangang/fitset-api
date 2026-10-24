@@ -81,4 +81,17 @@ class ReportTest {
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
+
+    @Nested
+    class 신고_상세는_500자_이하다 {
+
+        @Test
+        void 오백자를_넘으면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
+                    UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "가".repeat(501)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
 }
