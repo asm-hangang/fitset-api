@@ -35,6 +35,9 @@ fitset:
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: fitset-test-client-id
+    apple:
+      certs-uri: https://appleid.apple.com/auth/keys
+      client-ids: com.fitset.test
   ml-model:
     server-base-url: https://ml.test
     env: dev
