@@ -11,7 +11,7 @@ import com.fitset.workout.dto.CreateWorkoutRequest;
 import com.fitset.workout.dto.UpdateWorkoutRequest;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
-import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import com.fitset.routine.repository.RoutineRepository;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -27,7 +27,7 @@ public class WorkoutService {
     private final WorkoutRepository workoutRepository;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final ExerciseRepository exerciseRepository;
-    private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final RoutineRepository routineRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
     private final FeedDeleter feedDeleter;
@@ -44,7 +44,7 @@ public class WorkoutService {
         if (!userProfileRepository.existsByUserId(loginUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
         }
-        verifyWorkoutTemplateExists(request.routineId());
+        verifyRoutineExists(request.routineId());
         verifyExercisesExist(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId));
@@ -58,7 +58,7 @@ public class WorkoutService {
         Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(workoutId)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
         workout.verifyOwner(loginUserId);
-        verifyWorkoutTemplateExists(request.routineId());
+        verifyRoutineExists(request.routineId());
         verifyExercisesExist(request.exerciseIds());
 
         workout.replaceWith(request.toWorkout(loginUserId, workout.getClientId()));
@@ -80,8 +80,8 @@ public class WorkoutService {
         }
     }
 
-    private void verifyWorkoutTemplateExists(UUID workoutTemplateId) {
-        if (workoutTemplateId != null && !workoutTemplateRepository.existsByIdAndDeletedAtIsNull(workoutTemplateId)) {
+    private void verifyRoutineExists(UUID routineId) {
+        if (routineId != null && !routineRepository.existsByIdAndDeletedAtIsNull(routineId)) {
             throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
         }
     }

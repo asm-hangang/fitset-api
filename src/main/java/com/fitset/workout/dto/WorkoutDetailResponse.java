@@ -58,7 +58,7 @@ public record WorkoutDetailResponse(
 
         return new WorkoutDetailResponse(
                 workout.getId(),
-                workout.getWorkoutTemplateId(),
+                workout.getRoutineId(),
                 workout.getStartedAt(),
                 workout.getEndedAt(),
                 WorkoutSummaryResponse.pauseOf(

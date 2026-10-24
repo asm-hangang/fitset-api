@@ -33,17 +33,17 @@ public final class WorkoutFixture {
         return new InnerHeartRateRequest(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
     }
 
-    public static CreateWorkoutRequest benchWorkoutRequest(UUID workoutTemplateId, UUID exerciseId) {
-        return benchWorkoutRequest(workoutTemplateId, exerciseId, STARTED_AT, ENDED_AT);
+    public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {
+        return benchWorkoutRequest(routineId, exerciseId, STARTED_AT, ENDED_AT);
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(
-            UUID workoutTemplateId,
+            UUID routineId,
             UUID exerciseId,
             Instant startedAt,
             Instant endedAt
     ) {
-        return benchWorkoutRequest(workoutTemplateId, exerciseId, startedAt, endedAt, null,
+        return benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt, null,
                 new InnerFeedRequest(null, FeedVisibility.PUBLIC, false, null));
     }
 
@@ -62,14 +62,14 @@ public final class WorkoutFixture {
     }
 
     private static CreateWorkoutRequest benchWorkoutRequest(
-            UUID workoutTemplateId,
+            UUID routineId,
             UUID exerciseId,
             Instant startedAt,
             Instant endedAt,
             InnerHeartRateRequest heartRate,
             InnerFeedRequest feed
     ) {
-        return new CreateWorkoutRequest(UUID.randomUUID(), workoutTemplateId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
+        return new CreateWorkoutRequest(UUID.randomUUID(), routineId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
                 List.of(new InnerExerciseRequest(exerciseId, List.of(
                         new InnerSetRequest(new BigDecimal("60.00"), 10, 45, 90),
                         new InnerSetRequest(new BigDecimal("60.00"), 8, 40, 0)))),

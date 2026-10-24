@@ -18,6 +18,7 @@ import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
 import com.fitset.exercise.repository.MuscleRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,12 @@ public class ExerciseService {
 
         return ExerciseResponse.ofAll(exercises, exerciseMuscles,
                 muscleRepository.findAll(), equipmentRepository.findAll(), mediaProperties);
+    }
+
+    public void verifyExercisesExist(Set<UUID> exerciseIds) {
+        if (exerciseRepository.countByIdIn(exerciseIds) != exerciseIds.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+        }
     }
 
     public ExerciseDetailResponse getExercise(UUID exerciseId) {

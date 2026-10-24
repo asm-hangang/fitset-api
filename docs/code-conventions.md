@@ -1,8 +1,13 @@
 # FitSet 코드 컨벤션 (계층별)
 
 > 스택: Spring Boot 4.1 · Java 25 · base package `com.fitset`
-> 아키텍처: Controller → Service → 구현 역할 → Domain / Repository 의 단방향 의존.
-> 각 계층은 아래 책임만 지고, 바깥 계층으로 의존하지 않는다.
+> 아키텍처: Controller → UseCase → (Service) → Repository · Domain 의 단방향 의존.
+> 유스케이스가 요구사항 하나의 흐름을, 도메인이 규칙을 가진다. 서비스는 둘 이상의 유스케이스가 함께 지키는 규칙이 생겼을 때만 태어난다.
+
+## 적용 현황
+
+- **`routine` 이 이 규약의 기준 구현이다.** 새 엔드포인트와 새 feature 는 이 규약으로 만든다.
+- 나머지 feature(`auth`·`user`·`exercise`·`workout`·`social`·`stats`·`recovery`·`ranking`·`notification`·`report`·`mlmodel`)는 **옛 규약** 모양이다 — `XxxService` 하나가 흐름·규칙·응답 조립을 모두 가지고, 요청·응답 record 가 `dto/` 에 있다. 손대는 feature 부터 이 규약으로 옮기고, 옛 모양 안에서 고칠 때도 옛 규약을 새로 흉내 내지 않는다.
 
 ## 패키지 구조
 
@@ -24,70 +29,73 @@ src/main/java/com/fitset
 │   ├── notifier/     SlackErrorNotifier · SlackProperties — 5xx 를 슬랙 에러 채널로 알린다
 │   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
-├── auth/             controller/ · service/ · repository/ + domain/ · dto/
+├── routine/          루틴. 이 규약의 기준 구현
+│   ├── controller/   RoutineController · CreateRoutineRequest · UpdateRoutineRequest
+│   ├── usecase/      GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
+│   ├── service/      RoutineService — 세 유스케이스가 함께 지키는 소유자 검증 조회
+│   ├── repository/   RoutineRepository
+│   └── domain/       Routine · RoutineExercise · RoutineSet
+├── auth/             (옛 규약) controller/ · service/ · repository/ + domain/ · dto/
 │   ├── client/       공급자에게 물어보는 기술 — RestClient
 │   ├── jwt/          토큰을 만들고 읽는 기술 — jjwt
 │   └── component/    규칙을 가진 협력자 — AuthTokenManager · SocialIdentityVerifier …
-├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
-├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
-├── workout/          운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
-├── workouttemplate/  루틴
-├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
-│                     피드는 목록 조회가 무거워 FeedQueryService(읽기)·FeedService(쓰기)로 가른다
+├── user/             (옛 규약) 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
+├── exercise/         (옛 규약) 종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다
+├── workout/          (옛 규약) 운동 기록. 조회가 무거워 service/ 안에서 쿼리·커맨드를 가른다
+├── social/           (옛 규약) 운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 │   └── component/    여러 서비스가 함께 쓰는 규칙 — FeedDeleter(피드·댓글 연쇄 삭제)
-├── stats/            service/ · dao/ + domain/ — 관리자 대시보드 지표. 컨트롤러·DTO 는 admin/ 에
-│                     기간으로 접어 읽는 집계. 제 테이블이 없어 domain/ 에 엔티티가 없다
-├── recovery/         부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
-├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
-├── notification/     푸시 토큰·알림 목록·푸시 발송. 알림은 social 이 발행한 좋아요·댓글·팔로우 이벤트를 받아 만든다
+├── stats/            (옛 규약) service/ · dao/ + domain/ — 관리자 대시보드 지표. 컨트롤러·DTO 는 admin/ 에
+├── recovery/         (옛 규약) 부위별 회복도. stats 와 같은 모양이지만 지금 시각으로 접는다
+├── ranking/          (옛 규약) 사용자 간 볼륨·운동 시간 순위(전체·팔로잉). stats 와 같은 모양
+├── notification/     (옛 규약) 푸시 토큰·알림 목록·푸시 발송. social 이 발행한 이벤트를 받아 알림을 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
-├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다
+├── report/           (옛 규약) 피드 글·댓글·사용자 신고
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
-├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
+├── mlmodel/          (옛 규약) 앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다
 │   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
 └── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · dto/ 만 둔다
-                      서비스·엔티티·리포지토리는 각 feature 에 있다(관리자 계정은 auth, 신고 처리는 report)
+                      유스케이스·서비스·엔티티·리포지토리는 각 feature 에 있다
 ```
 
-- **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다.
-- **feature 안은 계층 폴더로 나눈다** — `controller/`·`service/`·`repository/`(또는 `dao/`), 그리고 `domain/`·`dto/`.
+- **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `routine`).
+- **feature 안은 계층 폴더로 나눈다** — `controller/`·`usecase/`·`service/`·`repository/`(또는 `dao/`)·`domain/`. **`dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 에 산다(§7).
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`report`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
-- **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§3). 같은 값을 담은 record 를 따로 두지 않는다.
-- **계층은 넷이면 충분하다.** 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 서비스가 리포지토리를 직접 본다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
-- **`component/` 는 규칙을 가진 협력자만 둔다.** 두 경우에만 만든다.
-  - **규칙을 가진 협력자** — 토큰 회전·만료·업서트(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`), 가입 여부 판단(`UserRegistrar`).
-  - **여러 서비스가 같은 순서로 지켜야 하는 쓰기 규칙** — 피드·댓글을 지울 때 딸린 좋아요·댓글을 FK 순서대로 먼저 지우고, 딸린 알림은 삭제 이벤트로 notification 에 맡긴다(`FeedDeleter`). 서비스는 서로를 부르지 않으므로, 같은 규칙이 **두 서비스 이상에 복사될 때** 그 규칙을 가진 feature 의 `component/` 로 옮긴다. 한 서비스 안에서만 쓰면 옮기지 않는다.
-  - 어느 쪽이든 단위 테스트가 그 규칙(분기·순서)을 직접 덮는다. **리포지토리 호출 하나를 감싸기만 하는 클래스나, 조회 두세 개를 묶어 넘기기만 하는 클래스는 여기 들어올 수 없다.**
-  - `@Component` 를 달고 이름은 하는 일을 말한다(`XxxDeleter`·`XxxGenerator`·`XxxManager`). 컴포넌트는 서비스를 부르지 않는다.
+- **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
+- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 `domain/` 에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
+- **`service/` 는 필요에 의해서만 생긴다.** 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때 그 규칙 하나를 담는다(§3). 처음부터 만들어 두지 않는다.
+- **`component/` 는 기술 협력자에 남긴다.** 토큰 회전·만료(`AuthTokenManager`), 난수 토큰 생성(`RefreshTokenGenerator`), 공급자별 검증기 선택(`SocialIdentityVerifier`)처럼 기술을 감싼 협력자다. 둘 이상의 유스케이스가 지키는 **비즈니스 규칙**은 `component/` 가 아니라 `service/` 로 간다. 어느 쪽이든 리포지토리 호출 하나를 감싸기만 하는 클래스는 들어올 수 없다.
 - **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
-- **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 유스케이스는 대상 feature 의 서비스에 더해 그 feature 의 엔티티·리포지토리를 그대로 쓴다. 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
+- **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 관리자 컨트롤러는 대상 feature 의 유스케이스를 부른다. 관리자 전용 유스케이스도 대상 feature 의 `usecase/` 에 두고 `AdminXxxUseCase` 로 이름 짓는다 — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
 - 최상위 패키지에는 애플리케이션 클래스만 둔다. feature 가 아닌 폴더는 `_` 접두어를 달아 목록 맨 앞에 모인다(`_config`·`_common`).
 
 ### 기술 격리
 
 모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- **`XxxService`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지.
+- **`XxxUseCase`·`XxxService`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지. 유스케이스 `Input` 의 `jakarta.validation` 애너테이션은 웹이 아니라 검증 API 라 허용한다(§7).
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/jwt/`·`auth/client/` 안에서만 쓴다.
 - **`ErrorCode`는 `HttpStatus`를 갖는다.** 상태 코드 숫자를 직접 적으면 오타가 컴파일에 걸리지 않고 `404`·`403`의 뜻을 이름으로 읽을 수 없다. `ErrorCode`는 `_common/exception`에 있고 `domain/`은 enum 상수만 참조하므로, 도메인 코드가 `org.springframework.http`를 import 하는 일은 여전히 없다.
-- **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
+- **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). 유스케이스·서비스·클라이언트 모두 구체 클래스다. **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `MediaConfig` 의 `MediaProperties`).
 
-**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxService` → (`component/`) → `XxxRepository`·`XxxDao`·외부 기술 어댑터.
+**참조는 계층 순서로만 흐른다** — `XxxController` → `XxxUseCase` → (`XxxService`·`component/`) → `XxxRepository`·`XxxDao`·`XxxClient`. 유스케이스는 서비스를 거치지 않고 리포지토리를 바로 볼 수 있다.
 
 | 계층 | 자리 | 이름 | 책임 |
 | --- | --- | --- | --- |
-| Presentation | `@RestController` | `XxxController` | HTTP 요청/응답 변환 |
-| Business | `@Service` | `XxxService` | 유스케이스 조율 · 트랜잭션 경계 |
-| Data Access | 스프링 데이터 · `@Repository` | `XxxRepository` · `XxxDao` · 외부 기술 어댑터 | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
-| Model | `@Entity` · record | `domain/` · `dto/` | 규칙(엔티티) · 조립(응답 DTO) |
+| Presentation | `@RestController` | `XxxController` | HTTP ↔ `Input`/`Output` 변환 · 입력 데이터 유효성 검증 |
+| UseCase | `@Component` | `{동사}{대상}UseCase` | 요구사항 하나의 흐름 · `Input`/`Output` 소유 · 트랜잭션 경계 |
+| Service | `@Service` | `XxxService` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 |
+| Port | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxDao` · `XxxClient` | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+| Domain | `@Entity` | `domain/` | 비즈니스 규칙 · 불변식 |
 
-- **`@Service` 가 리포지토리를 직접 쓴다.** 한 유스케이스가 무엇을 읽고 무엇을 쓰는지 그 메서드 안에서 다 보인다.
-- **`@Service` 는 다른 `@Service` 를 참조하지 않는다.** 한 유스케이스를 여러 서비스로 흩지 않는다. **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다** — `exercise`·`user`·`workouttemplate`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다.
-- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 `domain/` 에 `XxxEvent` 로 두고, 받는 feature 의 서비스가 `@EventListener` 로 같은 트랜잭션 안에서 처리한다(`FeedLikedEvent` → `NotificationService`).
-- **여러 서비스의 결과를 합치는 일은 컨트롤러가 한다.** 운동 기록 커밋은 `WorkoutService` 가 식별자를 돌려주고, 컨트롤러가 그 식별자로 `WorkoutQueryService` 에서 상세를 받아 응답한다.
+- **유스케이스는 리포지토리·DAO·클라이언트를 직접 주입한다.** 무엇을 읽고 무엇을 쓰는지 `execute()` 안에서 다 보인다. **다른 feature 의 포트도 직접 주입한다** — `exercise`·`user`·`routine`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다(`GetRoutinesUseCase` → `WorkoutRepository`·`ExerciseRepository`).
+- **유스케이스는 유스케이스를 부르지 않는다.** 하나의 유스케이스는 하나의 액터만 책임진다. 사용자가 보는 루틴 조회와 관리자가 보는 루틴 조회는 코드가 비슷해도 변경 이유가 달라 따로 둔다.
+- **진짜 중복과 우발적 중복을 가른다.** 코드 텍스트가 같아도 액터나 변경 이유가 다르면 중복이 아니다 — 생성·수정 유스케이스의 `ExerciseInput` 은 각자 가진다. 같은 액터가 같은 이유로 바꾸는 규칙만 서비스로 뺀다(§3).
+- **서비스는 서비스를 부르지 않는다.** 조합은 유스케이스 한 곳에서만 한다.
+- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 `domain/` 에 `XxxEvent` 로 두고, 받는 feature 의 **유스케이스**가 `@EventListener` 로 받는다.
+- **컨트롤러가 여러 유스케이스를 주입하는 것은 괜찮다.** 컨트롤러는 들어온 요청을 위임만 하므로 유스케이스끼리 간섭할 일이 없다. 결과를 **합치는** 것은 생성 응답(식별자 → 상세)만 허용한다(§1).
 
 ## 포맷
 
@@ -108,38 +116,37 @@ public static Exercise create(
 ```
 
 ```java
-public record AuthToken(
-        String accessToken,
-        String refreshToken,
-        long accessTokenExpiresIn
+public record Input(
+        UUID loginUserId,
+        UUID routineId
 ) {
 }
 ```
 
-- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§DTO 참고). 개수가 적어도 마찬가지다.
+- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§7 참고). 개수가 적어도 마찬가지다.
 
 ---
 
 ## 1. Controller
 
-**책임**: HTTP 요청/응답 변환. 그 이상은 하지 않는다.
+**책임**: HTTP 요청을 유스케이스의 `Input` 으로 바꾸고, `Output` 을 응답으로 돌려준다. 그 이상은 하지 않는다.
 
 - **해야 할 일**
-  - 요청 매핑, `@Valid`로 요청 DTO 검증, Service 호출, 응답 DTO 반환.
+  - 요청 매핑, `@Valid` 로 입력 데이터 유효성 검증, `Input` 조립, 유스케이스의 `execute(Input)` 호출, `Output` 반환.
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
-  - 반환 타입은 **응답 DTO 그대로** 둔다. 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다.
-  - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 DTO 가 곧 응답 본문이다.
-  - 전건 목록만 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 서비스가 `PaginationResponse` 를 그대로 돌려주므로 컨트롤러는 넘겨 주기만 한다**(§7).
-  - **파라미터는 목표 타입으로 직접 받는다.** `@RequestParam YearMonth yearMonth` 면 파싱·형식 오류·필수 누락을 스프링이 처리하고 `GlobalExceptionHandler` 가 400 `INVALID_REQUEST` 로 바꾼다. `String` 으로 받아 서비스에서 파싱하지 않는다.
+  - **반환 타입은 유스케이스의 `Output` 그대로** 둔다(`GetRoutineUseCase.Output`). 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다.
+  - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 `Output` 이 곧 응답 본문이다. 전건 목록만 `ListApiResponse.of(...)` 로 감싼다. 페이지 목록은 `Output` 이 `items`·`hasNext` 를 직접 가진다(§8).
+  - **`Input` 은 컨트롤러가 조립한다.** 모든 API 가 `@LoginUser` 를 받아 요청 본문이 그대로 `Input` 이 되지 않기 때문이다. 본문이 없으면 `new GetRoutineUseCase.Input(loginUserId, routineId)` 처럼 바로 만들고, 본문이 있으면 `controller/` 의 `XxxRequest` 가 `toInput(loginUserId, …)` 로 만든다(§7).
+  - **파라미터는 목표 타입으로 직접 받는다.** `@RequestParam Instant updatedSince` 면 파싱·형식 오류·필수 누락을 스프링이 처리하고 `GlobalExceptionHandler` 가 400 `INVALID_REQUEST` 로 바꾼다. `String` 으로 받아 유스케이스에서 파싱하지 않는다.
 - **하지 말 것**
-  - 비즈니스 로직·트랜잭션·리포지토리 직접 호출.
+  - 비즈니스 로직·트랜잭션·서비스·리포지토리 직접 호출. **컨트롤러는 유스케이스만 부른다.**
   - 응답을 `ResponseEntity`로 감싸지 않는다 → 상태 코드는 `@ResponseStatus`가 말한다.
-  - 엔티티를 응답에 그대로 노출 금지 → 응답 DTO 로 바꾼다(변환은 DTO 가 한다, §6).
+  - 엔티티를 응답에 그대로 노출 금지 → `Output` 으로 바꾼다(변환은 `Output.of` 가 한다, §2).
 - **규칙**
-  - **feature 당 컨트롤러 하나.** 종목·근육·장비는 `ExerciseController` 하나가, 프로필·체중 기록·기피 근육·설정은 `UserController` 하나가 받는다 — 한 feature 는 스웨거 태그도 하나다. 조회가 무거워 서비스를 쿼리·커맨드로 가른 feature 도 컨트롤러는 하나다.
+  - **feature 당 컨트롤러 하나.** 유스케이스가 여럿이어도 컨트롤러는 하나다 — 한 feature 는 스웨거 태그도 하나다.
   - 클래스명 `XxxController`, `@RestController`. 경로는 클래스에 묶지 않고 **핸들러마다 전체 경로**를 적는다.
   - 상태 코드는 `@ResponseStatus`로 **모든 핸들러에** 명시한다(조회 200, 생성 201, 본문 없는 성공 204).
-  - **생성은 만들어진 리소스 식별자만 돌려준다.** 예외는 만든 결과를 그 자리에서 보여 줘야 하는 경우다 — 운동 기록 커밋은 상세를 돌려준다(그 안 세트의 `personalRecord` 로 신기록을 읽는다). 이때도 **서비스는 식별자만 돌려주고 컨트롤러가 조회 서비스로 상세를 만든다.**
+  - **핸들러 하나는 유스케이스 하나를 부른다.** 예외는 만든 결과를 그 자리에서 보여 줘야 하는 **생성 응답**뿐이다 — 운동 기록 커밋은 상세를 돌려준다. 이때도 **생성 유스케이스는 식별자만 돌려주고 컨트롤러가 조회 유스케이스로 상세를 만든다.** 그 밖에 생성은 만들어진 리소스 식별자만 돌려준다.
   - **전체 교체(PUT)는 응답 본문을 주지 않는다** → `void` + 204.
   - **스웨거 애너테이션을 달지 않는다.** API 스펙은 문서 테스트(`XxxApiDocumentTest`)가 만든다 — [테스트 컨벤션 §6](test-conventions.md).
   - 예외는 던지기만 하고, 변환은 `@RestControllerAdvice`가 전담한다(try-catch 지양).
@@ -147,122 +154,212 @@ public record AuthToken(
 ```java
 @RestController
 @RequiredArgsConstructor
-public class WorkoutController implements WorkoutApi {
+public class RoutineController {
 
-    private final WorkoutQueryService workoutQueryService;
-    private final WorkoutService workoutService;
+    private final GetRoutineUseCase getRoutineUseCase;
+    private final CreateRoutineUseCase createRoutineUseCase;
 
-    @Override
-    @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping("/api/v1/workouts")
-    public WorkoutDetailResponse createWorkout(
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/routines/{routineId}")
+    public GetRoutineUseCase.Output getRoutine(
             @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateWorkoutRequest request
+            @PathVariable UUID routineId
     ) {
-        UUID workoutId = workoutService.createWorkout(loginUserId, request);
+        return getRoutineUseCase.execute(new GetRoutineUseCase.Input(loginUserId, routineId));
+    }
 
-        return workoutQueryService.getWorkout(loginUserId, workoutId);
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping("/api/v1/routines")
+    public CreateRoutineUseCase.Output createRoutine(
+            @LoginUser UUID loginUserId,
+            @Valid @RequestBody CreateRoutineRequest request
+    ) {
+        return createRoutineUseCase.execute(request.toInput(loginUserId));
     }
 }
 ```
 
 ---
 
-## 2. Service
+## 2. UseCase
 
-**책임**: 유스케이스 조율(orchestration) + 트랜잭션 경계.
+**책임**: 요구사항 하나의 흐름. 기획자와 소통하는 단위("루틴 생성", "루틴 목록 조회")가 곧 클래스 하나다. 포트를 직접 써서 기능을 완성하고, 트랜잭션 경계가 된다.
 
+- **목적**
+  - **유스케이스 클래스 하나를 열면 이 API 가 어떤 순서로 무엇을 하는지 전부 보인다.** 멱등 조회 → 사전조건 검증 → 저장이 `execute()` 한 메서드에 줄줄이 적힌다. 입력·출력 모양도 같은 파일에 있다.
+  - **모든 기능을 한 클래스에 담지 않는다.** 루틴만 해도 목록·상세·생성·수정·삭제가 있고, 이걸 `RoutineService` 하나에 담으면 비대해져 원하는 로직을 찾기 어렵고 테스트도 복잡해진다. 유스케이스마다 클래스를 나눈다.
 - **해야 할 일**
-  - Controller가 넘긴 **요청 DTO를 그대로 받는다.** 개별 필드로 풀어 넘기지 않는다.
-  - **리포지토리·DAO 를 직접 주입해 쓴다.** 무엇을 읽고 무엇을 쓰는지 유스케이스 본문에서 다 보이게 한다.
-  - **응답 DTO 를 돌려준다.** 조립은 DTO 가 하므로(§6) 서비스는 조회 결과를 그대로 넘긴다.
-  - **다른 feature 의 값이 필요하면 그 feature 의 리포지토리를 직접 주입한다.** 다른 `XxxService` 는 부르지 않는다. 다른 서비스와 같은 쓰기 규칙을 지켜야 하면 그 feature 의 `component/` 를 주입한다(`WorkoutService`·`ReportService` → `FeedDeleter`).
-  - 트랜잭션 경계는 **클래스 단위**로 `@Transactional(readOnly = true)`를 기본으로 걸고, **변경 메서드에만** `@Transactional`을 붙여 오버라이드한다. 쓰기만 있는 서비스는 클래스에 `@Transactional` 하나로 끝낸다.
-  - **요청 DTO 검증은 컨트롤러의 `@Valid` 가 한다.** 서비스는 같은 계약을 다시 걸지 않는다.
-  - 존재하지 않는 리소스·권한 위반 등은 `FitsetClientErrorException(ClientErrorCode)`로 던진다. 다른 테이블을 봐야 아는 사전조건(루틴·종목 존재)은 서비스가 `countByIdIn`·`existsById` 로 확인한다.
+  - **리포지토리·DAO·클라이언트를 직접 주입한다.** 다른 feature 의 포트도 그대로 주입한다. 조회 하나를 넘기기만 하는 서비스 메서드를 만들지 않는다.
+  - **`Input`·`Output` 을 유스케이스 안에 둔다.** 입력 파라미터는 `Input`, 출력은 `Output` 이라는 이름의 public record 로, 이 유스케이스가 핵심이기 때문에 입·출력도 함께 두어 빠르게 이해하고 바꿀 수 있게 한다.
+    - **하위 record 는 `Input`/`Output` 안에 중첩하지 않고 유스케이스 바로 아래 평탄하게 둔다.** 이름은 `Inner` 접두어 없이 역할 접미어로 짓는다 — 입력 쪽 `ExerciseInput`·`SetInput`, 출력 쪽 `RoutineOutput`·`ExerciseOutput`·`SetOutput`. 엔티티 이름(`Routine`·`RoutineExercise`)·`java.util.Set`·도메인 `Exercise` 와 겹치지 않게 한다.
+    - **`Input` 은 로그인 사용자 id·경로 변수·본문 필드를 함께 가진다**(`Input(UUID loginUserId, UUID routineId, String name, …)`). `execute(Input)` 의 인자는 `Input` 하나다.
+    - **`Input` 이 엔티티를 만든다.** `input.toRoutine()` 이 입력을 엔티티 트리로 옮기고, 하위 record 가 `addTo(routine)` 으로 자기 줄만 안다. 생략된 값의 널 보정(`defaultWeight == null ? ZERO : …`)도 여기서 끝난다 — 요청이 비워 둘 수 있다는 사실이 엔티티까지 넘어가지 않는다.
+    - **`Output` 조립은 `Output.of(...)` 정적 팩토리가 한다**(§7). `execute()` 는 조회 결과(엔티티·`Slice`·목록)를 `of` 에 넘기기만 한다. 식별자 하나처럼 조립이 없는 `Output` 은 `new Output(id)` 로 만든다.
+    - **유스케이스끼리 `Input`·`Output`·하위 record 를 공유하지 않는다.** 생성과 수정의 `ExerciseInput` 이 지금 같아도 각자 가진다 — 우발적 중복이고, 둘은 다른 이유로 바뀐다.
+  - **트랜잭션 경계다.** 읽기 유스케이스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 유스케이스는 `@Transactional`. 서비스·리포지토리에는 두지 않는다.
+  - **이벤트 리스너는 진입점이다.** 컨트롤러처럼 유스케이스에 둔다 — `@EventListener public void execute(FeedLikedEvent event)`. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
+  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`routineService.getRoutine`·`exerciseService.verifyExercisesExist`)가 이름을 붙여 답한다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.
 - **하지 말 것**
-  - 복잡한 도메인 규칙(상태 전이·계산)을 Service에 두지 않는다 → 그 값을 가진 엔티티로 내린다(§3).
-  - 자료구조 조립(`toMap`·`groupingBy`)을 Service 에 쌓지 않는다 → 응답 DTO 로 내린다(§6).
-  - **두세 줄짜리 private 메서드를 만들지 않는다.** 호출부가 여럿이어도 풀어 쓴다. 조회와 소유권 검증을 묶은 `readOwnedXxx` 같은 헬퍼를 두지 않는다 — 리포지토리 호출과 검증이 유스케이스 본문에 그대로 보여야 한다. **이름이 꼭 필요한 규칙**(`verifyExercisesExist`)만 뗀다.
-  - HttpServletRequest 등 웹 계층 타입을 Service로 끌고 오지 않는다(요청 DTO는 웹 타입이 아니므로 허용).
+  - 유스케이스가 유스케이스를 부르지 않는다. 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1).
+  - 응답 조립(`toMap`·`groupingBy`·중첩 변환)을 `execute()` 에 펼치지 않는다 → `Output.of` 로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
+  - **두세 줄짜리 private 메서드를 만들지 않는다.** void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다. 흐름이 한 메서드에 그대로 보여야 한다.
 - **규칙**
-  - 클래스명 `XxxService`. **조회가 무거우면 `XxxQueryService`(읽기) / `XxxService`(쓰기)로 가른다** — 지금은 `workout`·`social`(피드) 이 그렇다. 가르는 경우에도 쓰기 서비스가 조회 서비스를 부르지 않게 한다(생성 응답은 컨트롤러가 합친다, §1).
-  - **공개 메서드 이름은 `get`·`create`·`update`·`delete` 네 가지로 시작한다.** **자원 CRUD 가 아닌 동작은 그 동작 이름을 쓴다**(`login`·`logout`).
-  - 필드 주입 금지 → **생성자 주입**(`@RequiredArgsConstructor` + `final`).
-  - **한 메서드 안의 문장은 같은 추상화 수준으로 맞춘다.**
+  - 클래스명 `{동사}{대상}UseCase`(`CreateRoutineUseCase`·`GetRoutinesUseCase`), 공개 메서드는 **`execute(Input)` 하나**. `@Component` + `@RequiredArgsConstructor`.
+  - **기능 하나 = 클래스 하나.** 엔드포인트마다, 이벤트마다 유스케이스가 하나씩 있다. 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminXxxUseCase`).
+
+```java
+@Component
+@RequiredArgsConstructor
+@Transactional
+public class CreateRoutineUseCase {
+
+    private final RoutineRepository routineRepository;
+    private final ExerciseService exerciseService;
+
+    public record Input(
+            UUID loginUserId,
+            UUID clientId,
+            String name,
+            boolean aiGenerated,
+            List<ExerciseInput> exercises
+    ) {
+
+        Set<UUID> exerciseIds() { ... }
+
+        public Routine toRoutine() {
+            Routine routine = new Routine(loginUserId, clientId, name, aiGenerated);
+            exercises.forEach(exercise -> exercise.addTo(routine));
+
+            return routine;
+        }
+    }
+
+    public record ExerciseInput(
+            @NotNull UUID exerciseId,
+            @NotEmpty @Valid List<SetInput> sets
+    ) {
+        ...
+    }
+
+    public record Output(
+            UUID routineId
+    ) {
+    }
+
+    public Output execute(Input input) {
+        Optional<Routine> created = routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
+        if (created.isPresent()) {
+            created.get().verifyNotDeleted();
+            return new Output(created.get().getId());
+        }
+        exerciseService.verifyExercisesExist(input.exerciseIds());
+
+        return new Output(routineRepository.save(input.toRoutine()).getId());
+    }
+}
+```
+
+```java
+public Output execute(Input input) {
+    Routine routine = routineService.getRoutine(input.loginUserId(), input.routineId());
+
+    return Output.of(routine, exerciseRepository.findAllByIdIn(routine.exerciseIds()));
+}
+```
+
+---
+
+## 3. Service
+
+**책임**: 둘 이상의 유스케이스가 함께 지키는 규칙. **필요에 의해 태어난다.**
+
+- **언제 만드는가**
+  - 유스케이스를 나누면 비슷한 코드가 여럿 생긴다. 그중 **같은 액터가 같은 이유로 바꾸는 진짜 중복**만 서비스로 뺀다. "지우지 않은 루틴을 찾고, 없으면 404, 남의 것이면 403" 은 조회·수정·삭제 세 유스케이스가 똑같이 지키는 사용자 규칙이라 `RoutineService.getRoutine` 이 된다. 종목 존재 검증은 루틴 생성·수정이 함께 쓰는 종목 규칙이라 `ExerciseService.verifyExercisesExist` 가 된다.
+  - 유스케이스 하나만 쓰는 규칙은 그 유스케이스에 둔다. 두 번째 호출자가 생길 때 서비스로 올린다.
+- **해야 할 일**
+  - 규칙 하나를 가진 메서드를 둔다(`verify`·`get`). 엔티티·값을 돌려주고 **`Output` 을 만들지 않는다.**
+  - 자기 feature 의 리포지토리·DAO·`component/`·`client/` 만 주입한다. 규칙의 주인 feature 에 둔다 — 종목 존재 검증은 `routine` 이 쓰더라도 `exercise` 의 서비스다.
+- **하지 말 것**
+  - **한 줄 위임을 두지 않는다.** `routineRepository.deleteAllByUserId(userId)` 를 감싸기만 하는 메서드는 서비스가 아니라 간접 참조다. 유스케이스가 리포지토리를 직접 부른다.
+  - 서비스가 서비스를 부르지 않는다. 트랜잭션을 걸지 않는다(유스케이스 몫).
+  - 응답 조립·흐름 조율을 두지 않는다. 그건 유스케이스다.
+- **규칙**
+  - 클래스명 `XxxService`, `@Service` + `@RequiredArgsConstructor`.
+  - 옛 규약 feature 의 `XxxService` 는 흐름·규칙·조립을 모두 가진 옛 모양이다. 그 feature 를 이 규약으로 옮길 때 유스케이스로 흩고, 둘 이상이 공유하는 규칙만 서비스에 남긴다.
 
 ```java
 @Service
 @RequiredArgsConstructor
-@Transactional
-public class WorkoutService {
+public class RoutineService {
 
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseRepository exerciseRepository;
-    private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final RoutineRepository routineRepository;
 
-    public void deleteWorkout(UUID loginUserId, UUID workoutId) {
-        Workout workout = workoutRepository.findById(workoutId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
-        workout.verifyOwner(loginUserId);          // 규칙은 값을 가진 엔티티가 지킨다
+    public Routine getRoutine(UUID loginUserId, UUID routineId) {
+        Routine found = routineRepository.findByIdAndDeletedAtIsNull(routineId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+        found.verifyOwner(loginUserId);
 
-        workoutRepository.delete(workout);         // 자식은 cascade 가 함께 지운다
+        return found;
     }
 }
 ```
 
 ---
 
-## 3. Domain (JPA 엔티티)
+## 4. Domain (JPA 엔티티)
 
 **책임**: 비즈니스 규칙과 불변식(invariant)을 스스로 지킨다.
 
-**엔티티가 곧 도메인 모델이다.** `domain/` 에 `@Entity` 를 두고 `Entity` 접미어를 붙이지 않는다(`Workout`·`UserProfile`·`Exercise`). 같은 값을 담은 record 를 따로 만들지 않는다 — 사본을 두면 칼럼 하나를 더할 때 고칠 자리가 넷으로 늘고, 그 사본을 조립하려고 계층이 하나 더 생긴다.
+**엔티티가 곧 도메인 모델이다.** `domain/` 에 `@Entity` 를 두고 `Entity` 접미어를 붙이지 않는다(`Routine`·`Workout`·`UserProfile`). 영속성 애너테이션이 도메인에 붙는 것을 허용한다 — 도메인 엔티티와 영속성 엔티티를 따로 두고 변환하는 비용이 얻는 것보다 크고, 실제로 영속성 기술이 바뀔 가능성은 매우 낮다. 같은 값을 담은 record 를 따로 만들지 않는다.
 
+- **유효성 검사는 둘로 가른다**
+  - **입력 데이터 유효성**(비었는가·공백인가·목록이 비었는가)은 시스템 가장 앞단인 컨트롤러 계약(`@NotNull`·`@NotBlank`·`@NotEmpty`)이 거른다(§7). 그 아래 계층은 값이 채워져 있다고 믿고 쓴다.
+  - **도메인 정책**(값의 범위·개수 상한·시각의 앞뒤)은 도메인이 지킨다. 루틴의 종목 100개 상한은 `Routine.addExercise` 가, 세트 100개 상한은 `RoutineExercise.addSet` 이, 세트 계획값의 음수 금지는 `RoutineSet` 생성자가, 운동 기간의 앞뒤는 `Workout` 생성자가 본다. 위반은 `FitsetClientErrorException(INVALID_REQUEST)` 로 던진다. 이 정책은 우리 비즈니스에 국한된 것이라 요청 DTO 가 아니라 도메인에 있어야 하고, 엔티티를 코드로 직접 만들어도 같은 규칙을 지난다.
 - **해야 할 일**
-  - **말이 안 되는 상태를 생성자가 막는다.** 시작·종료 시각의 앞뒤와 실제 운동 시간은 `Workout` 생성자가 본다(`verifyPeriod`) — 그 검증을 지나지 않은 엔티티는 만들어질 수 없다.
-  - **소유권·상태 검증을 엔티티가 답한다.** `workout.verifyOwner(loginUserId)` 로 묻는다. 서비스가 `getUserId()` 를 꺼내 비교하지 않는다.
+  - **말이 안 되는 상태를 생성자가 막는다.** 그 검증을 지나지 않은 엔티티는 만들어질 수 없다.
+  - **소유권·상태 검증을 엔티티가 답한다.** `routine.verifyOwner(loginUserId)`·`routine.verifyNotDeleted()` 로 묻는다. 유스케이스가 `getUserId()` 를 꺼내 비교하지 않는다.
   - **전체 교체는 한 메서드가 맡는다.** `replaceWith(source)` 하나로 값과 자식을 통째로 갈아 끼운다. 호출부가 "비우고 다시 채우는" 순서를 알 필요가 없다.
-  - **애그리거트는 연관관계로 묶는다.** 루트에서 `@OneToMany(mappedBy, cascade = ALL, orphanRemoval = true)` + `@OrderBy("sortOrder asc")`, 자식은 `@ManyToOne(fetch = LAZY)`. 자식을 더하는 일은 루트의 `addXxx` 가 하고 `sortOrder` 는 `size()` 로 매긴다. **다른 애그리거트는 식별자로 가리킨다**(`WorkoutExercise.exerciseId`).
-  - **목록에서 자식을 다시 읽는 자리는 `@BatchSize` 로 묶는다.** 기록 하나를 펼치면 종목마다 세트를 묻게 되므로, 한 번에 떠 오도록 한다.
-  - **부모가 쥔 값은 자식에게 다시 넘기지 않는다.** `addSet` 이 `workout.getUserId()` 를 스스로 꺼낸다.
-  - 파생값은 저장하지 않고 계산한다. 계산이 그 값의 것이면 엔티티에 둔다(1RM 환산은 세트가 스스로 한다).
-  - **저장 형태 그대로 갖는다.** 미디어는 키(`thumbnails/bench.webp`)를 갖고, 기저 주소를 붙이는 일은 응답 DTO 가 `MediaProperties` 로 한다(§6).
+  - **애그리거트는 연관관계로 묶는다.** 루트에서 `@OneToMany(mappedBy, cascade = ALL, orphanRemoval = true)` + `@OrderBy("sortOrder asc")`, 자식은 `@ManyToOne(fetch = LAZY)`. 자식을 더하는 일은 루트의 `addXxx` 가 하고 `sortOrder` 는 `size()` 로 매긴다. **다른 애그리거트는 식별자로 가리킨다**(`RoutineExercise.exerciseId`·`Workout.routineId`).
+  - **목록에서 자식을 다시 읽는 자리는 `@BatchSize` 로 묶는다.** 루틴 한 페이지를 펼치면 루틴마다 종목을, 종목마다 세트를 묻게 되므로, 한 번에 떠 오도록 한다.
+  - **파생값은 저장하지 않고 계산한다.** 계산이 그 값의 것이면 엔티티에 둔다(`routine.setCount()`·세트의 1RM 환산).
+  - **저장 형태 그대로 갖는다.** 미디어는 키(`thumbnails/bench.webp`)를 갖고, 기저 주소를 붙이는 일은 `Output` 이 `MediaProperties` 로 한다.
   - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`.
+  - **클래스 이름은 API 리소스 이름을 따른다.** 테이블 이름이 달라도(`workout_template`) 코드는 `Routine` 이다. 테이블·컬럼 이름은 `@Table`·`@Column` 이 안다.
 - **하지 말 것**
-  - **같은 값의 record 사본을 만들지 않는다.** `NewXxx` 커맨드도 두지 않는다 — 저장 전 값은 요청 DTO 가 만든 엔티티다(§6).
-  - **널검사·방어적 복사·널 보정을 하지 않는다.** 입력 검증은 요청 DTO 의 `@Valid` 가, 생략된 값 채우기는 요청 DTO 가 이미 맡는다.
+  - **같은 값의 record 사본을 만들지 않는다.** `NewXxx` 커맨드도 두지 않는다 — 저장 전 값은 `Input` 이 만든 엔티티다(§2).
+  - **널검사·방어적 복사·널 보정을 하지 않는다.** 입력 유효성은 컨트롤러 계약이, 생략된 값 채우기는 `Input` 이 이미 맡는다.
   - `@Setter` 전면 개방 금지. 상태 변경은 의미 있는 메서드 하나로 노출한다.
-  - 요청·응답 DTO 를 참조하지 않는다. 엔티티는 와이어 포맷을 몰라야 한다.
+  - `Input`·`Output`·요청 DTO 를 참조하지 않는다. 엔티티는 와이어 포맷을 몰라야 한다.
   - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`AuthProvider`). 계산 규칙과 테스트를 가진 값 객체는 남긴다(`RecoveryWindow`·`RankingWindow`).
 - **테스트**
+  - 도메인 규칙은 엔티티만 만들어 단위 테스트한다(`RoutineTest` — 종목·세트 상한, 음수 금지, 소유자 검증). 리포지토리도 스프링도 필요 없다.
   - 엔티티 식별자는 영속화 시점에 생기므로 **DB 없이 도는 단위 테스트에서는 비어 있다.** id 로 맞물리는 테스트가 필요하면 픽스처가 리플렉션으로 심는다(`MuscleFixture.chestEntity(id)`). 목으로 엔티티를 흉내 내지 않는다.
 
 ```java
 @Entity
-@Table(name = "workout_history")
+@Table(name = "workout_template")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Workout extends BaseEntity {
+public class Routine extends BaseEntity {
 
-    @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
+    private static final int MAX_EXERCISES = 100;
+
+    @OneToMany(mappedBy = "routine", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
-    private final List<WorkoutExercise> exercises = new ArrayList<>();
-
-    public Workout(UUID userId, UUID workoutTemplateId, Instant startedAt, Instant endedAt, int activeDuration) {
-        verifyPeriod(startedAt, endedAt, activeDuration);   // 말이 안 되는 기간은 만들어질 수 없다
-        this.userId = userId;
-        ...
-    }
+    @BatchSize(size = 100)
+    private final List<RoutineExercise> exercises = new ArrayList<>();
 
     public void verifyOwner(UUID userId) {
         if (!this.userId.equals(userId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.WORKOUT_FORBIDDEN);
+            throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_FORBIDDEN);
         }
     }
 
-    public WorkoutExercise addExercise(UUID exerciseId) {
-        WorkoutExercise exercise = new WorkoutExercise(this, exerciseId, exercises.size());
+    public RoutineExercise addExercise(UUID exerciseId) {
+        if (exercises.size() >= MAX_EXERCISES) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        RoutineExercise exercise = new RoutineExercise(this, exerciseId, exercises.size());
         exercises.add(exercise);
 
         return exercise;
@@ -272,43 +369,49 @@ public class Workout extends BaseEntity {
 
 ---
 
-## 4. Repository · DAO
+## 5. Repository · DAO · Client (포트)
 
-**책임**: 영속성 접근. 그 이상의 로직은 두지 않는다.
+**책임**: 외부 자원 접근. DB·캐시·다른 서버와 통신하는 자리다. 그 이상의 로직은 두지 않는다.
 
 `JpaRepository`를 상속하지 않는다. Spring Data의 마커 인터페이스 **`Repository<T, ID>`** 만 상속하고, 실제로 쓰는 메서드만 **명시적으로 선언**한다. 선언한 메서드만 열려서 리포지토리의 계약이 코드에 그대로 드러난다.
 
 - **해야 할 일**
   - `Repository<T, UUID>`를 상속하고 도메인 언어의 메서드만 선언한다(`findById`·`findAllByUserIdIn`·`save`·`delete` 중 쓰는 것만).
-  - 파생 쿼리로 표현되지 않는 조회는 인터페이스에 `@Query`(JPQL)로 선언한다. **집계를 응답 DTO 로 바로 투영하는 것도 여기서 한다**(루틴 목록의 종목 개수).
-  - **조건이 붙거나 동적인 조회, 집계는 QueryDSL 로 쓴다.**
+  - **파생 쿼리로 먼저 쓴다.** 조건·정렬이 이름에 다 들어가면 그대로 둔다(`findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc`). 이름으로 안 되는 조회는 `@Query`(JPQL)로 선언한다.
+  - **엔티티로 읽을 수 있으면 읽기 모델을 만들지 않는다.** 루틴 목록은 `Slice<Routine>` 로 읽고 종목 수·세트 수는 엔티티가 센다. 다른 테이블의 집계 하나만 필요하면 그 값만 담는 작은 record 를 그 쿼리가 있는 feature 의 `domain/` 에 둔다(`workout.domain.RoutineLastPerformed`). 응답 모양을 통째로 투영하는 `XxxSummary` 는 두지 않는다.
+  - **QueryDSL 은 동적 조건·집계에만 쓴다.**
     - 제 테이블이 없는 읽기 전용 집계는 `dao/` 에 `XxxDao` 로 둔다(`stats`·`ranking`·`recovery`). 이름이 `Repository` 가 아닌 것이 스프링 데이터가 아니라는 신호다.
-    - 제 테이블이 있는 feature 는 **조회 전용 서비스가 `JPAQueryFactory` 를 직접 쓴다**(`WorkoutQueryService`). 그 사이에 DAO 를 하나 더 두지 않는다.
+    - 제 테이블이 있는 feature 에서 조건이 요청마다 달라지는 조회는 `repository/` 의 `XxxQueryDslRepository`(`@Repository`)에 둔다. 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
   - **Q 타입은 static import 로 소문자 그대로 쓴다**(`workout.userId.eq(userId)`). 대문자 상수로 다시 이름 붙이지 않는다 — 이미 싱글턴이다. 같은 테이블을 한 쿼리에서 두 번 가리킬 때만 별칭을 새로 만든다(`new QWorkoutExerciseSet("rival")`).
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
+  - **외부 서버 호출은 `XxxClient`, 캐시는 `XxxCache`** 로 이름 짓고 `client/` 에 둔다. 입·출력은 단일 값·엔티티·record 무엇이든 되지만, 파라미터가 많아지면 `XxxRequest`·`XxxResponse` 로 묶는다. 응답값이 비즈니스 규칙을 갖게 되면 도메인 이름을 붙여 `domain/` 으로 올린다.
 - **하지 말 것**
   - `JpaRepository`/`CrudRepository` 상속 금지(전체 CRUD가 열림).
-  - 비즈니스 판단(권한·상태) 금지 → Service/Domain 몫.
-  - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 응답 DTO·값 타입에 바로 담는다.
+  - 비즈니스 판단(권한·상태) 금지 → Domain·Service 몫.
+  - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 값 타입에 바로 담는다.
 - **규칙**
   - 인터페이스명 `XxxRepository`, DAO 는 `XxxDao`(`@Repository`).
-  - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`, QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
+  - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`PageQuery.of(page, limit).toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
   - **PK 한 건 조회는 스프링 데이터 리포지토리로 한다.** QueryDSL 로 다시 쓰지 않는다.
 
 ```java
-public interface WorkoutRepository extends Repository<Workout, UUID> {
+public interface RoutineRepository extends Repository<Routine, UUID> {
 
-    Optional<Workout> findById(UUID id);
+    Optional<Routine> findByIdAndDeletedAtIsNull(UUID id);
 
-    Workout save(Workout workout);
+    Optional<Routine> findByUserIdAndClientId(UUID userId, UUID clientId);
 
-    void delete(Workout workout);
+    Slice<Routine> findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(UUID userId, Pageable pageable);
+
+    Routine save(Routine routine);
+
+    void deleteAllByUserId(UUID userId);
 }
 ```
 
 ---
 
-## 5. 예외 처리 · 에러 코드
+## 6. 예외 처리 · 에러 코드
 
 **원칙**: 모든 도메인/애플리케이션 예외는 `FitsetErrorResponseException` 계열로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다. **클라이언트 잘못과 서버 잘못은 타입으로 갈라 둔다** — 핸들러가 상태 코드를 다시 해석하지 않고 로그 레벨을 정할 수 있어야 한다.
 
@@ -331,7 +434,7 @@ _common/exception/
 
 `_common/exception` 은 **역할별로 하위 폴더를 나눈다.** feature 패키지를 하위 개념으로 나누지 않는 규칙(§구조)과 어긋나 보이지만, 여기 있는 것은 도메인 개념이 아니라 `에러 정의`·`던질 예외`·`HTTP 변환` 이라는 서로 다른 역할이고, 파일이 늘어나는 축도 각각 다르다.
 
-### 5.1 ErrorCode · ClientErrorCode · ServerErrorCode
+### 6.1 ErrorCode · ClientErrorCode · ServerErrorCode
 
 - 에러의 단일 원천. `code`(enum 이름) · 상태 코드 · 기본 메시지를 한 곳에 정의한다.
 - 코드는 **`자원_문제`** (UPPER_SNAKE). 자원명은 리소스 네이밍을 그대로 대문자화(리소스 `routines` → `ROUTINE_*`).
@@ -371,10 +474,10 @@ public enum ServerErrorCode implements ErrorCode {
 }
 ```
 
-### 5.2 FitsetErrorResponseException 계열
+### 6.2 FitsetErrorResponseException 계열
 
 - `FitsetErrorResponseException` 은 **추상 클래스**다. 직접 던지지 않고 `FitsetClientErrorException`·`FitsetServerErrorException` 중 하나를 던진다.
-- **Service·Domain 이 던지는 것은 대부분 `FitsetClientErrorException`** 이다. 요청이 가리키는 리소스가 없거나, 남의 것이거나, 규칙에 어긋나는 경우다.
+- **Domain·Service·UseCase 가 던지는 것은 대부분 `FitsetClientErrorException`** 이다. 요청이 가리키는 리소스가 없거나, 남의 것이거나, 규칙에 어긋나는 경우다.
 - `FitsetServerErrorException` 은 **서버 쪽 책임이라 알림·추적이 필요한 실패**에만 쓴다(외부 연동 실패, 복구 불가능한 내부 상태). 이걸 던지면 스택트레이스가 `error` 로 남는다.
 - 잡을 때는 `FitsetErrorResponseException` 으로 잡는다(계열 전체를 뜻한다).
 
@@ -398,7 +501,7 @@ public class FitsetClientErrorException extends FitsetErrorResponseException {
 }
 ```
 
-### 5.3 전역 예외 핸들러
+### 6.3 전역 예외 핸들러
 
 - `@RestControllerAdvice` 한 곳에서 예외 → 규약(api-conventions §5 오류 응답)의 `error` 포맷으로 변환한다.
 - **모든 응답은 로그를 남긴다.** 4xx 는 `warn`(메시지만), 5xx 는 `error`(스택트레이스까지). 로그 없이 나가는 응답이 있으면 장애를 사후에 추적할 수 없다.
@@ -440,7 +543,7 @@ public class GlobalExceptionHandler {
 }
 ```
 
-### 5.4 기동 실패 (InitializationErrorCode)
+### 6.4 기동 실패 (InitializationErrorCode)
 
 - **설정값이 비면 요청을 받기 전에 기동을 멈춘다.** `@ConfigurationProperties` record 의 compact 생성자에서 검증하고 `FitsetInitializationException` 을 던진다.
 - 이건 **HTTP 에러가 아니다.** `InitializationErrorCode` 는 `ErrorCode` 를 구현하지 않고 상태 코드도 없다. `FitsetInitializationException` 도 `FitsetErrorResponseException` 을 상속하지 않는다 — 전역 핸들러가 잡을 일이 없다.
@@ -464,65 +567,68 @@ public record MediaProperties(String baseUrl) {
 
 **왜 필요한가.** 검증이 없으면 `base-url` 이 비어도 기동에 성공하고, 종목 API 가 `"null/key"` 를 이미지 URL 로 내보낸다. 에러가 어디에도 남지 않는다. 토큰 만료 기간이 비면 기동은 되고 **첫 로그인에서** `NPE` 로 500 이 난다. 둘 다 배포 직후가 아니라 한참 뒤에 드러난다.
 
-### 5.5 규칙 요약
+### 6.5 규칙 요약
 
-- 검증 실패는 항상 `INVALID_REQUEST`(400) + `details`에 필드별 사유.
+- 입력 데이터 유효성 실패(`@Valid`)는 `INVALID_REQUEST`(400) + `details`에 필드별 사유. 도메인 정책 위반도 `INVALID_REQUEST`(400) 이지만 `details` 는 비어 있다.
 - 존재하지 않는 리소스는 `자원_NOT_FOUND`(404), 권한 위반은 `자원_FORBIDDEN`(403) 또는 공통 `FORBIDDEN`.
 - 예외 메시지는 사용자 노출용(한글)으로 간결하게. 민감정보·내부 구현 노출 금지.
 - 새 에러 코드 추가 시 정본(api-conventions)과 동기화한다.
 
 ---
 
-## 6. DTO (요청 · 응답)
+## 7. Request · Input · Output
 
-**책임**: 바깥과 주고받는 형태. **요청은 엔티티를 만들고, 응답은 조회 결과를 조립한다.**
+**책임**: 바깥과 주고받는 형태. **`Input` 은 엔티티를 만들고, `Output` 은 조회 결과를 조립한다.** 컨트롤러 전용 record 는 둘 사이를 잇는 불가피한 경우에만 둔다.
 
-- **네이밍**
-  - **요청 이름은 동작으로 시작한다** — `CreateWorkoutRequest`. 무엇을 하는 요청인지가 먼저 읽힌다.
-  - 응답은 담긴 내용으로 이름 짓는다(`WorkoutDetailResponse`·`WorkoutSummaryResponse`). 한 응답을 여러 엔드포인트가 함께 쓰므로 동작을 이름에 박으면 거짓말이 된다.
-  - **중첩(내부) DTO record에는 `Inner` 접두어를 붙인다** — `InnerExerciseResponse`·`InnerSetRequest`.
-  - 위치는 각 feature 패키지 하위 `dto`.
-- **요청 DTO**
-  - **엔티티를 만든다.** `toWorkout(userId)` 가 요청을 엔티티 트리로 옮긴다. 중첩 record 가 제 몫을 가져가 `InnerExerciseRequest.addTo(workout)`·`InnerSetRequest.addTo(exercise)` 로 자기 줄만 안다. 커맨드 record(`NewXxx`)를 중간에 두지 않는다.
-  - **수정도 요청 DTO 가 만든다.** 전체 교체는 `workout.replaceWith(request.toWorkout(userId))` 로, 만든 것을 엔티티가 받아 갈아 끼운다.
-  - **검증 애너테이션은 요청 DTO 에만** 둔다(`@NotBlank`·`@Size`·`@PositiveOrZero`).
+- **`Input`·`Output`** — 유스케이스 안에 산다(§2). 기본 단위다. 컨트롤러가 `Input` 을 만들어 넘기고 `Output` 을 그대로 응답한다.
+- **`XxxRequest`** — 요청 본문이 `Input` 과 다를 때만 `controller/` 에 둔다. 우리 API 는 로그인 사용자 id 와 경로 변수를 본문 밖에서 받으므로 본문이 있는 엔드포인트는 모두 여기 해당한다. 이름은 동작으로 시작한다(`CreateRoutineRequest`·`UpdateRoutineRequest`). `toInput(loginUserId, …)` 하나를 가지고 그 밖의 로직은 없다. 본문의 중첩 구조는 유스케이스의 하위 record(`CreateRoutineUseCase.ExerciseInput`)를 그대로 쓴다 — 지금 둘의 모양이 같고, 갈라지는 요구가 생기면 그 유스케이스만 `controller/` 에 중첩 record 를 둔다.
+- **`XxxResponse`** 는 두지 않는다. `Output` 이 응답이다. 옛 규약 feature 의 `dto/XxxResponse` 는 이관 때 `Output` 으로 들어간다.
+- **검증 애너테이션**
+  - **입력 데이터 유효성만 건다** — `@NotNull`·`@NotBlank`·`@NotEmpty`, 중첩을 타고 들어가는 `@Valid`. `XxxRequest` 의 최상위 필드와, 그것이 품는 유스케이스 하위 record(`ExerciseInput`·`SetInput`)에 붙는다.
+  - **값 범위·개수 상한(`@Size(max)`·`@PositiveOrZero`)은 걸지 않는다.** 그건 도메인 정책이라 엔티티가 지킨다(§4).
+- **`Input`**
+  - **엔티티를 만든다.** `input.toRoutine()` 이 입력을 엔티티 트리로 옮기고, 하위 record 가 `addTo(routine)`·`addTo(exercise)` 로 자기 줄만 안다. 커맨드 record(`NewXxx`)를 중간에 두지 않는다.
+  - **수정도 `Input` 이 만든다.** 전체 교체는 `routine.replaceWith(input.toRoutine(userId, clientId))` 로, 만든 것을 엔티티가 받아 갈아 끼운다.
   - **생략된 값의 널 보정은 여기서 끝난다.** 요청이 비워 둘 수 있다는 사실이 엔티티까지 넘어가지 않는다.
-- **응답 DTO**
-  - **조립은 응답 DTO 가 한다.** 서비스는 조회 결과 목록을 그대로 넘기고, 맞물리는 데 필요한 맵·집합은 DTO 가 자기 필요에 맞게 만든다.
-  - **저장 형태를 쓰는 형태로 바꾸는 일도 여기서 한다.** 미디어 키에 기저 주소를 붙이는 일은 `MediaProperties` 를 받아 응답 DTO 가 한다.
-  - 변환 정적 팩토리는 **`of`**, 목록이면 **`ofAll`**.
-  - 페이지 응답의 항목 변환도 응답 DTO 가 한다 — 서비스는 자른 목록과 `hasNext` 만 넘긴다.
+- **`Output`**
+  - **조립은 `Output.of(...)` 가 한다.** 유스케이스는 조회 결과(엔티티·`Slice`·목록)를 그대로 넘기고, 맞물리는 데 필요한 맵·집합은 `of` 가 자기 필요에 맞게 만든다. 하위 record 도 각자 `of` 를 가져 `Output.of → ExerciseOutput.of → SetOutput.of` 로 내려간다.
+  - **저장 형태를 쓰는 형태로 바꾸는 일도 여기서 한다.** 미디어 키에 기저 주소를 붙이는 일은 `MediaProperties` 를 받아 `Output` 이 한다.
+  - 조립이 없는 `Output`(식별자 하나)은 `of` 없이 `new` 로 만든다.
+  - 페이지 응답은 `Output(List<RoutineOutput> items, boolean hasNext)` 처럼 `items`·`hasNext` 를 직접 가진다(§8).
 
 ```java
-public static WorkoutDetailResponse of(
-        Workout workout,
-        List<Exercise> exercises,
-        List<WorkoutExerciseSet> personalRecords
+public record Output(
+        List<RoutineOutput> items,
+        boolean hasNext
 ) {
-    Map<UUID, Exercise> exerciseById = exercises.stream()
-            .collect(toMap(Exercise::getId, identity()));
-    Set<UUID> personalRecordSetIds = personalRecords.stream()
-            .map(WorkoutExerciseSet::getId)
-            .collect(toUnmodifiableSet());
 
-    return new WorkoutDetailResponse(...);
+    static Output of(Slice<Routine> routines, List<RoutineLastPerformed> lastPerformed, List<Exercise> exercises) {
+        Map<UUID, Instant> lastPerformedAtByRoutineId = lastPerformed.stream()
+                .collect(toMap(RoutineLastPerformed::routineId, RoutineLastPerformed::lastPerformedAt));
+        Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
+
+        return new Output(
+                routines.getContent().stream()
+                        .map(routine -> RoutineOutput.of(routine, lastPerformedAtByRoutineId.get(routine.getId()), exerciseById))
+                        .toList(),
+                routines.hasNext());
+    }
 }
 ```
 
 - **규칙**
-  - 모두 **`record`** 로 정의(불변).
+  - 모두 **`record`** 로 정의(불변). `Input`·`Output`·하위 record 는 `public`.
   - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다.
   - **생성 응답은 식별자만 담는다.** 예외는 §1 참고.
-  - JSON 키는 camelCase(api-conventions §2). 필드 순서는 응답 스키마와 맞춘다.
+  - JSON 키는 camelCase(api-conventions §2). `Output` 의 필드 순서는 응답 스키마와 맞춘다. JSON 키가 `isAiGenerated` 면 `Output` 필드도 `isAiGenerated` 다 — record 는 접두어를 떼지 않는다.
 
-## 7. 응답 형식
+## 8. 응답 형식
 
-- **성공 응답은 봉투가 없다.** Controller 가 반환한 응답 DTO 가 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
+- **성공 응답은 봉투가 없다.** Controller 가 반환한 `Output` 이 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
 - 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다. 4xx 는 `warn`, 5xx 는 `error` 로 로그가 남는다.
-- 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`), 페이지네이션 목록은 **`PaginationResponse<T>`**(`items` + `hasNext`)를 쓴다. 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
-- 전건 목록은 Controller 가 `ListApiResponse.of(...)` 로 감싼다. **페이지 목록은 Service 가 `PaginationResponse<T>` 를 그대로 반환**하고 Controller 는 넘겨 주기만 한다 — 한 페이지를 자르고 `hasNext` 를 판단하는 자리가 하나여야 해서다.
-- **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao` · 조회 전용 서비스)이 만든다.** `PageQuery`(page + limit)를 받아 한 건 더 읽고 `PaginationResponse<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
-- **API 버전은 매핑 경로에 직접 적는다**(`@GetMapping("/api/v1/workouts")`). 공통 접두어 설정이나 `version` 속성을 두지 않는다 — 경로만 보면 어디로 붙는 엔드포인트인지 알 수 있어야 한다.
+- 페이지네이션 없는 전건 목록은 **`ListApiResponse<T>`**(`items`)를 Controller 가 `ListApiResponse.of(...)` 로 감싼다. **페이지네이션 목록은 유스케이스의 `Output` 이 `items` + `hasNext` 를 직접 가진다.** 어느 쪽이든 아이템 배열 키는 `items`로 통일한다. 옛 규약 feature 의 `PaginationResponse<T>` 도 같은 JSON 이다.
+- **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao`)이 만든다.** `PageQuery`(page + limit)가 범위를 검증하고 `Pageable` 로 바꾸며, 리포지토리가 한 건 더 읽어 `Slice<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
+- **API 버전은 매핑 경로에 직접 적는다**(`@GetMapping("/api/v1/routines")`). 공통 접두어 설정이나 `version` 속성을 두지 않는다 — 경로만 보면 어디로 붙는 엔드포인트인지 알 수 있어야 한다.
 
 ```java
 public record ApiError(                               // 오류 응답
@@ -534,8 +640,8 @@ public record ApiError(                               // 오류 응답
 
 public record ListApiResponse<T>(List<T> items) {}   // 전건 목록(페이지네이션 없음)
 
-public record PaginationResponse<T>(                  // 페이지네이션 목록
-        List<T> items,
+public record Output(                                 // 페이지네이션 목록 — 유스케이스 안
+        List<RoutineOutput> items,
         boolean hasNext
 ) {
 }
@@ -545,11 +651,11 @@ public record PaginationResponse<T>(                  // 페이지네이션 목�
 
 ## 공통 규칙
 
-- **DTO는 record**로. 요청 DTO에만 검증 애너테이션을 둔다.
-- **엔티티 ↔ DTO 변환**은 DTO의 정적 팩토리(`of`·`ofAll`)에 둔다. 엔티티에 응답 직렬화 책임을 주지 않는다.
-- **예외**는 `FitsetErrorResponseException` 계열로 통일하고, 클라이언트 잘못은 `FitsetClientErrorException`·서버 잘못은 `FitsetServerErrorException` 으로 던진다(상세는 §5).
+- **`Input`·`Output`·`Request` 는 record** 로. 검증 애너테이션은 입력 데이터 유효성(비었는가)만 건다. 도메인 정책은 엔티티가 지킨다.
+- **엔티티 → `Output` 변환**은 `Output` 의 정적 팩토리(`of`)에 둔다. 엔티티에 응답 직렬화 책임을 주지 않는다. **`Input` → 엔티티 변환**은 `Input` 의 `toXxx()` 에 둔다.
+- **예외**는 `FitsetErrorResponseException` 계열로 통일하고, 클라이언트 잘못은 `FitsetClientErrorException`·서버 잘못은 `FitsetServerErrorException` 으로 던진다(상세는 §6).
 - **프로덕션 코드에 주석을 달지 않는다.** 설명이 필요하다고 느끼면 이름이나 메서드 분리로 해결할 신호다. 남길 말은 커밋 메시지와 PR 본문에 쓴다. 예외는 테스트 컨벤션이 요구하는 주석이다.
-- **프레임워크가 하는 일을 손으로 다시 쓰지 않는다.** 파라미터 타입 변환·필수 검증은 스프링이(§1), PK 조회는 스프링 데이터가(§4) 한다. **일어날 수 없는 경우를 막지 않는다** — `@NotEmpty` 로 걸러진 입력에 빈 목록 가드를 또 두지 않는다.
+- **프레임워크가 하는 일을 손으로 다시 쓰지 않는다.** 파라미터 타입 변환·필수 검증은 스프링이(§1), PK 조회·페이지 자르기는 스프링 데이터가(§5) 한다. **일어날 수 없는 경우를 막지 않는다** — `@NotEmpty` 로 걸러진 입력에 빈 목록 가드를 또 두지 않는다.
 - **롬복**: `@RequiredArgsConstructor`, `@Getter`는 허용. `@Data`, 전역 `@Setter`는 금지.
-- **OSIV 비활성화**: `spring.jpa.open-in-view=false`. 지연 로딩은 트랜잭션(Service) 안에서만 수행한다. 응답에 필요한 데이터는 트랜잭션 안에서 DTO 로 조립해 반환한다.
+- **OSIV 비활성화**: `spring.jpa.open-in-view=false`. 지연 로딩은 트랜잭션(유스케이스 `execute()`) 안에서만 수행한다. 응답에 필요한 데이터는 트랜잭션 안에서 `Output` 으로 조립해 반환한다 — `Output` 은 UUID·문자열·숫자만 담은 record 라 프록시가 트랜잭션 밖으로 새지 않는다.
 - **네이밍**: 클래스 PascalCase, 메서드·필드 camelCase, 상수 UPPER_SNAKE, 패키지 소문자.

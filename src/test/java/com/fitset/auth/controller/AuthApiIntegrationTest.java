@@ -26,7 +26,7 @@ import com.fitset.fixture.social.BlockPersister;
 import com.fitset.fixture.social.FeedPersister;
 import com.fitset.fixture.user.UserPersister;
 import com.fitset.fixture.workout.WorkoutPersister;
-import com.fitset.fixture.workouttemplate.WorkoutTemplatePersister;
+import com.fitset.fixture.routine.RoutinePersister;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -305,7 +305,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             UserPersister.persistBodyWeightHistory(em, me, "70.0", "2026-09-01T00:00:00Z");
             UserPersister.persistAvoided(em, me, chest.getId());
             PushTokenPersister.persistPushToken(em, me, "fcm-token-me");
-            WorkoutTemplatePersister.persistChestTemplate(em, me, bench);
+            RoutinePersister.persistChestTemplate(em, me, bench);
             WorkoutPersister.persistBenchWorkoutWithHeartRate(em, me, bench, true);
             UUID myFeedId = FeedPersister.persistBenchFeed(em, me, bench);
             otherFeedId = FeedPersister.persistBenchFeed(em, other, bench);
@@ -342,7 +342,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(countInvolvingMe("select count(t) from PushToken t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(h) from BodyWeightHistory h where h.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(a) from UserAvoidedMuscle a where a.userId = :userId")).isZero();
-            assertThat(countInvolvingMe("select count(t) from WorkoutTemplate t where t.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(t) from Routine t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(h) from WorkoutHeartRate h where h.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(f) from Feed f where f.userId = :userId")).isZero();
@@ -415,7 +415,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             Exercise bench = em.createQuery("select e from Exercise e", Exercise.class).getResultList().getFirst();
             WorkoutPersister.deleteWorkout(em, WorkoutPersister.persistBenchWorkout(em, me, bench));
-            WorkoutTemplatePersister.deleteTemplate(em, WorkoutTemplatePersister.persistChestTemplate(em, me, bench));
+            RoutinePersister.deleteTemplate(em, RoutinePersister.persistChestTemplate(em, me, bench));
 
             // when
             mockMvc.perform(delete("/api/v1/users/me")
@@ -426,7 +426,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             em.flush();
             em.clear();
             assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
-            assertThat(countInvolvingMe("select count(t) from WorkoutTemplate t where t.userId = :userId")).isZero();
+            assertThat(countInvolvingMe("select count(t) from Routine t where t.userId = :userId")).isZero();
             assertThat(countInvolvingMe("select count(s) from WorkoutExerciseSet s where s.userId = :userId")).isZero();
         }
 

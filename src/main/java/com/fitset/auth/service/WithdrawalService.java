@@ -20,7 +20,7 @@ import com.fitset.user.repository.UserProfileRepository;
 import com.fitset.user.repository.UserSettingRepository;
 import com.fitset.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.workout.repository.WorkoutRepository;
-import com.fitset.workouttemplate.repository.WorkoutTemplateRepository;
+import com.fitset.routine.repository.RoutineRepository;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class WithdrawalService {
     private final FeedRepository feedRepository;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final WorkoutRepository workoutRepository;
-    private final WorkoutTemplateRepository workoutTemplateRepository;
+    private final RoutineRepository routineRepository;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
     private final UserSettingRepository userSettingRepository;
@@ -63,7 +63,7 @@ public class WithdrawalService {
         feedRepository.deleteAllByUserId(loginUserId);
         workoutHeartRateRepository.deleteAllByUserId(loginUserId);
         workoutRepository.deleteAllByUserId(loginUserId);
-        workoutTemplateRepository.deleteAllByUserId(loginUserId);
+        routineRepository.deleteAllByUserId(loginUserId);
         bodyWeightHistoryRepository.deleteAllByUserId(loginUserId);
         userAvoidedMuscleRepository.deleteAllByUserId(loginUserId);
         userSettingRepository.deleteByUserId(loginUserId);

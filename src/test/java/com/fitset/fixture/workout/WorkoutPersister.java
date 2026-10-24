@@ -18,23 +18,23 @@ public final class WorkoutPersister {
     public static UUID persistBenchWorkout(
             EntityManager em,
             UUID userId,
-            UUID workoutTemplateId,
+            UUID routineId,
             Exercise exercise
     ) {
         return persistBenchWorkoutAt(
-                em, userId, workoutTemplateId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
+                em, userId, routineId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
     }
 
     public static UUID persistBenchWorkoutAt(
             EntityManager em,
             UUID userId,
-            UUID workoutTemplateId,
+            UUID routineId,
             Exercise exercise,
             Instant startedAt,
             Instant endedAt
     ) {
         return persist(em, WorkoutFixture
-                .benchWorkoutRequest(workoutTemplateId, exercise.getId(), startedAt, endedAt)
+                .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
                 .toWorkout(userId));
     }
 

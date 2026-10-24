@@ -4,7 +4,7 @@ import static com.fitset.exercise.domain.QExercise.exercise;
 import static com.fitset.workout.domain.QWorkout.workout;
 import static com.fitset.workout.domain.QWorkoutExercise.workoutExercise;
 import static com.fitset.workout.domain.QWorkoutExerciseSet.workoutExerciseSet;
-import static com.fitset.workouttemplate.domain.QWorkoutTemplate.workoutTemplate;
+import static com.fitset.routine.domain.QRoutine.routine;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
@@ -78,14 +78,14 @@ public class WorkoutQueryService {
         BooleanExpression changedSince = updatedSince == null
                 ? workout.deletedAt.isNull()
                 : workout.updatedAt.gt(updatedSince);
-        BooleanExpression ofRoutine = routineId == null ? null : workout.workoutTemplateId.eq(routineId);
+        BooleanExpression ofRoutine = routineId == null ? null : workout.routineId.eq(routineId);
         BooleanExpression startedInMonth = month == null ? null
                 : workout.startedAt.goe(month.atDay(1).atStartOfDay(KST).toInstant())
                         .and(workout.startedAt.lt(month.plusMonths(1).atDay(1).atStartOfDay(KST).toInstant()));
         PageQuery query = PageQuery.of(page, limit);
         List<WorkoutSummaryResponse> rows = queryFactory
                 .select(Projections.constructor(WorkoutSummaryResponse.class,
-                        workout.id, workoutTemplate.name, workout.startedAt, workout.endedAt,
+                        workout.id, routine.name, workout.startedAt, workout.endedAt,
                         workout.activeDuration,
                         workoutExercise.countDistinct().intValue(),
                         workoutExerciseSet.weight.multiply(workoutExerciseSet.reps).sumBigDecimal()
@@ -94,9 +94,9 @@ public class WorkoutQueryService {
                 .from(workout)
                 .leftJoin(workout.exercises, workoutExercise)
                 .leftJoin(workoutExercise.sets, workoutExerciseSet)
-                .leftJoin(workoutTemplate).on(workoutTemplate.id.eq(workout.workoutTemplateId))
+                .leftJoin(routine).on(routine.id.eq(workout.routineId))
                 .where(workout.userId.eq(loginUserId), changedSince, startedInMonth, ofRoutine)
-                .groupBy(workout.id, workoutTemplate.name, workout.startedAt, workout.endedAt, workout.activeDuration,
+                .groupBy(workout.id, routine.name, workout.startedAt, workout.endedAt, workout.activeDuration,
                         workout.updatedAt, workout.deletedAt)
                 .orderBy(updatedSince == null
                         ? new OrderSpecifier[] {workout.startedAt.desc(), workout.id.desc()}

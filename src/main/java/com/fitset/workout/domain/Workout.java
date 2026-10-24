@@ -57,7 +57,7 @@ public class Workout extends BaseEntity {
     private UUID clientId;
 
     @Column(name = "workout_template_id")
-    private UUID workoutTemplateId;
+    private UUID routineId;
 
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
@@ -81,7 +81,7 @@ public class Workout extends BaseEntity {
     public Workout(
             UUID userId,
             UUID clientId,
-            UUID workoutTemplateId,
+            UUID routineId,
             Instant startedAt,
             Instant endedAt,
             int activeDuration
@@ -89,7 +89,7 @@ public class Workout extends BaseEntity {
         verifyPeriod(startedAt, endedAt, activeDuration);
         this.userId = userId;
         this.clientId = clientId;
-        this.workoutTemplateId = workoutTemplateId;
+        this.routineId = routineId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDuration = activeDuration;
@@ -121,7 +121,7 @@ public class Workout extends BaseEntity {
     }
 
     public void replaceWith(Workout source) {
-        this.workoutTemplateId = source.workoutTemplateId;
+        this.routineId = source.routineId;
         this.startedAt = source.startedAt;
         this.endedAt = source.endedAt;
         this.activeDuration = source.activeDuration;

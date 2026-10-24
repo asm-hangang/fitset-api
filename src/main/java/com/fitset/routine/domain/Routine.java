@@ -1,4 +1,4 @@
-package com.fitset.workouttemplate.domain;
+package com.fitset.routine.domain;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
@@ -20,6 +20,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(
@@ -27,7 +28,9 @@ import lombok.NoArgsConstructor;
         uniqueConstraints = @UniqueConstraint(name = "uk_workout_template_client", columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutTemplate extends BaseEntity {
+public class Routine extends BaseEntity {
+
+    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -44,11 +47,12 @@ public class WorkoutTemplate extends BaseEntity {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
-    @OneToMany(mappedBy = "workoutTemplate", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "routine", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
-    private final List<WorkoutExerciseTemplate> exercises = new ArrayList<>();
+    @BatchSize(size = 100)
+    private final List<RoutineExercise> exercises = new ArrayList<>();
 
-    public WorkoutTemplate(UUID userId, UUID clientId, String name, boolean aiGenerated) {
+    public Routine(UUID userId, UUID clientId, String name, boolean aiGenerated) {
         this.userId = userId;
         this.clientId = clientId;
         this.name = name;
@@ -71,7 +75,7 @@ public class WorkoutTemplate extends BaseEntity {
         this.deletedAt = Instant.now();
     }
 
-    public void replaceWith(WorkoutTemplate source) {
+    public void replaceWith(Routine source) {
         this.name = source.name;
         this.aiGenerated = source.aiGenerated;
         exercises.clear();
@@ -79,19 +83,26 @@ public class WorkoutTemplate extends BaseEntity {
         markUpdated();
     }
 
-    public WorkoutExerciseTemplate addExercise(UUID exerciseId) {
-        WorkoutExerciseTemplate exercise = new WorkoutExerciseTemplate(this, exerciseId, exercises.size());
+    public RoutineExercise addExercise(UUID exerciseId) {
+        if (exercises.size() >= MAX_EXERCISES) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        RoutineExercise exercise = new RoutineExercise(this, exerciseId, exercises.size());
         exercises.add(exercise);
 
         return exercise;
     }
 
     public Set<UUID> exerciseIds() {
-        return exercises.stream().map(WorkoutExerciseTemplate::getExerciseId).collect(toUnmodifiableSet());
+        return exercises.stream().map(RoutineExercise::getExerciseId).collect(toUnmodifiableSet());
     }
 
-    private void copy(WorkoutExerciseTemplate source) {
-        WorkoutExerciseTemplate added = addExercise(source.getExerciseId());
+    public int setCount() {
+        return exercises.stream().mapToInt(exercise -> exercise.getSets().size()).sum();
+    }
+
+    private void copy(RoutineExercise source) {
+        RoutineExercise added = addExercise(source.getExerciseId());
         source.getSets().forEach(set ->
                 added.addSet(set.getDefaultWeight(), set.getTargetReps(), set.getTargetDuration()));
     }

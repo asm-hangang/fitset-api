@@ -1,9 +1,7 @@
-package com.fitset.workouttemplate.controller;
+package com.fitset.routine.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -19,10 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
 import com.fitset.exercise.domain.ExerciseType;
-import com.fitset.workouttemplate.dto.WorkoutTemplateDetailResponse;
-import com.fitset.workouttemplate.dto.WorkoutTemplateSummaryResponse;
+import com.fitset.routine.usecase.CreateRoutineUseCase;
+import com.fitset.routine.usecase.GetRoutineUseCase;
+import com.fitset.routine.usecase.GetRoutinesUseCase;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -33,7 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.restdocs.payload.FieldDescriptor;
 
-class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
+class RoutineApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "루틴";
     private static final UUID CLIENT_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
@@ -75,11 +73,12 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_목록_조회() throws Exception {
-        given(workoutTemplateService.getWorkoutTemplates(eq(LOGIN_USER_ID), any(), anyInt(), anyInt()))
-                .willReturn(new PaginationResponse<>(List.of(new WorkoutTemplateSummaryResponse(
-                        ROUTINE_ID, "가슴·삼두 루틴 A", false, 1, 3,
-                        Instant.parse("2026-09-27T09:00:00Z"), Instant.parse("2026-09-20T09:00:00Z"), null,
-                        List.of(new WorkoutTemplateSummaryResponse.InnerExerciseResponse(BENCH_PRESS_ID, "벤치 프레스")))),
+        given(getRoutinesUseCase.execute(new GetRoutinesUseCase.Input(LOGIN_USER_ID, null, 0, 20)))
+                .willReturn(new GetRoutinesUseCase.Output(
+                        List.of(new GetRoutinesUseCase.RoutineOutput(
+                                ROUTINE_ID, "가슴·삼두 루틴 A", false, 1, 3,
+                                Instant.parse("2026-09-27T09:00:00Z"), Instant.parse("2026-09-20T09:00:00Z"), null,
+                                List.of(new GetRoutinesUseCase.ExerciseOutput(BENCH_PRESS_ID, "벤치 프레스")))),
                         false));
 
         mockMvc.perform(get("/api/v1/routines")
@@ -115,23 +114,23 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_상세_조회() throws Exception {
-        given(workoutTemplateService.getWorkoutTemplate(LOGIN_USER_ID, ROUTINE_ID))
-                .willReturn(new WorkoutTemplateDetailResponse(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(
-                        new WorkoutTemplateDetailResponse.InnerExerciseResponse(
+        given(getRoutineUseCase.execute(new GetRoutineUseCase.Input(LOGIN_USER_ID, ROUTINE_ID)))
+                .willReturn(new GetRoutineUseCase.Output(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(
+                        new GetRoutineUseCase.ExerciseOutput(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000301"), BENCH_PRESS_ID, "벤치 프레스",
                                 ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                                new WorkoutTemplateDetailResponse.InnerSetResponse(
+                                new GetRoutineUseCase.SetOutput(
                                         UUID.fromString("0199a1b2-0000-7000-8000-000000000401"), 0,
                                         new BigDecimal("60.0"), 10, 0))))));
 
-        mockMvc.perform(get("/api/v1/routines/{workoutTemplateId}", ROUTINE_ID)
+        mockMvc.perform(get("/api/v1/routines/{routineId}", ROUTINE_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isOk())
                 .andDo(document("routine-detail", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("루틴 상세 조회")
                         .description("루틴 ID로 종목·세트 구성 전체를 조회한다. 본인 소유만.")
-                        .pathParameters(parameterWithName("workoutTemplateId").description("루틴 ID"))
+                        .pathParameters(parameterWithName("routineId").description("루틴 ID"))
                         .responseFields(
                                 fieldWithPath("id").type(STRING).description("루틴 ID"),
                                 fieldWithPath("name").type(STRING).description("루틴 이름"),
@@ -153,7 +152,8 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_생성() throws Exception {
-        given(workoutTemplateService.createWorkoutTemplate(eq(LOGIN_USER_ID), any())).willReturn(ROUTINE_ID);
+        given(createRoutineUseCase.execute(any()))
+                .willReturn(new CreateRoutineUseCase.Output(ROUTINE_ID));
 
         mockMvc.perform(post("/api/v1/routines")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -173,7 +173,7 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_전체_수정() throws Exception {
-        mockMvc.perform(put("/api/v1/routines/{workoutTemplateId}", ROUTINE_ID)
+        mockMvc.perform(put("/api/v1/routines/{routineId}", ROUTINE_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(ROUTINE_BODY))
@@ -182,21 +182,21 @@ class WorkoutTemplateApiDocumentTest extends ApiDocumentTestSupport {
                         .tag(TAG)
                         .summary("루틴 전체 수정")
                         .description("루틴 스냅샷을 통째로 교체한다(종목·세트 전량 삭제 후 재삽입). 본문 없이 204 로 답한다. 본인 소유만.")
-                        .pathParameters(parameterWithName("workoutTemplateId").description("루틴 ID"))
+                        .pathParameters(parameterWithName("routineId").description("루틴 ID"))
                         .requestFields(ROUTINE_REQUEST_FIELDS)
                         .build()));
     }
 
     @Test
     void 루틴_삭제() throws Exception {
-        mockMvc.perform(delete("/api/v1/routines/{workoutTemplateId}", ROUTINE_ID)
+        mockMvc.perform(delete("/api/v1/routines/{routineId}", ROUTINE_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNoContent())
                 .andDo(document("routine-delete", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("루틴 삭제")
                         .description("루틴을 지운다. 지운 루틴은 목록·상세에서 빠지고, 목록에 updatedSince 를 주면 deletedAt 과 함께 온다. 이 루틴으로 한 운동 기록은 루틴 없이 한 운동이 된다(routineId null). 본인 소유만.")
-                        .pathParameters(parameterWithName("workoutTemplateId").description("루틴 ID"))
+                        .pathParameters(parameterWithName("routineId").description("루틴 ID"))
                         .build()));
     }
 }

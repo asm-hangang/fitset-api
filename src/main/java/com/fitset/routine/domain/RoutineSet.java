@@ -1,6 +1,8 @@
-package com.fitset.workouttemplate.domain;
+package com.fitset.routine.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,11 +18,11 @@ import lombok.NoArgsConstructor;
 @Table(name = "workout_exercise_set_template")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutExerciseSetTemplate extends BaseEntity {
+public class RoutineSet extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_exercise_template_id", nullable = false)
-    private WorkoutExerciseTemplate workoutExerciseTemplate;
+    private RoutineExercise routineExercise;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
@@ -34,14 +36,17 @@ public class WorkoutExerciseSetTemplate extends BaseEntity {
     @Column(name = "target_duration", nullable = false)
     private int targetDuration;
 
-    WorkoutExerciseSetTemplate(
-            WorkoutExerciseTemplate workoutExerciseTemplate,
+    RoutineSet(
+            RoutineExercise routineExercise,
             int sortOrder,
             BigDecimal defaultWeight,
             int targetReps,
             int targetDuration
     ) {
-        this.workoutExerciseTemplate = workoutExerciseTemplate;
+        if (defaultWeight.signum() < 0 || targetReps < 0 || targetDuration < 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        this.routineExercise = routineExercise;
         this.sortOrder = sortOrder;
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;
