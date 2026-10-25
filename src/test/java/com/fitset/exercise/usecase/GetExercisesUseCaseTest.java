@@ -7,15 +7,15 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MediaProperties;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.repository.EquipmentRepository;
+import com.fitset.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.exercise.usecase.output.ExerciseOutput;
 import com.fitset.exercise.usecase.output.MuscleSummaryOutput;
-import com.fitset.fixture.exercise.EquipmentFixture;
+import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,10 +35,10 @@ class GetExercisesUseCaseTest {
     ExerciseMuscleRepository exerciseMuscleRepository;
 
     @Mock
-    MuscleRepository muscleRepository;
+    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
-    EquipmentRepository equipmentRepository;
+    EquipmentCategoryRepository equipmentCategoryRepository;
 
     GetExercisesUseCase getExercisesUseCase;
 
@@ -48,8 +48,8 @@ class GetExercisesUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        getExercisesUseCase = new GetExercisesUseCase(exerciseRepository, exerciseMuscleRepository, muscleRepository,
-                equipmentRepository, new MediaProperties(ExerciseFixture.CDN_BASE_URL));
+        getExercisesUseCase = new GetExercisesUseCase(exerciseRepository, exerciseMuscleRepository, muscleCategoryRepository,
+                equipmentCategoryRepository, new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
     }
 
     @Nested
@@ -65,9 +65,10 @@ class GetExercisesUseCaseTest {
             given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(List.of(
                     new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY)));
-            given(muscleRepository.findAll())
-                    .willReturn(List.of(MuscleFixture.chestEntity(chestId), MuscleFixture.tricepsEntity(tricepsId)));
-            given(equipmentRepository.findAll()).willReturn(List.of(EquipmentFixture.barbellEntity(barbellId)));
+            given(muscleCategoryRepository.findAll())
+                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+            given(equipmentCategoryRepository.findAll())
+                    .willReturn(List.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
 
             GetExercisesUseCase.Output output = getExercisesUseCase.execute();
 
@@ -76,7 +77,7 @@ class GetExercisesUseCaseTest {
             assertThat(benchPress.primaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(chestId);
             assertThat(benchPress.secondaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(tricepsId);
             assertThat(benchPress.equipment().id()).isEqualTo(barbellId);
-            assertThat(benchPress.equipment().thumbnailUrl()).isEqualTo(EquipmentFixture.BARBELL_THUMBNAIL_URL);
+            assertThat(benchPress.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
             assertThat(benchPress.thumbnailUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL);
             assertThat(benchPress.videoUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_VIDEO_URL);
             ExerciseOutput squat = output.items().get(1);

@@ -7,9 +7,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -161,15 +161,15 @@ class WorkoutTest {
                     new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
                     new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY));
-            List<Muscle> muscles = List.of(
-                    MuscleFixture.chestEntity(chestId),
-                    MuscleFixture.tricepsEntity(tricepsId),
-                    MuscleFixture.shoulderEntity(shoulderId));
+            List<MuscleCategory> muscles = List.of(
+                    MuscleCategoryFixture.chestEntity(chestId),
+                    MuscleCategoryFixture.tricepsEntity(tricepsId),
+                    MuscleCategoryFixture.shoulderEntity(shoulderId));
 
             // when & then
-            assertThat(workout.primaryMuscles(exerciseMuscles, muscles)).extracting(Muscle::getId)
+            assertThat(workout.primaryMuscles(exerciseMuscles, muscles)).extracting(MuscleCategory::getId)
                     .containsExactly(chestId, tricepsId);
-            assertThat(workout.secondaryMuscles(exerciseMuscles, muscles)).extracting(Muscle::getId)
+            assertThat(workout.secondaryMuscles(exerciseMuscles, muscles)).extracting(MuscleCategory::getId)
                     .containsExactly(shoulderId);
         }
     }
@@ -237,7 +237,8 @@ class WorkoutTest {
             List<ExerciseMuscle> exerciseMuscles = List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY));
-            List<Muscle> muscles = List.of(MuscleFixture.chestEntity(chestId), MuscleFixture.tricepsEntity(tricepsId));
+            List<MuscleCategory> muscles =
+                    List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId));
 
             assertThat(기록(Instant.parse(startedAt)).title(exerciseMuscles, muscles)).isEqualTo(expected);
         }

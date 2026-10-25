@@ -17,7 +17,7 @@ import com.fitset.auth.domain.SocialIdentity;
 import com.fitset.auth.domain.SocialUser;
 import com.fitset.auth.domain.UserConsent;
 import com.fitset.exercise.domain.Exercise;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.fixture.auth.ConsentPersister;
 import com.fitset.fixture.exercise.ExercisePersister;
@@ -297,7 +297,8 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             UserPersister.persistProfile(em, other, "친구");
             UserPersister.persistProfile(em, third, "이웃");
             Exercise bench = ExercisePersister.persistBenchPress(em);
-            Muscle chest = em.createQuery("select m from Muscle m", Muscle.class).getResultList().getFirst();
+            MuscleCategory chest = em.createQuery("select m from MuscleCategory m", MuscleCategory.class)
+                    .getResultList().getFirst();
 
             UserPersister.persistSetting(em, me);
             UserPersister.persistRefreshToken(em, me);

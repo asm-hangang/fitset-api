@@ -27,6 +27,12 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
+  servlet:
+    multipart:
+      # 관리자 썸네일 업로드 상한. 넘으면 413.
+      max-file-size: 5MB
+      max-request-size: 5MB
+
   lifecycle:
     # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
     timeout-per-shutdown-phase: 20s
@@ -46,6 +52,7 @@ spring:
 fitset:
   media:
     base-url: ${MEDIA_BASE_URL:}   # 종목 미디어 CDN. 미설정 시 기동을 막는다(로컬은 application-local.yaml 기본값).
+    bucket: fitset-exercise-media   # 위 CDN 의 원본 버킷. 관리자가 올린 썸네일을 여기에 새 키로 넣는다(dev·prod 공용이라 덮어쓰지 않는다).
   jwt:
     # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 배포 환경이 시크릿으로 주입.
     # 미주입 시 로컬·테스트는 기동 시 키페어를 생성하고, dev·prod 는 기동을 막는다.

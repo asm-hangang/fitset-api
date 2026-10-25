@@ -10,15 +10,15 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MediaProperties;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.repository.EquipmentRepository;
+import com.fitset.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.exercise.usecase.output.InstructionOutput;
 import com.fitset.exercise.usecase.output.MuscleSummaryOutput;
-import com.fitset.fixture.exercise.EquipmentFixture;
+import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,10 +39,10 @@ class GetExerciseUseCaseTest {
     ExerciseMuscleRepository exerciseMuscleRepository;
 
     @Mock
-    MuscleRepository muscleRepository;
+    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
-    EquipmentRepository equipmentRepository;
+    EquipmentCategoryRepository equipmentCategoryRepository;
 
     GetExerciseUseCase getExerciseUseCase;
 
@@ -51,8 +51,8 @@ class GetExerciseUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        getExerciseUseCase = new GetExerciseUseCase(exerciseRepository, exerciseMuscleRepository, muscleRepository,
-                equipmentRepository, new MediaProperties(ExerciseFixture.CDN_BASE_URL));
+        getExerciseUseCase = new GetExerciseUseCase(exerciseRepository, exerciseMuscleRepository, muscleCategoryRepository,
+                equipmentCategoryRepository, new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
     }
 
     private GetExerciseUseCase.Output 조회() {
@@ -80,7 +80,7 @@ class GetExerciseUseCaseTest {
         @Test
         void 종목의_기구가_없으면_EQUIPMENT_NOT_FOUND_예외() {
             벤치프레스가_있다();
-            given(equipmentRepository.findById(barbellId)).willReturn(Optional.empty());
+            given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> 조회())
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -94,12 +94,13 @@ class GetExerciseUseCaseTest {
             UUID chestId = UUID.randomUUID();
             UUID tricepsId = UUID.randomUUID();
             벤치프레스가_있다();
-            given(equipmentRepository.findById(barbellId)).willReturn(Optional.of(EquipmentFixture.barbellEntity(barbellId)));
+            given(equipmentCategoryRepository.findById(barbellId))
+                    .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId))).willReturn(List.of(
                     new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
                     new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY)));
-            given(muscleRepository.findAllByIdIn(any()))
-                    .willReturn(List.of(MuscleFixture.chestEntity(chestId), MuscleFixture.tricepsEntity(tricepsId)));
+            given(muscleCategoryRepository.findAllByIdIn(any()))
+                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
             // when
             GetExerciseUseCase.Output output = 조회();
@@ -110,7 +111,7 @@ class GetExerciseUseCaseTest {
             assertThat(output.primaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(chestId);
             assertThat(output.secondaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(tricepsId);
             assertThat(output.equipment().id()).isEqualTo(barbellId);
-            assertThat(output.equipment().thumbnailUrl()).isEqualTo(EquipmentFixture.BARBELL_THUMBNAIL_URL);
+            assertThat(output.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
             assertThat(output.instructions()).extracting(InstructionOutput::stepOrder).containsExactly(1, 2);
             assertThat(output.thumbnailUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL);
             assertThat(output.videoUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_VIDEO_URL);

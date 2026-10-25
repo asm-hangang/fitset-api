@@ -1,6 +1,6 @@
 package com.fitset.user.usecase.output;
 
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import java.util.UUID;
 
 public record AvoidedMuscleOutput(
@@ -8,7 +8,7 @@ public record AvoidedMuscleOutput(
         String name
 ) {
 
-    public static AvoidedMuscleOutput of(Muscle muscle) {
+    public static AvoidedMuscleOutput of(MuscleCategory muscle) {
         return new AvoidedMuscleOutput(muscle.getId(), muscle.getName());
     }
 }

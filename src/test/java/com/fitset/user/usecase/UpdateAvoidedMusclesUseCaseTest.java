@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import java.util.List;
@@ -27,7 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class UpdateAvoidedMusclesUseCaseTest {
 
     @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks UpdateAvoidedMusclesUseCase updateAvoidedMusclesUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -47,7 +47,7 @@ class UpdateAvoidedMusclesUseCaseTest {
 
         @Test
         void 존재하지_않는_근육이_섞여_있으면_MUSCLE_NOT_FOUND_예외이고_기존_목록을_건드리지_않는다() {
-            given(muscleRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(1L);
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(1L);
 
             assertThatThrownBy(() -> updateAvoidedMusclesUseCase.execute(
                     new UpdateAvoidedMusclesUseCase.Input(loginUserId, List.of(chestId, tricepsId))))
@@ -60,7 +60,7 @@ class UpdateAvoidedMusclesUseCaseTest {
 
         @Test
         void 전부_존재하면_기존_목록을_지우고_새_목록을_저장한다() {
-            given(muscleRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(2L);
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(2L);
 
             updateAvoidedMusclesUseCase.execute(
                     new UpdateAvoidedMusclesUseCase.Input(loginUserId, List.of(chestId, tricepsId)));
@@ -73,7 +73,7 @@ class UpdateAvoidedMusclesUseCaseTest {
 
         @Test
         void 같은_근육을_여러_번_보내도_한_번만_저장한다() {
-            given(muscleRepository.countByIdIn(Set.of(chestId))).willReturn(1L);
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId))).willReturn(1L);
 
             updateAvoidedMusclesUseCase.execute(
                     new UpdateAvoidedMusclesUseCase.Input(loginUserId, List.of(chestId, chestId)));
@@ -83,7 +83,7 @@ class UpdateAvoidedMusclesUseCaseTest {
 
         @Test
         void 빈_목록을_보내면_기존_목록만_지운다() {
-            given(muscleRepository.countByIdIn(Set.of())).willReturn(0L);
+            given(muscleCategoryRepository.countByIdIn(Set.of())).willReturn(0L);
 
             updateAvoidedMusclesUseCase.execute(new UpdateAvoidedMusclesUseCase.Input(loginUserId, List.of()));
 

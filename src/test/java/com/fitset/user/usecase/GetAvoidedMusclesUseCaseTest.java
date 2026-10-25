@@ -3,8 +3,8 @@ package com.fitset.user.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.exercise.repository.MuscleRepository;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.user.usecase.output.AvoidedMuscleOutput;
@@ -21,7 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GetAvoidedMusclesUseCaseTest {
 
     @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks GetAvoidedMusclesUseCase getAvoidedMusclesUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -32,7 +32,7 @@ class GetAvoidedMusclesUseCaseTest {
         @Test
         void 등록한_기피_근육이_없으면_빈_목록이다() {
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of());
-            given(muscleRepository.findAllByIdIn(List.of())).willReturn(List.of());
+            given(muscleCategoryRepository.findAllByIdIn(List.of())).willReturn(List.of());
 
             GetAvoidedMusclesUseCase.Output output =
                     getAvoidedMusclesUseCase.execute(new GetAvoidedMusclesUseCase.Input(loginUserId));
@@ -47,8 +47,8 @@ class GetAvoidedMusclesUseCaseTest {
             UUID tricepsId = UUID.randomUUID();
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of(
                     new UserAvoidedMuscle(loginUserId, chestId), new UserAvoidedMuscle(loginUserId, tricepsId)));
-            given(muscleRepository.findAllByIdIn(List.of(chestId, tricepsId))).willReturn(List.of(
-                    MuscleFixture.chestEntity(chestId), MuscleFixture.tricepsEntity(tricepsId)));
+            given(muscleCategoryRepository.findAllByIdIn(List.of(chestId, tricepsId))).willReturn(List.of(
+                    MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
             // when
             GetAvoidedMusclesUseCase.Output output =

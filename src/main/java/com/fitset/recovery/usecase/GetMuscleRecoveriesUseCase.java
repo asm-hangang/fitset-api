@@ -4,9 +4,9 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.recovery.domain.ExerciseLoad;
 import com.fitset.recovery.domain.MuscleFatigue;
 import com.fitset.recovery.domain.MuscleRecovery;
@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetMuscleRecoveriesUseCase {
 
     private final MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final UserProfileService userProfileService;
 
@@ -43,8 +43,8 @@ public class GetMuscleRecoveriesUseCase {
             List<MuscleRecoveryOutput> items
     ) {
 
-        static Output of(List<MuscleRecovery> recoveries, Collection<Muscle> muscles) {
-            Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+        static Output of(List<MuscleRecovery> recoveries, Collection<MuscleCategory> muscles) {
+            Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
             return new Output(recoveries.stream()
                     .map(recovery -> MuscleRecoveryOutput.of(recovery, muscleById.get(recovery.muscleId())))
@@ -54,7 +54,7 @@ public class GetMuscleRecoveriesUseCase {
 
     public Output execute(Input input) {
         Instant now = Instant.now();
-        List<Muscle> muscles = muscleRepository.findAll();
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(
                 input.loginUserId(), RecoveryWindow.of(muscles, now));
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(

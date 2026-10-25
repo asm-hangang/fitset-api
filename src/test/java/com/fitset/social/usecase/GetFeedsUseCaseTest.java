@@ -7,8 +7,8 @@ import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.social.domain.Feed;
@@ -44,7 +44,7 @@ class GetFeedsUseCaseTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks GetFeedsUseCase getFeedsUseCase;
 
     private final UUID viewer = UUID.randomUUID();
@@ -127,8 +127,8 @@ class GetFeedsUseCaseTest {
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY)));
-            given(muscleRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(List.of(MuscleFixture.chestEntity(chestId)));
+            given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 

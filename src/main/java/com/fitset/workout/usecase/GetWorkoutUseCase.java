@@ -9,7 +9,7 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
 import com.fitset.social.repository.BlockRepository;
@@ -50,7 +50,7 @@ public class GetWorkoutUseCase {
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final ExerciseRepository exerciseRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
@@ -142,7 +142,7 @@ public class GetWorkoutUseCase {
                         feed,
                         workout,
                         exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
-                        muscleRepository.findAllByExerciseIdIn(workout.exerciseIds()),
+                        muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()),
                         comments,
                         userProfileRepository.findAllByUserIdIn(
                                 Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))

@@ -3,7 +3,7 @@ package com.fitset.report.usecase;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportReason;
 import com.fitset.report.domain.ReportTargetType;
@@ -32,7 +32,7 @@ public class CreateReportUseCase {
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
 
     public record Input(
             UUID loginUserId,
@@ -64,7 +64,7 @@ public class CreateReportUseCase {
                         .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
                 String title = workout.title(
                         exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
-                        muscleRepository.findAllByExerciseIdIn(workout.exerciseIds()));
+                        muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()));
                 yield input.toReport(author, title, feed.getContent());
             }
             case COMMENT -> {

@@ -11,10 +11,10 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.recovery.repository.MuscleRecoveryQueryDslRepository;
 import com.fitset.recovery.domain.ExerciseLoad;
@@ -38,7 +38,7 @@ class GetMuscleRecoveriesUseCaseTest {
     MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
 
     @Mock
-    MuscleRepository muscleRepository;
+    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
     ExerciseMuscleRepository exerciseMuscleRepository;
@@ -50,12 +50,12 @@ class GetMuscleRecoveriesUseCaseTest {
     GetMuscleRecoveriesUseCase getMuscleRecoveriesUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();
-    private final Muscle 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
-    private final Muscle 삼두 = MuscleFixture.tricepsEntity(UUID.randomUUID());
+    private final MuscleCategory 가슴 = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
+    private final MuscleCategory 삼두 = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
-        given(muscleRepository.findAll()).willReturn(List.of(가슴, 삼두));
+        given(muscleCategoryRepository.findAll()).willReturn(List.of(가슴, 삼두));
     }
 
     private void 방금_끝낸_운동이_있다(UUID benchId, int setCount) {
@@ -66,7 +66,7 @@ class GetMuscleRecoveriesUseCaseTest {
                         new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY)));
     }
 
-    private int 회복도(List<MuscleRecoveryOutput> recoveries, Muscle muscle) {
+    private int 회복도(List<MuscleRecoveryOutput> recoveries, MuscleCategory muscle) {
         return recoveries.stream()
                 .filter(recovery -> recovery.muscleId().equals(muscle.getId()))
                 .findFirst()

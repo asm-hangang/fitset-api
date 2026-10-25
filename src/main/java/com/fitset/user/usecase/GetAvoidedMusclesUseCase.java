@@ -1,7 +1,7 @@
 package com.fitset.user.usecase;
 
-import com.fitset.exercise.domain.Muscle;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.domain.MuscleCategory;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.user.usecase.output.AvoidedMuscleOutput;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetAvoidedMusclesUseCase {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
 
     public record Input(
             UUID loginUserId
@@ -28,13 +28,13 @@ public class GetAvoidedMusclesUseCase {
             List<AvoidedMuscleOutput> items
     ) {
 
-        static Output of(List<Muscle> muscles) {
+        static Output of(List<MuscleCategory> muscles) {
             return new Output(muscles.stream().map(AvoidedMuscleOutput::of).toList());
         }
     }
 
     public Output execute(Input input) {
-        return Output.of(muscleRepository.findAllByIdIn(
+        return Output.of(muscleCategoryRepository.findAllByIdIn(
                 userAvoidedMuscleRepository.findAllByUserId(input.loginUserId()).stream()
                         .map(UserAvoidedMuscle::getMuscleId)
                         .toList()));

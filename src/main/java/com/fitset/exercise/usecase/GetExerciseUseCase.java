@@ -7,17 +7,17 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.EquipmentCategory;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.MediaProperties;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.repository.EquipmentRepository;
+import com.fitset.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.exercise.usecase.output.EquipmentSummaryOutput;
 import com.fitset.exercise.usecase.output.InstructionOutput;
 import com.fitset.exercise.usecase.output.MuscleSummaryOutput;
@@ -35,8 +35,8 @@ public class GetExerciseUseCase {
 
     private final ExerciseRepository exerciseRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleRepository muscleRepository;
-    private final EquipmentRepository equipmentRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
+    private final EquipmentCategoryRepository equipmentCategoryRepository;
     private final MediaProperties mediaProperties;
 
     public record Input(
@@ -60,11 +60,11 @@ public class GetExerciseUseCase {
         static Output of(
                 Exercise exercise,
                 List<ExerciseMuscle> exerciseMuscles,
-                List<Muscle> muscles,
-                Equipment equipment,
+                List<MuscleCategory> muscles,
+                EquipmentCategory equipment,
                 MediaProperties mediaProperties
         ) {
-            Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+            Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
             return new Output(
                     exercise.getId(),
@@ -83,14 +83,14 @@ public class GetExerciseUseCase {
     public Output execute(Input input) {
         Exercise exercise = exerciseRepository.findById(input.exerciseId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
-        Equipment equipment = equipmentRepository.findById(exercise.getEquipmentId())
+        EquipmentCategory equipment = equipmentCategoryRepository.findById(exercise.getEquipmentId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
 
         return Output.of(
                 exercise,
                 exerciseMuscles,
-                muscleRepository.findAllByIdIn(
+                muscleCategoryRepository.findAllByIdIn(
                         exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet())),
                 equipment,
                 mediaProperties);

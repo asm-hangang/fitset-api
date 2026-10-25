@@ -4,7 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.social.domain.CommentLikeCount;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedComment;
@@ -39,7 +39,7 @@ public record FeedOutput(
             Feed feed,
             Workout workout,
             List<ExerciseMuscle> exerciseMuscles,
-            List<Muscle> muscles,
+            List<MuscleCategory> muscles,
             List<FeedComment> comments,
             List<UserProfile> participants,
             long likeCount,
