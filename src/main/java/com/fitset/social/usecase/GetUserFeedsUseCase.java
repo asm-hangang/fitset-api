@@ -4,7 +4,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
 import com.fitset.social.repository.FeedCommentRepository;
@@ -33,7 +33,7 @@ public class GetUserFeedsUseCase {
     private final FeedLikeRepository feedLikeRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final SocialUserService socialUserService;
 
     public record Input(
@@ -69,7 +69,7 @@ public class GetUserFeedsUseCase {
                         feeds.getContent(),
                         workouts,
                         exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
-                        muscleRepository.findAllByExerciseIdIn(exerciseIds),
+                        muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
                         List.of(author),
                         feedLikeRepository.countAllByFeedIdIn(feedIds),
                         feedCommentRepository.countAllByFeedIdIn(feedIds),

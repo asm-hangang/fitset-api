@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.exercise.domain.MediaProperties;
-import com.fitset.exercise.domain.Muscle;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.domain.MuscleCategory;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.exercise.usecase.output.MuscleOutput;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,13 +22,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GetMusclesUseCaseTest {
 
     @Mock
-    MuscleRepository muscleRepository;
+    MuscleCategoryRepository muscleCategoryRepository;
 
     GetMusclesUseCase getMusclesUseCase;
 
     @BeforeEach
     void setUp() {
-        getMusclesUseCase = new GetMusclesUseCase(muscleRepository, new MediaProperties(ExerciseFixture.CDN_BASE_URL));
+        getMusclesUseCase = new GetMusclesUseCase(muscleCategoryRepository,
+                new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
     }
 
     @Nested
@@ -37,8 +38,8 @@ class GetMusclesUseCaseTest {
         @Test
         void 근육마다_CDN_주소가_붙은_썸네일로_나온다() {
             UUID chestId = UUID.randomUUID();
-            Muscle chest = MuscleFixture.chestEntity(chestId);
-            given(muscleRepository.findAll()).willReturn(List.of(chest));
+            MuscleCategory chest = MuscleCategoryFixture.chestEntity(chestId);
+            given(muscleCategoryRepository.findAll()).willReturn(List.of(chest));
 
             GetMusclesUseCase.Output output = getMusclesUseCase.execute();
 
@@ -51,7 +52,7 @@ class GetMusclesUseCaseTest {
 
         @Test
         void 근육이_없으면_빈_목록이다() {
-            given(muscleRepository.findAll()).willReturn(List.of());
+            given(muscleCategoryRepository.findAll()).willReturn(List.of());
 
             assertThat(getMusclesUseCase.execute().items()).isEmpty();
         }

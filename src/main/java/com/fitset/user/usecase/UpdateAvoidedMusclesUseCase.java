@@ -2,7 +2,7 @@ package com.fitset.user.usecase;
 
 import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.user.domain.UserAvoidedMuscle;
 import com.fitset.user.repository.UserAvoidedMuscleRepository;
 import java.util.List;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UpdateAvoidedMusclesUseCase {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
 
     public record Input(
             UUID loginUserId,
@@ -35,7 +35,7 @@ public class UpdateAvoidedMusclesUseCase {
     }
 
     public void execute(Input input) {
-        if (muscleRepository.countByIdIn(input.distinctMuscleIds()) != input.distinctMuscleIds().size()) {
+        if (muscleCategoryRepository.countByIdIn(input.distinctMuscleIds()) != input.distinctMuscleIds().size()) {
             throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
         }
 

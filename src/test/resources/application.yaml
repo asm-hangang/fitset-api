@@ -23,6 +23,7 @@ spring:
 fitset:
   media:
     base-url: https://cdn.test
+    bucket: media-test
   jwt:
     access-token-ttl: PT15M
     refresh-token-ttl: P30D

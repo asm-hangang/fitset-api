@@ -6,9 +6,9 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.notification.domain.Notification;
 import com.fitset.notification.repository.NotificationRepository;
 import com.fitset.notification.usecase.output.NotificationOutput;
@@ -41,7 +41,7 @@ public class GetNotificationsUseCase {
     private final FeedCommentRepository feedCommentRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
 
     public record Input(
             UUID loginUserId,
@@ -61,7 +61,7 @@ public class GetNotificationsUseCase {
                 List<Feed> feeds,
                 List<Workout> workouts,
                 List<ExerciseMuscle> exerciseMuscles,
-                List<Muscle> muscles,
+                List<MuscleCategory> muscles,
                 List<FeedComment> comments
         ) {
             Map<UUID, UserProfile> actorByUserId = actors.stream().collect(toMap(UserProfile::getUserId, identity()));
@@ -101,7 +101,7 @@ public class GetNotificationsUseCase {
                 feeds,
                 workouts,
                 exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
-                muscleRepository.findAllByExerciseIdIn(exerciseIds),
+                muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
                 feedCommentRepository.findAllByIdIn(notifications.getContent().stream()
                         .map(Notification::getCommentId).filter(Objects::nonNull).distinct().toList()));
     }

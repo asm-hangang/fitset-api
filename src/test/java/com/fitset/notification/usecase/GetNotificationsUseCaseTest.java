@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -45,7 +45,7 @@ class GetNotificationsUseCaseTest {
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks GetNotificationsUseCase getNotificationsUseCase;
 
     private final UUID recipient = UUID.randomUUID();

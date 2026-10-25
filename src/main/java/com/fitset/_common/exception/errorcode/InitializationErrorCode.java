@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum InitializationErrorCode {
 
-    MEDIA_BASE_URL_EMPTY("미디어 base-url 이 입력되지 않았습니다"),
+    MEDIA_PROPERTIES_EMPTY("미디어 base-url·bucket 이 입력되지 않았습니다"),
     TEST_LOGIN_PROVIDER_USER_ID_EMPTY("테스트 로그인 provider-user-id 가 입력되지 않았습니다"),
     CONSENT_VERSION_EMPTY("동의 화면 version 이 입력되지 않았습니다"),
 

@@ -1,7 +1,7 @@
 package com.fitset.exercise.usecase.output;
 
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +15,7 @@ public record MuscleSummaryOutput(
     public static List<MuscleSummaryOutput> ofRole(
             List<ExerciseMuscle> exerciseMuscles,
             MuscleRole role,
-            Map<UUID, Muscle> muscleById
+            Map<UUID, MuscleCategory> muscleById
     ) {
         return exerciseMuscles.stream()
                 .filter(exerciseMuscle -> exerciseMuscle.getRole() == role)

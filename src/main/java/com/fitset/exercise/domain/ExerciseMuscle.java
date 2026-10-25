@@ -1,13 +1,18 @@
 package com.fitset.exercise.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,5 +42,15 @@ public class ExerciseMuscle extends BaseEntity {
         this.exerciseId = exerciseId;
         this.muscleId = muscleId;
         this.role = role;
+    }
+
+    public static List<ExerciseMuscle> of(UUID exerciseId, Collection<UUID> primaryIds, Collection<UUID> secondaryIds) {
+        if (primaryIds.isEmpty() || primaryIds.stream().anyMatch(secondaryIds::contains)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        return Stream.concat(
+                        primaryIds.stream().map(id -> new ExerciseMuscle(exerciseId, id, MuscleRole.PRIMARY)),
+                        secondaryIds.stream().map(id -> new ExerciseMuscle(exerciseId, id, MuscleRole.SECONDARY)))
+                .toList();
     }
 }

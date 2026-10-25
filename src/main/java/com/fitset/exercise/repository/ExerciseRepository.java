@@ -18,4 +18,6 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
     Optional<Exercise> findById(UUID id);
 
     boolean existsById(UUID id);
+
+    Exercise save(Exercise exercise);
 }

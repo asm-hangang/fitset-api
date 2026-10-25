@@ -5,7 +5,7 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset._common.dto.PageQuery;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.social.domain.Feed;
@@ -38,7 +38,7 @@ class AdminGetLatestFeedsUseCaseTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks AdminGetLatestFeedsUseCase adminGetLatestFeedsUseCase;
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();

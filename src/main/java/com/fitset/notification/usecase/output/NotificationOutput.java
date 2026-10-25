@@ -1,7 +1,7 @@
 package com.fitset.notification.usecase.output;
 
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.notification.domain.Notification;
 import com.fitset.notification.domain.NotificationType;
 import com.fitset.social.domain.Feed;
@@ -33,7 +33,7 @@ public record NotificationOutput(
             Feed feed,
             Map<UUID, Workout> workoutById,
             List<ExerciseMuscle> exerciseMuscles,
-            List<Muscle> muscles,
+            List<MuscleCategory> muscles,
             FeedComment comment
     ) {
         return new NotificationOutput(

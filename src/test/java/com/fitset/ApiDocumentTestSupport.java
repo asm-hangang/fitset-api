@@ -19,6 +19,13 @@ import com.fitset.auth.usecase.LogoutUseCase;
 import com.fitset.auth.usecase.RefreshTokenUseCase;
 import com.fitset.auth.usecase.UpdateConsentsUseCase;
 import com.fitset.auth.usecase.WithdrawUseCase;
+import com.fitset.exercise.usecase.AdminGetMusclesUseCase;
+import com.fitset.exercise.usecase.AdminUpdateEquipmentThumbnailUseCase;
+import com.fitset.exercise.usecase.AdminUpdateEquipmentUseCase;
+import com.fitset.exercise.usecase.AdminUpdateExerciseThumbnailUseCase;
+import com.fitset.exercise.usecase.AdminUpdateExerciseUseCase;
+import com.fitset.exercise.usecase.AdminUpdateMuscleThumbnailUseCase;
+import com.fitset.exercise.usecase.AdminUpdateMuscleUseCase;
 import com.fitset.exercise.usecase.GetEquipmentsUseCase;
 import com.fitset.exercise.usecase.GetExerciseUseCase;
 import com.fitset.exercise.usecase.GetExercisesUseCase;
@@ -140,6 +147,20 @@ public abstract class ApiDocumentTestSupport {
     protected GetMusclesUseCase getMusclesUseCase;
     @MockitoBean
     protected GetEquipmentsUseCase getEquipmentsUseCase;
+    @MockitoBean
+    protected AdminGetMusclesUseCase adminGetMusclesUseCase;
+    @MockitoBean
+    protected AdminUpdateEquipmentUseCase adminUpdateEquipmentUseCase;
+    @MockitoBean
+    protected AdminUpdateEquipmentThumbnailUseCase adminUpdateEquipmentThumbnailUseCase;
+    @MockitoBean
+    protected AdminUpdateMuscleUseCase adminUpdateMuscleUseCase;
+    @MockitoBean
+    protected AdminUpdateMuscleThumbnailUseCase adminUpdateMuscleThumbnailUseCase;
+    @MockitoBean
+    protected AdminUpdateExerciseUseCase adminUpdateExerciseUseCase;
+    @MockitoBean
+    protected AdminUpdateExerciseThumbnailUseCase adminUpdateExerciseThumbnailUseCase;
     @MockitoBean
     protected GetLatestModelsUseCase getLatestModelsUseCase;
     @MockitoBean

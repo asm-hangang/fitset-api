@@ -16,7 +16,7 @@
 **유스케이스마다 `XxxUseCaseTest` 를 하나씩 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 유스케이스는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. 응답 조립만 복잡하면 `Output.of(...)` 를 직접 불러 조립만 검증해도 된다(`GetSocialProfileUseCaseTest` 의 주간 연속 계산).
 
 - 의존이 전부 빈이면 `@InjectMocks`. 설정 record(`ConsentProperties`)처럼 목이 아닌 값이 생성자에 들어가면 `@BeforeEach` 에서 직접 `new` 한다.
-- 엔티티 식별자는 영속화 시점에 생기므로(§5) 필요하면 `ReflectionTestUtils.setField(entity, "id", id)` 로 심거나, 픽스처가 id 를 심어 주는 메서드(`MuscleFixture.chestEntity(id)`)를 쓴다.
+- 엔티티 식별자는 영속화 시점에 생기므로(§5) 필요하면 `ReflectionTestUtils.setField(entity, "id", id)` 로 심거나, 픽스처가 id 를 심어 주는 메서드(`MuscleCategoryFixture.chestEntity(id)`)를 쓴다.
 - 페이지는 `new SliceImpl<>(items, pageable, hasNext)` 로 돌려준다.
 - `verify` 는 결과가 부작용일 때만 — 저장했다/안 했다, 삭제했다/안 했다, 이벤트를 발행했다. 호출 횟수를 세지 않는다.
 - 불필요 스텁 경고(`UnnecessaryStubbingException`)는 그 스텁을 지워서 없앤다. `Strictness.LENIENT` 는 공통 `@BeforeEach` 스텁이 일부 테스트에서만 쓰일 때만 켠다.
@@ -165,10 +165,10 @@ class DeleteRoutineUseCaseTest {
 - **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.
 - **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 만들기만 한다.
 - **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 record 의 `toInput(...)` → `Input` 의 `toXxx()` 나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
-- **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다 — 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다.
+- **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleCategoryFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다 — 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다.
 - **통합 테스트의 시드는 퍼시스터로.** 테스트 본문에서 `em.persist(...)`를 나열하지 않는다.
 
-리포지토리로 저장하지 않고 `Persister`를 두는 이유는, 이 프로젝트가 Spring Data 마커 `Repository`를 쓰고 필요한 메서드만 직접 선언하기 때문이다. 읽기 전용인 `Exercise`·`Equipment`·`Muscle` 리포지토리에는 `save`가 없고, 테스트 때문에 프로덕션 리포지토리에 `save`를 뚫지 않는다.
+리포지토리로 저장하지 않고 `Persister`를 두는 이유는, 이 프로젝트가 Spring Data 마커 `Repository`를 쓰고 필요한 메서드만 직접 선언하기 때문이다. 종목·장비·근육 리포지토리의 `save`는 관리자 수정 유스케이스가 쓰는 것이지 테스트용이 아니다 — 테스트 때문에 프로덕션 리포지토리에 메서드를 뚫지 않는다.
 
 ```java
 // 만들기만 — 단위·통합 공용

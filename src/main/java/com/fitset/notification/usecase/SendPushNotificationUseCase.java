@@ -1,7 +1,7 @@
 package com.fitset.notification.usecase;
 
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.notification.client.FcmClient;
 import com.fitset.notification.client.PushMessage;
 import com.fitset.notification.domain.Notification;
@@ -34,7 +34,7 @@ public class SendPushNotificationUseCase {
     private final FeedCommentRepository feedCommentRepository;
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleRepository muscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final FcmClient fcmClient;
 
     @Async
@@ -62,7 +62,7 @@ public class SendPushNotificationUseCase {
                 workout.map(Workout::getId).orElse(null),
                 workout.map(found -> found.title(
                                 exerciseMuscleRepository.findByExerciseIdIn(found.exerciseIds()),
-                                muscleRepository.findAllByExerciseIdIn(found.exerciseIds())))
+                                muscleCategoryRepository.findAllByExerciseIdIn(found.exerciseIds())))
                         .orElse(null),
                 Optional.ofNullable(notification.getCommentId()).flatMap(feedCommentRepository::findById).orElse(null));
         List<String> invalidTokens = fcmClient.send(tokens, message);

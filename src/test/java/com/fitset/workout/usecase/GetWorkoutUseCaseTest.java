@@ -12,7 +12,7 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.exercise.repository.ExerciseRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -53,7 +53,7 @@ class GetWorkoutUseCaseTest {
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock ExerciseRepository exerciseRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;

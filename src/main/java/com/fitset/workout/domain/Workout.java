@@ -9,7 +9,7 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.domain.MuscleRole;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -186,13 +186,13 @@ public class Workout extends BaseEntity {
                 .orElse(null);
     }
 
-    public List<Muscle> primaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+    public List<MuscleCategory> primaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<MuscleCategory> muscles) {
         return musclesOf(MuscleRole.PRIMARY, exerciseMuscles, muscles);
     }
 
-    public List<Muscle> secondaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+    public List<MuscleCategory> secondaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<MuscleCategory> muscles) {
         Set<UUID> primaryIds = primaryMuscles(exerciseMuscles, muscles).stream()
-                .map(Muscle::getId)
+                .map(MuscleCategory::getId)
                 .collect(toUnmodifiableSet());
 
         return musclesOf(MuscleRole.SECONDARY, exerciseMuscles, muscles).stream()
@@ -200,8 +200,12 @@ public class Workout extends BaseEntity {
                 .toList();
     }
 
-    private List<Muscle> musclesOf(MuscleRole role, List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
-        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+    private List<MuscleCategory> musclesOf(
+            MuscleRole role,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<MuscleCategory> muscles
+    ) {
+        Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
         return exercises.stream()
                 .flatMap(exercise -> exerciseMuscles.stream()
@@ -230,17 +234,17 @@ public class Workout extends BaseEntity {
                         entry -> (int) Math.round(entry.getValue() / maxEffectiveSets * FULL_ACTIVATION)));
     }
 
-    public String title(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+    public String title(List<ExerciseMuscle> exerciseMuscles, List<MuscleCategory> muscles) {
         ZonedDateTime started = startedAt.atZone(KST);
         String weekday = started.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.KOREAN);
         String timeOfDay = timeOfDayOf(started.getHour());
-        List<Muscle> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
+        List<MuscleCategory> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
         if (primaryMuscles.isEmpty()) {
             return "%s %s 운동".formatted(weekday, timeOfDay);
         }
 
         return "%s %s %s 운동".formatted(
-                weekday, timeOfDay, primaryMuscles.stream().map(Muscle::getName).collect(joining("·")));
+                weekday, timeOfDay, primaryMuscles.stream().map(MuscleCategory::getName).collect(joining("·")));
     }
 
     private static String timeOfDayOf(int hour) {

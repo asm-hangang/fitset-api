@@ -1,6 +1,8 @@
 package com.fitset.exercise.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -19,6 +21,8 @@ import org.hibernate.type.SqlTypes;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Exercise extends BaseEntity {
+
+    private static final int MAX_NAME_LENGTH = 255;
 
     @Column(nullable = false)
     private String name;
@@ -60,5 +64,29 @@ public class Exercise extends BaseEntity {
         this.exerciseType = exerciseType;
         this.equipmentId = equipmentId;
         this.instructions = instructions;
+    }
+
+    public void update(
+            String name,
+            Difficulty difficulty,
+            ExerciseType exerciseType,
+            UUID equipmentId,
+            List<Instruction> instructions
+    ) {
+        if (name.isBlank() || name.length() > MAX_NAME_LENGTH || instructions.isEmpty()
+                || instructions.stream().anyMatch(instruction -> instruction.content().isBlank())) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        this.name = name;
+        this.difficulty = difficulty;
+        this.exerciseType = exerciseType;
+        this.equipmentId = equipmentId;
+        this.instructions = instructions;
+        markUpdated();
+    }
+
+    public void changeThumbnail(String thumbnailKey) {
+        this.thumbnailKey = thumbnailKey;
+        markUpdated();
     }
 }

@@ -1,12 +1,12 @@
 package com.fitset.exercise.usecase.output;
 
 import com.fitset.exercise.domain.Difficulty;
-import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.EquipmentCategory;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
 import com.fitset.exercise.domain.ExerciseType;
 import com.fitset.exercise.domain.MediaProperties;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +27,8 @@ public record ExerciseOutput(
     public static ExerciseOutput of(
             Exercise exercise,
             List<ExerciseMuscle> exerciseMuscles,
-            Map<UUID, Muscle> muscleById,
-            Equipment equipment,
+            Map<UUID, MuscleCategory> muscleById,
+            EquipmentCategory equipment,
             MediaProperties mediaProperties
     ) {
         return new ExerciseOutput(

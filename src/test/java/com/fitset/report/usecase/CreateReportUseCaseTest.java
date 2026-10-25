@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset._common.exception.custom.FitsetErrorResponseException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.exercise.repository.MuscleRepository;
+import com.fitset.exercise.repository.MuscleCategoryRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
@@ -49,7 +49,7 @@ class CreateReportUseCaseTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleRepository muscleRepository;
+    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks CreateReportUseCase createReportUseCase;
 
     private final UUID reporter = UUID.randomUUID();

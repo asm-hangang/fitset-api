@@ -11,6 +11,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 public final class ExerciseFixture {
 
     public static final String CDN_BASE_URL = "https://cdn.test";
+    public static final String MEDIA_BUCKET = "media-test";
 
     public static final String BENCH_PRESS_NAME = "바벨 벤치프레스";
     public static final String BENCH_PRESS_THUMBNAIL_KEY = "thumbnails/barbell-bench-press.webp";

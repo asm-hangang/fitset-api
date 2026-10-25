@@ -40,7 +40,9 @@ src/main/java/com/fitset
 │   ├── client/       공급자에게 물어보는 기술 — RestClient · 공급자별 검증기 선택(SocialIdentityVerifier)
 │   └── jwt/          토큰을 만들고 읽는 기술 — jjwt · RefreshTokenGenerator
 ├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 관리자 사용자 조회(AdminGetUsersUseCase·AdminGetUserUseCase)도 여기
-├── exercise/         종목·근육·장비를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다 — service/ 는 verifyExercisesExist 하나
+├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다 — service/ 는 verifyExercisesExist 하나
+│                     관리자 수정(AdminUpdateXxxUseCase)·썸네일 교체(AdminUpdateXxxThumbnailUseCase)도 여기
+│   └── client/       썸네일을 미디어 버킷에 올리고 지우는 기술 — AWS SDK S3Client(MediaStorage)
 ├── workout/          운동 기록. 이 규약의 기준 구현
 │   ├── controller/   WorkoutController · CreateWorkoutRequest · UpdateWorkoutRequest
 │   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
@@ -332,7 +334,7 @@ public class RoutineService {
   - **값객체는 규칙이 빈 값 검사뿐이면 만들지 않는다.** 다만 **열거형으로 표현되는 값은 `String` 대신 열거형으로 받는다**(`AuthProvider`). 계산 규칙과 테스트를 가진 값 객체는 남긴다(`RecoveryWindow`·`RankingWindow`).
 - **테스트**
   - 도메인 규칙은 엔티티만 만들어 단위 테스트한다(`RoutineTest` — 종목·세트 상한, 음수 금지, 소유자 검증). 리포지토리도 스프링도 필요 없다.
-  - 엔티티 식별자는 영속화 시점에 생기므로 **DB 없이 도는 단위 테스트에서는 비어 있다.** id 로 맞물리는 테스트가 필요하면 픽스처가 리플렉션으로 심는다(`MuscleFixture.chestEntity(id)`). 목으로 엔티티를 흉내 내지 않는다.
+  - 엔티티 식별자는 영속화 시점에 생기므로 **DB 없이 도는 단위 테스트에서는 비어 있다.** id 로 맞물리는 테스트가 필요하면 픽스처가 리플렉션으로 심는다(`MuscleCategoryFixture.chestEntity(id)`). 목으로 엔티티를 흉내 내지 않는다.
 
 ```java
 @Entity

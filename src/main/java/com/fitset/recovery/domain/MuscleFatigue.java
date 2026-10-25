@@ -5,7 +5,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -22,13 +22,13 @@ public record MuscleFatigue(
     public static List<MuscleFatigue> foldAll(
             List<ExerciseLoad> loads,
             List<ExerciseMuscle> exerciseMuscles,
-            List<Muscle> muscles,
+            List<MuscleCategory> muscles,
             Instant now
     ) {
         Map<UUID, List<ExerciseMuscle>> musclesByExerciseId =
                 exerciseMuscles.stream().collect(groupingBy(ExerciseMuscle::getExerciseId));
         Map<UUID, HalfLife> halfLivesByMuscleId = muscles.stream()
-                .collect(toMap(Muscle::getId, MuscleFatigue::halfLifeOf));
+                .collect(toMap(MuscleCategory::getId, MuscleFatigue::halfLifeOf));
         Map<UUID, Double> remainingByMuscleId = new HashMap<>();
         for (ExerciseLoad load : loads) {
             for (ExerciseMuscle muscle : musclesByExerciseId.getOrDefault(load.exerciseId(), List.of())) {
@@ -44,7 +44,7 @@ public record MuscleFatigue(
                 .toList();
     }
 
-    private static HalfLife halfLifeOf(Muscle muscle) {
+    private static HalfLife halfLifeOf(MuscleCategory muscle) {
         return new HalfLife(muscle.getRecoveryHalfLifeHours());
     }
 
