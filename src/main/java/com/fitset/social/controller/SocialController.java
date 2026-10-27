@@ -1,6 +1,7 @@
 package com.fitset.social.controller;
 
 import com.fitset._config.LoginUser;
+import com.fitset.social.controller.dto.CreateCommentRequest;
 import com.fitset.social.usecase.CreateBlockUseCase;
 import com.fitset.social.usecase.CreateCommentUseCase;
 import com.fitset.social.usecase.CreateFollowUseCase;

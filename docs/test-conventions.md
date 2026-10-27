@@ -211,7 +211,8 @@ src/test/java/com/fitset/
 │   ├── usecase/
 │   │   └── CreateWorkoutUseCaseTest.java        // 유스케이스 단위 — 목 + 흐름 분기
 │   └── controller/
-│       ├── CreateWorkoutRequestTest.java        // 요청 계약
+│       ├── dto/
+│       │   └── CreateWorkoutRequestTest.java    // 요청 계약
 │       ├── WorkoutApiIntegrationTest.java       // 통합
 │       └── WorkoutApiDocumentTest.java          // 문서
 └── fixture/                                     // 단위·통합이 공유

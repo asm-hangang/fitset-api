@@ -36,7 +36,8 @@ src/main/java/com/fitset
 
 ```
 routine/
-├── controller/  RoutineController · CreateRoutineRequest · UpdateRoutineRequest   HTTP 진입점 · 요청 본문
+├── controller/  RoutineController                                                 HTTP 진입점
+│   └── dto/     CreateRoutineRequest · UpdateRoutineRequest                       요청 본문
 ├── usecase/     GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase ·
 │                UpdateRoutineUseCase · DeleteRoutineUseCase            @Component  요구사항 하나의 흐름 · Input/Output
 │   ├── input/   ExerciseInput · SetInput                                           생성·수정이 함께 받는 입력 조각
@@ -49,7 +50,7 @@ routine/
 - **계층은 `controller` → `usecase` → (`service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 유스케이스가 리포지토리·클라이언트를 직접 주입하고, 다른 feature 의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)과 `component/` 를 두지 않는다
 - **유스케이스 하나가 요구사항 하나다.** `Input`·`Output` record 를 안에 두고 `execute()` 하나만 연다. 액터가 다르면 코드가 비슷해도 유스케이스를 따로 둔다(`GetUsersUseCase` 와 `AdminGetUsersUseCase`)
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
-- **`dto/` 는 없다.** 요청 본문 record 는 `controller/` 에 있고 `toInput(loginUserId)` 로 `Input` 을 만든다. 응답은 `Output` 의 `of` 가 조회 결과를 조립한다
+- **feature 바로 아래 `dto/` 는 없다.** 요청 본문 record 는 `controller/dto/` 에 있고 `toInput(loginUserId)` 로 `Input` 을 만든다. 응답은 `Output` 의 `of` 가 조회 결과를 조립한다
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
 - **외부 기술은 그 기술 이름의 폴더로 격리한다.** `auth/client/` 에 `RestClient`, `auth/jwt/` 에 jjwt, `notification/client/` 에 firebase-admin 이 산다. `infra/` 처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다
 
@@ -151,9 +152,9 @@ graph LR;
 src/test/java/com/fitset/
 ├── <feature>/domain/      단위 — 엔티티 규칙                      XxxTest
 ├── <feature>/usecase/     단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
-├── <feature>/controller/  단위 — 요청 계약(Validator)              XxxRequestTest
-│                          통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
+├── <feature>/controller/  통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
 │                          문서 — 유스케이스 목 + REST Docs         XxxApiDocumentTest
+│   └── dto/               단위 — 요청 계약(Validator)              XxxRequestTest
 └── fixture/<feature>/     순수 객체 픽스처 — JPA 를 모른다          XxxFixture
                            영속 픽스처                              XxxPersister
 ```

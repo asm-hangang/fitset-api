@@ -1,6 +1,7 @@
 package com.fitset.auth.controller;
 
 import com.fitset._config.LoginUser;
+import com.fitset.auth.controller.dto.ConsentRequest;
 import com.fitset.auth.usecase.GetConsentsUseCase;
 import com.fitset.auth.usecase.UpdateConsentsUseCase;
 import jakarta.validation.Valid;

@@ -1,6 +1,8 @@
 package com.fitset.workout.controller;
 
 import com.fitset._config.LoginUser;
+import com.fitset.workout.controller.dto.CreateWorkoutRequest;
+import com.fitset.workout.controller.dto.UpdateWorkoutRequest;
 import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import com.fitset.workout.usecase.DeleteWorkoutUseCase;
 import com.fitset.workout.usecase.GetWorkoutUseCase;
