@@ -1,11 +1,11 @@
 package com.fitset.api.social.usecase;
 
+import com.fitset.api.social.service.FeedVisibilityService;
 import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedLike;
 import com.fitset.core.domain.social.FeedLikedEvent;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LikeFeedUseCase {
 
     private final FeedLikeRepository feedLikeRepository;
-    private final FeedService feedService;
+    private final FeedVisibilityService feedVisibilityService;
     private final UserProfileService userProfileService;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -30,7 +30,7 @@ public class LikeFeedUseCase {
 
     public void execute(Input input) {
         userProfileService.verifyProfileExists(input.loginUserId());
-        Feed feed = feedService.getVisibleFeed(input.loginUserId(), input.feedId());
+        Feed feed = feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
         if (feedLikeRepository.existsByFeedIdAndUserId(input.feedId(), input.loginUserId())) {
             return;
         }

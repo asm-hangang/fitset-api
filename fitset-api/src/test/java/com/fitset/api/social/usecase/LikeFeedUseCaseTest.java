@@ -7,12 +7,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
+import com.fitset.api.social.service.FeedVisibilityService;
 import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedLike;
 import com.fitset.core.domain.social.FeedLikedEvent;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -28,7 +28,7 @@ import org.springframework.context.ApplicationEventPublisher;
 class LikeFeedUseCaseTest {
 
     @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedService feedService;
+    @Mock FeedVisibilityService feedVisibilityService;
     @Mock UserProfileService userProfileService;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks LikeFeedUseCase likeFeedUseCase;
@@ -40,7 +40,7 @@ class LikeFeedUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(feedService.getVisibleFeed(liker, feedId)).willReturn(feed);
+        given(feedVisibilityService.getVisibleFeed(liker, feedId)).willReturn(feed);
     }
 
     @Nested

@@ -12,7 +12,7 @@
 
 | 모듈 | 패키지 | 의존 | 담는 것 |
 | --- | --- | --- | --- |
-| `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티 · 리포지토리 · 예외·에러 코드 · 실행 모듈 여럿이 지키는 규칙(`FeedService`) · 스키마 참고 파일 |
+| `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티 · 리포지토리 · 예외·에러 코드 · 앱·관리자가 함께 지키는 규칙(`FeedService` 연쇄 삭제) · 스키마 참고 파일 |
 | `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정 — QueryDSL · JWT · 슬랙 · 전역 예외·요청 로그 |
 | `fitset-api` | `com.fitset.api` | domain · infra | 앱이 부르는 컨트롤러 · 유스케이스 · 서비스 · 클라이언트 — 실행 jar |
 | `fitset-admin` | `com.fitset.admin` | domain · infra | 관리자 웹이 부르는 `/api/v1/admin/**` — 실행 jar. dev 는 같은 호스트에서 이 경로만 받는다 |

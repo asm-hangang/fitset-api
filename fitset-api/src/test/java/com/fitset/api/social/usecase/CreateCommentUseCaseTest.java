@@ -6,12 +6,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
+import com.fitset.api.social.service.FeedVisibilityService;
 import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.CommentCreatedEvent;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -28,7 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class CreateCommentUseCaseTest {
 
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedService feedService;
+    @Mock FeedVisibilityService feedVisibilityService;
     @Mock UserProfileService userProfileService;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks CreateCommentUseCase createCommentUseCase;
@@ -42,7 +42,7 @@ class CreateCommentUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(feedService.getVisibleFeed(writer, feedId)).willReturn(feed);
+        given(feedVisibilityService.getVisibleFeed(writer, feedId)).willReturn(feed);
         given(feedCommentRepository.save(any())).willAnswer(invocation -> {
             FeedComment comment = invocation.getArgument(0);
             ReflectionTestUtils.setField(comment, "id", commentId);

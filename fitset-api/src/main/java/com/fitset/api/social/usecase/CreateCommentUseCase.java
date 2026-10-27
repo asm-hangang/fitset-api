@@ -1,11 +1,11 @@
 package com.fitset.api.social.usecase;
 
+import com.fitset.api.social.service.FeedVisibilityService;
 import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.CommentCreatedEvent;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CreateCommentUseCase {
 
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedService feedService;
+    private final FeedVisibilityService feedVisibilityService;
     private final UserProfileService userProfileService;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -40,7 +40,7 @@ public class CreateCommentUseCase {
 
     public Output execute(Input input) {
         userProfileService.verifyProfileExists(input.loginUserId());
-        Feed feed = feedService.getVisibleFeed(input.loginUserId(), input.feedId());
+        Feed feed = feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
 
         FeedComment comment = feedCommentRepository.save(input.toComment());
         eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
