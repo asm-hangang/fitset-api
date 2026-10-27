@@ -61,7 +61,8 @@ src/main/java/com/fitset
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
 ├── notification/     푸시 토큰·알림 목록·푸시 발송. social 이 발행한 좋아요·댓글·팔로우 이벤트를 usecase/NotifyXxxUseCase 가 받아 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
-├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다. 슬랙 알림은 usecase/NotifyReportCreatedUseCase 가 커밋 뒤 받는다
+├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담되 접수 1년 뒤 usecase/PurgeExpiredReportsUseCase 가 매일 지운다.
+│                     슬랙 알림은 usecase/NotifyReportCreatedUseCase 가 커밋 뒤 받되 종류·사유·ID 만 보낸다(닉네임·본문은 관리자 웹에서)
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
 ├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
 │   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
@@ -510,7 +511,7 @@ public class FitsetClientErrorException extends FitsetErrorResponseException {
 - `@RestControllerAdvice` 한 곳에서 예외 → 규약(api-conventions §5 오류 응답)의 `error` 포맷으로 변환한다.
 - **모든 응답은 로그를 남긴다.** 4xx 는 `warn`(메시지만), 5xx 는 `error`(스택트레이스까지). 로그 없이 나가는 응답이 있으면 장애를 사후에 추적할 수 없다.
 - **5xx 는 `SlackErrorNotifier` 로 알린다.** 에러 코드·요청 경로·예외·`trace_id` 를 비동기로 보낸다. 웹훅(`fitset.slack.error-webhook-url`)이 비면 보내지 않는다.
-- 요청·응답 본문은 `RequestLoggingFilter` 가, 외부 공급자 호출은 `ClientLoggingInterceptor` 가 한 줄씩 남긴다. 핸들러가 다시 남기지 않는다.
+- API 호출은 `RequestLoggingFilter` 가, 외부 공급자 호출은 `ClientLoggingInterceptor` 가 메서드·경로·상태·소요시간을 한 줄씩 남긴다. **요청·응답 본문은 남기지 않는다** — 토큰·이메일·건강정보가 섞여 들어가고 로그는 Datadog(미국)으로 나간다. 핸들러가 다시 남기지 않는다.
 - 처리 대상:
   - `FitsetClientErrorException` → 해당 `ClientErrorCode`의 상태·코드로 응답 + `warn`.
   - `FitsetServerErrorException` → 해당 `ServerErrorCode`의 상태·코드로 응답 + `error`.
