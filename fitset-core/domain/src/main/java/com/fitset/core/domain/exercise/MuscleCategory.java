@@ -1,0 +1,55 @@
+package com.fitset.core.domain.exercise;
+
+import com.fitset.core.domain.common.BaseEntity;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "muscle")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class MuscleCategory extends BaseEntity {
+
+    private static final int MAX_TEXT_LENGTH = 255;
+
+    @Column(nullable = false, unique = true)
+    private String thumbnailKey;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private String description;
+
+    @Column(nullable = false)
+    private int recoveryHalfLifeHours;
+
+    public MuscleCategory(String thumbnailKey, String name, String description, int recoveryHalfLifeHours) {
+        this.thumbnailKey = thumbnailKey;
+        this.name = name;
+        this.description = description;
+        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
+    }
+
+    public void update(String name, String description, int recoveryHalfLifeHours) {
+        if (name.isBlank() || name.length() > MAX_TEXT_LENGTH || description.isBlank()
+                || description.length() > MAX_TEXT_LENGTH || recoveryHalfLifeHours <= 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        this.name = name;
+        this.description = description;
+        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
+        markUpdated();
+    }
+
+    public void changeThumbnail(String thumbnailKey) {
+        this.thumbnailKey = thumbnailKey;
+        markUpdated();
+    }
+}

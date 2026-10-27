@@ -1,0 +1,82 @@
+package com.fitset.api.social.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+
+import com.fitset.api.fixture.social.FeedFixture;
+import com.fitset.api.social.service.FeedService;
+import com.fitset.api.user.service.UserProfileService;
+import com.fitset.core.domain.social.CommentCreatedEvent;
+import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.FeedComment;
+import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(MockitoExtension.class)
+class CreateCommentUseCaseTest {
+
+    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock FeedService feedService;
+    @Mock UserProfileService userProfileService;
+    @Mock ApplicationEventPublisher eventPublisher;
+    @InjectMocks CreateCommentUseCase createCommentUseCase;
+
+    private final UUID writer = UUID.randomUUID();
+    private final UUID feedId = UUID.randomUUID();
+    private final UUID commentId = UUID.randomUUID();
+    private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
+    private final CreateCommentUseCase.Input input =
+            new CreateCommentUseCase.Input(writer, feedId, FeedFixture.COMMENT_CONTENT);
+
+    @BeforeEach
+    void setUp() {
+        given(feedService.getVisibleFeed(writer, feedId)).willReturn(feed);
+        given(feedCommentRepository.save(any())).willAnswer(invocation -> {
+            FeedComment comment = invocation.getArgument(0);
+            ReflectionTestUtils.setField(comment, "id", commentId);
+            return comment;
+        });
+    }
+
+    @Nested
+    class 사용자는_보이는_피드에_댓글을_달_수_있다 {
+
+        @Test
+        void 작성한_내용으로_댓글을_저장하고_id_를_돌려준다() {
+            // when
+            CreateCommentUseCase.Output output = createCommentUseCase.execute(input);
+
+            // then
+            ArgumentCaptor<FeedComment> captor = ArgumentCaptor.forClass(FeedComment.class);
+            verify(feedCommentRepository).save(captor.capture());
+            assertThat(output.commentId()).isEqualTo(commentId);
+            assertThat(captor.getValue().getFeedId()).isEqualTo(feedId);
+            assertThat(captor.getValue().getUserId()).isEqualTo(writer);
+            assertThat(captor.getValue().getContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
+        }
+
+        @Test
+        void 피드와_댓글을_담은_댓글_작성_이벤트를_발행한다() {
+            // when
+            createCommentUseCase.execute(input);
+
+            // then
+            ArgumentCaptor<CommentCreatedEvent> captor = ArgumentCaptor.forClass(CommentCreatedEvent.class);
+            verify(eventPublisher).publishEvent(captor.capture());
+            assertThat(captor.getValue().feed()).isSameAs(feed);
+            assertThat(captor.getValue().comment().getId()).isEqualTo(commentId);
+        }
+    }
+}

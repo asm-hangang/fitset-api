@@ -1,98 +1,53 @@
 plugins {
-    id 'java'
-    id 'org.springframework.boot' version '4.1.0'
-    id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.springframework.boot' version '4.1.0' apply false
+    id 'io.spring.dependency-management' version '1.1.7' apply false
     // 문서 테스트 스니펫을 모아 OpenAPI 3 스펙 생성
-    id 'com.epages.restdocs-api-spec' version '0.20.1'
+    id 'com.epages.restdocs-api-spec' version '0.20.1' apply false
 }
 
-group = 'com'
-version = '0.0.1-SNAPSHOT'
-description = 'fitset-api'
+// fitset-core 는 domain·infra 를 묶는 폴더일 뿐 소스가 없다.
+configure(subprojects - project(':fitset-core')) {
+    apply plugin: 'java'
+    apply plugin: 'io.spring.dependency-management'
 
-repositories {
-    mavenCentral()
-}
+    group = 'com'
+    version = '0.0.1-SNAPSHOT'
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-        vendor = JvmVendorSpec.AMAZON
+    repositories {
+        mavenCentral()
     }
-}
 
-dependencies {
-    compileOnly 'org.projectlombok:lombok'
-    annotationProcessor 'org.projectlombok:lombok'
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+            vendor = JvmVendorSpec.AMAZON
+        }
+    }
 
-    // REST API (Spring MVC · 내장 Tomcat · Jackson)
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-    // API 문서 (OpenAPI 3 · Swagger UI) — Spring Boot 4 지원 라인
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
-    // 헬스체크 (/actuator/health/liveness · /actuator/health/readiness)
-    implementation 'org.springframework.boot:spring-boot-starter-actuator'
-    // JPA · Hibernate 영속성
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    // 요청 검증 (Bean Validation · @Valid)
-    implementation 'org.springframework.boot:spring-boot-starter-validation'
-    implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.0'
-    annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.0:jpa'
-    annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
-    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
+    // 실행 jar 가 아닌 모듈도 Spring Boot 와 같은 버전의 라이브러리를 쓴다.
+    dependencyManagement {
+        imports {
+            mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
+        }
+    }
 
-    // MySQL JDBC 드라이버 (런타임)
-    runtimeOnly 'com.mysql:mysql-connector-j'
+    dependencies {
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
 
-    // 토큰 발급·검증. access 는 JWT, refresh 는 난수.
-    // 이 프로젝트는 Jackson 3(tools.jackson.databind)라 jjwt-jackson(Jackson2) 대신 jjwt-gson 을 쓴다.
-    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
-    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
-    runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
-    // 관리자 비밀번호 해시(BCrypt). 시큐리티 필터 체인 없이 해시 기능만 쓴다.
-    implementation 'org.springframework.security:spring-security-crypto'
+        testCompileOnly 'org.projectlombok:lombok'
+        testAnnotationProcessor 'org.projectlombok:lombok'
+        // 테스트 (JUnit 5 · AssertJ · Mockito · MockRestServiceServer)
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
 
-    // 문자열 공백 검사 (StringUtils.isAnyBlank)
-    implementation 'org.apache.commons:commons-lang3'
+    // Boot 플러그인이 실행 jar 모듈에만 붙이는 옵션. 리포지토리 쿼리의 :이름 파라미터가 이 정보로 묶인다.
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs << '-parameters'
+    }
 
-    // 소셜 알림 푸시 발송 (FCM HTTP v1 · 서비스 계정 인증)
-    implementation 'com.google.firebase:firebase-admin:9.9.0'
-
-    // 운동 인식 모델 파일의 presigned URL 발급 (EC2 인스턴스 역할로 서명)
-    implementation platform('software.amazon.awssdk:bom:2.55.6')
-    implementation 'software.amazon.awssdk:s3'
-
-    testCompileOnly 'org.projectlombok:lombok'
-    testAnnotationProcessor 'org.projectlombok:lombok'
-    // 테스트 (JUnit 5 · AssertJ · Mockito · MockRestServiceServer)
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    // MockMvc 슬라이스 (Boot 4에서 기술별 모듈로 분리)
-    testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
-    // API 문서 (REST Docs 스니펫 → OpenAPI 3)
-    testImplementation 'org.springframework.restdocs:spring-restdocs-mockmvc'
-    testImplementation 'com.epages:restdocs-api-spec-mockmvc:0.20.1'
-    // 통합 테스트용 임베디드 DB
-    testRuntimeOnly 'com.h2database:h2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-tasks.named('test') {
-    useJUnitPlatform()
-}
-
-openapi3 {
-    servers = [
-            { url = 'https://api-dev.fitset.kro.kr' },
-            { url = 'http://localhost:8080' }
-    ]
-    title = 'FitSet API'
-    description = '갤럭시, 애플 워치 IMU 센서 기반 AI 운동 코칭 앱 백엔드 API'
-    version = 'v1'
-    format = 'yaml'
-}
-
-bootJar {
-    dependsOn 'openapi3'
-    from(layout.buildDirectory.dir('api-spec')) {
-        into 'BOOT-INF/classes/static/api/docs'
+    tasks.named('test') {
+        useJUnitPlatform()
     }
 }

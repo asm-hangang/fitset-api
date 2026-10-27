@@ -10,39 +10,56 @@
 
 ## 패키지 구조
 
-**단일 모듈이다.** feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다. 폴더와 클래스 이름이 같은 계층을 가리킨다.
+**Gradle 멀티모듈이다.** 엔티티·리포지토리와 공통 설정은 `fitset-core` 에, API 는 실행 모듈 `fitset-api` 에 둔다. 패키지 이름은 모듈 경로를 따른다(`fitset-core:domain` → `com.fitset.core.domain`). 모듈 안에서는 feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다.
+
+| 모듈 | 패키지 | 의존 | 담는 것 |
+| --- | --- | --- | --- |
+| `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티·리포지토리·예외. 유스케이스는 두지 않는다 |
+| `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정 |
+| `fitset-api` | `com.fitset.api` | domain · infra | 컨트롤러·유스케이스·서비스·클라이언트. 실행 jar |
 
 ```
-src/main/java/com/fitset
-├── _config/          전역 설정 — QuerydslConfig · AuthConfig ·
-│                     JwtAuthenticationFilter · LoginUser · LoginUserArgumentResolver ·
-│                     LoginAdmin · LoginAdminArgumentResolver · AdminAuthInterceptor ·
-│                     RequestLoggingFilter · ClientLoggingInterceptor ·
-│                     OAuthClientConfig · SlackClientConfig · MediaConfig · FcmConfig · MlModelClientConfig
-├── _common/          feature 가 아닌 것들
-│   ├── exception/    ApiError · FieldErrorDetail
+fitset-core/domain/src/main/java/com/fitset/core/domain
+├── CoreDomainConfig  엔티티 스캔 · JPA 리포지토리 · QueryDSL 리포지토리 등록. 실행 모듈이 @Import 한다
+├── common/           BaseEntity — 모든 엔티티의 생성·수정 시각
+│   ├── exception/
 │   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode
-│   │   ├── custom/     FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException
-│   │   │               · FitsetInitializationException
-│   │   └── handler/    GlobalExceptionHandler
-│   ├── notifier/     SlackErrorNotifier · SlackProperties — 5xx 를 슬랙 에러 채널로 알린다
-│   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
+│   │   └── custom/     FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException
+│   │                   · FitsetInitializationException
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
+├── routine/          Routine · RoutineExercise · RoutineSet
+│   └── repository/   RoutineRepository
+├── workout/          Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
+│   └── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
+└── …                 feature 마다 같은 모양. exercise/ 에 MediaProperties, auth/ 에 ConsentProperties 가 있다
+                      src/main/resources/db/schema.sql — 현재 스키마 참고 파일
+
+fitset-core/infra/src/main/java/com/fitset/core/infra
+├── EnableFitsetConfig · FitsetConfigGroup · FitsetConfig   실행 모듈이 설정 그룹을 고르는 장치
+├── querydsl/         QuerydslConfig — JPAQueryFactory
+├── jwt/              JwtConfig · JwtProvider · RsaKeyProvider · RefreshTokenGenerator · TokenProperties
+│                     · JwtAuthenticationFilter — 토큰을 만들고 읽는 기술(jjwt)과 인증 필터
+├── slack/            SlackClientConfig · SlackErrorNotifier · SlackProperties — 5xx 를 슬랙 에러 채널로 알린다
+└── web/              WebConfig · GlobalExceptionHandler · ApiError · FieldErrorDetail · RequestLoggingFilter
+
+fitset-api/src/main/java/com/fitset/api
+├── FitsetApiApplication
+├── config/           CoreConfig(CoreDomainConfig @Import · @EnableFitsetConfig) · AuthConfig ·
+│                     LoginUser · LoginUserArgumentResolver · LoginAdmin · LoginAdminArgumentResolver ·
+│                     AdminAuthInterceptor · AdminAccessLogInterceptor · ClientLoggingInterceptor · ReferenceDataEtagFilter ·
+│                     OAuthClientConfig · MediaConfig · FcmConfig · MlModelClientConfig · TestLoginConfig
 ├── routine/          루틴. 이 규약의 기준 구현
 │   ├── controller/   RoutineController
 │   │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest
 │   ├── usecase/      GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
 │   │   ├── input/   ExerciseInput · SetInput
 │   │   └── output/  RoutineOutput · ExerciseSummaryOutput · ExerciseOutput · SetOutput
-│   ├── service/      RoutineService — 세 유스케이스가 함께 지키는 소유자 검증 조회
-│   ├── repository/   RoutineRepository
-│   └── domain/       Routine · RoutineExercise · RoutineSet
+│   └── service/      RoutineService — 세 유스케이스가 함께 지키는 소유자 검증 조회
 ├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의·관리자 로그인. service/ 는 AuthTokenService(발급·회전·폐기)·ConsentService(동의 기록)
-│                     관리자 API 접속기록(AdminAccessLog)은 _config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 1년 이상 보관, 지우지 않는다
-│   ├── client/       공급자에게 물어보는 기술 — RestClient · 공급자별 검증기 선택(SocialIdentityVerifier)
-│   └── jwt/          토큰을 만들고 읽는 기술 — jjwt · RefreshTokenGenerator
+│                     관리자 API 접속기록(AdminAccessLog)은 config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 1년 이상 보관, 지우지 않는다
+│   └── client/       공급자에게 물어보는 기술 — RestClient · 공급자별 검증기 선택(SocialIdentityVerifier)
 ├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 관리자 사용자 조회(AdminGetUsersUseCase·AdminGetUserUseCase)도 여기
-├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다. MediaProperties 는 domain/ 에 있다 — service/ 는 verifyExercisesExist 하나
+├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다 — service/ 는 verifyExercisesExist 하나
 │                     관리자 수정(AdminUpdateXxxUseCase)·썸네일 교체(AdminUpdateXxxThumbnailUseCase)도 여기
 │   └── client/       썸네일을 미디어 버킷에 올리고 지우는 기술 — AWS SDK S3Client(MediaStorage)
 ├── workout/          운동 기록. 이 규약의 기준 구현
@@ -51,14 +68,12 @@ src/main/java/com/fitset
 │   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
 │   │   ├── input/   ExerciseInput · SetInput · HeartRateInput · FeedInput
 │   │   └── output/  WorkoutOutput · ExerciseOutput · SetOutput · HeartRateOutput · FeedOutput · CommentOutput
-│   ├── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
-│   ├── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
-│   └── domain/       Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
+│   └── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 │                     service/ 는 FeedService(보이는 피드 조회·피드·댓글 연쇄 삭제)·SocialUserService(상대 사용자 존재·차단 확인)
-├── stats/            usecase/ · repository/ + domain/ — 관리자 대시보드 지표(AdminGetDashboardUseCase). 컨트롤러는 admin/ 에
-├── recovery/         부위별 회복도. 집계는 repository/MuscleRecoveryQueryDslRepository, 회복 계산은 domain/ 의 값 객체
-├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
+├── stats/            usecase/ — 관리자 대시보드 지표(AdminGetDashboardUseCase). 컨트롤러는 admin/ 에
+├── recovery/         부위별 회복도. 집계는 core 의 recovery/repository/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
+├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
 ├── notification/     푸시 토큰·알림 목록·푸시 발송. social 이 발행한 좋아요·댓글·팔로우 이벤트를 usecase/NotifyXxxUseCase 가 받아 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
 ├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담되 접수 1년 뒤 usecase/PurgeExpiredReportsUseCase 가 매일 지운다.
@@ -67,28 +82,31 @@ src/main/java/com/fitset
 ├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
 │   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
 └── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · controller/dto/ 만 둔다
-                      유스케이스·서비스·엔티티·리포지토리는 각 feature 에 있다
+                      유스케이스·서비스는 각 feature 에, 엔티티·리포지토리는 core 에 있다
 ```
 
-- **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `routine`).
-- **feature 안은 계층 폴더로 나눈다** — `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`·`repository/`(또는 `dao/`)·`domain/`. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).
-- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`report`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
-- **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
-- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 `domain/` 에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
+- **모듈 사이 의존은 `implementation` 만 쓴다.** `api` 로 라이브러리를 위로 흘리지 않는다. 실행 모듈이 JPA·QueryDSL 을 직접 쓰면 그 모듈이 직접 선언한다. 라이브러리 모듈도 Spring Boot BOM 으로 버전을 맞추고, 컴파일 옵션 `-parameters` 를 붙인다(리포지토리 쿼리의 `:이름` 파라미터가 이 정보로 묶인다).
+- **`fitset-core:domain` 에는 엔티티·리포지토리·예외만 둔다.** 유스케이스·서비스는 실행 모듈에 둔다. 같은 조회라도 액터가 다르면 실행 모듈마다 유스케이스를 따로 둔다.
+- **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`QUERYDSL`·`JWT`·`SLACK`·`WEB`). 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다. 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다. 한 실행 모듈만 쓰는 설정(FCM·OAuth·ML·미디어)은 그 모듈의 `config/` 에 둔다.
+- **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓰고, core 와 실행 모듈에서 같은 이름을 쓴다(`/routines`·`ROUTINE_*` → `core.domain.routine`·`api.routine`).
+- **feature 안은 계층 폴더로 나눈다** — 실행 모듈은 `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`, core 는 feature 패키지에 엔티티를 두고 `repository/`(또는 `dao/`)를 그 아래에 둔다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).
+- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth`·`notification`·`report`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
+- **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
+- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`service/` 는 필요에 의해서만 생긴다.** 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때 그 규칙 하나를 담는다(§3). 처음부터 만들어 두지 않는다.
-- **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 `client/`·`jwt/` 다. 피드·댓글 연쇄 삭제는 `FeedService.deleteFeed`·`deleteComment` 가 되었다.
-- **설정 클래스는 최상위 `_config/` 한 곳에 모은다.** `@Configuration` 도, 인증 필터·인자 리졸버도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`exercise.domain.MediaProperties`), **그 값을 쓰는 빈을 만드는 `_config/` 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `AuthConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
-- **`_common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
+- **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 `client/` 와 core 의 `infra/jwt/` 다. 피드·댓글 연쇄 삭제는 `FeedService.deleteFeed`·`deleteComment` 가 되었다.
+- **실행 모듈의 설정 클래스는 `config/` 한 곳에 모은다.** `@Configuration` 도, 인증 리졸버·인터셉터도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`core.domain.exercise.MediaProperties`), **그 값을 쓰는 빈을 만드는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
+- **core 의 `common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
 - **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 관리자 컨트롤러는 대상 feature 의 유스케이스를 부른다. 관리자 전용 유스케이스도 대상 feature 의 `usecase/` 에 두고 `AdminXxxUseCase` 로 이름 짓는다 — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
-- 최상위 패키지에는 애플리케이션 클래스만 둔다. feature 가 아닌 폴더는 `_` 접두어를 달아 목록 맨 앞에 모인다(`_config`·`_common`).
+- 실행 모듈의 최상위 패키지에는 애플리케이션 클래스와 `config/` 만 둔다.
 
 ### 기술 격리
 
-모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
+`fitset-core:domain` 은 실행 모듈과 infra 를 볼 수 없어서 엔티티가 유스케이스·설정을 참조하면 컴파일이 막는다. 실행 모듈 안의 계층은 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
 - **`XxxUseCase`·`XxxService`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지. 유스케이스 `Input` 의 `jakarta.validation` 애너테이션은 웹이 아니라 검증 API 라 허용한다(§7).
-- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 `auth/jwt/`·`auth/client/` 안에서만 쓴다.
-- **`ErrorCode`는 `HttpStatus`를 갖는다.** 상태 코드 숫자를 직접 적으면 오타가 컴파일에 걸리지 않고 `404`·`403`의 뜻을 이름으로 읽을 수 없다. `ErrorCode`는 `_common/exception`에 있고 `domain/`은 enum 상수만 참조하므로, 도메인 코드가 `org.springframework.http`를 import 하는 일은 여전히 없다.
+- **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 core 의 `infra/jwt/` 와 `api` 의 `auth/client/` 안에서만 쓴다.
+- **`ErrorCode`는 `HttpStatus`를 갖는다.** 상태 코드 숫자를 직접 적으면 오타가 컴파일에 걸리지 않고 `404`·`403`의 뜻을 이름으로 읽을 수 없다. `ErrorCode`는 core 의 `common/exception`에 있고 엔티티는 enum 상수만 참조하므로, 도메인 코드가 `org.springframework.http`를 import 하는 일은 여전히 없다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). 유스케이스·서비스·클라이언트 모두 구체 클래스다. **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `MediaConfig` 의 `MediaProperties`).
@@ -421,8 +439,7 @@ public interface RoutineRepository extends Repository<Routine, UUID> {
 **원칙**: 모든 도메인/애플리케이션 예외는 `FitsetErrorResponseException` 계열로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다. **클라이언트 잘못과 서버 잘못은 타입으로 갈라 둔다** — 핸들러가 상태 코드를 다시 해석하지 않고 로그 레벨을 정할 수 있어야 한다.
 
 ```
-_common/exception/
-├── ApiError · FieldErrorDetail          응답 본문
+core.domain.common.exception/            fitset-core:domain — 엔티티도 던진다
 ├── errorcode/
 │   ├── ErrorCode (interface)
 │   │   ├── ClientErrorCode (enum, 4xx)
@@ -433,11 +450,13 @@ _common/exception/
 │   │   ├── FitsetClientErrorException(ClientErrorCode)  → 핸들러가 warn 로그
 │   │   └── FitsetServerErrorException(ServerErrorCode)  → 핸들러가 error 로그 + 스택트레이스
 │   └── FitsetInitializationException     기동을 멈춘다 — 핸들러를 거치지 않는다
-└── handler/
-    └── GlobalExceptionHandler
+
+core.infra.web/                          fitset-core:infra — 실행 모듈이 WEB 그룹으로 켠다
+├── GlobalExceptionHandler
+└── ApiError · FieldErrorDetail          응답 본문
 ```
 
-`_common/exception` 은 **역할별로 하위 폴더를 나눈다.** feature 패키지를 하위 개념으로 나누지 않는 규칙(§구조)과 어긋나 보이지만, 여기 있는 것은 도메인 개념이 아니라 `에러 정의`·`던질 예외`·`HTTP 변환` 이라는 서로 다른 역할이고, 파일이 늘어나는 축도 각각 다르다.
+`core.domain.common.exception` 은 **역할별로 하위 폴더를 나눈다.** feature 패키지를 하위 개념으로 나누지 않는 규칙(§구조)과 어긋나 보이지만, 여기 있는 것은 도메인 개념이 아니라 `에러 정의`·`던질 예외`·`HTTP 변환` 이라는 서로 다른 역할이고, 파일이 늘어나는 축도 각각 다르다.
 
 ### 6.1 ErrorCode · ClientErrorCode · ServerErrorCode
 

@@ -1,0 +1,109 @@
+package com.fitset.core.domain.report;
+
+import com.fitset.core.domain.common.BaseEntity;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.util.List;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.springframework.data.domain.DomainEvents;
+
+@Entity
+@Table(
+        name = "report",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"reporter_id", "target_type", "target_id"}))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Report extends BaseEntity {
+
+    private static final int MAX_DETAIL_LENGTH = 500;
+
+    @Column(name = "reporter_id", nullable = false)
+    private UUID reporterId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target_type", nullable = false)
+    private ReportTargetType targetType;
+
+    @Column(name = "target_id", nullable = false)
+    private UUID targetId;
+
+    @Column(name = "target_user_id", nullable = false)
+    private UUID targetUserId;
+
+    @Column(name = "target_nickname", nullable = false)
+    private String targetNickname;
+
+    @Column(name = "target_title")
+    private String targetTitle;
+
+    @Column(name = "target_content", length = 500)
+    private String targetContent;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReportReason reason;
+
+    @Column(length = 500)
+    private String detail;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReportStatus status;
+
+    public Report(
+            UUID reporterId,
+            ReportTargetType targetType,
+            UUID targetId,
+            UUID targetUserId,
+            String targetNickname,
+            String targetTitle,
+            String targetContent,
+            ReportReason reason,
+            String detail
+    ) {
+        if (reporterId.equals(targetUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
+        }
+        if (detail != null && detail.length() > MAX_DETAIL_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        this.reporterId = reporterId;
+        this.targetType = targetType;
+        this.targetId = targetId;
+        this.targetUserId = targetUserId;
+        this.targetNickname = targetNickname;
+        this.targetTitle = targetTitle;
+        this.targetContent = targetContent;
+        this.reason = reason;
+        this.detail = detail;
+        this.status = ReportStatus.RECEIVED;
+    }
+
+    @DomainEvents
+    public List<Report> domainEvents() {
+        return List.of(this);
+    }
+
+    public void verifyReceived() {
+        if (status != ReportStatus.RECEIVED) {
+            throw new FitsetClientErrorException(ClientErrorCode.REPORT_ALREADY_HANDLED);
+        }
+    }
+
+    public void handle(ReportStatus status) {
+        verifyReceived();
+        if (status == ReportStatus.RECEIVED) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        this.status = status;
+    }
+}

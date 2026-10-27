@@ -95,7 +95,7 @@ class CreateRoutineUseCaseTest {
 - `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc`로 HTTP 진입점부터 끝까지 확인한다.
 - 검증할 것: 요청 매핑·검증 실패(`400 INVALID_REQUEST`)·응답 포맷·상태 코드, 그리고 DB에 실제 반영되는지.
 - 모든 경우를 통합으로 덮지 않는다. **핵심 성공 경로와 주요 실패 케이스**만 최소한으로.
-- DB 는 H2 임베디드로 돈다(`src/test/resources/application.yaml`, `ddl-auto: create-drop`). 프로덕션은 MySQL 이므로, H2 가 흉내 내지 못하는 기능에 의존하는 쿼리가 생기면 Testcontainers 도입을 검토한다(별도 합의).
+- DB 는 H2 임베디드로 돈다(`fitset-api/src/test/resources/application.yaml`, `ddl-auto: create-drop`). 프로덕션은 MySQL 이므로, H2 가 흉내 내지 못하는 기능에 의존하는 쿼리가 생기면 Testcontainers 도입을 검토한다(별도 합의).
 
 ```java
 @SpringBootTest
@@ -121,8 +121,9 @@ class ExerciseApiIntegrationTest {
 
 - 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`, 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 단위·통합: `com.fitset.<feature>.<계층>` — `domain`·`usecase`·`service`·`repository`·`controller`
-  - 픽스처: `com.fitset.fixture.<feature>` (§5)
+  - 단위·통합: 엔티티·리포지토리는 `com.fitset.core.domain.<feature>[.repository]`, 나머지는 `com.fitset.api.<feature>.<계층>` — `usecase`·`service`·`controller`
+  - 모듈도 대상 클래스를 따른다. 엔티티 단위 테스트는 `fitset-core:domain`, infra 단위 테스트는 `fitset-core:infra`, 컨텍스트를 띄우는 통합·문서 테스트는 `fitset-api` 에 둔다
+  - 픽스처: 엔티티만 만들면 `com.fitset.core.domain.fixture.<feature>`, 요청 record·유스케이스를 쓰면 `com.fitset.api.fixture.<feature>` (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
 - 테스트 메서드명은 **조건과 기대결과**가 드러나게: `존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외`.
@@ -159,8 +160,8 @@ class DeleteRoutineUseCaseTest {
 
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
 
-- **위치**: 둘 다 `com.fitset.fixture.<도메인>` 패키지에 둔다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
-- **소스셋은 하나다.** 둘 다 `src/test`에 산다. 갈라 두는 것은 클래스이지 소스셋이 아니다.
+- **위치**: 엔티티만 만드는 픽스처는 `fitset-core:domain` 의 `testFixtures` 소스셋(`com.fitset.core.domain.fixture.<도메인>`)에, 요청 record·유스케이스를 쓰는 픽스처는 `fitset-api` 의 `src/test`(`com.fitset.api.fixture.<도메인>`)에 둔다. core 모듈은 실행 모듈의 클래스를 볼 수 없어서다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
+- **`fitset-api` 테스트는 `testFixtures(project(':fitset-core:domain'))` 로 엔티티 픽스처를 함께 쓴다.** 같은 픽스처를 두 소스셋에 복사하지 않는다.
 - **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
 - **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.
 - **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 만들기만 한다.
@@ -202,12 +203,18 @@ UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
 ```
 
 ```
-src/test/java/com/fitset/
+fitset-core/domain/src/
+├── test/java/com/fitset/core/domain/workout/
+│   └── WorkoutExerciseSetTest.java              // 엔티티 단위(1RM 환산)
+└── testFixtures/java/com/fitset/core/domain/fixture/  // 엔티티만 만드는 픽스처 — 실행 모듈 테스트도 쓴다
+    └── exercise/
+        ├── ExerciseFixture.java                 // 만들기만 — EntityManager 를 받지 않는다
+        └── ExercisePersister.java               // 저장 전담 (통합 전용)
+
+fitset-api/src/test/java/com/fitset/api/
 ├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer
 ├── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 모든 유스케이스 @MockitoBean
 ├── workout/                                     // 대상 클래스와 같은 패키지
-│   ├── domain/
-│   │   └── WorkoutExerciseSetTest.java          // 엔티티 단위(1RM 환산)
 │   ├── usecase/
 │   │   └── CreateWorkoutUseCaseTest.java        // 유스케이스 단위 — 목 + 흐름 분기
 │   └── controller/
@@ -215,10 +222,10 @@ src/test/java/com/fitset/
 │       │   └── CreateWorkoutRequestTest.java    // 요청 계약
 │       ├── WorkoutApiIntegrationTest.java       // 통합
 │       └── WorkoutApiDocumentTest.java          // 문서
-└── fixture/                                     // 단위·통합이 공유
+└── fixture/                                     // 요청 record·유스케이스를 쓰는 픽스처
     └── workout/
-        ├── WorkoutFixture.java                  // 만들기만 — EntityManager 를 받지 않는다
-        └── WorkoutPersister.java                // 저장 전담 (통합 전용)
+        ├── WorkoutFixture.java
+        └── WorkoutPersister.java
 ```
 
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.

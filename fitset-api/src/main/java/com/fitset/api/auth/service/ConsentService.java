@@ -1,0 +1,40 @@
+package com.fitset.api.auth.service;
+
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+
+import com.fitset.api.auth.usecase.input.ConsentInput;
+import com.fitset.core.domain.auth.ConsentProperties;
+import com.fitset.core.domain.auth.ConsentType;
+import com.fitset.core.domain.auth.UserConsent;
+import com.fitset.core.domain.auth.repository.UserConsentRepository;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class ConsentService {
+
+    private final ConsentProperties consentProperties;
+    private final UserConsentRepository userConsentRepository;
+
+    public void record(UUID userId, ConsentInput input) {
+        if (!consentProperties.isCurrent(input.version())) {
+            throw new FitsetClientErrorException(ClientErrorCode.CONSENT_VERSION_OUTDATED);
+        }
+        List<UserConsent> consents = input.toConsents(userId);
+        if (consents.stream().anyMatch(UserConsent::declinesRequired)) {
+            throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
+        }
+        Map<ConsentType, UserConsent> latest = userConsentRepository.findLatestByUserId(userId).stream()
+                .collect(toMap(UserConsent::getType, identity()));
+        userConsentRepository.saveAll(consents.stream()
+                .filter(consent -> !consent.sameAs(latest.get(consent.getType())))
+                .toList());
+    }
+}
