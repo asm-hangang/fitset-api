@@ -36,9 +36,8 @@ public class SlackReportNotifier {
         }
         String text = """
                 :rotating_light: *신고 접수* `%s` %s
-                대상: `%s`
-                신고 ID: `%s` — 내용은 관리자 웹에서 확인""".formatted(
-                report.getTargetType(), report.getReason(), report.getTargetId(), report.getId());
+                신고 ID: `%s` — 대상·내용은 관리자 웹에서 확인""".formatted(
+                report.getTargetType(), report.getReason(), report.getId());
         taskExecutor.execute(() -> {
             try {
                 restClient.post()
