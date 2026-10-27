@@ -1,0 +1,38 @@
+package com.fitset.auth.domain;
+
+import com.fitset._common.domain.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "admin_access_log")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class AdminAccessLog extends BaseEntity {
+
+    private static final int MAX_URI_LENGTH = 500;
+
+    @Column(name = "admin_id", nullable = false)
+    private UUID adminId;
+
+    @Column(nullable = false, length = 10)
+    private String method;
+
+    @Column(nullable = false, length = MAX_URI_LENGTH)
+    private String uri;
+
+    @Column(nullable = false)
+    private int status;
+
+    public AdminAccessLog(UUID adminId, String method, String uri, int status) {
+        this.adminId = adminId;
+        this.method = method;
+        this.uri = uri.length() > MAX_URI_LENGTH ? uri.substring(0, MAX_URI_LENGTH) : uri;
+        this.status = status;
+    }
+}
