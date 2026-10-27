@@ -1,6 +1,8 @@
 package com.fitset.user.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -42,6 +45,8 @@ public class UserProfile extends BaseEntity {
     @Column(name = "workout_goal", nullable = false)
     private WorkoutGoal workoutGoal;
 
+    private static final int MINIMUM_AGE = 14;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Level level;
@@ -56,6 +61,7 @@ public class UserProfile extends BaseEntity {
             WorkoutGoal workoutGoal,
             Level level
     ) {
+        verifyAge(birthDate);
         this.userId = userId;
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
@@ -75,6 +81,7 @@ public class UserProfile extends BaseEntity {
             WorkoutGoal workoutGoal,
             Level level
     ) {
+        verifyAge(birthDate);
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
         this.gender = gender;
@@ -82,5 +89,11 @@ public class UserProfile extends BaseEntity {
         this.height = height;
         this.workoutGoal = workoutGoal;
         this.level = level;
+    }
+
+    private static void verifyAge(LocalDate birthDate) {
+        if (Period.between(birthDate, LocalDate.now()).getYears() < MINIMUM_AGE) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_UNDER_AGE);
+        }
     }
 }
