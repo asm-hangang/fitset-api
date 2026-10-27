@@ -3,6 +3,7 @@ package com.fitset.report.repository;
 import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.domain.ReportTargetType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,4 +36,6 @@ public interface ReportRepository extends Repository<Report, UUID> {
     boolean existsByReporterIdAndTargetTypeAndTargetId(UUID reporterId, ReportTargetType targetType, UUID targetId);
 
     Report save(Report report);
+
+    void deleteAllByCreatedAtBefore(Instant before);
 }

@@ -25,7 +25,7 @@ class SlackReportNotifierTest {
     class 신고가_들어오면_운영자_슬랙으로_알린다 {
 
         @Test
-        void 대상과_사유와_신고_순간의_내용을_웹훅으로_보낸다() {
+        void 대상_종류와_사유와_신고_ID만_보내고_닉네임과_본문은_싣지_않는다() {
             // given
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -34,9 +34,9 @@ class SlackReportNotifierTest {
                     .andExpect(content().string(Matchers.allOf(
                             Matchers.containsString("COMMENT"),
                             Matchers.containsString("OTHER"),
-                            Matchers.containsString("헬린이"),
-                            Matchers.containsString("광고 링크 도배"),
-                            Matchers.containsString("같은 댓글을 여러 피드에 남김"))))
+                            Matchers.not(Matchers.containsString("헬린이")),
+                            Matchers.not(Matchers.containsString("광고 링크 도배")),
+                            Matchers.not(Matchers.containsString("같은 댓글을 여러 피드에 남김")))))
                     .andRespond(withSuccess());
             SlackReportNotifier notifier = new SlackReportNotifier(
                     new SlackProperties(null, WEBHOOK_URL), builder.build(), new SyncTaskExecutor());

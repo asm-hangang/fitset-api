@@ -3,7 +3,6 @@ package com.fitset.report.client;
 import com.fitset._common.notifier.SlackProperties;
 import com.fitset.report.domain.Report;
 import java.util.Map;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -37,17 +36,9 @@ public class SlackReportNotifier {
         }
         String text = """
                 :rotating_light: *신고 접수* `%s` %s
-                대상: `%s` · 작성자: %s `%s`
-                제목: %s
-                내용: %s
-                상세: %s
-                신고 ID: `%s`""".formatted(
-                report.getTargetType(), report.getReason(),
-                report.getTargetId(), report.getTargetNickname(), report.getTargetUserId(),
-                Objects.requireNonNullElse(report.getTargetTitle(), "-"),
-                Objects.requireNonNullElse(report.getTargetContent(), "-"),
-                Objects.requireNonNullElse(report.getDetail(), "-"),
-                report.getId());
+                대상: `%s`
+                신고 ID: `%s` — 내용은 관리자 웹에서 확인""".formatted(
+                report.getTargetType(), report.getReason(), report.getTargetId(), report.getId());
         taskExecutor.execute(() -> {
             try {
                 restClient.post()
