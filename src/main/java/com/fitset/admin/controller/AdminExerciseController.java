@@ -1,5 +1,8 @@
 package com.fitset.admin.controller;
 
+import com.fitset.admin.controller.dto.UpdateEquipmentRequest;
+import com.fitset.admin.controller.dto.UpdateExerciseRequest;
+import com.fitset.admin.controller.dto.UpdateMuscleRequest;
 import com.fitset.exercise.usecase.AdminGetMusclesUseCase;
 import com.fitset.exercise.usecase.AdminUpdateEquipmentThumbnailUseCase;
 import com.fitset.exercise.usecase.AdminUpdateEquipmentUseCase;

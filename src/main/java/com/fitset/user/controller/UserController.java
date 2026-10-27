@@ -1,6 +1,11 @@
 package com.fitset.user.controller;
 
 import com.fitset._config.LoginUser;
+import com.fitset.user.controller.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.user.controller.dto.CreateUserProfileRequest;
+import com.fitset.user.controller.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.user.controller.dto.UpdateUserProfileRequest;
+import com.fitset.user.controller.dto.UpdateUserSettingRequest;
 import com.fitset.user.usecase.CreateBodyWeightHistoryUseCase;
 import com.fitset.user.usecase.CreateProfileUseCase;
 import com.fitset.user.usecase.DeleteBodyWeightHistoryUseCase;

@@ -1,6 +1,8 @@
 package com.fitset.notification.controller;
 
 import com.fitset._config.LoginUser;
+import com.fitset.notification.controller.dto.RegisterPushTokenRequest;
+import com.fitset.notification.controller.dto.UpdateNotificationRequest;
 import com.fitset.notification.usecase.GetNotificationsUseCase;
 import com.fitset.notification.usecase.GetUnreadNotificationCountUseCase;
 import com.fitset.notification.usecase.RegisterPushTokenUseCase;

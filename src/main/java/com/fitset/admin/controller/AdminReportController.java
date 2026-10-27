@@ -1,5 +1,6 @@
 package com.fitset.admin.controller;
 
+import com.fitset.admin.controller.dto.UpdateReportRequest;
 import com.fitset.report.domain.ReportStatus;
 import com.fitset.report.usecase.AdminGetReportsUseCase;
 import com.fitset.report.usecase.AdminUpdateReportUseCase;

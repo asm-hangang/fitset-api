@@ -1,6 +1,6 @@
 package com.fitset.fixture.routine;
 
-import com.fitset.routine.controller.CreateRoutineRequest;
+import com.fitset.routine.controller.dto.CreateRoutineRequest;
 import com.fitset.routine.domain.Routine;
 import com.fitset.routine.usecase.input.ExerciseInput;
 import com.fitset.routine.usecase.input.SetInput;

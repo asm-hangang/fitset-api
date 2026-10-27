@@ -1,6 +1,8 @@
 package com.fitset.routine.controller;
 
 import com.fitset._config.LoginUser;
+import com.fitset.routine.controller.dto.CreateRoutineRequest;
+import com.fitset.routine.controller.dto.UpdateRoutineRequest;
 import com.fitset.routine.usecase.CreateRoutineUseCase;
 import com.fitset.routine.usecase.DeleteRoutineUseCase;
 import com.fitset.routine.usecase.GetRoutineUseCase;

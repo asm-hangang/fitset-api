@@ -1,6 +1,7 @@
 package com.fitset.admin.controller;
 
 import com.fitset._config.LoginAdmin;
+import com.fitset.admin.controller.dto.AdminLoginRequest;
 import com.fitset.auth.usecase.AdminGetMeUseCase;
 import com.fitset.auth.usecase.AdminLoginUseCase;
 import jakarta.validation.Valid;

@@ -1,7 +1,7 @@
 package com.fitset.fixture.workout;
 
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.workout.controller.CreateWorkoutRequest;
+import com.fitset.workout.controller.dto.CreateWorkoutRequest;
 import com.fitset.workout.domain.HeartRateBar;
 import com.fitset.workout.domain.Workout;
 import com.fitset.workout.usecase.input.ExerciseInput;

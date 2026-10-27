@@ -29,7 +29,8 @@ src/main/java/com/fitset
 │   ├── domain/       BaseEntity — 모든 엔티티의 생성·수정 시각
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
 ├── routine/          루틴. 이 규약의 기준 구현
-│   ├── controller/   RoutineController · CreateRoutineRequest · UpdateRoutineRequest
+│   ├── controller/   RoutineController
+│   │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest
 │   ├── usecase/      GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
 │   │   ├── input/   ExerciseInput · SetInput
 │   │   └── output/  RoutineOutput · ExerciseSummaryOutput · ExerciseOutput · SetOutput
@@ -44,7 +45,8 @@ src/main/java/com/fitset
 │                     관리자 수정(AdminUpdateXxxUseCase)·썸네일 교체(AdminUpdateXxxThumbnailUseCase)도 여기
 │   └── client/       썸네일을 미디어 버킷에 올리고 지우는 기술 — AWS SDK S3Client(MediaStorage)
 ├── workout/          운동 기록. 이 규약의 기준 구현
-│   ├── controller/   WorkoutController · CreateWorkoutRequest · UpdateWorkoutRequest
+│   ├── controller/   WorkoutController
+│   │   └── dto/     CreateWorkoutRequest · UpdateWorkoutRequest
 │   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
 │   │   ├── input/   ExerciseInput · SetInput · HeartRateInput · FeedInput
 │   │   └── output/  WorkoutOutput · ExerciseOutput · SetOutput · HeartRateOutput · FeedOutput · CommentOutput
@@ -62,12 +64,12 @@ src/main/java/com/fitset
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
 ├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
 │   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
-└── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · dto/ 만 둔다
+└── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · controller/dto/ 만 둔다
                       유스케이스·서비스·엔티티·리포지토리는 각 feature 에 있다
 ```
 
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `routine`).
-- **feature 안은 계층 폴더로 나눈다** — `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`·`repository/`(또는 `dao/`)·`domain/`. **`dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).
+- **feature 안은 계층 폴더로 나눈다** — `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`·`repository/`(또는 `dao/`)·`domain/`. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 예외는 **외부 기술을 격리하는 폴더**(`auth` 의 `client/`·`jwt/`, `notification`·`report`·`mlmodel` 의 `client/`)로, 계층이 아니라 기술을 담는 것이 목적이라 이유가 다르다.
 - **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 `domain/` 에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
@@ -145,7 +147,7 @@ public record Input(
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
   - **반환 타입은 유스케이스의 `Output` 그대로** 둔다(`GetRoutineUseCase.Output`). 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다.
   - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 `Output` 이 곧 응답 본문이다. 전건 목록도 페이지 목록도 `Output` 이 `items`(·`hasNext`)를 직접 가진다(§8).
-  - **`Input` 은 컨트롤러가 조립한다.** 모든 API 가 `@LoginUser` 를 받아 요청 본문이 그대로 `Input` 이 되지 않기 때문이다. 본문이 없으면 `new GetRoutineUseCase.Input(loginUserId, routineId)` 처럼 바로 만들고, 본문이 있으면 `controller/` 의 `XxxRequest` 가 `toInput(loginUserId, …)` 로 만든다(§7).
+  - **`Input` 은 컨트롤러가 조립한다.** 모든 API 가 `@LoginUser` 를 받아 요청 본문이 그대로 `Input` 이 되지 않기 때문이다. 본문이 없으면 `new GetRoutineUseCase.Input(loginUserId, routineId)` 처럼 바로 만들고, 본문이 있으면 `controller/dto/` 의 `XxxRequest` 가 `toInput(loginUserId, …)` 로 만든다(§7).
   - **파라미터는 목표 타입으로 직접 받는다.** `@RequestParam Instant updatedSince` 면 파싱·형식 오류·필수 누락을 스프링이 처리하고 `GlobalExceptionHandler` 가 400 `INVALID_REQUEST` 로 바꾼다. `String` 으로 받아 유스케이스에서 파싱하지 않는다.
 - **하지 말 것**
   - 비즈니스 로직·트랜잭션·서비스·리포지토리 직접 호출. **컨트롤러는 유스케이스만 부른다.**
@@ -582,7 +584,7 @@ public record MediaProperties(String baseUrl) {
 **책임**: 바깥과 주고받는 형태. **`Input` 은 엔티티를 만들고, `Output` 은 조회 결과를 조립한다.** 컨트롤러 전용 record 는 둘 사이를 잇는 불가피한 경우에만 둔다.
 
 - **`Input`·`Output`** — 유스케이스 안에 산다(§2). 기본 단위다. 컨트롤러가 `Input` 을 만들어 넘기고 `Output` 을 그대로 응답한다.
-- **`XxxRequest`** — 요청 본문이 `Input` 과 다를 때만 `controller/` 에 둔다. 우리 API 는 로그인 사용자 id 와 경로 변수를 본문 밖에서 받으므로 본문이 있는 엔드포인트는 모두 여기 해당한다. 이름은 동작으로 시작한다(`CreateRoutineRequest`·`UpdateRoutineRequest`). `toInput(loginUserId, …)` 하나를 가지고 그 밖의 로직은 없다. 본문의 중첩 구조는 `usecase/input/` 의 record(`ExerciseInput`·`SetInput`·`HeartRateInput`·`FeedInput`)를 그대로 쓴다 — 지금 둘의 모양이 같고, 갈라지는 요구가 생기면 그 유스케이스만 `controller/` 에 중첩 record 를 둔다.
+- **`XxxRequest`** — 요청 본문이 `Input` 과 다를 때만 `controller/dto/` 에 둔다. 우리 API 는 로그인 사용자 id 와 경로 변수를 본문 밖에서 받으므로 본문이 있는 엔드포인트는 모두 여기 해당한다. 이름은 동작으로 시작한다(`CreateRoutineRequest`·`UpdateRoutineRequest`). `toInput(loginUserId, …)` 하나를 가지고 그 밖의 로직은 없다. 본문의 중첩 구조는 `usecase/input/` 의 record(`ExerciseInput`·`SetInput`·`HeartRateInput`·`FeedInput`)를 그대로 쓴다 — 지금 둘의 모양이 같고, 갈라지는 요구가 생기면 그 유스케이스만 `controller/dto/` 에 중첩 record 를 둔다.
 - **`XxxResponse`** 는 두지 않는다. `Output` 이 응답이다.
 - **검증 애너테이션**
   - **입력 데이터 유효성만 건다** — `@NotNull`·`@NotBlank`·`@NotEmpty`, 중첩을 타고 들어가는 `@Valid`. `XxxRequest` 의 최상위 필드와, 그것이 품는 유스케이스 하위 record(`ExerciseInput`·`SetInput`)에 붙는다.

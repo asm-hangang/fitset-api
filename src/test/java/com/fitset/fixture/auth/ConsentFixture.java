@@ -1,6 +1,6 @@
 package com.fitset.fixture.auth;
 
-import com.fitset.auth.controller.ConsentRequest;
+import com.fitset.auth.controller.dto.ConsentRequest;
 import com.fitset.auth.usecase.input.ConsentInput;
 
 public final class ConsentFixture {

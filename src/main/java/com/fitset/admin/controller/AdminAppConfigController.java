@@ -1,5 +1,6 @@
 package com.fitset.admin.controller;
 
+import com.fitset.admin.controller.dto.UpdateAppConfigRequest;
 import com.fitset.appconfig.usecase.AdminUpdateAppConfigUseCase;
 import com.fitset.appconfig.usecase.GetAppConfigUseCase;
 import jakarta.validation.Valid;

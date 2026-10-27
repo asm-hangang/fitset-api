@@ -32,7 +32,7 @@
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
 - 계층은 `controller` → `usecase` → (`service`) → `repository`/`dao`. 유스케이스가 흐름·`Input`/`Output`·트랜잭션 경계를 갖고 리포지토리를 직접 쓴다. 서비스는 둘 이상의 유스케이스가 공유하는 규칙만(`RoutineService.getRoutine`), 필요할 때만 만든다. 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 모든 feature 가 이 구조를 따른다(2026-10-25 이관 완료).
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
-- 유스케이스 안 `Input` 이 엔티티를 만들고(`toRoutine()`), `Output.of(...)` 가 조회 결과를 조립한다. 본문 DTO 는 `controller/XxxRequest.toInput(...)`. 검증 애너테이션은 비었는지(`@NotNull`·`@NotBlank`·`@NotEmpty`)만 걸고, 값 범위·개수 상한은 도메인이 `INVALID_REQUEST` 로 막는다.
+- 유스케이스 안 `Input` 이 엔티티를 만들고(`toRoutine()`), `Output.of(...)` 가 조회 결과를 조립한다. 본문 DTO 는 `controller/dto/XxxRequest.toInput(...)`. 검증 애너테이션은 비었는지(`@NotNull`·`@NotBlank`·`@NotEmpty`)만 걸고, 값 범위·개수 상한은 도메인이 `INVALID_REQUEST` 로 막는다.
 - 예외는 `FitsetErrorResponseException` 계열(`FitsetClientErrorException`·`FitsetServerErrorException`)로 통일, 변환은 `@RestControllerAdvice`. 4xx 는 warn·5xx 는 error 로그.
 - 커밋: `{영문 type}: {한글 설명} (FIT-xx)`. develop 단일 브랜치 + Squash merge.
 - 이슈·PR 은 어사이니·라벨(`type:` 1개 + `in:` 최대 2개)·프로젝트(`fitset`)를 항상 지정. 이슈 본문은 `## 문제` 하나만.
