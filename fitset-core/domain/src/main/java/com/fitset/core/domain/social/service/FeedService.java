@@ -1,11 +1,10 @@
-package com.fitset.api.social.service;
+package com.fitset.core.domain.social.service;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.social.CommentDeletedEvent;
+import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
-import com.fitset.core.domain.social.FeedDeletedEvent;
 import com.fitset.core.domain.social.repository.BlockRepository;
 import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
@@ -13,7 +12,6 @@ import com.fitset.core.domain.social.repository.FeedLikeRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -25,7 +23,7 @@ public class FeedService {
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final BlockRepository blockRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final NotificationRepository notificationRepository;
 
     public Feed getVisibleFeed(UUID loginUserId, UUID feedId) {
         Feed feed = feedRepository.findById(feedId)
@@ -36,7 +34,7 @@ public class FeedService {
     }
 
     public void deleteFeed(Feed feed) {
-        eventPublisher.publishEvent(new FeedDeletedEvent(feed.getId()));
+        notificationRepository.deleteAllByFeedId(feed.getId());
         feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
         feedCommentRepository.deleteAllByFeedId(feed.getId());
         feedLikeRepository.deleteAllByFeedId(feed.getId());
@@ -45,7 +43,7 @@ public class FeedService {
 
     public void deleteComment(FeedComment comment) {
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        eventPublisher.publishEvent(new CommentDeletedEvent(comment.getId()));
+        notificationRepository.deleteAllByCommentId(comment.getId());
         feedCommentRepository.delete(comment);
     }
 }

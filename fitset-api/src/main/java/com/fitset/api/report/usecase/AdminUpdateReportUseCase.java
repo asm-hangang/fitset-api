@@ -1,6 +1,5 @@
 package com.fitset.api.report.usecase;
 
-import com.fitset.api.social.service.FeedService;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.report.Report;
@@ -8,6 +7,7 @@ import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.repository.ReportRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
