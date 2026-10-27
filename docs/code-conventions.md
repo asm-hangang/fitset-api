@@ -60,7 +60,8 @@ src/main/java/com/fitset
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
 ├── notification/     푸시 토큰·알림 목록·푸시 발송. social 이 발행한 좋아요·댓글·팔로우 이벤트를 usecase/NotifyXxxUseCase 가 받아 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
-├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다. 슬랙 알림은 usecase/NotifyReportCreatedUseCase 가 커밋 뒤 받는다
+├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담되 접수 1년 뒤 usecase/PurgeExpiredReportsUseCase 가 매일 지운다.
+│                     슬랙 알림은 usecase/NotifyReportCreatedUseCase 가 커밋 뒤 받되 종류·사유·ID 만 보낸다(닉네임·본문은 관리자 웹에서)
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
 ├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
 │   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
