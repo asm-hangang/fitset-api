@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
-import com.fitset.core.domain.social.repository.BlockRepository;
 import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
@@ -35,9 +34,6 @@ class FeedServiceTest {
 
     @Mock
     FeedLikeRepository feedLikeRepository;
-
-    @Mock
-    BlockRepository blockRepository;
 
     @Mock
     NotificationRepository notificationRepository;
