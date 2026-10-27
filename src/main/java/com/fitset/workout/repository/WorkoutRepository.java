@@ -1,5 +1,6 @@
 package com.fitset.workout.repository;
 
+import com.fitset.workout.domain.RoutineLastPerformed;
 import com.fitset.workout.domain.Workout;
 import java.time.Instant;
 import java.util.Collection;
@@ -29,11 +30,20 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
     @Query("select w.startedAt from Workout w where w.userId = :userId and w.deletedAt is null")
     List<Instant> findStartedAtByUserId(UUID userId);
 
+    @Query("""
+            select new com.fitset.workout.domain.RoutineLastPerformed(w.routineId, max(w.startedAt))
+            from Workout w
+            where w.routineId in :routineIds and w.deletedAt is null
+            group by w.routineId""")
+    List<RoutineLastPerformed> findLastPerformedByRoutineIdIn(
+            @Param("routineIds") Collection<UUID> routineIds
+    );
+
     Workout save(Workout workout);
 
     @Modifying
-    @Query("update Workout w set w.workoutTemplateId = null where w.workoutTemplateId = :workoutTemplateId")
-    void clearWorkoutTemplateId(@Param("workoutTemplateId") UUID workoutTemplateId);
+    @Query("update Workout w set w.routineId = null where w.routineId = :routineId")
+    void clearRoutineId(@Param("routineId") UUID routineId);
 
     void deleteAllByUserId(UUID userId);
 }

@@ -1,18 +1,25 @@
 package com.fitset.social.controller;
 
-import com.fitset._common.dto.PaginationResponse;
 import com.fitset._config.LoginUser;
-import com.fitset.social.dto.BlockedUserResponse;
-import com.fitset.social.dto.CreateCommentRequest;
-import com.fitset.social.dto.CreateCommentResponse;
-import com.fitset.social.dto.FeedSummaryResponse;
-import com.fitset.social.dto.FollowUserResponse;
-import com.fitset.social.dto.SocialProfileResponse;
-import com.fitset.social.service.BlockService;
-import com.fitset.social.service.FeedQueryService;
-import com.fitset.social.service.FeedService;
-import com.fitset.social.service.FollowService;
-import com.fitset.social.service.SocialProfileService;
+import com.fitset.social.controller.dto.CreateCommentRequest;
+import com.fitset.social.usecase.CreateBlockUseCase;
+import com.fitset.social.usecase.CreateCommentUseCase;
+import com.fitset.social.usecase.CreateFollowUseCase;
+import com.fitset.social.usecase.DeleteBlockUseCase;
+import com.fitset.social.usecase.DeleteCommentUseCase;
+import com.fitset.social.usecase.DeleteFollowUseCase;
+import com.fitset.social.usecase.GetBlocksUseCase;
+import com.fitset.social.usecase.GetFeedsUseCase;
+import com.fitset.social.usecase.GetFollowersUseCase;
+import com.fitset.social.usecase.GetFollowingsUseCase;
+import com.fitset.social.usecase.GetRecommendedUsersUseCase;
+import com.fitset.social.usecase.GetSocialProfileUseCase;
+import com.fitset.social.usecase.GetUserFeedsUseCase;
+import com.fitset.social.usecase.GetUsersUseCase;
+import com.fitset.social.usecase.LikeCommentUseCase;
+import com.fitset.social.usecase.LikeFeedUseCase;
+import com.fitset.social.usecase.UnlikeCommentUseCase;
+import com.fitset.social.usecase.UnlikeFeedUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,41 +38,54 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SocialController {
 
-    private final FeedQueryService feedQueryService;
-    private final FeedService feedService;
-    private final FollowService followService;
-    private final SocialProfileService socialProfileService;
-    private final BlockService blockService;
+    private final GetFeedsUseCase getFeedsUseCase;
+    private final GetUserFeedsUseCase getUserFeedsUseCase;
+    private final CreateCommentUseCase createCommentUseCase;
+    private final DeleteCommentUseCase deleteCommentUseCase;
+    private final LikeFeedUseCase likeFeedUseCase;
+    private final UnlikeFeedUseCase unlikeFeedUseCase;
+    private final LikeCommentUseCase likeCommentUseCase;
+    private final UnlikeCommentUseCase unlikeCommentUseCase;
+    private final GetSocialProfileUseCase getSocialProfileUseCase;
+    private final GetUsersUseCase getUsersUseCase;
+    private final GetRecommendedUsersUseCase getRecommendedUsersUseCase;
+    private final CreateFollowUseCase createFollowUseCase;
+    private final DeleteFollowUseCase deleteFollowUseCase;
+    private final GetFollowersUseCase getFollowersUseCase;
+    private final GetFollowingsUseCase getFollowingsUseCase;
+    private final GetBlocksUseCase getBlocksUseCase;
+    private final CreateBlockUseCase createBlockUseCase;
+    private final DeleteBlockUseCase deleteBlockUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds")
-    public PaginationResponse<FeedSummaryResponse> getFeeds(
+    public GetFeedsUseCase.Output getFeeds(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedQueryService.getFeeds(loginUserId, page, limit);
+        return getFeedsUseCase.execute(new GetFeedsUseCase.Input(loginUserId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/feeds")
-    public PaginationResponse<FeedSummaryResponse> getUserFeeds(
+    public GetUserFeedsUseCase.Output getUserFeeds(
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedQueryService.getUserFeeds(loginUserId, userId, page, limit);
+        return getUserFeedsUseCase.execute(new GetUserFeedsUseCase.Input(loginUserId, userId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/feeds/{feedId}/comments")
-    public CreateCommentResponse createComment(
+    public CreateCommentUseCase.Output createComment(
             @LoginUser UUID loginUserId,
             @PathVariable UUID feedId,
             @Valid @RequestBody CreateCommentRequest request
     ) {
-        return new CreateCommentResponse(feedService.createComment(loginUserId, feedId, request));
+        return createCommentUseCase.execute(request.toInput(loginUserId, feedId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -75,18 +95,7 @@ public class SocialController {
             @PathVariable UUID feedId,
             @PathVariable UUID commentId
     ) {
-        feedService.deleteComment(loginUserId, feedId, commentId);
-    }
-
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/feeds/{feedId}/likes")
-    public PaginationResponse<FollowUserResponse> getFeedLikers(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
-        return feedQueryService.getLikers(loginUserId, feedId, page, limit);
+        deleteCommentUseCase.execute(new DeleteCommentUseCase.Input(loginUserId, feedId, commentId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -95,7 +104,7 @@ public class SocialController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID feedId
     ) {
-        feedService.likeFeed(loginUserId, feedId);
+        likeFeedUseCase.execute(new LikeFeedUseCase.Input(loginUserId, feedId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -104,7 +113,7 @@ public class SocialController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID feedId
     ) {
-        feedService.unlikeFeed(loginUserId, feedId);
+        unlikeFeedUseCase.execute(new UnlikeFeedUseCase.Input(loginUserId, feedId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -114,7 +123,7 @@ public class SocialController {
             @PathVariable UUID feedId,
             @PathVariable UUID commentId
     ) {
-        feedService.likeComment(loginUserId, feedId, commentId);
+        likeCommentUseCase.execute(new LikeCommentUseCase.Input(loginUserId, feedId, commentId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -124,37 +133,37 @@ public class SocialController {
             @PathVariable UUID feedId,
             @PathVariable UUID commentId
     ) {
-        feedService.unlikeComment(loginUserId, feedId, commentId);
+        unlikeCommentUseCase.execute(new UnlikeCommentUseCase.Input(loginUserId, feedId, commentId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/profile")
-    public SocialProfileResponse getProfile(
+    public GetSocialProfileUseCase.Output getProfile(
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId
     ) {
-        return socialProfileService.getProfile(loginUserId, userId);
+        return getSocialProfileUseCase.execute(new GetSocialProfileUseCase.Input(loginUserId, userId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users")
-    public PaginationResponse<FollowUserResponse> getUsers(
+    public GetUsersUseCase.Output getUsers(
             @LoginUser UUID loginUserId,
             @RequestParam String nickname,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return followService.getUsers(loginUserId, nickname, page, limit);
+        return getUsersUseCase.execute(new GetUsersUseCase.Input(loginUserId, nickname, page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/recommendations")
-    public PaginationResponse<FollowUserResponse> getRecommendedUsers(
+    public GetRecommendedUsersUseCase.Output getRecommendedUsers(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return followService.getRecommendedUsers(loginUserId, page, limit);
+        return getRecommendedUsersUseCase.execute(new GetRecommendedUsersUseCase.Input(loginUserId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -163,7 +172,7 @@ public class SocialController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId
     ) {
-        followService.createFollow(loginUserId, userId);
+        createFollowUseCase.execute(new CreateFollowUseCase.Input(loginUserId, userId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -172,39 +181,39 @@ public class SocialController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId
     ) {
-        followService.deleteFollow(loginUserId, userId);
+        deleteFollowUseCase.execute(new DeleteFollowUseCase.Input(loginUserId, userId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/followers")
-    public PaginationResponse<FollowUserResponse> getFollowers(
+    public GetFollowersUseCase.Output getFollowers(
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return followService.getFollowers(loginUserId, userId, page, limit);
+        return getFollowersUseCase.execute(new GetFollowersUseCase.Input(loginUserId, userId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/followings")
-    public PaginationResponse<FollowUserResponse> getFollowings(
+    public GetFollowingsUseCase.Output getFollowings(
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return followService.getFollowings(loginUserId, userId, page, limit);
+        return getFollowingsUseCase.execute(new GetFollowingsUseCase.Input(loginUserId, userId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/blocks")
-    public PaginationResponse<BlockedUserResponse> getBlocks(
+    public GetBlocksUseCase.Output getBlocks(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return blockService.getBlocks(loginUserId, page, limit);
+        return getBlocksUseCase.execute(new GetBlocksUseCase.Input(loginUserId, page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -213,7 +222,7 @@ public class SocialController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId
     ) {
-        blockService.createBlock(loginUserId, userId);
+        createBlockUseCase.execute(new CreateBlockUseCase.Input(loginUserId, userId));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -222,6 +231,6 @@ public class SocialController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId
     ) {
-        blockService.deleteBlock(loginUserId, userId);
+        deleteBlockUseCase.execute(new DeleteBlockUseCase.Input(loginUserId, userId));
     }
 }

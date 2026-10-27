@@ -22,6 +22,7 @@ public class AuthConfig implements WebMvcConfigurer {
     private final LoginUserArgumentResolver loginUserArgumentResolver;
     private final LoginAdminArgumentResolver loginAdminArgumentResolver;
     private final AdminAuthInterceptor adminAuthInterceptor;
+    private final AdminAccessLogInterceptor adminAccessLogInterceptor;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -37,6 +38,9 @@ public class AuthConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(adminAuthInterceptor)
+                .addPathPatterns("/api/v1/admin/**")
+                .excludePathPatterns("/api/v1/admin/auth/login");
+        registry.addInterceptor(adminAccessLogInterceptor)
                 .addPathPatterns("/api/v1/admin/**")
                 .excludePathPatterns("/api/v1/admin/auth/login");
     }

@@ -1,10 +1,9 @@
 package com.fitset.admin.controller;
 
 import com.fitset._config.LoginAdmin;
-import com.fitset.admin.dto.AdminLoginRequest;
-import com.fitset.admin.dto.AdminResponse;
-import com.fitset.admin.dto.AdminTokenResponse;
-import com.fitset.auth.service.AdminAuthService;
+import com.fitset.admin.controller.dto.AdminLoginRequest;
+import com.fitset.auth.usecase.AdminGetMeUseCase;
+import com.fitset.auth.usecase.AdminLoginUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -19,17 +18,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AdminAuthController {
 
-    private final AdminAuthService adminAuthService;
+    private final AdminLoginUseCase adminLoginUseCase;
+    private final AdminGetMeUseCase adminGetMeUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/admin/auth/login")
-    public AdminTokenResponse login(@Valid @RequestBody AdminLoginRequest request) {
-        return adminAuthService.login(request);
+    public AdminLoginUseCase.Output login(@Valid @RequestBody AdminLoginRequest request) {
+        return adminLoginUseCase.execute(request.toInput());
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/me")
-    public AdminResponse getMe(@LoginAdmin UUID loginAdminId) {
-        return adminAuthService.getAdmin(loginAdminId);
+    public AdminGetMeUseCase.Output getMe(@LoginAdmin UUID loginAdminId) {
+        return adminGetMeUseCase.execute(new AdminGetMeUseCase.Input(loginAdminId));
     }
 }

@@ -6,10 +6,12 @@ import com.fitset.exercise.domain.Instruction;
 import com.fitset.exercise.domain.Exercise;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class ExerciseFixture {
 
     public static final String CDN_BASE_URL = "https://cdn.test";
+    public static final String MEDIA_BUCKET = "media-test";
 
     public static final String BENCH_PRESS_NAME = "바벨 벤치프레스";
     public static final String BENCH_PRESS_THUMBNAIL_KEY = "thumbnails/barbell-bench-press.webp";
@@ -40,6 +42,20 @@ public final class ExerciseFixture {
         return new Exercise("플랭크", "thumbnails/plank.webp", "videos/plank.mp4",
                 Difficulty.BEGINNER, ExerciseType.DURATION, equipmentId,
                 List.of(new Instruction(1, "팔꿈치로 상체를 받치고 몸을 일직선으로 버틴다.")));
+    }
+
+    public static Exercise benchPressEntity(UUID id, UUID equipmentId) {
+        return withId(benchPressEntity(equipmentId), id);
+    }
+
+    public static Exercise squatEntity(UUID id, UUID equipmentId) {
+        return withId(squatEntity(equipmentId), id);
+    }
+
+    private static Exercise withId(Exercise entity, UUID id) {
+        ReflectionTestUtils.setField(entity, "id", id);
+
+        return entity;
     }
 
     public static String url(String key) {

@@ -14,20 +14,27 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 class MediaPropertiesTest {
 
     @Nested
-    class 미디어_base_url_이_비면_기동을_막는다 {
+    class 미디어_base_url_이나_bucket_이_비면_기동을_막는다 {
 
         @Test
         void base_url_이_없으면_예외() {
-            assertThatThrownBy(() -> new MediaProperties(null))
+            assertThatThrownBy(() -> new MediaProperties(null, "media-test"))
                     .isInstanceOf(FitsetInitializationException.class)
-                    .hasMessage("미디어 base-url 이 입력되지 않았습니다");
+                    .hasMessage("미디어 base-url·bucket 이 입력되지 않았습니다");
         }
 
         @Test
         void base_url_이_공백이면_예외() {
-            assertThatThrownBy(() -> new MediaProperties(" "))
+            assertThatThrownBy(() -> new MediaProperties(" ", "media-test"))
                     .isInstanceOf(FitsetInitializationException.class)
-                    .hasMessage("미디어 base-url 이 입력되지 않았습니다");
+                    .hasMessage("미디어 base-url·bucket 이 입력되지 않았습니다");
+        }
+
+        @Test
+        void bucket_이_없으면_예외() {
+            assertThatThrownBy(() -> new MediaProperties("https://cdn.test", null))
+                    .isInstanceOf(FitsetInitializationException.class)
+                    .hasMessage("미디어 base-url·bucket 이 입력되지 않았습니다");
         }
     }
 
@@ -36,7 +43,7 @@ class MediaPropertiesTest {
 
         @Test
         void base_url_뒤에_키를_이어_붙인다() {
-            MediaProperties properties = new MediaProperties("https://cdn.test");
+            MediaProperties properties = new MediaProperties("https://cdn.test", "media-test");
 
             assertThat(properties.url("muscle/chest.png")).isEqualTo("https://cdn.test/muscle/chest.png");
         }
@@ -50,12 +57,12 @@ class MediaPropertiesTest {
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                     .withUserConfiguration(MediaPropertiesConfig.class)
-                    .withPropertyValues("fitset.media.base-url=")
+                    .withPropertyValues("fitset.media.base-url=", "fitset.media.bucket=media-test")
                     .run(context -> assertThat(context)
                             .hasFailed()
                             .getFailure()
                             .hasRootCauseInstanceOf(FitsetInitializationException.class)
-                            .hasRootCauseMessage("미디어 base-url 이 입력되지 않았습니다"));
+                            .hasRootCauseMessage("미디어 base-url·bucket 이 입력되지 않았습니다"));
         }
 
         @Test
@@ -63,7 +70,7 @@ class MediaPropertiesTest {
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                     .withUserConfiguration(MediaPropertiesConfig.class)
-                    .withPropertyValues("fitset.media.base-url=https://cdn.test")
+                    .withPropertyValues("fitset.media.base-url=https://cdn.test", "fitset.media.bucket=media-test")
                     .run(context -> assertThat(context).hasNotFailed()
                             .getBean(MediaProperties.class)
                             .extracting(MediaProperties::baseUrl)

@@ -43,12 +43,11 @@ class GlobalExceptionHandlerIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 필수_파라미터가_없으면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts/stats")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .param("from", "2026-07-01"))
+            mockMvc.perform(get("/api/v1/users")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-                    .andExpect(jsonPath("$.details[0].field").value("to"));
+                    .andExpect(jsonPath("$.details[0].field").value("nickname"));
         }
 
         @Test

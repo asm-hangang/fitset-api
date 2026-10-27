@@ -2,8 +2,8 @@ package com.fitset.recovery.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.exercise.domain.Muscle;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.exercise.domain.MuscleCategory;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -20,13 +20,13 @@ class RecoveryWindowTest {
 
         @Test
         void 가장_긴_반감기의_여덟_배만큼_거슬러_올라간다() {
-            List<Muscle> muscles = List.of(
-                    MuscleFixture.chestEntity(), MuscleFixture.tricepsEntity());
+            List<MuscleCategory> muscles = List.of(
+                    MuscleCategoryFixture.chestEntity(), MuscleCategoryFixture.tricepsEntity());
 
             RecoveryWindow window = RecoveryWindow.of(muscles, NOW);
 
             assertThat(window.from())
-                    .isEqualTo(NOW.minus(Duration.ofHours(MuscleFixture.CHEST_HALF_LIFE_HOURS * 8)));
+                    .isEqualTo(NOW.minus(Duration.ofHours(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS * 8)));
             assertThat(window.to()).isEqualTo(NOW);
         }
 

@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class FeedComment extends BaseEntity {
 
+    private static final int MAX_CONTENT_LENGTH = 500;
+
     @Column(name = "feed_id", nullable = false)
     private UUID feedId;
 
@@ -27,6 +29,9 @@ public class FeedComment extends BaseEntity {
     private String content;
 
     public FeedComment(UUID feedId, UUID userId, String content) {
+        if (content.length() > MAX_CONTENT_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.feedId = feedId;
         this.userId = userId;
         this.content = content;

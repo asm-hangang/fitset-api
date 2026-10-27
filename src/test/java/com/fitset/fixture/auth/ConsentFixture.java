@@ -1,6 +1,7 @@
 package com.fitset.fixture.auth;
 
-import com.fitset.auth.dto.ConsentRequest;
+import com.fitset.auth.controller.dto.ConsentRequest;
+import com.fitset.auth.usecase.input.ConsentInput;
 
 public final class ConsentFixture {
 
@@ -8,19 +9,23 @@ public final class ConsentFixture {
 
     private ConsentFixture() {}
 
-    public static ConsentRequest allAgreed() {
+    public static ConsentInput allAgreed() {
         return allAgreed(VERSION);
     }
 
-    public static ConsentRequest allAgreed(String version) {
-        return new ConsentRequest(version, true, true, true, true);
+    public static ConsentInput allAgreed(String version) {
+        return new ConsentInput(version, true, true, true, true);
     }
 
-    public static ConsentRequest requiredOnly() {
-        return new ConsentRequest(VERSION, true, true, true, false);
+    public static ConsentInput requiredOnly() {
+        return new ConsentInput(VERSION, true, true, true, false);
     }
 
-    public static ConsentRequest withoutSensitiveHealth() {
-        return new ConsentRequest(VERSION, true, true, false, true);
+    public static ConsentInput withoutSensitiveHealth() {
+        return new ConsentInput(VERSION, true, true, false, true);
+    }
+
+    public static ConsentRequest allAgreedRequest() {
+        return new ConsentRequest(VERSION, true, true, true, true);
     }
 }

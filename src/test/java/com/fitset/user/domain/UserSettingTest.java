@@ -1,7 +1,11 @@
 package com.fitset.user.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fitset._common.exception.custom.FitsetErrorResponseException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset.notification.domain.NotificationType;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -53,6 +57,28 @@ class UserSettingTest {
             assertThat(setting.allowsPush(NotificationType.FOLLOW)).isFalse();
             assertThat(setting.allowsPush(NotificationType.FEED_LIKE)).isTrue();
             assertThat(setting.allowsPush(NotificationType.COMMENT)).isTrue();
+        }
+    }
+
+    @Nested
+    class 기본_휴식_시간은_0초에서_600초_사이다 {
+
+        @Test
+        void 범위_안이면_바뀐다() {
+            assertThatCode(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, 600))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        void 범위_밖이면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, -1))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, 601))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

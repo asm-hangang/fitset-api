@@ -6,7 +6,8 @@ import com.fitset._common.exception.errorcode.ClientErrorCode;
 public enum AuthProvider {
 
     KAKAO,
-    GOOGLE;
+    GOOGLE,
+    APPLE;
 
     public static AuthProvider from(String value) {
         if (value == null) {

@@ -2,7 +2,6 @@ package com.fitset.user.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -20,11 +19,14 @@ import com.fitset.ApiDocumentTestSupport;
 import com.fitset.user.domain.Gender;
 import com.fitset.user.domain.Level;
 import com.fitset.user.domain.WorkoutGoal;
-import com.fitset.user.dto.AvoidedMuscleResponse;
-import com.fitset.user.dto.BodyWeightHistoryResponse;
-import com.fitset.user.dto.FavoriteExerciseResponse;
-import com.fitset.user.dto.UserProfileResponse;
-import com.fitset.user.dto.UserSettingResponse;
+import com.fitset.user.usecase.CreateBodyWeightHistoryUseCase;
+import com.fitset.user.usecase.CreateProfileUseCase;
+import com.fitset.user.usecase.GetAvoidedMusclesUseCase;
+import com.fitset.user.usecase.GetBodyWeightHistoriesUseCase;
+import com.fitset.user.usecase.GetProfileUseCase;
+import com.fitset.user.usecase.GetSettingUseCase;
+import com.fitset.user.usecase.output.AvoidedMuscleOutput;
+import com.fitset.user.usecase.output.BodyWeightHistoryOutput;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,8 +50,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 내_프로필_조회() throws Exception {
-        given(userProfileService.getProfile(LOGIN_USER_ID))
-                .willReturn(new UserProfileResponse(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
+        given(getProfileUseCase.execute(new GetProfileUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetProfileUseCase.Output(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
                         Gender.MALE, LocalDate.parse("1998-03-15"), new BigDecimal("175.5"),
                         WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
 
@@ -74,7 +76,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 프로필_생성() throws Exception {
-        given(userProfileService.createProfile(eq(LOGIN_USER_ID), any())).willReturn(PROFILE_ID);
+        given(createProfileUseCase.execute(any())).willReturn(new CreateProfileUseCase.Output(PROFILE_ID));
 
         mockMvc.perform(post("/api/v1/users/me/profile")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -141,7 +143,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 체중_기록_생성() throws Exception {
-        given(bodyWeightHistoryService.createBodyWeightHistory(eq(LOGIN_USER_ID), any())).willReturn(BODY_WEIGHT_HISTORY_ID);
+        given(createBodyWeightHistoryUseCase.execute(any()))
+                .willReturn(new CreateBodyWeightHistoryUseCase.Output(BODY_WEIGHT_HISTORY_ID));
 
         mockMvc.perform(post("/api/v1/body-weight-logs")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -165,9 +168,9 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 체중_기록_목록_조회() throws Exception {
-        given(bodyWeightHistoryService.getBodyWeightHistories(LOGIN_USER_ID))
-                .willReturn(List.of(new BodyWeightHistoryResponse(
-                        BODY_WEIGHT_HISTORY_ID, new BigDecimal("72.3"), Instant.parse("2026-09-27T07:30:00Z"))));
+        given(getBodyWeightHistoriesUseCase.execute(new GetBodyWeightHistoriesUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetBodyWeightHistoriesUseCase.Output(List.of(new BodyWeightHistoryOutput(
+                        BODY_WEIGHT_HISTORY_ID, new BigDecimal("72.3"), Instant.parse("2026-09-27T07:30:00Z")))));
 
         mockMvc.perform(get("/api/v1/body-weight-logs")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -198,56 +201,9 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 즐겨찾기한_종목_조회() throws Exception {
-        given(userFavoriteExerciseService.getFavoriteExercises(LOGIN_USER_ID))
-                .willReturn(List.of(new FavoriteExerciseResponse(
-                        BENCH_PRESS_ID, "벤치 프레스", Instant.parse("2026-09-27T09:00:00Z"))));
-
-        mockMvc.perform(get("/api/v1/users/me/favorite-exercises")
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isOk())
-                .andDo(document("user-favorite-exercise-list", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("즐겨찾기한 종목 조회")
-                        .description("즐겨찾기한 종목을 최근 추가한 순으로 반환한다.")
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("즐겨찾기한 종목 목록"),
-                                fieldWithPath("items[].exerciseId").type(STRING).description("종목 ID"),
-                                fieldWithPath("items[].name").type(STRING).description("종목 이름"),
-                                fieldWithPath("items[].favoritedAt").type(STRING).description("즐겨찾기한 시각"))
-                        .build()));
-    }
-
-    @Test
-    void 종목_즐겨찾기() throws Exception {
-        mockMvc.perform(put("/api/v1/users/me/favorite-exercises/{exerciseId}", BENCH_PRESS_ID)
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isNoContent())
-                .andDo(document("user-favorite-exercise-add", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("종목 즐겨찾기")
-                        .description("종목을 즐겨찾기에 추가한다. 이미 있으면 그대로 둔다. 없는 종목이면 404. 본문 없이 204 로 답한다.")
-                        .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
-                        .build()));
-    }
-
-    @Test
-    void 종목_즐겨찾기_해제() throws Exception {
-        mockMvc.perform(delete("/api/v1/users/me/favorite-exercises/{exerciseId}", BENCH_PRESS_ID)
-                        .header(HttpHeaders.AUTHORIZATION, bearer()))
-                .andExpect(status().isNoContent())
-                .andDo(document("user-favorite-exercise-remove", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("종목 즐겨찾기 해제")
-                        .description("종목을 즐겨찾기에서 뺀다. 즐겨찾기에 없으면 그대로 둔다. 없는 종목이면 404. 본문 없이 204 로 답한다.")
-                        .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
-                        .build()));
-    }
-
-    @Test
     void 기피_근육_조회() throws Exception {
-        given(userAvoidedMuscleService.getAvoidedMuscles(LOGIN_USER_ID))
-                .willReturn(List.of(new AvoidedMuscleResponse(CHEST_ID, "대흉근")));
+        given(getAvoidedMusclesUseCase.execute(new GetAvoidedMusclesUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetAvoidedMusclesUseCase.Output(List.of(new AvoidedMuscleOutput(CHEST_ID, "대흉근"))));
 
         mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -283,8 +239,8 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 내_설정_조회() throws Exception {
-        given(userSettingService.getSetting(LOGIN_USER_ID))
-                .willReturn(new UserSettingResponse(true, true, true, true, 90));
+        given(getSettingUseCase.execute(new GetSettingUseCase.Input(LOGIN_USER_ID)))
+                .willReturn(new GetSettingUseCase.Output(true, true, true, true, 90));
 
         mockMvc.perform(get("/api/v1/users/me/settings")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))

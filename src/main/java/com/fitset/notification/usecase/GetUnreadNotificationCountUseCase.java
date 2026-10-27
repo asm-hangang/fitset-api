@@ -1,0 +1,29 @@
+package com.fitset.notification.usecase;
+
+import com.fitset.notification.repository.NotificationRepository;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class GetUnreadNotificationCountUseCase {
+
+    private final NotificationRepository notificationRepository;
+
+    public record Input(
+            UUID loginUserId
+    ) {
+    }
+
+    public record Output(
+            long count
+    ) {
+    }
+
+    public Output execute(Input input) {
+        return new Output(notificationRepository.countByRecipientIdAndReadAtIsNull(input.loginUserId()));
+    }
+}

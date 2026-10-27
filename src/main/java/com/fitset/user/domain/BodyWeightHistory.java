@@ -29,6 +29,9 @@ public class BodyWeightHistory extends BaseEntity {
     private Instant measuredAt;
 
     public BodyWeightHistory(UUID userId, BigDecimal weight, Instant measuredAt) {
+        if (weight.signum() <= 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.userId = userId;
         this.weight = weight;
         this.measuredAt = measuredAt;

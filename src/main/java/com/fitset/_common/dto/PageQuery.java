@@ -24,6 +24,10 @@ public record PageQuery(
         return (long) page * limit;
     }
 
+    public int firstRank() {
+        return page * limit + 1;
+    }
+
     public PageRequest toPageRequest() {
         return PageRequest.of(page, limit);
     }

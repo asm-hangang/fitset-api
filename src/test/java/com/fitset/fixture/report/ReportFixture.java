@@ -3,7 +3,7 @@ package com.fitset.fixture.report;
 import com.fitset.report.domain.Report;
 import com.fitset.report.domain.ReportReason;
 import com.fitset.report.domain.ReportTargetType;
-import com.fitset.report.dto.CreateReportRequest;
+import com.fitset.report.controller.dto.CreateReportRequest;
 import java.util.UUID;
 
 public final class ReportFixture {

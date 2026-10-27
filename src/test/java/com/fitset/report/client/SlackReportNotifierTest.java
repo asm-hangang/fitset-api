@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fitset._common.notifier.SlackProperties;
 import com.fitset.fixture.report.ReportFixture;
+import com.fitset.report.domain.Report;
 import java.util.UUID;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Nested;
@@ -25,8 +26,9 @@ class SlackReportNotifierTest {
     class 신고가_들어오면_운영자_슬랙으로_알린다 {
 
         @Test
-        void 대상과_사유와_신고_순간의_내용을_웹훅으로_보낸다() {
+        void 대상_종류와_사유와_신고_ID만_보내고_대상_id와_닉네임과_본문은_싣지_않는다() {
             // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             server.expect(requestTo(WEBHOOK_URL))
@@ -34,15 +36,17 @@ class SlackReportNotifierTest {
                     .andExpect(content().string(Matchers.allOf(
                             Matchers.containsString("COMMENT"),
                             Matchers.containsString("OTHER"),
-                            Matchers.containsString("헬린이"),
-                            Matchers.containsString("광고 링크 도배"),
-                            Matchers.containsString("같은 댓글을 여러 피드에 남김"))))
+                            Matchers.not(Matchers.containsString(report.getTargetId().toString())),
+                            Matchers.not(Matchers.containsString(report.getTargetUserId().toString())),
+                            Matchers.not(Matchers.containsString("헬린이")),
+                            Matchers.not(Matchers.containsString("광고 링크 도배")),
+                            Matchers.not(Matchers.containsString("같은 댓글을 여러 피드에 남김")))))
                     .andRespond(withSuccess());
             SlackReportNotifier notifier = new SlackReportNotifier(
                     new SlackProperties(null, WEBHOOK_URL), builder.build(), new SyncTaskExecutor());
 
             // when
-            notifier.notify(ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID()));
+            notifier.notify(report);
 
             // then
             server.verify();

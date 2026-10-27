@@ -13,6 +13,7 @@ import com.fitset._common.exception.custom.FitsetServerErrorException;
 import com.fitset._common.exception.errorcode.ServerErrorCode;
 import com.fitset.auth.domain.SocialIdentity;
 import java.net.SocketTimeoutException;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,8 @@ class KakaoTokenVerifierTest {
     private KakaoTokenVerifier verifier() {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao(USER_INFO_URI, "https://kapi.kakao.com/v1/user/unlink", null),
-                new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"));
+                new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"),
+                new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
         return new KakaoTokenVerifier(properties, builder.build());
     }
 

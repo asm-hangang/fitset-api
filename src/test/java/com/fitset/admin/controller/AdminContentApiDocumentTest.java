@@ -14,9 +14,10 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset._common.dto.PaginationResponse;
-import com.fitset.admin.dto.AdminCommentResponse;
-import com.fitset.admin.dto.AdminFeedResponse;
+import com.fitset.social.usecase.AdminGetLatestCommentsUseCase;
+import com.fitset.social.usecase.AdminGetLatestFeedsUseCase;
+import com.fitset.social.usecase.output.AdminCommentOutput;
+import com.fitset.social.usecase.output.AdminFeedOutput;
 import com.fitset.social.domain.FeedVisibility;
 import java.time.Instant;
 import java.util.List;
@@ -33,8 +34,9 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_최근_피드_조회() throws Exception {
-        given(feedQueryService.getLatestFeeds(0, 20)).willReturn(new PaginationResponse<>(List.of(
-                new AdminFeedResponse(
+        given(adminGetLatestFeedsUseCase.execute(new AdminGetLatestFeedsUseCase.Input(0, 20)))
+                .willReturn(new AdminGetLatestFeedsUseCase.Output(List.of(
+                new AdminFeedOutput(
                         FEED_ID, AUTHOR_ID, "이주한", "금요일 저녁 가슴 운동", "오늘 3대 500 달성", FeedVisibility.PUBLIC,
                         12, 3, Instant.parse("2026-10-01T11:00:00Z"))),
                 false));
@@ -81,8 +83,9 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_최근_댓글_조회() throws Exception {
-        given(feedQueryService.getLatestComments(0, 20)).willReturn(new PaginationResponse<>(List.of(
-                new AdminCommentResponse(
+        given(adminGetLatestCommentsUseCase.execute(new AdminGetLatestCommentsUseCase.Input(0, 20)))
+                .willReturn(new AdminGetLatestCommentsUseCase.Output(List.of(
+                new AdminCommentOutput(
                         COMMENT_ID, FEED_ID, AUTHOR_ID, "이주한", "광고 링크 도배", Instant.parse("2026-10-01T11:05:00Z"))),
                 false));
 

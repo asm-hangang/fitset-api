@@ -13,15 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.ApiDocumentTestSupport;
-import com.fitset.auth.domain.AuthProvider;
-import com.fitset.auth.domain.AuthToken;
-import com.fitset.auth.domain.LoginResult;
-import com.fitset.auth.domain.RegisteredUser;
-import com.fitset.auth.domain.SocialUser;
+import com.fitset.auth.usecase.LoginUseCase;
+import com.fitset.auth.usecase.RefreshTokenUseCase;
+import com.fitset.auth.usecase.output.UserOutput;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
@@ -31,11 +28,9 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 소셜_로그인() throws Exception {
-        SocialUser user = new SocialUser(AuthProvider.KAKAO, "kakao-3812345678", "fitset.user@kakao.com");
-        ReflectionTestUtils.setField(user, "id", LOGIN_USER_ID);
-        given(authService.login(any()))
-                .willReturn(new LoginResult(new RegisteredUser(user, true),
-                        new AuthToken(ACCESS_TOKEN, REFRESH_TOKEN, 900), false, false));
+        given(loginUseCase.execute(any())).willReturn(new LoginUseCase.Output(
+                "Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900, true, false, false,
+                new UserOutput(LOGIN_USER_ID, "KAKAO", "fitset.user@kakao.com")));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -63,6 +58,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
                         .requestFields(
                                 fieldWithPath("provider").type(STRING).description("소셜 공급자 (KAKAO·GOOGLE, 대소문자 무관). 필수"),
                                 fieldWithPath("providerToken").type(STRING).description("소셜 SDK 가 준 공급자 토큰. 필수"),
+                                fieldWithPath("authorizationCode").type(STRING).description("Apple 로그인의 ASAuthorization authorizationCode. 로그인이 성공했을 때만 서버가 교환해 refresh token 을 보관하고 탈퇴 때 revoke 한다. 403(동의 필요) 응답을 받았으면 동의 뒤 같은 코드로 다시 보내면 된다. 다른 공급자는 생략").optional(),
                                 fieldWithPath("consent").type(OBJECT).description("가입 동의. 처음 보는 계정이면 필수, 이미 가입한 계정이면 무시").optional(),
                                 fieldWithPath("consent.version").type(STRING).description("동의 화면 버전. GET /api/v1/users/me/consents 의 version 과 같아야 한다"),
                                 fieldWithPath("consent.ageOver14").type(BOOLEAN).description("[필수] 만 14세 이상"),
@@ -86,7 +82,8 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 액세스_토큰_재발급() throws Exception {
-        given(authService.refresh(any())).willReturn(new AuthToken(ACCESS_TOKEN, REFRESH_TOKEN, 900));
+        given(refreshTokenUseCase.execute(any()))
+                .willReturn(new RefreshTokenUseCase.Output("Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900));
 
         mockMvc.perform(post("/api/v1/auth/token/refresh")
                         .contentType(MediaType.APPLICATION_JSON)

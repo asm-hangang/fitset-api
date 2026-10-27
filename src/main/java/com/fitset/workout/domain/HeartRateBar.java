@@ -1,10 +1,17 @@
 package com.fitset.workout.domain;
 
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 
 public record HeartRateBar(
-        @NotNull @Positive Integer min,
-        @NotNull @Positive Integer max
+        @NotNull Integer min,
+        @NotNull Integer max
 ) {
+
+    public HeartRateBar {
+        if ((min != null && min <= 0) || (max != null && max <= 0)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
 }

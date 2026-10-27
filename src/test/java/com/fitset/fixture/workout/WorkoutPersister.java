@@ -2,7 +2,7 @@ package com.fitset.fixture.workout;
 
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.workout.domain.Workout;
-import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.UUID;
@@ -18,24 +18,24 @@ public final class WorkoutPersister {
     public static UUID persistBenchWorkout(
             EntityManager em,
             UUID userId,
-            UUID workoutTemplateId,
+            UUID routineId,
             Exercise exercise
     ) {
         return persistBenchWorkoutAt(
-                em, userId, workoutTemplateId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
+                em, userId, routineId, exercise, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
     }
 
     public static UUID persistBenchWorkoutAt(
             EntityManager em,
             UUID userId,
-            UUID workoutTemplateId,
+            UUID routineId,
             Exercise exercise,
             Instant startedAt,
             Instant endedAt
     ) {
         return persist(em, WorkoutFixture
-                .benchWorkoutRequest(workoutTemplateId, exercise.getId(), startedAt, endedAt)
-                .toWorkout(userId));
+                .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
+                .toInput(userId).toWorkout());
     }
 
     /** 맨몸 종목은 weight 를 비워 둔다. 중량 볼륨이 쌓이지 않는 기록이 필요한 자리가 쓴다. */
@@ -60,11 +60,12 @@ public final class WorkoutPersister {
             Exercise exercise,
             boolean hideHeartRate
     ) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
-        Workout workout = request.toWorkout(userId);
+        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate)
+                .toInput(userId);
+        Workout workout = input.toWorkout();
         em.persist(workout);
-        request.toHeartRate(workout).ifPresent(em::persist);
-        em.persist(request.toFeed(workout));
+        input.toHeartRate(workout).ifPresent(em::persist);
+        em.persist(input.toFeed(workout));
         em.flush();
         em.clear();
 

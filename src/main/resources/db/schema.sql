@@ -39,6 +39,18 @@ CREATE TABLE IF NOT EXISTS admin_account (
     UNIQUE KEY uk_admin_account_login_id (login_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS admin_access_log (
+    id         BINARY(16)   NOT NULL,
+    admin_id   BINARY(16)   NOT NULL,
+    method     VARCHAR(10)  NOT NULL,
+    uri        VARCHAR(500) NOT NULL,
+    status     INT          NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_admin_access_log_admin_created (admin_id, created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 -- 앱 설정 한 행. 관리자 API 로만 바꾸고(배포 없이), 행이 없으면 최소 버전 0.0.0 으로 본다.
 -- 약관 판(fitset.consent.version)은 서버 검증과 묶여야 해서 여기 두지 않고 application.yaml 에 둔다.
 CREATE TABLE IF NOT EXISTS app_config (
@@ -126,6 +138,18 @@ CREATE TABLE IF NOT EXISTS refresh_token (
     PRIMARY KEY (id),
     UNIQUE KEY uk_refresh_token_user (user_id),
     CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Apple 로그인 사용자의 Apple refresh token. 로그인 때 authorization code 를 교환해 두고, 탈퇴 때 revoke 에 쓴다(심사 지침 5.1.1(v)).
+CREATE TABLE IF NOT EXISTS apple_token (
+    id            BINARY(16)   NOT NULL,
+    user_id       BINARY(16)   NOT NULL,
+    refresh_token VARCHAR(512) NOT NULL,
+    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_apple_token_user (user_id),
+    CONSTRAINT fk_apple_token_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS equipment (
@@ -225,20 +249,6 @@ CREATE TABLE IF NOT EXISTS exercise_muscle (
     UNIQUE KEY uk_exercise_muscle (exercise_id, muscle_id, role),
     CONSTRAINT fk_exercise_muscle_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id),
     CONSTRAINT fk_exercise_muscle_muscle   FOREIGN KEY (muscle_id)   REFERENCES muscle (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
--- 사용자가 즐겨찾기한 종목. exercise 를 참조하므로 exercise 생성 이후에 둔다.
--- uk_user_favorite_exercise: 한 종목은 한 번만 즐겨찾기한다. 서비스가 중복을 거르지만 동시 요청의 보루이자 사용자별 조회용.
-CREATE TABLE IF NOT EXISTS user_favorite_exercise (
-    id          BINARY(16)  NOT NULL,
-    user_id     BINARY(16)  NOT NULL,
-    exercise_id BINARY(16)  NOT NULL,
-    created_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at  DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_user_favorite_exercise (user_id, exercise_id),
-    CONSTRAINT fk_user_favorite_exercise_user     FOREIGN KEY (user_id)     REFERENCES social_user (id),
-    CONSTRAINT fk_user_favorite_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 루틴(운동 템플릿) 계층: workout_template → workout_exercise_template → workout_exercise_set_template.

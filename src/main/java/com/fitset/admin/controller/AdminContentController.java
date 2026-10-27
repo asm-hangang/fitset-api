@@ -1,10 +1,9 @@
 package com.fitset.admin.controller;
 
-import com.fitset._common.dto.PaginationResponse;
-import com.fitset.admin.dto.AdminCommentResponse;
-import com.fitset.admin.dto.AdminFeedResponse;
-import com.fitset.social.service.FeedQueryService;
-import com.fitset.social.service.FeedService;
+import com.fitset.social.usecase.AdminDeleteCommentUseCase;
+import com.fitset.social.usecase.AdminDeleteFeedUseCase;
+import com.fitset.social.usecase.AdminGetLatestCommentsUseCase;
+import com.fitset.social.usecase.AdminGetLatestFeedsUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,36 +18,38 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AdminContentController {
 
-    private final FeedQueryService feedQueryService;
-    private final FeedService feedService;
+    private final AdminGetLatestFeedsUseCase adminGetLatestFeedsUseCase;
+    private final AdminDeleteFeedUseCase adminDeleteFeedUseCase;
+    private final AdminGetLatestCommentsUseCase adminGetLatestCommentsUseCase;
+    private final AdminDeleteCommentUseCase adminDeleteCommentUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/feeds")
-    public PaginationResponse<AdminFeedResponse> getFeeds(
+    public AdminGetLatestFeedsUseCase.Output getFeeds(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedQueryService.getLatestFeeds(page, limit);
+        return adminGetLatestFeedsUseCase.execute(new AdminGetLatestFeedsUseCase.Input(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/admin/feeds/{feedId}")
     public void deleteFeed(@PathVariable UUID feedId) {
-        feedService.deleteFeed(feedId);
+        adminDeleteFeedUseCase.execute(new AdminDeleteFeedUseCase.Input(feedId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/comments")
-    public PaginationResponse<AdminCommentResponse> getComments(
+    public AdminGetLatestCommentsUseCase.Output getComments(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedQueryService.getLatestComments(page, limit);
+        return adminGetLatestCommentsUseCase.execute(new AdminGetLatestCommentsUseCase.Input(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/admin/comments/{commentId}")
     public void deleteComment(@PathVariable UUID commentId) {
-        feedService.deleteComment(commentId);
+        adminDeleteCommentUseCase.execute(new AdminDeleteCommentUseCase.Input(commentId));
     }
 }

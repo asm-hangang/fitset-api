@@ -1,8 +1,8 @@
 package com.fitset.admin.controller;
 
-import com.fitset.admin.dto.UpdateAppConfigRequest;
-import com.fitset.appconfig.dto.AppConfigResponse;
-import com.fitset.appconfig.service.AppConfigService;
+import com.fitset.admin.controller.dto.UpdateAppConfigRequest;
+import com.fitset.appconfig.usecase.AdminUpdateAppConfigUseCase;
+import com.fitset.appconfig.usecase.GetAppConfigUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,17 +16,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AdminAppConfigController {
 
-    private final AppConfigService appConfigService;
+    private final GetAppConfigUseCase getAppConfigUseCase;
+    private final AdminUpdateAppConfigUseCase adminUpdateAppConfigUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/app-config")
-    public AppConfigResponse getAppConfig() {
-        return appConfigService.getAppConfig();
+    public GetAppConfigUseCase.Output getAppConfig() {
+        return getAppConfigUseCase.execute();
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/admin/app-config")
     public void updateAppConfig(@Valid @RequestBody UpdateAppConfigRequest request) {
-        appConfigService.updateAppConfig(request);
+        adminUpdateAppConfigUseCase.execute(request.toInput());
     }
 }

@@ -1,11 +1,9 @@
 package com.fitset.exercise.controller;
 
-import com.fitset._common.dto.ListApiResponse;
-import com.fitset.exercise.dto.EquipmentResponse;
-import com.fitset.exercise.dto.ExerciseDetailResponse;
-import com.fitset.exercise.dto.ExerciseResponse;
-import com.fitset.exercise.dto.MuscleResponse;
-import com.fitset.exercise.service.ExerciseService;
+import com.fitset.exercise.usecase.GetEquipmentsUseCase;
+import com.fitset.exercise.usecase.GetExerciseUseCase;
+import com.fitset.exercise.usecase.GetExercisesUseCase;
+import com.fitset.exercise.usecase.GetMusclesUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,29 +16,32 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ExerciseController {
 
-    private final ExerciseService exerciseService;
+    private final GetExercisesUseCase getExercisesUseCase;
+    private final GetExerciseUseCase getExerciseUseCase;
+    private final GetMusclesUseCase getMusclesUseCase;
+    private final GetEquipmentsUseCase getEquipmentsUseCase;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/exercises")
-    public ListApiResponse<ExerciseResponse> getExercises() {
-        return ListApiResponse.of(exerciseService.getExercises());
+    public GetExercisesUseCase.Output getExercises() {
+        return getExercisesUseCase.execute();
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/exercises/{exerciseId}")
-    public ExerciseDetailResponse getExercise(@PathVariable UUID exerciseId) {
-        return exerciseService.getExercise(exerciseId);
+    public GetExerciseUseCase.Output getExercise(@PathVariable UUID exerciseId) {
+        return getExerciseUseCase.execute(new GetExerciseUseCase.Input(exerciseId));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/muscles")
-    public ListApiResponse<MuscleResponse> getMuscles() {
-        return ListApiResponse.of(exerciseService.getMuscles());
+    public GetMusclesUseCase.Output getMuscles() {
+        return getMusclesUseCase.execute();
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/equipments")
-    public ListApiResponse<EquipmentResponse> getEquipments() {
-        return ListApiResponse.of(exerciseService.getEquipments());
+    public GetEquipmentsUseCase.Output getEquipments() {
+        return getEquipmentsUseCase.execute();
     }
 }

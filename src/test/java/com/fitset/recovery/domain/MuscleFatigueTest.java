@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.within;
 
 import com.fitset.exercise.domain.MuscleRole;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
-import com.fitset.fixture.exercise.MuscleFixture;
+import com.fitset.exercise.domain.MuscleCategory;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -19,8 +19,8 @@ class MuscleFatigueTest {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
 
-    private final Muscle 가슴 = MuscleFixture.chestEntity(UUID.randomUUID());
-    private final Muscle 삼두 = MuscleFixture.tricepsEntity(UUID.randomUUID());
+    private final MuscleCategory 가슴 = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
+    private final MuscleCategory 삼두 = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
     private List<ExerciseMuscle> 종목(UUID exerciseId, MuscleRole 가슴_역할, MuscleRole 삼두_역할) {
         return List.of(new ExerciseMuscle(exerciseId, 가슴.getId(), 가슴_역할),
@@ -31,7 +31,7 @@ class MuscleFatigueTest {
         return new ExerciseLoad(exerciseId, NOW.minus(지난_시간), setCount);
     }
 
-    private double 남은_자극(List<MuscleFatigue> fatigues, Muscle muscle) {
+    private double 남은_자극(List<MuscleFatigue> fatigues, MuscleCategory muscle) {
         return fatigues.stream()
                 .filter(fatigue -> fatigue.muscleId().equals(muscle.getId()))
                 .findFirst()
@@ -86,7 +86,7 @@ class MuscleFatigueTest {
             UUID benchId = UUID.randomUUID();
 
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
-                    List.of(기록(benchId, 4, Duration.ofHours(MuscleFixture.CHEST_HALF_LIFE_HOURS))),
+                    List.of(기록(benchId, 4, Duration.ofHours(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS))),
                     종목(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY),
                     List.of(가슴, 삼두), NOW);
 
@@ -110,8 +110,8 @@ class MuscleFatigueTest {
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), List.of(), List.of(가슴, 삼두), NOW);
 
             assertThat(fatigues).extracting(MuscleFatigue::halfLife)
-                    .containsExactly(new HalfLife(MuscleFixture.CHEST_HALF_LIFE_HOURS),
-                            new HalfLife(MuscleFixture.TRICEPS_HALF_LIFE_HOURS));
+                    .containsExactly(new HalfLife(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS),
+                            new HalfLife(MuscleCategoryFixture.TRICEPS_HALF_LIFE_HOURS));
         }
     }
 }

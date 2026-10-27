@@ -1,6 +1,8 @@
 package com.fitset.workout.domain;
 
 import com.fitset._common.domain.BaseEntity;
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -17,6 +19,9 @@ import org.hibernate.type.SqlTypes;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class WorkoutHeartRate extends BaseEntity {
+
+    private static final int BAR_COUNT = 40;
+    private static final int ZONE_COUNT = 5;
 
     @Column(name = "workout_id", nullable = false, unique = true)
     private UUID workoutId;
@@ -45,6 +50,10 @@ public class WorkoutHeartRate extends BaseEntity {
             List<HeartRateBar> bars,
             List<Integer> zoneSeconds
     ) {
+        if (averageBpm <= 0 || maxBpm <= 0 || bars.size() != BAR_COUNT || zoneSeconds.size() != ZONE_COUNT
+                || zoneSeconds.stream().anyMatch(seconds -> seconds < 0)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         this.workoutId = workout.getId();
         this.userId = workout.getUserId();
         this.averageBpm = averageBpm;

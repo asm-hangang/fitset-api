@@ -1,10 +1,10 @@
 package com.fitset.fixture.exercise;
 
 import com.fitset.exercise.domain.MuscleRole;
-import com.fitset.exercise.domain.Equipment;
+import com.fitset.exercise.domain.EquipmentCategory;
 import com.fitset.exercise.domain.Exercise;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.UUID;
@@ -13,16 +13,16 @@ public final class ExercisePersister {
 
     private ExercisePersister() {}
 
-    public static List<Equipment> persistDefaults(EntityManager em) {
-        List<Equipment> entities = EquipmentFixture.defaultEntities();
+    public static List<EquipmentCategory> persistDefaults(EntityManager em) {
+        List<EquipmentCategory> entities = EquipmentCategoryFixture.defaultEntities();
         entities.forEach(em::persist);
         em.flush();
 
         return entities;
     }
 
-    public static List<Muscle> persistDefaultMuscles(EntityManager em) {
-        List<Muscle> entities = MuscleFixture.defaultEntities();
+    public static List<MuscleCategory> persistDefaultMuscles(EntityManager em) {
+        List<MuscleCategory> entities = MuscleCategoryFixture.defaultEntities();
         entities.forEach(em::persist);
         em.flush();
 
@@ -30,9 +30,9 @@ public final class ExercisePersister {
     }
 
     public static Exercise persistBenchPress(EntityManager em) {
-        Equipment barbell = EquipmentFixture.barbellEntity();
-        Muscle chest = MuscleFixture.chestEntity();
-        Muscle triceps = MuscleFixture.tricepsEntity();
+        EquipmentCategory barbell = EquipmentCategoryFixture.barbellEntity();
+        MuscleCategory chest = MuscleCategoryFixture.chestEntity();
+        MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity();
         em.persist(barbell);
         em.persist(chest);
         em.persist(triceps);

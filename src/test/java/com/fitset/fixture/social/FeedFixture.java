@@ -2,10 +2,12 @@ package com.fitset.fixture.social;
 
 import com.fitset.social.domain.Feed;
 import com.fitset.social.domain.FeedVisibility;
-import com.fitset.social.dto.CreateCommentRequest;
+import com.fitset.social.controller.dto.CreateCommentRequest;
 import com.fitset.fixture.workout.WorkoutFixture;
-import com.fitset.workout.dto.CreateWorkoutRequest;
+import com.fitset.workout.domain.Workout;
+import com.fitset.workout.usecase.CreateWorkoutUseCase;
 import java.util.UUID;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class FeedFixture {
 
@@ -24,14 +26,36 @@ public final class FeedFixture {
     }
 
     public static Feed benchFeed(UUID userId, FeedVisibility visibility, boolean hideWeight) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight);
+        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight)
+                .toInput(userId);
 
-        return request.toFeed(request.toWorkout(userId));
+        return input.toFeed(input.toWorkout());
     }
 
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
+        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate)
+                .toInput(userId);
 
-        return request.toFeed(request.toWorkout(userId));
+        return input.toFeed(input.toWorkout());
+    }
+
+    /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
+    public static Workout benchWorkout(UUID userId) {
+        Workout workout = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
+                .toInput(userId)
+                .toWorkout();
+        ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
+
+        return workout;
+    }
+
+    /** 저장된 것처럼 id 가 심긴, 주어진 기록의 공개 피드. */
+    public static Feed benchFeed(Workout workout) {
+        Feed feed = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
+                .toInput(workout.getUserId())
+                .toFeed(workout);
+        ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
+
+        return feed;
     }
 }

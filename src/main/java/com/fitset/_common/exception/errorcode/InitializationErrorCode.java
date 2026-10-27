@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum InitializationErrorCode {
 
-    MEDIA_BASE_URL_EMPTY("미디어 base-url 이 입력되지 않았습니다"),
+    MEDIA_PROPERTIES_EMPTY("미디어 base-url·bucket 이 입력되지 않았습니다"),
     TEST_LOGIN_PROVIDER_USER_ID_EMPTY("테스트 로그인 provider-user-id 가 입력되지 않았습니다"),
     CONSENT_VERSION_EMPTY("동의 화면 version 이 입력되지 않았습니다"),
 
@@ -22,6 +22,9 @@ public enum InitializationErrorCode {
     OAUTH_KAKAO_ADMIN_KEY_EMPTY("카카오 admin-key 가 입력되지 않았습니다"),
     OAUTH_GOOGLE_PROPERTIES_EMPTY("구글 OAuth 구성 요소들이 입력되지 않았습니다"),
     OAUTH_GOOGLE_CLIENT_ID_EMPTY("구글 client-id 가 입력되지 않았습니다"),
+    OAUTH_APPLE_PROPERTIES_EMPTY("애플 OAuth 구성 요소들이 입력되지 않았습니다"),
+    OAUTH_APPLE_CLIENT_IDS_EMPTY("애플 client-ids 가 입력되지 않았습니다"),
+    OAUTH_APPLE_KEY_EMPTY("애플 Sign in with Apple 키(team-id·key-id·private-key)가 입력되지 않았습니다"),
 
     ML_MODEL_PROPERTIES_EMPTY("운동 인식 모델 구성 요소들이 입력되지 않았습니다");
 

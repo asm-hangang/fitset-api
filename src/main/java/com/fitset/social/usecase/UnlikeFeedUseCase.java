@@ -1,0 +1,33 @@
+package com.fitset.social.usecase;
+
+import com.fitset._common.exception.custom.FitsetClientErrorException;
+import com.fitset._common.exception.errorcode.ClientErrorCode;
+import com.fitset.social.repository.FeedLikeRepository;
+import com.fitset.social.repository.FeedRepository;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+@Transactional
+public class UnlikeFeedUseCase {
+
+    private final FeedRepository feedRepository;
+    private final FeedLikeRepository feedLikeRepository;
+
+    public record Input(
+            UUID loginUserId,
+            UUID feedId
+    ) {
+    }
+
+    public void execute(Input input) {
+        if (!feedRepository.existsById(input.feedId())) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
+        }
+
+        feedLikeRepository.deleteByFeedIdAndUserId(input.feedId(), input.loginUserId());
+    }
+}

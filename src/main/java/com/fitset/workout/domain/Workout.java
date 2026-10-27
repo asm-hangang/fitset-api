@@ -9,7 +9,7 @@ import com.fitset._common.exception.custom.FitsetClientErrorException;
 import com.fitset._common.exception.errorcode.ClientErrorCode;
 import com.fitset._common.domain.BaseEntity;
 import com.fitset.exercise.domain.ExerciseMuscle;
-import com.fitset.exercise.domain.Muscle;
+import com.fitset.exercise.domain.MuscleCategory;
 import com.fitset.exercise.domain.MuscleRole;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -36,6 +36,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(
@@ -49,6 +50,7 @@ public class Workout extends BaseEntity {
     private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final int FULL_ACTIVATION = 100;
+    private static final int MAX_EXERCISES = 100;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -57,7 +59,7 @@ public class Workout extends BaseEntity {
     private UUID clientId;
 
     @Column(name = "workout_template_id")
-    private UUID workoutTemplateId;
+    private UUID routineId;
 
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
@@ -76,12 +78,13 @@ public class Workout extends BaseEntity {
 
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
+    @BatchSize(size = 100)
     private final List<WorkoutExercise> exercises = new ArrayList<>();
 
     public Workout(
             UUID userId,
             UUID clientId,
-            UUID workoutTemplateId,
+            UUID routineId,
             Instant startedAt,
             Instant endedAt,
             int activeDuration
@@ -89,13 +92,16 @@ public class Workout extends BaseEntity {
         verifyPeriod(startedAt, endedAt, activeDuration);
         this.userId = userId;
         this.clientId = clientId;
-        this.workoutTemplateId = workoutTemplateId;
+        this.routineId = routineId;
         this.startedAt = startedAt;
         this.endedAt = endedAt;
         this.activeDuration = activeDuration;
     }
 
     private static void verifyPeriod(Instant startedAt, Instant endedAt, int activeDuration) {
+        if (activeDuration < 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         if (endedAt.isBefore(startedAt)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
@@ -121,7 +127,7 @@ public class Workout extends BaseEntity {
     }
 
     public void replaceWith(Workout source) {
-        this.workoutTemplateId = source.workoutTemplateId;
+        this.routineId = source.routineId;
         this.startedAt = source.startedAt;
         this.endedAt = source.endedAt;
         this.activeDuration = source.activeDuration;
@@ -138,6 +144,9 @@ public class Workout extends BaseEntity {
     }
 
     public WorkoutExercise addExercise(UUID exerciseId) {
+        if (exercises.size() >= MAX_EXERCISES) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         WorkoutExercise exercise = new WorkoutExercise(this, exerciseId, exercises.size());
         exercises.add(exercise);
 
@@ -160,6 +169,10 @@ public class Workout extends BaseEntity {
                 .intValue();
     }
 
+    public int pause() {
+        return (int) Duration.between(startedAt, endedAt).toSeconds() - activeDuration;
+    }
+
     public int setCount() {
         return exercises.stream().mapToInt(exercise -> exercise.getSets().size()).sum();
     }
@@ -173,13 +186,13 @@ public class Workout extends BaseEntity {
                 .orElse(null);
     }
 
-    public List<Muscle> primaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+    public List<MuscleCategory> primaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<MuscleCategory> muscles) {
         return musclesOf(MuscleRole.PRIMARY, exerciseMuscles, muscles);
     }
 
-    public List<Muscle> secondaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+    public List<MuscleCategory> secondaryMuscles(List<ExerciseMuscle> exerciseMuscles, List<MuscleCategory> muscles) {
         Set<UUID> primaryIds = primaryMuscles(exerciseMuscles, muscles).stream()
-                .map(Muscle::getId)
+                .map(MuscleCategory::getId)
                 .collect(toUnmodifiableSet());
 
         return musclesOf(MuscleRole.SECONDARY, exerciseMuscles, muscles).stream()
@@ -187,8 +200,12 @@ public class Workout extends BaseEntity {
                 .toList();
     }
 
-    private List<Muscle> musclesOf(MuscleRole role, List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
-        Map<UUID, Muscle> muscleById = muscles.stream().collect(toMap(Muscle::getId, identity()));
+    private List<MuscleCategory> musclesOf(
+            MuscleRole role,
+            List<ExerciseMuscle> exerciseMuscles,
+            List<MuscleCategory> muscles
+    ) {
+        Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
         return exercises.stream()
                 .flatMap(exercise -> exerciseMuscles.stream()
@@ -217,17 +234,17 @@ public class Workout extends BaseEntity {
                         entry -> (int) Math.round(entry.getValue() / maxEffectiveSets * FULL_ACTIVATION)));
     }
 
-    public String title(List<ExerciseMuscle> exerciseMuscles, List<Muscle> muscles) {
+    public String title(List<ExerciseMuscle> exerciseMuscles, List<MuscleCategory> muscles) {
         ZonedDateTime started = startedAt.atZone(KST);
         String weekday = started.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.KOREAN);
         String timeOfDay = timeOfDayOf(started.getHour());
-        List<Muscle> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
+        List<MuscleCategory> primaryMuscles = primaryMuscles(exerciseMuscles, muscles);
         if (primaryMuscles.isEmpty()) {
             return "%s %s 운동".formatted(weekday, timeOfDay);
         }
 
         return "%s %s %s 운동".formatted(
-                weekday, timeOfDay, primaryMuscles.stream().map(Muscle::getName).collect(joining("·")));
+                weekday, timeOfDay, primaryMuscles.stream().map(MuscleCategory::getName).collect(joining("·")));
     }
 
     private static String timeOfDayOf(int hour) {

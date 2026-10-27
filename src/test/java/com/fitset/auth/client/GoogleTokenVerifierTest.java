@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,8 @@ class GoogleTokenVerifierTest {
     private GoogleTokenVerifier verifier() {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
-                new OAuthProperties.Google(CERTS_URI, CLIENT_ID));
+                new OAuthProperties.Google(CERTS_URI, CLIENT_ID),
+                new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
         return new GoogleTokenVerifier(properties, restClient, new MockEnvironment());
     }
 
@@ -66,7 +68,8 @@ class GoogleTokenVerifierTest {
         void clientId_가_비면_예외() {
             OAuthProperties properties = new OAuthProperties(
                     new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
-                    new OAuthProperties.Google(CERTS_URI, " "));
+                    new OAuthProperties.Google(CERTS_URI, " "),
+                    new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
             MockEnvironment environment = new MockEnvironment();
             environment.setActiveProfiles("prod");
 

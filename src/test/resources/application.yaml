@@ -23,6 +23,7 @@ spring:
 fitset:
   media:
     base-url: https://cdn.test
+    bucket: media-test
   jwt:
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
@@ -35,6 +36,11 @@ fitset:
     google:
       certs-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: fitset-test-client-id
+    apple:
+      certs-uri: https://appleid.apple.com/auth/keys
+      token-uri: https://appleid.apple.com/auth/token
+      revoke-uri: https://appleid.apple.com/auth/revoke
+      client-ids: com.fitset.test
   ml-model:
     server-base-url: https://ml.test
     env: dev
