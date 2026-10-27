@@ -509,7 +509,7 @@ public class FitsetClientErrorException extends FitsetErrorResponseException {
 - `@RestControllerAdvice` 한 곳에서 예외 → 규약(api-conventions §5 오류 응답)의 `error` 포맷으로 변환한다.
 - **모든 응답은 로그를 남긴다.** 4xx 는 `warn`(메시지만), 5xx 는 `error`(스택트레이스까지). 로그 없이 나가는 응답이 있으면 장애를 사후에 추적할 수 없다.
 - **5xx 는 `SlackErrorNotifier` 로 알린다.** 에러 코드·요청 경로·예외·`trace_id` 를 비동기로 보낸다. 웹훅(`fitset.slack.error-webhook-url`)이 비면 보내지 않는다.
-- 요청·응답 본문은 `RequestLoggingFilter` 가, 외부 공급자 호출은 `ClientLoggingInterceptor` 가 한 줄씩 남긴다. 핸들러가 다시 남기지 않는다.
+- API 호출은 `RequestLoggingFilter` 가, 외부 공급자 호출은 `ClientLoggingInterceptor` 가 메서드·경로·상태·소요시간을 한 줄씩 남긴다. **요청·응답 본문은 남기지 않는다** — 토큰·이메일·건강정보가 섞여 들어가고 로그는 Datadog(미국)으로 나간다. 핸들러가 다시 남기지 않는다.
 - 처리 대상:
   - `FitsetClientErrorException` → 해당 `ClientErrorCode`의 상태·코드로 응답 + `warn`.
   - `FitsetServerErrorException` → 해당 `ServerErrorCode`의 상태·코드로 응답 + `error`.
