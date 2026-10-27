@@ -23,14 +23,14 @@
 5. **리뷰** — 리뷰어를 지정한다. 리뷰 반영 커밋도 같은 브랜치에 쌓는다.
 6. **CI** — PR 의 CI 가 green 인 것을 확인한다. 빨간 상태로 머지하지 않는다.
 7. **머지** — Squash and merge. 머지 후 토픽 브랜치는 삭제한다.
-8. **dev 배포** — `develop` 머지로 CD(`.github/workflows/cd.yml`)가 돈다. 이미지를 ECR 에 올리고(태그=커밋 SHA) EKS 클러스터 `fitset` 의 `fitset-dev` 네임스페이스에 `kubectl apply -k deploy/k8s/overlays/dev` 로 배포한 뒤 롤아웃을 기다린다(실패 시 자동 롤백). 앱 매니페스트는 `deploy/k8s/`(Kustomize base·overlay)에서만 고친다. 비밀값은 SSM `/fitset/dev/*` 를 ExternalSecret 이 가져온다 — 새 환경변수가 비밀이면 SSM 에 넣고 `overlays/dev/externalsecret.yaml` 에, 아니면 `overlays/dev/patch-deployment.yaml` 에 더한다. 클러스터·공용 구성요소는 `asm-hangang/fitset-platform` 레포에 있다. 배포본은 `https://api-dev.fitset.kro.kr`.
+8. **dev 배포** — `develop` 머지로 CD(`.github/workflows/cd.yml`)가 돈다. 이미지 두 개를 ECR `fitset-api` 저장소에 올리고(앱 태그=커밋 SHA, 관리자 태그=`admin-`커밋 SHA) EKS 클러스터 `fitset` 의 `fitset-dev` 네임스페이스에 `kubectl apply -k deploy/k8s/overlays/dev` 로 배포한 뒤 `fitset-api`·`fitset-admin` 롤아웃을 기다린다(실패 시 둘 다 자동 롤백). 관리자 매니페스트는 `deploy/k8s/admin`, dev Ingress 가 `/api/v1/admin` 만 `fitset-admin` 으로 보낸다. prod 오버레이에는 아직 관리자 API 가 없다. 앱 매니페스트는 `deploy/k8s/`(Kustomize base·overlay)에서만 고친다. 비밀값은 SSM `/fitset/dev/*` 를 ExternalSecret 이 가져온다 — 새 환경변수가 비밀이면 SSM 에 넣고 `overlays/dev/externalsecret.yaml` 에, 아니면 `overlays/dev/patch-deployment.yaml` 에 더한다. 클러스터·공용 구성요소는 `asm-hangang/fitset-platform` 레포에 있다. 배포본은 `https://api-dev.fitset.kro.kr`.
 9. **prod 배포** — `develop` → `main` PR 을 일반 머지(merge commit, squash 금지)한 뒤, CD 를 `main` 에서 수동 실행한다(`main` 머지만으로는 배포되지 않는다). 매니페스트는 `deploy/k8s/overlays/prod`(네임스페이스 `fitset-prod`, `prod` 노드그룹, `api.fitset.kro.kr`), 비밀값은 SSM `/fitset/prod/*`. **스키마가 바뀌는 변경은 배포 전에 해당 환경 DB 에 직접 적용해 둔다** — 부팅 시 스키마 자동 실행은 없고 `ddl-auto: validate` 가 컬럼 불일치를 부팅 실패로 막는다. `fitset-core/domain/src/main/resources/db/schema.sql` 은 현재 스키마를 적어 두는 참고 파일이지 적용 수단이 아니므로 함께 갱신한다.
 
 ## 핵심 요약
 
 - 응답은 DTO 그대로(목록은 `items`, 페이지는 `items`+`hasNext`) / 실패는 `code`·`message`·`details`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
-- Gradle 멀티모듈. `fitset-core:domain`(`com.fitset.core.domain` — 엔티티·리포지토리·예외) · `fitset-core:infra`(`com.fitset.core.infra` — 실행 모듈이 `@EnableFitsetConfig` 로 골라 켜는 공통 설정) · `fitset-api`(`com.fitset.api` — 실행 jar). 모듈 사이는 `implementation` 만, core 에 유스케이스를 두지 않는다.
+- Gradle 멀티모듈. `fitset-core:domain`(`com.fitset.core.domain` — 엔티티·리포지토리·예외) · `fitset-core:infra`(`com.fitset.core.infra` — 실행 모듈이 `@EnableFitsetConfig` 로 골라 켜는 공통 설정) · 실행 jar `fitset-api`(`com.fitset.api` — 앱 API) · `fitset-admin`(`com.fitset.admin` — `/api/v1/admin/**`). 모듈 사이는 `implementation` 만, core 에 유스케이스를 두지 않고, 두 실행 모듈은 서로를 보지 않는다.
 - 계층은 `controller` → `usecase` → (`service`) → `repository`/`dao`. 유스케이스가 흐름·`Input`/`Output`·트랜잭션 경계를 갖고 리포지토리를 직접 쓴다. 서비스는 둘 이상의 유스케이스가 공유하는 규칙만(`RoutineService.getRoutine`), 필요할 때만 만든다. 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 모든 feature 가 이 구조를 따른다(2026-10-25 이관 완료).
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
 - 유스케이스 안 `Input` 이 엔티티를 만들고(`toRoutine()`), `Output.of(...)` 가 조회 결과를 조립한다. 본문 DTO 는 `controller/dto/XxxRequest.toInput(...)`. 검증 애너테이션은 비었는지(`@NotNull`·`@NotBlank`·`@NotEmpty`)만 걸고, 값 범위·개수 상한은 도메인이 `INVALID_REQUEST` 로 막는다.

@@ -1,0 +1,74 @@
+server:
+  # SIGTERM 을 받으면 진행 중인 요청을 마치고 종료한다.
+  shutdown: graceful
+  # ALB 가 TLS 를 끊고 평문으로 넘긴다. 보안그룹이 ALB 에서 온 요청만 받으므로 X-Forwarded-* 를 믿는다.
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 1KB
+
+spring:
+  application:
+    name: fitset-admin
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
+  config:
+    # 가입 동의 버전처럼 앱 API 와 같아야 하는 값
+    import: classpath:fitset-consent.yaml
+
+  servlet:
+    multipart:
+      # 썸네일 업로드 상한. 넘으면 413.
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+  lifecycle:
+    # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
+    timeout-per-shutdown-phase: 20s
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        # 시각 컬럼을 항상 UTC 로 읽고 쓴다. 앱 API 와 같아야 같은 행을 같은 시각으로 읽는다.
+        jdbc:
+          time_zone: UTC
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
+
+fitset:
+  media:
+    base-url: ${MEDIA_BASE_URL:}   # 종목 미디어 CDN. 미설정 시 기동을 막는다(로컬은 application-local.yaml 기본값).
+    bucket: fitset-exercise-media   # 위 CDN 의 원본 버킷. 썸네일을 여기에 새 키로 넣는다(dev·prod 공용이라 덮어쓰지 않는다).
+  jwt:
+    # 앱 API 와 같은 RS256 키로 관리자 토큰을 발급·검증한다. dev·prod 는 미주입 시 기동을 막는다.
+    private-key: ${JWT_PRIVATE_KEY:}
+    key-id: ${JWT_KEY_ID:}
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
+  slack:
+    error-webhook-url: ${SLACK_ERROR_WEBHOOK_URL:}   # 500 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
+
+# Swagger UI 는 문서 테스트가 만든 정적 스펙(static/api/docs/openapi3.yaml)만 보여 준다.
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  paths-to-match: /api/docs
+  swagger-ui:
+    path: /api/swagger-ui.html
+    url: /api/docs/openapi3.yaml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

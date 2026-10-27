@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
+import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
 import com.fitset.core.domain.fixture.user.UserPersister;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -90,6 +91,17 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/users/me/profile"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        }
+
+        @Test
+        void 관리자_토큰이면_401_UNAUTHORIZED() throws Exception {
+            // given
+            UUID adminId = AdminAccountPersister.persistAdmin(em);
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/me/profile")
+                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+                    .andExpect(status().isUnauthorized());
         }
     }
 

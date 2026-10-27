@@ -21,6 +21,8 @@ env:
   DEPLOY_ENV: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
   K8S_NAMESPACE: ${{ github.ref_name == 'main' && 'fitset-prod' || 'fitset-dev' }}
   HOST: ${{ github.ref_name == 'main' && 'api.fitset.kro.kr' || 'api-dev.fitset.kro.kr' }}
+  # 관리자 API(fitset-admin)는 dev 오버레이에만 있다. prod 오버레이에 넣을 때 함께 true 로 바꾼다.
+  ADMIN_ENABLED: ${{ github.ref_name == 'main' && 'false' || 'true' }}
 
 jobs:
   deploy:
@@ -48,15 +50,26 @@ jobs:
 
       # 같은 커밋으로 다시 돌릴 때(workflow_dispatch) 이미 올라간 태그를 덮어쓰려다
       # immutable tag 로 실패한다. 있으면 빌드를 건너뛰고 배포만 한다.
+      # 관리자 이미지는 같은 저장소에 admin- 접두어 태그로 올린다. 이미지마다 따로 확인한다.
       - name: Check image exists
         id: exists
         run: |
-          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
-               --image-ids imageTag=${{ github.sha }} >/dev/null 2>&1; then
+          has() {
+            aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$1" >/dev/null 2>&1
+          }
+          API=missing; ADMIN=skip
+          has "${{ github.sha }}" && API=found
+          if [ "$ADMIN_ENABLED" = "true" ]; then
+            ADMIN=missing
+            has "admin-${{ github.sha }}" && ADMIN=found
+          fi
+          echo "api=$API" >> "$GITHUB_OUTPUT"
+          echo "admin=$ADMIN" >> "$GITHUB_OUTPUT"
+          if [ "$API" = "missing" ] || [ "$ADMIN" = "missing" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          else
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "이미 올라간 이미지다 — 빌드를 건너뛴다"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Set up JDK 25 (Corretto)
@@ -82,9 +95,17 @@ jobs:
         run: |
           # 태그는 커밋 SHA 만 단다. latest 처럼 움직이는 태그를 쓰면
           # 박스에 떠 있는 이미지가 어느 커밋인지 되짚을 수 없다.
-          IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
-          docker build --platform linux/amd64 -f deploy/Dockerfile -t "$IMAGE" .
-          docker push "$IMAGE"
+          build() {  # 모듈 태그
+            IMAGE="$REGISTRY/$ECR_REPOSITORY:$2"
+            docker build --platform linux/amd64 -f deploy/Dockerfile --build-arg MODULE="$1" -t "$IMAGE" .
+            docker push "$IMAGE"
+          }
+          if [ "${{ steps.exists.outputs.api }}" = "missing" ]; then
+            build fitset-api "${{ github.sha }}"
+          fi
+          if [ "${{ steps.exists.outputs.admin }}" = "missing" ]; then
+            build fitset-admin "admin-${{ github.sha }}"
+          fi
 
       - name: 이미지 단계 종료 시각
         id: timer-build
@@ -98,22 +119,32 @@ jobs:
 
           # 레포의 매니페스트는 IMAGE_TAG 자리표시자로 두고, 배포할 때만 커밋 SHA 로 채운다.
           OVERLAY=deploy/k8s/overlays/$DEPLOY_ENV
-          sed -i "s/IMAGE_TAG/${{ github.sha }}/g" "$OVERLAY/kustomization.yaml" "$OVERLAY/patch-deployment.yaml"
+          sed -i "s/IMAGE_TAG/${{ github.sha }}/g" "$OVERLAY"/kustomization.yaml "$OVERLAY"/patch-*.yaml
           kubectl apply -k "$OVERLAY"
 
       - name: Wait for rollout
         id: rollout
         run: |
           # 새 파드가 readiness 를 통과해야 옛 파드가 내려간다(maxUnavailable 0).
-          # 5분 안에 안 되면 원인을 남기고 이전 ReplicaSet 으로 되돌린다.
-          if kubectl -n "$K8S_NAMESPACE" rollout status deployment/fitset-api --timeout=5m; then
+          # 5분 안에 안 되면 원인을 남기고, 같은 커밋으로 올린 Deployment 를 모두 이전 ReplicaSet 으로 되돌린다.
+          DEPLOYMENTS="fitset-api"
+          if [ "$ADMIN_ENABLED" = "true" ]; then DEPLOYMENTS="$DEPLOYMENTS fitset-admin"; fi
+          FAILED=""
+          for d in $DEPLOYMENTS; do
+            kubectl -n "$K8S_NAMESPACE" rollout status "deployment/$d" --timeout=5m || FAILED="$FAILED $d"
+          done
+          if [ -z "$FAILED" ]; then
             exit 0
           fi
-          kubectl -n "$K8S_NAMESPACE" describe deployment/fitset-api | tail -30 || true
-          kubectl -n "$K8S_NAMESPACE" get pods -l app=fitset-api -o wide || true
-          kubectl -n "$K8S_NAMESPACE" logs -l app=fitset-api --tail=100 --all-containers --prefix || true
+          for d in $FAILED; do
+            kubectl -n "$K8S_NAMESPACE" describe "deployment/$d" | tail -30 || true
+            kubectl -n "$K8S_NAMESPACE" get pods -l "app=$d" -o wide || true
+            kubectl -n "$K8S_NAMESPACE" logs -l "app=$d" --tail=100 --all-containers --prefix || true
+          done
           kubectl -n "$K8S_NAMESPACE" get events --sort-by=.lastTimestamp | tail -20 || true
-          kubectl -n "$K8S_NAMESPACE" rollout undo deployment/fitset-api || true
+          for d in $DEPLOYMENTS; do
+            kubectl -n "$K8S_NAMESPACE" rollout undo "deployment/$d" || true
+          done
           exit 1
 
       - name: Verify through ALB
@@ -126,15 +157,36 @@ jobs:
           #
           # DNS 대신 Ingress 가 받은 ALB 주소로 직접 붙는다. 도메인 레코드가 아직 없어도 확인된다.
           ALB=$(kubectl -n "$K8S_NAMESPACE" get ingress fitset-api -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          code() {
+            curl -s -o /dev/null -w '%{http_code}' --max-time 10 --connect-to "$HOST:443:$ALB:443" "https://$HOST$1" || echo 000
+          }
+          API_OK=false
           for i in $(seq 1 20); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --connect-to "$HOST:443:$ALB:443" "https://$HOST/api/v3/api-docs" || echo 000)
-            echo "시도 $i: $CODE"
+            CODE=$(code /api/v3/api-docs)
+            echo "앱 API 시도 $i: $CODE"
             case "$CODE" in
               000|5*) sleep 10 ;;
-              *) echo "ALB 를 통해 응답을 받았다 ($CODE)"; exit 0 ;;
+              *) echo "ALB 를 통해 앱 API 응답을 받았다 ($CODE)"; API_OK=true; break ;;
             esac
           done
-          echo "::error::ALB 를 통한 확인에 실패했다"
+          if [ "$API_OK" != "true" ]; then
+            echo "::error::ALB 를 통한 앱 API 확인에 실패했다"
+            exit 1
+          fi
+          if [ "$ADMIN_ENABLED" != "true" ]; then
+            exit 0
+          fi
+          # 관리자 경로가 fitset-admin 으로 가면 토큰이 없어 401 이다. 앱 API 로 잘못 가면 404 가 나온다.
+          for i in $(seq 1 20); do
+            CODE=$(code /api/v1/admin/me)
+            echo "관리자 API 시도 $i: $CODE"
+            if [ "$CODE" = "401" ]; then
+              echo "ALB 를 통해 관리자 API 응답을 받았다 ($CODE)"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::ALB 를 통한 관리자 API 확인에 실패했다"
           exit 1
 
       - name: 핏봇 배포 결과 알림
@@ -144,7 +196,7 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           START_TS: ${{ steps.timer.outputs.start }}
           BUILT_TS: ${{ steps.timer-build.outputs.built }}
-          SERVICE: fitset-api (${{ github.ref_name == 'main' && 'prod' || 'dev' }})
+          SERVICE: ${{ github.ref_name == 'main' && 'fitset-api (prod)' || 'fitset-api·fitset-admin (dev)' }}
           TARGET_URL: https://${{ env.HOST }}
           FAILED_STEP: ${{ steps.deploy.outcome == 'failure' && 'EKS 배포' || steps.rollout.outcome == 'failure' && '롤아웃(자동 롤백됨)' || steps.exists.outcome == 'failure' && '이미지 확인' || '이미지 빌드·검증' }}
         run: |

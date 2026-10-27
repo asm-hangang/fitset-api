@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fitset-admin
+spec:
+  template:
+    metadata:
+      labels:
+        tags.datadoghq.com/env: dev
+        tags.datadoghq.com/version: IMAGE_TAG
+    spec:
+      nodeSelector:
+        pool: dev
+      containers:
+        - name: fitset-admin
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: dev
+            - name: DD_ENV
+              value: dev
+            - name: DD_VERSION
+              value: IMAGE_TAG
