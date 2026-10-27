@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: fitset-admin
+
+  datasource:
+    url: jdbc:h2:mem:fitset-admin;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
+
+fitset:
+  media:
+    base-url: https://cdn.test
+    bucket: media-test
+  jwt:
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
+  consent:
+    version: "2026-10-23"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

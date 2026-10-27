@@ -1,0 +1,25 @@
+package com.fitset.admin.fixture.workout;
+
+import com.fitset.core.domain.workout.Workout;
+import com.fitset.core.domain.workout.WorkoutExercise;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+public final class WorkoutFixture {
+
+    public static final Instant STARTED_AT = Instant.parse("2026-07-03T09:00:00Z");
+    public static final Instant ENDED_AT = Instant.parse("2026-07-03T10:05:00Z");
+    public static final int ACTIVE_DURATION_SECONDS = 3600;
+
+    private WorkoutFixture() {}
+
+    /** 앱이 기록을 저장할 때와 같은 애그리거트 메서드로 만든 벤치프레스 두 세트 기록. */
+    public static Workout benchWorkout(UUID userId, UUID exerciseId, Instant startedAt, Instant endedAt) {
+        Workout workout = new Workout(userId, UUID.randomUUID(), null, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
+        WorkoutExercise exercise = workout.addExercise(exerciseId);
+        exercise.addSet(new BigDecimal("60.00"), 10, 45, 90);
+        exercise.addSet(new BigDecimal("60.00"), 8, 40, 0);
+        return workout;
+    }
+}

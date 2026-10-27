@@ -27,11 +27,9 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
-  servlet:
-    multipart:
-      # 관리자 썸네일 업로드 상한. 넘으면 413.
-      max-file-size: 5MB
-      max-request-size: 5MB
+  config:
+    # 가입 동의 버전처럼 관리자 API 와 같아야 하는 값
+    import: classpath:fitset-consent.yaml
 
   lifecycle:
     # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
@@ -60,9 +58,6 @@ fitset:
     key-id: ${JWT_KEY_ID:}
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
-  consent:
-    # 가입 동의 화면(이용약관·처리방침) 버전. 약관이 바뀌면 올린다 — 이 버전에 동의한 기록이 없는 사용자는 로그인 응답에 consentRequired 가 붙는다.
-    version: "2026-10-23"
   oauth:
     kakao:
       user-info-uri: https://kapi.kakao.com/v2/user/me

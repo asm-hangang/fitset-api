@@ -10,13 +10,14 @@
 
 ## 패키지 구조
 
-**Gradle 멀티모듈이다.** 엔티티·리포지토리와 공통 설정은 `fitset-core` 에, API 는 실행 모듈 `fitset-api` 에 둔다. 패키지 이름은 모듈 경로를 따른다(`fitset-core:domain` → `com.fitset.core.domain`). 모듈 안에서는 feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다.
+**Gradle 멀티모듈이다.** 엔티티·리포지토리와 공통 설정은 `fitset-core` 에, API 는 실행 모듈 `fitset-api`(앱)·`fitset-admin`(관리자 웹)에 둔다. 두 실행 모듈은 서로를 보지 않는다. 패키지 이름은 모듈 경로를 따른다(`fitset-core:domain` → `com.fitset.core.domain`). 모듈 안에서는 feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다.
 
 | 모듈 | 패키지 | 의존 | 담는 것 |
 | --- | --- | --- | --- |
 | `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티·리포지토리·예외. 유스케이스는 두지 않는다 |
 | `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정 |
-| `fitset-api` | `com.fitset.api` | domain · infra | 컨트롤러·유스케이스·서비스·클라이언트. 실행 jar |
+| `fitset-api` | `com.fitset.api` | domain · infra | 앱이 부르는 컨트롤러·유스케이스·서비스·클라이언트. 실행 jar |
+| `fitset-admin` | `com.fitset.admin` | domain · infra | 관리자 웹이 부르는 `/api/v1/admin/**`. 실행 jar |
 
 ```
 fitset-core/domain/src/main/java/com/fitset/core/domain
@@ -48,8 +49,7 @@ fitset-core/infra/src/main/java/com/fitset/core/infra
 fitset-api/src/main/java/com/fitset/api
 ├── FitsetApiApplication
 ├── config/           CoreConfig(CoreDomainConfig @Import · @EnableFitsetConfig) · AuthConfig ·
-│                     LoginUser · LoginUserArgumentResolver · LoginAdmin · LoginAdminArgumentResolver ·
-│                     AdminAuthInterceptor · AdminAccessLogInterceptor · ClientLoggingInterceptor · ReferenceDataEtagFilter ·
+│                     LoginUser · LoginUserArgumentResolver · ClientLoggingInterceptor · ReferenceDataEtagFilter ·
 │                     OAuthClientConfig · MediaConfig · FcmConfig · MlModelClientConfig · TestLoginConfig
 ├── routine/          루틴. 이 규약의 기준 구현
 │   ├── controller/   RoutineController
@@ -58,13 +58,10 @@ fitset-api/src/main/java/com/fitset/api
 │   │   ├── input/   ExerciseInput · SetInput
 │   │   └── output/  RoutineOutput · ExerciseSummaryOutput · ExerciseOutput · SetOutput
 │   └── service/      RoutineService — 세 유스케이스가 함께 지키는 소유자 검증 조회
-├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의·관리자 로그인. service/ 는 AuthTokenService(발급·회전·폐기)·ConsentService(동의 기록)
-│                     관리자 API 접속기록(AdminAccessLog)은 config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 1년 이상 보관, 지우지 않는다
+├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의. service/ 는 AuthTokenService(발급·회전·폐기)·ConsentService(동의 기록)
 │   └── client/       공급자에게 물어보는 기술 — RestClient · 공급자별 검증기 선택(SocialIdentityVerifier)
-├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 관리자 사용자 조회(AdminGetUsersUseCase·AdminGetUserUseCase)도 여기
+├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
 ├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다 — service/ 는 verifyExercisesExist 하나
-│                     관리자 수정(AdminUpdateXxxUseCase)·썸네일 교체(AdminUpdateXxxThumbnailUseCase)도 여기
-│   └── client/       썸네일을 미디어 버킷에 올리고 지우는 기술 — AWS SDK S3Client(MediaStorage)
 ├── workout/          운동 기록. 이 규약의 기준 구현
 │   ├── controller/   WorkoutController
 │   │   └── dto/     CreateWorkoutRequest · UpdateWorkoutRequest
@@ -74,18 +71,30 @@ fitset-api/src/main/java/com/fitset/api
 │   └── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
 │                     service/ 는 SocialUserService(상대 사용자 존재·차단 확인). 피드 조회·연쇄 삭제는 core 의 social/service/FeedService
-├── stats/            usecase/ — 관리자 대시보드 지표(AdminGetDashboardUseCase). 컨트롤러는 admin/ 에
 ├── recovery/         부위별 회복도. 집계는 core 의 recovery/repository/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
 ├── notification/     푸시 토큰·알림 목록·푸시 발송. social 이 발행한 좋아요·댓글·팔로우 이벤트를 usecase/NotifyXxxUseCase 가 받아 만든다
 │   └── client/       FCM 으로 푸시를 보내는 기술 — firebase-admin
-├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담되 접수 1년 뒤 usecase/PurgeExpiredReportsUseCase 가 매일 지운다.
+├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다. 1년 뒤 삭제는 fitset-admin 의 스케줄러가 한다.
 │                     슬랙 알림은 usecase/NotifyReportCreatedUseCase 가 커밋 뒤 받되 종류·사유·신고 ID 만 보낸다(대상 id·닉네임·본문은 관리자 웹에서)
 │   └── client/       신고를 운영자 슬랙 채널로 알리는 기술 — RestClient
-├── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
-│   └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
-└── admin/            관리자 대시보드가 부르는 API 의 입구. controller/ · controller/dto/ 만 둔다
-                      유스케이스·서비스는 각 feature 에, 엔티티·리포지토리는 core 에 있다
+└── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 ml-server 에 묻는다 — usecase/ · usecase/output/ · client/
+    └── client/       ml-server 호출(RestClient)과 모델 파일 presigned URL 발급(AWS SDK S3Presigner)
+
+fitset-admin/src/main/java/com/fitset/admin
+├── FitsetAdminApplication   @EnableScheduling — 신고 1년 삭제 스케줄러가 여기서만 돈다
+├── config/           CoreConfig · AuthConfig(PasswordEncoder) · LoginAdmin · LoginAdminArgumentResolver ·
+│                     AdminAuthInterceptor · AdminAccessLogInterceptor · ConsentConfig · MediaConfig(S3Client)
+├── auth/             관리자 로그인·내 정보(AdminLoginUseCase·AdminGetMeUseCase)
+│                     접속기록(AdminAccessLog)은 config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 1년 이상 보관, 지우지 않는다
+├── exercise/         종목·근육·장비 조회·수정·썸네일 교체(AdminGetXxxUseCase·AdminUpdateXxxUseCase·AdminUpdateXxxThumbnailUseCase)
+│   └── client/       썸네일을 미디어 버킷에 올리고 지우는 기술 — AWS SDK S3Client(MediaStorage)
+├── report/           신고 목록·처리. usecase/PurgeExpiredReportsUseCase 가 접수 1년 지난 신고를 매일 지운다
+├── social/           최근 피드·댓글 조회와 삭제. 삭제는 core 의 FeedService 로
+├── stats/            대시보드 지표(AdminGetDashboardUseCase)
+├── user/             사용자 목록·상세(AdminGetUsersUseCase·AdminGetUserUseCase)
+└── appconfig/        앱 설정 조회·수정(AdminGetAppConfigUseCase·AdminUpdateAppConfigUseCase)
+                      feature 마다 controller/(dto/) · usecase/(input/·output/) — 앱 모듈과 같은 모양
 ```
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** `api` 로 라이브러리를 위로 흘리지 않는다. 실행 모듈이 JPA·QueryDSL 을 직접 쓰면 그 모듈이 직접 선언한다. 라이브러리 모듈도 Spring Boot BOM 으로 버전을 맞추고, 컴파일 옵션 `-parameters` 를 붙인다(리포지토리 쿼리의 `:이름` 파라미터가 이 정보로 묶인다).
@@ -100,7 +109,8 @@ fitset-api/src/main/java/com/fitset/api
 - **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 `client/` 와 core 의 `infra/jwt/` 다. 피드·댓글 연쇄 삭제는 `FeedService.deleteFeed`·`deleteComment` 가 되었다.
 - **실행 모듈의 설정 클래스는 `config/` 한 곳에 모은다.** `@Configuration` 도, 인증 리졸버·인터셉터도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`core.domain.exercise.MediaProperties`), **그 값을 쓰는 빈을 만드는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **core 의 `common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
-- **관리자 API 는 `admin/` 에 컨트롤러·DTO 만 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 관리자 컨트롤러는 대상 feature 의 유스케이스를 부른다. 관리자 전용 유스케이스도 대상 feature 의 `usecase/` 에 두고 `AdminXxxUseCase` 로 이름 짓는다 — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
+- **관리자 API 는 `fitset-admin` 에 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 유스케이스는 `AdminXxxUseCase` 로 이름 짓는다. **앱 모듈의 유스케이스를 가져다 쓰지 않는다** — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 그래서 종목·장비·앱 설정 조회는 앱 쪽(`GetExercisesUseCase` …)과 관리자 쪽(`AdminGetExercisesUseCase` …)이 따로 있고, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
+- **두 실행 모듈이 같아야 하는 설정값은 한 파일에 둔다.** 가입 동의 버전은 `fitset-core:domain` 의 `fitset-consent.yaml` 에 있고, 각 실행 모듈의 `application.yaml` 이 `spring.config.import` 로 읽는다. 값을 실행 모듈마다 복사하면 한쪽만 바뀐다. 환경변수로 들어오는 값(DB·JWT 키·미디어 CDN)은 배포가 같은 SSM 값을 넣으므로 각자 둔다.
 - 실행 모듈의 최상위 패키지에는 애플리케이션 클래스와 `config/` 만 둔다.
 
 ### 기술 격리

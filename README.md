@@ -14,7 +14,8 @@
 | --- | --- | --- | --- |
 | `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티 · 리포지토리 · 예외·에러 코드 · 실행 모듈 여럿이 지키는 규칙(`FeedService`) · 스키마 참고 파일 |
 | `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정 — QueryDSL · JWT · 슬랙 · 전역 예외·요청 로그 |
-| `fitset-api` | `com.fitset.api` | domain · infra | 컨트롤러 · 유스케이스 · 서비스 · 클라이언트 — 실행 jar |
+| `fitset-api` | `com.fitset.api` | domain · infra | 앱이 부르는 컨트롤러 · 유스케이스 · 서비스 · 클라이언트 — 실행 jar |
+| `fitset-admin` | `com.fitset.admin` | domain · infra | 관리자 웹이 부르는 `/api/v1/admin/**` — 실행 jar. dev 는 같은 호스트에서 이 경로만 받는다 |
 
 ```
 fitset-api/src/main/java/com/fitset/api
@@ -30,10 +31,12 @@ fitset-api/src/main/java/com/fitset/api
 ├── report/             피드 글·댓글·사용자 신고 (client/ 에 슬랙 웹훅)
 ├── appconfig/          앱 최소 버전·스토어 링크
 ├── mlmodel/            앱이 내려받을 운동 인식 모델 — 제 테이블 없이 ml-server 에 묻는다
-├── stats/              관리자 대시보드 지표 — 제 테이블이 없다
 ├── recovery/           부위별 회복도 — 제 테이블이 없다
-├── ranking/            사용자 간 볼륨·운동 시간 순위 — 제 테이블이 없다
-└── admin/              관리자 API 의 입구 — 컨트롤러·요청 record 만. 유스케이스는 각 feature 에
+└── ranking/            사용자 간 볼륨·운동 시간 순위 — 제 테이블이 없다
+
+fitset-admin/src/main/java/com/fitset/admin
+├── config/             CoreConfig · AuthConfig · 관리자 토큰 리졸버 · 인증·접속기록 인터셉터 · 미디어 S3
+└── auth/ exercise/ report/ social/ stats/ user/ appconfig/   feature 마다 controller/ · usecase/ (AdminXxxUseCase)
 ```
 
 **feature 하나는 core 와 실행 모듈에 같은 이름으로 나뉜다.** `service/` 는 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때만 생긴다.
@@ -55,7 +58,7 @@ fitset-core:domain … core/domain/routine/
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** 하위 모듈의 라이브러리가 위로 새지 않는다. 필요한 모듈이 직접 선언한다
 - **공통 설정은 실행 모듈이 골라 켠다.** infra 의 설정은 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 실행 모듈이 `@EnableFitsetConfig({QUERYDSL, JWT, SLACK, WEB})` 로 그룹을 고른다(`config/CoreConfig`). 엔티티·리포지토리 등록은 `CoreDomainConfig` 를 `@Import` 한다
-- **core 에는 유스케이스를 두지 않는다.** 액터가 다르면 비슷한 조회라도 실행 모듈마다 유스케이스를 따로 둔다
+- **core 에는 유스케이스를 두지 않는다.** 액터가 다르면 비슷한 조회라도 실행 모듈마다 유스케이스를 따로 둔다(`GetExercisesUseCase` 와 `AdminGetExercisesUseCase`). 두 실행 모듈은 서로를 의존하지 않는다
 - **계층은 `controller` → `usecase` → (`service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 유스케이스가 리포지토리·클라이언트를 직접 주입하고, 다른 feature 의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)과 `component/` 를 두지 않는다
 - **유스케이스 하나가 요구사항 하나다.** `Input`·`Output` record 를 안에 두고 `execute()` 하나만 연다. 액터가 다르면 코드가 비슷해도 유스케이스를 따로 둔다(`GetUsersUseCase` 와 `AdminGetUsersUseCase`)
 - **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
@@ -162,7 +165,7 @@ fitset-core/domain/src/
 ├── test/…/core/domain/<feature>/              단위 — 엔티티 규칙                      XxxTest
 └── testFixtures/…/core/domain/fixture/<feature>/  엔티티 픽스처 — 요청 record 를 모른다   XxxFixture · XxxPersister
 fitset-core/infra/src/test/…/core/infra/       단위 — JWT · 슬랙 · 필터 · 설정 선택
-fitset-api/src/test/java/com/fitset/api/
+fitset-api/src/test/java/com/fitset/api/    (fitset-admin 도 같은 모양 — com/fitset/admin/)
 ├── <feature>/usecase/     단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
 ├── <feature>/controller/  통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
 │                          문서 — 유스케이스 목 + REST Docs         XxxApiDocumentTest
