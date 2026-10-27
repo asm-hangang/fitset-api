@@ -7,12 +7,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.social.service.FeedService;
 import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedLike;
 import com.fitset.core.domain.social.FeedLikedEvent;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
+import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;

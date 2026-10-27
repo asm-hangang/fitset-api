@@ -10,7 +10,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.fixture.report.ReportFixture;
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.social.service.FeedService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.report.Report;
@@ -21,6 +20,7 @@ import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.service.FeedService;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

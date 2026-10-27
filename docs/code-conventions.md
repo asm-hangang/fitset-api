@@ -31,6 +31,9 @@ fitset-core/domain/src/main/java/com/fitset/core/domain
 │   └── repository/   RoutineRepository
 ├── workout/          Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
 │   └── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
+├── social/           Feed · FeedComment · FeedLike · Follow · Block …
+│   ├── repository/   FeedRepository · FeedCommentRepository …
+│   └── service/      FeedService — 보이는 피드 조회 · 피드·댓글 연쇄 삭제(좋아요·댓글 좋아요·알림까지). 실행 모듈 여럿이 지키는 규칙
 └── …                 feature 마다 같은 모양. exercise/ 에 MediaProperties, auth/ 에 ConsentProperties 가 있다
                       src/main/resources/db/schema.sql — 현재 스키마 참고 파일
 
@@ -70,7 +73,7 @@ fitset-api/src/main/java/com/fitset/api
 │   │   └── output/  WorkoutOutput · ExerciseOutput · SetOutput · HeartRateOutput · FeedOutput · CommentOutput
 │   └── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
-│                     service/ 는 FeedService(보이는 피드 조회·피드·댓글 연쇄 삭제)·SocialUserService(상대 사용자 존재·차단 확인)
+│                     service/ 는 SocialUserService(상대 사용자 존재·차단 확인). 피드 조회·연쇄 삭제는 core 의 social/service/FeedService
 ├── stats/            usecase/ — 관리자 대시보드 지표(AdminGetDashboardUseCase). 컨트롤러는 admin/ 에
 ├── recovery/         부위별 회복도. 집계는 core 의 recovery/repository/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
@@ -86,7 +89,7 @@ fitset-api/src/main/java/com/fitset/api
 ```
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** `api` 로 라이브러리를 위로 흘리지 않는다. 실행 모듈이 JPA·QueryDSL 을 직접 쓰면 그 모듈이 직접 선언한다. 라이브러리 모듈도 Spring Boot BOM 으로 버전을 맞추고, 컴파일 옵션 `-parameters` 를 붙인다(리포지토리 쿼리의 `:이름` 파라미터가 이 정보로 묶인다).
-- **`fitset-core:domain` 에는 엔티티·리포지토리·예외만 둔다.** 유스케이스·서비스는 실행 모듈에 둔다. 같은 조회라도 액터가 다르면 실행 모듈마다 유스케이스를 따로 둔다.
+- **`fitset-core:domain` 에는 엔티티·리포지토리·예외만 둔다.** 유스케이스·서비스는 실행 모듈에 둔다. 같은 조회라도 액터가 다르면 실행 모듈마다 유스케이스를 따로 둔다. 예외는 **실행 모듈 여럿이 똑같이 지켜야 하는 규칙**으로, core 의 `<feature>/service/` 에 둔다(`FeedService` 의 연쇄 삭제 — 앱 사용자 삭제와 관리자 삭제가 같은 순서로 딸린 데이터를 지운다). 이런 규칙은 이벤트로 다른 feature 에 미루지 않는다. 리스너가 없는 실행 모듈에서 조용히 빠진다.
 - **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`QUERYDSL`·`JWT`·`SLACK`·`WEB`). 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다. 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다. 한 실행 모듈만 쓰는 설정(FCM·OAuth·ML·미디어)은 그 모듈의 `config/` 에 둔다.
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓰고, core 와 실행 모듈에서 같은 이름을 쓴다(`/routines`·`ROUTINE_*` → `core.domain.routine`·`api.routine`).
 - **feature 안은 계층 폴더로 나눈다** — 실행 모듈은 `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`, core 는 feature 패키지에 엔티티를 두고 `repository/`(또는 `dao/`)를 그 아래에 둔다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).

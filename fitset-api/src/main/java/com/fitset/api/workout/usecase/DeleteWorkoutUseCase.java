@@ -1,8 +1,8 @@
 package com.fitset.api.workout.usecase;
 
-import com.fitset.api.social.service.FeedService;
 import com.fitset.api.workout.service.WorkoutService;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.service.FeedService;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import java.util.UUID;

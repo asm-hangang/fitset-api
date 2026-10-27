@@ -6,12 +6,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.social.service.FeedService;
 import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.CommentCreatedEvent;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.social.service.FeedService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;

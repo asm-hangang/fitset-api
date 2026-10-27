@@ -8,10 +8,10 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.social.service.FeedService;
 import com.fitset.api.workout.service.WorkoutService;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.service.FeedService;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import java.util.Optional;
