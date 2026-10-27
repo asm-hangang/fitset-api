@@ -38,6 +38,7 @@ src/main/java/com/fitset
 │   ├── repository/   RoutineRepository
 │   └── domain/       Routine · RoutineExercise · RoutineSet
 ├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의·관리자 로그인. service/ 는 AuthTokenService(발급·회전·폐기)·ConsentService(동의 기록)
+│                     관리자 API 접속기록(AdminAccessLog)은 _config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 1년 이상 보관, 지우지 않는다
 │   ├── client/       공급자에게 물어보는 기술 — RestClient · 공급자별 검증기 선택(SocialIdentityVerifier)
 │   └── jwt/          토큰을 만들고 읽는 기술 — jjwt · RefreshTokenGenerator
 ├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 관리자 사용자 조회(AdminGetUsersUseCase·AdminGetUserUseCase)도 여기

@@ -39,6 +39,18 @@ CREATE TABLE IF NOT EXISTS admin_account (
     UNIQUE KEY uk_admin_account_login_id (login_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS admin_access_log (
+    id         BINARY(16)   NOT NULL,
+    admin_id   BINARY(16)   NOT NULL,
+    method     VARCHAR(10)  NOT NULL,
+    uri        VARCHAR(500) NOT NULL,
+    status     INT          NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_admin_access_log_admin_created (admin_id, created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 -- 앱 설정 한 행. 관리자 API 로만 바꾸고(배포 없이), 행이 없으면 최소 버전 0.0.0 으로 본다.
 -- 약관 판(fitset.consent.version)은 서버 검증과 묶여야 해서 여기 두지 않고 application.yaml 에 둔다.
 CREATE TABLE IF NOT EXISTS app_config (
