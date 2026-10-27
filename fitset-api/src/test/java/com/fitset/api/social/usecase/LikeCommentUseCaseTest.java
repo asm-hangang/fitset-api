@@ -1,0 +1,100 @@
+package com.fitset.api.social.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import com.fitset.api.fixture.social.FeedFixture;
+import com.fitset.api.social.service.FeedService;
+import com.fitset.api.user.service.UserProfileService;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.social.CommentLikedEvent;
+import com.fitset.core.domain.social.FeedComment;
+import com.fitset.core.domain.social.FeedCommentLike;
+import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(MockitoExtension.class)
+class LikeCommentUseCaseTest {
+
+    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
+    @Mock FeedService feedService;
+    @Mock UserProfileService userProfileService;
+    @Mock ApplicationEventPublisher eventPublisher;
+    @InjectMocks LikeCommentUseCase likeCommentUseCase;
+
+    private final UUID liker = UUID.randomUUID();
+    private final UUID feedId = UUID.randomUUID();
+    private final UUID commentId = UUID.randomUUID();
+    private final LikeCommentUseCase.Input input = new LikeCommentUseCase.Input(liker, feedId, commentId);
+
+    private FeedComment 댓글이_있다() {
+        FeedComment comment = new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT);
+        ReflectionTestUtils.setField(comment, "id", commentId);
+        given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.of(comment));
+
+        return comment;
+    }
+
+    @Nested
+    class 사용자는_댓글에_좋아요를_누를_수_있다 {
+
+        @Test
+        void 그_피드에_댓글이_없으면_COMMENT_NOT_FOUND_예외() {
+            given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> likeCommentUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
+        }
+
+        @Test
+        void 처음_누르면_좋아요를_저장하고_이벤트를_발행한다() {
+            // given
+            FeedComment comment = 댓글이_있다();
+            given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker)).willReturn(false);
+
+            // when
+            likeCommentUseCase.execute(input);
+
+            // then
+            ArgumentCaptor<FeedCommentLike> likeCaptor = ArgumentCaptor.forClass(FeedCommentLike.class);
+            verify(feedCommentLikeRepository).save(likeCaptor.capture());
+            assertThat(likeCaptor.getValue().getFeedId()).isEqualTo(feedId);
+            assertThat(likeCaptor.getValue().getCommentId()).isEqualTo(commentId);
+            assertThat(likeCaptor.getValue().getUserId()).isEqualTo(liker);
+            verify(eventPublisher).publishEvent(new CommentLikedEvent(comment, liker));
+        }
+
+        @Test
+        void 이미_눌렀으면_다시_저장하지_않고_이벤트도_발행하지_않는다() {
+            // given
+            댓글이_있다();
+            given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker)).willReturn(true);
+
+            // when
+            likeCommentUseCase.execute(input);
+
+            // then
+            verify(feedCommentLikeRepository, never()).save(any());
+            verify(eventPublisher, never()).publishEvent(any());
+        }
+    }
+}

@@ -1,0 +1,45 @@
+package com.fitset.api.social.usecase;
+
+import com.fitset.api.social.usecase.output.AdminCommentOutput;
+import com.fitset.core.domain.common.dto.PageQuery;
+import com.fitset.core.domain.social.FeedComment;
+import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AdminGetLatestCommentsUseCase {
+
+    private final FeedCommentRepository feedCommentRepository;
+    private final UserProfileRepository userProfileRepository;
+
+    public record Input(
+            int page,
+            int limit
+    ) {
+    }
+
+    public record Output(
+            List<AdminCommentOutput> items,
+            boolean hasNext
+    ) {
+    }
+
+    public Output execute(Input input) {
+        Slice<FeedComment> comments =
+                feedCommentRepository.findLatestPage(PageQuery.of(input.page(), input.limit()).toPageRequest());
+
+        return new Output(
+                AdminCommentOutput.ofAll(
+                        comments.getContent(),
+                        userProfileRepository.findAllByUserIdIn(
+                                comments.getContent().stream().map(FeedComment::getUserId).toList())),
+                comments.hasNext());
+    }
+}

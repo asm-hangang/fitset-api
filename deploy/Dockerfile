@@ -4,7 +4,7 @@
 FROM amazoncorretto:25
 WORKDIR /app
 
-COPY build/libs/*-SNAPSHOT.jar app.jar
+COPY fitset-api/build/libs/*-SNAPSHOT.jar app.jar
 # Datadog APM 트레이서. latest 가 아닌 고정 버전을 받아 이미지가 커밋마다 재현되게 한다.
 ADD --chmod=644 https://repo1.maven.org/maven2/com/datadoghq/dd-java-agent/1.66.0/dd-java-agent-1.66.0.jar dd-java-agent.jar
 # 비루트 실행 (별도 사용자 생성 없이 숫자 UID/GID 사용)

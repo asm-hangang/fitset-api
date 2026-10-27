@@ -1,0 +1,21 @@
+package com.fitset.core.infra;
+
+import com.fitset.core.infra.jwt.JwtConfig;
+import com.fitset.core.infra.querydsl.QuerydslConfig;
+import com.fitset.core.infra.slack.SlackClientConfig;
+import com.fitset.core.infra.web.WebConfig;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum FitsetConfigGroup {
+
+    QUERYDSL(QuerydslConfig.class),
+    JWT(JwtConfig.class),
+    SLACK(SlackClientConfig.class),
+    WEB(WebConfig.class),
+    ;
+
+    private final Class<? extends FitsetConfig> configClass;
+}

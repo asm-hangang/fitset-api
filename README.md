@@ -2,21 +2,25 @@
 
 갤럭시·애플 워치 IMU 센서로 운동을 자동 기록·코칭하는 AI 운동 코칭 앱의 백엔드.
 
-**Spring Boot 4.1 · Java 25 · JPA · Gradle 단일 모듈** · base package `com.fitset`
+**Spring Boot 4.1 · Java 25 · JPA · Gradle 멀티모듈** · base package `com.fitset`
 
 ---
 
-## 1. 패키지 구조
+## 1. 모듈·패키지 구조
 
-**feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다.**
+**엔티티·리포지토리와 공통 설정은 `fitset-core` 에, API 는 실행 모듈에 둔다.** 패키지 이름은 모듈 경로를 따른다.
+
+| 모듈 | 패키지 | 의존 | 담는 것 |
+| --- | --- | --- | --- |
+| `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티 · 리포지토리 · 예외·에러 코드 · 스키마 참고 파일 |
+| `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정 — QueryDSL · JWT · 슬랙 · 전역 예외·요청 로그 |
+| `fitset-api` | `com.fitset.api` | domain · infra | 컨트롤러 · 유스케이스 · 서비스 · 클라이언트 — 실행 jar |
 
 ```
-src/main/java/com/fitset
-├── _config/            전역 설정 — QuerydslConfig · AuthConfig · 인증 필터 · 리졸버 · 인터셉터
-├── _common/            예외 · 베이스 엔티티 · 페이지 질의 · 슬랙 에러 알림 — feature 가 아니다
+fitset-api/src/main/java/com/fitset/api
+├── config/             CoreConfig(core 설정 선택) · AuthConfig · 인증 리졸버 · 인터셉터 · 외부 클라이언트 설정
 ├── auth/               로그인·토큰 재발급·로그아웃·탈퇴·동의·관리자 로그인
-│   ├── client/         공급자에게 물어보는 기술 — RestClient
-│   └── jwt/            토큰을 만들고 읽는 기술 — jjwt
+│   └── client/         공급자에게 물어보는 기술 — RestClient
 ├── user/               프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
 ├── exercise/           종목·근육·장비를 한 폴더에서 본다
 ├── routine/            루틴
@@ -32,34 +36,39 @@ src/main/java/com/fitset
 └── admin/              관리자 API 의 입구 — 컨트롤러·요청 record 만. 유스케이스는 각 feature 에
 ```
 
-**feature 안은 계층 폴더로 나뉜다.** `service/` 는 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때만 생긴다.
+**feature 하나는 core 와 실행 모듈에 같은 이름으로 나뉜다.** `service/` 는 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때만 생긴다.
 
 ```
-routine/
+fitset-api … api/routine/
 ├── controller/  RoutineController                                                 HTTP 진입점
 │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest                       요청 본문
 ├── usecase/     GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase ·
 │                UpdateRoutineUseCase · DeleteRoutineUseCase            @Component  요구사항 하나의 흐름 · Input/Output
 │   ├── input/   ExerciseInput · SetInput                                           생성·수정이 함께 받는 입력 조각
 │   └── output/  RoutineOutput · ExerciseOutput · SetOutput …                       응답 조립(of)
-├── service/     RoutineService                                        @Service    공유 규칙 — 소유자 검증 조회
-├── repository/  RoutineRepository                                                  DB 접근
-└── domain/      Routine · RoutineExercise · RoutineSet                 @Entity     규칙을 가진 모델
+└── service/     RoutineService                                        @Service    공유 규칙 — 소유자 검증 조회
+
+fitset-core:domain … core/domain/routine/
+├── Routine · RoutineExercise · RoutineSet                              @Entity     규칙을 가진 모델
+└── repository/  RoutineRepository                                                  DB 접근
 ```
 
+- **모듈 사이 의존은 `implementation` 만 쓴다.** 하위 모듈의 라이브러리가 위로 새지 않는다. 필요한 모듈이 직접 선언한다
+- **공통 설정은 실행 모듈이 골라 켠다.** infra 의 설정은 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 실행 모듈이 `@EnableFitsetConfig({QUERYDSL, JWT, SLACK, WEB})` 로 그룹을 고른다(`config/CoreConfig`). 엔티티·리포지토리 등록은 `CoreDomainConfig` 를 `@Import` 한다
+- **core 에는 유스케이스를 두지 않는다.** 액터가 다르면 비슷한 조회라도 실행 모듈마다 유스케이스를 따로 둔다
 - **계층은 `controller` → `usecase` → (`service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 유스케이스가 리포지토리·클라이언트를 직접 주입하고, 다른 feature 의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)과 `component/` 를 두지 않는다
 - **유스케이스 하나가 요구사항 하나다.** `Input`·`Output` record 를 안에 두고 `execute()` 하나만 연다. 액터가 다르면 코드가 비슷해도 유스케이스를 따로 둔다(`GetUsersUseCase` 와 `AdminGetUsersUseCase`)
-- **`domain/` 에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
+- **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
 - **feature 바로 아래 `dto/` 는 없다.** 요청 본문 record 는 `controller/dto/` 에 있고 `toInput(loginUserId)` 로 `Input` 을 만든다. 응답은 `Output` 의 `of` 가 조회 결과를 조립한다
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
-- **외부 기술은 그 기술 이름의 폴더로 격리한다.** `auth/client/` 에 `RestClient`, `auth/jwt/` 에 jjwt, `notification/client/` 에 firebase-admin 이 산다. `infra/` 처럼 무엇이든 들어갈 수 있는 이름은 두지 않는다
+- **외부 기술은 그 기술 이름의 폴더로 격리한다.** `auth/client/` 에 `RestClient`, core 의 `infra/jwt/` 에 jjwt, `notification/client/` 에 firebase-admin 이 산다. core 의 `infra` 에는 실행 모듈들이 함께 쓰는 설정만 두고, 한 실행 모듈만 쓰는 클라이언트·설정은 그 모듈에 둔다
 
 ### 기술 격리
 
-모듈로 갈라 두었을 때는 클래스패스가 달라 컴파일러가 막아 주었다. 단일 모듈에서는 전부 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
+`fitset-core:domain` 은 실행 모듈과 infra 를 볼 수 없어서 엔티티가 유스케이스·설정을 참조하면 컴파일이 막는다. 실행 모듈 안의 계층은 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
-- `XxxUseCase`·`XxxService`·`domain/` 은 `org.springframework.web..`·`http..` 를 참조하지 않는다
-- 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 `auth/jwt/`·`auth/client/` 안에서만 산다
+- `XxxUseCase`·`XxxService`·엔티티는 `org.springframework.web..`·`http..` 를 참조하지 않는다
+- 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 core 의 `infra/jwt/` 와 `auth/client/` 안에서만 산다
 
 ---
 
@@ -149,15 +158,20 @@ graph LR;
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration`으로 먼저 나누지 않는다 — 종류는 클래스 이름이 이미 말해준다.
 
 ```
-src/test/java/com/fitset/
-├── <feature>/domain/      단위 — 엔티티 규칙                      XxxTest
+fitset-core/domain/src/
+├── test/…/core/domain/<feature>/              단위 — 엔티티 규칙                      XxxTest
+└── testFixtures/…/core/domain/fixture/<feature>/  엔티티 픽스처 — 요청 record 를 모른다   XxxFixture · XxxPersister
+fitset-core/infra/src/test/…/core/infra/       단위 — JWT · 슬랙 · 필터 · 설정 선택
+fitset-api/src/test/java/com/fitset/api/
 ├── <feature>/usecase/     단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
 ├── <feature>/controller/  통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
 │                          문서 — 유스케이스 목 + REST Docs         XxxApiDocumentTest
 │   └── dto/               단위 — 요청 계약(Validator)              XxxRequestTest
-└── fixture/<feature>/     순수 객체 픽스처 — JPA 를 모른다          XxxFixture
-                           영속 픽스처                              XxxPersister
+└── fixture/<feature>/     요청 record·유스케이스를 쓰는 픽스처       XxxFixture · XxxPersister
 ```
+
+- `fitset-api` 테스트는 `testFixtures(project(':fitset-core:domain'))` 로 엔티티 픽스처를 함께 쓴다
+- 앱 쪽 픽스처를 쓰는 엔티티 테스트와 QueryDSL 리포지토리 통합 테스트는 아직 `fitset-api` 테스트에 `com.fitset.core.domain.*` 패키지로 남아 있다
 
 - 유스케이스마다 `XxxUseCaseTest` 가 하나씩 있다. `@Mock` 리포지토리·서비스 + `@InjectMocks` 유스케이스로 분기(소유권·중복·조건부 저장)와 `Output` 조립을 검증한다
 - `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 단위·통합 어느 쪽에서도 쓴다
