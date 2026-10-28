@@ -1,5 +1,6 @@
 package com.fitset.admin.exercise.usecase.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
@@ -36,7 +37,7 @@ public final class AdminGetExercisesMapper {
         return new Output(exercises.stream()
                 .map(exercise -> {
                     List<ExerciseMuscle> roles = musclesByExerciseId.getOrDefault(exercise.getId(), List.of());
-                    EquipmentCategory equipment = equipmentById.get(exercise.getEquipmentId());
+                    EquipmentCategory equipment = requireNonNull(equipmentById.get(exercise.getEquipmentId()));
                     return new Output.Exercise(
                             exercise.getId(),
                             exercise.getName(),

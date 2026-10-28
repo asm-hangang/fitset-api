@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +31,7 @@ public class UpdateWorkoutUseCase {
     public record Input(
             UUID loginUserId,
             UUID workoutId,
-            UUID routineId,
+            @Nullable UUID routineId,
             Instant startedAt,
             Instant endedAt,
             int activeDuration,
@@ -43,10 +44,10 @@ public class UpdateWorkoutUseCase {
         ) {
 
             public record Set(
-                    BigDecimal weight,
-                    Integer reps,
-                    Integer duration,
-                    Integer rest
+                    @Nullable BigDecimal weight,
+                    @Nullable Integer reps,
+                    @Nullable Integer duration,
+                    @Nullable Integer rest
             ) {
             }
         }
@@ -66,7 +67,7 @@ public class UpdateWorkoutUseCase {
         workout.replaceWith(replacement);
     }
 
-    private void verifyLinkedRoutineExists(UUID routineId) {
+    private void verifyLinkedRoutineExists(@Nullable UUID routineId) {
         if (routineId != null) {
             routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
         }

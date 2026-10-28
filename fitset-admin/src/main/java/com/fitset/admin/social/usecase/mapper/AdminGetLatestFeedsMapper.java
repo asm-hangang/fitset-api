@@ -1,5 +1,6 @@
 package com.fitset.admin.social.usecase.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -43,7 +44,7 @@ public final class AdminGetLatestFeedsMapper {
                                 Optional.ofNullable(authorByUserId.get(feed.getUserId()))
                                         .map(UserProfile::getNickname)
                                         .orElse(null),
-                                workoutById.get(feed.getWorkoutId()).title(exerciseMuscles, muscles),
+                                requireNonNull(workoutById.get(feed.getWorkoutId())).title(exerciseMuscles, muscles),
                                 feed.getContent(),
                                 feed.getVisibility(),
                                 likeCountByFeedId.getOrDefault(feed.getId(), 0L),

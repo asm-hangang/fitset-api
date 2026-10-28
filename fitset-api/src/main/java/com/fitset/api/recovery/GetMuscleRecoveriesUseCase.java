@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +43,7 @@ public class GetMuscleRecoveriesUseCase {
                 UUID muscleId,
                 String name,
                 int recoveryRate,
-                Instant readyAt
+                @Nullable Instant readyAt
         ) {
         }
     }

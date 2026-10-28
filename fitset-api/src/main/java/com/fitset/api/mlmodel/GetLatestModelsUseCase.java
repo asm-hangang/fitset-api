@@ -9,6 +9,7 @@ import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,13 +21,13 @@ public class GetLatestModelsUseCase {
 
     public record Input(
             Platform platform,
-            String classifierVersion,
+            @Nullable String classifierVersion,
             List<String> phaseVersions
     ) {
     }
 
     public record Output(
-            Classifier classifier,
+            @Nullable Classifier classifier,
             List<PhaseModel> phaseModels
     ) {
 

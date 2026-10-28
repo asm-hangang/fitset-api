@@ -7,15 +7,16 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record CreateWorkoutRequest(
         @NotNull UUID clientId,
-        UUID routineId,
+        @Nullable UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDuration,
         @NotEmpty @Valid List<CreateWorkoutUseCase.Input.Exercise> exercises,
-        @Valid CreateWorkoutUseCase.Input.HeartRate heartRate,
+        @Valid CreateWorkoutUseCase.Input.@Nullable HeartRate heartRate,
         @NotNull @Valid CreateWorkoutUseCase.Input.Feed feed
 ) {
 

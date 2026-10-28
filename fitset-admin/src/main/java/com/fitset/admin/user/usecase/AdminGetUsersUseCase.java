@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,7 @@ public class AdminGetUsersUseCase {
     private final UserProfileRepository userProfileRepository;
 
     public record Input(
-            String keyword,
+            @Nullable String keyword,
             int page,
             int limit
     ) {
@@ -37,7 +38,7 @@ public class AdminGetUsersUseCase {
 
         public record User(
                 UUID id,
-                String nickname,
+                @Nullable String nickname,
                 String email,
                 AuthProvider provider,
                 Instant createdAt

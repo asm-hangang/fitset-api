@@ -7,9 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record UpdateWorkoutRequest(
-        UUID routineId,
+        @Nullable UUID routineId,
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDuration,

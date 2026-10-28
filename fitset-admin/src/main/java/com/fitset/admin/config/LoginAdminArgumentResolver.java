@@ -4,6 +4,7 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -24,9 +25,9 @@ public class LoginAdminArgumentResolver implements HandlerMethodArgumentResolver
     @Override
     public Object resolveArgument(
             MethodParameter parameter,
-            ModelAndViewContainer mavContainer,
+            @Nullable ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
-            WebDataBinderFactory binderFactory
+            @Nullable WebDataBinderFactory binderFactory
     ) {
         Object adminId = webRequest.getAttribute(
                 JwtAuthenticationFilter.ADMIN_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);

@@ -5,6 +5,7 @@ import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Arrays;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @RequiredArgsConstructor
@@ -16,7 +17,7 @@ public enum ImageType {
     private final String contentType;
     private final String extension;
 
-    public static ImageType fromContentType(String contentType) {
+    public static ImageType fromContentType(@Nullable String contentType) {
         return Arrays.stream(values())
                 .filter(type -> type.contentType.equalsIgnoreCase(contentType))
                 .findFirst()

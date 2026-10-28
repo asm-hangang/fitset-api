@@ -9,6 +9,7 @@ import com.fitset.core.domain.ranking.WorkoutDurationRankingQueryDslRepository;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +28,7 @@ public class GetMyWorkoutDurationRankUseCase {
     }
 
     public record Output(
-            Integer rank,
+            @Nullable Integer rank,
             int duration,
             int participantCount
     ) {

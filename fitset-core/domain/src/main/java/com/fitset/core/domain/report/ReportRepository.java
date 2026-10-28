@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
@@ -18,7 +19,7 @@ public interface ReportRepository extends Repository<Report, UUID> {
             select r from Report r
             where :status is null or r.status = :status
             order by r.createdAt desc, r.id desc""")
-    Slice<Report> findPageByStatus(@Param("status") ReportStatus status, Pageable pageable);
+    Slice<Report> findPageByStatus(@Param("status") @Nullable ReportStatus status, Pageable pageable);
 
     Optional<Report> findById(UUID id);
 

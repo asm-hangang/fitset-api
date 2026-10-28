@@ -5,11 +5,12 @@ import static java.util.Comparator.comparingInt;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record MuscleRecovery(
         UUID muscleId,
         int recoveryRate,
-        Instant readyAt
+        @Nullable Instant readyAt
 ) {
 
     private static final int FULL_RATE = 100;
@@ -34,7 +35,7 @@ public record MuscleRecovery(
                 readyAtOf(fatigue, capacity, now));
     }
 
-    private static Instant readyAtOf(MuscleFatigue fatigue, RecoveryCapacity capacity, Instant now) {
+    private static @Nullable Instant readyAtOf(MuscleFatigue fatigue, RecoveryCapacity capacity, Instant now) {
         double readySets = capacity.effectiveSets() * (FULL_RATE - READY_RATE) / FULL_RATE;
         if (fatigue.effectiveSets() <= readySets) {
             return null;

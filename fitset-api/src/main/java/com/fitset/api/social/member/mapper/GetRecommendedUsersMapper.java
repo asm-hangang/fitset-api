@@ -1,5 +1,6 @@
 package com.fitset.api.social.member.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -29,8 +30,8 @@ public final class GetRecommendedUsersMapper {
                 userIds.stream()
                         .map(userId -> new Output.User(
                                 userId,
-                                profileByUserId.get(userId).getNickname(),
-                                profileByUserId.get(userId).getProfileImageUrl(),
+                                requireNonNull(profileByUserId.get(userId)).getNickname(),
+                                requireNonNull(profileByUserId.get(userId)).getProfileImageUrl(),
                                 followerCountByUserId.getOrDefault(userId, 0L),
                                 false))
                         .toList(),

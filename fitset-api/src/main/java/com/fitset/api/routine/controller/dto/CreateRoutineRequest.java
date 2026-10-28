@@ -7,11 +7,12 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record CreateRoutineRequest(
         @NotNull UUID clientId,
         @NotBlank String name,
-        Boolean isAiGenerated,
+        @Nullable Boolean isAiGenerated,
         @NotEmpty @Valid List<CreateRoutineUseCase.Input.Exercise> exercises
 ) {
 

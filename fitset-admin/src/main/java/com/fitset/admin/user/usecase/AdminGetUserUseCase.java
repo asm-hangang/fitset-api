@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,7 +41,7 @@ public class AdminGetUserUseCase {
             AuthProvider provider,
             String email,
             Instant createdAt,
-            Profile profile,
+            @Nullable Profile profile,
             long workoutCount,
             long feedCount,
             long followerCount,

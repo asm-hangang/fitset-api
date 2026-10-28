@@ -5,12 +5,13 @@ import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportTargetType;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record CreateReportRequest(
         @NotNull ReportTargetType targetType,
         @NotNull UUID targetId,
         @NotNull ReportReason reason,
-        String detail
+        @Nullable String detail
 ) {
 
     public CreateReportUseCase.Input toInput(UUID loginUserId) {

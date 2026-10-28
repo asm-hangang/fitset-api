@@ -21,6 +21,7 @@ import com.fitset.core.infra.oauth.SocialIdentityVerifier;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,8 +43,8 @@ public class LoginUseCase {
     public record Input(
             String provider,
             String providerToken,
-            String authorizationCode,
-            Consent consent
+            @Nullable String authorizationCode,
+            @Nullable Consent consent
     ) {
 
         public record Consent(
@@ -102,13 +103,14 @@ public class LoginUseCase {
                         userId, registeredUser.user().getProvider().name(), registeredUser.user().getEmail()));
     }
 
-    private RegisteredUser findOrRegister(AuthProvider provider, SocialIdentity identity, Input.Consent consent) {
+    private RegisteredUser findOrRegister(
+            AuthProvider provider, SocialIdentity identity, Input.@Nullable Consent consent) {
         return userRepository.findByProviderAndProviderUserId(provider, identity.providerUserId())
                 .map(user -> new RegisteredUser(user, false))
                 .orElseGet(() -> new RegisteredUser(register(provider, identity, consent), true));
     }
 
-    private SocialUser register(AuthProvider provider, SocialIdentity identity, Input.Consent consent) {
+    private SocialUser register(AuthProvider provider, SocialIdentity identity, Input.@Nullable Consent consent) {
         if (consent == null) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }

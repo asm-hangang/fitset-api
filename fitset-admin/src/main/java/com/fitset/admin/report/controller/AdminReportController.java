@@ -7,6 +7,7 @@ import com.fitset.core.domain.report.ReportStatus;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,7 +27,7 @@ public class AdminReportController {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/reports")
     public AdminGetReportsUseCase.Output getReports(
-            @RequestParam(required = false) ReportStatus status,
+            @RequestParam @Nullable ReportStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {

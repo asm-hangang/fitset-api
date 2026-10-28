@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -20,7 +21,7 @@ public class FcmClient {
     private static final Set<MessagingErrorCode> INVALID_TOKEN_CODES =
             Set.of(MessagingErrorCode.UNREGISTERED, MessagingErrorCode.INVALID_ARGUMENT);
 
-    private final FirebaseMessaging firebaseMessaging;
+    private final @Nullable FirebaseMessaging firebaseMessaging;
 
     public List<String> send(List<String> tokens, String title, String body, Map<String, String> data) {
         if (firebaseMessaging == null) {

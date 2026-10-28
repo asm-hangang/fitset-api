@@ -6,6 +6,7 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.infra.media.MediaStorage;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +21,7 @@ public class AdminUpdateMuscleThumbnailUseCase {
 
     public record Input(
             UUID muscleId,
-            String contentType,
+            @Nullable String contentType,
             byte[] content
     ) {
     }

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -74,24 +75,24 @@ public class SendPushNotificationUseCase {
         return pushTokens.stream().map(PushToken::getToken).toList();
     }
 
-    private FeedComment commentOf(Notification notification) {
+    private @Nullable FeedComment commentOf(Notification notification) {
         return Optional.ofNullable(notification.getCommentId())
                 .flatMap(feedCommentRepository::findById)
                 .orElse(null);
     }
 
-    private Workout workoutOf(Notification notification) {
+    private @Nullable Workout workoutOf(Notification notification) {
         return Optional.ofNullable(notification.getFeedId())
                 .flatMap(feedRepository::findById)
                 .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()))
                 .orElse(null);
     }
 
-    private UUID idOf(Workout workout) {
+    private @Nullable UUID idOf(@Nullable Workout workout) {
         return workout == null ? null : workout.getId();
     }
 
-    private String titleOf(Workout workout) {
+    private @Nullable String titleOf(@Nullable Workout workout) {
         if (workout == null) {
             return null;
         }

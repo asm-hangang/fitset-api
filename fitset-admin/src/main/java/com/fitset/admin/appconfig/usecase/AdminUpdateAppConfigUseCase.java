@@ -3,6 +3,7 @@ package com.fitset.admin.appconfig.usecase;
 import com.fitset.core.domain.appconfig.AppConfig;
 import com.fitset.core.domain.appconfig.AppConfigRepository;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,8 +16,8 @@ public class AdminUpdateAppConfigUseCase {
     public record Input(
             String androidMinVersion,
             String iosMinVersion,
-            String androidStoreUrl,
-            String iosStoreUrl,
+            @Nullable String androidStoreUrl,
+            @Nullable String iosStoreUrl,
             String updateMessage
     ) {
     }

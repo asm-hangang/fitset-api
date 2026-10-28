@@ -1,5 +1,6 @@
 package com.fitset.api.notification.inbox.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -39,7 +40,7 @@ public final class GetNotificationsMapper {
         return new Output(
                 notifications.getContent().stream()
                         .map(notification -> {
-                            UserProfile actor = actorByUserId.get(notification.getActorId());
+                            UserProfile actor = requireNonNull(actorByUserId.get(notification.getActorId()));
                             Feed feed = feedById.get(notification.getFeedId());
                             return new Output.Notification(
                                     notification.getId(),
@@ -48,7 +49,9 @@ public final class GetNotificationsMapper {
                                             actor.getUserId(), actor.getNickname(), actor.getProfileImageUrl()),
                                     notification.getFeedId(),
                                     feed == null ? null : feed.getWorkoutId(),
-                                    feed == null ? null : workoutById.get(feed.getWorkoutId()).title(exerciseMuscles, muscles),
+                                    feed == null ? null
+                                            : requireNonNull(workoutById.get(feed.getWorkoutId()))
+                                                    .title(exerciseMuscles, muscles),
                                     notification.getCommentId(),
                                     Optional.ofNullable(commentById.get(notification.getCommentId()))
                                             .map(FeedComment::getContent)

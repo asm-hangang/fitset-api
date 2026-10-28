@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.stereotype.Repository;
@@ -32,9 +33,9 @@ public class WorkoutQueryDslRepository {
 
     public Slice<Workout> findPage(
             UUID userId,
-            YearMonth month,
-            UUID routineId,
-            Instant updatedSince,
+            @Nullable YearMonth month,
+            @Nullable UUID routineId,
+            @Nullable Instant updatedSince,
             PageQuery pageQuery
     ) {
         BooleanExpression changedSince = updatedSince == null

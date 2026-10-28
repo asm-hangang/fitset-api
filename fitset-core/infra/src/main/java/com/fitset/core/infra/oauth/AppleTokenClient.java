@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
@@ -31,10 +32,10 @@ public class AppleTokenClient {
 
     private final String tokenUri;
     private final String revokeUri;
-    private final String clientId;
+    private final @Nullable String clientId;
     private final String teamId;
     private final String keyId;
-    private final ECPrivateKey privateKey;
+    private final @Nullable ECPrivateKey privateKey;
     private final RestClient restClient;
 
     public AppleTokenClient(
@@ -56,7 +57,7 @@ public class AppleTokenClient {
         this.restClient = restClient;
     }
 
-    public Optional<String> exchange(AuthProvider provider, String authorizationCode) {
+    public Optional<String> exchange(AuthProvider provider, @Nullable String authorizationCode) {
         if (provider != AuthProvider.APPLE || StringUtils.isBlank(authorizationCode) || privateKey == null) {
             return Optional.empty();
         }

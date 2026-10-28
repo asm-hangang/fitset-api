@@ -1,5 +1,6 @@
 package com.fitset.api.ranking.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -24,7 +25,7 @@ public final class GetWorkoutDurationRankingMapper {
                 IntStream.range(0, durations.items().size())
                         .mapToObj(index -> {
                             UserDuration duration = durations.items().get(index);
-                            UserProfile profile = profileByUserId.get(duration.userId());
+                            UserProfile profile = requireNonNull(profileByUserId.get(duration.userId()));
                             return new Output.User(
                                     firstRank + index,
                                     profile.getUserId(),

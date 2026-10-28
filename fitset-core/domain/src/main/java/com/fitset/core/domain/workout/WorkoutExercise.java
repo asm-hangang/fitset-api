@@ -20,6 +20,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "workout_exercise_history")
@@ -50,7 +51,7 @@ public class WorkoutExercise extends BaseEntity {
         this.sortOrder = sortOrder;
     }
 
-    public WorkoutExerciseSet addSet(BigDecimal weight, Integer reps, Integer duration, int rest) {
+    public WorkoutExerciseSet addSet(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
         if (sets.size() >= MAX_SETS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }

@@ -6,10 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record UpdateRoutineRequest(
         @NotBlank String name,
-        Boolean isAiGenerated,
+        @Nullable Boolean isAiGenerated,
         @NotEmpty @Valid List<UpdateRoutineUseCase.Input.Exercise> exercises
 ) {
 

@@ -4,6 +4,7 @@ import com.fitset.core.domain.appconfig.AppConfig;
 import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,8 +18,8 @@ public class GetAppConfigUseCase {
     public record Output(
             String androidMinVersion,
             String iosMinVersion,
-            String androidStoreUrl,
-            String iosStoreUrl,
+            @Nullable String androidStoreUrl,
+            @Nullable String iosStoreUrl,
             String updateMessage,
             String consentVersion
     ) {

@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "app_config")
@@ -29,10 +30,10 @@ public class AppConfig extends BaseEntity {
     private String iosMinVersion;
 
     @Column(name = "android_store_url", length = 500)
-    private String androidStoreUrl;
+    private @Nullable String androidStoreUrl;
 
     @Column(name = "ios_store_url", length = 500)
-    private String iosStoreUrl;
+    private @Nullable String iosStoreUrl;
 
     @Column(name = "update_message", nullable = false, length = 200)
     private String updateMessage;
@@ -47,8 +48,8 @@ public class AppConfig extends BaseEntity {
     public void update(
             String androidMinVersion,
             String iosMinVersion,
-            String androidStoreUrl,
-            String iosStoreUrl,
+            @Nullable String androidStoreUrl,
+            @Nullable String iosStoreUrl,
             String updateMessage
     ) {
         if (!androidMinVersion.matches(VERSION) || !iosMinVersion.matches(VERSION)

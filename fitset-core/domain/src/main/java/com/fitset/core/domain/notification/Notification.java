@@ -17,6 +17,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.DomainEvents;
 
 @Entity
@@ -36,15 +37,15 @@ public class Notification extends BaseEntity {
     private NotificationType type;
 
     @Column(name = "feed_id")
-    private UUID feedId;
+    private @Nullable UUID feedId;
 
     @Column(name = "comment_id")
-    private UUID commentId;
+    private @Nullable UUID commentId;
 
     @Column(name = "read_at")
-    private Instant readAt;
+    private @Nullable Instant readAt;
 
-    private Notification(UUID recipientId, UUID actorId, NotificationType type, UUID feedId, UUID commentId) {
+    private Notification(UUID recipientId, UUID actorId, NotificationType type, @Nullable UUID feedId, @Nullable UUID commentId) {
         this.recipientId = recipientId;
         this.actorId = actorId;
         this.type = type;

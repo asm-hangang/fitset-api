@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -65,7 +66,7 @@ abstract class IdTokenVerifier implements OAuthTokenVerifier {
         }
     }
 
-    private Key locatePublicKey(Header header) {
+    private @Nullable Key locatePublicKey(Header header) {
         String kid = (String) header.get("kid");
         Object keys = fetchJwks().get("keys");
         if (!(keys instanceof List<?> keyList)) {

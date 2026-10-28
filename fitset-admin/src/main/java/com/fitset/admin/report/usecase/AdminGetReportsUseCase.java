@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
@@ -26,7 +27,7 @@ public class AdminGetReportsUseCase {
     private final UserProfileRepository userProfileRepository;
 
     public record Input(
-            ReportStatus status,
+            @Nullable ReportStatus status,
             int page,
             int limit
     ) {
@@ -40,15 +41,15 @@ public class AdminGetReportsUseCase {
         public record Report(
                 UUID id,
                 UUID reporterId,
-                String reporterNickname,
+                @Nullable String reporterNickname,
                 ReportTargetType targetType,
                 UUID targetId,
                 UUID targetUserId,
                 String targetNickname,
-                String targetTitle,
-                String targetContent,
+                @Nullable String targetTitle,
+                @Nullable String targetContent,
                 ReportReason reason,
-                String detail,
+                @Nullable String detail,
                 ReportStatus status,
                 Instant createdAt
         ) {
