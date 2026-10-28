@@ -29,7 +29,7 @@ fitset-core/domain/src/main/java/com/fitset/core/domain
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
 ├── routine/          Routine · RoutineExercise · RoutineSet · RoutineRepository
 ├── workout/          Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
-│                     · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트)
+│                     · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
 ├── social/           엔티티가 많아 하위 패키지로 나눈다
 │   ├── feed/         Feed · FeedLike · FeedVisibility · FeedCount · FeedLikedEvent · FeedRepository · FeedLikeRepository
 │   ├── comment/      FeedComment · FeedCommentLike · CommentLikeCount · CommentCreatedEvent · CommentLikedEvent · 리포지토리
@@ -90,7 +90,7 @@ fitset-api/src/main/java/com/fitset/api
 │   ├── block/        차단 — BlockController
 │   └── member/       다른 사용자 프로필·닉네임 검색·추천 — MemberController
 │                     service/UserReachabilityService(차단을 확인한 상대 프로필 조회·차단 관계 사용자 목록 — feed·follow·workout 도 쓴다)
-├── recovery/         부위별 회복도. 집계는 core 의 recovery/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
+├── recovery/         부위별 회복도. 집계는 core 의 workout/WorkoutExerciseSetRepository, 회복 계산은 core 의 recovery/ 값 객체
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/XxxRankingQueryDslRepository, 비교 대상 선택은 service/RankingAudienceService
 ├── notification/     알림. 유스케이스가 많아 하위 패키지로 나눈다
 │   ├── inbox/        알림 목록·안 읽은 개수·읽음 — NotificationController
@@ -492,9 +492,9 @@ public class Routine extends BaseEntity {
   - `Repository<T, UUID>`를 상속하고 도메인 언어의 메서드만 선언한다(`findById`·`findAllByUserIdIn`·`save`·`delete` 중 쓰는 것만).
   - **파생 쿼리로 먼저 쓴다.** 조건·정렬이 이름에 다 들어가면 그대로 둔다(`findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc`). 이름으로 안 되는 조회는 `@Query`(JPQL)로 선언한다.
   - **엔티티로 읽을 수 있으면 읽기 모델을 만들지 않는다.** 루틴 목록은 `Slice<Routine>` 로 읽고 종목 수·세트 수는 엔티티가 센다. 다른 테이블의 집계 하나만 필요하면 그 값만 담는 작은 record 를 그 쿼리가 있는 feature 의 `domain/` 에 둔다(`workout.domain.RoutineLastPerformed`). 응답 모양을 통째로 투영하는 `XxxSummary` 는 두지 않는다.
-  - **QueryDSL 은 동적 조건·집계에만 쓴다.**
-    - 제 테이블이 없는 읽기 전용 집계도 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다(`MuscleRecoveryQueryDslRepository`).
-    - 제 테이블이 있는 feature 에서 조건이 요청마다 달라지는 조회는 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다. 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
+  - **QueryDSL 은 조건이 요청마다 달라지는 조회에만 쓴다.**
+    - 조건이 고정된 집계는 집계하는 엔티티의 리포지토리에 `@Query` 로 두고 `select new` 로 작은 record 에 담는다(`WorkoutRepository.findDailyWorkoutsSince`·`WorkoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween`). record 는 그 값을 쓰는 feature 패키지에 둔다(`stats.DailyWorkout`·`recovery.ExerciseLoad`).
+    - 조건이 요청마다 달라지는 조회는 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다(`WorkoutQueryDslRepository`, 팔로잉 범위가 붙는 랭킹 집계). 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
     - 새 `XxxQueryDslRepository` 는 infra `QuerydslConfig` 의 `@Import` 에 더한다. domain 패키지는 컴포넌트 스캔하지 않는다.
   - **Q 타입은 static import 로 소문자 그대로 쓴다**(`workout.userId.eq(userId)`). 대문자 상수로 다시 이름 붙이지 않는다 — 이미 싱글턴이다. 같은 테이블을 한 쿼리에서 두 번 가리킬 때만 별칭을 새로 만든다(`new QWorkoutExerciseSet("rival")`).
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.

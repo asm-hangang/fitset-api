@@ -6,6 +6,6 @@ import java.util.UUID;
 public record ExerciseLoad(
         UUID exerciseId,
         Instant endedAt,
-        int setCount
+        long setCount
 ) {
 }

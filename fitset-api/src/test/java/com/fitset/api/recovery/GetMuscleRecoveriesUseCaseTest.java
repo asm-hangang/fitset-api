@@ -17,8 +17,8 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.recovery.ExerciseLoad;
-import com.fitset.core.domain.recovery.MuscleRecoveryQueryDslRepository;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
+import com.fitset.core.domain.workout.WorkoutExerciseSetRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -34,9 +34,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GetMuscleRecoveriesUseCaseTest {
 
     @Mock
-    MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
-
-    @Mock
     MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
@@ -44,6 +41,9 @@ class GetMuscleRecoveriesUseCaseTest {
 
     @Mock
     UserProfileRepository userProfileRepository;
+
+    @Mock
+    WorkoutExerciseSetRepository workoutExerciseSetRepository;
 
     @InjectMocks
     GetMuscleRecoveriesUseCase getMuscleRecoveriesUseCase;
@@ -58,7 +58,7 @@ class GetMuscleRecoveriesUseCaseTest {
     }
 
     private void 방금_끝낸_운동이_있다(UUID benchId, int setCount) {
-        given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any()))
+        given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
                 .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(benchId, 가슴.getId(), MuscleRole.PRIMARY),
@@ -78,7 +78,7 @@ class GetMuscleRecoveriesUseCaseTest {
 
         @Test
         void 기록이_없으면_전_부위가_100_이다() {
-            given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
+            given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any())).willReturn(List.of());
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
             given(userProfileRepository.getMyProfile(loginUserId)).willReturn(UserProfileFixture.profile(loginUserId));
 
@@ -103,7 +103,7 @@ class GetMuscleRecoveriesUseCaseTest {
 
         @Test
         void 프로필이_없으면_PROFILE_NOT_FOUND_예외() {
-            given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
+            given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any())).willReturn(List.of());
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
             given(userProfileRepository.getMyProfile(loginUserId))
                     .willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
