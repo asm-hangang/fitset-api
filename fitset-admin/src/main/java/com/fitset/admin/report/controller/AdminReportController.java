@@ -1,8 +1,8 @@
 package com.fitset.admin.report.controller;
 
+import com.fitset.admin.report.AdminGetReportsUseCase;
+import com.fitset.admin.report.AdminUpdateReportUseCase;
 import com.fitset.admin.report.controller.dto.UpdateReportRequest;
-import com.fitset.admin.report.usecase.AdminGetReportsUseCase;
-import com.fitset.admin.report.usecase.AdminUpdateReportUseCase;
 import com.fitset.core.domain.report.ReportStatus;
 import jakarta.validation.Valid;
 import java.util.UUID;

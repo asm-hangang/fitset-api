@@ -1,6 +1,6 @@
 package com.fitset.admin.stats.controller;
 
-import com.fitset.admin.stats.usecase.AdminGetDashboardUseCase;
+import com.fitset.admin.stats.AdminGetDashboardUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

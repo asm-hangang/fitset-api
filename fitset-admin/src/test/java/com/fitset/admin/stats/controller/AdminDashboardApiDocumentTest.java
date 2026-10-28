@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.ApiDocumentTestSupport;
-import com.fitset.admin.stats.usecase.AdminGetDashboardUseCase;
+import com.fitset.admin.stats.AdminGetDashboardUseCase;
 import com.fitset.core.domain.stats.MetricsPeriod;
 import java.time.Instant;
 import java.time.LocalDate;

@@ -1,7 +1,7 @@
 package com.fitset.admin.user.controller;
 
-import com.fitset.admin.user.usecase.AdminGetUserUseCase;
-import com.fitset.admin.user.usecase.AdminGetUsersUseCase;
+import com.fitset.admin.user.AdminGetUserUseCase;
+import com.fitset.admin.user.AdminGetUsersUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;

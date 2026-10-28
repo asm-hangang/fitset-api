@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.ApiDocumentTestSupport;
-import com.fitset.admin.auth.usecase.AdminGetMeUseCase;
-import com.fitset.admin.auth.usecase.AdminLoginUseCase;
+import com.fitset.admin.auth.AdminGetMeUseCase;
+import com.fitset.admin.auth.AdminLoginUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

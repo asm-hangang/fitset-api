@@ -13,7 +13,7 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.admin.ApiDocumentTestSupport;
-import com.fitset.admin.report.usecase.AdminGetReportsUseCase;
+import com.fitset.admin.report.AdminGetReportsUseCase;
 import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.ReportTargetType;

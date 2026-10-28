@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.ApiDocumentTestSupport;
-import com.fitset.admin.appconfig.usecase.AdminGetAppConfigUseCase;
+import com.fitset.admin.appconfig.AdminGetAppConfigUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
