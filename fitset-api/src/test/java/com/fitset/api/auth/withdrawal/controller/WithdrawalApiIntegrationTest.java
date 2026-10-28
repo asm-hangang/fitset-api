@@ -14,7 +14,7 @@ import com.fitset.core.domain.auth.account.AuthProvider;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.exercise.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.fixture.notification.PushTokenPersister;
 import com.fitset.core.domain.fixture.social.BlockPersister;

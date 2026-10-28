@@ -1,8 +1,8 @@
 package com.fitset.admin.exercise.usecase;
 
 import com.fitset.admin.exercise.usecase.mapper.AdminGetMusclesMapper;
-import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;

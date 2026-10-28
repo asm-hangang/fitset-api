@@ -14,7 +14,7 @@ import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.block.BlockRepository;

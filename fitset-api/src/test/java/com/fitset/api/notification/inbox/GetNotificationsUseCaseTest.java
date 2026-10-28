@@ -10,7 +10,7 @@ import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.notification.NotificationFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.notification.Notification;

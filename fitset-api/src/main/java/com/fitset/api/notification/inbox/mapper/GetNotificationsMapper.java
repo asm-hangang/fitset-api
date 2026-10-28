@@ -5,7 +5,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.notification.inbox.GetNotificationsUseCase.Output;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
-import com.fitset.core.domain.exercise.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;

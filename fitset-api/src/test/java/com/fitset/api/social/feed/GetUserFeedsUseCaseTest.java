@@ -7,7 +7,7 @@ import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;

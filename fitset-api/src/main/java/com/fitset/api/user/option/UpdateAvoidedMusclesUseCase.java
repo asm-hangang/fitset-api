@@ -3,7 +3,7 @@ package com.fitset.api.user.option;
 import com.fitset.api.user.option.mapper.UpdateAvoidedMusclesMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;
 import java.util.List;

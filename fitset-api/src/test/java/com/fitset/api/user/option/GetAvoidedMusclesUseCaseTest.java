@@ -3,7 +3,7 @@ package com.fitset.api.user.option;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;

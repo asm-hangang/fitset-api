@@ -1,7 +1,7 @@
 package com.fitset.api.user.option.mapper;
 
 import com.fitset.api.user.option.GetAvoidedMusclesUseCase.Output;
-import com.fitset.core.domain.exercise.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import java.util.List;
 
 public final class GetAvoidedMusclesMapper {

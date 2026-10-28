@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;
 import java.util.List;

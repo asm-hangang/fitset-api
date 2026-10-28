@@ -5,7 +5,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.social.feed.GetUserFeedsUseCase.Output;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
-import com.fitset.core.domain.exercise.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedCount;
 import com.fitset.core.domain.user.profile.UserProfile;

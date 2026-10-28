@@ -1,4 +1,4 @@
-package com.fitset.core.domain.exercise;
+package com.fitset.core.domain.exercise.equipment;
 
 import com.fitset.core.domain.common.BaseEntity;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
@@ -11,10 +11,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "muscle")
+@Table(name = "equipment")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class MuscleCategory extends BaseEntity {
+public class EquipmentCategory extends BaseEntity {
 
     private static final int MAX_TEXT_LENGTH = 255;
 
@@ -27,24 +27,19 @@ public class MuscleCategory extends BaseEntity {
     @Column(nullable = false)
     private String description;
 
-    @Column(nullable = false)
-    private int recoveryHalfLifeHours;
-
-    public MuscleCategory(String thumbnailKey, String name, String description, int recoveryHalfLifeHours) {
+    public EquipmentCategory(String thumbnailKey, String name, String description) {
         this.thumbnailKey = thumbnailKey;
         this.name = name;
         this.description = description;
-        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
     }
 
-    public void update(String name, String description, int recoveryHalfLifeHours) {
+    public void update(String name, String description) {
         if (name.isBlank() || name.length() > MAX_TEXT_LENGTH || description.isBlank()
-                || description.length() > MAX_TEXT_LENGTH || recoveryHalfLifeHours <= 0) {
+                || description.length() > MAX_TEXT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
         this.name = name;
         this.description = description;
-        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
         markUpdated();
     }
 

@@ -3,7 +3,7 @@ package com.fitset.admin.exercise.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.exercise.EquipmentCategoryRepository;
+import com.fitset.core.domain.exercise.equipment.EquipmentCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.infra.media.MediaProperties;

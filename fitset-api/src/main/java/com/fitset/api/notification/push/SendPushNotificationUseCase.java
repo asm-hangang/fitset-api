@@ -2,8 +2,8 @@ package com.fitset.api.notification.push;
 
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.notification.PushToken;
 import com.fitset.core.domain.notification.PushTokenRepository;
