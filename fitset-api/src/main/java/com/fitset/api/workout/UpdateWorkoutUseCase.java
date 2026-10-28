@@ -13,7 +13,6 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -57,12 +56,18 @@ public class UpdateWorkoutUseCase {
     public void execute(Input input) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
         workout.verifyOwner(input.loginUserId());
-        Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
+        verifyLinkedRoutineExists(input);
         Set<UUID> exerciseIds = exerciseIdsOf(input);
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Workout replacement = UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId());
 
         workout.replaceWith(replacement);
+    }
+
+    private void verifyLinkedRoutineExists(Input input) {
+        if (input.routineId() != null) {
+            routineRepository.verifyExistsByIdAndDeletedAtIsNull(input.routineId());
+        }
     }
 
     private Set<UUID> exerciseIdsOf(Input input) {

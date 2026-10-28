@@ -158,8 +158,8 @@ public class GetWorkoutUseCase {
         BigDecimal bodyWeight = bodyWeightAt(workout);
         WorkoutHeartRate heartRate = heartRateVisibleTo(input.workoutId(), feed, input.loginUserId());
         List<WorkoutExerciseSet> personalRecords = workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises);
-        Output.Feed feedOutput = feed == null ? null : feedOf(feed, workout, input.loginUserId());
-        boolean weightHidden = feed != null && feed.isWeightHiddenFrom(input.loginUserId());
+        Output.Feed feedOutput = feedOf(feed, workout, input.loginUserId());
+        boolean weightHidden = weightHiddenFrom(feed, input.loginUserId());
         boolean owner = workout.getUserId().equals(input.loginUserId());
 
         return GetWorkoutMapper.toOutput(
@@ -199,6 +199,9 @@ public class GetWorkoutUseCase {
     }
 
     private Output.Feed feedOf(Feed feed, Workout workout, UUID loginUserId) {
+        if (feed == null) {
+            return null;
+        }
         List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), loginUserId);
         Set<UUID> participantIds = participantIdsOf(feed, comments);
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
@@ -216,5 +219,9 @@ public class GetWorkoutUseCase {
     private Set<UUID> participantIdsOf(Feed feed, List<FeedComment> comments) {
         return Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
                 .collect(toUnmodifiableSet());
+    }
+
+    private boolean weightHiddenFrom(Feed feed, UUID loginUserId) {
+        return feed != null && feed.isWeightHiddenFrom(loginUserId);
     }
 }

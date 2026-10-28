@@ -59,8 +59,8 @@ public class SendPushNotificationUseCase {
         UserProfile actor = userProfileRepository.getByUserId(notification.getActorId());
         FeedComment comment = commentOf(notification);
         Workout workout = workoutOf(notification);
-        UUID workoutId = workout == null ? null : workout.getId();
-        String workoutTitle = workout == null ? null : titleOf(workout);
+        UUID workoutId = idOf(workout);
+        String workoutTitle = titleOf(workout);
         PushMessage message = PushMessage.of(notification, actor, workoutId, workoutTitle, comment);
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
@@ -84,7 +84,14 @@ public class SendPushNotificationUseCase {
                 .orElse(null);
     }
 
+    private UUID idOf(Workout workout) {
+        return workout == null ? null : workout.getId();
+    }
+
     private String titleOf(Workout workout) {
+        if (workout == null) {
+            return null;
+        }
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
 

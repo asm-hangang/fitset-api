@@ -64,17 +64,23 @@ public class GetRoutinesUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Routine> routines = input.updatedSince() == null
-                ? routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
-                        input.loginUserId(), pageRequest)
-                : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                        input.loginUserId(), input.updatedSince(), pageRequest);
+        Slice<Routine> routines = findRoutines(input, pageRequest);
         List<UUID> routineIds = routineIdsOf(routines);
         List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
         Set<UUID> exerciseIds = exerciseIdsOf(routines);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
 
         return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
+    }
+
+    private Slice<Routine> findRoutines(Input input, PageRequest pageRequest) {
+        if (input.updatedSince() == null) {
+            return routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
+                    input.loginUserId(), pageRequest);
+        }
+
+        return routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
+                input.loginUserId(), input.updatedSince(), pageRequest);
     }
 
     private List<UUID> routineIdsOf(Slice<Routine> routines) {

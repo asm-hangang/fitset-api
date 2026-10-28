@@ -93,7 +93,7 @@ public class CreateWorkoutUseCase {
             return new Output(created.get().getId());
         }
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
-        Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
+        verifyLinkedRoutineExists(input);
         Set<UUID> exerciseIds = exerciseIdsOf(input);
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
@@ -104,6 +104,12 @@ public class CreateWorkoutUseCase {
         feedRepository.save(feed);
 
         return new Output(workout.getId());
+    }
+
+    private void verifyLinkedRoutineExists(Input input) {
+        if (input.routineId() != null) {
+            routineRepository.verifyExistsByIdAndDeletedAtIsNull(input.routineId());
+        }
     }
 
     private Set<UUID> exerciseIdsOf(Input input) {
