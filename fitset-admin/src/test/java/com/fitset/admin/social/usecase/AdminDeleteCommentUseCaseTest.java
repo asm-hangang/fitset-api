@@ -11,7 +11,7 @@ import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseExcepti
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.social.service.FeedService;
+import com.fitset.admin.social.service.FeedService;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
