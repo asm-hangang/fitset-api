@@ -23,11 +23,14 @@ public interface FollowRepository extends Repository<Follow, UUID> {
             left join Follow f on f.followeeId = p.userId
             where p.userId <> :userId
               and p.userId not in (select fo.followeeId from Follow fo where fo.followerId = :userId)
-              and p.userId not in (select b.blockedId from Block b where b.blockerId = :userId)
-              and p.userId not in (select b.blockerId from Block b where b.blockedId = :userId)
+              and p.userId not in :unreachableUserIds
             group by p.userId
             order by count(f) desc, p.userId asc""")
-    Slice<UUID> findRecommendedUserIds(@Param("userId") UUID userId, Pageable pageable);
+    Slice<UUID> findRecommendedUserIds(
+            @Param("userId") UUID userId,
+            @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
+            Pageable pageable
+    );
 
     @Query("""
             select new com.fitset.core.domain.social.follow.FollowerCount(f.followeeId, count(f))

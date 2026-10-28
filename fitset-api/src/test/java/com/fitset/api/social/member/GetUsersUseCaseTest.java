@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
@@ -30,6 +31,7 @@ class GetUsersUseCaseTest {
 
     @Mock UserProfileRepository userProfileRepository;
     @Mock FollowRepository followRepository;
+    @Mock UserReachabilityService userReachabilityService;
     @InjectMocks GetUsersUseCase getUsersUseCase;
 
     private final UUID me = UUID.randomUUID();
@@ -53,7 +55,7 @@ class GetUsersUseCaseTest {
         @Test
         void 앞뒤_공백을_지운_닉네임으로_검색하고_결과가_없으면_빈_목록() {
             // given
-            given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), any()))
+            given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
@@ -67,7 +69,7 @@ class GetUsersUseCaseTest {
         @Test
         void 검색된_사용자마다_팔로워_수와_내가_팔로우_중인지를_붙인다() {
             // given
-            given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), any()))
+            given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(
                             List.of(UserProfileFixture.profile(alice, "헬창러"), UserProfileFixture.profile(bob, "헬창왕")),
                             PageRequest.of(0, 20), true));

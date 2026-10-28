@@ -38,4 +38,22 @@ class BlockTest {
                     .isEqualTo(ClientErrorCode.BLOCK_SELF_NOT_ALLOWED);
         }
     }
+
+    @Nested
+    class 차단은_건_사람과_걸린_사람_모두에게_서로를_상대로_둔다 {
+
+        private final UUID blockerId = UUID.randomUUID();
+        private final UUID blockedId = UUID.randomUUID();
+        private final Block block = new Block(blockerId, blockedId);
+
+        @Test
+        void 건_사람의_상대는_걸린_사람이다() {
+            assertThat(block.counterpartOf(blockerId)).isEqualTo(blockedId);
+        }
+
+        @Test
+        void 걸린_사람의_상대는_건_사람이다() {
+            assertThat(block.counterpartOf(blockedId)).isEqualTo(blockerId);
+        }
+    }
 }

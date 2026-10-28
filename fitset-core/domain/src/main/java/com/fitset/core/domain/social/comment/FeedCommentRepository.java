@@ -16,13 +16,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
 
-    @Query("""
-            select c from FeedComment c
-            where c.feedId = :feedId
-              and c.userId not in (select b.blockedId from Block b where b.blockerId = :viewerId)
-              and c.userId not in (select b.blockerId from Block b where b.blockedId = :viewerId)
-            order by c.createdAt asc, c.id asc""")
-    List<FeedComment> findAllVisibleTo(@Param("feedId") UUID feedId, @Param("viewerId") UUID viewerId);
+    List<FeedComment> findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(UUID feedId, Collection<UUID> userIds);
 
     @Query("""
             select c from FeedComment c

@@ -1,6 +1,7 @@
 package com.fitset.api.social.member;
 
 import com.fitset.api.social.member.mapper.GetRecommendedUsersMapper;
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.social.follow.FollowerCount;
@@ -20,6 +21,7 @@ public class GetRecommendedUsersUseCase {
 
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
+    private final UserReachabilityService userReachabilityService;
 
     public record Input(
             UUID loginUserId,
@@ -46,7 +48,9 @@ public class GetRecommendedUsersUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<UUID> userIds = followRepository.findRecommendedUserIds(input.loginUserId(), pageRequest);
+        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(input.loginUserId());
+        Slice<UUID> userIds = followRepository.findRecommendedUserIds(
+                input.loginUserId(), unreachableUserIds, pageRequest);
 
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds.getContent());
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds.getContent());

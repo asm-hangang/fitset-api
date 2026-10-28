@@ -1,6 +1,7 @@
 package com.fitset.api.social.member;
 
 import com.fitset.api.social.member.mapper.GetUsersMapper;
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
@@ -22,6 +23,7 @@ public class GetUsersUseCase {
 
     private final UserProfileRepository userProfileRepository;
     private final FollowRepository followRepository;
+    private final UserReachabilityService userReachabilityService;
 
     public record Input(
             UUID loginUserId,
@@ -53,8 +55,9 @@ public class GetUsersUseCase {
         }
 
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(input.loginUserId());
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameContaining(
-                input.nickname().strip(), input.loginUserId(), pageRequest);
+                input.nickname().strip(), input.loginUserId(), unreachableUserIds, pageRequest);
 
         List<UUID> userIds = userIdsOf(profiles);
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds);

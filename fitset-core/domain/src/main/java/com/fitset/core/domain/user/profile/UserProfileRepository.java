@@ -31,12 +31,12 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
     @Query("""
             select p from UserProfile p
             where p.nickname like concat('%', :nickname, '%') and p.userId <> :excludedUserId
-              and p.userId not in (select b.blockedId from Block b where b.blockerId = :excludedUserId)
-              and p.userId not in (select b.blockerId from Block b where b.blockedId = :excludedUserId)
+              and p.userId not in :unreachableUserIds
             order by p.nickname asc, p.id asc""")
     Slice<UserProfile> findPageByNicknameContaining(
             @Param("nickname") String nickname,
             @Param("excludedUserId") UUID excludedUserId,
+            @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
             Pageable pageable
     );
 

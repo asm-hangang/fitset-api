@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.social.follow.FollowerCount;
@@ -26,6 +27,7 @@ class GetRecommendedUsersUseCaseTest {
 
     @Mock FollowRepository followRepository;
     @Mock UserProfileRepository userProfileRepository;
+    @Mock UserReachabilityService userReachabilityService;
     @InjectMocks GetRecommendedUsersUseCase getRecommendedUsersUseCase;
 
     private final UUID me = UUID.randomUUID();
@@ -38,7 +40,7 @@ class GetRecommendedUsersUseCaseTest {
         @Test
         void 추천할_사용자가_없으면_빈_목록() {
             // given
-            given(followRepository.findRecommendedUserIds(eq(me), any()))
+            given(followRepository.findRecommendedUserIds(eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
@@ -53,7 +55,7 @@ class GetRecommendedUsersUseCaseTest {
         @Test
         void 리포지토리가_고른_팔로워_많은_순서를_그대로_유지하고_팔로우_여부는_모두_거짓() {
             // given
-            given(followRepository.findRecommendedUserIds(eq(me), any()))
+            given(followRepository.findRecommendedUserIds(eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(List.of(popular, newcomer), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(popular, newcomer)))
                     .willReturn(List.of(UserProfileFixture.profile(newcomer, "신입"), UserProfileFixture.profile(popular, "인기인")));

@@ -1,5 +1,6 @@
 package com.fitset.core.domain.social.block;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -12,6 +13,8 @@ public interface BlockRepository extends Repository<Block, UUID> {
 
     @Query("select b from Block b where b.blockerId = :blockerId order by b.createdAt desc, b.id desc")
     Slice<Block> findPageByBlockerId(@Param("blockerId") UUID blockerId, Pageable pageable);
+
+    List<Block> findAllByBlockerIdOrBlockedId(UUID blockerId, UUID blockedId);
 
     boolean existsByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
