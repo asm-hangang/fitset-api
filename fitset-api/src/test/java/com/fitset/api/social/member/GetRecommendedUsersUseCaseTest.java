@@ -12,6 +12,7 @@ import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.social.follow.FollowerCount;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class GetRecommendedUsersUseCaseTest {
         @Test
         void 추천할_사용자가_없으면_빈_목록() {
             // given
-            given(followRepository.findRecommendedUserIds(eq(me), eq(List.of()), any()))
+            given(followRepository.findRecommendedUserIds(eq(Set.of(me)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
@@ -53,9 +54,27 @@ class GetRecommendedUsersUseCaseTest {
         }
 
         @Test
+        void 나와_이미_팔로우한_사용자와_차단_관계인_사용자를_빼고_고른다() {
+            // given
+            UUID followee = UUID.randomUUID();
+            UUID blocked = UUID.randomUUID();
+            given(followRepository.findFolloweeIdsByFollowerId(me)).willReturn(List.of(followee));
+            given(userReachabilityService.findUnreachableUserIds(me)).willReturn(List.of(blocked));
+            given(followRepository.findRecommendedUserIds(eq(Set.of(me, followee, blocked)), any()))
+                    .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
+
+            // when
+            GetRecommendedUsersUseCase.Output output =
+                    getRecommendedUsersUseCase.execute(new GetRecommendedUsersUseCase.Input(me, 0, 20));
+
+            // then
+            assertThat(output.items()).isEmpty();
+        }
+
+        @Test
         void 리포지토리가_고른_팔로워_많은_순서를_그대로_유지하고_팔로우_여부는_모두_거짓() {
             // given
-            given(followRepository.findRecommendedUserIds(eq(me), eq(List.of()), any()))
+            given(followRepository.findRecommendedUserIds(eq(Set.of(me)), any()))
                     .willReturn(new SliceImpl<>(List.of(popular, newcomer), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(popular, newcomer)))
                     .willReturn(List.of(UserProfileFixture.profile(newcomer, "신입"), UserProfileFixture.profile(popular, "인기인")));
