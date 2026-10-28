@@ -5,6 +5,7 @@ import com.fitset.core.domain.auth.account.UserRepository;
 import com.fitset.core.domain.report.ReportRepository;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.social.feed.FeedRepository;
+import com.fitset.core.domain.stats.DailyMetrics;
 import com.fitset.core.domain.stats.DailySignup;
 import com.fitset.core.domain.stats.DailyWorkout;
 import com.fitset.core.domain.stats.MetricsPeriod;
@@ -59,14 +60,13 @@ public class AdminGetDashboardUseCase {
 
         List<DailySignup> dailySignups = serviceMetricsQueryDslRepository.findDailySignups(period);
         List<DailyWorkout> dailyWorkouts = serviceMetricsQueryDslRepository.findDailyWorkouts(period);
+        DailyMetrics dailyMetrics = DailyMetrics.of(period, dailySignups, dailyWorkouts);
 
         return AdminGetDashboardMapper.toOutput(
-                period,
                 totalUserCount,
                 totalWorkoutCount,
                 totalFeedCount,
                 receivedReportCount,
-                dailySignups,
-                dailyWorkouts);
+                dailyMetrics);
     }
 }
