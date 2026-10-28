@@ -1,5 +1,7 @@
 package com.fitset.core.domain.user.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.user.UserProfile;
 import java.util.Collection;
 import java.util.List;
@@ -14,6 +16,11 @@ import org.springframework.data.repository.query.Param;
 public interface UserProfileRepository extends Repository<UserProfile, UUID> {
 
     Optional<UserProfile> findByUserId(UUID userId);
+
+    default UserProfile getByUserId(UUID userId) {
+        return findByUserId(userId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
 
     List<UserProfile> findAllByUserIdIn(Collection<UUID> userIds);
 

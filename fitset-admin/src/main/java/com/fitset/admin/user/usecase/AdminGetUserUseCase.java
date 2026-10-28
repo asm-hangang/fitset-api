@@ -4,8 +4,6 @@ import com.fitset.admin.user.usecase.output.ProfileOutput;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.SocialUser;
 import com.fitset.core.domain.auth.repository.UserRepository;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.report.repository.ReportRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.social.repository.FollowRepository;
@@ -73,8 +71,7 @@ public class AdminGetUserUseCase {
     }
 
     public Output execute(Input input) {
-        SocialUser user = userRepository.findById(input.userId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+        SocialUser user = userRepository.getById(input.userId());
 
         return Output.of(
                 user,

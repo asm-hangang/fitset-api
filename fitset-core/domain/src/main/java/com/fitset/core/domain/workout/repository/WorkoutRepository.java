@@ -1,5 +1,7 @@
 package com.fitset.core.domain.workout.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.workout.RoutineLastPerformed;
 import com.fitset.core.domain.workout.Workout;
 import java.time.Instant;
@@ -17,6 +19,11 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
     Optional<Workout> findById(UUID id);
 
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
+
+    default Workout getByIdAndDeletedAtIsNull(UUID id) {
+        return findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+    }
 
     @Query("select distinct w from Workout w left join fetch w.exercises where w.id in :ids")
     List<Workout> findAllByIdIn(@Param("ids") Collection<UUID> ids);

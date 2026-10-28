@@ -10,7 +10,7 @@
 
 - **Domain(엔티티)** — 불변식·상태 전이·규칙 위반 예외를 검증한다. 생성자가 막는 것(`verifyPeriod`, 종목 개수·값 범위), 소유권(`verifyOwner`), 계산(1RM 환산)이 대상이다.
 - **Request(요청 record)** — 요청 계약(§5 끝)을 검증한다. 비었는지(`@NotBlank`·`@NotNull`)만 본다 — 값 범위·개수는 도메인 몫이다.
-- **UseCase** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리·서비스·클라이언트** + `@InjectMocks` 유스케이스. 검증 대상은 **흐름의 분기**(소유권·존재 확인·중복 방지·조건부 저장·이벤트 발행)와 **`Output` 조립**(카운트·좋아요 여부·프로필이 제자리에 붙는지, 순번·`hasNext`)이다. 공유 규칙(`XxxService`)은 목으로 세운다 — 그 규칙 자체는 `XxxServiceTest` 가 덮는다.
+- **UseCase** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리·서비스·클라이언트** + `@InjectMocks` 유스케이스. 검증 대상은 **흐름의 분기**(소유권·존재 확인·중복 방지·조건부 저장·이벤트 발행)와 **`Output` 조립**(카운트·좋아요 여부·프로필이 제자리에 붙는지, 순번·`hasNext`)이다. 공유 규칙(`XxxService`)은 목으로 세운다 — 그 규칙 자체는 `XxxServiceTest` 가 덮는다. 대상이 리포지토리 `default` 메서드(`getById` 등)를 부르면 그 리포지토리 목만 `@Mock(answer = Answers.CALLS_REAL_METHODS)` 로 세운다 — `findById` 스텁이 그대로 쓰이고, 없을 때의 `NOT_FOUND` 도 실제 `default` 메서드를 거쳐 검증된다.
 - DB·웹 등 외부 의존은 목으로 대체한다. 실제 컨텍스트를 로드하지 않는다.
 
 **유스케이스마다 `XxxUseCaseTest` 를 하나씩 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 유스케이스는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. 응답 조립만 복잡하면 `Output.of(...)` 를 직접 불러 조립만 검증해도 된다(`GetSocialProfileUseCaseTest` 의 주간 연속 계산).

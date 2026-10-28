@@ -15,8 +15,7 @@ public class RoutineService {
     private final RoutineRepository routineRepository;
 
     public Routine getRoutine(UUID loginUserId, UUID routineId) {
-        Routine found = routineRepository.findByIdAndDeletedAtIsNull(routineId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+        Routine found = routineRepository.getByIdAndDeletedAtIsNull(routineId);
         found.verifyOwner(loginUserId);
 
         return found;

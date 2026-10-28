@@ -2,8 +2,6 @@ package com.fitset.admin.auth.usecase;
 
 import com.fitset.core.domain.auth.AdminAccount;
 import com.fitset.core.domain.auth.repository.AdminAccountRepository;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -33,7 +31,6 @@ public class AdminGetMeUseCase {
     }
 
     public Output execute(Input input) {
-        return Output.of(adminAccountRepository.findById(input.adminId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_NOT_FOUND)));
+        return Output.of(adminAccountRepository.getById(input.adminId()));
     }
 }

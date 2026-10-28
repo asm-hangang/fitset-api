@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,7 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AdminDeleteFeedUseCaseTest {
 
-    @Mock FeedRepository feedRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
     @Mock FeedService feedService;
     @InjectMocks AdminDeleteFeedUseCase adminDeleteFeedUseCase;
 

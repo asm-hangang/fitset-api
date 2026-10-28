@@ -32,6 +32,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -44,10 +45,10 @@ class CreateReportUseCaseTest {
     private static final String DETAIL = "광고 링크를 반복해서 올립니다";
 
     @Mock ReportRepository reportRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock WorkoutRepository workoutRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks CreateReportUseCase createReportUseCase;
@@ -81,7 +82,7 @@ class CreateReportUseCaseTest {
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
             Feed feed = workoutInput.toFeed(workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            given(workoutRepository.findById(workout.getId())).willReturn(Optional.of(workout));
+            given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
 
             return feed;
         }
@@ -125,7 +126,7 @@ class CreateReportUseCaseTest {
             Feed feed = FeedFixture.benchFeed(author);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
             given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
-            given(workoutRepository.findById(feed.getWorkoutId())).willReturn(Optional.empty());
+            given(workoutRepository.findByIdAndDeletedAtIsNull(feed.getWorkoutId())).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
                     .isInstanceOf(FitsetErrorResponseException.class)

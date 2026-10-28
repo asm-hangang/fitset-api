@@ -1,5 +1,7 @@
 package com.fitset.core.domain.exercise.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import java.util.Collection;
 import java.util.List;
@@ -23,6 +25,11 @@ public interface MuscleCategoryRepository extends Repository<MuscleCategory, UUI
     long countByIdIn(Collection<UUID> ids);
 
     Optional<MuscleCategory> findById(UUID id);
+
+    default MuscleCategory getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND));
+    }
 
     MuscleCategory save(MuscleCategory muscle);
 }

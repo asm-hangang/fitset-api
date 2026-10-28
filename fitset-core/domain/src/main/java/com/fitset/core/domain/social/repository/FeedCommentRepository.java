@@ -1,5 +1,7 @@
 package com.fitset.core.domain.social.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.FeedCount;
 import java.util.Collection;
@@ -30,7 +32,17 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
 
     Optional<FeedComment> findById(UUID id);
 
+    default FeedComment getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+    }
+
     Optional<FeedComment> findByIdAndFeedId(UUID id, UUID feedId);
+
+    default FeedComment getByIdAndFeedId(UUID id, UUID feedId) {
+        return findByIdAndFeedId(id, feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+    }
 
     List<FeedComment> findAllByIdIn(Collection<UUID> ids);
 

@@ -1,7 +1,5 @@
 package com.fitset.admin.exercise.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import java.util.UUID;
@@ -24,8 +22,7 @@ public class AdminUpdateEquipmentUseCase {
     }
 
     public void execute(Input input) {
-        EquipmentCategory equipment = equipmentCategoryRepository.findById(input.equipmentId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
+        EquipmentCategory equipment = equipmentCategoryRepository.getById(input.equipmentId());
         equipment.update(input.name(), input.description());
 
         equipmentCategoryRepository.save(equipment);

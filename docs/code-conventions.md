@@ -332,8 +332,7 @@ public class RoutineService {
     private final RoutineRepository routineRepository;
 
     public Routine getRoutine(UUID loginUserId, UUID routineId) {
-        Routine found = routineRepository.findByIdAndDeletedAtIsNull(routineId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+        Routine found = routineRepository.getByIdAndDeletedAtIsNull(routineId);
         found.verifyOwner(loginUserId);
 
         return found;
@@ -430,11 +429,17 @@ public class Routine extends BaseEntity {
   - 인터페이스명 `XxxRepository`, DAO 는 `XxxDao`(`@Repository`).
   - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`PageQuery.of(page, limit).toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
   - **PK 한 건 조회는 스프링 데이터 리포지토리로 한다.** QueryDSL 로 다시 쓰지 않는다.
+  - **"없으면 `XXX_NOT_FOUND`" 단건 조회는 리포지토리 `default` 메서드 `getXxx` 로 둔다.** `findXxx` 는 `Optional` 을 돌려주고, 같은 조건의 `getXxx` 가 엔티티를 돌려주거나 그 대상의 `NOT_FOUND` 를 던진다(`findByIdAndDeletedAtIsNull` → `getByIdAndDeletedAtIsNull`). 대상마다 에러 코드가 리포지토리 한 곳에서 정해져, 호출하는 곳은 `orElseThrow` 를 반복하지 않는다. 없을 때 다른 의미의 예외를 던지는 조회(로그인 실패 `ADMIN_LOGIN_FAILED`, 내 프로필 미작성 `PROFILE_NOT_FOUND`, 토큰 `AUTH_REFRESH_TOKEN_INVALID`)는 `findXxx` 에 `orElseThrow` 를 그대로 쓴다.
 
 ```java
 public interface RoutineRepository extends Repository<Routine, UUID> {
 
     Optional<Routine> findByIdAndDeletedAtIsNull(UUID id);
+
+    default Routine getByIdAndDeletedAtIsNull(UUID id) {
+        return findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+    }
 
     Optional<Routine> findByUserIdAndClientId(UUID userId, UUID clientId);
 

@@ -1,7 +1,5 @@
 package com.fitset.api.notification.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import java.time.Instant;
@@ -24,8 +22,7 @@ public class UpdateNotificationUseCase {
     }
 
     public void execute(Input input) {
-        Notification notification = notificationRepository.findById(input.notificationId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_NOT_FOUND));
+        Notification notification = notificationRepository.getById(input.notificationId());
         notification.verifyRecipient(input.loginUserId());
 
         notification.read(Instant.now());

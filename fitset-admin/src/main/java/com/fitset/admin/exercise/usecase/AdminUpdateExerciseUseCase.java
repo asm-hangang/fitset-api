@@ -48,8 +48,7 @@ public class AdminUpdateExerciseUseCase {
     }
 
     public void execute(Input input) {
-        Exercise exercise = exerciseRepository.findById(input.exerciseId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
+        Exercise exercise = exerciseRepository.getById(input.exerciseId());
         if (!equipmentCategoryRepository.existsById(input.equipmentId())) {
             throw new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND);
         }

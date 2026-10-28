@@ -2,8 +2,6 @@ package com.fitset.api.social.usecase;
 
 import com.fitset.api.social.service.FeedVisibilityService;
 import com.fitset.api.user.service.UserProfileService;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.CommentLikedEvent;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.FeedCommentLike;
@@ -36,8 +34,7 @@ public class LikeCommentUseCase {
     public void execute(Input input) {
         userProfileService.verifyProfileExists(input.loginUserId());
         feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
-        FeedComment comment = feedCommentRepository.findByIdAndFeedId(input.commentId(), input.feedId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+        FeedComment comment = feedCommentRepository.getByIdAndFeedId(input.commentId(), input.feedId());
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(input.commentId(), input.loginUserId())) {
             return;
         }

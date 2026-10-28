@@ -1,7 +1,5 @@
 package com.fitset.admin.social.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.admin.social.service.FeedService;
 import java.util.UUID;
@@ -23,7 +21,6 @@ public class AdminDeleteCommentUseCase {
     }
 
     public void execute(Input input) {
-        feedService.deleteComment(feedCommentRepository.findById(input.commentId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND)));
+        feedService.deleteComment(feedCommentRepository.getById(input.commentId()));
     }
 }

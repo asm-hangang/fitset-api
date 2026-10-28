@@ -1,7 +1,5 @@
 package com.fitset.api.report.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.report.Report;
@@ -56,27 +54,21 @@ public class CreateReportUseCase {
 
         Report report = switch (input.targetType()) {
             case FEED -> {
-                Feed feed = feedRepository.findById(input.targetId())
-                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-                UserProfile author = userProfileRepository.findByUserId(feed.getUserId())
-                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
-                Workout workout = workoutRepository.findById(feed.getWorkoutId())
-                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+                Feed feed = feedRepository.getById(input.targetId());
+                UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
+                Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
                 String title = workout.title(
                         exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
                         muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()));
                 yield input.toReport(author, title, feed.getContent());
             }
             case COMMENT -> {
-                FeedComment comment = feedCommentRepository.findById(input.targetId())
-                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-                UserProfile author = userProfileRepository.findByUserId(comment.getUserId())
-                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+                FeedComment comment = feedCommentRepository.getById(input.targetId());
+                UserProfile author = userProfileRepository.getByUserId(comment.getUserId());
                 yield input.toReport(author, null, comment.getContent());
             }
             case USER -> {
-                UserProfile user = userProfileRepository.findByUserId(input.targetId())
-                        .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+                UserProfile user = userProfileRepository.getByUserId(input.targetId());
                 yield input.toReport(user, null, null);
             }
         };

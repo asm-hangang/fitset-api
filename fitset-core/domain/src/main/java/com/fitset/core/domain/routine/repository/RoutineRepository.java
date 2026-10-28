@@ -1,5 +1,7 @@
 package com.fitset.core.domain.routine.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.routine.Routine;
 import java.time.Instant;
 import java.util.Collection;
@@ -13,6 +15,11 @@ import org.springframework.data.repository.Repository;
 public interface RoutineRepository extends Repository<Routine, UUID> {
 
     Optional<Routine> findByIdAndDeletedAtIsNull(UUID id);
+
+    default Routine getByIdAndDeletedAtIsNull(UUID id) {
+        return findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+    }
 
     Optional<Routine> findByUserIdAndClientId(UUID userId, UUID clientId);
 

@@ -7,8 +7,6 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.api.workout.usecase.output.ExerciseOutput;
 import com.fitset.api.workout.usecase.output.FeedOutput;
 import com.fitset.api.workout.usecase.output.HeartRateOutput;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -111,8 +109,7 @@ public class GetWorkoutUseCase {
     }
 
     public Output execute(Input input) {
-        Workout workout = workoutRepository.findByIdAndDeletedAtIsNull(input.workoutId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
         Feed feed = feedRepository.findByWorkoutId(input.workoutId()).orElse(null);
         if (feed == null) {
             workout.verifyOwner(input.loginUserId());

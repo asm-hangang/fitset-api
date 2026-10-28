@@ -1,5 +1,7 @@
 package com.fitset.core.domain.report.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.ReportTargetType;
@@ -22,6 +24,11 @@ public interface ReportRepository extends Repository<Report, UUID> {
     Slice<Report> findPageByStatus(@Param("status") ReportStatus status, Pageable pageable);
 
     Optional<Report> findById(UUID id);
+
+    default Report getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.REPORT_NOT_FOUND));
+    }
 
     List<Report> findAllByTargetTypeAndTargetIdAndStatus(
             ReportTargetType targetType,

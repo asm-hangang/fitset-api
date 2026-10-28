@@ -1,5 +1,7 @@
 package com.fitset.core.domain.exercise.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import java.util.Collection;
 import java.util.List;
@@ -14,6 +16,11 @@ public interface EquipmentCategoryRepository extends Repository<EquipmentCategor
     List<EquipmentCategory> findAllByIdIn(Collection<UUID> ids);
 
     Optional<EquipmentCategory> findById(UUID id);
+
+    default EquipmentCategory getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
+    }
 
     boolean existsById(UUID id);
 

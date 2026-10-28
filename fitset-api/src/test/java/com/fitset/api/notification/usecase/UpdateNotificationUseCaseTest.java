@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -23,7 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UpdateNotificationUseCaseTest {
 
-    @Mock NotificationRepository notificationRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) NotificationRepository notificationRepository;
     @InjectMocks UpdateNotificationUseCase updateNotificationUseCase;
 
     private final UUID follower = UUID.randomUUID();
