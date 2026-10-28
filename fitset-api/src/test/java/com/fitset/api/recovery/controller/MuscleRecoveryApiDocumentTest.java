@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.ApiDocumentTestSupport;
 import com.fitset.api.recovery.usecase.GetMuscleRecoveriesUseCase;
-import com.fitset.api.recovery.usecase.output.MuscleRecoveryOutput;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -26,9 +25,9 @@ class MuscleRecoveryApiDocumentTest extends ApiDocumentTestSupport {
     void 부위별_근육_회복도_조회() throws Exception {
         given(getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(LOGIN_USER_ID)))
                 .willReturn(new GetMuscleRecoveriesUseCase.Output(List.of(
-                new MuscleRecoveryOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000501"), "가슴", 42,
+                new GetMuscleRecoveriesUseCase.Output.MuscleRecovery(UUID.fromString("0199a1b2-0000-7000-8000-000000000501"), "가슴", 42,
                         Instant.parse("2026-09-29T06:30:00Z")),
-                new MuscleRecoveryOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000502"), "삼두", 95, null))));
+                new GetMuscleRecoveriesUseCase.Output.MuscleRecovery(UUID.fromString("0199a1b2-0000-7000-8000-000000000502"), "삼두", 95, null))));
 
         mockMvc.perform(get("/api/v1/muscles/recovery")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))

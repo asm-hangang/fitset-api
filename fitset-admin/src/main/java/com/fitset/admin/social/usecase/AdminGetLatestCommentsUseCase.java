@@ -1,12 +1,16 @@
 package com.fitset.admin.social.usecase;
 
-import com.fitset.admin.social.usecase.output.AdminCommentOutput;
+import com.fitset.admin.social.usecase.mapper.AdminGetLatestCommentsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,20 +30,27 @@ public class AdminGetLatestCommentsUseCase {
     }
 
     public record Output(
-            List<AdminCommentOutput> items,
+            List<Comment> items,
             boolean hasNext
     ) {
+
+        public record Comment(
+                UUID id,
+                UUID feedId,
+                UUID userId,
+                String nickname,
+                String content,
+                Instant createdAt
+        ) {
+        }
     }
 
     public Output execute(Input input) {
-        Slice<FeedComment> comments =
-                feedCommentRepository.findLatestPage(PageQuery.of(input.page(), input.limit()).toPageRequest());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageRequest);
+        List<UUID> authorIds = comments.getContent().stream().map(FeedComment::getUserId).toList();
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
-        return new Output(
-                AdminCommentOutput.ofAll(
-                        comments.getContent(),
-                        userProfileRepository.findAllByUserIdIn(
-                                comments.getContent().stream().map(FeedComment::getUserId).toList())),
-                comments.hasNext());
+        return AdminGetLatestCommentsMapper.toOutput(comments, authors);
     }
 }

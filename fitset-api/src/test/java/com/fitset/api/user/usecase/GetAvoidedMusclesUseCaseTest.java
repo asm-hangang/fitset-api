@@ -3,7 +3,6 @@ package com.fitset.api.user.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.user.usecase.output.AvoidedMuscleOutput;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.core.domain.user.UserAvoidedMuscle;
@@ -55,8 +54,8 @@ class GetAvoidedMusclesUseCaseTest {
                     getAvoidedMusclesUseCase.execute(new GetAvoidedMusclesUseCase.Input(loginUserId));
 
             // then
-            assertThat(output.items()).extracting(AvoidedMuscleOutput::muscleId).containsExactly(chestId, tricepsId);
-            assertThat(output.items()).extracting(AvoidedMuscleOutput::name).containsExactly("가슴", "삼두");
+            assertThat(output.items()).extracting(GetAvoidedMusclesUseCase.Output.Muscle::muscleId).containsExactly(chestId, tricepsId);
+            assertThat(output.items()).extracting(GetAvoidedMusclesUseCase.Output.Muscle::name).containsExactly("가슴", "삼두");
         }
     }
 }

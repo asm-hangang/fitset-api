@@ -1,6 +1,7 @@
 package com.fitset.admin.social.usecase;
 
 import com.fitset.admin.social.service.FeedDeletionService;
+import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class AdminDeleteFeedUseCase {
     }
 
     public void execute(Input input) {
-        feedDeletionService.deleteFeed(feedRepository.getById(input.feedId()));
+        Feed feed = feedRepository.getById(input.feedId());
+        feedDeletionService.deleteFeed(feed);
     }
 }

@@ -32,14 +32,6 @@ public class GetMyWorkoutDurationRankUseCase {
             int duration,
             int participantCount
     ) {
-
-        static Output of(int rank, long duration, int participantCount) {
-            return new Output(rank, (int) duration, participantCount);
-        }
-
-        static Output unranked(int participantCount) {
-            return new Output(null, 0, participantCount);
-        }
     }
 
     public Output execute(Input input) {
@@ -48,12 +40,14 @@ public class GetMyWorkoutDurationRankUseCase {
         Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(input.loginUserId(), window);
         int participantCount = workoutDurationRankingQueryDslRepository.countParticipants(window, audience);
         if (duration == null) {
-            return Output.unranked(participantCount);
+            return new Output(null, 0, participantCount);
         }
+        int rank =
+                workoutDurationRankingQueryDslRepository.countAhead(input.loginUserId(), duration, window, audience) + 1;
 
-        return Output.of(
-                workoutDurationRankingQueryDslRepository.countAhead(input.loginUserId(), duration, window, audience) + 1,
-                duration,
+        return new Output(
+                rank,
+                duration.intValue(),
                 participantCount);
     }
 }

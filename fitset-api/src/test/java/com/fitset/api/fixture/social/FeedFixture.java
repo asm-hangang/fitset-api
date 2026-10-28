@@ -3,6 +3,7 @@ package com.fitset.api.fixture.social;
 import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.social.controller.dto.CreateCommentRequest;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.workout.Workout;
@@ -29,21 +30,20 @@ public final class FeedFixture {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight)
                 .toInput(userId);
 
-        return input.toFeed(input.toWorkout());
+        return CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input));
     }
 
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate)
                 .toInput(userId);
 
-        return input.toFeed(input.toWorkout());
+        return CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input));
     }
 
     /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
     public static Workout benchWorkout(UUID userId) {
-        Workout workout = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
-                .toInput(userId)
-                .toWorkout();
+        Workout workout = CreateWorkoutMapper.toWorkout(
+                WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false).toInput(userId));
         ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
 
         return workout;
@@ -51,9 +51,10 @@ public final class FeedFixture {
 
     /** 저장된 것처럼 id 가 심긴, 주어진 기록의 공개 피드. */
     public static Feed benchFeed(Workout workout) {
-        Feed feed = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
-                .toInput(workout.getUserId())
-                .toFeed(workout);
+        Feed feed = CreateWorkoutMapper.toFeed(
+                WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
+                        .toInput(workout.getUserId()),
+                workout);
         ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
 
         return feed;

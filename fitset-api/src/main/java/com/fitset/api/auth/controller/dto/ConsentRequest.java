@@ -1,8 +1,9 @@
 package com.fitset.api.auth.controller.dto;
 
-import com.fitset.api.auth.usecase.input.ConsentInput;
+import com.fitset.api.auth.usecase.UpdateConsentsUseCase;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.UUID;
 
 public record ConsentRequest(
         @NotBlank String version,
@@ -12,7 +13,7 @@ public record ConsentRequest(
         @NotNull Boolean analytics
 ) {
 
-    public ConsentInput toInput() {
-        return new ConsentInput(version, ageOver14, terms, sensitiveHealth, analytics);
+    public UpdateConsentsUseCase.Input toInput(UUID loginUserId) {
+        return new UpdateConsentsUseCase.Input(loginUserId, version, ageOver14, terms, sensitiveHealth, analytics);
     }
 }

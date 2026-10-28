@@ -2,10 +2,14 @@ package com.fitset.api.routine.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.routine.usecase.input.ExerciseInput;
+import com.fitset.api.routine.usecase.mapper.CreateRoutineMapper;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,18 +31,20 @@ public class CreateRoutineUseCase {
             UUID clientId,
             String name,
             boolean aiGenerated,
-            List<ExerciseInput> exercises
+            List<Exercise> exercises
     ) {
 
-        Set<UUID> exerciseIds() {
-            return exercises.stream().map(ExerciseInput::exerciseId).collect(toUnmodifiableSet());
-        }
+        public record Exercise(
+                @NotNull UUID exerciseId,
+                @NotEmpty @Valid List<Set> sets
+        ) {
 
-        public Routine toRoutine() {
-            Routine routine = new Routine(loginUserId, clientId, name, aiGenerated);
-            exercises.forEach(exercise -> exercise.addTo(routine));
-
-            return routine;
+            public record Set(
+                    BigDecimal defaultWeight,
+                    Integer targetReps,
+                    Integer targetDuration
+            ) {
+            }
         }
     }
 
@@ -53,8 +59,12 @@ public class CreateRoutineUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
+        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
-        return new Output(routineRepository.save(input.toRoutine()).getId());
+        Routine routine = routineRepository.save(newRoutine);
+
+        return new Output(routine.getId());
     }
 }

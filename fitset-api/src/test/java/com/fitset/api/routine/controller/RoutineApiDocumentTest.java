@@ -20,10 +20,6 @@ import com.fitset.api.ApiDocumentTestSupport;
 import com.fitset.api.routine.usecase.CreateRoutineUseCase;
 import com.fitset.api.routine.usecase.GetRoutineUseCase;
 import com.fitset.api.routine.usecase.GetRoutinesUseCase;
-import com.fitset.api.routine.usecase.output.ExerciseOutput;
-import com.fitset.api.routine.usecase.output.ExerciseSummaryOutput;
-import com.fitset.api.routine.usecase.output.RoutineOutput;
-import com.fitset.api.routine.usecase.output.SetOutput;
 import com.fitset.core.domain.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -79,10 +75,10 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     void 루틴_목록_조회() throws Exception {
         given(getRoutinesUseCase.execute(new GetRoutinesUseCase.Input(LOGIN_USER_ID, null, 0, 20)))
                 .willReturn(new GetRoutinesUseCase.Output(
-                        List.of(new RoutineOutput(
+                        List.of(new GetRoutinesUseCase.Output.Routine(
                                 ROUTINE_ID, "가슴·삼두 루틴 A", false, 1, 3,
                                 Instant.parse("2026-09-27T09:00:00Z"), Instant.parse("2026-09-20T09:00:00Z"), null,
-                                List.of(new ExerciseSummaryOutput(BENCH_PRESS_ID, "벤치 프레스")))),
+                                List.of(new GetRoutinesUseCase.Output.Routine.Exercise(BENCH_PRESS_ID, "벤치 프레스")))),
                         false));
 
         mockMvc.perform(get("/api/v1/routines")
@@ -120,10 +116,10 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     void 루틴_상세_조회() throws Exception {
         given(getRoutineUseCase.execute(new GetRoutineUseCase.Input(LOGIN_USER_ID, ROUTINE_ID)))
                 .willReturn(new GetRoutineUseCase.Output(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(
-                        new ExerciseOutput(
+                        new GetRoutineUseCase.Output.Exercise(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000301"), BENCH_PRESS_ID, "벤치 프레스",
                                 ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                                new SetOutput(
+                                new GetRoutineUseCase.Output.Exercise.Set(
                                         UUID.fromString("0199a1b2-0000-7000-8000-000000000401"), 0,
                                         new BigDecimal("60.0"), 10, 0))))));
 

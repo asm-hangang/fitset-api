@@ -1,10 +1,11 @@
 package com.fitset.api.exercise.usecase;
 
-import com.fitset.api.exercise.usecase.output.MuscleOutput;
-import com.fitset.core.infra.media.MediaProperties;
+import com.fitset.api.exercise.usecase.mapper.GetMusclesMapper;
 import com.fitset.core.domain.exercise.MuscleCategory;
+import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,15 +19,21 @@ public class GetMusclesUseCase {
     private final MediaProperties mediaProperties;
 
     public record Output(
-            List<MuscleOutput> items
+            List<Muscle> items
     ) {
 
-        static Output of(List<MuscleCategory> muscles, MediaProperties mediaProperties) {
-            return new Output(muscles.stream().map(muscle -> MuscleOutput.of(muscle, mediaProperties)).toList());
+        public record Muscle(
+                UUID id,
+                String name,
+                String description,
+                String thumbnailUrl
+        ) {
         }
     }
 
     public Output execute() {
-        return Output.of(muscleCategoryRepository.findAll(), mediaProperties);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
+
+        return GetMusclesMapper.toOutput(muscles, mediaProperties);
     }
 }

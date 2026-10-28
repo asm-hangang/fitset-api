@@ -1,5 +1,6 @@
 package com.fitset.api.user.usecase;
 
+import com.fitset.api.user.usecase.mapper.UpdateAvoidedMusclesMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
@@ -24,22 +25,17 @@ public class UpdateAvoidedMusclesUseCase {
             UUID loginUserId,
             List<UUID> muscleIds
     ) {
-
-        Set<UUID> distinctMuscleIds() {
-            return Set.copyOf(muscleIds);
-        }
-
-        List<UserAvoidedMuscle> toAvoidedMuscles() {
-            return distinctMuscleIds().stream().map(muscleId -> new UserAvoidedMuscle(loginUserId, muscleId)).toList();
-        }
     }
 
     public void execute(Input input) {
-        if (muscleCategoryRepository.countByIdIn(input.distinctMuscleIds()) != input.distinctMuscleIds().size()) {
+        Set<UUID> muscleIds = Set.copyOf(input.muscleIds());
+        if (muscleCategoryRepository.countByIdIn(muscleIds) != muscleIds.size()) {
             throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
         }
 
         userAvoidedMuscleRepository.deleteAllByUserId(input.loginUserId());
-        userAvoidedMuscleRepository.saveAll(input.toAvoidedMuscles());
+        List<UserAvoidedMuscle> avoidedMuscles =
+                UpdateAvoidedMusclesMapper.toAvoidedMuscles(input.loginUserId(), muscleIds);
+        userAvoidedMuscleRepository.saveAll(avoidedMuscles);
     }
 }

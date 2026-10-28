@@ -19,17 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.social.usecase.output.FeedMuscleOutput;
-import com.fitset.api.social.usecase.output.UserSummaryOutput;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
 import com.fitset.api.workout.usecase.GetWorkoutUseCase;
 import com.fitset.api.workout.usecase.GetWorkoutsUseCase;
-import com.fitset.api.workout.usecase.output.CommentOutput;
-import com.fitset.api.workout.usecase.output.ExerciseOutput;
-import com.fitset.api.workout.usecase.output.FeedOutput;
-import com.fitset.api.workout.usecase.output.HeartRateOutput;
-import com.fitset.api.workout.usecase.output.SetOutput;
-import com.fitset.api.workout.usecase.output.WorkoutOutput;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
@@ -54,7 +46,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
     private static final UUID PLANK_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000202");
     private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000b01");
-    private static final UserSummaryOutput AUTHOR = new UserSummaryOutput(
+    private static final GetWorkoutUseCase.Output.Feed.Author AUTHOR = new GetWorkoutUseCase.Output.Feed.Author(
             UUID.fromString("0199a1b2-0000-7000-8000-000000000002"), "헬린이", "https://lh3.googleusercontent.com/a/fitset-sample");
     private static final Instant STARTED_AT = Instant.parse("2026-09-27T09:00:00Z");
     private static final Instant ENDED_AT = Instant.parse("2026-09-27T10:00:00Z");
@@ -198,27 +190,27 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     private static GetWorkoutUseCase.Output workoutDetail() {
         return new GetWorkoutUseCase.Output(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
-                new ExerciseOutput(
+                new GetWorkoutUseCase.Output.Exercise(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000601"), BENCH_PRESS_ID, "벤치 프레스",
                         ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                        new SetOutput(
+                        new GetWorkoutUseCase.Output.Exercise.Set(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), 0,
                                 new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true))),
-                new ExerciseOutput(
+                new GetWorkoutUseCase.Output.Exercise(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000602"), PLANK_ID, "플랭크",
                         ExerciseType.DURATION, 1, List.of(
-                        new SetOutput(
+                        new GetWorkoutUseCase.Output.Exercise.Set(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
                                 null, null, 60, 60, null, false)))),
-                new HeartRateOutput(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
-                new FeedOutput(
+                new GetWorkoutUseCase.Output.HeartRate(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
+                new GetWorkoutUseCase.Output.Feed(
                         FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false, false,
-                        List.of(new FeedMuscleOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
-                        List.of(new FeedMuscleOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
+                        List.of(new GetWorkoutUseCase.Output.Feed.Muscle(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
+                        List.of(new GetWorkoutUseCase.Output.Feed.Muscle(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
-                        List.of(new CommentOutput(
+                        List.of(new GetWorkoutUseCase.Output.Feed.Comment(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
-                                new UserSummaryOutput(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
+                                new GetWorkoutUseCase.Output.Feed.Author(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
                                 "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
                         Instant.parse("2026-09-27T00:40:00Z")));
     }
@@ -226,7 +218,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 운동_기록_목록_조회() throws Exception {
         given(getWorkoutsUseCase.execute(any()))
-                .willReturn(new GetWorkoutsUseCase.Output(List.of(new WorkoutOutput(
+                .willReturn(new GetWorkoutsUseCase.Output(List.of(new GetWorkoutsUseCase.Output.Workout(
                         WORKOUT_ID, "가슴·삼두 루틴 A", STARTED_AT, ENDED_AT, 300, 3300, 2, new BigDecimal("600.00"),
                         Instant.parse("2026-09-27T10:00:05Z"), null)),
                         false));

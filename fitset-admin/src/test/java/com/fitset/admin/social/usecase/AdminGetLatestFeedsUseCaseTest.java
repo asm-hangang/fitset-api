@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.admin.fixture.social.FeedFixture;
-import com.fitset.admin.social.usecase.output.AdminFeedOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
@@ -80,7 +79,7 @@ class AdminGetLatestFeedsUseCaseTest {
 
             // then
             assertThat(output.hasNext()).isTrue();
-            assertThat(output.items()).extracting(AdminFeedOutput::id).containsExactly(popularFeed.getId(), quietFeed.getId());
+            assertThat(output.items()).extracting(AdminGetLatestFeedsUseCase.Output.Feed::id).containsExactly(popularFeed.getId(), quietFeed.getId());
             assertThat(output.items()).allSatisfy(item -> {
                 assertThat(item.userId()).isEqualTo(author);
                 assertThat(item.nickname()).isEqualTo(UserProfileFixture.NICKNAME);

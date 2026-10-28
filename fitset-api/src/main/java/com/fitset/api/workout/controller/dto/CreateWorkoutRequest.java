@@ -1,9 +1,6 @@
 package com.fitset.api.workout.controller.dto;
 
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
-import com.fitset.api.workout.usecase.input.ExerciseInput;
-import com.fitset.api.workout.usecase.input.FeedInput;
-import com.fitset.api.workout.usecase.input.HeartRateInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -17,9 +14,9 @@ public record CreateWorkoutRequest(
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDuration,
-        @NotEmpty @Valid List<ExerciseInput> exercises,
-        @Valid HeartRateInput heartRate,
-        @NotNull @Valid FeedInput feed
+        @NotEmpty @Valid List<CreateWorkoutUseCase.Input.Exercise> exercises,
+        @Valid CreateWorkoutUseCase.Input.HeartRate heartRate,
+        @NotNull @Valid CreateWorkoutUseCase.Input.Feed feed
 ) {
 
     public CreateWorkoutUseCase.Input toInput(UUID loginUserId) {

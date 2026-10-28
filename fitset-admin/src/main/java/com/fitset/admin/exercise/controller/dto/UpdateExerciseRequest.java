@@ -1,7 +1,6 @@
 package com.fitset.admin.exercise.controller.dto;
 
 import com.fitset.admin.exercise.usecase.AdminUpdateExerciseUseCase;
-import com.fitset.admin.exercise.usecase.input.InstructionInput;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.ExerciseType;
 import jakarta.validation.Valid;
@@ -18,7 +17,7 @@ public record UpdateExerciseRequest(
         @NotNull UUID equipmentId,
         @NotNull List<UUID> primaryMuscleIds,
         @NotNull List<UUID> secondaryMuscleIds,
-        @NotEmpty @Valid List<InstructionInput> instructions
+        @NotEmpty @Valid List<AdminUpdateExerciseUseCase.Input.Instruction> instructions
 ) {
 
     public AdminUpdateExerciseUseCase.Input toInput(UUID exerciseId) {

@@ -21,13 +21,10 @@ public class RecordAdminAccessUseCase {
             int status,
             String ipAddress
     ) {
-
-        public AdminAccessLog toAccessLog() {
-            return new AdminAccessLog(adminId, method, uri, status, ipAddress);
-        }
     }
 
     public void execute(Input input) {
-        adminAccessLogRepository.save(input.toAccessLog());
+        adminAccessLogRepository.save(new AdminAccessLog(
+                input.adminId(), input.method(), input.uri(), input.status(), input.ipAddress()));
     }
 }

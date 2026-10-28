@@ -3,9 +3,13 @@ package com.fitset.api.routine.usecase;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.routine.service.RoutineOwnershipService;
-import com.fitset.api.routine.usecase.input.ExerciseInput;
+import com.fitset.api.routine.usecase.mapper.UpdateRoutineMapper;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -26,25 +30,29 @@ public class UpdateRoutineUseCase {
             UUID routineId,
             String name,
             boolean aiGenerated,
-            List<ExerciseInput> exercises
+            List<Exercise> exercises
     ) {
 
-        Set<UUID> exerciseIds() {
-            return exercises.stream().map(ExerciseInput::exerciseId).collect(toUnmodifiableSet());
-        }
+        public record Exercise(
+                @NotNull UUID exerciseId,
+                @NotEmpty @Valid List<Set> sets
+        ) {
 
-        Routine toRoutine(UUID userId, UUID clientId) {
-            Routine routine = new Routine(userId, clientId, name, aiGenerated);
-            exercises.forEach(exercise -> exercise.addTo(routine));
-
-            return routine;
+            public record Set(
+                    BigDecimal defaultWeight,
+                    Integer targetReps,
+                    Integer targetDuration
+            ) {
+            }
         }
     }
 
     public void execute(Input input) {
         Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
-        exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
+        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Routine replacement = UpdateRoutineMapper.toRoutine(input, routine.getUserId(), routine.getClientId());
 
-        routine.replaceWith(input.toRoutine(routine.getUserId(), routine.getClientId()));
+        routine.replaceWith(replacement);
     }
 }

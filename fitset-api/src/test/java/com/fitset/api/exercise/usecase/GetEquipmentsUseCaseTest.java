@@ -3,7 +3,6 @@ package com.fitset.api.exercise.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.exercise.usecase.output.EquipmentOutput;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
@@ -43,7 +42,7 @@ class GetEquipmentsUseCaseTest {
             GetEquipmentsUseCase.Output output = getEquipmentsUseCase.execute();
 
             assertThat(output.items()).hasSize(1);
-            EquipmentOutput barbell = output.items().getFirst();
+            GetEquipmentsUseCase.Output.Equipment barbell = output.items().getFirst();
             assertThat(barbell.id()).isEqualTo(barbellId);
             assertThat(barbell.name()).isEqualTo(EquipmentCategoryFixture.BARBELL_NAME);
             assertThat(barbell.thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);

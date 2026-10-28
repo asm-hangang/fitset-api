@@ -19,8 +19,6 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
 import com.fitset.api.notification.usecase.GetNotificationsUseCase;
 import com.fitset.api.notification.usecase.GetUnreadNotificationCountUseCase;
-import com.fitset.api.notification.usecase.output.ActorOutput;
-import com.fitset.api.notification.usecase.output.NotificationOutput;
 import com.fitset.core.domain.notification.NotificationType;
 import java.time.Instant;
 import java.util.List;
@@ -64,9 +62,9 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 알림_목록_조회() throws Exception {
         given(getNotificationsUseCase.execute(any()))
-                .willReturn(new GetNotificationsUseCase.Output(List.of(new NotificationOutput(
+                .willReturn(new GetNotificationsUseCase.Output(List.of(new GetNotificationsUseCase.Output.Notification(
                         NOTIFICATION_ID, NotificationType.COMMENT,
-                        new ActorOutput(ACTOR_ID, "철수", "https://example.com/profile/chulsoo.jpg"),
+                        new GetNotificationsUseCase.Output.Notification.Actor(ACTOR_ID, "철수", "https://example.com/profile/chulsoo.jpg"),
                         FEED_ID, WORKOUT_ID, "오늘 가슴 운동", COMMENT_ID, "벤치 무게 많이 늘었네요!", false,
                         Instant.parse("2026-09-27T09:00:00Z"))),
                         false));

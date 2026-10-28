@@ -19,10 +19,10 @@ public class TokenIssueService {
     private final RefreshTokenRepository refreshTokenRepository;
 
     public AuthToken issue(UUID userId) {
-        return new AuthToken(
-                jwtProvider.createAccessToken(userId),
-                issueRefreshToken(userId),
-                jwtProvider.getAccessTokenTtlSeconds());
+        String accessToken = jwtProvider.createAccessToken(userId);
+        String refreshToken = issueRefreshToken(userId);
+
+        return new AuthToken(accessToken, refreshToken, jwtProvider.getAccessTokenTtlSeconds());
     }
 
     private String issueRefreshToken(UUID userId) {

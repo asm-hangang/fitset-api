@@ -24,7 +24,7 @@ class AdminAuthApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_로그인() throws Exception {
-        given(adminLoginUseCase.execute(any())).willReturn(AdminLoginUseCase.Output.of(ACCESS_TOKEN, 28800));
+        given(adminLoginUseCase.execute(any())).willReturn(new AdminLoginUseCase.Output("Bearer", ACCESS_TOKEN, 28800));
 
         mockMvc.perform(post("/api/v1/admin/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

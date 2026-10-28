@@ -1,7 +1,6 @@
 package com.fitset.api.routine.controller.dto;
 
 import com.fitset.api.routine.usecase.UpdateRoutineUseCase;
-import com.fitset.api.routine.usecase.input.ExerciseInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -11,7 +10,7 @@ import java.util.UUID;
 public record UpdateRoutineRequest(
         @NotBlank String name,
         Boolean isAiGenerated,
-        @NotEmpty @Valid List<ExerciseInput> exercises
+        @NotEmpty @Valid List<UpdateRoutineUseCase.Input.Exercise> exercises
 ) {
 
     public UpdateRoutineUseCase.Input toInput(UUID loginUserId, UUID routineId) {

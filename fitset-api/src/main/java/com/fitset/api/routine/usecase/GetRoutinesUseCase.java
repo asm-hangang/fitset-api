@@ -1,10 +1,8 @@
 package com.fitset.api.routine.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.routine.usecase.output.RoutineOutput;
+import com.fitset.api.routine.usecase.mapper.GetRoutinesMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -14,7 +12,7 @@ import com.fitset.core.domain.workout.RoutineLastPerformed;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -40,21 +38,27 @@ public class GetRoutinesUseCase {
     }
 
     public record Output(
-            List<RoutineOutput> items,
+            List<Routine> items,
             boolean hasNext
     ) {
 
-        static Output of(Slice<Routine> routines, List<RoutineLastPerformed> lastPerformed, List<Exercise> exercises) {
-            Map<UUID, Instant> lastPerformedAtByRoutineId = lastPerformed.stream()
-                    .collect(toMap(RoutineLastPerformed::routineId, RoutineLastPerformed::lastPerformedAt));
-            Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
+        public record Routine(
+                UUID id,
+                String name,
+                boolean isAiGenerated,
+                int exerciseCount,
+                int setCount,
+                Instant lastPerformedAt,
+                Instant updatedAt,
+                Instant deletedAt,
+                List<Exercise> exercises
+        ) {
 
-            return new Output(
-                    routines.getContent().stream()
-                            .map(routine -> RoutineOutput.of(
-                                    routine, lastPerformedAtByRoutineId.get(routine.getId()), exerciseById))
-                            .toList(),
-                    routines.hasNext());
+            public record Exercise(
+                    UUID exerciseId,
+                    String exerciseName
+            ) {
+            }
         }
     }
 
@@ -65,13 +69,13 @@ public class GetRoutinesUseCase {
                         input.loginUserId(), pageRequest)
                 : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
                         input.loginUserId(), input.updatedSince(), pageRequest);
+        List<UUID> routineIds = routines.getContent().stream().map(Routine::getId).toList();
+        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
+        Set<UUID> exerciseIds = routines.getContent().stream()
+                .flatMap(routine -> routine.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
 
-        return Output.of(
-                routines,
-                workoutRepository.findLastPerformedByRoutineIdIn(
-                        routines.getContent().stream().map(Routine::getId).toList()),
-                exerciseRepository.findAllByIdIn(routines.getContent().stream()
-                        .flatMap(routine -> routine.exerciseIds().stream())
-                        .collect(toUnmodifiableSet())));
+        return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
     }
 }

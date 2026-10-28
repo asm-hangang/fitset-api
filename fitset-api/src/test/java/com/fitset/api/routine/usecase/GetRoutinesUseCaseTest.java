@@ -6,8 +6,6 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
-import com.fitset.api.routine.usecase.output.ExerciseSummaryOutput;
-import com.fitset.api.routine.usecase.output.RoutineOutput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -81,11 +79,11 @@ class GetRoutinesUseCaseTest {
 
             GetRoutinesUseCase.Output output = 조회(null, 0, 20);
 
-            assertThat(output.items()).extracting(RoutineOutput::lastPerformedAt)
+            assertThat(output.items()).extracting(GetRoutinesUseCase.Output.Routine::lastPerformedAt)
                     .containsExactly(LAST_PERFORMED_AT, null);
-            assertThat(output.items()).extracting(RoutineOutput::exerciseCount, RoutineOutput::setCount)
+            assertThat(output.items()).extracting(GetRoutinesUseCase.Output.Routine::exerciseCount, GetRoutinesUseCase.Output.Routine::setCount)
                     .containsOnly(tuple(1, 2));
-            assertThat(output.items().getFirst().exercises()).extracting(ExerciseSummaryOutput::exerciseName)
+            assertThat(output.items().getFirst().exercises()).extracting(GetRoutinesUseCase.Output.Routine.Exercise::exerciseName)
                     .containsExactly(ExerciseFixture.BENCH_PRESS_NAME);
             assertThat(output.hasNext()).isTrue();
         }

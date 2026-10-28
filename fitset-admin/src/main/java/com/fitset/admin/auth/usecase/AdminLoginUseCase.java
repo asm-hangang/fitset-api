@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AdminLoginUseCase {
 
+    private static final String TOKEN_TYPE = "Bearer";
+
     private final AdminAccountRepository adminAccountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
@@ -30,19 +32,15 @@ public class AdminLoginUseCase {
             String accessToken,
             long accessTokenExpiresIn
     ) {
-
-        private static final String TOKEN_TYPE = "Bearer";
-
-        public static Output of(String accessToken, long accessTokenExpiresIn) {
-            return new Output(TOKEN_TYPE, accessToken, accessTokenExpiresIn);
-        }
     }
 
     public Output execute(Input input) {
         AdminAccount admin = adminAccountRepository.findByLoginId(input.loginId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_LOGIN_FAILED));
         admin.verifyPassword(input.password(), passwordEncoder);
+        String accessToken = jwtProvider.createAdminAccessToken(admin.getId());
 
-        return Output.of(jwtProvider.createAdminAccessToken(admin.getId()), jwtProvider.getAdminAccessTokenTtlSeconds());
+        return new Output(
+                TOKEN_TYPE, accessToken, jwtProvider.getAdminAccessTokenTtlSeconds());
     }
 }

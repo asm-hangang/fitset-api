@@ -1,19 +1,19 @@
 package com.fitset.admin.report.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
-
-import com.fitset.admin.report.usecase.output.ReportOutput;
+import com.fitset.admin.report.usecase.mapper.AdminGetReportsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.report.Report;
+import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportStatus;
+import com.fitset.core.domain.report.ReportTargetType;
 import com.fitset.core.domain.report.repository.ReportRepository;
 import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,29 +34,34 @@ public class AdminGetReportsUseCase {
     }
 
     public record Output(
-            List<ReportOutput> items,
+            List<Report> items,
             boolean hasNext
     ) {
 
-        static Output of(Slice<Report> reports, List<UserProfile> reporterProfiles) {
-            Map<UUID, UserProfile> profileByUserId =
-                    reporterProfiles.stream().collect(toMap(UserProfile::getUserId, identity()));
-
-            return new Output(
-                    reports.getContent().stream()
-                            .map(report -> ReportOutput.of(report, profileByUserId.get(report.getReporterId())))
-                            .toList(),
-                    reports.hasNext());
+        public record Report(
+                UUID id,
+                UUID reporterId,
+                String reporterNickname,
+                ReportTargetType targetType,
+                UUID targetId,
+                UUID targetUserId,
+                String targetNickname,
+                String targetTitle,
+                String targetContent,
+                ReportReason reason,
+                String detail,
+                ReportStatus status,
+                Instant createdAt
+        ) {
         }
     }
 
     public Output execute(Input input) {
-        Slice<Report> reports = reportRepository.findPageByStatus(
-                input.status(), PageQuery.of(input.page(), input.limit()).toPageRequest());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<Report> reports = reportRepository.findPageByStatus(input.status(), pageRequest);
+        List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
+        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 
-        return Output.of(
-                reports,
-                userProfileRepository.findAllByUserIdIn(
-                        reports.getContent().stream().map(Report::getReporterId).toList()));
+        return AdminGetReportsMapper.toOutput(reports, reporterProfiles);
     }
 }

@@ -22,8 +22,6 @@ import com.fitset.api.user.usecase.GetAvoidedMusclesUseCase;
 import com.fitset.api.user.usecase.GetBodyWeightHistoriesUseCase;
 import com.fitset.api.user.usecase.GetProfileUseCase;
 import com.fitset.api.user.usecase.GetSettingUseCase;
-import com.fitset.api.user.usecase.output.AvoidedMuscleOutput;
-import com.fitset.api.user.usecase.output.BodyWeightHistoryOutput;
 import com.fitset.core.domain.user.Gender;
 import com.fitset.core.domain.user.Level;
 import com.fitset.core.domain.user.WorkoutGoal;
@@ -169,7 +167,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 체중_기록_목록_조회() throws Exception {
         given(getBodyWeightHistoriesUseCase.execute(new GetBodyWeightHistoriesUseCase.Input(LOGIN_USER_ID)))
-                .willReturn(new GetBodyWeightHistoriesUseCase.Output(List.of(new BodyWeightHistoryOutput(
+                .willReturn(new GetBodyWeightHistoriesUseCase.Output(List.of(new GetBodyWeightHistoriesUseCase.Output.BodyWeightHistory(
                         BODY_WEIGHT_HISTORY_ID, new BigDecimal("72.3"), Instant.parse("2026-09-27T07:30:00Z")))));
 
         mockMvc.perform(get("/api/v1/body-weight-logs")
@@ -203,7 +201,7 @@ class UserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 기피_근육_조회() throws Exception {
         given(getAvoidedMusclesUseCase.execute(new GetAvoidedMusclesUseCase.Input(LOGIN_USER_ID)))
-                .willReturn(new GetAvoidedMusclesUseCase.Output(List.of(new AvoidedMuscleOutput(CHEST_ID, "대흉근"))));
+                .willReturn(new GetAvoidedMusclesUseCase.Output(List.of(new GetAvoidedMusclesUseCase.Output.Muscle(CHEST_ID, "대흉근"))));
 
         mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))

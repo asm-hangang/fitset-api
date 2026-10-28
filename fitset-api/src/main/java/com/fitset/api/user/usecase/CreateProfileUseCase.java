@@ -36,15 +36,6 @@ public class CreateProfileUseCase {
             WorkoutGoal workoutGoal,
             Level level
     ) {
-
-        public UserProfile toUserProfile() {
-            return new UserProfile(
-                    loginUserId, nickname, profileImageUrl, gender, birthDate, height, workoutGoal, level);
-        }
-
-        public BodyWeightHistory toBodyWeightHistory(Instant measuredAt) {
-            return new BodyWeightHistory(loginUserId, weight, measuredAt);
-        }
     }
 
     public record Output(
@@ -56,8 +47,18 @@ public class CreateProfileUseCase {
         if (userProfileRepository.existsByUserId(input.loginUserId())) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_ALREADY_EXISTS);
         }
-        bodyWeightHistoryRepository.save(input.toBodyWeightHistory(Instant.now()));
+        bodyWeightHistoryRepository.save(new BodyWeightHistory(input.loginUserId(), input.weight(), Instant.now()));
 
-        return new Output(userProfileRepository.save(input.toUserProfile()).getId());
+        UserProfile profile = userProfileRepository.save(new UserProfile(
+                input.loginUserId(),
+                input.nickname(),
+                input.profileImageUrl(),
+                input.gender(),
+                input.birthDate(),
+                input.height(),
+                input.workoutGoal(),
+                input.level()));
+
+        return new Output(profile.getId());
     }
 }

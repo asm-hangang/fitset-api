@@ -18,8 +18,6 @@ import com.fitset.api.ranking.usecase.GetMyWorkoutDurationRankUseCase;
 import com.fitset.api.ranking.usecase.GetMyWorkoutVolumeRankUseCase;
 import com.fitset.api.ranking.usecase.GetWorkoutDurationRankingUseCase;
 import com.fitset.api.ranking.usecase.GetWorkoutVolumeRankingUseCase;
-import com.fitset.api.ranking.usecase.output.WorkoutDurationRankOutput;
-import com.fitset.api.ranking.usecase.output.WorkoutVolumeRankOutput;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
 import java.math.BigDecimal;
@@ -54,8 +52,8 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
         given(getWorkoutVolumeRankingUseCase.execute(
                 new GetWorkoutVolumeRankingUseCase.Input(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20)))
                 .willReturn(new GetWorkoutVolumeRankingUseCase.Output(List.of(
-                        new WorkoutVolumeRankOutput(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
-                        new WorkoutVolumeRankOutput(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", new BigDecimal("18750.50"))),
+                        new GetWorkoutVolumeRankingUseCase.Output.User(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
+                        new GetWorkoutVolumeRankingUseCase.Output.User(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", new BigDecimal("18750.50"))),
                         true));
 
         mockMvc.perform(get("/api/v1/rankings/workout-volume")
@@ -114,8 +112,8 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
         given(getWorkoutDurationRankingUseCase.execute(
                 new GetWorkoutDurationRankingUseCase.Input(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, 0, 20)))
                 .willReturn(new GetWorkoutDurationRankingUseCase.Output(List.of(
-                        new WorkoutDurationRankOutput(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
-                        new WorkoutDurationRankOutput(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),
+                        new GetWorkoutDurationRankingUseCase.Output.User(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
+                        new GetWorkoutDurationRankingUseCase.Output.User(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),
                         false));
 
         mockMvc.perform(get("/api/v1/rankings/workout-duration")

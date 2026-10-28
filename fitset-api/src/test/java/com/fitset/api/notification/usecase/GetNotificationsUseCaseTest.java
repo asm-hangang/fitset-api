@@ -7,8 +7,8 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.notification.usecase.output.NotificationOutput;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.notification.NotificationFixture;
@@ -82,7 +82,7 @@ class GetNotificationsUseCaseTest {
 
             GetNotificationsUseCase.Output output = 조회();
 
-            NotificationOutput item = output.items().getFirst();
+            GetNotificationsUseCase.Output.Notification item = output.items().getFirst();
             assertThat(item.id()).isEqualTo(notification.getId());
             assertThat(item.type()).isEqualTo(NotificationType.FOLLOW);
             assertThat(item.actor().userId()).isEqualTo(actor);
@@ -100,9 +100,9 @@ class GetNotificationsUseCaseTest {
         void 댓글_알림에는_피드_제목과_댓글_내용이_붙는다() {
             CreateWorkoutUseCase.Input workoutInput = WorkoutFixture
                     .benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID()).toInput(recipient);
-            Workout workout = workoutInput.toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(workoutInput);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = workoutInput.toFeed(workout);
+            Feed feed = CreateWorkoutMapper.toFeed(workoutInput, workout);
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
@@ -116,7 +116,7 @@ class GetNotificationsUseCaseTest {
 
             GetNotificationsUseCase.Output output = 조회();
 
-            NotificationOutput item = output.items().getFirst();
+            GetNotificationsUseCase.Output.Notification item = output.items().getFirst();
             assertThat(item.type()).isEqualTo(NotificationType.COMMENT);
             assertThat(item.feedId()).isEqualTo(feed.getId());
             assertThat(item.workoutId()).isEqualTo(workout.getId());

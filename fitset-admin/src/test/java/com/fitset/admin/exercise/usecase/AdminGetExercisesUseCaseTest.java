@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.exercise.usecase.output.ExerciseOutput;
-import com.fitset.admin.exercise.usecase.output.MuscleSummaryOutput;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleRole;
@@ -72,15 +70,15 @@ class AdminGetExercisesUseCaseTest {
 
             AdminGetExercisesUseCase.Output output = adminGetExercisesUseCase.execute();
 
-            assertThat(output.items()).extracting(ExerciseOutput::id).containsExactly(benchPressId, squatId);
-            ExerciseOutput benchPress = output.items().getFirst();
-            assertThat(benchPress.primaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(chestId);
-            assertThat(benchPress.secondaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(tricepsId);
+            assertThat(output.items()).extracting(AdminGetExercisesUseCase.Output.Exercise::id).containsExactly(benchPressId, squatId);
+            AdminGetExercisesUseCase.Output.Exercise benchPress = output.items().getFirst();
+            assertThat(benchPress.primaryMuscles()).extracting(AdminGetExercisesUseCase.Output.Exercise.Muscle::id).containsExactly(chestId);
+            assertThat(benchPress.secondaryMuscles()).extracting(AdminGetExercisesUseCase.Output.Exercise.Muscle::id).containsExactly(tricepsId);
             assertThat(benchPress.equipment().id()).isEqualTo(barbellId);
             assertThat(benchPress.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
             assertThat(benchPress.thumbnailUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL);
             assertThat(benchPress.videoUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_VIDEO_URL);
-            ExerciseOutput squat = output.items().get(1);
+            AdminGetExercisesUseCase.Output.Exercise squat = output.items().get(1);
             assertThat(squat.primaryMuscles()).isEmpty();
             assertThat(squat.secondaryMuscles()).isEmpty();
         }

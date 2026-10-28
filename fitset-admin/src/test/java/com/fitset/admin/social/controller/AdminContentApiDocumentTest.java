@@ -16,8 +16,6 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.admin.ApiDocumentTestSupport;
 import com.fitset.admin.social.usecase.AdminGetLatestCommentsUseCase;
 import com.fitset.admin.social.usecase.AdminGetLatestFeedsUseCase;
-import com.fitset.admin.social.usecase.output.AdminCommentOutput;
-import com.fitset.admin.social.usecase.output.AdminFeedOutput;
 import com.fitset.core.domain.social.FeedVisibility;
 import java.time.Instant;
 import java.util.List;
@@ -36,7 +34,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     void 관리자_최근_피드_조회() throws Exception {
         given(adminGetLatestFeedsUseCase.execute(new AdminGetLatestFeedsUseCase.Input(0, 20)))
                 .willReturn(new AdminGetLatestFeedsUseCase.Output(List.of(
-                new AdminFeedOutput(
+                new AdminGetLatestFeedsUseCase.Output.Feed(
                         FEED_ID, AUTHOR_ID, "이주한", "금요일 저녁 가슴 운동", "오늘 3대 500 달성", FeedVisibility.PUBLIC,
                         12, 3, Instant.parse("2026-10-01T11:00:00Z"))),
                 false));
@@ -85,7 +83,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     void 관리자_최근_댓글_조회() throws Exception {
         given(adminGetLatestCommentsUseCase.execute(new AdminGetLatestCommentsUseCase.Input(0, 20)))
                 .willReturn(new AdminGetLatestCommentsUseCase.Output(List.of(
-                new AdminCommentOutput(
+                new AdminGetLatestCommentsUseCase.Output.Comment(
                         COMMENT_ID, FEED_ID, AUTHOR_ID, "이주한", "광고 링크 도배", Instant.parse("2026-10-01T11:05:00Z"))),
                 false));
 

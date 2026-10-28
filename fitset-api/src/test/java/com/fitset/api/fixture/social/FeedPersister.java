@@ -2,6 +2,7 @@ package com.fitset.api.fixture.social;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.social.Feed;
@@ -36,9 +37,9 @@ public final class FeedPersister {
     ) {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight)
                 .toInput(userId);
-        Workout workout = input.toWorkout();
+        Workout workout = CreateWorkoutMapper.toWorkout(input);
         em.persist(workout);
-        Feed feed = input.toFeed(workout);
+        Feed feed = CreateWorkoutMapper.toFeed(input, workout);
         em.persist(feed);
         em.flush();
         em.clear();

@@ -7,8 +7,6 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.workout.service.WorkoutOwnershipService;
-import com.fitset.api.workout.usecase.input.ExerciseInput;
-import com.fitset.api.workout.usecase.input.SetInput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -52,7 +50,7 @@ class UpdateWorkoutUseCaseTest {
 
     private UpdateWorkoutUseCase.Input 새_내용(Instant startedAt, Instant endedAt) {
         return new UpdateWorkoutUseCase.Input(owner, workoutId, newRoutineId, startedAt, endedAt, 1200,
-                List.of(new ExerciseInput(newExerciseId, List.of(new SetInput(new BigDecimal("100.00"), 5, null, 60)))));
+                List.of(new UpdateWorkoutUseCase.Input.Exercise(newExerciseId, List.of(new UpdateWorkoutUseCase.Input.Exercise.Set(new BigDecimal("100.00"), 5, null, 60)))));
     }
 
     @Nested

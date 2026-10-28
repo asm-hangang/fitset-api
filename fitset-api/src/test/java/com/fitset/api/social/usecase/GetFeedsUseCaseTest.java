@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.social.usecase.output.FeedSummaryOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.MuscleRole;
@@ -104,10 +103,10 @@ class GetFeedsUseCaseTest {
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedFeed.getId()));
 
             // when
-            List<FeedSummaryOutput> items = getFeedsUseCase.execute(input).items();
+            List<GetFeedsUseCase.Output.Feed> items = getFeedsUseCase.execute(input).items();
 
             // then
-            assertThat(items).extracting(FeedSummaryOutput::id).containsExactly(likedFeed.getId(), untouchedFeed.getId());
+            assertThat(items).extracting(GetFeedsUseCase.Output.Feed::id).containsExactly(likedFeed.getId(), untouchedFeed.getId());
             assertThat(items.get(0).likeCount()).isEqualTo(3);
             assertThat(items.get(0).commentCount()).isEqualTo(2);
             assertThat(items.get(0).likedByMe()).isTrue();
@@ -133,7 +132,7 @@ class GetFeedsUseCaseTest {
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             // when
-            FeedSummaryOutput item = getFeedsUseCase.execute(input).items().getFirst();
+            GetFeedsUseCase.Output.Feed item = getFeedsUseCase.execute(input).items().getFirst();
 
             // then
             assertThat(item.author().userId()).isEqualTo(followee);

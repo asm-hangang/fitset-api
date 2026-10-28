@@ -16,7 +16,8 @@ public class FeedVisibilityService {
 
     public Feed getVisibleFeed(UUID loginUserId, UUID feedId) {
         Feed feed = feedRepository.getById(feedId);
-        feed.verifyVisibleTo(loginUserId, blockRepository.existsBetween(loginUserId, feed.getUserId()));
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
 
         return feed;
     }

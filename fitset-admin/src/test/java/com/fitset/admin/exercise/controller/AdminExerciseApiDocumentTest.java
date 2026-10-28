@@ -18,12 +18,6 @@ import com.fitset.admin.exercise.usecase.AdminGetEquipmentsUseCase;
 import com.fitset.admin.exercise.usecase.AdminGetExerciseUseCase;
 import com.fitset.admin.exercise.usecase.AdminGetExercisesUseCase;
 import com.fitset.admin.exercise.usecase.AdminGetMusclesUseCase;
-import com.fitset.admin.exercise.usecase.output.AdminMuscleOutput;
-import com.fitset.admin.exercise.usecase.output.EquipmentOutput;
-import com.fitset.admin.exercise.usecase.output.EquipmentSummaryOutput;
-import com.fitset.admin.exercise.usecase.output.ExerciseOutput;
-import com.fitset.admin.exercise.usecase.output.InstructionOutput;
-import com.fitset.admin.exercise.usecase.output.MuscleSummaryOutput;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.ExerciseType;
 import java.util.List;
@@ -46,15 +40,13 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID TRICEPS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000502");
     private static final UUID BARBELL_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
 
-    private static final EquipmentSummaryOutput BARBELL =
-            new EquipmentSummaryOutput(BARBELL_ID, "바벨", MEDIA_BASE_URL + "/equipments/barbell.webp");
     private static final MockMultipartFile THUMBNAIL =
             new MockMultipartFile("file", "thumbnail.webp", "image/webp", new byte[] {1, 2, 3});
 
     @Test
     void 관리자_장비_목록_조회() throws Exception {
         given(adminGetEquipmentsUseCase.execute()).willReturn(new AdminGetEquipmentsUseCase.Output(List.of(
-                new EquipmentOutput(BARBELL_ID, "바벨", "긴 봉 양 끝에 원판을 끼워 쓰는 기구.",
+                new AdminGetEquipmentsUseCase.Output.Equipment(BARBELL_ID, "바벨", "긴 봉 양 끝에 원판을 끼워 쓰는 기구.",
                         MEDIA_BASE_URL + "/equipments/barbell.webp"))));
 
         mockMvc.perform(get("/api/v1/admin/equipments")
@@ -116,7 +108,7 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 관리자_근육_목록_조회() throws Exception {
         given(adminGetMusclesUseCase.execute()).willReturn(new AdminGetMusclesUseCase.Output(List.of(
-                new AdminMuscleOutput(CHEST_ID, "가슴", "가슴 앞면을 덮는 대흉근.", 48,
+                new AdminGetMusclesUseCase.Output.Muscle(CHEST_ID, "가슴", "가슴 앞면을 덮는 대흉근.", 48,
                         MEDIA_BASE_URL + "/muscles/chest.webp"))));
 
         mockMvc.perform(get("/api/v1/admin/muscles")
@@ -181,11 +173,11 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_종목_목록_조회() throws Exception {
-        given(adminGetExercisesUseCase.execute()).willReturn(new AdminGetExercisesUseCase.Output(List.of(new ExerciseOutput(
+        given(adminGetExercisesUseCase.execute()).willReturn(new AdminGetExercisesUseCase.Output(List.of(new AdminGetExercisesUseCase.Output.Exercise(
                 BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
-                List.of(new MuscleSummaryOutput(CHEST_ID, "가슴")),
-                List.of(new MuscleSummaryOutput(TRICEPS_ID, "삼두")),
-                BARBELL,
+                List.of(new AdminGetExercisesUseCase.Output.Exercise.Muscle(CHEST_ID, "가슴")),
+                List.of(new AdminGetExercisesUseCase.Output.Exercise.Muscle(TRICEPS_ID, "삼두")),
+                new AdminGetExercisesUseCase.Output.Exercise.Equipment(BARBELL_ID, "바벨", MEDIA_BASE_URL + "/equipments/barbell.webp"),
                 MEDIA_BASE_URL + "/thumbnails/bench-press.webp",
                 MEDIA_BASE_URL + "/videos/bench-press.mp4"))));
 
@@ -222,11 +214,11 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
         given(adminGetExerciseUseCase.execute(new AdminGetExerciseUseCase.Input(BENCH_PRESS_ID)))
                 .willReturn(new AdminGetExerciseUseCase.Output(
                         BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
-                        List.of(new MuscleSummaryOutput(CHEST_ID, "가슴")),
-                        List.of(new MuscleSummaryOutput(TRICEPS_ID, "삼두")),
-                        BARBELL,
-                        List.of(new InstructionOutput(1, "벤치에 누워 바를 어깨너비보다 약간 넓게 잡는다."),
-                                new InstructionOutput(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")),
+                        List.of(new AdminGetExerciseUseCase.Output.Muscle(CHEST_ID, "가슴")),
+                        List.of(new AdminGetExerciseUseCase.Output.Muscle(TRICEPS_ID, "삼두")),
+                        new AdminGetExerciseUseCase.Output.Equipment(BARBELL_ID, "바벨", MEDIA_BASE_URL + "/equipments/barbell.webp"),
+                        List.of(new AdminGetExerciseUseCase.Output.Instruction(1, "벤치에 누워 바를 어깨너비보다 약간 넓게 잡는다."),
+                                new AdminGetExerciseUseCase.Output.Instruction(2, "바를 가슴 중앙까지 내렸다가 밀어 올린다.")),
                         MEDIA_BASE_URL + "/thumbnails/bench-press.webp",
                         MEDIA_BASE_URL + "/videos/bench-press.mp4"));
 

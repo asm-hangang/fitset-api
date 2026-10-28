@@ -11,12 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.ApiDocumentTestSupport;
 import com.fitset.admin.stats.usecase.AdminGetDashboardUseCase;
-import com.fitset.core.domain.stats.DailySignup;
-import com.fitset.core.domain.stats.DailyWorkout;
 import com.fitset.core.domain.stats.MetricsPeriod;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
@@ -24,14 +21,21 @@ class AdminDashboardApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 관리자_대시보드_조회() throws Exception {
-        given(adminGetDashboardUseCase.execute()).willReturn(AdminGetDashboardUseCase.Output.of(
-                MetricsPeriod.recentDaysUntil(Instant.parse("2026-10-01T03:00:00Z")),
+        LocalDate today = LocalDate.parse("2026-10-01");
+        given(adminGetDashboardUseCase.execute()).willReturn(new AdminGetDashboardUseCase.Output(
                 1280,
+                12,
+                12,
                 15420,
+                240,
+                198,
                 3310,
                 4,
-                List.of(new DailySignup(LocalDate.parse("2026-10-01"), 12)),
-                List.of(new DailyWorkout(LocalDate.parse("2026-10-01"), 240, 198))));
+                MetricsPeriod.recentDaysUntil(Instant.parse("2026-10-01T03:00:00Z")).dates().stream()
+                        .map(date -> date.equals(today)
+                                ? new AdminGetDashboardUseCase.Output.Daily(date, 12, 240, 198)
+                                : new AdminGetDashboardUseCase.Output.Daily(date, 0, 0, 0))
+                        .toList()));
 
         mockMvc.perform(get("/api/v1/admin/dashboard")
                         .header(HttpHeaders.AUTHORIZATION, adminBearer()))

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.recovery.usecase.output.MuscleRecoveryOutput;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
@@ -65,7 +64,7 @@ class GetMuscleRecoveriesUseCaseTest {
                         new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY)));
     }
 
-    private int 회복도(List<MuscleRecoveryOutput> recoveries, MuscleCategory muscle) {
+    private int 회복도(List<GetMuscleRecoveriesUseCase.Output.MuscleRecovery> recoveries, MuscleCategory muscle) {
         return recoveries.stream()
                 .filter(recovery -> recovery.muscleId().equals(muscle.getId()))
                 .findFirst()
@@ -82,7 +81,7 @@ class GetMuscleRecoveriesUseCaseTest {
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
             given(userProfileRepository.getMyProfile(loginUserId)).willReturn(UserProfileFixture.profile(loginUserId));
 
-            List<MuscleRecoveryOutput> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
+            List<GetMuscleRecoveriesUseCase.Output.MuscleRecovery> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
 
             assertThat(recoveries).hasSize(2).allSatisfy(recovery -> {
                 assertThat(recovery.recoveryRate()).isEqualTo(100);
@@ -95,7 +94,7 @@ class GetMuscleRecoveriesUseCaseTest {
             방금_끝낸_운동이_있다(UUID.randomUUID(), 7);
             given(userProfileRepository.getMyProfile(loginUserId)).willReturn(UserProfileFixture.profile(loginUserId));
 
-            List<MuscleRecoveryOutput> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
+            List<GetMuscleRecoveriesUseCase.Output.MuscleRecovery> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
 
             assertThat(회복도(recoveries, 가슴)).isEqualTo(50);
             assertThat(회복도(recoveries, 삼두)).isEqualTo(75);

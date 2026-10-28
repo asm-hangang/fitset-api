@@ -1,6 +1,6 @@
 package com.fitset.api.fixture.auth;
 
-import com.fitset.api.auth.usecase.input.ConsentInput;
+import com.fitset.api.auth.controller.dto.ConsentRequest;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 
@@ -12,8 +12,8 @@ public final class ConsentPersister {
         persist(em, userId, ConsentFixture.allAgreed());
     }
 
-    public static void persist(EntityManager em, UUID userId, ConsentInput request) {
-        request.toConsents(userId).forEach(em::persist);
+    public static void persist(EntityManager em, UUID userId, ConsentRequest request) {
+        ConsentFixture.consents(userId, request).forEach(em::persist);
 
         em.flush();
         em.clear();

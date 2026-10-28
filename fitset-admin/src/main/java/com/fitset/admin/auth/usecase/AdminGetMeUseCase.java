@@ -24,13 +24,11 @@ public class AdminGetMeUseCase {
             String loginId,
             String name
     ) {
-
-        static Output of(AdminAccount admin) {
-            return new Output(admin.getId(), admin.getLoginId(), admin.getName());
-        }
     }
 
     public Output execute(Input input) {
-        return Output.of(adminAccountRepository.getById(input.adminId()));
+        AdminAccount admin = adminAccountRepository.getById(input.adminId());
+
+        return new Output(admin.getId(), admin.getLoginId(), admin.getName());
     }
 }

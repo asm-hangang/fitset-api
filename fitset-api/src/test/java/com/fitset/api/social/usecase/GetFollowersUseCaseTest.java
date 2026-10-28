@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.social.usecase.output.FollowUserOutput;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.Follow;
 import com.fitset.core.domain.social.FollowerCount;
@@ -72,12 +71,12 @@ class GetFollowersUseCaseTest {
 
             // then
             assertThat(output.items())
-                    .extracting(FollowUserOutput::userId, FollowUserOutput::nickname,
-                            FollowUserOutput::followerCount, FollowUserOutput::followedByMe)
+                    .extracting(GetFollowersUseCase.Output.User::userId, GetFollowersUseCase.Output.User::nickname,
+                            GetFollowersUseCase.Output.User::followerCount, GetFollowersUseCase.Output.User::followedByMe)
                     .containsExactly(
                             tuple(alice, "앨리스", 3L, false),
                             tuple(bob, "밥", 0L, true));
-            assertThat(output.items()).extracting(FollowUserOutput::profileImageUrl)
+            assertThat(output.items()).extracting(GetFollowersUseCase.Output.User::profileImageUrl)
                     .containsOnly(UserProfileFixture.PROFILE_IMAGE_URL);
             assertThat(output.hasNext()).isTrue();
         }

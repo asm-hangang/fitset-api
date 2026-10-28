@@ -1,10 +1,11 @@
 package com.fitset.admin.exercise.usecase;
 
-import com.fitset.admin.exercise.usecase.output.EquipmentOutput;
+import com.fitset.admin.exercise.usecase.mapper.AdminGetEquipmentsMapper;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,17 +19,21 @@ public class AdminGetEquipmentsUseCase {
     private final MediaProperties mediaProperties;
 
     public record Output(
-            List<EquipmentOutput> items
+            List<Equipment> items
     ) {
 
-        static Output of(List<EquipmentCategory> equipments, MediaProperties mediaProperties) {
-            return new Output(equipments.stream()
-                    .map(equipment -> EquipmentOutput.of(equipment, mediaProperties))
-                    .toList());
+        public record Equipment(
+                UUID id,
+                String name,
+                String description,
+                String thumbnailUrl
+        ) {
         }
     }
 
     public Output execute() {
-        return Output.of(equipmentCategoryRepository.findAll(), mediaProperties);
+        List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
+
+        return AdminGetEquipmentsMapper.toOutput(equipments, mediaProperties);
     }
 }

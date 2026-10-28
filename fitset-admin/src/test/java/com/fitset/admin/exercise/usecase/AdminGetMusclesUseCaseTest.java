@@ -3,7 +3,6 @@ package com.fitset.admin.exercise.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.exercise.usecase.output.AdminMuscleOutput;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
@@ -43,7 +42,7 @@ class AdminGetMusclesUseCaseTest {
 
             AdminGetMusclesUseCase.Output output = adminGetMusclesUseCase.execute();
 
-            AdminMuscleOutput item = output.items().getFirst();
+            AdminGetMusclesUseCase.Output.Muscle item = output.items().getFirst();
             assertThat(item.id()).isEqualTo(chestId);
             assertThat(item.recoveryHalfLifeHours()).isEqualTo(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS);
             assertThat(item.thumbnailUrl()).isEqualTo(ExerciseFixture.url(chest.getThumbnailKey()));

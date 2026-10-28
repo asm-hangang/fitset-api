@@ -1,7 +1,6 @@
 package com.fitset.api.workout.controller.dto;
 
 import com.fitset.api.workout.usecase.UpdateWorkoutUseCase;
-import com.fitset.api.workout.usecase.input.ExerciseInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -14,7 +13,7 @@ public record UpdateWorkoutRequest(
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDuration,
-        @NotEmpty @Valid List<ExerciseInput> exercises
+        @NotEmpty @Valid List<UpdateWorkoutUseCase.Input.Exercise> exercises
 ) {
 
     public UpdateWorkoutUseCase.Input toInput(UUID loginUserId, UUID workoutId) {

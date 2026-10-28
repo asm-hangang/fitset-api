@@ -16,12 +16,6 @@ import com.fitset.api.exercise.usecase.GetEquipmentsUseCase;
 import com.fitset.api.exercise.usecase.GetExerciseUseCase;
 import com.fitset.api.exercise.usecase.GetExercisesUseCase;
 import com.fitset.api.exercise.usecase.GetMusclesUseCase;
-import com.fitset.api.exercise.usecase.output.EquipmentOutput;
-import com.fitset.api.exercise.usecase.output.EquipmentSummaryOutput;
-import com.fitset.api.exercise.usecase.output.ExerciseOutput;
-import com.fitset.api.exercise.usecase.output.InstructionOutput;
-import com.fitset.api.exercise.usecase.output.MuscleOutput;
-import com.fitset.api.exercise.usecase.output.MuscleSummaryOutput;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.ExerciseType;
 import java.util.List;
@@ -37,16 +31,13 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID TRICEPS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000502");
     private static final UUID BARBELL_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
 
-    private static final EquipmentSummaryOutput BARBELL =
-            new EquipmentSummaryOutput(BARBELL_ID, "바벨", MEDIA_BASE_URL + "/equipments/barbell.png");
-
     @Test
     void 운동_종목_목록_조회() throws Exception {
-        given(getExercisesUseCase.execute()).willReturn(new GetExercisesUseCase.Output(List.of(new ExerciseOutput(
+        given(getExercisesUseCase.execute()).willReturn(new GetExercisesUseCase.Output(List.of(new GetExercisesUseCase.Output.Exercise(
                 BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
-                List.of(new MuscleSummaryOutput(CHEST_ID, "가슴")),
-                List.of(new MuscleSummaryOutput(TRICEPS_ID, "삼두")),
-                BARBELL,
+                List.of(new GetExercisesUseCase.Output.Exercise.Muscle(CHEST_ID, "가슴")),
+                List.of(new GetExercisesUseCase.Output.Exercise.Muscle(TRICEPS_ID, "삼두")),
+                new GetExercisesUseCase.Output.Exercise.Equipment(BARBELL_ID, "바벨", MEDIA_BASE_URL + "/equipments/barbell.png"),
                 MEDIA_BASE_URL + "/exercises/bench-press.png",
                 MEDIA_BASE_URL + "/exercises/bench-press.mp4"))));
 
@@ -81,11 +72,11 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
     void 운동_종목_상세_조회() throws Exception {
         given(getExerciseUseCase.execute(new GetExerciseUseCase.Input(BENCH_PRESS_ID))).willReturn(new GetExerciseUseCase.Output(
                 BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
-                List.of(new MuscleSummaryOutput(CHEST_ID, "가슴")),
-                List.of(new MuscleSummaryOutput(TRICEPS_ID, "삼두")),
-                BARBELL,
-                List.of(new InstructionOutput(1, "벤치에 누워 어깨너비보다 조금 넓게 바를 잡는다."),
-                        new InstructionOutput(2, "바를 가슴 중앙까지 천천히 내린 뒤 밀어 올린다.")),
+                List.of(new GetExerciseUseCase.Output.Muscle(CHEST_ID, "가슴")),
+                List.of(new GetExerciseUseCase.Output.Muscle(TRICEPS_ID, "삼두")),
+                new GetExerciseUseCase.Output.Equipment(BARBELL_ID, "바벨", MEDIA_BASE_URL + "/equipments/barbell.png"),
+                List.of(new GetExerciseUseCase.Output.Instruction(1, "벤치에 누워 어깨너비보다 조금 넓게 바를 잡는다."),
+                        new GetExerciseUseCase.Output.Instruction(2, "바를 가슴 중앙까지 천천히 내린 뒤 밀어 올린다.")),
                 MEDIA_BASE_URL + "/exercises/bench-press.png",
                 MEDIA_BASE_URL + "/exercises/bench-press.mp4"));
 
@@ -121,7 +112,7 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 근육_그룹_목록_조회() throws Exception {
-        given(getMusclesUseCase.execute()).willReturn(new GetMusclesUseCase.Output(List.of(new MuscleOutput(
+        given(getMusclesUseCase.execute()).willReturn(new GetMusclesUseCase.Output(List.of(new GetMusclesUseCase.Output.Muscle(
                 CHEST_ID, "가슴", "대흉근과 소흉근으로 이루어진 상체 앞쪽 근육", MEDIA_BASE_URL + "/muscles/chest.png"))));
 
         mockMvc.perform(get("/api/v1/muscles"))
@@ -141,7 +132,7 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 운동_장비_목록_조회() throws Exception {
-        given(getEquipmentsUseCase.execute()).willReturn(new GetEquipmentsUseCase.Output(List.of(new EquipmentOutput(
+        given(getEquipmentsUseCase.execute()).willReturn(new GetEquipmentsUseCase.Output(List.of(new GetEquipmentsUseCase.Output.Equipment(
                 BARBELL_ID, "바벨", "양쪽에 원판을 끼워 쓰는 긴 봉", MEDIA_BASE_URL + "/equipments/barbell.png"))));
 
         mockMvc.perform(get("/api/v1/equipments"))

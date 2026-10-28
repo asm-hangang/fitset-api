@@ -1,6 +1,7 @@
 package com.fitset.api.fixture.workout;
 
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.workout.Workout;
 import jakarta.persistence.EntityManager;
@@ -33,9 +34,9 @@ public final class WorkoutPersister {
             Instant startedAt,
             Instant endedAt
     ) {
-        return persist(em, WorkoutFixture
+        return persist(em, CreateWorkoutMapper.toWorkout(WorkoutFixture
                 .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
-                .toInput(userId).toWorkout());
+                .toInput(userId)));
     }
 
     /** 맨몸 종목은 weight 를 비워 둔다. 중량 볼륨이 쌓이지 않는 기록이 필요한 자리가 쓴다. */
@@ -62,10 +63,10 @@ public final class WorkoutPersister {
     ) {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate)
                 .toInput(userId);
-        Workout workout = input.toWorkout();
+        Workout workout = CreateWorkoutMapper.toWorkout(input);
         em.persist(workout);
-        input.toHeartRate(workout).ifPresent(em::persist);
-        em.persist(input.toFeed(workout));
+        CreateWorkoutMapper.toHeartRate(input, workout).ifPresent(em::persist);
+        em.persist(CreateWorkoutMapper.toFeed(input, workout));
         em.flush();
         em.clear();
 

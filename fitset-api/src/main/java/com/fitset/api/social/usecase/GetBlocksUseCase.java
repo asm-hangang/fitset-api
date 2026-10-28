@@ -1,13 +1,16 @@
 package com.fitset.api.social.usecase;
 
-import com.fitset.api.social.usecase.output.BlockedUserOutput;
+import com.fitset.api.social.usecase.mapper.GetBlocksMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.Block;
 import com.fitset.core.domain.social.repository.BlockRepository;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,20 +31,25 @@ public class GetBlocksUseCase {
     }
 
     public record Output(
-            List<BlockedUserOutput> items,
+            List<User> items,
             boolean hasNext
     ) {
+
+        public record User(
+                UUID userId,
+                String nickname,
+                String profileImageUrl,
+                Instant blockedAt
+        ) {
+        }
     }
 
     public Output execute(Input input) {
-        Slice<Block> blocks = blockRepository.findPageByBlockerId(
-                input.loginUserId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<Block> blocks = blockRepository.findPageByBlockerId(input.loginUserId(), pageRequest);
+        List<UUID> blockedIds = blocks.getContent().stream().map(Block::getBlockedId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 
-        return new Output(
-                BlockedUserOutput.ofAll(
-                        blocks.getContent(),
-                        userProfileRepository.findAllByUserIdIn(
-                                blocks.getContent().stream().map(Block::getBlockedId).toList())),
-                blocks.hasNext());
+        return GetBlocksMapper.toOutput(blocks, profiles);
     }
 }

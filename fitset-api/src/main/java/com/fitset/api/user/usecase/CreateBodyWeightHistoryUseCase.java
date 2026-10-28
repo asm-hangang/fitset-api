@@ -21,10 +21,6 @@ public class CreateBodyWeightHistoryUseCase {
             BigDecimal weight,
             Instant measuredAt
     ) {
-
-        public BodyWeightHistory toBodyWeightHistory() {
-            return new BodyWeightHistory(loginUserId, weight, measuredAt);
-        }
     }
 
     public record Output(
@@ -33,6 +29,9 @@ public class CreateBodyWeightHistoryUseCase {
     }
 
     public Output execute(Input input) {
-        return new Output(bodyWeightHistoryRepository.save(input.toBodyWeightHistory()).getId());
+        BodyWeightHistory history = bodyWeightHistoryRepository.save(
+                new BodyWeightHistory(input.loginUserId(), input.weight(), input.measuredAt()));
+
+        return new Output(history.getId());
     }
 }

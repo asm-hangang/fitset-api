@@ -14,7 +14,6 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.admin.ApiDocumentTestSupport;
 import com.fitset.admin.report.usecase.AdminGetReportsUseCase;
-import com.fitset.admin.report.usecase.output.ReportOutput;
 import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.ReportTargetType;
@@ -34,7 +33,7 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
     void 관리자_신고_목록_조회() throws Exception {
         given(adminGetReportsUseCase.execute(new AdminGetReportsUseCase.Input(ReportStatus.RECEIVED, 0, 20)))
                 .willReturn(new AdminGetReportsUseCase.Output(List.of(
-                new ReportOutput(
+                new AdminGetReportsUseCase.Output.Report(
                         REPORT_ID,
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000002"),
                         "김진호",

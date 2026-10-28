@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class GetSocialProfileUseCase {
 
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
     private final FollowRepository followRepository;
     private final WorkoutRepository workoutRepository;
     private final UserReachabilityService userReachabilityService;
@@ -42,55 +44,42 @@ public class GetSocialProfileUseCase {
             long followingCount,
             boolean followedByMe
     ) {
-
-        private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-
-        public static Output of(
-                UserProfile profile,
-                List<Instant> workoutStartedAts,
-                Instant now,
-                long followerCount,
-                long followingCount,
-                boolean followedByMe
-        ) {
-            return new Output(
-                    profile.getUserId(),
-                    profile.getNickname(),
-                    profile.getProfileImageUrl(),
-                    workoutStartedAts.size(),
-                    weeklyStreak(workoutStartedAts, now),
-                    followerCount,
-                    followingCount,
-                    followedByMe);
-        }
-
-        private static int weeklyStreak(List<Instant> workoutStartedAts, Instant now) {
-            Set<LocalDate> workoutWeeks = workoutStartedAts.stream()
-                    .map(startedAt -> LocalDate.ofInstant(startedAt, KST).with(DayOfWeek.MONDAY))
-                    .collect(toUnmodifiableSet());
-            LocalDate week = LocalDate.ofInstant(now, KST).with(DayOfWeek.MONDAY);
-            if (!workoutWeeks.contains(week)) {
-                week = week.minusWeeks(1);
-            }
-
-            int streak = 0;
-            while (workoutWeeks.contains(week)) {
-                streak++;
-                week = week.minusWeeks(1);
-            }
-            return streak;
-        }
     }
 
     public Output execute(Input input) {
         UserProfile profile = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
+        List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(input.userId());
+        Instant now = Instant.now();
+        long followerCount = followRepository.countByFolloweeId(input.userId());
+        long followingCount = followRepository.countByFollowerId(input.userId());
+        boolean followedByMe = followRepository.existsByFollowerIdAndFolloweeId(input.loginUserId(), input.userId());
+        int weeklyStreak = weeklyStreak(workoutStartedAts, now);
 
-        return Output.of(
-                profile,
-                workoutRepository.findStartedAtByUserId(input.userId()),
-                Instant.now(),
-                followRepository.countByFolloweeId(input.userId()),
-                followRepository.countByFollowerId(input.userId()),
-                followRepository.existsByFollowerIdAndFolloweeId(input.loginUserId(), input.userId()));
+        return new Output(
+                profile.getUserId(),
+                profile.getNickname(),
+                profile.getProfileImageUrl(),
+                workoutStartedAts.size(),
+                weeklyStreak,
+                followerCount,
+                followingCount,
+                followedByMe);
+    }
+
+    static int weeklyStreak(List<Instant> workoutStartedAts, Instant now) {
+        Set<LocalDate> workoutWeeks = workoutStartedAts.stream()
+                .map(startedAt -> LocalDate.ofInstant(startedAt, KST).with(DayOfWeek.MONDAY))
+                .collect(toUnmodifiableSet());
+        LocalDate week = LocalDate.ofInstant(now, KST).with(DayOfWeek.MONDAY);
+        if (!workoutWeeks.contains(week)) {
+            week = week.minusWeeks(1);
+        }
+
+        int streak = 0;
+        while (workoutWeeks.contains(week)) {
+            streak++;
+            week = week.minusWeeks(1);
+        }
+        return streak;
     }
 }

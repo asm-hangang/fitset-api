@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.admin.fixture.report.ReportFixture;
-import com.fitset.admin.report.usecase.output.ReportOutput;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportStatus;
@@ -73,7 +72,7 @@ class AdminGetReportsUseCaseTest {
 
             AdminGetReportsUseCase.Output output = 조회(ReportStatus.RECEIVED);
 
-            ReportOutput item = output.items().getFirst();
+            AdminGetReportsUseCase.Output.Report item = output.items().getFirst();
             assertThat(item.id()).isEqualTo(report.getId());
             assertThat(item.reporterId()).isEqualTo(reporter);
             assertThat(item.reporterNickname()).isEqualTo("신고자");

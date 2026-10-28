@@ -2,8 +2,8 @@ package com.fitset.api.routine.controller.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.api.routine.usecase.input.ExerciseInput;
-import com.fitset.api.routine.usecase.input.SetInput;
+import com.fitset.api.routine.usecase.CreateRoutineUseCase;
+import com.fitset.api.routine.usecase.mapper.CreateRoutineMapper;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.RoutineSet;
 import jakarta.validation.Validation;
@@ -27,16 +27,16 @@ class CreateRoutineRequestTest {
             .buildValidatorFactory()
             .getValidator();
 
-    private static CreateRoutineRequest 요청(List<ExerciseInput> exercises) {
+    private static CreateRoutineRequest 요청(List<CreateRoutineUseCase.Input.Exercise> exercises) {
         return new CreateRoutineRequest(UUID.randomUUID(), "가슴·삼두 루틴 A", false, exercises);
     }
 
-    private static ExerciseInput 종목(List<SetInput> sets) {
-        return new ExerciseInput(UUID.randomUUID(), sets);
+    private static CreateRoutineUseCase.Input.Exercise 종목(List<CreateRoutineUseCase.Input.Exercise.Set> sets) {
+        return new CreateRoutineUseCase.Input.Exercise(UUID.randomUUID(), sets);
     }
 
-    private static SetInput 세트(String weight, Integer reps, Integer duration) {
-        return new SetInput(weight == null ? null : new BigDecimal(weight), reps, duration);
+    private static CreateRoutineUseCase.Input.Exercise.Set 세트(String weight, Integer reps, Integer duration) {
+        return new CreateRoutineUseCase.Input.Exercise.Set(weight == null ? null : new BigDecimal(weight), reps, duration);
     }
 
     @Nested
@@ -63,7 +63,7 @@ class CreateRoutineRequestTest {
 
         @Test
         void 종목_ID가_없으면_거른다() {
-            CreateRoutineRequest request = 요청(List.of(new ExerciseInput(null, List.of(세트("60.00", 10, null)))));
+            CreateRoutineRequest request = 요청(List.of(new CreateRoutineUseCase.Input.Exercise(null, List.of(세트("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
         }
@@ -90,7 +90,7 @@ class CreateRoutineRequestTest {
             CreateRoutineRequest request = 요청(List.of(종목(List.of(세트(null, null, null)))));
 
             // when
-            Routine routine = request.toInput(UUID.randomUUID()).toRoutine();
+            Routine routine = CreateRoutineMapper.toRoutine(request.toInput(UUID.randomUUID()));
 
             // then
             RoutineSet set = routine.getExercises().getFirst().getSets().getFirst();
@@ -106,7 +106,7 @@ class CreateRoutineRequestTest {
                     "가슴·삼두 루틴 A", null, List.of(종목(List.of(세트("60.00", 10, null)))));
 
             // when & then
-            assertThat(request.toInput(UUID.randomUUID()).toRoutine().isAiGenerated()).isFalse();
+            assertThat(CreateRoutineMapper.toRoutine(request.toInput(UUID.randomUUID())).isAiGenerated()).isFalse();
         }
     }
 }

@@ -5,7 +5,6 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.service.UserReachabilityService;
-import com.fitset.api.social.usecase.output.FeedSummaryOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
@@ -99,7 +98,7 @@ class GetUserFeedsUseCaseTest {
                     getUserFeedsUseCase.execute(new GetUserFeedsUseCase.Input(author, author, 0, 20));
 
             // then
-            assertThat(output.items()).extracting(FeedSummaryOutput::id).containsExactly(feed.getId());
+            assertThat(output.items()).extracting(GetUserFeedsUseCase.Output.Feed::id).containsExactly(feed.getId());
         }
 
         @Test
@@ -115,7 +114,7 @@ class GetUserFeedsUseCaseTest {
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
             // when
-            FeedSummaryOutput item =
+            GetUserFeedsUseCase.Output.Feed item =
                     getUserFeedsUseCase.execute(new GetUserFeedsUseCase.Input(viewer, author, 0, 20)).items().getFirst();
 
             // then

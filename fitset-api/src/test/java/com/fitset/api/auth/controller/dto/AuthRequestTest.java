@@ -25,7 +25,7 @@ class AuthRequestTest {
 
         @Test
         void 유효하면_통과한다() {
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, ConsentFixture.allAgreedRequest())))
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, ConsentFixture.allAgreed())))
                     .isEmpty();
         }
 
@@ -58,7 +58,7 @@ class AuthRequestTest {
 
         @Test
         void 유효하면_통과한다() {
-            assertThat(VALIDATOR.validate(ConsentFixture.allAgreedRequest())).isEmpty();
+            assertThat(VALIDATOR.validate(ConsentFixture.allAgreed())).isEmpty();
         }
 
         @Test
