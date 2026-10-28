@@ -11,7 +11,7 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
-import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -111,8 +111,8 @@ public class GetUserFeedsUseCase {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         List<UUID> feedIds = feedIdsOf(feeds);
-        List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds);
 
         return GetUserFeedsMapper.toOutput(

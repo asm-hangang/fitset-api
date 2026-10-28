@@ -19,7 +19,7 @@ public interface FeedLikeRepository extends Repository<FeedLike, UUID> {
             from FeedLike l
             where l.feedId in :feedIds
             group by l.feedId""")
-    List<FeedCount> countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
+    FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
 
     @Query("select l.feedId from FeedLike l where l.userId = :userId and l.feedId in :feedIds")
     List<UUID> findFeedIdsLikedBy(@Param("userId") UUID userId, @Param("feedIds") Collection<UUID> feedIds);

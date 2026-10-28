@@ -15,6 +15,7 @@ import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -51,6 +52,12 @@ class GetUserFeedsUseCaseTest {
     @BeforeEach
     void 종목_근육_매핑은_기본으로_비어_있다() {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
+
+    @BeforeEach
+    void 좋아요_댓글_수는_기본으로_비어_있다() {
+        lenient().when(feedLikeRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
+        lenient().when(feedCommentRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
     }
 
     private void 작성자의_피드가_있다(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
@@ -118,8 +125,8 @@ class GetUserFeedsUseCaseTest {
             List<UUID> feedIds = List.of(feed.getId());
             작성자의_피드가_있다(viewer, List.of(FeedVisibility.PUBLIC), false, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(List.of(new FeedCount(feed.getId(), 5)));
-            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(List.of(new FeedCount(feed.getId(), 1)));
+            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 5))));
+            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 1))));
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
             // when

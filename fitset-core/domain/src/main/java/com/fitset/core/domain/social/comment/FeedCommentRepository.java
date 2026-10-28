@@ -2,7 +2,7 @@ package com.fitset.core.domain.social.comment;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +50,7 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
             from FeedComment c
             where c.feedId in :feedIds
             group by c.feedId""")
-    List<FeedCount> countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
+    FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
 
     FeedComment save(FeedComment feedComment);
 

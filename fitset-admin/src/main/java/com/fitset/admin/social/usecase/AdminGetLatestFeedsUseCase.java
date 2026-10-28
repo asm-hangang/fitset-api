@@ -10,7 +10,7 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
-import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -82,8 +82,8 @@ public class AdminGetLatestFeedsUseCase {
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
         List<UUID> feedIds = feedIdsOf(feeds);
-        List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
 
         return AdminGetLatestFeedsMapper.toOutput(
                 feeds, workouts, exerciseMuscles, muscles, authors, likeCounts, commentCounts);

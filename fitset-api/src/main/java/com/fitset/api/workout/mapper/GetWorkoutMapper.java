@@ -9,7 +9,7 @@ import com.fitset.api.workout.GetWorkoutUseCase.Output;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
-import com.fitset.core.domain.social.comment.CommentLikeCount;
+import com.fitset.core.domain.social.comment.CommentLikeCounts;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.user.profile.UserProfile;
@@ -91,13 +91,11 @@ public final class GetWorkoutMapper {
             List<UserProfile> participants,
             long likeCount,
             boolean likedByMe,
-            List<CommentLikeCount> commentLikeCounts,
+            CommentLikeCounts commentLikeCounts,
             List<UUID> likedCommentIds
     ) {
         Map<UUID, UserProfile> profileByUserId = participants.stream()
                 .collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Long> likeCountByCommentId = commentLikeCounts.stream()
-                .collect(toMap(CommentLikeCount::commentId, CommentLikeCount::count));
         Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
         Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
         UserProfile author = requireNonNull(profileByUserId.get(feed.getUserId()));
@@ -132,7 +130,7 @@ public final class GetWorkoutMapper {
                                     new Output.Feed.Author(
                                             commenter.getUserId(), commenter.getNickname(), commenter.getProfileImageUrl()),
                                     comment.getContent(),
-                                    likeCountByCommentId.getOrDefault(comment.getId(), 0L),
+                                    commentLikeCounts.countOf(comment.getId()),
                                     likedCommentIdSet.contains(comment.getId()),
                                     comment.getCreatedAt());
                         })

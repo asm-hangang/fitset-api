@@ -10,6 +10,7 @@ import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.social.follow.FollowerCounts;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
@@ -59,7 +60,7 @@ class GetUsersUseCaseTest {
                             List.of(UserProfileFixture.profile(alice, "헬창러"), UserProfileFixture.profile(bob, "헬창왕")),
                             PageRequest.of(0, 20), true));
             given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
-                    .willReturn(List.of(new FollowerCount(bob, 7L)));
+                    .willReturn(new FollowerCounts(List.of(new FollowerCount(bob, 7L))));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
                     .willReturn(List.of(alice));
 

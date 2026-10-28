@@ -17,6 +17,7 @@ import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -58,6 +59,12 @@ class GetFeedsUseCaseTest {
     @BeforeEach
     void 종목_근육_매핑은_기본으로_비어_있다() {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
+
+    @BeforeEach
+    void 좋아요_댓글_수는_기본으로_비어_있다() {
+        lenient().when(feedLikeRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
+        lenient().when(feedCommentRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
     }
 
     private void 타임라인에_피드가_있다(boolean hasNext, Feed... feeds) {
@@ -107,8 +114,8 @@ class GetFeedsUseCaseTest {
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee, viewer)))
                     .willReturn(List.of(UserProfileFixture.profile(followee), UserProfileFixture.profile(viewer)));
-            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(List.of(new FeedCount(likedFeed.getId(), 3)));
-            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(List.of(new FeedCount(likedFeed.getId(), 2)));
+            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(likedFeed.getId(), 3))));
+            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(likedFeed.getId(), 2))));
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedFeed.getId()));
 
             // when

@@ -16,7 +16,7 @@ public interface FeedCommentLikeRepository extends Repository<FeedCommentLike, U
             from FeedCommentLike l
             where l.feedId = :feedId
             group by l.commentId""")
-    List<CommentLikeCount> countAllByFeedId(@Param("feedId") UUID feedId);
+    CommentLikeCounts countAllByFeedId(@Param("feedId") UUID feedId);
 
     @Query("select l.commentId from FeedCommentLike l where l.feedId = :feedId and l.userId = :userId")
     List<UUID> findCommentIdsLikedBy(@Param("feedId") UUID feedId, @Param("userId") UUID userId);

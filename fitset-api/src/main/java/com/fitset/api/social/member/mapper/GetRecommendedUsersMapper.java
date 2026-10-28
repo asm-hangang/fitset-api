@@ -5,7 +5,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.social.member.GetRecommendedUsersUseCase.Output;
-import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.social.follow.FollowerCounts;
 import com.fitset.core.domain.user.profile.UserProfile;
 import java.util.List;
 import java.util.Map;
@@ -19,12 +19,10 @@ public final class GetRecommendedUsersMapper {
     public static Output toOutput(
             List<UUID> userIds,
             List<UserProfile> profiles,
-            List<FollowerCount> followerCounts,
+            FollowerCounts followerCounts,
             boolean hasNext
     ) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Long> followerCountByUserId = followerCounts.stream()
-                .collect(toMap(FollowerCount::userId, FollowerCount::count));
 
         return new Output(
                 userIds.stream()
@@ -32,7 +30,7 @@ public final class GetRecommendedUsersMapper {
                                 userId,
                                 requireNonNull(profileByUserId.get(userId)).getNickname(),
                                 requireNonNull(profileByUserId.get(userId)).getProfileImageUrl(),
-                                followerCountByUserId.getOrDefault(userId, 0L),
+                                followerCounts.countOf(userId),
                                 false))
                         .toList(),
                 hasNext);

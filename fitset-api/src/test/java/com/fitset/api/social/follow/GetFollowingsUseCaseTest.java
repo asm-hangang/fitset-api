@@ -10,6 +10,7 @@ import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.follow.Follow;
 import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.social.follow.FollowerCounts;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
@@ -61,7 +62,7 @@ class GetFollowingsUseCaseTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(alice, bob)))
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "밥")));
             given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
-                    .willReturn(List.of(new FollowerCount(bob, 5L)));
+                    .willReturn(new FollowerCounts(List.of(new FollowerCount(bob, 5L))));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
                     .willReturn(List.of(alice));
 
