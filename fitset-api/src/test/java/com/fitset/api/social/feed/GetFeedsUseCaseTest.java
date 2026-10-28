@@ -55,7 +55,7 @@ class GetFeedsUseCaseTest {
         List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
         given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
         given(feedRepository.findTimelineIdPage(
-                viewer, List.of(viewer, followee), FeedVisibility.PRIVATE, pageable))
+                viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
                 .willReturn(new SliceImpl<>(feedIds, pageable, hasNext));
         given(feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds)).willReturn(List.of(feeds));
     }
