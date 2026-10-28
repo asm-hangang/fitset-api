@@ -23,5 +23,11 @@ public interface EquipmentCategoryRepository extends Repository<EquipmentCategor
 
     boolean existsById(UUID id);
 
+    default void verifyExistsById(UUID id) {
+        if (!existsById(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND);
+        }
+    }
+
     EquipmentCategory save(EquipmentCategory equipment);
 }

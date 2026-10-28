@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class RegisterPushTokenUseCase {
 
     private final PushTokenRepository pushTokenRepository;
@@ -20,6 +19,7 @@ public class RegisterPushTokenUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         pushTokenRepository.findByToken(input.token()).ifPresentOrElse(
                 pushToken -> pushToken.assignTo(input.loginUserId()),

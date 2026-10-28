@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateConsentsUseCase {
 
     private final ConsentRecordService consentRecordService;
@@ -23,6 +22,7 @@ public class UpdateConsentsUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         consentRecordService.record(
                 input.loginUserId(),

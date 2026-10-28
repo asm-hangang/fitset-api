@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetEquipmentsUseCase {
 
     private final EquipmentCategoryRepository equipmentCategoryRepository;
@@ -31,6 +30,7 @@ public class AdminGetEquipmentsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute() {
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 

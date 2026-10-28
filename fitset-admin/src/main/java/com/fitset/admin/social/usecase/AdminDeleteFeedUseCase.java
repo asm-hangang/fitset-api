@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminDeleteFeedUseCase {
 
     private final FeedRepository feedRepository;
@@ -21,6 +20,7 @@ public class AdminDeleteFeedUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         Feed feed = feedRepository.getById(input.feedId());
         feedDeletionService.deleteFeed(feed);

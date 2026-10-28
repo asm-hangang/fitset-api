@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateBodyWeightHistoryUseCase {
 
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
@@ -28,6 +27,7 @@ public class CreateBodyWeightHistoryUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
         BodyWeightHistory history = bodyWeightHistoryRepository.save(
                 new BodyWeightHistory(input.loginUserId(), input.weight(), input.measuredAt()));

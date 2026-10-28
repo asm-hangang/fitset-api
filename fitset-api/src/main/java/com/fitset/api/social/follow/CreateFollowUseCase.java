@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateFollowUseCase {
 
     private final FollowRepository followRepository;
@@ -27,6 +26,7 @@ public class CreateFollowUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());

@@ -33,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetFeedsUseCase {
 
     private final FeedRepository feedRepository;
@@ -96,21 +95,20 @@ public class GetFeedsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(input.loginUserId());
-        List<UUID> authorIds = Stream.concat(Stream.of(input.loginUserId()), followeeIds.stream()).toList();
+        List<UUID> authorIds = timelineAuthorIdsOf(input.loginUserId(), followeeIds);
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UUID> feedIds = feedRepository.findTimelineIdPage(
                 input.loginUserId(), authorIds, FeedVisibility.PRIVATE, pageRequest);
         List<Feed> feeds = feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds.getContent());
-        List<UUID> workoutIds = feeds.stream().map(Feed::getWorkoutId).toList();
+        List<UUID> workoutIds = workoutIdsOf(feeds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
-        Set<UUID> exerciseIds = workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
+        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-        Set<UUID> feedAuthorIds = feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet());
+        Set<UUID> feedAuthorIds = authorIdsOf(feeds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(feedAuthorIds);
         List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
         List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
@@ -127,5 +125,23 @@ public class GetFeedsUseCase {
                 commentCounts,
                 likedFeedIds,
                 feedIds.hasNext());
+    }
+
+    private List<UUID> timelineAuthorIdsOf(UUID loginUserId, List<UUID> followeeIds) {
+        return Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
+    }
+
+    private List<UUID> workoutIdsOf(List<Feed> feeds) {
+        return feeds.stream().map(Feed::getWorkoutId).toList();
+    }
+
+    private Set<UUID> exerciseIdsOf(List<Workout> workouts) {
+        return workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
+    }
+
+    private Set<UUID> authorIdsOf(List<Feed> feeds) {
+        return feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet());
     }
 }

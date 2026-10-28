@@ -26,6 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,7 +36,7 @@ class SendPushNotificationUseCaseTest {
 
     @Mock UserSettingRepository userSettingRepository;
     @Mock PushTokenRepository pushTokenRepository;
-    @Mock UserProfileRepository userProfileRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FcmClient fcmClient;

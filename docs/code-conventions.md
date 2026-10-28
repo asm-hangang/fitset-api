@@ -67,8 +67,7 @@ fitset-api/src/main/java/com/fitset/api
 │   ├── GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
 │   ├── controller/   RoutineController
 │   │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest
-│   ├── mapper/       GetRoutinesMapper · GetRoutineMapper · CreateRoutineMapper · UpdateRoutineMapper
-│   └── service/      RoutineOwnershipService — 세 유스케이스가 함께 지키는 소유자 검증 조회
+│   └── mapper/       GetRoutinesMapper · GetRoutineMapper · CreateRoutineMapper · UpdateRoutineMapper
 ├── auth/             인증·탈퇴·동의. 유스케이스가 많아 하위 패키지로 나눈다. 재발급·폐기는 각 유스케이스가 직접
 │   ├── login/        로그인·토큰 재발급·로그아웃·테스트 로그인 — AuthController · TestLoginController
 │   │                 service/TokenIssueService(토큰 발급 — 로그인·테스트 로그인)
@@ -84,8 +83,7 @@ fitset-api/src/main/java/com/fitset/api
 │   ├── GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
 │   ├── controller/   WorkoutController
 │   │   └── dto/     CreateWorkoutRequest · UpdateWorkoutRequest
-│   ├── mapper/       GetWorkoutMapper · CreateWorkoutMapper · UpdateWorkoutMapper
-│   └── service/      WorkoutOwnershipService — 수정·삭제가 함께 지키는 소유자 검증 조회
+│   └── mapper/       GetWorkoutMapper · CreateWorkoutMapper · UpdateWorkoutMapper
 ├── social/           운동 기록 공유 피드와 팔로우. 유스케이스가 많아 하위 패키지로 나눈다
 │   ├── feed/         피드 목록·사용자별 피드·피드 좋아요 — FeedController
 │   │                 service/FeedVisibilityService(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다)
@@ -266,22 +264,26 @@ public class RoutineController {
     - **`Input` 은 로그인 사용자 id·경로 변수·본문 필드를 함께 가진다**(`Input(UUID loginUserId, UUID routineId, String name, …)`). `execute(Input input)` 의 인자는 `Input` 하나다.
     - **`Input`·`Output` 은 메서드 없는 순수 DTO 다.** 정적 팩토리(`of`)·변환(`toRoutine`·`addTo`)·계산(`exerciseIds()`)·상수를 두지 않는다. 변환은 아래 두 자리 중 하나가 한다.
     - **값을 옮기기만 하면 `execute()` 가 `new` 로 한다.** 읽은 엔티티의 필드를 `new Output(...)` 으로 옮기거나(`GetProfileUseCase`), 입력으로 엔티티 하나를 만든다(`new FeedComment(input.feedId(), input.loginUserId(), input.content())`). `Optional.map` 으로 하나를 옮기는 것까지는 여기 둔다(`AdminGetUserUseCase` 의 `Output.Profile`).
-    - **컬렉션을 변환해야 하면 매퍼로 뺀다.** `Output` 이나 엔티티를 만들려고 `stream()`·`toMap`·`IntStream` 이 필요하면 그 변환은 매퍼가 한다 — 목록 응답(`items`)은 전부, 역할별 근육 고르기·설명 순서 정렬도, 종목 → 세트 엔티티 트리도 매퍼다. `execute()` 에 남는 stream 은 조회 키를 뽑는 것(`routines.stream().map(Routine::getId)`)뿐이다. 매퍼가 있으면 그 유스케이스의 변환(생략 값 보정·같은 입력에서 나오는 다른 엔티티)도 매퍼에 모은다(`CreateWorkoutMapper.toWorkout`·`toHeartRate`·`toFeed`).
+    - **컬렉션을 변환해야 하면 매퍼로 뺀다.** `Output` 이나 엔티티를 만들려고 `stream()`·`toMap`·`IntStream` 이 필요하면 그 변환은 매퍼가 한다 — 목록 응답(`items`)은 전부, 역할별 근육 고르기·설명 순서 정렬도, 종목 → 세트 엔티티 트리도 매퍼다. 조회 키를 뽑는 stream(`routines.getContent().stream().map(Routine::getId)`)은 유스케이스의 private 메서드(`routineIdsOf(routines)`)가 한다 — `execute()` 에는 stream 이 남지 않는다. 매퍼가 있으면 그 유스케이스의 변환(생략 값 보정·같은 입력에서 나오는 다른 엔티티)도 매퍼에 모은다(`CreateWorkoutMapper.toWorkout`·`toHeartRate`·`toFeed`).
     - **`Input`·`Output` 은 유스케이스마다 제 것이다. 하위 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `Input.Exercise` 를 둔다. 서비스는 유스케이스의 record 를 받지 않고 값을 받는다(`consentRecordService.record(userId, version, ageOver14, …)`) — 서비스가 유스케이스 record 를 알면 의존이 거꾸로 흐른다.
   - **매퍼**
     - **유스케이스와 짝으로 그 유스케이스 옆 `mapper/` 에 둔다** — `workout/GetWorkoutUseCase` ↔ `workout/mapper/GetWorkoutMapper`(관리자 모듈은 `usecase/mapper/`). 매퍼는 그 유스케이스 하나만 쓴다.
     - **`final class` + `private` 생성자 + `public static` 메서드.** 상태도 빈도 없다. 패키지가 갈리고, 테스트 픽스처도 프로덕션과 같은 길로 엔티티를 만들어야 해서 메서드는 `public` 이다.
     - **이름은 결과로 짓는다** — 출력은 `toOutput(...)`(목록만 만들면 `toFeeds(...)`), 입력은 만들 엔티티로 `toRoutine(input)`·`toWorkout(input, userId, clientId)`·`toInstructions(input)`.
     - 맞물리는 데 필요한 맵·집합(`exerciseById`·`personalRecordSetIds`)은 매퍼 안에서 만든다. 유스케이스는 조회 결과(엔티티·`Slice`·목록)를 그대로 넘긴다.
-    - **매퍼 인자에는 리포지토리·클라이언트 호출을 두지 않는다.** 읽은 결과는 전부 지역 변수로 받아 넘긴다 — `List<MuscleCategory> muscles = muscleCategoryRepository.findAll();` 처럼 무엇을 읽었는지 이름을 붙이면 `return GetExercisesMapper.toOutput(exercises, exerciseMuscles, muscles, equipments, mediaProperties)` 한 줄로 흐름이 보인다. 조건부로만 읽는 묶음(피드가 있을 때만 읽는 좋아요·댓글)은 `if` 블록 안에서 읽고 그 안에서 매퍼를 부른다(`GetWorkoutUseCase`).
-  - **트랜잭션 경계다.** 읽기 유스케이스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 유스케이스는 `@Transactional`. 서비스·리포지토리에는 두지 않는다.
+    - **매퍼 인자에는 리포지토리·클라이언트 호출을 두지 않는다.** 읽은 결과는 전부 지역 변수로 받아 넘긴다 — `List<MuscleCategory> muscles = muscleCategoryRepository.findAll();` 처럼 무엇을 읽었는지 이름을 붙이면 `return GetExercisesMapper.toOutput(exercises, exerciseMuscles, muscles, equipments, mediaProperties)` 한 줄로 흐름이 보인다. 조건부로만 읽는 묶음(피드가 있을 때만 읽는 좋아요·댓글)은 private 메서드 안에서 읽고 그 안에서 매퍼를 부른다(`GetWorkoutUseCase.feedOf`).
+  - **트랜잭션 경계다.** 읽기 유스케이스는 `execute()` 에 `@Transactional(readOnly = true)`, 쓰기 유스케이스는 `@Transactional`. 클래스가 아니라 메서드에 붙여 `execute()` 를 읽을 때 경계가 함께 보이게 한다. 서비스·리포지토리에는 두지 않는다.
   - **이벤트 리스너는 진입점이다.** 컨트롤러처럼 유스케이스에 둔다 — `@EventListener public void execute(FeedLikedEvent event)`. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
-  - **호출 인자에는 값만 넘긴다.** 리포지토리·서비스·클라이언트·엔티티 메서드·매퍼·`new Output` 에 넘기는 인자는 변수·리터럴·인자 없는 접근자(`input.loginUserId()`·`feeds.getContent()`·`Instant.now()`)·`new X(...)`·람다·메서드 참조까지다. 그 밖의 호출 — 조회(`followRepository.countByFolloweeId(...)`)·팩토리(`RankingWindow.of(...)`·`PageQuery.of(...).toPageRequest()`)·조회 키를 뽑는 stream(`feeds.stream().map(Feed::getUserId).toList()`)·계산(`countAhead(...) + 1`) — 은 이름 있는 지역 변수로 먼저 받는다. stream 파이프라인 안의 연결(`Stream.concat(Stream.of(a), bs.stream())`)과 한 줄 람다(`orElseGet(() -> UserSetting.defaultOf(id))`)는 그대로 둔다.
-  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`routineOwnershipService.getOwnedRoutine`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`)가 이름을 붙여 답한다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.
+  - **호출 인자에는 값만 넘긴다.** 리포지토리·서비스·클라이언트·엔티티 메서드·매퍼·`new Output` 에 넘기는 인자는 변수·리터럴·인자 없는 접근자(`input.loginUserId()`·`feeds.getContent()`·`Instant.now()`)·`new X(...)`·람다·메서드 참조까지다. 그 밖의 호출 — 조회(`followRepository.countByFolloweeId(...)`)·팩토리(`RankingWindow.of(...)`·`PageQuery.of(...).toPageRequest()`)·조회 키를 뽑는 private 메서드(`authorIdsOf(feeds)`)·계산(`countAhead(...) + 1`) — 은 이름 있는 지역 변수로 먼저 받는다. 한 줄 람다(`orElseGet(() -> UserSetting.defaultOf(id))`)는 그대로 둔다.
+  - **`execute()` 의 문장은 같은 높이로 적는다.** 처음 보는 사람도 "무엇을 읽고, 무엇을 확인하고, 무엇을 저장하는지" 순서만 읽히게 한다. 세부 구현은 이름을 붙여 private 메서드로 내린다.
+    - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`·`exerciseIdsOf(input)`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다).
+    - 대상마다 다른 조립(`CreateReportUseCase.reportOnFeed`·`reportOnComment`·`reportOnUser`), 한 묶음의 여러 줄 삭제(`WithdrawUseCase.deleteAllDataOf`·`DeleteWorkoutUseCase.deleteFeed`), `Optional` 사슬·삼항으로 값 하나를 고르는 것(`GetWorkoutUseCase.bodyWeightAt`·`heartRateVisibleTo`), 조건부로만 읽는 묶음(`GetWorkoutUseCase.feedOf`).
+    - private 메서드는 `execute()` 아래에 부르는 순서대로 둔다. 서비스·리포지토리처럼 다른 유스케이스가 부를 자리가 아니라 이 흐름의 문장에 붙인 이름이다.
+  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`feedVisibilityService.getVisibleFeed`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 유스케이스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.
 - **하지 말 것**
   - 유스케이스가 유스케이스를 부르지 않는다. 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1).
-  - 컬렉션 변환을 `execute()` 에 펼치지 않는다 → 매퍼로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
-  - **두세 줄짜리 private 메서드를 만들지 않는다.** void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다. 흐름이 한 메서드에 그대로 보여야 한다.
+  - 컬렉션 변환을 `execute()` 에 펼치지 않는다 → 응답·엔티티 조립은 매퍼로, 조회 키 뽑기는 private 메서드로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
+  - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 `execute()` 에 그대로 남는다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
 - **규칙**
   - 클래스명 `{동사}{대상}UseCase`(`CreateRoutineUseCase`·`GetRoutinesUseCase`), 공개 메서드는 **`execute(Input)` 하나**. 받을 것이 없는 조회는 `execute()` 로 두고 `Input` 을 만들지 않는다(`GetExercisesUseCase`). `@Component` + `@RequiredArgsConstructor`.
   - **기능 하나 = 클래스 하나.** 엔드포인트마다, 이벤트마다 유스케이스가 하나씩 있다. 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminXxxUseCase`).
@@ -289,7 +291,6 @@ public class RoutineController {
 ```java
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateRoutineUseCase {
 
     private final RoutineRepository routineRepository;
@@ -322,16 +323,24 @@ public class CreateRoutineUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
         Optional<Routine> created = routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
         if (created.isPresent()) {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        exerciseRepository.verifyAllExistByIdIn(
-                input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet()));
+        Set<UUID> exerciseIds = exerciseIdsOf(input);
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
-        return new Output(routineRepository.save(CreateRoutineMapper.toRoutine(input)).getId());
+        Routine routine = routineRepository.save(newRoutine);
+
+        return new Output(routine.getId());
+    }
+
+    private Set<UUID> exerciseIdsOf(Input input) {
+        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }
 ```
@@ -358,10 +367,13 @@ public final class CreateRoutineMapper {
 ```
 
 ```java
+@Transactional(readOnly = true)
 public Output execute(Input input) {
-    Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
+    Routine routine = routineRepository.getByIdAndDeletedAtIsNull(input.routineId());
+    routine.verifyOwner(input.loginUserId());
+    List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
 
-    return GetRoutineMapper.toOutput(routine, exerciseRepository.findAllByIdIn(routine.exerciseIds()));
+    return GetRoutineMapper.toOutput(routine, exercises);
 }
 ```
 
@@ -372,7 +384,8 @@ public Output execute(Input input) {
 **책임**: 둘 이상의 유스케이스가 함께 지키는 규칙. **필요에 의해 태어난다.**
 
 - **언제 만드는가**
-  - 유스케이스를 나누면 비슷한 코드가 여럿 생긴다. 그중 **같은 액터가 같은 이유로 바꾸는 진짜 중복**만 서비스로 뺀다. "지우지 않은 루틴을 찾고, 없으면 404, 남의 것이면 403" 은 조회·수정·삭제 세 유스케이스가 똑같이 지키는 사용자 규칙이라 `RoutineOwnershipService.getOwnedRoutine` 이 된다.
+  - 유스케이스를 나누면 비슷한 코드가 여럿 생긴다. 그중 **같은 액터가 같은 이유로 바꾸는 진짜 중복**만 서비스로 뺀다. "피드를 찾고, 차단 사이거나 비공개면 볼 수 없다" 는 댓글 작성·댓글 좋아요·피드 좋아요가 똑같이 지키는 공개 범위 규칙이라 `FeedVisibilityService.getVisibleFeed` 가 된다.
+  - **이미 이름이 붙은 호출을 차례로 부르기만 하면 서비스가 아니다.** "지우지 않은 루틴을 찾고 소유자를 확인한다" 는 리포지토리 `getByIdAndDeletedAtIsNull` 과 엔티티 `verifyOwner` 두 문장이라, 세 유스케이스가 쓰더라도 각 `execute()` 에 그대로 적는다. 서비스는 그 둘을 잇는 판단(차단 여부를 읽어 공개 범위에 넘기기 등)이 따로 있을 때만 만든다.
   - **있는지만 확인하는 규칙은 서비스가 아니다.** "없으면 `XXX_NOT_FOUND`" 는 리포지토리 `default` 메서드로 둔다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`(`exerciseRepository.verifyAllExistByIdIn`). 같은 조회가 상황마다 다른 코드를 던지면 이름으로 구분한다 — 상대 사용자는 `userProfileRepository.getByUserId`(`USER_NOT_FOUND`), 로그인 사용자 자신의 프로필은 `getMyProfile`·`verifyMyProfileExists`(`PROFILE_NOT_FOUND`, 온보딩 전). 서비스는 소유자·공개 범위·차단·동의 판처럼 조회에 판단이 붙을 때만 만든다.
   - 유스케이스 하나만 쓰는 규칙은 그 유스케이스에 둔다. 두 번째 호출자가 생길 때 서비스로 올린다.
 - **해야 할 일**
@@ -383,20 +396,22 @@ public Output execute(Input input) {
   - 서비스가 서비스를 부르지 않는다. 트랜잭션을 걸지 않는다(유스케이스 몫).
   - 응답 조립·흐름 조율을 두지 않는다. 그건 유스케이스다.
 - **규칙**
-  - **클래스명은 지키는 규칙을 말한다** — `{대상}{목적}Service`(`RoutineOwnershipService`·`FeedVisibilityService`·`UserReachabilityService`·`FeedDeletionService`). feature 이름만 붙인 `XxxService` 를 두지 않는다 — 성격이 다른 메서드가 같은 클래스에 붙기 쉽다. 목적이 둘이면 서비스도 둘로 나눈다. `@Service` + `@RequiredArgsConstructor`.
+  - **클래스명은 지키는 규칙을 말한다** — `{대상}{목적}Service`(`FeedVisibilityService`·`UserReachabilityService`·`RankingAudienceService`·`FeedDeletionService`). feature 이름만 붙인 `XxxService` 를 두지 않는다 — 성격이 다른 메서드가 같은 클래스에 붙기 쉽다. 목적이 둘이면 서비스도 둘로 나눈다. `@Service` + `@RequiredArgsConstructor`.
 
 ```java
 @Service
 @RequiredArgsConstructor
-public class RoutineOwnershipService {
+public class FeedVisibilityService {
 
-    private final RoutineRepository routineRepository;
+    private final FeedRepository feedRepository;
+    private final BlockRepository blockRepository;
 
-    public Routine getOwnedRoutine(UUID loginUserId, UUID routineId) {
-        Routine found = routineRepository.getByIdAndDeletedAtIsNull(routineId);
-        found.verifyOwner(loginUserId);
+    public Feed getVisibleFeed(UUID loginUserId, UUID feedId) {
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
 
-        return found;
+        return feed;
     }
 }
 ```
@@ -491,7 +506,7 @@ public class Routine extends BaseEntity {
   - 인터페이스명 `XxxRepository`, DAO 는 `XxxDao`(`@Repository`).
   - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`PageQuery.of(page, limit).toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
   - **PK 한 건 조회는 스프링 데이터 리포지토리로 한다.** QueryDSL 로 다시 쓰지 않는다.
-  - **"없으면 `XXX_NOT_FOUND`" 단건 조회는 리포지토리 `default` 메서드 `getXxx` 로 둔다.** `findXxx` 는 `Optional` 을 돌려주고, 같은 조건의 `getXxx` 가 엔티티를 돌려주거나 그 대상의 `NOT_FOUND` 를 던진다(`findByIdAndDeletedAtIsNull` → `getByIdAndDeletedAtIsNull`). 대상마다 에러 코드가 리포지토리 한 곳에서 정해져, 호출하는 곳은 `orElseThrow` 를 반복하지 않는다. 없을 때 다른 의미의 예외를 던지는 조회(로그인 실패 `ADMIN_LOGIN_FAILED`, 내 프로필 미작성 `PROFILE_NOT_FOUND`, 토큰 `AUTH_REFRESH_TOKEN_INVALID`)는 `findXxx` 에 `orElseThrow` 를 그대로 쓴다.
+  - **"없으면 `XXX_NOT_FOUND`" 단건 조회는 리포지토리 `default` 메서드 `getXxx` 로 둔다.** `findXxx` 는 `Optional` 을 돌려주고, 같은 조건의 `getXxx` 가 엔티티를 돌려주거나 그 대상의 `NOT_FOUND` 를 던진다(`findByIdAndDeletedAtIsNull` → `getByIdAndDeletedAtIsNull`). 대상마다 에러 코드가 리포지토리 한 곳에서 정해져, 호출하는 곳은 `orElseThrow` 를 반복하지 않는다. 없을 때 `NOT_FOUND` 가 아닌 예외를 던지는 조회도 같다 — 그 코드를 던지는 `getXxx` 를 둔다(로그인 실패 `getByLoginId` → `ADMIN_LOGIN_FAILED`, 토큰 `getByTokenValue` → `AUTH_REFRESH_TOKEN_INVALID`, 내 프로필 `getMyProfile` → `PROFILE_NOT_FOUND`). 존재·부재 확인도 `verifyExistsByXxx`·`verifyMyProfileNotExists` 처럼 `default` 로 둔다. 유스케이스에는 `orElseThrow`·`if (!exists) throw` 가 남지 않는다.
 
 ```java
 public interface RoutineRepository extends Repository<Routine, UUID> {

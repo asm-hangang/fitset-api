@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetMusclesUseCase {
 
     private final MuscleCategoryRepository muscleCategoryRepository;
@@ -31,6 +30,7 @@ public class GetMusclesUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute() {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
 

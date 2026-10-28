@@ -54,6 +54,12 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
         }
     }
 
+    default void verifyMyProfileNotExists(UUID loginUserId) {
+        if (existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_ALREADY_EXISTS);
+        }
+    }
+
     UserProfile save(UserProfile userProfile);
 
     void deleteByUserId(UUID userId);

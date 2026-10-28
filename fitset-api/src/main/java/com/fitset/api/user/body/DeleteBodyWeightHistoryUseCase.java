@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class DeleteBodyWeightHistoryUseCase {
 
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
@@ -20,6 +19,7 @@ public class DeleteBodyWeightHistoryUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         BodyWeightHistory bodyWeightHistory = bodyWeightHistoryRepository.getById(input.bodyWeightHistoryId());
         bodyWeightHistory.verifyOwner(input.loginUserId());

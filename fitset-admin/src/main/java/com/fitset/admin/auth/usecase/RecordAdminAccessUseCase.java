@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class RecordAdminAccessUseCase {
 
     private final AdminAccessLogRepository adminAccessLogRepository;
@@ -23,6 +22,7 @@ public class RecordAdminAccessUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         adminAccessLogRepository.save(new AdminAccessLog(
                 input.adminId(), input.method(), input.uri(), input.status(), input.ipAddress()));

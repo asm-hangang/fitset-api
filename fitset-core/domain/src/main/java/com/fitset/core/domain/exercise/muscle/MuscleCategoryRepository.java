@@ -23,6 +23,12 @@ public interface MuscleCategoryRepository extends Repository<MuscleCategory, UUI
 
     long countByIdIn(Collection<UUID> ids);
 
+    default void verifyAllExistByIdIn(Collection<UUID> ids) {
+        if (countByIdIn(ids) != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
+        }
+    }
+
     Optional<MuscleCategory> findById(UUID id);
 
     default MuscleCategory getById(UUID id) {

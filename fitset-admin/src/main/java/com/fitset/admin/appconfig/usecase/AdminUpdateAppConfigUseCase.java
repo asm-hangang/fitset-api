@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminUpdateAppConfigUseCase {
 
     private final AppConfigRepository appConfigRepository;
@@ -22,6 +21,7 @@ public class AdminUpdateAppConfigUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         AppConfig config = appConfigRepository.findFirstByOrderByIdAsc().orElseGet(AppConfig::initial);
         config.update(input.androidMinVersion(), input.iosMinVersion(), input.androidStoreUrl(),

@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class DeleteBlockUseCase {
 
     private final BlockRepository blockRepository;
@@ -19,6 +18,7 @@ public class DeleteBlockUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         blockRepository.deleteByBlockerIdAndBlockedId(input.loginUserId(), input.userId());
     }

@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetMyWorkoutVolumeRankUseCase {
 
     private static final int VOLUME_SCALE = 2;
@@ -38,6 +37,7 @@ public class GetMyWorkoutVolumeRankUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());

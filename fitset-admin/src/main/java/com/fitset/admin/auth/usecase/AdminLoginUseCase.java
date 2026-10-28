@@ -2,8 +2,6 @@ package com.fitset.admin.auth.usecase;
 
 import com.fitset.core.domain.auth.admin.AdminAccount;
 import com.fitset.core.domain.auth.admin.AdminAccountRepository;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.infra.jwt.JwtProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminLoginUseCase {
 
     private static final String TOKEN_TYPE = "Bearer";
@@ -34,9 +31,9 @@ public class AdminLoginUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
-        AdminAccount admin = adminAccountRepository.findByLoginId(input.loginId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_LOGIN_FAILED));
+        AdminAccount admin = adminAccountRepository.getByLoginId(input.loginId());
         admin.verifyPassword(input.password(), passwordEncoder);
         String accessToken = jwtProvider.createAdminAccessToken(admin.getId());
 

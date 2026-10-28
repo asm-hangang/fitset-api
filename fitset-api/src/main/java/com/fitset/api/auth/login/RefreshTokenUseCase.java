@@ -2,8 +2,6 @@ package com.fitset.api.auth.login;
 
 import com.fitset.core.domain.auth.token.RefreshToken;
 import com.fitset.core.domain.auth.token.RefreshTokenRepository;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.infra.jwt.JwtProvider;
 import com.fitset.core.infra.jwt.RefreshTokenGenerator;
 import java.time.Instant;
@@ -13,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class RefreshTokenUseCase {
 
     private static final String TOKEN_TYPE = "Bearer";
@@ -35,9 +32,9 @@ public class RefreshTokenUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenValue(input.refreshToken())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID));
+        RefreshToken refreshToken = refreshTokenRepository.getByTokenValue(input.refreshToken());
         refreshToken.verifyNotExpired(Instant.now());
 
         String rotated = refreshTokenGenerator.generate();

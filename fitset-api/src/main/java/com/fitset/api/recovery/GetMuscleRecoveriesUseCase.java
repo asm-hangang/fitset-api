@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetMuscleRecoveriesUseCase {
 
     private final MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
@@ -48,13 +47,14 @@ public class GetMuscleRecoveriesUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         Instant now = Instant.now();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         RecoveryWindow window = RecoveryWindow.of(muscles, now);
         List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(
                 input.loginUserId(), window);
-        List<UUID> exerciseIds = loads.stream().map(ExerciseLoad::exerciseId).toList();
+        List<UUID> exerciseIds = exerciseIdsOf(loads);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
@@ -62,5 +62,9 @@ public class GetMuscleRecoveriesUseCase {
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(fatigues, capacity, now);
 
         return GetMuscleRecoveriesMapper.toOutput(recoveries, muscles);
+    }
+
+    private List<UUID> exerciseIdsOf(List<ExerciseLoad> loads) {
+        return loads.stream().map(ExerciseLoad::exerciseId).toList();
     }
 }

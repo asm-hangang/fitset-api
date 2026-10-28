@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class DeleteCommentUseCase {
 
     private final FeedRepository feedRepository;
@@ -28,6 +27,7 @@ public class DeleteCommentUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         Feed feed = feedRepository.getById(input.feedId());
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(input.commentId(), input.feedId());

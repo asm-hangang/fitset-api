@@ -10,12 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class NotifyFollowedUseCase {
 
     private final NotificationRepository notificationRepository;
 
     @EventListener
+    @Transactional
     public void execute(FollowedEvent event) {
         Notification notification = Notification.follow(event.follow());
 

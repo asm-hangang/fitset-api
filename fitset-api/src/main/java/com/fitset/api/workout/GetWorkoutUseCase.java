@@ -42,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetWorkoutUseCase {
 
     private final WorkoutRepository workoutRepository;
@@ -150,42 +149,16 @@ public class GetWorkoutUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
         Feed feed = feedRepository.findByWorkoutId(input.workoutId()).orElse(null);
-        if (feed == null) {
-            workout.verifyOwner(input.loginUserId());
-        } else {
-            boolean blocked = blockRepository.existsBetween(input.loginUserId(), workout.getUserId());
-            feed.verifyVisibleTo(input.loginUserId(), blocked);
-        }
+        verifyReadable(workout, feed, input.loginUserId());
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
-        BigDecimal bodyWeight = bodyWeightHistoryRepository
-                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
-                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
-                .map(BodyWeightHistory::getWeight)
-                .orElse(null);
-        WorkoutHeartRate heartRate = feed != null && feed.isHeartRateHiddenFrom(input.loginUserId())
-                ? null
-                : workoutHeartRateRepository.findByWorkoutId(input.workoutId()).orElse(null);
+        BigDecimal bodyWeight = bodyWeightAt(workout);
+        WorkoutHeartRate heartRate = heartRateVisibleTo(input.workoutId(), feed, input.loginUserId());
         List<WorkoutExerciseSet> personalRecords = workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises);
-        Output.Feed feedOutput = null;
-        if (feed != null) {
-            List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), input.loginUserId());
-            Set<UUID> participantIds = Stream.concat(
-                            Stream.of(feed.getUserId()),
-                            comments.stream().map(FeedComment::getUserId))
-                    .collect(toUnmodifiableSet());
-            List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
-            List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-            List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-            long likeCount = feedLikeRepository.countByFeedId(feed.getId());
-            boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), input.loginUserId());
-            List<CommentLikeCount> commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
-            List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), input.loginUserId());
-            feedOutput = GetWorkoutMapper.toFeed(feed, workout, exerciseMuscles, muscles, comments, participants,
-                    likeCount, likedByMe, commentLikeCounts, likedCommentIds);
-        }
+        Output.Feed feedOutput = feed == null ? null : feedOf(feed, workout, input.loginUserId());
         boolean weightHidden = feed != null && feed.isWeightHiddenFrom(input.loginUserId());
         boolean owner = workout.getUserId().equals(input.loginUserId());
 
@@ -198,5 +171,50 @@ public class GetWorkoutUseCase {
                 feedOutput,
                 weightHidden,
                 owner);
+    }
+
+    private void verifyReadable(Workout workout, Feed feed, UUID loginUserId) {
+        if (feed == null) {
+            workout.verifyOwner(loginUserId);
+            return;
+        }
+        boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
+    }
+
+    private BigDecimal bodyWeightAt(Workout workout) {
+        return bodyWeightHistoryRepository
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
+                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
+                .map(BodyWeightHistory::getWeight)
+                .orElse(null);
+    }
+
+    private WorkoutHeartRate heartRateVisibleTo(UUID workoutId, Feed feed, UUID loginUserId) {
+        if (feed != null && feed.isHeartRateHiddenFrom(loginUserId)) {
+            return null;
+        }
+
+        return workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
+    }
+
+    private Output.Feed feedOf(Feed feed, Workout workout, UUID loginUserId) {
+        List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), loginUserId);
+        Set<UUID> participantIds = participantIdsOf(feed, comments);
+        List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+        long likeCount = feedLikeRepository.countByFeedId(feed.getId());
+        boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId);
+        List<CommentLikeCount> commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
+        List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId);
+
+        return GetWorkoutMapper.toFeed(feed, workout, exerciseMuscles, muscles, comments, participants,
+                likeCount, likedByMe, commentLikeCounts, likedCommentIds);
+    }
+
+    private Set<UUID> participantIdsOf(Feed feed, List<FeedComment> comments) {
+        return Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+                .collect(toUnmodifiableSet());
     }
 }

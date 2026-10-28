@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminUpdateMuscleUseCase {
 
     private final MuscleCategoryRepository muscleCategoryRepository;
@@ -22,6 +21,7 @@ public class AdminUpdateMuscleUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         MuscleCategory muscle = muscleCategoryRepository.getById(input.muscleId());
         muscle.update(input.name(), input.description(), input.recoveryHalfLifeHours());

@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetWorkoutsUseCase {
 
     private final WorkoutQueryDslRepository workoutQueryDslRepository;
@@ -55,17 +54,22 @@ public class GetWorkoutsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
                 input.loginUserId(), input.yearMonth(), input.routineId(), input.updatedSince(),
                 pageQuery);
-        List<UUID> routineIds = workouts.getContent().stream()
-                .map(Workout::getRoutineId)
-                .filter(Objects::nonNull)
-                .toList();
+        List<UUID> routineIds = linkedRoutineIdsOf(workouts);
         List<Routine> routines = routineRepository.findAllByIdIn(routineIds);
 
         return GetWorkoutsMapper.toOutput(workouts, routines);
+    }
+
+    private List<UUID> linkedRoutineIdsOf(Slice<Workout> workouts) {
+        return workouts.getContent().stream()
+                .map(Workout::getRoutineId)
+                .filter(Objects::nonNull)
+                .toList();
     }
 }

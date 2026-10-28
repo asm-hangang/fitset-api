@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetExerciseUseCase {
 
     private final ExerciseRepository exerciseRepository;
@@ -71,13 +70,18 @@ public class AdminGetExerciseUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
-        Set<UUID> muscleIds = exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet());
+        Set<UUID> muscleIds = muscleIdsOf(exerciseMuscles);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return AdminGetExerciseMapper.toOutput(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
+    }
+
+    private Set<UUID> muscleIdsOf(List<ExerciseMuscle> exerciseMuscles) {
+        return exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet());
     }
 }

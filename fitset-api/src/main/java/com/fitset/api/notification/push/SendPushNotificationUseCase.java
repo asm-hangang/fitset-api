@@ -19,6 +19,7 @@ import com.fitset.core.domain.workout.WorkoutRepository;
 import com.fitset.core.infra.firebase.FcmClient;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -49,31 +50,44 @@ public class SendPushNotificationUseCase {
         if (!setting.allowsPush(notification.getType())) {
             return;
         }
-        List<String> tokens = pushTokenRepository.findAllByUserId(notification.getRecipientId()).stream()
-                .map(PushToken::getToken)
-                .toList();
+        List<PushToken> pushTokens = pushTokenRepository.findAllByUserId(notification.getRecipientId());
+        List<String> tokens = tokenValuesOf(pushTokens);
         if (tokens.isEmpty()) {
             return;
         }
 
-        UserProfile actor = userProfileRepository.findByUserId(notification.getActorId()).orElseThrow();
-        FeedComment comment = Optional.ofNullable(notification.getCommentId())
-                .flatMap(feedCommentRepository::findById)
-                .orElse(null);
-        Workout workout = Optional.ofNullable(notification.getFeedId())
-                .flatMap(feedRepository::findById)
-                .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()))
-                .orElse(null);
-        String workoutTitle = null;
-        if (workout != null) {
-            List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-            List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-            workoutTitle = workout.title(exerciseMuscles, muscles);
-        }
-        PushMessage message =
-                PushMessage.of(notification, actor, workout == null ? null : workout.getId(), workoutTitle, comment);
+        UserProfile actor = userProfileRepository.getByUserId(notification.getActorId());
+        FeedComment comment = commentOf(notification);
+        Workout workout = workoutOf(notification);
+        UUID workoutId = workout == null ? null : workout.getId();
+        String workoutTitle = workout == null ? null : titleOf(workout);
+        PushMessage message = PushMessage.of(notification, actor, workoutId, workoutTitle, comment);
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
         pushTokenRepository.deleteAllByTokenIn(invalidTokens);
+    }
+
+    private List<String> tokenValuesOf(List<PushToken> pushTokens) {
+        return pushTokens.stream().map(PushToken::getToken).toList();
+    }
+
+    private FeedComment commentOf(Notification notification) {
+        return Optional.ofNullable(notification.getCommentId())
+                .flatMap(feedCommentRepository::findById)
+                .orElse(null);
+    }
+
+    private Workout workoutOf(Notification notification) {
+        return Optional.ofNullable(notification.getFeedId())
+                .flatMap(feedRepository::findById)
+                .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()))
+                .orElse(null);
+    }
+
+    private String titleOf(Workout workout) {
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+
+        return workout.title(exerciseMuscles, muscles);
     }
 }

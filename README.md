@@ -46,8 +46,7 @@ fitset-api … api/routine/
 │   UpdateRoutineUseCase · DeleteRoutineUseCase                         @Component  요구사항 하나의 흐름 · Input/Output
 ├── controller/  RoutineController                                                 HTTP 진입점
 │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest                       요청 본문
-├── mapper/      GetRoutinesMapper · CreateRoutineMapper …                          컬렉션 변환
-└── service/     RoutineOwnershipService                               @Service    공유 규칙 — 소유자 검증 조회
+└── mapper/      GetRoutinesMapper · CreateRoutineMapper …                          컬렉션 변환
 
 fitset-core:domain … core/domain/routine/
 ├── Routine · RoutineExercise · RoutineSet                              @Entity     규칙을 가진 모델
@@ -93,7 +92,7 @@ graph LR;
 | --- | --- | --- | --- |
 | Controller | `controller/` · `XxxController` `@RestController` | HTTP ↔ `Input`/`Output` 변환, 입력값 비었는지 검증 | 29 |
 | UseCase | feature 바로 아래 · `{동사}{대상}UseCase` `@Component` | 요구사항 하나의 흐름, `Input`/`Output` 소유, 트랜잭션 경계, 이벤트 수신 | 82 |
-| Service | `service/` · `XxxService` `@Service` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 | 9 |
+| Service | `service/` · `XxxService` `@Service` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 | 6 |
 | Port | core feature 패키지 · `XxxRepository` · `XxxQueryDslRepository` / `client/` · `XxxClient` | DB·외부 공급자·토큰 기술 | 리포지토리 25 · QueryDSL 5 |
 
 ### 무엇이 어디에 사나
@@ -106,9 +105,10 @@ graph LR;
 | 전체 교체 | 엔티티 메서드 — `workout.replaceWith(source)` |
 | 요청 → Input → 엔티티 | `CreateWorkoutRequest.toInput(userId)` → `Input.toWorkout()` |
 | 조회 결과 → 응답 (맵·집합 조립 포함) | `Output.of(...)` · `usecase/output/` 의 record |
-| 어떤 순서로 무엇을 읽고 쓰는지 | 유스케이스 `execute()` |
-| 둘 이상의 유스케이스가 지키는 규칙 | 서비스 — `RoutineOwnershipService.getOwnedRoutine(loginUserId, id)` |
-| 없으면 `NOT_FOUND` 인 조회·존재 확인 | 리포지토리 `default` — `getByIdAndDeletedAtIsNull(id)`·`verifyAllExistByIdIn(ids)` |
+| 어떤 순서로 무엇을 읽고 쓰는지 | 유스케이스 `execute()` — 같은 높이의 문장만 |
+| 조회 키 뽑기·대상별 조립 같은 세부 | 유스케이스 private 메서드 — `referencedFeedIdsOf(notifications)`·`reportOnFeed(input)` |
+| 둘 이상의 유스케이스가 지키는 규칙 | 서비스 — `FeedVisibilityService.getVisibleFeed(loginUserId, feedId)` |
+| 없으면 예외인 조회·존재 확인 | 리포지토리 `default` — `getByIdAndDeletedAtIsNull(id)`·`getByTokenValue(token)`·`verifyAllExistByIdIn(ids)` |
 | 동적 조건·집계 쿼리 | `XxxQueryDslRepository` — 나머지는 Spring Data 메서드·JPQL |
 
 ### 지키는 규칙

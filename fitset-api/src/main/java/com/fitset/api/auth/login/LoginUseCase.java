@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class LoginUseCase {
 
     private static final String TOKEN_TYPE = "Bearer";
@@ -75,18 +74,14 @@ public class LoginUseCase {
         }
     }
 
+    @Transactional
     public Output execute(Input input) {
         AuthProvider provider = AuthProvider.from(input.provider());
         SocialIdentity identity = socialIdentityVerifier.verify(provider, input.providerToken());
-        RegisteredUser registeredUser = userRepository
-                .findByProviderAndProviderUserId(provider, identity.providerUserId())
-                .map(user -> new RegisteredUser(user, false))
-                .orElseGet(() -> new RegisteredUser(register(provider, identity, input.consent()), true));
+        RegisteredUser registeredUser = findOrRegister(provider, identity, input.consent());
         UUID userId = registeredUser.user().getId();
-        appleTokenClient.exchange(provider, input.authorizationCode()).ifPresent(refreshToken -> appleTokenRepository
-                .findByUserId(userId)
-                .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
-                .apply(refreshToken));
+        appleTokenClient.exchange(provider, input.authorizationCode())
+                .ifPresent(refreshToken -> saveAppleToken(userId, refreshToken));
         AuthToken token = tokenIssueService.issue(userId);
         boolean hasProfile = userProfileRepository.existsByUserId(userId);
         boolean consentRequired = !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version());
@@ -103,6 +98,12 @@ public class LoginUseCase {
                         userId, registeredUser.user().getProvider().name(), registeredUser.user().getEmail()));
     }
 
+    private RegisteredUser findOrRegister(AuthProvider provider, SocialIdentity identity, Input.Consent consent) {
+        return userRepository.findByProviderAndProviderUserId(provider, identity.providerUserId())
+                .map(user -> new RegisteredUser(user, false))
+                .orElseGet(() -> new RegisteredUser(register(provider, identity, consent), true));
+    }
+
     private SocialUser register(AuthProvider provider, SocialIdentity identity, Input.Consent consent) {
         if (consent == null) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
@@ -117,5 +118,11 @@ public class LoginUseCase {
                 consent.analytics());
 
         return user;
+    }
+
+    private void saveAppleToken(UUID userId, String refreshToken) {
+        appleTokenRepository.findByUserId(userId)
+                .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
+                .apply(refreshToken);
     }
 }

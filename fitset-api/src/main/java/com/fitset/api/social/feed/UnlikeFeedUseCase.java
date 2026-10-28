@@ -1,7 +1,5 @@
 package com.fitset.api.social.feed;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.UUID;
@@ -11,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UnlikeFeedUseCase {
 
     private final FeedRepository feedRepository;
@@ -23,10 +20,9 @@ public class UnlikeFeedUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
-        if (!feedRepository.existsById(input.feedId())) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
+        feedRepository.verifyExistsById(input.feedId());
 
         feedLikeRepository.deleteByFeedIdAndUserId(input.feedId(), input.loginUserId());
     }

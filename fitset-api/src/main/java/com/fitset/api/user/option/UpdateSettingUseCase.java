@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateSettingUseCase {
 
     private final UserSettingRepository userSettingRepository;
@@ -24,6 +23,7 @@ public class UpdateSettingUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         UserSetting userSetting = userSettingRepository.findByUserId(input.loginUserId())
                 .orElseGet(() -> userSettingRepository.save(UserSetting.defaultOf(input.loginUserId())));

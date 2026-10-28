@@ -38,8 +38,8 @@ class AdminUpdateExerciseUseCaseTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock EquipmentCategoryRepository equipmentCategoryRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) MuscleCategoryRepository muscleCategoryRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) EquipmentCategoryRepository equipmentCategoryRepository;
     @InjectMocks AdminUpdateExerciseUseCase adminUpdateExerciseUseCase;
 
     private final UUID exerciseId = UUID.randomUUID();

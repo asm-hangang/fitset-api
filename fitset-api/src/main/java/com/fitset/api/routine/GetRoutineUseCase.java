@@ -1,11 +1,11 @@
 package com.fitset.api.routine;
 
 import com.fitset.api.routine.mapper.GetRoutineMapper;
-import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.routine.Routine;
+import com.fitset.core.domain.routine.RoutineRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -15,10 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetRoutineUseCase {
 
-    private final RoutineOwnershipService routineOwnershipService;
+    private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
 
     public record Input(
@@ -54,8 +53,10 @@ public class GetRoutineUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
-        Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
+        Routine routine = routineRepository.getByIdAndDeletedAtIsNull(input.routineId());
+        routine.verifyOwner(input.loginUserId());
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
 
         return GetRoutineMapper.toOutput(routine, exercises);

@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetBlocksUseCase {
 
     private final BlockRepository blockRepository;
@@ -44,12 +43,17 @@ public class GetBlocksUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Block> blocks = blockRepository.findPageByBlockerId(input.loginUserId(), pageRequest);
-        List<UUID> blockedIds = blocks.getContent().stream().map(Block::getBlockedId).toList();
+        List<UUID> blockedIds = blockedIdsOf(blocks);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 
         return GetBlocksMapper.toOutput(blocks, profiles);
+    }
+
+    private List<UUID> blockedIdsOf(Slice<Block> blocks) {
+        return blocks.getContent().stream().map(Block::getBlockedId).toList();
     }
 }

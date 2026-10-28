@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateReportUseCase {
 
     private final ReportRepository reportRepository;
@@ -44,6 +43,7 @@ public class CreateReportUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         if (reportRepository.existsByReporterIdAndTargetTypeAndTargetId(
                 input.loginUserId(), input.targetType(), input.targetId())) {
@@ -51,30 +51,38 @@ public class CreateReportUseCase {
         }
 
         Report report = switch (input.targetType()) {
-            case FEED -> {
-                Feed feed = feedRepository.getById(input.targetId());
-                UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
-                Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-                List<ExerciseMuscle> exerciseMuscles =
-                        exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-                List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-                String title = workout.title(exerciseMuscles, muscles);
-                yield new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
-                        author.getNickname(), title, feed.getContent(), input.reason(), input.detail());
-            }
-            case COMMENT -> {
-                FeedComment comment = feedCommentRepository.getById(input.targetId());
-                UserProfile author = userProfileRepository.getByUserId(comment.getUserId());
-                yield new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
-                        author.getNickname(), null, comment.getContent(), input.reason(), input.detail());
-            }
-            case USER -> {
-                UserProfile user = userProfileRepository.getByUserId(input.targetId());
-                yield new Report(input.loginUserId(), input.targetType(), input.targetId(), user.getUserId(),
-                        user.getNickname(), null, null, input.reason(), input.detail());
-            }
+            case FEED -> reportOnFeed(input);
+            case COMMENT -> reportOnComment(input);
+            case USER -> reportOnUser(input);
         };
 
         reportRepository.save(report);
+    }
+
+    private Report reportOnFeed(Input input) {
+        Feed feed = feedRepository.getById(input.targetId());
+        UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+        String title = workout.title(exerciseMuscles, muscles);
+
+        return new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
+                author.getNickname(), title, feed.getContent(), input.reason(), input.detail());
+    }
+
+    private Report reportOnComment(Input input) {
+        FeedComment comment = feedCommentRepository.getById(input.targetId());
+        UserProfile author = userProfileRepository.getByUserId(comment.getUserId());
+
+        return new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
+                author.getNickname(), null, comment.getContent(), input.reason(), input.detail());
+    }
+
+    private Report reportOnUser(Input input) {
+        UserProfile user = userProfileRepository.getByUserId(input.targetId());
+
+        return new Report(input.loginUserId(), input.targetType(), input.targetId(), user.getUserId(),
+                user.getNickname(), null, null, input.reason(), input.detail());
     }
 }

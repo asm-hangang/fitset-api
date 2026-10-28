@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class DeleteFollowUseCase {
 
     private final FollowRepository followRepository;
@@ -21,6 +20,7 @@ public class DeleteFollowUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         userProfileRepository.verifyExistsByUserId(input.userId());
 

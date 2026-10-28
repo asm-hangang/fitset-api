@@ -28,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateWorkoutUseCase {
 
     private final WorkoutRepository workoutRepository;
@@ -86,6 +85,7 @@ public class CreateWorkoutUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
         Optional<Workout> created = workoutRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
         if (created.isPresent()) {
@@ -94,7 +94,7 @@ public class CreateWorkoutUseCase {
         }
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
-        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        Set<UUID> exerciseIds = exerciseIdsOf(input);
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
         Workout workout = workoutRepository.save(newWorkout);
@@ -104,5 +104,9 @@ public class CreateWorkoutUseCase {
         feedRepository.save(feed);
 
         return new Output(workout.getId());
+    }
+
+    private Set<UUID> exerciseIdsOf(Input input) {
+        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

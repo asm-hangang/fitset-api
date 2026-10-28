@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetExercisesUseCase {
 
     private final ExerciseRepository exerciseRepository;
@@ -60,13 +59,18 @@ public class GetExercisesUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute() {
         List<Exercise> exercises = exerciseRepository.findAll();
-        List<UUID> exerciseIds = exercises.stream().map(Exercise::getId).toList();
+        List<UUID> exerciseIds = exerciseIdsOf(exercises);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
         return GetExercisesMapper.toOutput(exercises, exerciseMuscles, muscles, equipments, mediaProperties);
+    }
+
+    private List<UUID> exerciseIdsOf(List<Exercise> exercises) {
+        return exercises.stream().map(Exercise::getId).toList();
     }
 }

@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetMyWorkoutDurationRankUseCase {
 
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
@@ -34,6 +33,7 @@ public class GetMyWorkoutDurationRankUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());

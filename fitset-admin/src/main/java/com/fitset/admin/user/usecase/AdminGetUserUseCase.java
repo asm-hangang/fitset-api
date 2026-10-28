@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetUserUseCase {
 
     private final UserRepository userRepository;
@@ -61,6 +60,7 @@ public class AdminGetUserUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         SocialUser user = userRepository.getById(input.userId());
         long workoutCount = workoutRepository.countByUserIdAndDeletedAtIsNull(input.userId());

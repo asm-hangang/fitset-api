@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetSettingUseCase {
 
     private final UserSettingRepository userSettingRepository;
@@ -28,6 +27,7 @@ public class GetSettingUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         UserSetting userSetting = userSettingRepository.findByUserId(input.loginUserId())
                 .orElseGet(() -> UserSetting.defaultOf(input.loginUserId()));

@@ -5,14 +5,16 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
-import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.routine.Routine;
+import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DeleteRoutineUseCaseTest {
 
-    @Mock RoutineOwnershipService routineOwnershipService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) RoutineRepository routineRepository;
     @Mock WorkoutRepository workoutRepository;
     @InjectMocks DeleteRoutineUseCase deleteRoutineUseCase;
 
@@ -31,7 +33,7 @@ class DeleteRoutineUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(routineOwnershipService.getOwnedRoutine(owner, routineId)).willReturn(routine);
+        given(routineRepository.findByIdAndDeletedAtIsNull(routineId)).willReturn(Optional.of(routine));
     }
 
     @Nested

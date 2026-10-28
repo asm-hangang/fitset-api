@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetAvoidedMusclesUseCase {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
@@ -35,12 +34,16 @@ public class GetAvoidedMusclesUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
-        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(input.loginUserId()).stream()
-                        .map(UserAvoidedMuscle::getMuscleId)
-                        .toList();
+        List<UserAvoidedMuscle> avoidedMuscles = userAvoidedMuscleRepository.findAllByUserId(input.loginUserId());
+        List<UUID> muscleIds = muscleIdsOf(avoidedMuscles);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return GetAvoidedMusclesMapper.toOutput(muscles);
+    }
+
+    private List<UUID> muscleIdsOf(List<UserAvoidedMuscle> avoidedMuscles) {
+        return avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
     }
 }

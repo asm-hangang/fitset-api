@@ -1,8 +1,6 @@
 package com.fitset.api.user.option;
 
 import com.fitset.api.user.option.mapper.UpdateAvoidedMusclesMapper;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;
@@ -15,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateAvoidedMusclesUseCase {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
@@ -27,11 +24,10 @@ public class UpdateAvoidedMusclesUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         Set<UUID> muscleIds = Set.copyOf(input.muscleIds());
-        if (muscleCategoryRepository.countByIdIn(muscleIds) != muscleIds.size()) {
-            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
-        }
+        muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
 
         userAvoidedMuscleRepository.deleteAllByUserId(input.loginUserId());
         List<UserAvoidedMuscle> avoidedMuscles =

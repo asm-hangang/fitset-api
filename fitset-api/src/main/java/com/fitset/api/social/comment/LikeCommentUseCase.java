@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class LikeCommentUseCase {
 
     private final FeedCommentRepository feedCommentRepository;
@@ -31,6 +30,7 @@ public class LikeCommentUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());

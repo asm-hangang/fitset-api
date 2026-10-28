@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminUpdateEquipmentUseCase {
 
     private final EquipmentCategoryRepository equipmentCategoryRepository;
@@ -21,6 +20,7 @@ public class AdminUpdateEquipmentUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         EquipmentCategory equipment = equipmentCategoryRepository.getById(input.equipmentId());
         equipment.update(input.name(), input.description());

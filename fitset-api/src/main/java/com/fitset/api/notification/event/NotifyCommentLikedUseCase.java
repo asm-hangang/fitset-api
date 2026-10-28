@@ -10,12 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class NotifyCommentLikedUseCase {
 
     private final NotificationRepository notificationRepository;
 
     @EventListener
+    @Transactional
     public void execute(CommentLikedEvent event) {
         Notification notification = Notification.commentLike(event.comment(), event.userId());
         if (!notification.isSelfAction()) {

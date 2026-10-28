@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateNotificationsUseCase {
 
     private final NotificationRepository notificationRepository;
@@ -19,6 +18,7 @@ public class UpdateNotificationsUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         notificationRepository.readAllByRecipientId(input.loginUserId(), Instant.now());
     }

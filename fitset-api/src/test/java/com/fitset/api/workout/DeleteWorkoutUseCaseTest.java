@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.core.domain.notification.NotificationRepository;
 import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
@@ -18,12 +17,14 @@ import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRateRepository;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -32,7 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DeleteWorkoutUseCaseTest {
 
-    @Mock WorkoutOwnershipService workoutOwnershipService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock NotificationRepository notificationRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
@@ -48,7 +49,7 @@ class DeleteWorkoutUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(workoutOwnershipService.getOwnedWorkout(owner, workoutId)).willReturn(workout);
+        given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.of(workout));
     }
 
     @Nested

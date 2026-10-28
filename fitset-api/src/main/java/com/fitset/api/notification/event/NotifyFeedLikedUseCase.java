@@ -10,12 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class NotifyFeedLikedUseCase {
 
     private final NotificationRepository notificationRepository;
 
     @EventListener
+    @Transactional
     public void execute(FeedLikedEvent event) {
         Notification notification = Notification.feedLike(event.feed(), event.userId());
         if (!notification.isSelfAction()) {

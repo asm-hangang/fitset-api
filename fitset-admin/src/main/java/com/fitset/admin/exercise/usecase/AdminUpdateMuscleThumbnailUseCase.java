@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminUpdateMuscleThumbnailUseCase {
 
     private static final String DIRECTORY = "muscles";
@@ -26,6 +25,7 @@ public class AdminUpdateMuscleThumbnailUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         MuscleCategory muscle = muscleCategoryRepository.getById(input.muscleId());
         ImageType type = ImageType.fromContentType(input.contentType());

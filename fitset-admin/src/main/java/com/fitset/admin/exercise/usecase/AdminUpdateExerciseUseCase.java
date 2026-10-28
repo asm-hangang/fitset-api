@@ -4,8 +4,6 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import static java.util.stream.Stream.concat;
 
 import com.fitset.admin.exercise.usecase.mapper.AdminUpdateExerciseMapper;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
@@ -26,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminUpdateExerciseUseCase {
 
     private final ExerciseRepository exerciseRepository;
@@ -52,16 +49,12 @@ public class AdminUpdateExerciseUseCase {
         }
     }
 
+    @Transactional
     public void execute(Input input) {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
-        if (!equipmentCategoryRepository.existsById(input.equipmentId())) {
-            throw new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND);
-        }
-        Set<UUID> muscleIds = concat(input.primaryMuscleIds().stream(), input.secondaryMuscleIds().stream())
-                .collect(toUnmodifiableSet());
-        if (muscleCategoryRepository.countByIdIn(muscleIds) != muscleIds.size()) {
-            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
-        }
+        equipmentCategoryRepository.verifyExistsById(input.equipmentId());
+        Set<UUID> muscleIds = targetMuscleIdsOf(input);
+        muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
         List<Instruction> instructions = AdminUpdateExerciseMapper.toInstructions(input);
@@ -71,5 +64,10 @@ public class AdminUpdateExerciseUseCase {
         exerciseRepository.save(exercise);
         exerciseMuscleRepository.deleteAllByExerciseId(exercise.getId());
         exerciseMuscleRepository.saveAll(exerciseMuscles);
+    }
+
+    private Set<UUID> targetMuscleIdsOf(Input input) {
+        return concat(input.primaryMuscleIds().stream(), input.secondaryMuscleIds().stream())
+                .collect(toUnmodifiableSet());
     }
 }

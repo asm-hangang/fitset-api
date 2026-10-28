@@ -3,10 +3,10 @@ package com.fitset.api.workout;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.workout.mapper.UpdateWorkoutMapper;
-import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -22,10 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateWorkoutUseCase {
 
-    private final WorkoutOwnershipService workoutOwnershipService;
+    private final WorkoutRepository workoutRepository;
     private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
 
@@ -54,13 +53,19 @@ public class UpdateWorkoutUseCase {
         }
     }
 
+    @Transactional
     public void execute(Input input) {
-        Workout workout = workoutOwnershipService.getOwnedWorkout(input.loginUserId(), input.workoutId());
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
+        workout.verifyOwner(input.loginUserId());
         Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
-        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        Set<UUID> exerciseIds = exerciseIdsOf(input);
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Workout replacement = UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId());
 
         workout.replaceWith(replacement);
+    }
+
+    private Set<UUID> exerciseIdsOf(Input input) {
+        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

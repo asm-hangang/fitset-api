@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetUsersUseCase {
 
     private final UserRepository userRepository;
@@ -46,12 +45,17 @@ public class AdminGetUsersUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<SocialUser> users = userRepository.findPageByKeyword(input.keyword(), pageRequest);
-        List<UUID> userIds = users.getContent().stream().map(SocialUser::getId).toList();
+        List<UUID> userIds = userIdsOf(users);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return AdminGetUsersMapper.toOutput(users, profiles);
+    }
+
+    private List<UUID> userIdsOf(Slice<SocialUser> users) {
+        return users.getContent().stream().map(SocialUser::getId).toList();
     }
 }
