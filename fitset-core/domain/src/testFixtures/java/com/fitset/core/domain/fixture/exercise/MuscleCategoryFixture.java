@@ -45,8 +45,11 @@ public final class MuscleCategoryFixture {
         return new MuscleCategory("muscles/triceps.webp", "삼두", TRICEPS_DESCRIPTION, TRICEPS_HALF_LIFE_HOURS);
     }
 
+    public static MuscleCategory backEntity() {
+        return new MuscleCategory("muscles/back.webp", "등", BACK_DESCRIPTION, BACK_HALF_LIFE_HOURS);
+    }
+
     public static List<MuscleCategory> defaultEntities() {
-        return List.of(chestEntity(),
-                new MuscleCategory("muscles/back.webp", "등", BACK_DESCRIPTION, BACK_HALF_LIFE_HOURS));
+        return List.of(chestEntity(), backEntity());
     }
 }

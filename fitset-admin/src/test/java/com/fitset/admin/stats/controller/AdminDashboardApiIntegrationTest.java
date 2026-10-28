@@ -5,13 +5,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.admin.ApiIntegrationTestSupport;
-import com.fitset.admin.fixture.report.ReportPersister;
-import com.fitset.admin.fixture.social.FeedPersister;
-import com.fitset.admin.fixture.workout.WorkoutPersister;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
+import com.fitset.core.domain.fixture.report.ReportPersister;
+import com.fitset.core.domain.fixture.social.FeedPersister;
 import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.workout.WorkoutPersister;
 import com.fitset.core.domain.report.ReportTargetType;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

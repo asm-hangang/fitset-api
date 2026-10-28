@@ -21,7 +21,17 @@ public final class WorkoutFixture {
 
     /** 앱이 기록을 저장할 때와 같은 애그리거트 메서드로 만든 벤치프레스 두 세트 기록. */
     public static Workout benchWorkout(UUID userId, UUID exerciseId, Instant startedAt, Instant endedAt) {
-        Workout workout = new Workout(userId, UUID.randomUUID(), null, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
+        return benchWorkout(userId, null, exerciseId, startedAt, endedAt);
+    }
+
+    public static Workout benchWorkout(
+            UUID userId,
+            UUID routineId,
+            UUID exerciseId,
+            Instant startedAt,
+            Instant endedAt
+    ) {
+        Workout workout = new Workout(userId, UUID.randomUUID(), routineId, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
         WorkoutExercise exercise = workout.addExercise(exerciseId);
         exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, 45, 90);
         exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 8, 40, 0);
