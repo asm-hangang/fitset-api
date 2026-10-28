@@ -1,7 +1,7 @@
 package com.fitset.api.workout.service;
 
 import com.fitset.core.domain.workout.Workout;
-import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

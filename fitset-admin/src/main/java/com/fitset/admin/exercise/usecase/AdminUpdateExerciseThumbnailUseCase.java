@@ -1,8 +1,8 @@
 package com.fitset.admin.exercise.usecase;
 
 import com.fitset.core.domain.exercise.Exercise;
+import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ImageType;
-import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.infra.media.MediaStorage;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

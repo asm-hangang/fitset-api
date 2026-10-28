@@ -5,10 +5,10 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.admin.social.usecase.AdminGetLatestFeedsUseCase.Output;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
-import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedCount;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.workout.Workout;
 import java.util.List;
 import java.util.Map;

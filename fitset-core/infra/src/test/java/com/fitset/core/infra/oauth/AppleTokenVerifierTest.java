@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.fitset.core.domain.auth.SocialIdentity;
+import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.custom.FitsetInitializationException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;

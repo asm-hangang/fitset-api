@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.auth.repository.UserRepository;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.auth.account.UserRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.user.UserFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

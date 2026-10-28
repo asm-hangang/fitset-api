@@ -1,7 +1,7 @@
 package com.fitset.api.workout.mapper;
 
 import com.fitset.api.workout.CreateWorkoutUseCase.Input;
-import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExercise;
 import com.fitset.core.domain.workout.WorkoutHeartRate;

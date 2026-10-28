@@ -5,7 +5,7 @@ import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
 import com.fitset.core.domain.ranking.RankingWindow;
-import com.fitset.core.domain.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
+import com.fitset.core.domain.ranking.WorkoutVolumeRankingQueryDslRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;

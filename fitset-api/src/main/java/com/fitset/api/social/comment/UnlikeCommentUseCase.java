@@ -2,8 +2,8 @@ package com.fitset.api.social.comment;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
-import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

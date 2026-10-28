@@ -3,10 +3,10 @@ package com.fitset.api.user.option;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
-import com.fitset.core.domain.user.UserAvoidedMuscle;
-import com.fitset.core.domain.user.repository.UserAvoidedMuscleRepository;
+import com.fitset.core.domain.user.option.UserAvoidedMuscle;
+import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

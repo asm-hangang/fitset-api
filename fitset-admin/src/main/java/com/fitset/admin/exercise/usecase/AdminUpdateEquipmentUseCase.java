@@ -1,7 +1,7 @@
 package com.fitset.admin.exercise.usecase;
 
-import com.fitset.core.domain.exercise.EquipmentCategory;
-import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
+import com.fitset.core.domain.exercise.equipment.EquipmentCategory;
+import com.fitset.core.domain.exercise.equipment.EquipmentCategoryRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

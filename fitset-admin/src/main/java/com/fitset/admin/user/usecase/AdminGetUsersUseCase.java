@@ -1,12 +1,12 @@
 package com.fitset.admin.user.usecase;
 
 import com.fitset.admin.user.usecase.mapper.AdminGetUsersMapper;
-import com.fitset.core.domain.auth.AuthProvider;
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.auth.repository.UserRepository;
+import com.fitset.core.domain.auth.account.AuthProvider;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.auth.account.UserRepository;
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

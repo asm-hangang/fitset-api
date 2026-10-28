@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.auth.AdminAccount;
-import com.fitset.core.domain.auth.repository.AdminAccountRepository;
+import com.fitset.core.domain.auth.admin.AdminAccount;
+import com.fitset.core.domain.auth.admin.AdminAccountRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.auth.AdminAccountFixture;

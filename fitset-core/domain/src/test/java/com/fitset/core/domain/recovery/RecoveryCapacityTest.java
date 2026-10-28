@@ -2,7 +2,7 @@ package com.fitset.core.domain.recovery;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.core.domain.user.Level;
+import com.fitset.core.domain.user.profile.Level;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

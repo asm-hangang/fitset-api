@@ -2,10 +2,10 @@ package com.fitset.api.social.block;
 
 import com.fitset.api.social.block.mapper.GetBlocksMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.social.Block;
-import com.fitset.core.domain.social.repository.BlockRepository;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.block.Block;
+import com.fitset.core.domain.social.block.BlockRepository;
+import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

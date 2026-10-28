@@ -1,13 +1,11 @@
 package com.fitset.core.domain.fixture.user;
 
-import com.fitset.core.domain.auth.RefreshToken;
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.user.BodyWeightHistory;
-import com.fitset.core.domain.user.BodyWeightHistory;
-import com.fitset.core.domain.user.UserAvoidedMuscle;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.UserSetting;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.auth.token.RefreshToken;
+import com.fitset.core.domain.user.body.BodyWeightHistory;
+import com.fitset.core.domain.user.option.UserAvoidedMuscle;
+import com.fitset.core.domain.user.option.UserSetting;
+import com.fitset.core.domain.user.profile.UserProfile;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

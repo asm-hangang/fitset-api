@@ -3,8 +3,8 @@ package com.fitset.admin.auth.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.domain.auth.AdminAccessLog;
-import com.fitset.core.domain.auth.repository.AdminAccessLogRepository;
+import com.fitset.core.domain.auth.admin.AdminAccessLog;
+import com.fitset.core.domain.auth.admin.AdminAccessLogRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

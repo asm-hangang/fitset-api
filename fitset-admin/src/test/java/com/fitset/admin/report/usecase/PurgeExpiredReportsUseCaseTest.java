@@ -3,7 +3,7 @@ package com.fitset.admin.report.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.domain.report.repository.ReportRepository;
+import com.fitset.core.domain.report.ReportRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;

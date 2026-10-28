@@ -2,10 +2,10 @@ package com.fitset.admin.social.usecase;
 
 import com.fitset.admin.social.usecase.mapper.AdminGetLatestCommentsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.social.FeedComment;
-import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentRepository;
+import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package com.fitset.admin.auth.usecase;
 
-import com.fitset.core.domain.auth.AdminAccount;
-import com.fitset.core.domain.auth.repository.AdminAccountRepository;
+import com.fitset.core.domain.auth.admin.AdminAccount;
+import com.fitset.core.domain.auth.admin.AdminAccountRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

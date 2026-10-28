@@ -2,7 +2,7 @@ package com.fitset.api.social.block;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.domain.social.repository.BlockRepository;
+import com.fitset.core.domain.social.block.BlockRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

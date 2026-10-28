@@ -1,8 +1,8 @@
 package com.fitset.api.notification.event;
 
 import com.fitset.core.domain.notification.Notification;
-import com.fitset.core.domain.notification.repository.NotificationRepository;
-import com.fitset.core.domain.social.CommentCreatedEvent;
+import com.fitset.core.domain.notification.NotificationRepository;
+import com.fitset.core.domain.social.comment.CommentCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

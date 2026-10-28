@@ -3,9 +3,9 @@ package com.fitset.api.social.member;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.social.member.service.UserReachabilityService;
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;

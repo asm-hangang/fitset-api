@@ -5,7 +5,7 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.admin.fixture.auth.ConsentFixture;
 import com.fitset.core.domain.appconfig.AppConfig;
-import com.fitset.core.domain.appconfig.repository.AppConfigRepository;
+import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;

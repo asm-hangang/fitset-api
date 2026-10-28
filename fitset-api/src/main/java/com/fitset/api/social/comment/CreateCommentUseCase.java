@@ -1,11 +1,11 @@
 package com.fitset.api.social.comment;
 
 import com.fitset.api.social.feed.service.FeedVisibilityService;
-import com.fitset.core.domain.social.CommentCreatedEvent;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedComment;
-import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.comment.CommentCreatedEvent;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentRepository;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

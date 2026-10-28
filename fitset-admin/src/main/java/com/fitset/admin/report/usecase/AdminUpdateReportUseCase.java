@@ -2,10 +2,10 @@ package com.fitset.admin.report.usecase;
 
 import com.fitset.admin.social.service.FeedDeletionService;
 import com.fitset.core.domain.report.Report;
+import com.fitset.core.domain.report.ReportRepository;
 import com.fitset.core.domain.report.ReportStatus;
-import com.fitset.core.domain.report.repository.ReportRepository;
-import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.comment.FeedCommentRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

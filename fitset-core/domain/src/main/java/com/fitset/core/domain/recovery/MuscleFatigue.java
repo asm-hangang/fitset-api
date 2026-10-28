@@ -4,8 +4,8 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.core.domain.exercise.ExerciseMuscle;
-import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.MuscleRole;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;

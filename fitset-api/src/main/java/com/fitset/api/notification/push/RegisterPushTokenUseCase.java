@@ -1,7 +1,7 @@
 package com.fitset.api.notification.push;
 
 import com.fitset.core.domain.notification.PushToken;
-import com.fitset.core.domain.notification.repository.PushTokenRepository;
+import com.fitset.core.domain.notification.PushTokenRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

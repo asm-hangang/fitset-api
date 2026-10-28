@@ -5,7 +5,7 @@ import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
 import com.fitset.core.domain.ranking.RankingWindow;
-import com.fitset.core.domain.ranking.repository.WorkoutDurationRankingQueryDslRepository;
+import com.fitset.core.domain.ranking.WorkoutDurationRankingQueryDslRepository;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

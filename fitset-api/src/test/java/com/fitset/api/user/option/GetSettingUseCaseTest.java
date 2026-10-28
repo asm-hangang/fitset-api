@@ -6,8 +6,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.domain.user.UserSetting;
-import com.fitset.core.domain.user.repository.UserSettingRepository;
+import com.fitset.core.domain.user.option.UserSetting;
+import com.fitset.core.domain.user.option.UserSettingRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

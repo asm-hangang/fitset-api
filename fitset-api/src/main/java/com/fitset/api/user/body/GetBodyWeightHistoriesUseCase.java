@@ -1,8 +1,8 @@
 package com.fitset.api.user.body;
 
 import com.fitset.api.user.body.mapper.GetBodyWeightHistoriesMapper;
-import com.fitset.core.domain.user.BodyWeightHistory;
-import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
+import com.fitset.core.domain.user.body.BodyWeightHistory;
+import com.fitset.core.domain.user.body.BodyWeightHistoryRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

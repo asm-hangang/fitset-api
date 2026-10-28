@@ -7,7 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.domain.notification.PushToken;
-import com.fitset.core.domain.notification.repository.PushTokenRepository;
+import com.fitset.core.domain.notification.PushTokenRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

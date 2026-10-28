@@ -1,7 +1,7 @@
 package com.fitset.core.domain.fixture.notification;
 
 import com.fitset.core.domain.notification.Notification;
-import com.fitset.core.domain.social.Follow;
+import com.fitset.core.domain.social.follow.Follow;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 

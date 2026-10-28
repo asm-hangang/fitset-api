@@ -1,7 +1,7 @@
 package com.fitset.core.domain.fixture.user;
 
-import com.fitset.core.domain.auth.AuthProvider;
-import com.fitset.core.domain.auth.SocialUser;
+import com.fitset.core.domain.auth.account.AuthProvider;
+import com.fitset.core.domain.auth.account.SocialUser;
 import java.util.UUID;
 
 public final class UserFixture {

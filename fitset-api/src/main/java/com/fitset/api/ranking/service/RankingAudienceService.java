@@ -2,7 +2,7 @@ package com.fitset.api.ranking.service;
 
 import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingScope;
-import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

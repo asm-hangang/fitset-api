@@ -1,7 +1,7 @@
 package com.fitset.api.user.body.mapper;
 
 import com.fitset.api.user.body.GetBodyWeightHistoriesUseCase.Output;
-import com.fitset.core.domain.user.BodyWeightHistory;
+import com.fitset.core.domain.user.body.BodyWeightHistory;
 import java.util.List;
 
 public final class GetBodyWeightHistoriesMapper {

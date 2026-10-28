@@ -1,8 +1,8 @@
 package com.fitset.api.exercise;
 
 import com.fitset.api.exercise.mapper.GetMusclesMapper;
-import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;

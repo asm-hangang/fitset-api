@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.domain.notification.Notification;
+import com.fitset.core.domain.notification.NotificationRepository;
 import com.fitset.core.domain.notification.NotificationType;
-import com.fitset.core.domain.notification.repository.NotificationRepository;
-import com.fitset.core.domain.social.Follow;
-import com.fitset.core.domain.social.FollowedEvent;
+import com.fitset.core.domain.social.follow.Follow;
+import com.fitset.core.domain.social.follow.FollowedEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -9,9 +9,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.auth.ConsentFixture;
-import com.fitset.core.domain.auth.ConsentType;
-import com.fitset.core.domain.auth.UserConsent;
-import com.fitset.core.domain.auth.repository.UserConsentRepository;
+import com.fitset.core.domain.auth.consent.ConsentType;
+import com.fitset.core.domain.auth.consent.UserConsent;
+import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.infra.consent.ConsentProperties;

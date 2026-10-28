@@ -1,13 +1,13 @@
 package com.fitset.api.workout;
 
 import com.fitset.api.workout.service.WorkoutOwnershipService;
-import com.fitset.core.domain.notification.repository.NotificationRepository;
-import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
-import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.social.repository.FeedLikeRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.notification.NotificationRepository;
+import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.core.domain.social.comment.FeedCommentRepository;
+import com.fitset.core.domain.social.feed.FeedLikeRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.workout.Workout;
-import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
+import com.fitset.core.domain.workout.WorkoutHeartRateRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

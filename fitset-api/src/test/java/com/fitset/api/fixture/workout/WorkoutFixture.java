@@ -3,7 +3,7 @@ package com.fitset.api.fixture.workout;
 import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.controller.dto.CreateWorkoutRequest;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
-import com.fitset.core.domain.social.FeedVisibility;
+import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRate;

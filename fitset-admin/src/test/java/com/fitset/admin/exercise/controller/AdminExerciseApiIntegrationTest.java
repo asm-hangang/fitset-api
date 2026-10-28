@@ -14,12 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.admin.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.Difficulty;
-import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ImageType;
-import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.MuscleRole;
+import com.fitset.core.domain.exercise.equipment.EquipmentCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;

@@ -11,11 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.auth.ConsentFixture;
 import com.fitset.api.fixture.auth.ConsentPersister;
-import com.fitset.core.domain.auth.AuthProvider;
-import com.fitset.core.domain.auth.ConsentType;
-import com.fitset.core.domain.auth.SocialIdentity;
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.auth.UserConsent;
+import com.fitset.core.domain.auth.account.AuthProvider;
+import com.fitset.core.domain.auth.account.SocialIdentity;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.auth.consent.ConsentType;
+import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.fixture.user.UserPersister;
 import com.fitset.core.infra.oauth.KakaoTokenVerifier;
 import com.jayway.jsonpath.JsonPath;

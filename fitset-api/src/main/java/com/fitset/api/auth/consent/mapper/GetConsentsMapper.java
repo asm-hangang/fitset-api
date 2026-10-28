@@ -3,8 +3,8 @@ package com.fitset.api.auth.consent.mapper;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.auth.consent.GetConsentsUseCase.Output;
-import com.fitset.core.domain.auth.ConsentType;
-import com.fitset.core.domain.auth.UserConsent;
+import com.fitset.core.domain.auth.consent.ConsentType;
+import com.fitset.core.domain.auth.consent.UserConsent;
 import java.util.List;
 import java.util.Map;
 

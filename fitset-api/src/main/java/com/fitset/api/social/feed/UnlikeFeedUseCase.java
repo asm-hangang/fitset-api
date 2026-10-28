@@ -2,8 +2,8 @@ package com.fitset.api.social.feed;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.social.repository.FeedLikeRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.feed.FeedLikeRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

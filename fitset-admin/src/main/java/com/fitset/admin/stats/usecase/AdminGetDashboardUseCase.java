@@ -1,15 +1,15 @@
 package com.fitset.admin.stats.usecase;
 
 import com.fitset.admin.stats.usecase.mapper.AdminGetDashboardMapper;
-import com.fitset.core.domain.auth.repository.UserRepository;
+import com.fitset.core.domain.auth.account.UserRepository;
+import com.fitset.core.domain.report.ReportRepository;
 import com.fitset.core.domain.report.ReportStatus;
-import com.fitset.core.domain.report.repository.ReportRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.stats.DailySignup;
 import com.fitset.core.domain.stats.DailyWorkout;
 import com.fitset.core.domain.stats.MetricsPeriod;
-import com.fitset.core.domain.stats.repository.ServiceMetricsQueryDslRepository;
-import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.domain.stats.ServiceMetricsQueryDslRepository;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;

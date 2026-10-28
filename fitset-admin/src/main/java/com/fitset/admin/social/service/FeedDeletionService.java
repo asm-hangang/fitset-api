@@ -1,12 +1,12 @@
 package com.fitset.admin.social.service;
 
-import com.fitset.core.domain.notification.repository.NotificationRepository;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedComment;
-import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
-import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.core.domain.social.repository.FeedLikeRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.notification.NotificationRepository;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.core.domain.social.comment.FeedCommentRepository;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedLikeRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

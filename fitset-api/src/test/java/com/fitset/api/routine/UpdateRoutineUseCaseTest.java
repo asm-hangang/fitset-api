@@ -9,7 +9,7 @@ import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.exercise.repository.ExerciseRepository;
+import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import java.math.BigDecimal;
 import java.util.Collections;

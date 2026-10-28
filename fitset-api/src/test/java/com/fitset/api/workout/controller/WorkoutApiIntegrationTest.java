@@ -1,10 +1,10 @@
 package com.fitset.api.workout.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,8 +18,8 @@ import com.fitset.api.fixture.workout.WorkoutPersister;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.fixture.user.UserPersister;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedVisibility;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.Workout;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;

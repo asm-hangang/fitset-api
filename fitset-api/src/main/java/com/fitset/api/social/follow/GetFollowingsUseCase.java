@@ -2,11 +2,11 @@ package com.fitset.api.social.follow;
 
 import com.fitset.api.social.follow.mapper.GetFollowingsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.social.Follow;
-import com.fitset.core.domain.social.FollowerCount;
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.follow.Follow;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

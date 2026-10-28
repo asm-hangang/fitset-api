@@ -2,9 +2,9 @@ package com.fitset.api.user.profile.controller.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.core.domain.user.Gender;
-import com.fitset.core.domain.user.Level;
-import com.fitset.core.domain.user.WorkoutGoal;
+import com.fitset.core.domain.user.profile.Gender;
+import com.fitset.core.domain.user.profile.Level;
+import com.fitset.core.domain.user.profile.WorkoutGoal;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;

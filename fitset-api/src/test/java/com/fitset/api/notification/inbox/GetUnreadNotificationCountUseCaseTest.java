@@ -3,7 +3,7 @@ package com.fitset.api.notification.inbox;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.notification.repository.NotificationRepository;
+import com.fitset.core.domain.notification.NotificationRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

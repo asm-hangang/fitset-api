@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.auth.ConsentFixture;
 import com.fitset.api.fixture.auth.ConsentPersister;
-import com.fitset.core.domain.auth.UserConsent;
+import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.fixture.user.UserPersister;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,7 +1,7 @@
 package com.fitset.admin.appconfig.usecase;
 
 import com.fitset.core.domain.appconfig.AppConfig;
-import com.fitset.core.domain.appconfig.repository.AppConfigRepository;
+import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

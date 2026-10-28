@@ -1,8 +1,8 @@
 package com.fitset.admin.fixture.social;
 
 import com.fitset.admin.fixture.workout.WorkoutFixture;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedVisibility;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.Workout;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;

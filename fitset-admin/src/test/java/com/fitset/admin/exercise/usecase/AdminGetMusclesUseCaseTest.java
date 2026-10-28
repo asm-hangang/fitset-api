@@ -3,11 +3,11 @@ package com.fitset.admin.exercise.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.infra.media.MediaProperties;
-import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.muscle.MuscleCategory;
+import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.core.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

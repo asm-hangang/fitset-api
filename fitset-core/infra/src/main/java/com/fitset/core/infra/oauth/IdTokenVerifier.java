@@ -1,6 +1,6 @@
 package com.fitset.core.infra.oauth;
 
-import com.fitset.core.domain.auth.SocialIdentity;
+import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.custom.FitsetServerErrorException;

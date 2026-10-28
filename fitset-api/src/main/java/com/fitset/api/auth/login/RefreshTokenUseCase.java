@@ -1,7 +1,7 @@
 package com.fitset.api.auth.login;
 
-import com.fitset.core.domain.auth.RefreshToken;
-import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
+import com.fitset.core.domain.auth.token.RefreshToken;
+import com.fitset.core.domain.auth.token.RefreshTokenRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.infra.jwt.JwtProvider;

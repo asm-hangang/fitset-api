@@ -1,6 +1,6 @@
 package com.fitset.core.domain.fixture.exercise;
 
-import com.fitset.core.domain.exercise.EquipmentCategory;
+import com.fitset.core.domain.exercise.equipment.EquipmentCategory;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;

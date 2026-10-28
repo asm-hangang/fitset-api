@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
-import com.fitset.core.domain.user.Gender;
-import com.fitset.core.domain.user.Level;
-import com.fitset.core.domain.user.UserProfile;
-import com.fitset.core.domain.user.WorkoutGoal;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.user.profile.Gender;
+import com.fitset.core.domain.user.profile.Level;
+import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
+import com.fitset.core.domain.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;

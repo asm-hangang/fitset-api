@@ -1,8 +1,8 @@
 package com.fitset.api.auth.consent;
 
 import com.fitset.api.auth.consent.mapper.GetConsentsMapper;
-import com.fitset.core.domain.auth.UserConsent;
-import com.fitset.core.domain.auth.repository.UserConsentRepository;
+import com.fitset.core.domain.auth.consent.UserConsent;
+import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.List;
 import java.util.UUID;

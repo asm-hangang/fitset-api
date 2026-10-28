@@ -2,8 +2,8 @@ package com.fitset.api.social.follow;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

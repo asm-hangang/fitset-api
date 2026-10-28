@@ -1,6 +1,6 @@
 package com.fitset.admin.report.usecase;
 
-import com.fitset.core.domain.report.repository.ReportRepository;
+import com.fitset.core.domain.report.ReportRepository;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;

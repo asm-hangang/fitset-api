@@ -6,7 +6,7 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.api.ranking.GetWorkoutDurationRankingUseCase.Output;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.ranking.UserDuration;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

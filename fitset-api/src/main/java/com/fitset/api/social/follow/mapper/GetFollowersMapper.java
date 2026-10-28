@@ -4,8 +4,8 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.social.follow.GetFollowersUseCase.Output;
-import com.fitset.core.domain.social.FollowerCount;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.user.profile.UserProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

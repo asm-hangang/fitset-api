@@ -1,7 +1,7 @@
 package com.fitset.api.auth.login;
 
-import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
-import com.fitset.core.domain.notification.repository.PushTokenRepository;
+import com.fitset.core.domain.auth.token.RefreshTokenRepository;
+import com.fitset.core.domain.notification.PushTokenRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

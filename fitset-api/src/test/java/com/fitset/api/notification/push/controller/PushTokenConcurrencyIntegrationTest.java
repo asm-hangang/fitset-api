@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mockingDetails;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.core.domain.notification.repository.PushTokenRepository;
+import com.fitset.core.domain.notification.PushTokenRepository;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
