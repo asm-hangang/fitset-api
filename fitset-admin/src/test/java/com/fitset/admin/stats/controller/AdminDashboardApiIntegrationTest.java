@@ -6,12 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.admin.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.report.ReportPersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
-import com.fitset.core.domain.fixture.workout.WorkoutPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
+import com.fitset.core.domain.fixture.report.ReportFixture;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.report.ReportTargetType;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -28,14 +26,14 @@ class AdminDashboardApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 조회하면_200과_누적_수치_및_30일_추이() throws Exception {
             // given
-            UUID adminId = AdminAccountPersister.persistAdmin(em);
-            UUID author = UserPersister.persistUser(em);
-            UUID reporter = UserPersister.persistUser(em);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            FeedPersister.persistBenchFeed(em, author, bench);
+            UUID adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
+            UUID author = userRepository.save(UserFixture.userEntity()).getId();
+            UUID reporter = userRepository.save(UserFixture.userEntity()).getId();
+            Exercise bench = saveBenchPress();
+            saveBenchFeed(author, bench);
             Instant now = Instant.now();
-            WorkoutPersister.persistBenchWorkoutAt(em, reporter, bench, now, now.plus(2, ChronoUnit.HOURS));
-            ReportPersister.persistReport(em, reporter, ReportTargetType.USER, author, author);
+            workoutRepository.save(WorkoutFixture.benchWorkout(reporter, bench.getId(), now, now.plus(2, ChronoUnit.HOURS)));
+            reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author));
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/dashboard")

@@ -10,13 +10,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.fixture.social.FeedPersister;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedLike;
 import com.fitset.core.domain.social.feed.FeedVisibility;
+import com.fitset.core.domain.social.follow.Follow;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -41,8 +42,8 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         void 피드_목록의_workoutId로_기록과_피드를_함께_받는다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId, "헬창러");
-            UUID feedId = FeedPersister.persistBenchFeed(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId, "헬창러"));
+            UUID feedId = saveBenchFeed(userId);
             String workoutId = JsonPath.read(mockMvc.perform(get("/api/v1/feeds")
                                     .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                             .andExpect(jsonPath("$.items[0].id").value(feedId.toString()))
@@ -75,10 +76,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID author = UUID.randomUUID();
             UUID viewer = UUID.randomUUID();
-            UserPersister.persistProfile(em, author);
-            UserPersister.persistProfile(em, viewer);
-            UserPersister.persistBodyWeightHistory(em, author, "70.0", "2026-07-01T00:00:00Z");
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
+            userProfileRepository.save(UserProfileFixture.profile(author));
+            userProfileRepository.save(UserProfileFixture.profile(viewer));
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(author, "70.0", "2026-07-01T00:00:00Z"));
+            UUID feedId = saveBenchFeed(author);
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
@@ -93,9 +94,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         void 기록을_수정하면_피드에도_반영된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, userId, bench);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(userId, bench);
 
             // when
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", 기록(feedId))
@@ -126,8 +127,8 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         void 기록을_지우면_피드도_사라진다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            UUID feedId = FeedPersister.persistBenchFeed(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
+            UUID feedId = saveBenchFeed(userId);
             UUID workoutId = 기록(feedId);
 
             // when
@@ -154,15 +155,15 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID other = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "나");
-            UserPersister.persistProfile(em, other, "남");
-            FollowPersister.persistFollow(em, me, other);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID olderId = FeedPersister.persistBenchFeed(em, other, bench);
-            UUID newerId = FeedPersister.persistBenchFeed(em, me, bench);
-            FeedPersister.persistLike(em, olderId, other);
-            FeedPersister.persistLike(em, olderId, me);
-            FeedPersister.persistComment(em, olderId, me);
+            userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+            userProfileRepository.save(UserProfileFixture.profile(other, "남"));
+            followRepository.save(new Follow(me, other));
+            Exercise bench = saveBenchPress();
+            UUID olderId = saveBenchFeed(other, bench);
+            UUID newerId = saveBenchFeed(me, bench);
+            feedLikeRepository.save(new FeedLike(olderId, other));
+            feedLikeRepository.save(new FeedLike(olderId, me));
+            feedCommentRepository.save(new FeedComment(olderId, me, FeedFixture.COMMENT_CONTENT));
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -196,11 +197,11 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         void 페이지를_넘기면_그_다음부터_이어_준다() throws Exception {
             // given
             UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, author);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID first = FeedPersister.persistBenchFeed(em, author, bench);
-            UUID second = FeedPersister.persistBenchFeed(em, author, bench);
-            UUID third = FeedPersister.persistBenchFeed(em, author, bench);
+            userProfileRepository.save(UserProfileFixture.profile(author));
+            Exercise bench = saveBenchPress();
+            UUID first = saveBenchFeed(author, bench);
+            UUID second = saveBenchFeed(author, bench);
+            UUID third = saveBenchFeed(author, bench);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds").param("limit", "2")
@@ -235,12 +236,12 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID commenter = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner, "글쓴이");
-            UserPersister.persistProfile(em, commenter, "댓글러");
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            UUID firstCommentId = FeedPersister.persistComment(em, feedId, commenter);
-            UUID secondCommentId = FeedPersister.persistComment(em, feedId, owner);
-            FeedPersister.persistLike(em, feedId, commenter);
+            userProfileRepository.save(UserProfileFixture.profile(owner, "글쓴이"));
+            userProfileRepository.save(UserProfileFixture.profile(commenter, "댓글러"));
+            UUID feedId = saveBenchFeed(owner);
+            UUID firstCommentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID secondCommentId = feedCommentRepository.save(new FeedComment(feedId, owner, FeedFixture.COMMENT_CONTENT)).getId();
+            feedLikeRepository.save(new FeedLike(feedId, commenter));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
@@ -267,9 +268,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner, "작성자");
-            UserPersister.persistProfile(em, me, "나");
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner, "작성자"));
+            userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+            UUID feedId = saveBenchFeed(owner);
 
             // when & then
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
@@ -286,10 +287,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            FeedPersister.persistLike(em, feedId, me);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            UUID feedId = saveBenchFeed(owner);
+            feedLikeRepository.save(new FeedLike(feedId, me));
 
             // when & then
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
@@ -305,10 +306,10 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            FeedPersister.persistLike(em, feedId, me);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            UUID feedId = saveBenchFeed(owner);
+            feedLikeRepository.save(new FeedLike(feedId, me));
 
             // when & then
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/likes", feedId)
@@ -322,7 +323,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, UUID.randomUUID());
+            UUID feedId = saveBenchFeed(UUID.randomUUID());
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -333,7 +334,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -350,13 +351,13 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "나");
-            UserPersister.persistProfile(em, target, "이주한");
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID olderId = FeedPersister.persistBenchFeed(em, target, bench);
-            FeedPersister.persistBenchFeed(em, me, bench);
-            UUID newerId = FeedPersister.persistBenchFeed(em, target, bench);
-            FeedPersister.persistLike(em, olderId, me);
+            userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+            userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
+            Exercise bench = saveBenchPress();
+            UUID olderId = saveBenchFeed(target, bench);
+            saveBenchFeed(me, bench);
+            UUID newerId = saveBenchFeed(target, bench);
+            feedLikeRepository.save(new FeedLike(olderId, me));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
@@ -374,7 +375,7 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 공유한_피드가_없으면_빈_배열() throws Exception {
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
+            userProfileRepository.save(UserProfileFixture.profile(target));
 
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -400,9 +401,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID stranger = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, stranger);
-            FeedPersister.persistBenchFeed(em, stranger);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(stranger));
+            saveBenchFeed(stranger);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -415,13 +416,13 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID friend = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, friend);
-            FollowPersister.persistFollow(em, me, friend);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PRIVATE, false);
-            UUID friendPublic = FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PUBLIC, false);
-            UUID myPrivate = FeedPersister.persistBenchFeed(em, me, bench, FeedVisibility.PRIVATE, false);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(friend));
+            followRepository.save(new Follow(me, friend));
+            Exercise bench = saveBenchPress();
+            saveBenchFeed(friend, bench, FeedVisibility.PRIVATE, false);
+            UUID friendPublic = saveBenchFeed(friend, bench, FeedVisibility.PUBLIC, false);
+            UUID myPrivate = saveBenchFeed(me, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -435,9 +436,9 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
         void 기록을_저장할_때_고른_공개_범위와_무게_숨기기가_그대로_읽힌다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me, bench, FeedVisibility.PRIVATE, true);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(me, bench, FeedVisibility.PRIVATE, true);
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
@@ -454,11 +455,11 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID friend = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, friend);
-            FollowPersister.persistFollow(em, me, friend);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, friend, bench, FeedVisibility.PUBLIC, true);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(friend));
+            followRepository.save(new Follow(me, friend));
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(friend, bench, FeedVisibility.PUBLIC, true);
 
             // when & then
             mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -483,11 +484,11 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, author);
-            FollowPersister.persistFollow(em, me, author);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(author));
+            followRepository.save(new Follow(me, author));
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
@@ -512,13 +513,13 @@ class FeedApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID author = UUID.randomUUID();
             UUID follower = UUID.randomUUID();
             UUID stranger = UUID.randomUUID();
-            UserPersister.persistProfile(em, author);
-            UserPersister.persistProfile(em, follower);
-            UserPersister.persistProfile(em, stranger);
-            FollowPersister.persistFollow(em, follower, author);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PUBLIC, false);
-            FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
+            userProfileRepository.save(UserProfileFixture.profile(author));
+            userProfileRepository.save(UserProfileFixture.profile(follower));
+            userProfileRepository.save(UserProfileFixture.profile(stranger));
+            followRepository.save(new Follow(follower, author));
+            Exercise bench = saveBenchPress();
+            saveBenchFeed(author, bench, FeedVisibility.PUBLIC, false);
+            saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)

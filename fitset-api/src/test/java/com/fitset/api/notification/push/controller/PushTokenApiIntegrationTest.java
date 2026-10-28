@@ -8,9 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.notification.PushTokenPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.notification.NotificationType;
 import com.fitset.core.domain.notification.PushToken;
@@ -57,7 +55,7 @@ class PushTokenApiIntegrationTest extends ApiIntegrationTestSupport {
         void 같은_토큰을_다시_등록해도_한_건만_남는다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            PushTokenPersister.persistPushToken(em, me, "fcm-token-1");
+            pushTokenRepository.save(new PushToken(me, "fcm-token-1"));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/push-tokens")
@@ -75,7 +73,7 @@ class PushTokenApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID previousUser = UUID.randomUUID();
             UUID me = UUID.randomUUID();
-            PushTokenPersister.persistPushToken(em, previousUser, "fcm-token-1");
+            pushTokenRepository.save(new PushToken(previousUser, "fcm-token-1"));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/push-tokens")
@@ -94,7 +92,7 @@ class PushTokenApiIntegrationTest extends ApiIntegrationTestSupport {
         void 한_사용자가_여러_기기의_토큰을_가질_수_있다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            PushTokenPersister.persistPushToken(em, me, "fcm-token-phone");
+            pushTokenRepository.save(new PushToken(me, "fcm-token-phone"));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/push-tokens")
@@ -128,9 +126,9 @@ class PushTokenApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner, "김진호");
-            UserPersister.persistProfile(em, actor, "이주한");
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner, "김진호"));
+            userProfileRepository.save(UserProfileFixture.profile(actor, "이주한"));
+            UUID feedId = saveBenchFeed(owner);
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
@@ -147,8 +145,8 @@ class PushTokenApiIntegrationTest extends ApiIntegrationTestSupport {
         void 내_피드에_내가_응원하면_발행되지_않는다(ApplicationEvents events) throws Exception {
             // given
             UUID owner = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            UUID feedId = saveBenchFeed(owner);
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)

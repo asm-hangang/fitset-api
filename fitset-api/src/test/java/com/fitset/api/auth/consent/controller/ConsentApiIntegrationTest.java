@@ -8,9 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.auth.ConsentFixture;
-import com.fitset.api.fixture.auth.ConsentPersister;
 import com.fitset.core.domain.auth.consent.UserConsent;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -28,7 +27,7 @@ class ConsentApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUpUser() {
-        me = UserPersister.persistUser(em);
+        me = userRepository.save(UserFixture.userEntity()).getId();
     }
 
     @Nested
@@ -50,7 +49,7 @@ class ConsentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 현재_버전에_동의했으면_항목별_최신_동의를_준다() throws Exception {
             // given
-            ConsentPersister.persist(em, me, ConsentFixture.requiredOnly());
+            userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.requiredOnly()));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/consents")
@@ -66,7 +65,7 @@ class ConsentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 옛_버전에만_동의했으면_재동의가_필요하다() throws Exception {
             // given
-            ConsentPersister.persist(em, me, ConsentFixture.allAgreed("2026-01-01"));
+            userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.allAgreed("2026-01-01")));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/consents")
@@ -89,7 +88,7 @@ class ConsentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 선택_항목을_끄면_204이고_그_항목만_이력에_더해진다() throws Exception {
             // given
-            ConsentPersister.persistAllAgreed(em, me);
+            userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.allAgreed()));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/consents")
@@ -109,7 +108,7 @@ class ConsentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 옛_버전에_동의한_사용자가_다시_동의하면_재동의가_필요하지_않다() throws Exception {
             // given
-            ConsentPersister.persist(em, me, ConsentFixture.allAgreed("2026-01-01"));
+            userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.allAgreed("2026-01-01")));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/consents")

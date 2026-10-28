@@ -8,12 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.admin.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
+import com.fitset.core.domain.fixture.social.FeedFixture;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentLike;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedLike;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,11 +31,11 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        adminId = AdminAccountPersister.persistAdmin(em);
-        author = UserPersister.persistUser(em);
-        viewer = UserPersister.persistUser(em);
-        UserPersister.persistProfile(em, author, "이주한");
-        UserPersister.persistProfile(em, viewer, "김진호");
+        adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
+        author = userRepository.save(UserFixture.userEntity()).getId();
+        viewer = userRepository.save(UserFixture.userEntity()).getId();
+        userProfileRepository.save(UserProfileFixture.profile(author, "이주한"));
+        userProfileRepository.save(UserProfileFixture.profile(viewer, "김진호"));
     }
 
     @Nested
@@ -42,11 +44,11 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 비공개_글까지_최신순으로_200과_작성자_및_반응_수() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            FeedPersister.persistBenchFeed(em, author, bench);
-            UUID hiddenFeedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
-            FeedPersister.persistComment(em, hiddenFeedId, viewer);
-            FeedPersister.persistLike(em, hiddenFeedId, viewer);
+            Exercise bench = saveBenchPress();
+            saveBenchFeed(author, bench);
+            UUID hiddenFeedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
+            feedCommentRepository.save(new FeedComment(hiddenFeedId, viewer, FeedFixture.COMMENT_CONTENT));
+            feedLikeRepository.save(new FeedLike(hiddenFeedId, viewer));
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/feeds")
@@ -68,8 +70,8 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 최신순으로_200과_작성자() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID commentId = FeedPersister.persistComment(em, feedId, viewer);
+            UUID feedId = saveBenchFeed(author);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT)).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/comments")
@@ -88,9 +90,9 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 피드를_지우면_204_댓글도_함께_지워진다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID commentId = FeedPersister.persistComment(em, feedId, viewer);
-            FeedPersister.persistCommentLike(em, commentId, author);
+            UUID feedId = saveBenchFeed(author);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), author));
 
             // when
             mockMvc.perform(delete("/api/v1/admin/feeds/{feedId}", feedId)
@@ -105,8 +107,8 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 댓글을_지우면_204() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID commentId = FeedPersister.persistComment(em, feedId, viewer);
+            UUID feedId = saveBenchFeed(author);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT)).getId();
 
             // when
             mockMvc.perform(delete("/api/v1/admin/comments/{commentId}", commentId)
@@ -129,7 +131,7 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 앱_사용자_토큰이면_401_UNAUTHORIZED() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
+            UUID feedId = saveBenchFeed(author);
 
             // when & then
             mockMvc.perform(delete("/api/v1/admin/feeds/{feedId}", feedId)

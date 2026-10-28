@@ -8,11 +8,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface UserProfileRepository extends Repository<UserProfile, UUID> {
+public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> {
 
     Optional<UserProfile> findByUserId(UUID userId);
 
@@ -59,8 +59,6 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_ALREADY_EXISTS);
         }
     }
-
-    UserProfile save(UserProfile userProfile);
 
     void deleteByUserId(UUID userId);
 }

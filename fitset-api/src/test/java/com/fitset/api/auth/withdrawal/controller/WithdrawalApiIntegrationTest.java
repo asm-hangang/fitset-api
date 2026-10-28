@@ -6,21 +6,26 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.auth.ConsentPersister;
-import com.fitset.api.fixture.routine.RoutinePersister;
-import com.fitset.api.fixture.social.FeedPersister;
-import com.fitset.api.fixture.workout.WorkoutPersister;
+import com.fitset.api.fixture.auth.ConsentFixture;
+import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.auth.account.AuthProvider;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.consent.UserConsent;
+import com.fitset.core.domain.auth.token.RefreshToken;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.notification.PushTokenPersister;
-import com.fitset.core.domain.fixture.social.BlockPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.notification.PushToken;
+import com.fitset.core.domain.social.block.Block;
+import com.fitset.core.domain.user.option.UserAvoidedMuscle;
+import com.fitset.core.domain.user.option.UserSetting;
 import com.fitset.core.infra.oauth.KakaoUnlinkClient;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -44,26 +49,26 @@ class WithdrawalApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @BeforeEach
         void setUpWithdrawalScenario() throws Exception {
-            me = UserPersister.persistUser(em);
-            other = UserPersister.persistUser(em);
-            UUID third = UserPersister.persistUser(em);
-            UserPersister.persistProfile(em, me, "나");
-            UserPersister.persistProfile(em, other, "친구");
-            UserPersister.persistProfile(em, third, "이웃");
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            me = userRepository.save(UserFixture.userEntity()).getId();
+            other = userRepository.save(UserFixture.userEntity()).getId();
+            UUID third = userRepository.save(UserFixture.userEntity()).getId();
+            userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+            userProfileRepository.save(UserProfileFixture.profile(other, "친구"));
+            userProfileRepository.save(UserProfileFixture.profile(third, "이웃"));
+            Exercise bench = saveBenchPress();
             MuscleCategory chest = em.createQuery("select m from MuscleCategory m", MuscleCategory.class)
                     .getResultList().getFirst();
 
-            UserPersister.persistSetting(em, me);
-            UserPersister.persistRefreshToken(em, me);
-            ConsentPersister.persistAllAgreed(em, me);
-            UserPersister.persistBodyWeightHistory(em, me, "70.0", "2026-09-01T00:00:00Z");
-            UserPersister.persistAvoided(em, me, chest.getId());
-            PushTokenPersister.persistPushToken(em, me, "fcm-token-me");
-            RoutinePersister.persistChestTemplate(em, me, bench);
-            WorkoutPersister.persistBenchWorkoutWithHeartRate(em, me, bench, true);
-            UUID myFeedId = FeedPersister.persistBenchFeed(em, me, bench);
-            otherFeedId = FeedPersister.persistBenchFeed(em, other, bench);
+            userSettingRepository.save(UserSetting.defaultOf(me));
+            refreshTokenRepository.save(new RefreshToken(me, "refresh-" + me, Instant.now().plus(30, ChronoUnit.DAYS)));
+            userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.allAgreed()));
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(me, "70.0", "2026-09-01T00:00:00Z"));
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(me, chest.getId()));
+            pushTokenRepository.save(new PushToken(me, "fcm-token-me"));
+            routineRepository.save(RoutineFixture.chestTemplateEntity(me, bench.getId()));
+            saveBenchWorkoutWithHeartRate(me, bench, true);
+            UUID myFeedId = saveBenchFeed(me, bench);
+            otherFeedId = saveBenchFeed(other, bench);
 
             like(other, myFeedId);
             UUID otherCommentOnMyFeed = comment(other, myFeedId);
@@ -75,8 +80,8 @@ class WithdrawalApiIntegrationTest extends ApiIntegrationTestSupport {
             likeComment(me, otherFeedId, otherCommentId);
             follow(me, other);
             follow(other, me);
-            BlockPersister.persistBlock(em, me, third);
-            BlockPersister.persistBlock(em, other, me);
+            blockRepository.save(new Block(me, third));
+            blockRepository.save(new Block(other, me));
         }
 
         @Test
@@ -152,9 +157,7 @@ class WithdrawalApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 구글_사용자가_탈퇴하면_카카오_연결_끊기를_부르지_않는다() throws Exception {
             // given
-            SocialUser googleUser = new SocialUser(AuthProvider.GOOGLE, "google-sub", "google@fitset.app");
-            em.persist(googleUser);
-            em.flush();
+            SocialUser googleUser = userRepository.save(new SocialUser(AuthProvider.GOOGLE, "google-sub", "google@fitset.app"));
 
             // when
             mockMvc.perform(delete("/api/v1/users/me")
@@ -169,8 +172,8 @@ class WithdrawalApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_운동_기록과_루틴도_탈퇴하면_모두_지워진다() throws Exception {
             // given
             Exercise bench = em.createQuery("select e from Exercise e", Exercise.class).getResultList().getFirst();
-            WorkoutPersister.deleteWorkout(em, WorkoutPersister.persistBenchWorkout(em, me, bench));
-            RoutinePersister.deleteTemplate(em, RoutinePersister.persistChestTemplate(em, me, bench));
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutRepository.save(WorkoutFixture.benchWorkoutEntity(me, null, bench.getId())).getId()).delete();
+            routineRepository.getByIdAndDeletedAtIsNull(routineRepository.save(RoutineFixture.chestTemplateEntity(me, bench.getId())).getId()).delete();
 
             // when
             mockMvc.perform(delete("/api/v1/users/me")

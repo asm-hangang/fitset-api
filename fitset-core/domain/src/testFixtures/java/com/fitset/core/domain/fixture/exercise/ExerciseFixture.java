@@ -2,8 +2,10 @@ package com.fitset.core.domain.fixture.exercise;
 
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
+import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.Instruction;
+import com.fitset.core.domain.exercise.MuscleRole;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -60,6 +62,13 @@ public final class ExerciseFixture {
 
     public static String url(String key) {
         return CDN_BASE_URL + "/" + key;
+    }
+
+    /** 벤치프레스의 주동(가슴)·보조(삼두) 근육 매핑. */
+    public static List<ExerciseMuscle> benchPressMuscles(UUID benchPressId, UUID chestId, UUID tricepsId) {
+        return List.of(
+                new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
+                new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY));
     }
 
     public static List<Instruction> instructions() {

@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -32,8 +32,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 설정이_있으면_200과_목록_응답() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -48,8 +48,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_설정은_보이지_않고_빈_배열() throws Exception {
             // given
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, UUID.randomUUID(), muscles.getFirst().getId());
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(UUID.randomUUID(), muscles.getFirst().getId()));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -73,7 +73,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 유효한_요청이면_204_이고_본문이_없다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            em.flush();
             em.clear();
 
             // when & then
@@ -93,8 +94,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 기존_설정은_요청받은_집합으로_대체된다() throws Exception {
             // given — 가슴만 설정된 상태에서 등으로 교체
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -114,8 +115,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 기존_근육을_유지한_채_다른_근육을_더할_수_있다() throws Exception {
             // given — 가슴 설정 상태에서 가슴은 두고 등을 더한다
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -145,8 +146,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 빈_배열이면_전체_해제된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
             // when & then
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -164,7 +165,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 중복된_muscleId는_한_번만_반영된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            em.flush();
             em.clear();
 
             // when & then
@@ -193,8 +195,8 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         void 존재하지_않는_id가_섞이면_기존_설정이_유지된다() throws Exception {
             // given — 가슴 설정 상태에서 유효 id + 없는 id 를 함께 보낸다
             UUID userId = UUID.randomUUID();
-            List<MuscleCategory> muscles = ExercisePersister.persistDefaultMuscles(em);
-            UserPersister.persistAvoided(em, userId, muscles.getFirst().getId());
+            List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
+            userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/avoided-muscles")

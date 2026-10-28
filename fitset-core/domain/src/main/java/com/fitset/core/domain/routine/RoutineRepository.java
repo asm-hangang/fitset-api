@@ -9,9 +9,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface RoutineRepository extends Repository<Routine, UUID> {
+public interface RoutineRepository extends JpaRepository<Routine, UUID> {
 
     Optional<Routine> findByIdAndDeletedAtIsNull(UUID id);
 
@@ -39,8 +39,6 @@ public interface RoutineRepository extends Repository<Routine, UUID> {
             Instant updatedSince,
             Pageable pageable
     );
-
-    Routine save(Routine routine);
 
     void deleteAllByUserId(UUID userId);
 }

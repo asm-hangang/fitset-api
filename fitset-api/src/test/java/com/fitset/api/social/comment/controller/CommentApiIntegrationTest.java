@@ -7,10 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.social.FeedPersister;
+import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentLike;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import java.util.UUID;
@@ -35,8 +36,8 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         void 프로필이_있으면_201과_만들어진_식별자만_응답() throws Exception {
             // given
             UUID commenter = UUID.randomUUID();
-            UserPersister.persistProfile(em, commenter);
-            UUID feedId = FeedPersister.persistBenchFeed(em, UUID.randomUUID());
+            userProfileRepository.save(UserProfileFixture.profile(commenter));
+            UUID feedId = saveBenchFeed(UUID.randomUUID());
 
             // when & then
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
@@ -49,7 +50,7 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, UUID.randomUUID());
+            UUID feedId = saveBenchFeed(UUID.randomUUID());
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -62,7 +63,7 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
             UUID commenter = UUID.randomUUID();
-            UserPersister.persistProfile(em, commenter);
+            userProfileRepository.save(UserProfileFixture.profile(commenter));
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(commenter))
@@ -92,10 +93,10 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID commenter = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, commenter);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            UUID commentId = FeedPersister.persistComment(em, feedId, commenter);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(commenter));
+            UUID feedId = saveBenchFeed(owner);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
 
             // when & then
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
@@ -109,8 +110,8 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 피드_작성자가_지워도_204() throws Exception {
             UUID owner = UUID.randomUUID();
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            UUID commentId = FeedPersister.persistComment(em, feedId, UUID.randomUUID());
+            UUID feedId = saveBenchFeed(owner);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT)).getId();
 
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
@@ -119,8 +120,8 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 제3자면_403_COMMENT_FORBIDDEN() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, UUID.randomUUID());
-            UUID commentId = FeedPersister.persistComment(em, feedId, UUID.randomUUID());
+            UUID feedId = saveBenchFeed(UUID.randomUUID());
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT)).getId();
 
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -131,10 +132,10 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 다른_피드의_댓글이면_404_COMMENT_NOT_FOUND() throws Exception {
             UUID owner = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner, bench);
-            UUID otherFeedId = FeedPersister.persistBenchFeed(em, owner, bench);
-            UUID commentId = FeedPersister.persistComment(em, otherFeedId, owner);
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(owner, bench);
+            UUID otherFeedId = saveBenchFeed(owner, bench);
+            UUID commentId = feedCommentRepository.save(new FeedComment(otherFeedId, owner, FeedFixture.COMMENT_CONTENT)).getId();
 
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
@@ -151,11 +152,11 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID other = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, other);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-            UUID commentId = FeedPersister.persistComment(em, feedId, other);
-            FeedPersister.persistCommentLike(em, commentId, other);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(other));
+            UUID feedId = saveBenchFeed(me);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, other, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), other));
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -173,10 +174,10 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         void 두_번_눌러도_하나만_남는다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-            UUID commentId = FeedPersister.persistComment(em, feedId, me);
-            FeedPersister.persistCommentLike(em, commentId, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            UUID feedId = saveBenchFeed(me);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -193,10 +194,10 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         void 취소하면_204_이고_상세에서_사라진다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-            UUID commentId = FeedPersister.persistComment(em, feedId, me);
-            FeedPersister.persistCommentLike(em, commentId, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            UUID feedId = saveBenchFeed(me);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
 
             // when
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -214,10 +215,10 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         void 좋아요가_달린_댓글도_지울_수_있다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-            UUID commentId = FeedPersister.persistComment(em, feedId, me);
-            FeedPersister.persistCommentLike(em, commentId, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            UUID feedId = saveBenchFeed(me);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
 
             // when & then
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
@@ -231,11 +232,11 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 다른_피드의_댓글이면_404_COMMENT_NOT_FOUND() throws Exception {
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID otherFeedId = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID commentId = FeedPersister.persistComment(em, otherFeedId, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(me, bench);
+            UUID otherFeedId = saveBenchFeed(me, bench);
+            UUID commentId = feedCommentRepository.save(new FeedComment(otherFeedId, me, FeedFixture.COMMENT_CONTENT)).getId();
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -251,11 +252,11 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         void 공개_범위_밖_피드의_댓글이면_403_FEED_FORBIDDEN() throws Exception {
             UUID me = UUID.randomUUID();
             UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, author);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author, bench, FeedVisibility.PRIVATE, false);
-            UUID commentId = FeedPersister.persistComment(em, feedId, author);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(author));
+            Exercise bench = saveBenchPress();
+            UUID feedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -266,9 +267,9 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
             UUID author = UUID.randomUUID();
-            UserPersister.persistProfile(em, author);
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID commentId = FeedPersister.persistComment(em, feedId, author);
+            userProfileRepository.save(UserProfileFixture.profile(author));
+            UUID feedId = saveBenchFeed(author);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))

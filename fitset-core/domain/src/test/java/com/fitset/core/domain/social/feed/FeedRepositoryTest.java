@@ -4,21 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 
 class FeedRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    FeedRepository feedRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID friend = UUID.randomUUID();
@@ -27,11 +21,11 @@ class FeedRepositoryTest extends RepositoryTestSupport {
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     private UUID 피드(UUID userId, FeedVisibility visibility) {
-        return FeedPersister.persistBenchFeed(em, userId, bench, visibility, false);
+        return saveBenchFeed(userId, bench, visibility, false);
     }
 
     @Nested

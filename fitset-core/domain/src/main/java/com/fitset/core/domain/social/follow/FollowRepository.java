@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface FollowRepository extends Repository<Follow, UUID> {
+public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
     @Query("select f from Follow f where f.followeeId = :userId order by f.createdAt desc, f.id desc")
     Slice<Follow> findFollowerPage(@Param("userId") UUID userId, Pageable pageable);
@@ -50,8 +50,6 @@ public interface FollowRepository extends Repository<Follow, UUID> {
     long countByFollowerId(UUID followerId);
 
     boolean existsByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
-
-    Follow save(Follow follow);
 
     void deleteByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
 

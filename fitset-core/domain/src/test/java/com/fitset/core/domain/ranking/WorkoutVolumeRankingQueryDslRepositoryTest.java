@@ -6,8 +6,8 @@ import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.workout.WorkoutPersister;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -37,18 +37,18 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
-        pullUp = ExercisePersister.persistPullUp(em, bench.getEquipmentId());
+        bench = saveBenchPress();
+        pullUp = exerciseRepository.save(ExerciseFixture.pullUpEntity(bench.getEquipmentId()));
     }
 
     private void 운동을_남긴다(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        WorkoutPersister.persistBenchWorkoutAt(em, userId, bench, start, start.plusSeconds(3900));
+        workoutRepository.save(WorkoutFixture.benchWorkout(userId, bench.getId(), start, start.plusSeconds(3900)));
     }
 
     private void 맨몸_운동을_남긴다(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        WorkoutPersister.persistBodyweightWorkoutAt(em, userId, pullUp, start, start.plusSeconds(3900));
+        workoutRepository.save(WorkoutFixture.bodyweightWorkout(userId, pullUp, start, start.plusSeconds(3900)));
     }
 
     private PaginationResponse<UserVolume> 랭킹을_읽는다(int page, int limit) {
@@ -188,8 +188,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
             운동을_남긴다(followee, "2026-06-30T09:00:00Z");
             운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
-            WorkoutPersister.deleteWorkout(em, WorkoutPersister.persistBenchWorkoutAt(em, followee, bench,
-                    Instant.parse("2026-07-01T09:00:00Z"), Instant.parse("2026-07-01T10:05:00Z")));
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutRepository.save(WorkoutFixture.benchWorkout(followee, bench.getId(), Instant.parse("2026-07-01T09:00:00Z"), Instant.parse("2026-07-01T10:05:00Z"))).getId()).delete();
             RankingAudience audience = RankingAudience.followingOf(앞선_아이디, List.of(followee));
 
             assertThat(workoutVolumeRankingQueryDslRepository.findPage(칠월_첫째주, audience, PageQuery.of(0, 20)).items())

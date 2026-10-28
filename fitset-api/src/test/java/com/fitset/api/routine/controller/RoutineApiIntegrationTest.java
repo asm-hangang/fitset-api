@@ -11,11 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.routine.RoutinePersister;
-import com.fitset.api.fixture.workout.WorkoutPersister;
+import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.routine.Routine;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -74,7 +74,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 유효한_요청이면_201과_만들어진_식별자만_응답() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             // when & then
             mockMvc.perform(post("/api/v1/routines")
@@ -90,7 +90,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 만든_루틴은_상세로_다시_읽힌다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID routineId = 커밋한다(userId, commitBody(bench.getId()));
 
             // when & then
@@ -108,7 +108,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 보내지_않은_계획값은_0으로_저장한다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             String body = commitBody(bench.getId()).replace("\"defaultWeight\": 60.0", "\"defaultWeight\": null");
             UUID routineId = 커밋한다(userId, body);
 
@@ -133,7 +133,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 계획값이_음수면_400_INVALID_REQUEST() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             String body = commitBody(bench.getId()).replace("\"targetReps\": 10", "\"targetReps\": -1");
 
             // when & then
@@ -173,7 +173,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 세트_목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             String body = """
                     { "clientId": "%s", "name": "새 루틴", "exercises": [ { "exerciseId": "%s", "sets": [ null ] } ] }"""
                     .formatted(UUID.randomUUID(), bench.getId());
@@ -216,7 +216,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 같은_clientId면_내용이_달라도_처음_만든_루틴_ID를_201로_돌려준다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID clientId = UUID.randomUUID();
             UUID routineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
 
@@ -233,7 +233,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 다른_사용자가_같은_clientId를_보내면_따로_만든다() throws Exception {
             // given
             UUID clientId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID otherRoutineId = 커밋한다(UUID.randomUUID(), bodyWith(clientId, bench.getId()));
 
             // when
@@ -247,7 +247,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_루틴의_clientId면_409_ROUTINE_DELETED() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID clientId = UUID.randomUUID();
             UUID routineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
             mockMvc.perform(delete("/api/v1/routines/{routineId}", routineId)
@@ -268,7 +268,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void clientId가_없으면_400_INVALID_REQUEST() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             // when & then
             mockMvc.perform(post("/api/v1/routines")
@@ -283,7 +283,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 수정해도_처음_보낸_clientId로_알아본다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID clientId = UUID.randomUUID();
             UUID routineId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
             mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
@@ -307,8 +307,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 존재하는_본인_루틴이면_200과_상세_트리_응답() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/routines/{routineId}", routineId)
@@ -338,8 +338,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/routines/{routineId}", routineId)
@@ -363,9 +363,9 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 본인_루틴만_200과_요약_목록으로_반환() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            RoutinePersister.persistChestTemplate(em, ownerId, bench);
-            RoutinePersister.persistChestTemplate(em, UUID.randomUUID(), bench); // 타인 루틴은 제외되어야 한다
+            Exercise bench = saveBenchPress();
+            routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()));
+            routineRepository.save(RoutineFixture.chestTemplateEntity(UUID.randomUUID(), bench.getId())); // 타인 루틴은 제외되어야 한다
 
             // when & then
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -385,14 +385,11 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 이_루틴으로_한_가장_최근_운동_시각을_준다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
-            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, routineId, bench,
-                    Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z"));
-            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, routineId, bench,
-                    Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z"));
-            WorkoutPersister.persistBenchWorkoutAt(em, ownerId, null, bench,
-                    Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z"));
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId(), Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z")));
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId(), Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z")));
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z")));
 
             // when & then
             mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -406,8 +403,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 루틴에_담은_종목을_순서대로_준다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            Exercise squat = ExercisePersister.persistSquat(em, bench.getEquipmentId());
+            Exercise bench = saveBenchPress();
+            Exercise squat = exerciseRepository.save(ExerciseFixture.squatEntity(bench.getEquipmentId()));
             커밋한다(ownerId, """
                     {
                       "clientId": "%s",
@@ -489,10 +486,10 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         private void 루틴_셋을_저장한다(UUID ownerId) {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            RoutinePersister.persistTemplateNamed(em, ownerId, bench, "루틴 1");
-            RoutinePersister.persistTemplateNamed(em, ownerId, bench, "루틴 2");
-            RoutinePersister.persistTemplateNamed(em, ownerId, bench, "루틴 3");
+            Exercise bench = saveBenchPress();
+            routineRepository.save(RoutineFixture.templateEntity(ownerId, bench.getId(), "루틴 1"));
+            routineRepository.save(RoutineFixture.templateEntity(ownerId, bench.getId(), "루틴 2"));
+            routineRepository.save(RoutineFixture.templateEntity(ownerId, bench.getId(), "루틴 3"));
         }
     }
 
@@ -503,8 +500,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 본인_루틴이면_204_이고_본문이_없다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             // when & then
             mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
@@ -518,8 +515,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 교체한_루틴은_상세로_다시_읽힌다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
             mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                             .contentType(MediaType.APPLICATION_JSON)
@@ -538,8 +535,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -551,7 +548,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(put("/api/v1/routines/{routineId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -569,8 +566,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 본인_루틴이면_204() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             // when & then
             mockMvc.perform(delete("/api/v1/routines/{routineId}", routineId)
@@ -581,8 +578,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             mockMvc.perform(delete("/api/v1/routines/{routineId}", routineId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -594,8 +591,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_루틴은_상세로_읽거나_다시_지울_수_없다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
             지운다(ownerId, routineId);
 
             // when & then
@@ -612,9 +609,9 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_루틴은_목록에_잡히지_않고_그_루틴으로_운동을_시작할_수_없다() throws Exception {
             // given
-            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
             지운다(ownerId, routineId);
 
             // when & then
@@ -631,13 +628,15 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 루틴을_지우면_그_루틴으로_한_운동_기록은_루틴_없이_한_운동이_된다() throws Exception {
             // given
-            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, routineId, bench);
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId())).getId();
 
             // when
             지운다(ownerId, routineId);
+            em.flush();
+            em.clear();
 
             // then
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
@@ -650,8 +649,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지워도_루틴과_종목_세트는_남는다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
 
             // when
             지운다(ownerId, routineId);
@@ -701,10 +700,10 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void updatedSince를_주면_그_뒤에_바뀐_루틴만_수정_시각_오름차순으로_준다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID first = RoutinePersister.persistChestTemplate(em, ownerId, bench);
-            UUID second = RoutinePersister.persistChestTemplate(em, ownerId, bench);
-            Instant since = 수정_시각(RoutinePersister.persistChestTemplate(em, ownerId, bench));
+            Exercise bench = saveBenchPress();
+            UUID first = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+            UUID second = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+            Instant since = 수정_시각(routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId());
             고친다(ownerId, second, bench);
             고친다(ownerId, first, bench);
 
@@ -719,8 +718,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 이름이_같고_종목만_바꿔도_바뀐_루틴으로_잡힌다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistTemplateNamed(em, ownerId, bench, "새 루틴");
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.templateEntity(ownerId, bench.getId(), "새 루틴")).getId();
             Instant since = 수정_시각(routineId);
 
             // when
@@ -734,8 +733,8 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void updatedSince를_주면_지운_루틴도_삭제_시각과_함께_온다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
             Instant since = 수정_시각(routineId);
             지운다(ownerId, routineId);
 
@@ -751,9 +750,9 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_운동_기록은_마지막_수행_시각에서_빠진다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, ownerId, bench);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, routineId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId())).getId();
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isNoContent());

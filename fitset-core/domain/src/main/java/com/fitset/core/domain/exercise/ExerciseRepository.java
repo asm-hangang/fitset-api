@@ -4,13 +4,10 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ExerciseRepository extends Repository<Exercise, UUID> {
-
-    List<Exercise> findAll();
+public interface ExerciseRepository extends JpaRepository<Exercise, UUID> {
 
     List<Exercise> findAllByIdIn(Collection<UUID> ids);
 
@@ -31,14 +28,8 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
         }
     }
 
-    Optional<Exercise> findById(UUID id);
-
     default Exercise getById(UUID id) {
         return findById(id)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
     }
-
-    boolean existsById(UUID id);
-
-    Exercise save(Exercise exercise);
 }

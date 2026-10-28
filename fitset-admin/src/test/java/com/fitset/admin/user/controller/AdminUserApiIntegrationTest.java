@@ -5,12 +5,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.admin.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
-import com.fitset.core.domain.fixture.report.ReportPersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
+import com.fitset.core.domain.fixture.report.ReportFixture;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.report.ReportTargetType;
+import com.fitset.core.domain.social.follow.Follow;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -23,7 +23,7 @@ class AdminUserApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        adminId = AdminAccountPersister.persistAdmin(em);
+        adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
     }
 
     @Nested
@@ -32,10 +32,10 @@ class AdminUserApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 닉네임으로_찾으면_200과_일치하는_사용자() throws Exception {
             // given
-            UUID jinho = UserPersister.persistUser(em, "jinho@fitset.app");
-            UserPersister.persistProfile(em, jinho, "김진호");
-            UUID juhan = UserPersister.persistUser(em, "juhan@fitset.app");
-            UserPersister.persistProfile(em, juhan, "이주한");
+            UUID jinho = userRepository.save(UserFixture.userEntity("jinho@fitset.app")).getId();
+            userProfileRepository.save(UserProfileFixture.profile(jinho, "김진호"));
+            UUID juhan = userRepository.save(UserFixture.userEntity("juhan@fitset.app")).getId();
+            userProfileRepository.save(UserProfileFixture.profile(juhan, "이주한"));
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/users")
@@ -53,7 +53,7 @@ class AdminUserApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 이메일로_찾으면_프로필이_없는_사용자도_200과_닉네임_null() throws Exception {
             // given
-            UUID noProfile = UserPersister.persistUser(em, "new-user@fitset.app");
+            UUID noProfile = userRepository.save(UserFixture.userEntity("new-user@fitset.app")).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/users")
@@ -68,8 +68,8 @@ class AdminUserApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 검색어가_없으면_전체를_200() throws Exception {
             // given
-            UserPersister.persistUser(em, "a@fitset.app");
-            UserPersister.persistUser(em, "b@fitset.app");
+            userRepository.save(UserFixture.userEntity("a@fitset.app"));
+            userRepository.save(UserFixture.userEntity("b@fitset.app"));
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/users")
@@ -85,12 +85,12 @@ class AdminUserApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 조회하면_200과_프로필_및_활동_수() throws Exception {
             // given
-            UUID user = UserPersister.persistUser(em, "jinho@fitset.app");
-            UserPersister.persistProfile(em, user, "김진호");
-            UUID other = UserPersister.persistUser(em);
-            FeedPersister.persistBenchFeed(em, user);
-            FollowPersister.persistFollow(em, other, user);
-            ReportPersister.persistReport(em, other, ReportTargetType.USER, user, user);
+            UUID user = userRepository.save(UserFixture.userEntity("jinho@fitset.app")).getId();
+            userProfileRepository.save(UserProfileFixture.profile(user, "김진호"));
+            UUID other = userRepository.save(UserFixture.userEntity()).getId();
+            saveBenchFeed(user);
+            followRepository.save(new Follow(other, user));
+            reportRepository.save(ReportFixture.report(other, ReportTargetType.USER, user, user));
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/users/{userId}", user)

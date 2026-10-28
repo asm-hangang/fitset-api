@@ -7,12 +7,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.ReportTargetType;
+import com.fitset.core.domain.social.comment.FeedComment;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,10 +33,10 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUpUsers() {
-        me = UserPersister.persistUser(em);
-        target = UserPersister.persistUser(em);
-        UserPersister.persistProfile(em, me, "김진호");
-        UserPersister.persistProfile(em, target, "이주한");
+        me = userRepository.save(UserFixture.userEntity()).getId();
+        target = userRepository.save(UserFixture.userEntity()).getId();
+        userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
+        userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
     }
 
     private ResultActions report(String targetType, UUID targetId) throws Exception {
@@ -63,7 +64,7 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 신고하면_204이고_글_제목과_작성자_닉네임이_접수_상태로_남는다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, target);
+            UUID feedId = saveBenchFeed(target);
 
             // when
             report("FEED", feedId).andExpect(status().isNoContent());
@@ -87,7 +88,7 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 같은_글을_또_신고하면_204이고_한_건만_남는다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, target);
+            UUID feedId = saveBenchFeed(target);
             report("FEED", feedId).andExpect(status().isNoContent());
 
             // when
@@ -99,7 +100,7 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 내_글이면_400_REPORT_SELF_NOT_ALLOWED() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
+            UUID feedId = saveBenchFeed(me);
 
             report("FEED", feedId)
                     .andExpect(status().isBadRequest())
@@ -120,8 +121,8 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 신고하면_204이고_댓글_본문과_작성자_닉네임이_남는다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, me);
-            UUID commentId = FeedPersister.persistComment(em, feedId, target);
+            UUID feedId = saveBenchFeed(me);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, target, FeedFixture.COMMENT_CONTENT)).getId();
 
             // when
             report("COMMENT", commentId).andExpect(status().isNoContent());
@@ -139,8 +140,8 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 내_댓글이면_400_REPORT_SELF_NOT_ALLOWED() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, target);
-            UUID commentId = FeedPersister.persistComment(em, feedId, me);
+            UUID feedId = saveBenchFeed(target);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
 
             report("COMMENT", commentId)
                     .andExpect(status().isBadRequest())
@@ -198,7 +199,7 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 신고하면_접수된_신고가_발행된다(ApplicationEvents events) throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, target);
+            UUID feedId = saveBenchFeed(target);
 
             // when
             report("FEED", feedId).andExpect(status().isNoContent());

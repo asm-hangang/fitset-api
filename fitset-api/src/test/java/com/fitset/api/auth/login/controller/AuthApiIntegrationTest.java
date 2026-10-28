@@ -10,13 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.auth.ConsentFixture;
-import com.fitset.api.fixture.auth.ConsentPersister;
 import com.fitset.core.domain.auth.account.AuthProvider;
 import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.consent.ConsentType;
 import com.fitset.core.domain.auth.consent.UserConsent;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.infra.oauth.KakaoTokenVerifier;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
@@ -153,7 +152,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID userId = UUID.fromString(JsonPath.read(login(), "$.user.id"));
             em.createQuery("delete from UserConsent c where c.userId = :userId").setParameter("userId", userId)
                     .executeUpdate();
-            ConsentPersister.persist(em, userId, ConsentFixture.allAgreed("2026-01-01"));
+            userConsentRepository.saveAll(ConsentFixture.consents(userId, ConsentFixture.allAgreed("2026-01-01")));
 
             // when & then
             mockMvc.perform(post("/api/v1/auth/login")
@@ -181,7 +180,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
         void 프로필이_있으면_hasProfile은_true() throws Exception {
             // given — 가입만 시켜 둔 뒤 프로필을 만들고 다시 로그인한다
             UUID userId = UUID.fromString(JsonPath.read(login(), "$.user.id"));
-            UserPersister.persistProfile(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
 
             // when & then
             mockMvc.perform(post("/api/v1/auth/login")

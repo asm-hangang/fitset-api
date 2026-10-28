@@ -11,14 +11,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.routine.RoutinePersister;
-import com.fitset.api.fixture.social.FeedPersister;
+import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.fixture.workout.WorkoutPersister;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
+import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentLike;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedLike;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.Workout;
 import com.jayway.jsonpath.JsonPath;
@@ -75,8 +78,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 유효한_요청이면_201과_저장된_상세() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -91,8 +94,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         // 커밋 본문이 실제로 남았는지는 돌려받은 식별자로 다시 읽어 본다.
         @Test
         void 커밋한_종목과_세트가_상세로_돌아온다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
@@ -110,9 +113,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 루틴으로_시작한_운동_기록이면_routineId가_남는다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, userId, bench);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(userId, bench.getId())).getId();
             UUID workoutId = 커밋한다(userId, commitBody(routineId, bench.getId()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
@@ -122,10 +125,10 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 존재하지_않는_routineId면_404_ROUTINE_NOT_FOUND() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(UUID.randomUUID(), bench.getId())))
                     .andExpect(status().isNotFound())
@@ -134,11 +137,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 타인의_routineId여도_201로_시작된다() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, UUID.randomUUID(), bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(UUID.randomUUID(), bench.getId())).getId();
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(routineId, bench.getId())))
                     .andExpect(status().isCreated())
@@ -148,7 +151,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하지_않는_exerciseId면_404_EXERCISE_NOT_FOUND() throws Exception {
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(commitBody(UUID.randomUUID())))
                     .andExpect(status().isNotFound())
@@ -157,12 +160,12 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void endedAt이_startedAt보다_이르면_400_INVALID_REQUEST() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             String body = commitBody(bench.getId())
                     .replace("\"endedAt\": \"2026-07-03T10:05:00Z\"", "\"endedAt\": \"2026-07-03T08:00:00Z\"");
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
@@ -171,11 +174,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void activeDuration이_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             String body = commitBody(bench.getId()).replace("\"activeDuration\": 3600", "\"activeDuration\": 3901");
 
             mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId()))
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isBadRequest())
@@ -210,8 +213,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 같은_clientId면_내용이_달라도_처음_저장한_기록을_201로_돌려준다() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID clientId = UUID.randomUUID();
             UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
 
@@ -230,11 +233,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 다른_사용자가_같은_clientId를_보내면_따로_저장한다() throws Exception {
             // given
             UUID clientId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID otherWorkoutId = 커밋한다(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId(), bodyWith(clientId, bench.getId()));
+            Exercise bench = saveBenchPress();
+            UUID otherWorkoutId = 커밋한다(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId(), bodyWith(clientId, bench.getId()));
 
             // when
-            UUID workoutId = 커밋한다(UserPersister.persistProfile(em, UUID.randomUUID()).getUserId(), bodyWith(clientId, bench.getId()));
+            UUID workoutId = 커밋한다(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId(), bodyWith(clientId, bench.getId()));
 
             // then
             assertThat(workoutId).isNotEqualTo(otherWorkoutId);
@@ -243,8 +246,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_기록의_clientId면_409_WORKOUT_DELETED() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID clientId = UUID.randomUUID();
             UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
@@ -264,8 +267,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void clientId가_없으면_400_INVALID_REQUEST() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             // when & then
             mockMvc.perform(post("/api/v1/workouts")
@@ -279,8 +282,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 수정해도_처음_보낸_clientId로_알아본다() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID clientId = UUID.randomUUID();
             UUID workoutId = 커밋한다(userId, bodyWith(clientId, bench.getId()));
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
@@ -303,8 +306,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 본인_운동_기록_상세는_200과_트리_응답() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -316,8 +319,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_운동_기록이면_403_WORKOUT_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -347,9 +350,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 본인_운동_기록만_목록에_최신순으로_반환() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
-            WorkoutPersister.persistBenchWorkout(em, UUID.randomUUID(), bench);
+            Exercise bench = saveBenchPress();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId()));
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, bench.getId()));
 
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
@@ -384,7 +387,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 달을_주면_그_달_기록만_반환() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             운동_기록을_저장한다(ownerId, bench, "2026-07-03T09:00:00Z");
             운동_기록을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z");
 
@@ -400,7 +403,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 달_안에서도_다음_페이지로_이어_받는다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             운동_기록을_저장한다(ownerId, bench, "2026-07-03T09:00:00Z");
             운동_기록을_저장한다(ownerId, bench, "2026-07-04T09:00:00Z");
             운동_기록을_저장한다(ownerId, bench, "2026-08-03T09:00:00Z"); // 다른 달은 페이지를 넘겨도 섞이지 않아야 한다
@@ -424,7 +427,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void UTC_로는_전달_말이어도_KST_기준_달로_잡힌다() throws Exception {
             // given — KST 로는 2026년 7월 1일 오전 8시에 한 운동
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             운동_기록을_저장한다(ownerId, bench, "2026-06-30T23:00:00Z");
 
             // when & then
@@ -446,8 +449,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     private void 운동_기록을_저장한다(UUID ownerId, Exercise exercise, String startedAt) {
-        WorkoutPersister.persistBenchWorkoutAt(em, ownerId, null, exercise,
-                Instant.parse(startedAt), Instant.parse(startedAt).plus(1, ChronoUnit.HOURS));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, exercise.getId(), Instant.parse(startedAt), Instant.parse(startedAt).plus(1, ChronoUnit.HOURS)));
     }
 
     @Nested
@@ -501,11 +503,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         private void 운동_기록_셋을_저장한다(UUID ownerId) {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             for (int day = 0; day < 3; day++) {
-                WorkoutPersister.persistBenchWorkoutAt(em, ownerId, null, bench,
-                        WorkoutFixture.STARTED_AT.plus(day, ChronoUnit.DAYS),
-                        WorkoutFixture.ENDED_AT.plus(day, ChronoUnit.DAYS));
+                workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), WorkoutFixture.STARTED_AT.plus(day, ChronoUnit.DAYS), WorkoutFixture.ENDED_AT.plus(day, ChronoUnit.DAYS)));
             }
         }
     }
@@ -516,8 +516,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 본인_운동_기록_수정이면_204와_본문_없음() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
@@ -534,8 +534,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_운동_기록_수정이면_403_WORKOUT_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -547,7 +547,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 존재하지_않는_운동_기록이면_404_WORKOUT_NOT_FOUND() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(put("/api/v1/workouts/{workoutId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -564,8 +564,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_운동_기록_삭제면_403_WORKOUT_FORBIDDEN() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -576,8 +576,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 본인_운동_기록_삭제면_204() throws Exception {
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -588,8 +588,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_운동_기록은_상세로_읽을_수_없다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
             지운다(ownerId, workoutId);
 
             // when & then
@@ -603,8 +603,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_운동_기록은_다시_지우거나_고칠_수_없다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
             지운다(ownerId, workoutId);
 
             // when & then
@@ -624,8 +624,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_운동_기록은_목록에_잡히지_않는다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
             지운다(ownerId, workoutId);
 
             // when & then
@@ -636,8 +636,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_운동_기록은_새_기록의_최고_기록_비교에서_빠진다() throws Exception {
             // given
-            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID heavier = 커밋한다(ownerId, commitBody(bench.getId()).replace("62.5", "100.0"));
             지운다(ownerId, heavier);
 
@@ -654,8 +654,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지워도_운동_기록과_종목_세트는_남는다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             // when
             지운다(ownerId, workoutId);
@@ -696,8 +696,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 커밋_응답의_세트에_이번에_갈아치운_기록이_표시된다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -711,8 +711,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 지난_기록을_넘지_못하면_빈_목록이_온다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             커밋한다(userId, recordBody(bench.getId(),
                     """
                             { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }"""));
@@ -729,8 +729,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 같은_기록을_다시_세워도_신기록은_아니다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             String sameSet = """
                     { "weight": 100.0, "reps": 5, "duration": 0, "rest": 90 }""";
             커밋한다(userId, recordBody(bench.getId(), sameSet));
@@ -745,9 +745,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 맨몸_종목은_중량_없이_기록해도_그대로_돌아온다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            Exercise pullUp = ExercisePersister.persistPullUp(em, bench.getEquipmentId());
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            Exercise pullUp = exerciseRepository.save(ExerciseFixture.pullUpEntity(bench.getEquipmentId()));
             UUID workoutId = 커밋한다(userId, recordBody(pullUp.getId(),
                     """
                             { "reps": 15, "rest": 90 }"""));
@@ -763,8 +763,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 상세에서_최고_기록인_세트에_표시가_붙는다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, recordBody(bench.getId(),
                     """
                             { "weight": 60.0, "reps": 10, "duration": 0, "rest": 90 },
@@ -779,8 +779,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 최고_기록을_쥔_운동을_지우면_같은_기록이_다시_신기록이_된다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
             mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
@@ -797,8 +797,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기록을_낮춰_수정하면_최고_기록도_따라_내려간다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, recordBody(bench.getId(),
                     """
                             { "weight": 120.0, "reps": 5, "duration": 0, "rest": 90 }"""));
@@ -829,10 +829,10 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 운동_시점의_체중으로_계산한다() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UserPersister.persistBodyWeightHistory(em, userId, "70.00", "2026-07-01T00:00:00Z");
-            UserPersister.persistBodyWeightHistory(em, userId, "80.00", "2026-07-10T00:00:00Z");
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "70.00", "2026-07-01T00:00:00Z"));
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "80.00", "2026-07-10T00:00:00Z"));
 
             // when & then
             mockMvc.perform(post("/api/v1/workouts")
@@ -846,10 +846,10 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 운동_이전_체중이_없으면_가장_오래된_체중으로_계산한다() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UserPersister.persistBodyWeightHistory(em, userId, "70.00", "2026-07-10T00:00:00Z");
-            UserPersister.persistBodyWeightHistory(em, userId, "80.00", "2026-07-20T00:00:00Z");
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "70.00", "2026-07-10T00:00:00Z"));
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "80.00", "2026-07-20T00:00:00Z"));
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
             // when & then
@@ -862,8 +862,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 체중_기록이_없으면_null() throws Exception {
             // given
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
             // when & then
@@ -881,13 +881,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 루틴으로_거르면_그_루틴의_기록만_총_볼륨과_함께_최신순으로_준다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID routineId = RoutinePersister.persistChestTemplate(em, userId, bench);
-            UUID older = WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench,
-                    Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z"));
-            UUID newer = WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench,
-                    Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z"));
-            WorkoutPersister.persistBenchWorkout(em, userId, bench);
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(userId, bench.getId())).getId();
+            UUID older = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, routineId, bench.getId(), Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z"))).getId();
+            UUID newer = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, routineId, bench.getId(), Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z"))).getId();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId()));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts")
@@ -907,9 +905,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 중량이_없는_기록의_총_볼륨은_0() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutPersister.persistBodyweightWorkoutAt(
-                    em, userId, bench, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT);
+            Exercise bench = saveBenchPress();
+            workoutRepository.save(WorkoutFixture.bodyweightWorkoutEntity(userId, bench, WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -921,8 +918,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 루틴_없이_한_기록은_루틴_이름이_null() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutPersister.persistBenchWorkout(em, userId, bench);
+            Exercise bench = saveBenchPress();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId()));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -944,8 +941,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 요청한_한마디_공개_범위_무게_숨기기로_피드가_만들어진다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
+            Exercise bench = saveBenchPress();
 
             // when
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
@@ -964,8 +961,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 같은_기록을_다시_보내도_피드는_하나다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
+            Exercise bench = saveBenchPress();
             String body = commitBody(bench.getId());
             UUID workoutId = 커밋한다(userId, body);
 
@@ -981,7 +978,7 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 프로필이_없으면_404_PROFILE_NOT_FOUND이고_기록도_남지_않는다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             // when
             mockMvc.perform(post("/api/v1/workouts")
@@ -1000,8 +997,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 공개_범위가_없으면_400_INVALID_REQUEST() throws Exception {
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -1016,13 +1013,13 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID userId = UUID.randomUUID();
             UUID otherId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
             UUID feedId = 피드().getFirst().getId();
-            UUID commentId = FeedPersister.persistComment(em, feedId, otherId);
-            FeedPersister.persistLike(em, feedId, otherId);
-            FeedPersister.persistCommentLike(em, commentId, userId);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, otherId, FeedFixture.COMMENT_CONTENT)).getId();
+            feedLikeRepository.save(new FeedLike(feedId, otherId));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), userId));
 
             // when
             지운다(userId, workoutId);
@@ -1057,8 +1054,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 목록_항목에_수정_시각이_온다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -1070,11 +1067,11 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void updatedSince를_주면_그_뒤에_바뀐_기록만_수정_시각_오름차순으로_준다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID first = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
-            UUID second = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
-            WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
-            Instant since = 수정_시각(WorkoutPersister.persistBenchWorkout(em, ownerId, bench));
+            Exercise bench = saveBenchPress();
+            UUID first = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
+            UUID second = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId()));
+            Instant since = 수정_시각(workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId());
             고친다(ownerId, second, bench);
             고친다(ownerId, first, bench);
 
@@ -1089,8 +1086,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void 세트만_고쳐도_바뀐_기록으로_잡힌다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
             Instant since = 수정_시각(workoutId);
 
             // when
@@ -1104,8 +1101,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         void updatedSince를_주면_지운_기록도_삭제_시각과_함께_온다() throws Exception {
             // given
             UUID ownerId = UUID.randomUUID();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+            Exercise bench = saveBenchPress();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
             Instant since = 수정_시각(workoutId);
             지운다(ownerId, workoutId);
 
@@ -1120,8 +1117,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_기록은_섞이지_않는다() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutPersister.persistBenchWorkout(em, UUID.randomUUID(), bench);
+            Exercise bench = saveBenchPress();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, bench.getId()));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts").param("updatedSince", "2026-01-01T00:00:00Z")
@@ -1167,8 +1164,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 심박_요약을_보내면_상세에_그대로_돌아온다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -1187,8 +1184,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 워치_없이_한_운동이면_heartRate_가_null() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             UUID workoutId = 커밋한다(userId, commitBody(bench.getId()));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
@@ -1199,8 +1196,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 막대가_40개가_아니면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -1212,8 +1209,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 막대_칸의_최저가_비면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -1226,8 +1223,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 구간이_5개가_아니면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(post("/api/v1/workouts")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
@@ -1239,8 +1236,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 심박_숨기기를_비우면_기본으로_숨긴다() throws Exception {
-            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
             String body = heartRateBody(bench.getId(), bars(40), "0, 600, 1800, 900, 300", "false")
                     .replace(", \"hideHeartRate\": false", "");
 
@@ -1255,9 +1252,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 심박을_숨긴_글은_작성자가_아니면_heartRate_가_null() throws Exception {
-            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkoutWithHeartRate(em, ownerId, bench, true);
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID workoutId = saveBenchWorkoutWithHeartRate(ownerId, bench, true);
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -1273,9 +1270,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 숨기지_않은_글은_다른_사용자에게_최대_심박_없이_보인다() throws Exception {
-            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkoutWithHeartRate(em, ownerId, bench, false);
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID workoutId = saveBenchWorkoutWithHeartRate(ownerId, bench, false);
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -1290,9 +1287,9 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 기록을_지우면_심박_요약은_바로_지워진다() throws Exception {
             // given
-            UUID ownerId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            UUID workoutId = WorkoutPersister.persistBenchWorkoutWithHeartRate(em, ownerId, bench, true);
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID workoutId = saveBenchWorkoutWithHeartRate(ownerId, bench, true);
 
             // when
             지운다(ownerId, workoutId);

@@ -4,20 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
+import com.fitset.core.domain.fixture.social.FeedFixture;
+import com.fitset.core.domain.social.comment.FeedComment;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
 class FeedCommentRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    FeedCommentRepository feedCommentRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
@@ -25,7 +21,7 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     @Nested
@@ -33,13 +29,13 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 고른_사람의_댓글과_다른_피드_댓글은_빠진다() {
-            UUID feed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID anotherFeed = FeedPersister.persistBenchFeed(em, me, bench);
+            UUID feed = saveBenchFeed(me, bench);
+            UUID anotherFeed = saveBenchFeed(me, bench);
             UUID blocked = UUID.randomUUID();
-            UUID first = FeedPersister.persistComment(em, feed, other);
-            FeedPersister.persistComment(em, feed, blocked);
-            UUID second = FeedPersister.persistComment(em, feed, me);
-            FeedPersister.persistComment(em, anotherFeed, other);
+            UUID first = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentRepository.save(new FeedComment(feed, blocked, FeedFixture.COMMENT_CONTENT));
+            UUID second = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT));
 
             assertThat(feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feed, List.of(blocked)))
                     .extracting(FeedComment::getId)
@@ -52,9 +48,9 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 최신순으로_준다() {
-            UUID feed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID older = FeedPersister.persistComment(em, feed, other);
-            UUID newer = FeedPersister.persistComment(em, feed, me);
+            UUID feed = saveBenchFeed(me, bench);
+            UUID older = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID newer = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
 
             assertThat(feedCommentRepository.findLatestPage(PageRequest.of(0, 20)).getContent())
                     .extracting(FeedComment::getId)
@@ -67,11 +63,11 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 피드마다_따로_세고_고르지_않은_피드는_빠진다() {
-            UUID feed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID anotherFeed = FeedPersister.persistBenchFeed(em, me, bench);
-            FeedPersister.persistComment(em, feed, other);
-            FeedPersister.persistComment(em, feed, me);
-            FeedPersister.persistComment(em, anotherFeed, other);
+            UUID feed = saveBenchFeed(me, bench);
+            UUID anotherFeed = saveBenchFeed(me, bench);
+            feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT));
+            feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT));
+            feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT));
 
             assertThat(feedCommentRepository.countAllByFeedIdIn(List.of(feed)))
                     .singleElement()
@@ -87,11 +83,11 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 남의_피드에_남이_단_댓글은_남긴다() {
-            UUID myFeed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID otherFeed = FeedPersister.persistBenchFeed(em, other, bench);
-            FeedPersister.persistComment(em, myFeed, other);
-            FeedPersister.persistComment(em, otherFeed, me);
-            UUID kept = FeedPersister.persistComment(em, otherFeed, other);
+            UUID myFeed = saveBenchFeed(me, bench);
+            UUID otherFeed = saveBenchFeed(other, bench);
+            feedCommentRepository.save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT));
+            feedCommentRepository.save(new FeedComment(otherFeed, me, FeedFixture.COMMENT_CONTENT));
+            UUID kept = feedCommentRepository.save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
 
             feedCommentRepository.deleteAllInvolvingUser(me);
 

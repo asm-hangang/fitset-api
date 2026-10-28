@@ -3,19 +3,15 @@ package com.fitset.core.domain.social.follow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.follow.Follow;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
 class FollowRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    FollowRepository followRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID a = UUID.randomUUID();
@@ -26,9 +22,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 나를_팔로우한_사람만_최신순으로_온다() {
-            FollowPersister.persistFollow(em, a, me);
-            FollowPersister.persistFollow(em, b, me);
-            FollowPersister.persistFollow(em, me, a);
+            followRepository.save(new Follow(a, me));
+            followRepository.save(new Follow(b, me));
+            followRepository.save(new Follow(me, a));
 
             assertThat(followRepository.findFollowerPage(me, PageRequest.of(0, 20)).getContent())
                     .extracting(Follow::getFollowerId)
@@ -37,9 +33,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 내가_팔로우한_사람만_최신순으로_온다() {
-            FollowPersister.persistFollow(em, me, a);
-            FollowPersister.persistFollow(em, me, b);
-            FollowPersister.persistFollow(em, a, me);
+            followRepository.save(new Follow(me, a));
+            followRepository.save(new Follow(me, b));
+            followRepository.save(new Follow(a, me));
 
             assertThat(followRepository.findFollowingPage(me, PageRequest.of(0, 20)).getContent())
                     .extracting(Follow::getFolloweeId)
@@ -55,12 +51,12 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             UUID popular = UUID.randomUUID();
             UUID quiet = UUID.randomUUID();
             UUID noProfile = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "나");
-            UserPersister.persistProfile(em, popular, "인기인");
-            UserPersister.persistProfile(em, quiet, "조용한사람");
-            FollowPersister.persistFollow(em, a, popular);
-            FollowPersister.persistFollow(em, b, popular);
-            FollowPersister.persistFollow(em, a, noProfile);
+            userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+            userProfileRepository.save(UserProfileFixture.profile(popular, "인기인"));
+            userProfileRepository.save(UserProfileFixture.profile(quiet, "조용한사람"));
+            followRepository.save(new Follow(a, popular));
+            followRepository.save(new Follow(b, popular));
+            followRepository.save(new Follow(a, noProfile));
 
             assertThat(followRepository.findRecommendedUserIds(List.of(me), PageRequest.of(0, 20)).getContent())
                     .containsExactly(popular, quiet);
@@ -72,9 +68,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 고른_사람별_팔로워_수를_센다() {
-            FollowPersister.persistFollow(em, me, a);
-            FollowPersister.persistFollow(em, b, a);
-            FollowPersister.persistFollow(em, me, b);
+            followRepository.save(new Follow(me, a));
+            followRepository.save(new Follow(b, a));
+            followRepository.save(new Follow(me, b));
 
             FollowerCounts counts = followRepository.countFollowersByUserIdIn(List.of(a));
 
@@ -84,9 +80,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 고른_사람_중_내가_팔로우한_사람만_준다() {
-            FollowPersister.persistFollow(em, me, a);
-            FollowPersister.persistFollow(em, b, me);
-            FollowPersister.persistFollow(em, a, b);
+            followRepository.save(new Follow(me, a));
+            followRepository.save(new Follow(b, me));
+            followRepository.save(new Follow(a, b));
 
             assertThat(followRepository.findFolloweeIdsFollowedBy(me, List.of(a, b))).containsExactly(a);
             assertThat(followRepository.findFolloweeIdsByFollowerId(me)).containsExactly(a);
@@ -98,9 +94,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 나와_상관없는_팔로우는_남긴다() {
-            FollowPersister.persistFollow(em, me, a);
-            FollowPersister.persistFollow(em, b, me);
-            FollowPersister.persistFollow(em, a, b);
+            followRepository.save(new Follow(me, a));
+            followRepository.save(new Follow(b, me));
+            followRepository.save(new Follow(a, b));
 
             followRepository.deleteAllInvolvingUser(me);
 

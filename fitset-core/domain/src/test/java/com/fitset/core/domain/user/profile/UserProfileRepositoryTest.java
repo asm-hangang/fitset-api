@@ -3,18 +3,14 @@ package com.fitset.core.domain.user.profile;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
 class UserProfileRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    UserProfileRepository userProfileRepository;
 
     private final UUID me = UUID.randomUUID();
 
@@ -26,11 +22,11 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             UUID second = UUID.randomUUID();
             UUID first = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "득근나");
-            UserPersister.persistProfile(em, second, "득근왕");
-            UserPersister.persistProfile(em, first, "강득근");
-            UserPersister.persistProfile(em, blocked, "득근맨");
-            UserPersister.persistProfile(em, UUID.randomUUID(), "헬린이");
+            userProfileRepository.save(UserProfileFixture.profile(me, "득근나"));
+            userProfileRepository.save(UserProfileFixture.profile(second, "득근왕"));
+            userProfileRepository.save(UserProfileFixture.profile(first, "강득근"));
+            userProfileRepository.save(UserProfileFixture.profile(blocked, "득근맨"));
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "헬린이"));
 
             assertThat(userProfileRepository.findPageByNicknameContaining("득근", me, List.of(blocked), PageRequest.of(0, 20)))
                     .extracting(UserProfile::getUserId)
@@ -40,7 +36,7 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         @Test
         void 닿을_수_없는_사람이_없어도_검색된다() {
             UUID other = UUID.randomUUID();
-            UserPersister.persistProfile(em, other, "득근왕");
+            userProfileRepository.save(UserProfileFixture.profile(other, "득근왕"));
 
             assertThat(userProfileRepository.findPageByNicknameContaining("득근", me, List.of(), PageRequest.of(0, 20)))
                     .extracting(UserProfile::getUserId)

@@ -10,13 +10,11 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface UserRepository extends Repository<SocialUser, UUID> {
-
-    Optional<SocialUser> findById(UUID id);
+public interface UserRepository extends JpaRepository<SocialUser, UUID> {
 
     default SocialUser getById(UUID id) {
         return findById(id)
@@ -39,16 +37,10 @@ public interface UserRepository extends Repository<SocialUser, UUID> {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
     }
 
-    long count();
-
     @Query("""
             select new com.fitset.core.domain.stats.DailySignup(cast(u.createdAt + 9 hour as LocalDate), count(u))
             from SocialUser u
             where u.createdAt >= :since
             group by cast(u.createdAt + 9 hour as LocalDate)""")
     List<DailySignup> findDailySignupsSince(@Param("since") Instant since);
-
-    SocialUser save(SocialUser user);
-
-    void deleteById(UUID id);
 }

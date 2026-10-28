@@ -10,12 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.social.BlockPersister;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.block.Block;
+import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.follow.Follow;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -34,10 +34,10 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUpUsers() {
-        me = UserPersister.persistUser(em);
-        target = UserPersister.persistUser(em);
-        UserPersister.persistProfile(em, me, "김진호");
-        UserPersister.persistProfile(em, target, "이주한");
+        me = userRepository.save(UserFixture.userEntity()).getId();
+        target = userRepository.save(UserFixture.userEntity()).getId();
+        userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
+        userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
     }
 
     private long blockCount() {
@@ -52,8 +52,8 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 차단하면_204이고_서로의_팔로우가_끊긴다() throws Exception {
             // given
-            FollowPersister.persistFollow(em, me, target);
-            FollowPersister.persistFollow(em, target, me);
+            followRepository.save(new Follow(me, target));
+            followRepository.save(new Follow(target, me));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target)
@@ -73,7 +73,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 이미_차단했으면_그대로_204이고_한_건만_남는다() throws Exception {
             // given
-            BlockPersister.persistBlock(em, me, target);
+            blockRepository.save(new Block(me, target));
 
             // when
             mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target)
@@ -107,7 +107,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 풀면_204이고_다시_프로필을_볼_수_있다() throws Exception {
             // given
-            BlockPersister.persistBlock(em, me, target);
+            blockRepository.save(new Block(me, target));
 
             // when
             mockMvc.perform(delete("/api/v1/users/me/blocks/{userId}", target)
@@ -124,7 +124,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 상대가_나를_차단한_것은_풀리지_않는다() throws Exception {
             // given
-            BlockPersister.persistBlock(em, target, me);
+            blockRepository.save(new Block(target, me));
 
             // when
             mockMvc.perform(delete("/api/v1/users/me/blocks/{userId}", target)
@@ -142,10 +142,10 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 내가_차단한_사용자만_닉네임과_함께_준다() throws Exception {
             // given
-            UUID blocker = UserPersister.persistUser(em);
-            UserPersister.persistProfile(em, blocker, "박서준");
-            BlockPersister.persistBlock(em, me, target);
-            BlockPersister.persistBlock(em, blocker, me);
+            UUID blocker = userRepository.save(UserFixture.userEntity()).getId();
+            userProfileRepository.save(UserProfileFixture.profile(blocker, "박서준"));
+            blockRepository.save(new Block(me, target));
+            blockRepository.save(new Block(blocker, me));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/blocks")
@@ -164,7 +164,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 내가_차단한_사용자의_프로필은_404_USER_NOT_FOUND() throws Exception {
-            BlockPersister.persistBlock(em, me, target);
+            blockRepository.save(new Block(me, target));
 
             mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -174,7 +174,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 나를_차단한_사용자의_피드_목록은_404_USER_NOT_FOUND() throws Exception {
-            BlockPersister.persistBlock(em, target, me);
+            blockRepository.save(new Block(target, me));
 
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -184,8 +184,8 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 차단_관계인_사용자의_피드_상세는_404_FEED_NOT_FOUND() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, target);
-            BlockPersister.persistBlock(em, target, me);
+            UUID feedId = saveBenchFeed(target);
+            blockRepository.save(new Block(target, me));
 
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -195,8 +195,8 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 차단_관계인_사용자의_피드에는_댓글도_응원도_남길_수_없다() throws Exception {
-            UUID feedId = FeedPersister.persistBenchFeed(em, target);
-            BlockPersister.persistBlock(em, me, target);
+            UUID feedId = saveBenchFeed(target);
+            blockRepository.save(new Block(me, target));
 
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me))
@@ -212,7 +212,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 나를_차단한_사용자는_팔로우할_수_없다() throws Exception {
-            BlockPersister.persistBlock(em, target, me);
+            blockRepository.save(new Block(target, me));
 
             mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -223,12 +223,12 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 다른_사람_피드_상세에서_차단_관계인_사용자의_댓글이_빠진다() throws Exception {
             // given
-            UUID author = UserPersister.persistUser(em);
-            UserPersister.persistProfile(em, author, "박서준");
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            FeedPersister.persistComment(em, feedId, target);
-            UUID authorCommentId = FeedPersister.persistComment(em, feedId, author);
-            BlockPersister.persistBlock(em, me, target);
+            UUID author = userRepository.save(UserFixture.userEntity()).getId();
+            userProfileRepository.save(UserProfileFixture.profile(author, "박서준"));
+            UUID feedId = saveBenchFeed(author);
+            feedCommentRepository.save(new FeedComment(feedId, target, FeedFixture.COMMENT_CONTENT));
+            UUID authorCommentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
+            blockRepository.save(new Block(me, target));
 
             // when & then
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
@@ -240,7 +240,7 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 사용자_검색과_추천_친구에서_서로_빠진다() throws Exception {
-            BlockPersister.persistBlock(em, target, me);
+            blockRepository.save(new Block(target, me));
 
             mockMvc.perform(get("/api/v1/users")
                             .param("nickname", "이주한")

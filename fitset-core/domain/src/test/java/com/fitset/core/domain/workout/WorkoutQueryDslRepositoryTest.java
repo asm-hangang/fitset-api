@@ -5,8 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.workout.WorkoutPersister;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -26,12 +25,12 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     private UUID 운동(UUID userId, UUID routineId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench, start, start.plusSeconds(3900));
+        return workoutRepository.save(WorkoutFixture.benchWorkout(userId, routineId, bench.getId(), start, start.plusSeconds(3900))).getId();
     }
 
     private Slice<Workout> 목록(WorkoutMonth month, UUID routineId, Instant updatedSince, int limit) {
@@ -45,7 +44,7 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
         void 남의_기록과_지운_기록은_빠진다() {
             UUID older = 운동(me, null, "2026-07-03T09:00:00Z");
             UUID newer = 운동(me, null, "2026-07-05T09:00:00Z");
-            WorkoutPersister.deleteWorkout(em, 운동(me, null, "2026-07-06T09:00:00Z"));
+            workoutRepository.getByIdAndDeletedAtIsNull(운동(me, null, "2026-07-06T09:00:00Z")).delete();
             운동(UUID.randomUUID(), null, "2026-07-07T09:00:00Z");
 
             assertThat(목록(null, null, null, 20)).extracting(Workout::getId).containsExactly(newer, older);
@@ -94,11 +93,12 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
         @Test
         void 기준_시각에_바뀐_기록은_빠지고_지운_기록은_온다() {
             UUID boundary = 운동(me, null, "2026-07-03T09:00:00Z");
-            Instant since = em.find(Workout.class, boundary).getUpdatedAt();
+            em.flush();
             em.clear();
+            Instant since = workoutRepository.findById(boundary).orElseThrow().getUpdatedAt();
             UUID changed = 운동(me, null, "2026-07-01T09:00:00Z");
             UUID deleted = 운동(me, null, "2026-07-02T09:00:00Z");
-            WorkoutPersister.deleteWorkout(em, deleted);
+            workoutRepository.getByIdAndDeletedAtIsNull(deleted).delete();
 
             assertThat(목록(null, null, since, 20)).extracting(Workout::getId).containsExactly(changed, deleted);
         }

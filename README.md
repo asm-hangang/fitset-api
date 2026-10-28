@@ -157,23 +157,23 @@ graph LR;
 
 ```
 fitset-core/domain/src/
-├── test/…/core/domain/<feature>/              단위 — 엔티티 규칙                      XxxTest
-└── testFixtures/…/core/domain/fixture/<feature>/  엔티티 픽스처 — 요청 record 를 모른다   XxxFixture · XxxPersister
+├── test/…/core/domain/<feature>/              단위 — 엔티티 규칙 · 리포지토리 슬라이스(@DataJpaTest)   XxxTest · XxxRepositoryTest
+└── testFixtures/…/core/domain/fixture/<feature>/  엔티티 픽스처 — 요청 record 를 모른다   XxxFixture
 fitset-core/infra/src/test/…/core/infra/       단위 — JWT · 슬랙 · 필터 · OAuth · ML 서버 · 외부 호출 로그
 fitset-api/src/test/java/com/fitset/api/    (fitset-admin 은 <feature>/usecase/ — com/fitset/admin/)
 ├── <feature>/             단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
 ├── <feature>/controller/  통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
 │                          문서 — 유스케이스 목 + REST Docs         XxxApiDocumentTest
 │   └── dto/               단위 — 요청 계약(Validator)              XxxRequestTest
-└── fixture/<feature>/     요청 record·유스케이스를 쓰는 픽스처       XxxFixture · XxxPersister
+└── fixture/<feature>/     요청 record·유스케이스를 쓰는 픽스처       XxxFixture
 ```
 
 - `fitset-api` 테스트는 `testFixtures(project(':fitset-core:domain'))` 로 엔티티 픽스처를 함께 쓴다
-- 앱 쪽 픽스처를 쓰는 엔티티 테스트와 QueryDSL 리포지토리 통합 테스트는 아직 `fitset-api` 테스트에 `com.fitset.core.domain.*` 패키지로 남아 있다
+- 리포지토리 쿼리는 core domain 의 `XxxRepositoryTest`(`@DataJpaTest`·MySQL 컨테이너)가, API 흐름은 실행 모듈 통합 테스트가 같은 MySQL 컨테이너로 검증한다
 
 - 유스케이스마다 `XxxUseCaseTest` 가 하나씩 있다. `@Mock` 리포지토리·서비스 + `@InjectMocks` 유스케이스로 분기(소유권·중복·조건부 저장)와 `Output` 조립을 검증한다
 - `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 단위·통합 어느 쪽에서도 쓴다
-- `XxxPersister`는 `EntityManager`를 받아 저장만 전담하고, 심은 것의 **엔티티나 식별자**를 돌려준다. 통합 테스트에서만 쓴다
+- 시드는 리포지토리 `save` 로 심는다(`followRepository.save(new Follow(a, b))`). 여러 애그리거트 묶음만 기반 클래스 헬퍼(`saveBenchPress()`·`saveBenchFeed(...)`)로 둔다
 - 통합 테스트는 대상 컨트롤러와 같은 패키지에 두고, `ApiIntegrationTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다
 - 문서 테스트는 `ApiDocumentTestSupport`를 상속해 모든 유스케이스를 `@MockitoBean` 으로 받고, 통과하면 OpenAPI 스펙을 만든다. `bootJar` 가 스펙을 jar 에 담는다(커밋하지 않음, Swagger UI `/api/swagger-ui.html`)
 
@@ -185,7 +185,7 @@ fitset-api/src/test/java/com/fitset/api/    (fitset-admin 은 <feature>/usecase/
 | --- | --- |
 | [API 기본 규약](docs/api-conventions.md) | 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답 |
 | [코드 컨벤션](docs/code-conventions.md) | Controller/UseCase/Service/Port/Domain 규칙, Input·Output, 예외·에러코드 |
-| [테스트 컨벤션](docs/test-conventions.md) | 유스케이스·도메인 단위, 통합·문서 테스트, `@Nested` 유저스토리 구조, 픽스처·퍼시스터 |
+| [테스트 컨벤션](docs/test-conventions.md) | 유스케이스·도메인 단위, 통합·문서 테스트, `@Nested` 유저스토리 구조, 리포지토리 슬라이스, 픽스처·시드 |
 | [Git 컨벤션](docs/git-conventions.md) | 브랜치 전략·커밋 메시지·PR 규칙 |
 
 ---

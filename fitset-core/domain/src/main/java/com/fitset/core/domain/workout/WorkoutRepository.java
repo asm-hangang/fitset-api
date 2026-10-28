@@ -8,14 +8,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface WorkoutRepository extends Repository<Workout, UUID> {
-
-    Optional<Workout> findById(UUID id);
+public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
 
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
 
@@ -52,8 +50,6 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
     List<RoutineLastPerformed> findLastPerformedByRoutineIdIn(
             @Param("routineIds") Collection<UUID> routineIds
     );
-
-    Workout save(Workout workout);
 
     @Modifying
     @Query("update Workout w set w.routineId = null where w.routineId = :routineId")

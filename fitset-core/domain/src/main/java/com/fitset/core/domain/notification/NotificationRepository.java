@@ -3,20 +3,17 @@ package com.fitset.core.domain.notification;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.time.Instant;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface NotificationRepository extends Repository<Notification, UUID> {
+public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
     Slice<Notification> findAllByRecipientIdOrderByCreatedAtDescIdDesc(UUID recipientId, Pageable pageable);
-
-    Optional<Notification> findById(UUID id);
 
     default Notification getById(UUID id) {
         return findById(id)
@@ -24,8 +21,6 @@ public interface NotificationRepository extends Repository<Notification, UUID> {
     }
 
     long countByRecipientIdAndReadAtIsNull(UUID recipientId);
-
-    Notification save(Notification notification);
 
     @Modifying
     @Query("update Notification n set n.readAt = :readAt where n.recipientId = :recipientId and n.readAt is null")

@@ -137,7 +137,7 @@ class ExerciseApiIntegrationTest {
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
   - 단위·통합: 엔티티·리포지토리는 `com.fitset.core.domain.<feature>[.<하위 패키지>]`(`social.feed`), 나머지는 프로덕션 패키지 그대로 — 앱 모듈 유스케이스는 `com.fitset.api.<feature>`(하위 패키지가 있으면 `com.fitset.api.social.feed`), 서비스·컨트롤러는 그 아래 `service`·`controller`, 관리자 모듈은 `com.fitset.admin.<feature>.<계층>`
   - 모듈도 대상 클래스를 따른다. 엔티티 단위·리포지토리 슬라이스 테스트는 `fitset-core:domain`, infra 단위 테스트는 `fitset-core:infra`, 컨텍스트를 띄우는 통합·문서 테스트는 그 API 가 사는 실행 모듈(`fitset-api`·`fitset-admin`)에 둔다. 두 실행 모듈은 각자 `ApiIntegrationTestSupport`·`ApiDocumentTestSupport` 를 갖는다
-- 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 실행 모듈을 넘나드는 테스트는 만들 수 없다. 읽는 쪽 테스트가 퍼시스터로 상태를 직접 심는다(`AppConfigPersister`)
+- 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 실행 모듈을 넘나드는 테스트는 만들 수 없다. 읽는 쪽 테스트가 리포지토리로 상태를 직접 심는다(`appConfigRepository.save(AppConfigFixture.config(...))`)
   - 픽스처: 엔티티만 만들면 `com.fitset.core.domain.fixture.<feature>`, 요청 record·유스케이스를 쓰면 `com.fitset.api.fixture.<feature>` (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`, 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다.
@@ -171,50 +171,43 @@ class DeleteRoutineUseCaseTest {
 - 검증은 결과(상태·반환·예외) 중심. 구현 세부(호출 횟수 등)에 대한 과한 `verify`는 지양한다.
 - **버그 수정 시 재현 테스트를 먼저** 추가하고 통과시키는 순서를 따른다.
 
-## 5. 픽스처(Fixture)와 퍼시스터(Persister)
+## 5. 픽스처(Fixture)와 저장
 
-반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
+반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **엔티티를 만드는 일은 픽스처가, 저장은 리포지토리의 `save` 가 맡는다.**
 
 - **위치**: 엔티티만 만드는 픽스처는 `fitset-core:domain` 의 `testFixtures` 소스셋(`com.fitset.core.domain.fixture.<도메인>`)에, 요청 record·유스케이스를 쓰는 픽스처는 그 실행 모듈의 `src/test`(`com.fitset.api.fixture.<도메인>`·`com.fitset.admin.fixture.<도메인>`)에 둔다. core 모듈은 실행 모듈의 클래스를, 실행 모듈은 서로의 클래스를 볼 수 없어서다. core 픽스처는 앱의 요청 record 대신 엔티티 생성자와 루트의 `addXxx(...)` 로 같은 상태를 만들고(`WorkoutFixture.benchWorkout`), `fitset-admin` 테스트도 이것을 쓴다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
 - **`fitset-api` 테스트는 `testFixtures(project(':fitset-core:domain'))` 로 엔티티 픽스처를 함께 쓴다.** 같은 픽스처를 두 소스셋에 복사하지 않는다.
-- **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
-- **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.
-- **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 만들기만 한다.
+- **`XxxFixture`는 저장하지 않는다.** `EntityManager`·리포지토리를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다. 저장 전 엔티티를 돌려주는 메서드는 `xxxEntity`(`ExerciseFixture.benchPressEntity`·`RoutineFixture.chestTemplateEntity`)로 이름 짓는다.
+- **시드는 리포지토리로 저장한다.** `UUID feedId = feedRepository.save(...).getId()`, `followRepository.save(new Follow(me, other))`. 타입이 맞지 않으면 컴파일러가 잡고, 엔티티·연관이 바뀌면 시드도 같이 따라온다. 테스트 본문에서 `em.persist(...)` 를 쓰지 않고, 저장만 하는 `XxxPersister` 도 두지 않는다.
+- **저장할 리포지토리는 테스트 기반 클래스가 주입해 둔다.** `RepositoryTestSupport`(core 슬라이스)·`ApiIntegrationTestSupport`(앱·관리자 통합)가 시드에 쓰는 리포지토리를 `protected` 로 갖는다. 테스트 클래스가 같은 리포지토리를 다시 `@Autowired` 하지 않는다.
+- **여러 애그리거트를 한 번에 심어야 하는 묶음만 기반 클래스의 헬퍼로 둔다.** 벤치프레스(장비·근육·종목·근육 매핑 `saveBenchPress()`)·기록과 피드(`saveBenchFeed(...)`)·심박 요약까지 붙은 기록(`saveBenchWorkoutWithHeartRate(...)`)처럼 매번 같은 순서로 여러 리포지토리에 저장하는 것들이다. 헬퍼도 리포지토리 `save` 만 부른다. 엔티티 하나는 테스트가 직접 저장한다.
 - **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 record 의 `toInput(...)` → 유스케이스 매퍼의 `toXxx(input)`(`CreateWorkoutMapper.toWorkout`)나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
-- **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleCategoryFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다 — 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다.
-- **통합 테스트의 시드는 퍼시스터로.** 테스트 본문에서 `em.persist(...)`를 나열하지 않는다.
-
-리포지토리로 저장하지 않고 `Persister`를 두는 이유는, 이 프로젝트가 Spring Data 마커 `Repository`를 쓰고 필요한 메서드만 직접 선언하기 때문이다. 종목·장비·근육 리포지토리의 `save`는 관리자 수정 유스케이스가 쓰는 것이지 테스트용이 아니다 — 테스트 때문에 프로덕션 리포지토리에 메서드를 뚫지 않는다.
+- **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleCategoryFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다. 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다. `save` 는 `id` 를 바로 채워 돌려준다.
+- **`save` 는 flush 하지 않는다.** JPQL·파생 쿼리는 실행 전에 알아서 flush 하니 보통은 신경 쓰지 않는다. 다만 아래 두 경우는 테스트가 직접 맞춘다.
+  - `em.clear()` 앞에는 `em.flush()` 를 둔다. 아니면 아직 DB 에 들어가지 않은 시드가 함께 버려진다.
+  - 벌크 수정·삭제(`@Modifying`)를 부르는 API 를 호출한 뒤 결과를 다시 읽으면, 확인 전에 `em.clear()` 로 1차 캐시를 비운다. 벌크 쿼리는 영속성 컨텍스트를 거치지 않아, 테스트가 저장해 둔 엔티티가 바뀌기 전 값으로 남는다(루틴 삭제 `clearRoutineId`, 알림 모두 읽기).
+  - `@UpdateTimestamp`·`@CreationTimestamp` 값을 기준으로 쓰면 flush·clear 뒤 DB 에서 다시 읽어 쓴다. MySQL `datetime(6)` 이 마이크로초 아래를 반올림해 메모리 값과 달라질 수 있다.
 
 ```java
 // 만들기만 — 단위·통합 공용
 public final class WorkoutFixture {
 
     public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) { ... }
-}
 
-// 저장 전담 — 통합 테스트 전용. 프로덕션과 같은 길로 만든다
-public final class WorkoutPersister {
-
-    public static UUID persistBenchWorkoutAt(EntityManager em, UUID userId, ... ) {
-        Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture
-                .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
-                .toInput(userId));
-        em.persist(workout);
-        em.flush();
-        em.clear();
-
-        return workout.getId();
+    public static Workout benchWorkoutEntity(UUID userId, UUID routineId, UUID exerciseId) {
+        return toWorkout(benchWorkoutRequest(routineId, exerciseId).toInput(userId));
     }
 }
 ```
 
 ```java
 // 단위 테스트 — DB 없이
-Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(userId));
+Workout workout = WorkoutFixture.benchWorkoutEntity(userId, null, exerciseId);
 
-// 통합 테스트 — 저장이 필요할 때
-UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);
+// 통합 테스트 — 리포지토리로 저장
+Exercise bench = saveBenchPress();
+UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
+followRepository.save(new Follow(ownerId, friendId));
 ```
 
 ```
@@ -223,11 +216,10 @@ fitset-core/domain/src/
 │   └── WorkoutExerciseSetTest.java              // 엔티티 단위(1RM 환산)
 └── testFixtures/java/com/fitset/core/domain/fixture/  // 엔티티만 만드는 픽스처 — 실행 모듈 테스트도 쓴다
     └── exercise/
-        ├── ExerciseFixture.java                 // 만들기만 — EntityManager 를 받지 않는다
-        └── ExercisePersister.java               // 저장 전담 (통합 전용)
+        └── ExerciseFixture.java                 // 만들기만 — EntityManager·리포지토리를 받지 않는다
 
 fitset-api/src/test/java/com/fitset/api/
-├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer
+├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer·시드용 리포지토리·saveBenchPress
 ├── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 모든 유스케이스 @MockitoBean
 ├── workout/                                     // 대상 클래스와 같은 패키지
 │   ├── CreateWorkoutUseCaseTest.java            // 유스케이스 단위 — 목 + 흐름 분기
@@ -238,8 +230,7 @@ fitset-api/src/test/java/com/fitset/api/
 │       └── WorkoutApiDocumentTest.java          // 문서
 └── fixture/                                     // 요청 record·유스케이스를 쓰는 픽스처
     └── workout/
-        ├── WorkoutFixture.java
-        └── WorkoutPersister.java
+        └── WorkoutFixture.java
 ```
 
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
