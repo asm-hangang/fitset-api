@@ -1,6 +1,6 @@
 package com.fitset.api.auth.usecase;
 
-import com.fitset.api.auth.service.ConsentService;
+import com.fitset.api.auth.service.ConsentRecordService;
 import com.fitset.api.auth.usecase.input.ConsentInput;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class UpdateConsentsUseCase {
 
-    private final ConsentService consentService;
+    private final ConsentRecordService consentRecordService;
 
     public record Input(
             UUID loginUserId,
@@ -21,6 +21,6 @@ public class UpdateConsentsUseCase {
     }
 
     public void execute(Input input) {
-        consentService.record(input.loginUserId(), input.consent());
+        consentRecordService.record(input.loginUserId(), input.consent());
     }
 }

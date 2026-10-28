@@ -2,9 +2,9 @@ package com.fitset.api.routine.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.exercise.service.ExerciseService;
-import com.fitset.api.routine.service.RoutineService;
+import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.api.routine.usecase.input.ExerciseInput;
+import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import java.util.List;
 import java.util.Set;
@@ -18,8 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class UpdateRoutineUseCase {
 
-    private final RoutineService routineService;
-    private final ExerciseService exerciseService;
+    private final RoutineOwnershipService routineOwnershipService;
+    private final ExerciseRepository exerciseRepository;
 
     public record Input(
             UUID loginUserId,
@@ -42,8 +42,8 @@ public class UpdateRoutineUseCase {
     }
 
     public void execute(Input input) {
-        Routine routine = routineService.getRoutine(input.loginUserId(), input.routineId());
-        exerciseService.verifyExercisesExist(input.exerciseIds());
+        Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
+        exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
 
         routine.replaceWith(input.toRoutine(routine.getUserId(), routine.getClientId()));
     }

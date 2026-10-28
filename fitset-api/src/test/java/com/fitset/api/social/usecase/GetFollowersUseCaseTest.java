@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.social.service.SocialUserService;
 import com.fitset.api.social.usecase.output.FollowUserOutput;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.Follow;
@@ -29,7 +28,6 @@ class GetFollowersUseCaseTest {
 
     @Mock FollowRepository followRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock SocialUserService socialUserService;
     @InjectMocks GetFollowersUseCase getFollowersUseCase;
 
     private final UUID me = UUID.randomUUID();

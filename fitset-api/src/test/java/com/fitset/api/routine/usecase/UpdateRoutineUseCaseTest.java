@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.exercise.service.ExerciseService;
 import com.fitset.api.fixture.routine.RoutineFixture;
-import com.fitset.api.routine.service.RoutineService;
+import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.api.routine.usecase.input.ExerciseInput;
 import com.fitset.api.routine.usecase.input.SetInput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -31,8 +31,8 @@ class UpdateRoutineUseCaseTest {
 
     private static final String NEW_NAME = "하체 루틴 B";
 
-    @Mock RoutineService routineService;
-    @Mock ExerciseService exerciseService;
+    @Mock RoutineOwnershipService routineOwnershipService;
+    @Mock ExerciseRepository exerciseRepository;
     @InjectMocks UpdateRoutineUseCase updateRoutineUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -43,7 +43,7 @@ class UpdateRoutineUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(routineService.getRoutine(owner, routineId)).willReturn(routine);
+        given(routineOwnershipService.getOwnedRoutine(owner, routineId)).willReturn(routine);
     }
 
     private UpdateRoutineUseCase.Input 새_내용(List<ExerciseInput> exercises) {
@@ -75,7 +75,7 @@ class UpdateRoutineUseCaseTest {
         void 교체_전에_종목이_있는지_확인한다() {
             updateRoutineUseCase.execute(새_내용(List.of(한_세트짜리_종목(newExerciseId))));
 
-            verify(exerciseService).verifyExercisesExist(Set.of(newExerciseId));
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(newExerciseId));
         }
 
         @Test

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.auth.service.AuthTokenService;
+import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.AuthToken;
 import com.fitset.core.domain.auth.SocialUser;
@@ -28,10 +28,10 @@ class TestLoginUseCaseTest {
     UserRepository userRepository;
 
     @Mock
-    AuthTokenService authTokenService;
+    TokenIssueService tokenIssueService;
 
     private TestLoginUseCase testLoginUseCase() {
-        return new TestLoginUseCase(new TestLoginProperties("seed-00"), userRepository, authTokenService);
+        return new TestLoginUseCase(new TestLoginProperties("seed-00"), userRepository, tokenIssueService);
     }
 
     @Nested
@@ -43,7 +43,7 @@ class TestLoginUseCaseTest {
             SocialUser user = new SocialUser(AuthProvider.KAKAO, "seed-00", "seed00@fitset.invalid");
             ReflectionTestUtils.setField(user, "id", userId);
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00")).willReturn(Optional.of(user));
-            given(authTokenService.issue(userId)).willReturn(new AuthToken("access", "refresh", 900));
+            given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access", "refresh", 900));
 
             TestLoginUseCase.Output output = testLoginUseCase().execute();
 

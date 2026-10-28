@@ -1,6 +1,6 @@
 package com.fitset.api.ranking.usecase;
 
-import com.fitset.api.ranking.service.RankingService;
+import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetMyWorkoutVolumeRankUseCase {
 
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
-    private final RankingService rankingService;
+    private final RankingAudienceService rankingAudienceService;
 
     public record Input(
             UUID loginUserId,
@@ -48,7 +48,7 @@ public class GetMyWorkoutVolumeRankUseCase {
 
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
-        RankingAudience audience = rankingService.audienceOf(input.scope(), input.loginUserId());
+        RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(input.loginUserId(), window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
         if (volume == null) {

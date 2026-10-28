@@ -2,8 +2,8 @@ package com.fitset.api.social.usecase;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.social.service.SocialUserService;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class DeleteFollowUseCaseTest {
 
     @Mock FollowRepository followRepository;
-    @Mock SocialUserService socialUserService;
+    @Mock UserProfileRepository userProfileRepository;
     @InjectMocks DeleteFollowUseCase deleteFollowUseCase;
 
     private final UUID me = UUID.randomUUID();
@@ -29,7 +29,7 @@ class DeleteFollowUseCaseTest {
         void 상대가_존재하면_팔로우_관계를_지운다() {
             deleteFollowUseCase.execute(new DeleteFollowUseCase.Input(me, target));
 
-            verify(socialUserService).verifyUserExists(target);
+            verify(userProfileRepository).verifyExistsByUserId(target);
             verify(followRepository).deleteByFollowerIdAndFolloweeId(me, target);
         }
     }

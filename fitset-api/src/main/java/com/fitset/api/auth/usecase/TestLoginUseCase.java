@@ -1,6 +1,6 @@
 package com.fitset.api.auth.usecase;
 
-import com.fitset.api.auth.service.AuthTokenService;
+import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.AuthToken;
 import com.fitset.core.domain.auth.SocialUser;
@@ -21,7 +21,7 @@ public class TestLoginUseCase {
 
     private final TestLoginProperties testLoginProperties;
     private final UserRepository userRepository;
-    private final AuthTokenService authTokenService;
+    private final TokenIssueService tokenIssueService;
 
     public record Output(
             String tokenType,
@@ -42,6 +42,6 @@ public class TestLoginUseCase {
                 .findByProviderAndProviderUserId(AuthProvider.KAKAO, testLoginProperties.providerUserId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
 
-        return Output.of(authTokenService.issue(user.getId()));
+        return Output.of(tokenIssueService.issue(user.getId()));
     }
 }

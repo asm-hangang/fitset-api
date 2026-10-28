@@ -1,6 +1,6 @@
 package com.fitset.api.routine.usecase;
 
-import com.fitset.api.routine.service.RoutineService;
+import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.util.UUID;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class DeleteRoutineUseCase {
 
-    private final RoutineService routineService;
+    private final RoutineOwnershipService routineOwnershipService;
     private final WorkoutRepository workoutRepository;
 
     public record Input(
@@ -24,7 +24,7 @@ public class DeleteRoutineUseCase {
 
     public void execute(Input input) {
         Routine routine =
-                routineService.getRoutine(input.loginUserId(), input.routineId());
+                routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
 
         routine.delete();
         workoutRepository.clearRoutineId(input.routineId());

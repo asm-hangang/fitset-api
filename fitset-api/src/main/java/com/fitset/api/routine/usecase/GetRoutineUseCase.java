@@ -3,7 +3,7 @@ package com.fitset.api.routine.usecase;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.api.routine.service.RoutineService;
+import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.api.routine.usecase.output.ExerciseOutput;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class GetRoutineUseCase {
 
-    private final RoutineService routineService;
+    private final RoutineOwnershipService routineOwnershipService;
     private final ExerciseRepository exerciseRepository;
 
     public record Input(
@@ -51,7 +51,7 @@ public class GetRoutineUseCase {
     }
 
     public Output execute(Input input) {
-        Routine routine = routineService.getRoutine(input.loginUserId(), input.routineId());
+        Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
 
         return Output.of(routine, exerciseRepository.findAllByIdIn(routine.exerciseIds()));
     }

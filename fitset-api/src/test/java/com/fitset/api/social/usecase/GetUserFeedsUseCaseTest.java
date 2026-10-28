@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.social.service.SocialUserService;
+import com.fitset.api.social.service.UserReachabilityService;
 import com.fitset.api.social.usecase.output.FeedSummaryOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
@@ -38,7 +38,7 @@ class GetUserFeedsUseCaseTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock SocialUserService socialUserService;
+    @Mock UserReachabilityService userReachabilityService;
     @InjectMocks GetUserFeedsUseCase getUserFeedsUseCase;
 
     private final UUID viewer = UUID.randomUUID();
@@ -46,7 +46,7 @@ class GetUserFeedsUseCaseTest {
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
 
     private void 작성자의_피드가_있다(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
-        given(socialUserService.getReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
+        given(userReachabilityService.getReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
         given(feedRepository.findPageByUserId(author, visibilities, pageable))
                 .willReturn(new SliceImpl<>(List.of(feeds), pageable, hasNext));
     }

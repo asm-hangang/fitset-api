@@ -48,7 +48,7 @@ class WorkoutTest {
 class CreateRoutineUseCaseTest {
 
     @Mock RoutineRepository routineRepository;
-    @Mock ExerciseService exerciseService;
+    @Mock ExerciseRepository exerciseRepository;
     @InjectMocks CreateRoutineUseCase createRoutineUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -81,7 +81,7 @@ class CreateRoutineUseCaseTest {
 
             createRoutineUseCase.execute(input);
 
-            verify(exerciseService).verifyExercisesExist(Set.of(benchPressId));
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(benchPressId));
             verify(routineRepository).save(any(Routine.class));
         }
     }

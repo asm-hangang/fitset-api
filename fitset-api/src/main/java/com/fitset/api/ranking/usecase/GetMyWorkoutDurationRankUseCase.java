@@ -1,6 +1,6 @@
 package com.fitset.api.ranking.usecase;
 
-import com.fitset.api.ranking.service.RankingService;
+import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetMyWorkoutDurationRankUseCase {
 
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
-    private final RankingService rankingService;
+    private final RankingAudienceService rankingAudienceService;
 
     public record Input(
             UUID loginUserId,
@@ -44,7 +44,7 @@ public class GetMyWorkoutDurationRankUseCase {
 
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
-        RankingAudience audience = rankingService.audienceOf(input.scope(), input.loginUserId());
+        RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
         Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(input.loginUserId(), window);
         int participantCount = workoutDurationRankingQueryDslRepository.countParticipants(window, audience);
         if (duration == null) {

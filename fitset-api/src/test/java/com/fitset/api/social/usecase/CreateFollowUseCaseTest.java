@@ -8,14 +8,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.social.service.SocialUserService;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.social.service.UserReachabilityService;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.Follow;
 import com.fitset.core.domain.social.FollowedEvent;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,8 +29,8 @@ import org.springframework.context.ApplicationEventPublisher;
 class CreateFollowUseCaseTest {
 
     @Mock FollowRepository followRepository;
-    @Mock SocialUserService socialUserService;
-    @Mock UserProfileService userProfileService;
+    @Mock UserReachabilityService userReachabilityService;
+    @Mock UserProfileRepository userProfileRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks CreateFollowUseCase createFollowUseCase;
 
@@ -82,7 +82,7 @@ class CreateFollowUseCaseTest {
         void 차단_관계면_팔로우하지_않는다() {
             // given
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(socialUserService).getReachableProfile(me, target);
+                    .given(userReachabilityService).getReachableProfile(me, target);
             CreateFollowUseCase.Input input = new CreateFollowUseCase.Input(me, target);
 
             // when & then

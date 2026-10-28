@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.service.WorkoutService;
+import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
@@ -32,7 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DeleteWorkoutUseCaseTest {
 
-    @Mock WorkoutService workoutService;
+    @Mock WorkoutOwnershipService workoutOwnershipService;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock NotificationRepository notificationRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
@@ -48,7 +48,7 @@ class DeleteWorkoutUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(workoutService.getWorkout(owner, workoutId)).willReturn(workout);
+        given(workoutOwnershipService.getOwnedWorkout(owner, workoutId)).willReturn(workout);
     }
 
     @Nested

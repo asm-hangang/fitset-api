@@ -5,14 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.exercise.service.ExerciseService;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.routine.service.RoutineService;
-import com.fitset.api.workout.service.WorkoutService;
+import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.api.workout.usecase.input.ExerciseInput;
 import com.fitset.api.workout.usecase.input.SetInput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.repository.ExerciseRepository;
+import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -33,9 +33,9 @@ class UpdateWorkoutUseCaseTest {
     private static final Instant NEW_STARTED_AT = Instant.parse("2026-07-04T09:00:00Z");
     private static final Instant NEW_ENDED_AT = Instant.parse("2026-07-04T09:30:00Z");
 
-    @Mock WorkoutService workoutService;
-    @Mock RoutineService routineService;
-    @Mock ExerciseService exerciseService;
+    @Mock WorkoutOwnershipService workoutOwnershipService;
+    @Mock RoutineRepository routineRepository;
+    @Mock ExerciseRepository exerciseRepository;
     @InjectMocks UpdateWorkoutUseCase updateWorkoutUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -47,7 +47,7 @@ class UpdateWorkoutUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(workoutService.getWorkout(owner, workoutId)).willReturn(workout);
+        given(workoutOwnershipService.getOwnedWorkout(owner, workoutId)).willReturn(workout);
     }
 
     private UpdateWorkoutUseCase.Input 새_내용(Instant startedAt, Instant endedAt) {
@@ -78,8 +78,8 @@ class UpdateWorkoutUseCaseTest {
         void 교체_전에_루틴과_종목이_있는지_확인한다() {
             updateWorkoutUseCase.execute(새_내용(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            verify(routineService).verifyRoutineExists(newRoutineId);
-            verify(exerciseService).verifyExercisesExist(Set.of(newExerciseId));
+            verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(newRoutineId);
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(newExerciseId));
         }
 
         @Test

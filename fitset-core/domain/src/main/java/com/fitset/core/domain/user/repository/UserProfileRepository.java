@@ -22,6 +22,11 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
     }
 
+    default UserProfile getMyProfile(UUID loginUserId) {
+        return findByUserId(loginUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
+    }
+
     List<UserProfile> findAllByUserIdIn(Collection<UUID> userIds);
 
     @Query("""
@@ -37,6 +42,18 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
     );
 
     boolean existsByUserId(UUID userId);
+
+    default void verifyExistsByUserId(UUID userId) {
+        if (!existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
+    default void verifyMyProfileExists(UUID loginUserId) {
+        if (!existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
 
     UserProfile save(UserProfile userProfile);
 

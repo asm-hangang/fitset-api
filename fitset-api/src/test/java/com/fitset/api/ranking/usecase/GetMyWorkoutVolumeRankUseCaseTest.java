@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.ranking.service.RankingService;
+import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
@@ -27,7 +27,7 @@ class GetMyWorkoutVolumeRankUseCaseTest {
     WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
 
     @Mock
-    RankingService rankingService;
+    RankingAudienceService rankingAudienceService;
 
     @InjectMocks
     GetMyWorkoutVolumeRankUseCase getMyWorkoutVolumeRankUseCase;
@@ -36,7 +36,7 @@ class GetMyWorkoutVolumeRankUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(rankingService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
+        given(rankingAudienceService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
     }
 
     private GetMyWorkoutVolumeRankUseCase.Output 내_순위() {

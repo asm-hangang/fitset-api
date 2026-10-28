@@ -7,11 +7,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.admin.fixture.social.FeedFixture;
+import com.fitset.admin.social.service.FeedDeletionService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.admin.social.service.FeedService;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -26,7 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AdminDeleteCommentUseCaseTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
-    @Mock FeedService feedService;
+    @Mock FeedDeletionService feedDeletionService;
     @InjectMocks AdminDeleteCommentUseCase adminDeleteCommentUseCase;
 
     private final UUID commentId = UUID.randomUUID();
@@ -43,7 +43,7 @@ class AdminDeleteCommentUseCaseTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
-            verify(feedService, never()).deleteComment(any());
+            verify(feedDeletionService, never()).deleteComment(any());
         }
 
         @Test
@@ -53,7 +53,7 @@ class AdminDeleteCommentUseCaseTest {
 
             adminDeleteCommentUseCase.execute(input);
 
-            verify(feedService).deleteComment(comment);
+            verify(feedDeletionService).deleteComment(comment);
         }
     }
 }

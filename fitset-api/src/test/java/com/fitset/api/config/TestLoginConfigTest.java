@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.fitset.api.auth.controller.TestLoginController;
-import com.fitset.api.auth.service.AuthTokenService;
+import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.api.auth.usecase.TestLoginUseCase;
 import com.fitset.core.domain.auth.TestLoginProperties;
 import com.fitset.core.domain.auth.repository.UserRepository;
@@ -21,7 +21,7 @@ class TestLoginConfigTest {
             .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
             .withUserConfiguration(TestLoginConfig.class, TestLoginUseCase.class, TestLoginController.class)
             .withBean(UserRepository.class, () -> mock(UserRepository.class))
-            .withBean(AuthTokenService.class, () -> mock(AuthTokenService.class));
+            .withBean(TokenIssueService.class, () -> mock(TokenIssueService.class));
 
     @Nested
     class 테스트_로그인은_dev_프로필에서만_뜬다 {

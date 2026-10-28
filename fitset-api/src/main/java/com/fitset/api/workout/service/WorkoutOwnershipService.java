@@ -8,11 +8,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class WorkoutService {
+public class WorkoutOwnershipService {
 
     private final WorkoutRepository workoutRepository;
 
-    public Workout getWorkout(UUID loginUserId, UUID workoutId) {
+    public Workout getOwnedWorkout(UUID loginUserId, UUID workoutId) {
         Workout found = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
         found.verifyOwner(loginUserId);
 

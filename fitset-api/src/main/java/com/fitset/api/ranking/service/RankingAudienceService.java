@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class RankingService {
+public class RankingAudienceService {
 
     private final FollowRepository followRepository;
 

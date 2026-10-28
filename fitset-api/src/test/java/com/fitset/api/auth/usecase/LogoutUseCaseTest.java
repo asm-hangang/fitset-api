@@ -2,7 +2,7 @@ package com.fitset.api.auth.usecase;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.auth.service.AuthTokenService;
+import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
 import com.fitset.core.domain.notification.repository.PushTokenRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LogoutUseCaseTest {
 
     @Mock
-    AuthTokenService authTokenService;
+    RefreshTokenRepository refreshTokenRepository;
 
     @Mock
     PushTokenRepository pushTokenRepository;
@@ -33,7 +33,7 @@ class LogoutUseCaseTest {
 
             logoutUseCase.execute(new LogoutUseCase.Input(userId));
 
-            verify(authTokenService).revoke(userId);
+            verify(refreshTokenRepository).deleteByUserId(userId);
             verify(pushTokenRepository).deleteAllByUserId(userId);
         }
     }

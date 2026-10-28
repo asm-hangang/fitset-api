@@ -11,16 +11,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class SocialUserService {
+public class UserReachabilityService {
 
     private final UserProfileRepository userProfileRepository;
     private final BlockRepository blockRepository;
-
-    public void verifyUserExists(UUID userId) {
-        if (!userProfileRepository.existsByUserId(userId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
-        }
-    }
 
     public UserProfile getReachableProfile(UUID loginUserId, UUID userId) {
         UserProfile profile = userProfileRepository.getByUserId(userId);

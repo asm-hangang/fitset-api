@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.ranking.service.RankingService;
+import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.api.ranking.usecase.output.WorkoutDurationRankOutput;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
@@ -36,7 +36,7 @@ class GetWorkoutDurationRankingUseCaseTest {
     UserProfileRepository userProfileRepository;
 
     @Mock
-    RankingService rankingService;
+    RankingAudienceService rankingAudienceService;
 
     @InjectMocks
     GetWorkoutDurationRankingUseCase getWorkoutDurationRankingUseCase;
@@ -54,7 +54,7 @@ class GetWorkoutDurationRankingUseCaseTest {
         @Test
         void 조회된_차례대로_순번과_프로필이_붙는다() {
             UUID otherUserId = UUID.randomUUID();
-            given(rankingService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
+            given(rankingAudienceService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
             given(workoutDurationRankingQueryDslRepository.findPage(any(), any(), any()))
                     .willReturn(new PaginationResponse<>(List.of(
                             new UserDuration(loginUserId, 5400),
@@ -73,7 +73,7 @@ class GetWorkoutDurationRankingUseCaseTest {
 
         @Test
         void 다음_페이지는_앞_페이지_다음_번호로_이어진다() {
-            given(rankingService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
+            given(rankingAudienceService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
             given(workoutDurationRankingQueryDslRepository.findPage(any(), any(), any()))
                     .willReturn(new PaginationResponse<>(List.of(new UserDuration(loginUserId, 1800)), false));
             given(userProfileRepository.findAllByUserIdIn(any()))

@@ -2,13 +2,14 @@ package com.fitset.api.workout.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.exercise.service.ExerciseService;
-import com.fitset.api.routine.service.RoutineService;
-import com.fitset.api.workout.service.WorkoutService;
+import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.api.workout.usecase.input.ExerciseInput;
+import com.fitset.core.domain.exercise.repository.ExerciseRepository;
+import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -20,9 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class UpdateWorkoutUseCase {
 
-    private final WorkoutService workoutService;
-    private final RoutineService routineService;
-    private final ExerciseService exerciseService;
+    private final WorkoutOwnershipService workoutOwnershipService;
+    private final RoutineRepository routineRepository;
+    private final ExerciseRepository exerciseRepository;
 
     public record Input(
             UUID loginUserId,
@@ -47,9 +48,9 @@ public class UpdateWorkoutUseCase {
     }
 
     public void execute(Input input) {
-        Workout workout = workoutService.getWorkout(input.loginUserId(), input.workoutId());
-        routineService.verifyRoutineExists(input.routineId());
-        exerciseService.verifyExercisesExist(input.exerciseIds());
+        Workout workout = workoutOwnershipService.getOwnedWorkout(input.loginUserId(), input.workoutId());
+        Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
+        exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
 
         workout.replaceWith(input.toWorkout(workout.getUserId(), workout.getClientId()));
     }

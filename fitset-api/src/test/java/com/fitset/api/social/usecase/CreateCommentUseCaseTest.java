@@ -7,11 +7,11 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.service.FeedVisibilityService;
-import com.fitset.api.user.service.UserProfileService;
 import com.fitset.core.domain.social.CommentCreatedEvent;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -29,7 +29,7 @@ class CreateCommentUseCaseTest {
 
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FeedVisibilityService feedVisibilityService;
-    @Mock UserProfileService userProfileService;
+    @Mock UserProfileRepository userProfileRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks CreateCommentUseCase createCommentUseCase;
 
