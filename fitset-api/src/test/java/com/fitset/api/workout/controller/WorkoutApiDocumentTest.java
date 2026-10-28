@@ -24,7 +24,6 @@ import com.fitset.api.workout.GetWorkoutUseCase;
 import com.fitset.api.workout.GetWorkoutsUseCase;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.social.feed.FeedVisibility;
-import com.fitset.core.domain.workout.HeartRateBar;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
@@ -87,7 +86,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0 이상. 생략하면 0").optional()
     };
 
-    private static final List<HeartRateBar> HEART_RATE_BARS = Collections.nCopies(40, new HeartRateBar(118, 152));
+    private static final List<GetWorkoutUseCase.Output.HeartRate.Bar> HEART_RATE_BARS =
+            Collections.nCopies(40, new GetWorkoutUseCase.Output.HeartRate.Bar(118, 152));
     private static final List<Integer> ZONE_SECONDS = List.of(120, 600, 1800, 660, 120);
 
     private static final String WORKOUT_CREATE_BODY =

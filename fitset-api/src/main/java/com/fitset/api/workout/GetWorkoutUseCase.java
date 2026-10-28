@@ -23,7 +23,6 @@ import com.fitset.core.domain.user.body.BodyWeightHistory;
 import com.fitset.core.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
-import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExerciseSet;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
@@ -103,9 +102,15 @@ public class GetWorkoutUseCase {
         public record HeartRate(
                 int averageBpm,
                 @Nullable Integer maxBpm,
-                List<HeartRateBar> bars,
+                List<Bar> bars,
                 List<Integer> zoneSeconds
         ) {
+
+            public record Bar(
+                    int min,
+                    int max
+            ) {
+            }
         }
 
         public record Feed(

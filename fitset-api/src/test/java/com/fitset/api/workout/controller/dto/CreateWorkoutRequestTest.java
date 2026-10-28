@@ -6,7 +6,6 @@ import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedVisibility;
-import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
 import jakarta.validation.Validation;
@@ -49,12 +48,12 @@ class CreateWorkoutRequestTest {
                 heartRate, 피드(null, FeedVisibility.PUBLIC, false));
     }
 
-    private static CreateWorkoutUseCase.Input.HeartRate 심박(Integer averageBpm, Integer maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+    private static CreateWorkoutUseCase.Input.HeartRate 심박(Integer averageBpm, Integer maxBpm, List<CreateWorkoutUseCase.Input.HeartRate.Bar> bars, List<Integer> zoneSeconds) {
         return new CreateWorkoutUseCase.Input.HeartRate(averageBpm, maxBpm, bars, zoneSeconds);
     }
 
-    private static List<HeartRateBar> 막대(int count) {
-        return Collections.nCopies(count, new HeartRateBar(120, 150));
+    private static List<CreateWorkoutUseCase.Input.HeartRate.Bar> 막대(int count) {
+        return Collections.nCopies(count, new CreateWorkoutUseCase.Input.HeartRate.Bar(120, 150));
     }
 
     private static CreateWorkoutUseCase.Input.Feed 피드(String content, FeedVisibility visibility, Boolean hideWeight) {
@@ -147,10 +146,18 @@ class CreateWorkoutRequestTest {
 
         @Test
         void 잰_값이_없는_막대_칸은_비워도_통과한다() {
-            List<HeartRateBar> bars = new ArrayList<>(막대(40));
+            List<CreateWorkoutUseCase.Input.HeartRate.Bar> bars = new ArrayList<>(막대(40));
             bars.set(0, null);
 
             assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, bars, 구간)))).isEmpty();
+        }
+
+        @Test
+        void 막대_칸의_최저_최고가_비면_거른다() {
+            List<CreateWorkoutUseCase.Input.HeartRate.Bar> bars = new ArrayList<>(막대(40));
+            bars.set(0, new CreateWorkoutUseCase.Input.HeartRate.Bar(null, 150));
+
+            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, bars, 구간)))).isNotEmpty();
         }
 
         @Test
@@ -172,7 +179,7 @@ class CreateWorkoutRequestTest {
         @Test
         void 보낸_값을_그대로_담는다() {
             // given
-            List<HeartRateBar> bars = new ArrayList<>(막대(40));
+            List<CreateWorkoutUseCase.Input.HeartRate.Bar> bars = new ArrayList<>(막대(40));
             bars.set(39, null);
             UUID userId = UUID.randomUUID();
             CreateWorkoutUseCase.Input input =

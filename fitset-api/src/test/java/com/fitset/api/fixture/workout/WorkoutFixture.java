@@ -28,17 +28,18 @@ public final class WorkoutFixture {
 
     /** 막대 40개 중 마지막 칸은 잰 값이 없어 비어 있다. */
     public static CreateWorkoutUseCase.Input.HeartRate heartRateRequest() {
-        List<HeartRateBar> bars = new ArrayList<>(Collections.nCopies(40, new HeartRateBar(120, 150)));
+        List<CreateWorkoutUseCase.Input.HeartRate.Bar> bars =
+                new ArrayList<>(Collections.nCopies(40, new CreateWorkoutUseCase.Input.HeartRate.Bar(120, 150)));
         bars.set(39, null);
 
         return new CreateWorkoutUseCase.Input.HeartRate(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
     }
 
     public static WorkoutHeartRate heartRate(Workout workout) {
-        CreateWorkoutUseCase.Input.HeartRate heartRate = heartRateRequest();
+        List<HeartRateBar> bars = new ArrayList<>(Collections.nCopies(40, new HeartRateBar(120, 150)));
+        bars.set(39, null);
 
-        return new WorkoutHeartRate(workout, heartRate.averageBpm(), heartRate.maxBpm(), heartRate.bars(),
-                heartRate.zoneSeconds());
+        return new WorkoutHeartRate(workout, AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {

@@ -13,6 +13,7 @@ import com.fitset.core.domain.social.comment.CommentLikeCount;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExerciseSet;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
@@ -76,7 +77,7 @@ public final class GetWorkoutMapper {
                 heartRate == null ? null : new Output.HeartRate(
                         heartRate.getAverageBpm(),
                         owner ? heartRate.getMaxBpm() : null,
-                        heartRate.getBars(),
+                        toBars(heartRate.getBars()),
                         heartRate.getZoneSeconds()),
                 feed);
     }
@@ -137,5 +138,11 @@ public final class GetWorkoutMapper {
                         })
                         .toList(),
                 feed.getCreatedAt());
+    }
+
+    private static List<Output.HeartRate.Bar> toBars(List<HeartRateBar> bars) {
+        return bars.stream()
+                .map(bar -> bar == null ? null : new Output.HeartRate.Bar(bar.min(), bar.max()))
+                .toList();
     }
 }
