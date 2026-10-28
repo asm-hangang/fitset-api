@@ -1,8 +1,9 @@
 package com.fitset.admin.fixture.social;
 
-import com.fitset.admin.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
+import com.fitset.core.domain.fixture.social.FeedFixture;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.comment.FeedCommentLike;
 import com.fitset.core.domain.social.feed.Feed;

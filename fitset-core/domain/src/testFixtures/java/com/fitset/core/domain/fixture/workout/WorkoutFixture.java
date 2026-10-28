@@ -1,4 +1,4 @@
-package com.fitset.admin.fixture.workout;
+package com.fitset.core.domain.fixture.workout;
 
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.workout.Workout;
@@ -14,6 +14,10 @@ public final class WorkoutFixture {
     public static final int ACTIVE_DURATION_SECONDS = 3600;
 
     private WorkoutFixture() {}
+
+    public static Workout benchWorkout(UUID userId, UUID exerciseId) {
+        return benchWorkout(userId, exerciseId, STARTED_AT, ENDED_AT);
+    }
 
     /** 앱이 기록을 저장할 때와 같은 애그리거트 메서드로 만든 벤치프레스 두 세트 기록. */
     public static Workout benchWorkout(UUID userId, UUID exerciseId, Instant startedAt, Instant endedAt) {

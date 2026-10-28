@@ -1,5 +1,6 @@
 package com.fitset.admin.fixture.report;
 
+import com.fitset.core.domain.fixture.report.ReportFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportTargetType;
 import jakarta.persistence.EntityManager;

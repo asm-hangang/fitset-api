@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
@@ -13,6 +12,7 @@ import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -31,7 +31,7 @@ class WorkoutTest {
         @Test
         void 체중_70kg_으로_1시간_운동하면_245kcal() {
             // given
-            Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
 
             // when & then
             assertThat(workout.calories(new BigDecimal("70"))).isEqualTo(245);
@@ -146,7 +146,7 @@ class WorkoutTest {
         @Test
         void 지웠으면_WORKOUT_DELETED_예외() {
             // given
-            Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
             workout.delete();
 
             // when & then
@@ -159,7 +159,7 @@ class WorkoutTest {
         @Test
         void 지우지_않았으면_통과한다() {
             // given
-            Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
 
             // when & then
             assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();

@@ -8,11 +8,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.admin.fixture.report.ReportFixture;
-import com.fitset.admin.fixture.social.FeedFixture;
 import com.fitset.admin.social.service.FeedDeletionService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.fixture.report.ReportFixture;
+import com.fitset.core.domain.fixture.social.FeedFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportRepository;
 import com.fitset.core.domain.report.ReportStatus;

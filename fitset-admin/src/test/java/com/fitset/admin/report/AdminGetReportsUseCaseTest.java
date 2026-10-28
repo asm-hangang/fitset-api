@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.fixture.report.ReportFixture;
+import com.fitset.core.domain.fixture.report.ReportFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportRepository;

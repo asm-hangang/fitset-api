@@ -33,13 +33,6 @@ public final class FeedFixture {
         return CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input));
     }
 
-    public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
-        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate)
-                .toInput(userId);
-
-        return CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input));
-    }
-
     /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
     public static Workout benchWorkout(UUID userId) {
         Workout workout = WorkoutFixture.toWorkout(

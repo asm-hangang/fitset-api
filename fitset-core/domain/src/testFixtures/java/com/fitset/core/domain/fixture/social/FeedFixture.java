@@ -1,6 +1,6 @@
-package com.fitset.admin.fixture.social;
+package com.fitset.core.domain.fixture.social;
 
-import com.fitset.admin.fixture.workout.WorkoutFixture;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedSharing;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -17,6 +17,14 @@ public final class FeedFixture {
     /** 벤치프레스 기록과 함께 만든 공개 피드. 앱이 기록을 저장할 때처럼 심박은 숨긴다. */
     public static Feed benchFeed(UUID userId) {
         return feedOf(benchWorkoutOf(userId));
+    }
+
+    public static Feed benchFeed(UUID userId, FeedVisibility visibility, boolean hideWeight) {
+        return feedOf(benchWorkoutOf(userId), visibility, hideWeight);
+    }
+
+    public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
+        return new Feed(benchWorkoutOf(userId), null, new FeedSharing(FeedVisibility.PUBLIC, false, hideHeartRate));
     }
 
     /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
@@ -41,7 +49,7 @@ public final class FeedFixture {
         return feedOf(workout, FeedVisibility.PUBLIC, false);
     }
 
-    static Feed feedOf(Workout workout, FeedVisibility visibility, boolean hideWeight) {
+    public static Feed feedOf(Workout workout, FeedVisibility visibility, boolean hideWeight) {
         return new Feed(workout, null, new FeedSharing(visibility, hideWeight, true));
     }
 }
