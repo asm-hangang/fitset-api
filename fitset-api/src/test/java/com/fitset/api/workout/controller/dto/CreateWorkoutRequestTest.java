@@ -2,6 +2,7 @@ package com.fitset.api.workout.controller.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.social.feed.Feed;
@@ -184,7 +185,7 @@ class CreateWorkoutRequestTest {
             UUID userId = UUID.randomUUID();
             CreateWorkoutUseCase.Input input =
                     심박_요청(심박(135, 190, bars, List.of(0, 600, 1800, 900, 300))).toInput(userId);
-            Workout workout = CreateWorkoutMapper.toWorkout(input);
+            Workout workout = WorkoutFixture.toWorkout(input);
 
             // when
             WorkoutHeartRate heartRate = CreateWorkoutMapper.toHeartRate(input, workout).orElseThrow();
@@ -202,7 +203,7 @@ class CreateWorkoutRequestTest {
         void 워치_없이_한_운동이면_비어_있다() {
             CreateWorkoutUseCase.Input input = 심박_요청(null).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toHeartRate(input, CreateWorkoutMapper.toWorkout(input))).isEmpty();
+            assertThat(CreateWorkoutMapper.toHeartRate(input, WorkoutFixture.toWorkout(input))).isEmpty();
         }
     }
 
@@ -217,7 +218,7 @@ class CreateWorkoutRequestTest {
                     요청(List.of(종목(List.of(기본_세트()))), 피드("오운완", FeedVisibility.PRIVATE, true)).toInput(userId);
 
             // when
-            Feed feed = CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input));
+            Feed feed = CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input));
 
             // then
             assertThat(feed.getUserId()).isEqualTo(userId);
@@ -231,7 +232,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null)).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input)).isHideWeight()).isFalse();
+            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).isHideWeight()).isFalse();
         }
 
         @Test
@@ -239,7 +240,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, null)).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input)).isHideHeartRate()).isTrue();
+            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).isHideHeartRate()).isTrue();
         }
 
         @Test
@@ -247,7 +248,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, false)).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input)).isHideHeartRate()).isFalse();
+            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).isHideHeartRate()).isFalse();
         }
     }
 }

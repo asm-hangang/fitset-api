@@ -15,7 +15,6 @@ import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
-import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -50,7 +49,7 @@ class AdminUpdateExerciseUseCaseTest {
 
     private AdminUpdateExerciseUseCase.Input input(List<UUID> primaryIds, List<UUID> secondaryIds) {
         return new AdminUpdateExerciseUseCase.Input(exerciseId, "인클라인 벤치프레스", Difficulty.ADVANCED,
-                ExerciseType.WEIGHT_AND_REPS, equipmentId, primaryIds, secondaryIds,
+                equipmentId, primaryIds, secondaryIds,
                 List.of(new AdminUpdateExerciseUseCase.Input.Instruction(1, "벤치를 세우고 민다.")));
     }
 

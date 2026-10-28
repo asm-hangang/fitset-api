@@ -69,7 +69,6 @@ public class Exercise extends BaseEntity {
     public void update(
             String name,
             Difficulty difficulty,
-            ExerciseType exerciseType,
             UUID equipmentId,
             List<Instruction> instructions
     ) {
@@ -77,7 +76,6 @@ public class Exercise extends BaseEntity {
         verifyInstructions(instructions);
         this.name = name;
         this.difficulty = difficulty;
-        this.exerciseType = exerciseType;
         this.equipmentId = equipmentId;
         this.instructions = instructions;
         markUpdated();

@@ -262,7 +262,6 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
                                 {
                                   "name": "벤치 프레스",
                                   "difficulty": "INTERMEDIATE",
-                                  "exerciseType": "WEIGHT_AND_REPS",
                                   "equipmentId": "%s",
                                   "primaryMuscleIds": ["%s"],
                                   "secondaryMuscleIds": ["%s"],
@@ -275,14 +274,13 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("admin-exercise-update", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("종목 수정")
-                        .description("이름·난이도·기록 방식·장비·주동근/협력근·동작 설명을 통째로 바꾼다. 썸네일·영상은 바꾸지 않는다. "
+                        .description("이름·난이도·장비·주동근/협력근·동작 설명을 통째로 바꾼다. 기록 방식·썸네일·영상은 바꾸지 않는다. "
                                 + "없는 종목·장비·근육이면 각각 404 EXERCISE_NOT_FOUND·EQUIPMENT_NOT_FOUND·MUSCLE_NOT_FOUND, "
                                 + "주동근이 비거나 주동근과 협력근이 겹치면 400 INVALID_REQUEST.")
                         .pathParameters(parameterWithName("exerciseId").description("종목 ID"))
                         .requestFields(
                                 fieldWithPath("name").type(STRING).description("종목 이름. 필수, 최대 255자"),
                                 fieldWithPath("difficulty").type(STRING).description("난이도. 필수(BEGINNER·INTERMEDIATE·ADVANCED)"),
-                                fieldWithPath("exerciseType").type(STRING).description("기록 방식. 필수(WEIGHT_AND_REPS·REPS_ONLY·DURATION)"),
                                 fieldWithPath("equipmentId").type(STRING).description("장비 ID. 필수"),
                                 fieldWithPath("primaryMuscleIds").type(ARRAY).description("주동근 ID 목록. 필수, 1개 이상"),
                                 fieldWithPath("secondaryMuscleIds").type(ARRAY).description("협력근 ID 목록. 필수, 비어 있어도 된다"),

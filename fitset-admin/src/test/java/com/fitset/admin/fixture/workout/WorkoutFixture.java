@@ -1,5 +1,6 @@
 package com.fitset.admin.fixture.workout;
 
+import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExercise;
 import java.math.BigDecimal;
@@ -18,8 +19,8 @@ public final class WorkoutFixture {
     public static Workout benchWorkout(UUID userId, UUID exerciseId, Instant startedAt, Instant endedAt) {
         Workout workout = new Workout(userId, UUID.randomUUID(), null, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
         WorkoutExercise exercise = workout.addExercise(exerciseId);
-        exercise.addSet(new BigDecimal("60.00"), 10, 45, 90);
-        exercise.addSet(new BigDecimal("60.00"), 8, 40, 0);
+        exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, 45, 90);
+        exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 8, 40, 0);
         return workout;
     }
 }

@@ -14,6 +14,15 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
 
     List<Exercise> findAllByIdIn(Collection<UUID> ids);
 
+    default List<Exercise> getAllByIdIn(Collection<UUID> ids) {
+        List<Exercise> exercises = findAllByIdIn(ids);
+        if (exercises.size() != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+        }
+
+        return exercises;
+    }
+
     long countByIdIn(Collection<UUID> ids);
 
     default void verifyAllExistByIdIn(Collection<UUID> ids) {

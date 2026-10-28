@@ -16,6 +16,7 @@ import com.fitset.admin.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategory;
@@ -231,7 +232,6 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
                                     {
                                       "name": "인클라인 벤치프레스",
                                       "difficulty": "ADVANCED",
-                                      "exerciseType": "WEIGHT_AND_REPS",
                                       "equipmentId": "%s",
                                       "primaryMuscleIds": ["%s"],
                                       "secondaryMuscleIds": ["%s"],
@@ -256,6 +256,35 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 기록_방식은_보내도_바뀌지_않는다() throws Exception {
+            // given
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            UUID chestId = em.createQuery("select m.id from MuscleCategory m where m.name = '가슴'", UUID.class)
+                    .getSingleResult();
+
+            // when
+            mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
+                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "name": "벤치프레스",
+                                      "difficulty": "ADVANCED",
+                                      "exerciseType": "DURATION",
+                                      "equipmentId": "%s",
+                                      "primaryMuscleIds": ["%s"],
+                                      "secondaryMuscleIds": [],
+                                      "instructions": [{ "stepOrder": 1, "content": "민다." }]
+                                    }""".formatted(bench.getEquipmentId(), chestId)))
+                    .andExpect(status().isNoContent());
+
+            // then
+            em.flush();
+            em.clear();
+            assertThat(em.find(Exercise.class, bench.getId()).getExerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
+        }
+
+        @Test
         void 없는_근육을_넣으면_404_MUSCLE_NOT_FOUND_이고_매핑을_건드리지_않는다() throws Exception {
             // given
             Exercise bench = ExercisePersister.persistBenchPress(em);
@@ -268,7 +297,6 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
                                     {
                                       "name": "벤치프레스",
                                       "difficulty": "ADVANCED",
-                                      "exerciseType": "WEIGHT_AND_REPS",
                                       "equipmentId": "%s",
                                       "primaryMuscleIds": ["%s"],
                                       "secondaryMuscleIds": [],

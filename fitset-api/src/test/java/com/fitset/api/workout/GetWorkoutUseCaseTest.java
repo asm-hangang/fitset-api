@@ -30,8 +30,8 @@ import com.fitset.core.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExerciseSet;
+import com.fitset.core.domain.workout.WorkoutExerciseSetRepository;
 import com.fitset.core.domain.workout.WorkoutHeartRateRepository;
-import com.fitset.core.domain.workout.WorkoutQueryDslRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -50,7 +50,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GetWorkoutUseCaseTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
-    @Mock WorkoutQueryDslRepository workoutQueryDslRepository;
+    @Mock WorkoutExerciseSetRepository workoutExerciseSetRepository;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock ExerciseRepository exerciseRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
@@ -162,7 +162,10 @@ class GetWorkoutUseCaseTest {
             피드가_없다();
             종목_정보가_있다();
             WorkoutExerciseSet firstSet = workout.getExercises().getFirst().getSets().getFirst();
-            given(workoutQueryDslRepository.findBestSets(owner, List.of(bench))).willReturn(List.of(firstSet));
+            given(workoutExerciseSetRepository
+                    .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
+                            owner, bench.getId()))
+                    .willReturn(Optional.of(firstSet));
 
             GetWorkoutUseCase.Output output = 조회(owner);
 

@@ -3,6 +3,7 @@ package com.fitset.core.domain.workout;
 import com.fitset.core.domain.common.BaseEntity;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.ExerciseType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -51,14 +52,15 @@ public class WorkoutExerciseSet extends BaseEntity {
     @Column(name = "rest", nullable = false)
     private int rest;
 
-    @Column(name = "one_rep_max", precision = 10, scale = 2)
-    private @Nullable BigDecimal oneRepMax;
+    @Column(name = "record_value", precision = 10, scale = 2)
+    private @Nullable BigDecimal recordValue;
 
     WorkoutExerciseSet(
             WorkoutExercise workoutExercise,
             UUID userId,
             UUID exerciseId,
             int sortOrder,
+            ExerciseType exerciseType,
             @Nullable BigDecimal weight,
             @Nullable Integer reps,
             @Nullable Integer duration,
@@ -73,7 +75,19 @@ public class WorkoutExerciseSet extends BaseEntity {
         this.reps = reps;
         this.duration = duration;
         this.rest = rest;
-        this.oneRepMax = oneRepMaxOf(weight, reps);
+        this.recordValue = recordValueOf(exerciseType);
+    }
+
+    WorkoutExerciseSet(WorkoutExercise workoutExercise, UUID userId, UUID exerciseId, int sortOrder, WorkoutExerciseSet source) {
+        this.workoutExercise = workoutExercise;
+        this.userId = userId;
+        this.exerciseId = exerciseId;
+        this.sortOrder = sortOrder;
+        this.weight = source.weight;
+        this.reps = source.reps;
+        this.duration = source.duration;
+        this.rest = source.rest;
+        this.recordValue = source.recordValue;
     }
 
     private static void verifyNotNegative(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
@@ -91,7 +105,7 @@ public class WorkoutExerciseSet extends BaseEntity {
         return weight.multiply(BigDecimal.valueOf(reps));
     }
 
-    private static @Nullable BigDecimal oneRepMaxOf(@Nullable BigDecimal weight, @Nullable Integer reps) {
+    public @Nullable BigDecimal oneRepMax() {
         if (weight == null || reps == null) {
             return null;
         }
@@ -101,5 +115,18 @@ public class WorkoutExerciseSet extends BaseEntity {
 
         return weight.multiply(BigDecimal.valueOf(EPLEY_REP_BASE + reps))
                 .divide(BigDecimal.valueOf(EPLEY_REP_BASE), ONE_REP_MAX_SCALE, RoundingMode.HALF_UP);
+    }
+
+    private @Nullable BigDecimal recordValueOf(ExerciseType exerciseType) {
+        BigDecimal measured = switch (exerciseType) {
+            case WEIGHT_AND_REPS -> oneRepMax();
+            case REPS_ONLY -> reps == null ? null : BigDecimal.valueOf(reps);
+            case DURATION -> duration == null ? null : BigDecimal.valueOf(duration);
+        };
+        if (measured == null || measured.signum() <= 0) {
+            return null;
+        }
+
+        return measured;
     }
 }

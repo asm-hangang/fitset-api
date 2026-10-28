@@ -69,7 +69,7 @@ public final class GetWorkoutMapper {
                                                     set.getReps(),
                                                     set.getDuration(),
                                                     set.getRest(),
-                                                    weightHidden ? null : set.getOneRepMax(),
+                                                    weightHidden ? null : set.oneRepMax(),
                                                     personalRecordSetIds.contains(set.getId())))
                                             .toList());
                         })

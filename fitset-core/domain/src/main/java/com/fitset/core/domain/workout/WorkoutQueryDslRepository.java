@@ -1,20 +1,14 @@
 package com.fitset.core.domain.workout;
 
 import static com.fitset.core.domain.workout.QWorkout.workout;
-import static com.fitset.core.domain.workout.QWorkoutExercise.workoutExercise;
-import static com.fitset.core.domain.workout.QWorkoutExerciseSet.workoutExerciseSet;
 
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.exercise.Exercise;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -59,36 +53,5 @@ public class WorkoutQueryDslRepository {
                 rows.stream().limit(pageQuery.limit()).toList(),
                 pageQuery.toPageRequest(),
                 rows.size() > pageQuery.limit());
-    }
-
-    public List<WorkoutExerciseSet> findBestSets(UUID userId, Collection<Exercise> exercises) {
-        List<WorkoutExerciseSet> bestSets = new ArrayList<>();
-        for (Exercise target : exercises) {
-            BooleanExpression recorded = switch (target.getExerciseType()) {
-                case WEIGHT_AND_REPS -> workoutExerciseSet.oneRepMax.gt(BigDecimal.ZERO);
-                case REPS_ONLY -> workoutExerciseSet.reps.gt(0);
-                case DURATION -> workoutExerciseSet.duration.gt(0);
-            };
-            OrderSpecifier<?> bestFirst = switch (target.getExerciseType()) {
-                case WEIGHT_AND_REPS -> workoutExerciseSet.oneRepMax.desc();
-                case REPS_ONLY -> workoutExerciseSet.reps.desc();
-                case DURATION -> workoutExerciseSet.duration.desc();
-            };
-            WorkoutExerciseSet best = queryFactory
-                    .selectFrom(workoutExerciseSet)
-                    .join(workoutExerciseSet.workoutExercise, workoutExercise)
-                    .join(workoutExercise.workout, workout)
-                    .where(workoutExerciseSet.userId.eq(userId),
-                            workoutExerciseSet.exerciseId.eq(target.getId()),
-                            workout.deletedAt.isNull(),
-                            recorded)
-                    .orderBy(bestFirst, workoutExerciseSet.createdAt.asc(), workoutExerciseSet.id.asc())
-                    .fetchFirst();
-            if (best != null) {
-                bestSets.add(best);
-            }
-        }
-
-        return bestSets;
     }
 }

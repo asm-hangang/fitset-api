@@ -79,7 +79,7 @@ class CreateReportUseCaseTest {
         private Feed 피드가_있다() {
             CreateWorkoutUseCase.Input workoutInput = WorkoutFixture
                     .benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID()).toInput(author);
-            Workout workout = CreateWorkoutMapper.toWorkout(workoutInput);
+            Workout workout = WorkoutFixture.toWorkout(workoutInput);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
             Feed feed = CreateWorkoutMapper.toFeed(workoutInput, workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));

@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
@@ -30,7 +30,7 @@ class WorkoutTest {
         @Test
         void 체중_70kg_으로_1시간_운동하면_245kcal() {
             // given
-            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
             // when & then
             assertThat(workout.calories(new BigDecimal("70"))).isEqualTo(245);
@@ -55,10 +55,10 @@ class WorkoutTest {
             // given
             Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
-            workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
+            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
             WorkoutExercise second = workout.addExercise(UUID.randomUUID());
-            second.addSet(new BigDecimal("40"), 8, null, 90);
-            second.addSet(new BigDecimal("40"), 8, null, 0);
+            second.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("40"), 8, null, 90);
+            second.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("40"), 8, null, 0);
 
             // when & then
             assertThat(workout.setCount()).isEqualTo(3);
@@ -78,10 +78,10 @@ class WorkoutTest {
         void 세트를_더할_때마다_쌓인다() {
             // given
             Workout workout = 빈_운동_기록();
-            workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
+            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
             WorkoutExercise second = workout.addExercise(UUID.randomUUID());
-            second.addSet(new BigDecimal("40"), 8, null, 90);
-            second.addSet(new BigDecimal("40"), 8, null, 0);
+            second.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("40"), 8, null, 90);
+            second.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("40"), 8, null, 0);
 
             // when & then
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("1240");
@@ -92,8 +92,8 @@ class WorkoutTest {
             // given
             Workout workout = 빈_운동_기록();
             WorkoutExercise exercise = workout.addExercise(UUID.randomUUID());
-            exercise.addSet(null, 12, null, 60);
-            exercise.addSet(null, null, 45, 60);
+            exercise.addSet(ExerciseType.REPS_ONLY, null, 12, null, 60);
+            exercise.addSet(ExerciseType.DURATION, null, null, 45, 60);
 
             // when & then
             assertThat(workout.getTotalVolume()).isEqualByComparingTo("0");
@@ -103,9 +103,9 @@ class WorkoutTest {
         void 다른_기록으로_바꾸면_바꾼_기록의_세트로_다시_센다() {
             // given
             Workout workout = 빈_운동_기록();
-            workout.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60"), 10, null, 90);
+            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
             Workout source = 빈_운동_기록();
-            source.addExercise(UUID.randomUUID()).addSet(new BigDecimal("100"), 5, null, 90);
+            source.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("100"), 5, null, 90);
 
             // when
             workout.replaceWith(source);
@@ -116,12 +116,36 @@ class WorkoutTest {
     }
 
     @Nested
+    class 다른_기록으로_바꿔도_세트의_최고_기록_비교값은_그대로다 {
+
+        private Workout 빈_운동_기록() {
+            return new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT, WorkoutFixture.ACTIVE_DURATION_SECONDS);
+        }
+
+        @Test
+        void 바꾼_기록의_세트가_비교값을_그대로_가져온다() {
+            // given
+            Workout workout = 빈_운동_기록();
+            Workout source = 빈_운동_기록();
+            source.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, 40, 60);
+
+            // when
+            workout.replaceWith(source);
+
+            // then
+            assertThat(workout.getExercises().getFirst().getSets().getFirst().getRecordValue())
+                    .isEqualByComparingTo("12");
+        }
+    }
+
+    @Nested
     class 지운_운동_기록은_다시_만들_수_없다 {
 
         @Test
         void 지웠으면_WORKOUT_DELETED_예외() {
             // given
-            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
             workout.delete();
 
             // when & then
@@ -134,7 +158,7 @@ class WorkoutTest {
         @Test
         void 지우지_않았으면_통과한다() {
             // given
-            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
             // when & then
             assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();
@@ -154,8 +178,8 @@ class WorkoutTest {
             UUID shoulderId = UUID.randomUUID();
             Instant startedAt = Instant.parse("2026-07-03T09:00:00Z");
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
-            workout.addExercise(benchId).addSet(new BigDecimal("60.00"), 10, null, 0);
-            workout.addExercise(dipsId).addSet(null, 12, null, 0);
+            workout.addExercise(benchId).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
+            workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
             List<ExerciseMuscle> exerciseMuscles = List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
@@ -189,10 +213,10 @@ class WorkoutTest {
             Instant startedAt = Instant.parse("2026-07-03T09:00:00Z");
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
             WorkoutExercise bench = workout.addExercise(benchId);
-            bench.addSet(new BigDecimal("60.00"), 10, null, 0);
-            bench.addSet(new BigDecimal("60.00"), 10, null, 0);
-            bench.addSet(new BigDecimal("60.00"), 10, null, 0);
-            workout.addExercise(dipsId).addSet(null, 12, null, 0);
+            bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
+            bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
+            bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
+            workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
             List<ExerciseMuscle> exerciseMuscles = List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
@@ -220,7 +244,7 @@ class WorkoutTest {
 
         private Workout 기록(Instant startedAt) {
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
-            workout.addExercise(benchId).addSet(new BigDecimal("60.00"), 10, null, 0);
+            workout.addExercise(benchId).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
 
             return workout;
         }
@@ -278,10 +302,10 @@ class WorkoutTest {
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600)
                     .addExercise(UUID.randomUUID());
             for (int i = 0; i < 100; i++) {
-                exercise.addSet(new BigDecimal("60.00"), 10, null, 60);
+                exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 60);
             }
 
-            assertThatThrownBy(() -> exercise.addSet(new BigDecimal("60.00"), 10, null, 60))
+            assertThatThrownBy(() -> exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 60))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -308,7 +332,7 @@ class WorkoutTest {
 
         @Test
         void 무게가_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("-1.00"), 10, null, 60))
+            assertThatThrownBy(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("-1.00"), 10, null, 60))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -316,7 +340,7 @@ class WorkoutTest {
 
         @Test
         void 횟수가_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("60.00"), -1, null, 60))
+            assertThatThrownBy(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), -1, null, 60))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -324,7 +348,7 @@ class WorkoutTest {
 
         @Test
         void 휴식_시간이_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("60.00"), 10, null, -1))
+            assertThatThrownBy(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, -1))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -332,7 +356,7 @@ class WorkoutTest {
 
         @Test
         void 값이_없으면_통과한다() {
-            assertThatCode(() -> 종목().addSet(null, null, null, 0)).doesNotThrowAnyException();
+            assertThatCode(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, null, null, null, 0)).doesNotThrowAnyException();
         }
     }
 }

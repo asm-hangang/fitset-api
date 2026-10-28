@@ -11,18 +11,21 @@ import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseRepository;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,7 +39,7 @@ class CreateWorkoutUseCaseTest {
     @Mock FeedRepository feedRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock RoutineRepository routineRepository;
-    @Mock ExerciseRepository exerciseRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
     @InjectMocks CreateWorkoutUseCase createWorkoutUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -46,6 +49,8 @@ class CreateWorkoutUseCaseTest {
 
     private void 처음_보내는_요청이다(CreateWorkoutUseCase.Input input) {
         given(workoutRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.empty());
+        given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
+                .willReturn(List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID())));
         given(workoutRepository.save(any())).willAnswer(invocation -> {
             Workout workout = invocation.getArgument(0);
             ReflectionTestUtils.setField(workout, "id", workoutId);
@@ -82,7 +87,7 @@ class CreateWorkoutUseCaseTest {
             createWorkoutUseCase.execute(input);
 
             verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
-            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
+            verify(exerciseRepository).getAllByIdIn(Set.of(exerciseId));
         }
 
         @Test
