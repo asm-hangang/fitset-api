@@ -1,8 +1,9 @@
 package com.fitset.api.auth.consent;
 
-import com.fitset.api.auth.consent.mapper.GetConsentsMapper;
+import com.fitset.core.domain.auth.consent.ConsentType;
 import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.auth.consent.UserConsentRepository;
+import com.fitset.core.domain.auth.consent.UserConsents;
 import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.List;
 import java.util.UUID;
@@ -36,8 +37,15 @@ public class GetConsentsUseCase {
     public Output execute(Input input) {
         boolean consentRequired =
                 !userConsentRepository.existsByUserIdAndVersion(input.loginUserId(), consentProperties.version());
-        List<UserConsent> latestConsents = userConsentRepository.findLatestByUserId(input.loginUserId());
+        List<UserConsent> latest = userConsentRepository.findLatestByUserId(input.loginUserId());
+        UserConsents latestConsents = new UserConsents(latest);
 
-        return GetConsentsMapper.toOutput(consentProperties.version(), consentRequired, latestConsents);
+        return new Output(
+                consentProperties.version(),
+                consentRequired,
+                latestConsents.isAgreed(ConsentType.AGE_OVER_14),
+                latestConsents.isAgreed(ConsentType.TERMS),
+                latestConsents.isAgreed(ConsentType.SENSITIVE_HEALTH),
+                latestConsents.isAgreed(ConsentType.ANALYTICS));
     }
 }

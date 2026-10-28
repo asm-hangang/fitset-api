@@ -6,8 +6,8 @@ import com.fitset.core.domain.auth.account.RegisteredUser;
 import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.account.UserRepository;
-import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.auth.consent.UserConsentRepository;
+import com.fitset.core.domain.auth.consent.UserConsents;
 import com.fitset.core.domain.auth.token.AppleToken;
 import com.fitset.core.domain.auth.token.AppleTokenRepository;
 import com.fitset.core.domain.auth.token.AuthToken;
@@ -17,7 +17,6 @@ import com.fitset.core.domain.user.profile.UserProfileRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.infra.oauth.AppleTokenClient;
 import com.fitset.core.infra.oauth.SocialIdentityVerifier;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -116,9 +115,9 @@ public class LoginUseCase {
         verifyCurrentVersion(consent.version());
 
         SocialUser user = userRepository.save(new SocialUser(provider, identity.providerUserId(), identity.email()));
-        List<UserConsent> consents = UserConsent.of(user.getId(), consent.version(),
+        UserConsents consents = UserConsents.of(user.getId(), consent.version(),
                 consent.ageOver14(), consent.terms(), consent.sensitiveHealth(), consent.analytics());
-        userConsentRepository.saveAll(consents);
+        userConsentRepository.saveAll(consents.values());
 
         return user;
     }
