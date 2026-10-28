@@ -8,11 +8,11 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.recovery.ExerciseLoad;
 import com.fitset.core.domain.recovery.MuscleFatigue;
 import com.fitset.core.domain.recovery.MuscleRecovery;
-import com.fitset.core.domain.recovery.MuscleRecoveryQueryDslRepository;
 import com.fitset.core.domain.recovery.RecoveryCapacity;
 import com.fitset.core.domain.recovery.RecoveryWindow;
 import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
+import com.fitset.core.domain.workout.WorkoutExerciseSetRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -25,10 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GetMuscleRecoveriesUseCase {
 
-    private final MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final UserProfileRepository userProfileRepository;
+    private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
 
     public record Input(
             UUID loginUserId
@@ -54,8 +54,8 @@ public class GetMuscleRecoveriesUseCase {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         RecoveryWindow window = RecoveryWindow.of(muscles, now);
 
-        List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(
-                input.loginUserId(), window);
+        List<ExerciseLoad> loads = workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
+                input.loginUserId(), window.from(), window.to());
         List<UUID> exerciseIds = exerciseIdsOf(loads);
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
 

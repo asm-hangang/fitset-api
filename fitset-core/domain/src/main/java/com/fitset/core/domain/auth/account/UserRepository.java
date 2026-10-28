@@ -2,6 +2,9 @@ package com.fitset.core.domain.auth.account;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.stats.DailySignup;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +40,13 @@ public interface UserRepository extends Repository<SocialUser, UUID> {
     }
 
     long count();
+
+    @Query("""
+            select new com.fitset.core.domain.stats.DailySignup(cast(u.createdAt + 9 hour as LocalDate), count(u))
+            from SocialUser u
+            where u.createdAt >= :since
+            group by cast(u.createdAt + 9 hour as LocalDate)""")
+    List<DailySignup> findDailySignupsSince(@Param("since") Instant since);
 
     SocialUser save(SocialUser user);
 

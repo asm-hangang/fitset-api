@@ -9,7 +9,6 @@ import com.fitset.core.domain.stats.DailyMetrics;
 import com.fitset.core.domain.stats.DailySignup;
 import com.fitset.core.domain.stats.DailyWorkout;
 import com.fitset.core.domain.stats.MetricsPeriod;
-import com.fitset.core.domain.stats.ServiceMetricsQueryDslRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminGetDashboardUseCase {
 
-    private final ServiceMetricsQueryDslRepository serviceMetricsQueryDslRepository;
     private final UserRepository userRepository;
     private final WorkoutRepository workoutRepository;
     private final FeedRepository feedRepository;
@@ -58,8 +56,8 @@ public class AdminGetDashboardUseCase {
         long totalFeedCount = feedRepository.count();
         long receivedReportCount = reportRepository.countByStatus(ReportStatus.RECEIVED);
 
-        List<DailySignup> dailySignups = serviceMetricsQueryDslRepository.findDailySignups(period);
-        List<DailyWorkout> dailyWorkouts = serviceMetricsQueryDslRepository.findDailyWorkouts(period);
+        List<DailySignup> dailySignups = userRepository.findDailySignupsSince(period.startInclusive());
+        List<DailyWorkout> dailyWorkouts = workoutRepository.findDailyWorkoutsSince(period.startInclusive());
         DailyMetrics dailyMetrics = DailyMetrics.of(period, dailySignups, dailyWorkouts);
 
         return AdminGetDashboardMapper.toOutput(

@@ -2,6 +2,7 @@ package com.fitset.core.domain.workout;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.stats.DailyWorkout;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -31,6 +32,14 @@ public interface WorkoutRepository extends Repository<Workout, UUID> {
     long countByUserIdAndDeletedAtIsNull(UUID userId);
 
     long countByDeletedAtIsNull();
+
+    @Query("""
+            select new com.fitset.core.domain.stats.DailyWorkout(
+                cast(w.startedAt + 9 hour as LocalDate), count(w), count(distinct w.userId))
+            from Workout w
+            where w.startedAt >= :since and w.deletedAt is null
+            group by cast(w.startedAt + 9 hour as LocalDate)""")
+    List<DailyWorkout> findDailyWorkoutsSince(@Param("since") Instant since);
 
     @Query("select w.startedAt from Workout w where w.userId = :userId and w.deletedAt is null")
     List<Instant> findStartedAtByUserId(UUID userId);

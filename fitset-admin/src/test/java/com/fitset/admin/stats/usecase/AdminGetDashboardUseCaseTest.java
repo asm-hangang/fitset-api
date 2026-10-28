@@ -10,7 +10,6 @@ import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.stats.DailySignup;
 import com.fitset.core.domain.stats.DailyWorkout;
 import com.fitset.core.domain.stats.MetricsPeriod;
-import com.fitset.core.domain.stats.ServiceMetricsQueryDslRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,9 +23,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class AdminGetDashboardUseCaseTest {
-
-    @Mock
-    ServiceMetricsQueryDslRepository serviceMetricsQueryDslRepository;
 
     @Mock
     UserRepository userRepository;
@@ -51,11 +47,11 @@ class AdminGetDashboardUseCaseTest {
         @Test
         void 전체_수와_일별_지표의_오늘_최근_7일_값을_모아_준다() {
             // given
-            given(serviceMetricsQueryDslRepository.findDailySignups(any())).willReturn(List.of(
+            given(userRepository.findDailySignupsSince(any())).willReturn(List.of(
                     new DailySignup(dates.get(22), 5),
                     new DailySignup(dates.get(23), 2),
                     new DailySignup(dates.getLast(), 3)));
-            given(serviceMetricsQueryDslRepository.findDailyWorkouts(any()))
+            given(workoutRepository.findDailyWorkoutsSince(any()))
                     .willReturn(List.of(new DailyWorkout(dates.getLast(), 8, 6)));
             given(userRepository.count()).willReturn(100L);
 
