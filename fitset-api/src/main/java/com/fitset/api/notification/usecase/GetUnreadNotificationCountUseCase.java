@@ -24,6 +24,7 @@ public class GetUnreadNotificationCountUseCase {
     }
 
     public Output execute(Input input) {
-        return new Output(notificationRepository.countByRecipientIdAndReadAtIsNull(input.loginUserId()));
+        long unreadCount = notificationRepository.countByRecipientIdAndReadAtIsNull(input.loginUserId());
+        return new Output(unreadCount);
     }
 }

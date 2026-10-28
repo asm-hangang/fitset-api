@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -58,9 +59,12 @@ public class CreateRoutineUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        exerciseRepository.verifyAllExistByIdIn(
-                input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet()));
+        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
-        return new Output(routineRepository.save(CreateRoutineMapper.toRoutine(input)).getId());
+        Routine routine = routineRepository.save(newRoutine);
+
+        return new Output(routine.getId());
     }
 }

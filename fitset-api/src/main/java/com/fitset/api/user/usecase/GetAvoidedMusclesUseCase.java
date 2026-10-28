@@ -36,10 +36,10 @@ public class GetAvoidedMusclesUseCase {
     }
 
     public Output execute(Input input) {
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(
-                userAvoidedMuscleRepository.findAllByUserId(input.loginUserId()).stream()
+        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(input.loginUserId()).stream()
                         .map(UserAvoidedMuscle::getMuscleId)
-                        .toList());
+                        .toList();
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return GetAvoidedMusclesMapper.toOutput(muscles);
     }

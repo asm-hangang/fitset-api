@@ -88,6 +88,8 @@ public class LoginUseCase {
                 .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
                 .apply(refreshToken));
         AuthToken token = tokenIssueService.issue(userId);
+        boolean hasProfile = userProfileRepository.existsByUserId(userId);
+        boolean consentRequired = !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version());
 
         return new Output(
                 TOKEN_TYPE,
@@ -95,8 +97,8 @@ public class LoginUseCase {
                 token.refreshToken(),
                 token.accessTokenExpiresIn(),
                 registeredUser.isNew(),
-                userProfileRepository.existsByUserId(userId),
-                !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version()),
+                hasProfile,
+                consentRequired,
                 new Output.User(
                         userId, registeredUser.user().getProvider().name(), registeredUser.user().getEmail()));
     }

@@ -20,7 +20,7 @@ public final class GetFeedsMapper {
     private GetFeedsMapper() {
     }
 
-    public static List<Output.Feed> toFeeds(
+    public static Output toOutput(
             UUID viewerId,
             List<Feed> feeds,
             List<Workout> workouts,
@@ -29,7 +29,8 @@ public final class GetFeedsMapper {
             List<UserProfile> authors,
             List<FeedCount> likeCounts,
             List<FeedCount> commentCounts,
-            List<UUID> likedFeedIds
+            List<UUID> likedFeedIds,
+            boolean hasNext
     ) {
         Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> profileByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
@@ -37,7 +38,7 @@ public final class GetFeedsMapper {
         Map<UUID, Long> commentCountByFeedId = commentCounts.stream().collect(toMap(FeedCount::feedId, FeedCount::count));
         Set<UUID> likedFeedIdSet = Set.copyOf(likedFeedIds);
 
-        return feeds.stream()
+        return new Output(feeds.stream()
                 .map(feed -> {
                     Workout workout = workoutById.get(feed.getWorkoutId());
                     UserProfile author = profileByUserId.get(feed.getUserId());
@@ -70,6 +71,7 @@ public final class GetFeedsMapper {
                             commentCountByFeedId.getOrDefault(feed.getId(), 0L),
                             feed.getCreatedAt());
                 })
-                .toList();
+                .toList(),
+                hasNext);
     }
 }

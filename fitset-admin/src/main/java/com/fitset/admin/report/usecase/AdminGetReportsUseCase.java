@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,10 +57,10 @@ public class AdminGetReportsUseCase {
     }
 
     public Output execute(Input input) {
-        Slice<Report> reports = reportRepository.findPageByStatus(
-                input.status(), PageQuery.of(input.page(), input.limit()).toPageRequest());
-        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(
-                reports.getContent().stream().map(Report::getReporterId).toList());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<Report> reports = reportRepository.findPageByStatus(input.status(), pageRequest);
+        List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
+        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 
         return AdminGetReportsMapper.toOutput(reports, reporterProfiles);
     }

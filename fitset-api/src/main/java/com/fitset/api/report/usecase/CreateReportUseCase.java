@@ -1,5 +1,7 @@
 package com.fitset.api.report.usecase;
 
+import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.report.Report;
@@ -14,6 +16,7 @@ import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -52,9 +55,10 @@ public class CreateReportUseCase {
                 Feed feed = feedRepository.getById(input.targetId());
                 UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
                 Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-                String title = workout.title(
-                        exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
-                        muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()));
+                List<ExerciseMuscle> exerciseMuscles =
+                        exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+                List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+                String title = workout.title(exerciseMuscles, muscles);
                 yield new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
                         author.getNickname(), title, feed.getContent(), input.reason(), input.detail());
             }

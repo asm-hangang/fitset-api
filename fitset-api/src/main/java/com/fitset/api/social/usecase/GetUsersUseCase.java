@@ -11,6 +11,7 @@ import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,8 +51,9 @@ public class GetUsersUseCase {
         if (input.nickname().isBlank()) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameContaining(
-                input.nickname().strip(), input.loginUserId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
+                input.nickname().strip(), input.loginUserId(), pageRequest);
         List<UUID> userIds = profiles.getContent().stream().map(UserProfile::getUserId).toList();
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), userIds);

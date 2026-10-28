@@ -29,7 +29,9 @@ public class CreateBodyWeightHistoryUseCase {
     }
 
     public Output execute(Input input) {
-        return new Output(bodyWeightHistoryRepository.save(
-                new BodyWeightHistory(input.loginUserId(), input.weight(), input.measuredAt())).getId());
+        BodyWeightHistory history = bodyWeightHistoryRepository.save(
+                new BodyWeightHistory(input.loginUserId(), input.weight(), input.measuredAt()));
+
+        return new Output(history.getId());
     }
 }

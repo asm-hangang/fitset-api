@@ -42,10 +42,11 @@ public class RefreshTokenUseCase {
 
         String rotated = refreshTokenGenerator.generate();
         refreshToken.apply(rotated, refreshTokenGenerator.expiresAt());
+        String accessToken = jwtProvider.createAccessToken(refreshToken.getUserId());
 
         return new Output(
                 TOKEN_TYPE,
-                jwtProvider.createAccessToken(refreshToken.getUserId()),
+                accessToken,
                 rotated,
                 jwtProvider.getAccessTokenTtlSeconds());
     }

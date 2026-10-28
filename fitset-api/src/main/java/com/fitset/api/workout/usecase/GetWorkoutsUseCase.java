@@ -56,13 +56,15 @@ public class GetWorkoutsUseCase {
     }
 
     public Output execute(Input input) {
+        PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
                 input.loginUserId(), input.yearMonth(), input.routineId(), input.updatedSince(),
-                PageQuery.of(input.page(), input.limit()));
-        List<Routine> routines = routineRepository.findAllByIdIn(workouts.getContent().stream()
+                pageQuery);
+        List<UUID> routineIds = workouts.getContent().stream()
                 .map(Workout::getRoutineId)
                 .filter(Objects::nonNull)
-                .toList());
+                .toList();
+        List<Routine> routines = routineRepository.findAllByIdIn(routineIds);
 
         return GetWorkoutsMapper.toOutput(workouts, routines);
     }

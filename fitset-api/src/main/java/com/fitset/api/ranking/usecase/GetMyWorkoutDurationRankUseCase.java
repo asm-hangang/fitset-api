@@ -42,9 +42,11 @@ public class GetMyWorkoutDurationRankUseCase {
         if (duration == null) {
             return new Output(null, 0, participantCount);
         }
+        int rank =
+                workoutDurationRankingQueryDslRepository.countAhead(input.loginUserId(), duration, window, audience) + 1;
 
         return new Output(
-                workoutDurationRankingQueryDslRepository.countAhead(input.loginUserId(), duration, window, audience) + 1,
+                rank,
                 duration.intValue(),
                 participantCount);
     }

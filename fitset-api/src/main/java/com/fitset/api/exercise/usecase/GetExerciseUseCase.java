@@ -16,6 +16,7 @@ import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -74,8 +75,8 @@ public class GetExerciseUseCase {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(
-                exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));
+        Set<UUID> muscleIds = exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return GetExerciseMapper.toOutput(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
     }

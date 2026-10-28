@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -56,9 +57,10 @@ public class UpdateWorkoutUseCase {
     public void execute(Input input) {
         Workout workout = workoutOwnershipService.getOwnedWorkout(input.loginUserId(), input.workoutId());
         Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
-        exerciseRepository.verifyAllExistByIdIn(
-                input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet()));
+        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Workout replacement = UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId());
 
-        workout.replaceWith(UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId()));
+        workout.replaceWith(replacement);
     }
 }

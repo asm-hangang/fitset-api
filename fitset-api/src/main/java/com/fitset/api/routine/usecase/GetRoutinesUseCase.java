@@ -12,6 +12,7 @@ import com.fitset.core.domain.workout.RoutineLastPerformed;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -68,11 +69,12 @@ public class GetRoutinesUseCase {
                         input.loginUserId(), pageRequest)
                 : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
                         input.loginUserId(), input.updatedSince(), pageRequest);
-        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(
-                routines.getContent().stream().map(Routine::getId).toList());
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(routines.getContent().stream()
+        List<UUID> routineIds = routines.getContent().stream().map(Routine::getId).toList();
+        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
+        Set<UUID> exerciseIds = routines.getContent().stream()
                 .flatMap(routine -> routine.exerciseIds().stream())
-                .collect(toUnmodifiableSet()));
+                .collect(toUnmodifiableSet());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
 
         return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
     }

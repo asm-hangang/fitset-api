@@ -44,12 +44,15 @@ public class GetMyWorkoutVolumeRankUseCase {
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(input.loginUserId(), window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
         if (volume == null) {
-            return new Output(null, BigDecimal.ZERO.setScale(VOLUME_SCALE, RoundingMode.HALF_UP), participantCount);
+            BigDecimal unrankedVolume = BigDecimal.ZERO.setScale(VOLUME_SCALE, RoundingMode.HALF_UP);
+            return new Output(null, unrankedVolume, participantCount);
         }
+        int rank = workoutVolumeRankingQueryDslRepository.countAhead(input.loginUserId(), volume, window, audience) + 1;
+        BigDecimal scaledVolume = volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP);
 
         return new Output(
-                workoutVolumeRankingQueryDslRepository.countAhead(input.loginUserId(), volume, window, audience) + 1,
-                volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP),
+                rank,
+                scaledVolume,
                 participantCount);
     }
 }

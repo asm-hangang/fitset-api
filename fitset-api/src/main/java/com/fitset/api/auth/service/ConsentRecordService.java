@@ -43,8 +43,10 @@ public class ConsentRecordService {
         }
         Map<ConsentType, UserConsent> latest = userConsentRepository.findLatestByUserId(userId).stream()
                 .collect(toMap(UserConsent::getType, identity()));
-        userConsentRepository.saveAll(consents.stream()
+        List<UserConsent> changed = consents.stream()
                 .filter(consent -> !consent.sameAs(latest.get(consent.getType())))
-                .toList());
+                .toList();
+
+        userConsentRepository.saveAll(changed);
     }
 }

@@ -49,7 +49,7 @@ public class CreateProfileUseCase {
         }
         bodyWeightHistoryRepository.save(new BodyWeightHistory(input.loginUserId(), input.weight(), Instant.now()));
 
-        return new Output(userProfileRepository.save(new UserProfile(
+        UserProfile profile = userProfileRepository.save(new UserProfile(
                 input.loginUserId(),
                 input.nickname(),
                 input.profileImageUrl(),
@@ -57,6 +57,8 @@ public class CreateProfileUseCase {
                 input.birthDate(),
                 input.height(),
                 input.workoutGoal(),
-                input.level())).getId());
+                input.level()));
+
+        return new Output(profile.getId());
     }
 }

@@ -4,6 +4,7 @@ import com.fitset.api.user.usecase.mapper.UpdateAvoidedMusclesMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.domain.user.UserAvoidedMuscle;
 import com.fitset.core.domain.user.repository.UserAvoidedMuscleRepository;
 import java.util.List;
 import java.util.Set;
@@ -33,6 +34,8 @@ public class UpdateAvoidedMusclesUseCase {
         }
 
         userAvoidedMuscleRepository.deleteAllByUserId(input.loginUserId());
-        userAvoidedMuscleRepository.saveAll(UpdateAvoidedMusclesMapper.toAvoidedMuscles(input.loginUserId(), muscleIds));
+        List<UserAvoidedMuscle> avoidedMuscles =
+                UpdateAvoidedMusclesMapper.toAvoidedMuscles(input.loginUserId(), muscleIds);
+        userAvoidedMuscleRepository.saveAll(avoidedMuscles);
     }
 }

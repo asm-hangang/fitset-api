@@ -10,6 +10,7 @@ import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,8 +48,8 @@ public class GetFollowersUseCase {
 
     public Output execute(Input input) {
         userProfileRepository.verifyExistsByUserId(input.userId());
-        Slice<Follow> follows = followRepository.findFollowerPage(
-                input.userId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<Follow> follows = followRepository.findFollowerPage(input.userId(), pageRequest);
         List<UUID> followerIds = follows.getContent().stream().map(Follow::getFollowerId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(followerIds);

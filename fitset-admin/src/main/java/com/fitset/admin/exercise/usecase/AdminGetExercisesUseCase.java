@@ -62,8 +62,8 @@ public class AdminGetExercisesUseCase {
 
     public Output execute() {
         List<Exercise> exercises = exerciseRepository.findAll();
-        List<ExerciseMuscle> exerciseMuscles =
-                exerciseMuscleRepository.findByExerciseIdIn(exercises.stream().map(Exercise::getId).toList());
+        List<UUID> exerciseIds = exercises.stream().map(Exercise::getId).toList();
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 

@@ -63,26 +63,32 @@ public class AdminGetUserUseCase {
 
     public Output execute(Input input) {
         SocialUser user = userRepository.getById(input.userId());
+        long workoutCount = workoutRepository.countByUserIdAndDeletedAtIsNull(input.userId());
+        long feedCount = feedRepository.countByUserId(input.userId());
+        long followerCount = followRepository.countByFolloweeId(input.userId());
+        long followingCount = followRepository.countByFollowerId(input.userId());
+        long reportedCount = reportRepository.countByTargetUserId(input.userId());
+        Output.Profile profile = userProfileRepository.findByUserId(input.userId())
+                .map(found -> new Output.Profile(
+                        found.getNickname(),
+                        found.getProfileImageUrl(),
+                        found.getGender(),
+                        found.getBirthDate(),
+                        found.getHeight(),
+                        found.getWorkoutGoal(),
+                        found.getLevel()))
+                .orElse(null);
 
         return new Output(
                 user.getId(),
                 user.getProvider(),
                 user.getEmail(),
                 user.getCreatedAt(),
-                userProfileRepository.findByUserId(input.userId())
-                        .map(profile -> new Output.Profile(
-                                profile.getNickname(),
-                                profile.getProfileImageUrl(),
-                                profile.getGender(),
-                                profile.getBirthDate(),
-                                profile.getHeight(),
-                                profile.getWorkoutGoal(),
-                                profile.getLevel()))
-                        .orElse(null),
-                workoutRepository.countByUserIdAndDeletedAtIsNull(input.userId()),
-                feedRepository.countByUserId(input.userId()),
-                followRepository.countByFolloweeId(input.userId()),
-                followRepository.countByFollowerId(input.userId()),
-                reportRepository.countByTargetUserId(input.userId()));
+                profile,
+                workoutCount,
+                feedCount,
+                followerCount,
+                followingCount,
+                reportedCount);
     }
 }

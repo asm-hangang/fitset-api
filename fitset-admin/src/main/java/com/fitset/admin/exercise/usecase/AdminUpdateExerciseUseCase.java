@@ -64,8 +64,9 @@ public class AdminUpdateExerciseUseCase {
         }
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
+        List<Instruction> instructions = AdminUpdateExerciseMapper.toInstructions(input);
         exercise.update(input.name(), input.difficulty(), input.exerciseType(), input.equipmentId(),
-                AdminUpdateExerciseMapper.toInstructions(input));
+                instructions);
 
         exerciseRepository.save(exercise);
         exerciseMuscleRepository.deleteAllByExerciseId(exercise.getId());

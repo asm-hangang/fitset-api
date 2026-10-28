@@ -17,6 +17,8 @@ public class NotifyFollowedUseCase {
 
     @EventListener
     public void execute(FollowedEvent event) {
-        notificationRepository.save(Notification.follow(event.follow()));
+        Notification notification = Notification.follow(event.follow());
+
+        notificationRepository.save(notification);
     }
 }

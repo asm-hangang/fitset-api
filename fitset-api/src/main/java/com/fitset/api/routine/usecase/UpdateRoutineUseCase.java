@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -48,9 +49,10 @@ public class UpdateRoutineUseCase {
 
     public void execute(Input input) {
         Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
-        exerciseRepository.verifyAllExistByIdIn(
-                input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet()));
+        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Routine replacement = UpdateRoutineMapper.toRoutine(input, routine.getUserId(), routine.getClientId());
 
-        routine.replaceWith(UpdateRoutineMapper.toRoutine(input, routine.getUserId(), routine.getClientId()));
+        routine.replaceWith(replacement);
     }
 }

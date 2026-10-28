@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,10 +45,10 @@ public class GetBlocksUseCase {
     }
 
     public Output execute(Input input) {
-        Slice<Block> blocks = blockRepository.findPageByBlockerId(
-                input.loginUserId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(
-                blocks.getContent().stream().map(Block::getBlockedId).toList());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<Block> blocks = blockRepository.findPageByBlockerId(input.loginUserId(), pageRequest);
+        List<UUID> blockedIds = blocks.getContent().stream().map(Block::getBlockedId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 
         return GetBlocksMapper.toOutput(blocks, profiles);
     }

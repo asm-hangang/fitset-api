@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,17 +67,18 @@ public class AdminGetLatestFeedsUseCase {
     }
 
     public Output execute(Input input) {
-        Slice<Feed> feeds = feedRepository.findLatestPage(PageQuery.of(input.page(), input.limit()).toPageRequest());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<Feed> feeds = feedRepository.findLatestPage(pageRequest);
         List<UUID> feedIds = feeds.getContent().stream().map(Feed::getId).toList();
-        List<Workout> workouts = workoutRepository.findAllByIdIn(
-                feeds.getContent().stream().map(Feed::getWorkoutId).toList());
+        List<UUID> workoutIds = feeds.getContent().stream().map(Feed::getWorkoutId).toList();
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
-                feeds.getContent().stream().map(Feed::getUserId).toList());
+        List<UUID> authorIds = feeds.getContent().stream().map(Feed::getUserId).toList();
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
         List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
         List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
 

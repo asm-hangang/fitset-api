@@ -38,8 +38,9 @@ public class AdminLoginUseCase {
         AdminAccount admin = adminAccountRepository.findByLoginId(input.loginId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_LOGIN_FAILED));
         admin.verifyPassword(input.password(), passwordEncoder);
+        String accessToken = jwtProvider.createAdminAccessToken(admin.getId());
 
         return new Output(
-                TOKEN_TYPE, jwtProvider.createAdminAccessToken(admin.getId()), jwtProvider.getAdminAccessTokenTtlSeconds());
+                TOKEN_TYPE, accessToken, jwtProvider.getAdminAccessTokenTtlSeconds());
     }
 }

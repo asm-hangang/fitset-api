@@ -4,6 +4,7 @@ import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.api.ranking.usecase.mapper.GetWorkoutDurationRankingMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.common.dto.PaginationResponse;
+import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
 import com.fitset.core.domain.ranking.RankingWindow;
@@ -53,12 +54,14 @@ public class GetWorkoutDurationRankingUseCase {
 
     public Output execute(Input input) {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
+        RankingWindow window = RankingWindow.of(input.period(), Instant.now());
+        RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
         PaginationResponse<UserDuration> durations = workoutDurationRankingQueryDslRepository.findPage(
-                RankingWindow.of(input.period(), Instant.now()),
-                rankingAudienceService.audienceOf(input.scope(), input.loginUserId()),
+                window,
+                audience,
                 pageQuery);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(
-                durations.items().stream().map(UserDuration::userId).toList());
+        List<UUID> userIds = durations.items().stream().map(UserDuration::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return GetWorkoutDurationRankingMapper.toOutput(durations, profiles, pageQuery.firstRank());
     }

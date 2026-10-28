@@ -11,6 +11,7 @@ import com.fitset.core.domain.recovery.MuscleRecovery;
 import com.fitset.core.domain.recovery.RecoveryCapacity;
 import com.fitset.core.domain.recovery.RecoveryWindow;
 import com.fitset.core.domain.recovery.repository.MuscleRecoveryQueryDslRepository;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
@@ -50,13 +51,15 @@ public class GetMuscleRecoveriesUseCase {
     public Output execute(Input input) {
         Instant now = Instant.now();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
+        RecoveryWindow window = RecoveryWindow.of(muscles, now);
         List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(
-                input.loginUserId(), RecoveryWindow.of(muscles, now));
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
-                loads.stream().map(ExerciseLoad::exerciseId).toList());
-        RecoveryCapacity capacity = RecoveryCapacity.of(userProfileRepository.getMyProfile(input.loginUserId()).getLevel());
-        List<MuscleRecovery> recoveries =
-                MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now), capacity, now);
+                input.loginUserId(), window);
+        List<UUID> exerciseIds = loads.stream().map(ExerciseLoad::exerciseId).toList();
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
+        RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
+        List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now);
+        List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(fatigues, capacity, now);
 
         return GetMuscleRecoveriesMapper.toOutput(recoveries, muscles);
     }

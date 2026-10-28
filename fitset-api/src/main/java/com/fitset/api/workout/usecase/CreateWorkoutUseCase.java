@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
+import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
@@ -19,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -92,12 +94,14 @@ public class CreateWorkoutUseCase {
         }
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
-        exerciseRepository.verifyAllExistByIdIn(
-                input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet()));
+        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
+        Workout workout = workoutRepository.save(newWorkout);
 
-        Workout workout = workoutRepository.save(CreateWorkoutMapper.toWorkout(input));
         CreateWorkoutMapper.toHeartRate(input, workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(CreateWorkoutMapper.toFeed(input, workout));
+        Feed feed = CreateWorkoutMapper.toFeed(input, workout);
+        feedRepository.save(feed);
 
         return new Output(workout.getId());
     }

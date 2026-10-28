@@ -1,6 +1,7 @@
 package com.fitset.admin.report.usecase;
 
 import com.fitset.core.domain.report.repository.ReportRepository;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ public class PurgeExpiredReportsUseCase {
 
     @Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")
     public void execute() {
-        reportRepository.deleteAllByCreatedAtBefore(ZonedDateTime.now(ZONE).minusYears(RETENTION_YEARS).toInstant());
+        Instant expiredBefore = ZonedDateTime.now(ZONE).minusYears(RETENTION_YEARS).toInstant();
+        reportRepository.deleteAllByCreatedAtBefore(expiredBefore);
     }
 }

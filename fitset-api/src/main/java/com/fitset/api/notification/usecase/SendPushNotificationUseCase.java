@@ -1,12 +1,16 @@
 package com.fitset.api.notification.usecase;
 
+import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.notification.PushToken;
 import com.fitset.core.domain.notification.repository.PushTokenRepository;
+import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.UserSetting;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.user.repository.UserSettingRepository;
@@ -52,18 +56,22 @@ public class SendPushNotificationUseCase {
             return;
         }
 
-        Optional<Workout> workout = Optional.ofNullable(notification.getFeedId())
+        UserProfile actor = userProfileRepository.findByUserId(notification.getActorId()).orElseThrow();
+        FeedComment comment = Optional.ofNullable(notification.getCommentId())
+                .flatMap(feedCommentRepository::findById)
+                .orElse(null);
+        Workout workout = Optional.ofNullable(notification.getFeedId())
                 .flatMap(feedRepository::findById)
-                .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()));
-        PushMessage message = PushMessage.of(
-                notification,
-                userProfileRepository.findByUserId(notification.getActorId()).orElseThrow(),
-                workout.map(Workout::getId).orElse(null),
-                workout.map(found -> found.title(
-                                exerciseMuscleRepository.findByExerciseIdIn(found.exerciseIds()),
-                                muscleCategoryRepository.findAllByExerciseIdIn(found.exerciseIds())))
-                        .orElse(null),
-                Optional.ofNullable(notification.getCommentId()).flatMap(feedCommentRepository::findById).orElse(null));
+                .flatMap(feed -> workoutRepository.findById(feed.getWorkoutId()))
+                .orElse(null);
+        String workoutTitle = null;
+        if (workout != null) {
+            List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+            List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+            workoutTitle = workout.title(exerciseMuscles, muscles);
+        }
+        PushMessage message =
+                PushMessage.of(notification, actor, workout == null ? null : workout.getId(), workoutTitle, comment);
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
         pushTokenRepository.deleteAllByTokenIn(invalidTokens);

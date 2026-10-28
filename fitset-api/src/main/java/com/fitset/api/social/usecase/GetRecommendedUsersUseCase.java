@@ -9,6 +9,7 @@ import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,8 +45,8 @@ public class GetRecommendedUsersUseCase {
     }
 
     public Output execute(Input input) {
-        Slice<UUID> userIds = followRepository.findRecommendedUserIds(
-                input.loginUserId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<UUID> userIds = followRepository.findRecommendedUserIds(input.loginUserId(), pageRequest);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds.getContent());
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds.getContent());
 

@@ -30,7 +30,8 @@ public class AdminUpdateEquipmentThumbnailUseCase {
         EquipmentCategory equipment = equipmentCategoryRepository.getById(input.equipmentId());
         ImageType type = ImageType.fromContentType(input.contentType());
         String previousKey = equipment.getThumbnailKey();
-        equipment.changeThumbnail(mediaStorage.upload(DIRECTORY, type, input.content()));
+        String thumbnailKey = mediaStorage.upload(DIRECTORY, type, input.content());
+        equipment.changeThumbnail(thumbnailKey);
 
         equipmentCategoryRepository.save(equipment);
         mediaStorage.delete(previousKey);

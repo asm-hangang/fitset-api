@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,10 +46,10 @@ public class AdminGetLatestCommentsUseCase {
     }
 
     public Output execute(Input input) {
-        Slice<FeedComment> comments =
-                feedCommentRepository.findLatestPage(PageQuery.of(input.page(), input.limit()).toPageRequest());
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
-                comments.getContent().stream().map(FeedComment::getUserId).toList());
+        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageRequest);
+        List<UUID> authorIds = comments.getContent().stream().map(FeedComment::getUserId).toList();
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
         return AdminGetLatestCommentsMapper.toOutput(comments, authors);
     }

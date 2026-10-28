@@ -33,6 +33,7 @@ import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -155,7 +156,8 @@ public class GetWorkoutUseCase {
         if (feed == null) {
             workout.verifyOwner(input.loginUserId());
         } else {
-            feed.verifyVisibleTo(input.loginUserId(), blockRepository.existsBetween(input.loginUserId(), workout.getUserId()));
+            boolean blocked = blockRepository.existsBetween(input.loginUserId(), workout.getUserId());
+            feed.verifyVisibleTo(input.loginUserId(), blocked);
         }
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
         BigDecimal bodyWeight = bodyWeightHistoryRepository
@@ -170,9 +172,11 @@ public class GetWorkoutUseCase {
         Output.Feed feedOutput = null;
         if (feed != null) {
             List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), input.loginUserId());
-            List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
-                    Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
-                            .collect(toUnmodifiableSet()));
+            Set<UUID> participantIds = Stream.concat(
+                            Stream.of(feed.getUserId()),
+                            comments.stream().map(FeedComment::getUserId))
+                    .collect(toUnmodifiableSet());
+            List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
             List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
             List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
             long likeCount = feedLikeRepository.countByFeedId(feed.getId());
@@ -182,6 +186,8 @@ public class GetWorkoutUseCase {
             feedOutput = GetWorkoutMapper.toFeed(feed, workout, exerciseMuscles, muscles, comments, participants,
                     likeCount, likedByMe, commentLikeCounts, likedCommentIds);
         }
+        boolean weightHidden = feed != null && feed.isWeightHiddenFrom(input.loginUserId());
+        boolean owner = workout.getUserId().equals(input.loginUserId());
 
         return GetWorkoutMapper.toOutput(
                 workout,
@@ -190,7 +196,7 @@ public class GetWorkoutUseCase {
                 bodyWeight,
                 heartRate,
                 feedOutput,
-                feed != null && feed.isWeightHiddenFrom(input.loginUserId()),
-                workout.getUserId().equals(input.loginUserId()));
+                weightHidden,
+                owner);
     }
 }
