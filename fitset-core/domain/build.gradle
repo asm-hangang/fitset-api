@@ -4,8 +4,9 @@ plugins {
 }
 
 dependencies {
-    // JPA · Hibernate 영속성
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // 엔티티 매핑(JPA · Hibernate)과 리포지토리(Spring Data). 자동 설정·데이터소스는 실행 모듈의 starter 몫이다.
+    implementation 'org.springframework.data:spring-data-jpa'
+    implementation 'org.hibernate.orm:hibernate-core'
     implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.0'
     annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.0:jpa'
     annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
@@ -13,9 +14,6 @@ dependencies {
 
     // 관리자 계정이 비밀번호 대조를 PasswordEncoder 에 맡긴다
     implementation 'org.springframework.security:spring-security-crypto'
-
-    // 문자열 공백 검사 (StringUtils.isAnyBlank)
-    implementation 'org.apache.commons:commons-lang3'
 
     testFixturesCompileOnly 'org.projectlombok:lombok'
     testFixturesAnnotationProcessor 'org.projectlombok:lombok'

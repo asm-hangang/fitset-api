@@ -7,7 +7,7 @@ import com.fitset.api.auth.usecase.output.UserOutput;
 import com.fitset.core.domain.auth.AppleToken;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.AuthToken;
-import com.fitset.core.domain.auth.ConsentProperties;
+import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.domain.auth.RegisteredUser;
 import com.fitset.core.domain.auth.SocialIdentity;
 import com.fitset.core.domain.auth.SocialUser;

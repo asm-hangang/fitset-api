@@ -1,6 +1,6 @@
 package com.fitset.admin.config;
 
-import com.fitset.core.domain.auth.ConsentProperties;
+import com.fitset.core.infra.consent.ConsentProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 

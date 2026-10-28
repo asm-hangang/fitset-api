@@ -1,4 +1,4 @@
-package com.fitset.core.domain.auth;
+package com.fitset.api.config;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

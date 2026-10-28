@@ -8,7 +8,7 @@ import com.fitset.admin.exercise.usecase.output.ExerciseOutput;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
-import com.fitset.core.domain.exercise.MediaProperties;
+import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;

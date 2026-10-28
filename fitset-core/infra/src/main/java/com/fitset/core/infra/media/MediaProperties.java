@@ -1,4 +1,4 @@
-package com.fitset.core.domain.exercise;
+package com.fitset.core.infra.media;
 
 import com.fitset.core.domain.common.exception.custom.FitsetInitializationException;
 import com.fitset.core.domain.common.exception.errorcode.InitializationErrorCode;

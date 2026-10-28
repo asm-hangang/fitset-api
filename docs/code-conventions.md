@@ -15,13 +15,12 @@
 | 모듈 | 패키지 | 의존 | 담는 것 |
 | --- | --- | --- | --- |
 | `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티·리포지토리·예외. 유스케이스는 두지 않는다 |
-| `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정과 외부 연동(OAuth·FCM·ML 서버·S3·슬랙) |
+| `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정(JPA 등록·QueryDSL·JWT·웹·두 앱이 함께 쓰는 설정 값)과 외부 연동(OAuth·FCM·ML 서버·S3·슬랙) |
 | `fitset-api` | `com.fitset.api` | domain · infra | 앱이 부르는 컨트롤러·유스케이스·서비스·클라이언트. 실행 jar |
 | `fitset-admin` | `com.fitset.admin` | domain · infra | 관리자 웹이 부르는 `/api/v1/admin/**`. 실행 jar |
 
 ```
 fitset-core/domain/src/main/java/com/fitset/core/domain
-├── CoreDomainConfig  엔티티 스캔 · JPA 리포지토리 · QueryDSL 리포지토리 등록. 실행 모듈이 @Import 한다
 ├── common/           BaseEntity — 모든 엔티티의 생성·수정 시각
 │   ├── exception/
 │   │   ├── errorcode/  ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode
@@ -34,12 +33,14 @@ fitset-core/domain/src/main/java/com/fitset/core/domain
 │   └── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
 ├── social/           Feed · FeedComment · FeedLike · Follow · Block …
 │   └── repository/   FeedRepository · FeedCommentRepository …
-└── …                 feature 마다 같은 모양. exercise/ 에 MediaProperties, auth/ 에 ConsentProperties 가 있다
+└── …                 feature 마다 같은 모양. 등록 설정은 두지 않는다 — infra 의 jpa/JpaConfig 가 이 패키지를 스캔한다
                       src/main/resources/db/schema.sql — 현재 스키마 참고 파일
 
 fitset-core/infra/src/main/java/com/fitset/core/infra
 ├── EnableFitsetConfig · FitsetConfigGroup · FitsetConfig   실행 모듈이 설정 그룹을 고르는 장치
+├── jpa/              JpaConfig — domain 패키지의 엔티티·JPA 리포지토리·QueryDSL 리포지토리 등록
 ├── querydsl/         QuerydslConfig — JPAQueryFactory
+├── consent/          ConsentProperties — 현재 동의 판(fitset.consent.version), 두 앱이 함께 쓴다
 ├── jwt/              JwtConfig · JwtProvider · RsaKeyProvider · RefreshTokenGenerator · TokenProperties
 │                     · JwtAuthenticationFilter — 토큰을 만들고 읽는 기술(jjwt)과 인증 필터
 ├── slack/            SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackProperties — 5xx 와 신고 접수를 슬랙으로 알린다
@@ -53,7 +54,7 @@ fitset-core/infra/src/main/java/com/fitset/core/infra
 
 fitset-api/src/main/java/com/fitset/api
 ├── FitsetApiApplication
-├── config/           CoreConfig(CoreDomainConfig @Import · @EnableFitsetConfig) · AuthConfig ·
+├── config/           CoreConfig(@EnableFitsetConfig) · AuthConfig · TestLoginProperties ·
 │                     LoginUser · LoginUserArgumentResolver · ReferenceDataEtagFilter · MediaConfig · TestLoginConfig
 ├── routine/          루틴. 이 규약의 기준 구현
 │   ├── controller/   RoutineController
@@ -97,9 +98,10 @@ fitset-admin/src/main/java/com/fitset/admin
                       feature 마다 controller/(dto/) · usecase/(input/·output/) — 앱 모듈과 같은 모양
 ```
 
+- **domain 은 엔티티·리포지토리를 정의하는 라이브러리만 의존한다**(`spring-data-jpa`·`hibernate-core`·QueryDSL·`spring-security-crypto`). `spring-boot-starter-*` 와 자동 설정·데이터소스는 실행 모듈 몫이고, 엔티티 스캔·리포지토리 등록도 infra 의 `JPA` 그룹이 한다.
 - **모듈 사이 의존은 `implementation` 만 쓴다.** `api` 로 라이브러리를 위로 흘리지 않는다. 실행 모듈이 JPA·QueryDSL 을 직접 쓰면 그 모듈이 직접 선언한다. 라이브러리 모듈도 Spring Boot BOM 으로 버전을 맞추고, 컴파일 옵션 `-parameters` 를 붙인다(리포지토리 쿼리의 `:이름` 파라미터가 이 정보로 묶인다).
 - **`fitset-core:domain` 에는 엔티티·리포지토리·예외만 둔다. 서비스도 두지 않는다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 두 실행 모듈이 같은 일을 하더라도 각자 둔다(우발적 중복). 피드·댓글 연쇄 삭제는 앱에서는 `DeleteWorkoutUseCase`·`DeleteCommentUseCase` 가 직접, 관리자에서는 두 유스케이스가 함께 쓰는 `social/service/FeedDeletionService` 가 한다. 연쇄 삭제는 이벤트로 다른 feature 에 미루지 않는다 — 리스너가 없는 실행 모듈에서 조용히 빠지고, `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 core 에 둔다.
-- **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`QUERYDSL`·`JWT`·`SLACK`·`WEB`·`OAUTH`·`FIREBASE`·`ML_MODEL`·`MEDIA_STORAGE`). 그룹 설정이 쓰는 빈 클래스도 `@Component` 없이 그 설정이 `@Import` 한다. 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다(api 는 OAuth·FCM·ML, admin 은 미디어). 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다.
+- **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`JPA`·`QUERYDSL`·`JWT`·`SLACK`·`WEB`·`OAUTH`·`FIREBASE`·`ML_MODEL`·`MEDIA_STORAGE`). 그룹 설정이 쓰는 빈 클래스도 `@Component` 없이 그 설정이 `@Import` 한다. 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다(api 는 OAuth·FCM·ML, admin 은 미디어). 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다.
 - **외부 기술(SDK·외부 API 호출)은 infra 에 둔다.** 한 실행 모듈만 쓰더라도 그렇다 — 외부 연동은 입출력에 가까운 저수준 세부사항이라 유스케이스와 다른 속도로 바뀐다. SDK 는 infra 의 `implementation` 으로만 선언해 실행 모듈이 SDK 타입을 컴파일 시점에 볼 수 없게 하고, infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 실행 모듈에 남긴다(`PushMessage`).
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓰고, core 와 실행 모듈에서 같은 이름을 쓴다(`/routines`·`ROUTINE_*` → `core.domain.routine`·`api.routine`).
 - **feature 안은 계층 폴더로 나눈다** — 실행 모듈은 `controller/`·`usecase/`(안에 `input/`·`output/`)·`service/`, core 는 feature 패키지에 엔티티를 두고 `repository/`(또는 `dao/`)를 그 아래에 둔다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 유스케이스 안 `Input`·`Output` 과 `usecase/input/`·`usecase/output/` 에 산다(§7).
@@ -108,7 +110,7 @@ fitset-admin/src/main/java/com/fitset/admin
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`service/` 는 필요에 의해서만 생긴다.** 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때 그 규칙 하나를 담는다(§3). 처음부터 만들어 두지 않는다.
 - **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 core 의 `infra/<기술>/` 이다. 관리자의 피드·댓글 연쇄 삭제는 `FeedDeletionService.deleteFeed`·`deleteComment` 가 되었다.
-- **실행 모듈의 설정 클래스는 `config/` 한 곳에 모은다.** `@Configuration` 도, 인증 리졸버·인터셉터도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`core.domain.exercise.MediaProperties`), **그 값을 쓰는 빈을 만드는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
+- **실행 모듈의 설정 클래스는 `config/` 한 곳에 모은다.** `@Configuration` 도, 인증 리졸버·인터셉터도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 곳에 둔다 — 한 실행 모듈만 쓰면 그 모듈(`api.config.TestLoginProperties`), 두 실행 모듈이 함께 쓰면 infra(`infra.media.MediaProperties`·`infra.consent.ConsentProperties`)하고 domain 에는 두지 않는다. **그 값을 쓰는 빈을 만드는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **core 의 `common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
 - **관리자 API 는 `fitset-admin` 에 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 유스케이스는 `AdminXxxUseCase` 로 이름 짓는다. **앱 모듈의 유스케이스를 가져다 쓰지 않는다** — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 그래서 종목·장비·앱 설정 조회는 앱 쪽(`GetExercisesUseCase` …)과 관리자 쪽(`AdminGetExercisesUseCase` …)이 따로 있고, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
 - **두 실행 모듈이 같아야 하는 설정값은 한 파일에 둔다.** 가입 동의 버전은 `fitset-core:domain` 의 `fitset-consent.yaml` 에 있고, 각 실행 모듈의 `application.yaml` 이 `spring.config.import` 로 읽는다. 값을 실행 모듈마다 복사하면 한쪽만 바뀐다. 환경변수로 들어오는 값(DB·JWT 키·미디어 CDN)은 배포가 같은 SSM 값을 넣으므로 각자 둔다.
