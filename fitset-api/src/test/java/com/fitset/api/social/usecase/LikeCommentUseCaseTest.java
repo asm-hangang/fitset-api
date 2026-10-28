@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.service.FeedVisibilityService;
-import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.CommentLikedEvent;
@@ -17,6 +16,7 @@ import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.FeedCommentLike;
 import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -36,7 +36,7 @@ class LikeCommentUseCaseTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
     @Mock FeedVisibilityService feedVisibilityService;
-    @Mock ProfileVerificationService profileVerificationService;
+    @Mock UserProfileRepository userProfileRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks LikeCommentUseCase likeCommentUseCase;
 

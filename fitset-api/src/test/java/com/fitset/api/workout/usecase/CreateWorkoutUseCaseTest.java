@@ -8,12 +8,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
@@ -34,7 +34,7 @@ class CreateWorkoutUseCaseTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock FeedRepository feedRepository;
-    @Mock ProfileVerificationService profileVerificationService;
+    @Mock UserProfileRepository userProfileRepository;
     @Mock RoutineRepository routineRepository;
     @Mock ExerciseRepository exerciseRepository;
     @InjectMocks CreateWorkoutUseCase createWorkoutUseCase;

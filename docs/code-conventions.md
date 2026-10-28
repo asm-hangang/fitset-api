@@ -313,7 +313,7 @@ public Output execute(Input input) {
 
 - **언제 만드는가**
   - 유스케이스를 나누면 비슷한 코드가 여럿 생긴다. 그중 **같은 액터가 같은 이유로 바꾸는 진짜 중복**만 서비스로 뺀다. "지우지 않은 루틴을 찾고, 없으면 404, 남의 것이면 403" 은 조회·수정·삭제 세 유스케이스가 똑같이 지키는 사용자 규칙이라 `RoutineOwnershipService.getOwnedRoutine` 이 된다.
-  - **있는지만 확인하는 규칙은 서비스가 아니다.** "없으면 `XXX_NOT_FOUND`" 는 리포지토리 `default` 메서드로 둔다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`(`exerciseRepository.verifyAllExistByIdIn`). 서비스는 소유자·공개 범위·차단·동의 판처럼 조회에 판단이 붙을 때만 만든다.
+  - **있는지만 확인하는 규칙은 서비스가 아니다.** "없으면 `XXX_NOT_FOUND`" 는 리포지토리 `default` 메서드로 둔다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`(`exerciseRepository.verifyAllExistByIdIn`). 같은 조회가 상황마다 다른 코드를 던지면 이름으로 구분한다 — 상대 사용자는 `userProfileRepository.getByUserId`(`USER_NOT_FOUND`), 로그인 사용자 자신의 프로필은 `getMyProfile`·`verifyMyProfileExists`(`PROFILE_NOT_FOUND`, 온보딩 전). 서비스는 소유자·공개 범위·차단·동의 판처럼 조회에 판단이 붙을 때만 만든다.
   - 유스케이스 하나만 쓰는 규칙은 그 유스케이스에 둔다. 두 번째 호출자가 생길 때 서비스로 올린다.
 - **해야 할 일**
   - 규칙 하나를 가진 메서드를 둔다(`verify`·`get`). 엔티티·값을 돌려주고 **`Output` 을 만들지 않는다.**
@@ -323,7 +323,7 @@ public Output execute(Input input) {
   - 서비스가 서비스를 부르지 않는다. 트랜잭션을 걸지 않는다(유스케이스 몫).
   - 응답 조립·흐름 조율을 두지 않는다. 그건 유스케이스다.
 - **규칙**
-  - **클래스명은 지키는 규칙을 말한다** — `{대상}{목적}Service`(`RoutineOwnershipService`·`FeedVisibilityService`·`ProfileVerificationService`·`FeedDeletionService`). feature 이름만 붙인 `XxxService` 를 두지 않는다 — 성격이 다른 메서드가 같은 클래스에 붙기 쉽다. 목적이 둘이면 서비스도 둘로 나눈다. `@Service` + `@RequiredArgsConstructor`.
+  - **클래스명은 지키는 규칙을 말한다** — `{대상}{목적}Service`(`RoutineOwnershipService`·`FeedVisibilityService`·`UserReachabilityService`·`FeedDeletionService`). feature 이름만 붙인 `XxxService` 를 두지 않는다 — 성격이 다른 메서드가 같은 클래스에 붙기 쉽다. 목적이 둘이면 서비스도 둘로 나눈다. `@Service` + `@RequiredArgsConstructor`.
 
 ```java
 @Service

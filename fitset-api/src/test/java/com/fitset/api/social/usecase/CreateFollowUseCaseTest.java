@@ -9,13 +9,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.social.service.UserReachabilityService;
-import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.Follow;
 import com.fitset.core.domain.social.FollowedEvent;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,7 +30,7 @@ class CreateFollowUseCaseTest {
 
     @Mock FollowRepository followRepository;
     @Mock UserReachabilityService userReachabilityService;
-    @Mock ProfileVerificationService profileVerificationService;
+    @Mock UserProfileRepository userProfileRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks CreateFollowUseCase createFollowUseCase;
 

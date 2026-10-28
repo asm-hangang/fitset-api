@@ -1,10 +1,10 @@
 package com.fitset.api.user.usecase;
 
-import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.user.Gender;
 import com.fitset.core.domain.user.Level;
 import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.WorkoutGoal;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class UpdateProfileUseCase {
 
-    private final ProfileVerificationService profileVerificationService;
+    private final UserProfileRepository userProfileRepository;
 
     public record Input(
             UUID loginUserId,
@@ -36,6 +36,6 @@ public class UpdateProfileUseCase {
     }
 
     public void execute(Input input) {
-        input.applyTo(profileVerificationService.getProfile(input.loginUserId()));
+        input.applyTo(userProfileRepository.getMyProfile(input.loginUserId()));
     }
 }

@@ -2,7 +2,6 @@ package com.fitset.api.workout.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.api.workout.usecase.input.ExerciseInput;
 import com.fitset.api.workout.usecase.input.FeedInput;
 import com.fitset.api.workout.usecase.input.HeartRateInput;
@@ -10,6 +9,7 @@ import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
@@ -31,7 +31,7 @@ public class CreateWorkoutUseCase {
     private final WorkoutRepository workoutRepository;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final FeedRepository feedRepository;
-    private final ProfileVerificationService profileVerificationService;
+    private final UserProfileRepository userProfileRepository;
     private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
 
@@ -79,7 +79,7 @@ public class CreateWorkoutUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        profileVerificationService.verifyProfileExists(input.loginUserId());
+        userProfileRepository.verifyMyProfileExists(input.loginUserId());
         Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
         exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
 

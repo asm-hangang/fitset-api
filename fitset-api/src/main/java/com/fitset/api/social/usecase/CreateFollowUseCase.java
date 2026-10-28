@@ -1,10 +1,10 @@
 package com.fitset.api.social.usecase;
 
 import com.fitset.api.social.service.UserReachabilityService;
-import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.social.Follow;
 import com.fitset.core.domain.social.FollowedEvent;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -18,7 +18,7 @@ public class CreateFollowUseCase {
 
     private final FollowRepository followRepository;
     private final UserReachabilityService userReachabilityService;
-    private final ProfileVerificationService profileVerificationService;
+    private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public record Input(
@@ -28,7 +28,7 @@ public class CreateFollowUseCase {
     }
 
     public void execute(Input input) {
-        profileVerificationService.verifyProfileExists(input.loginUserId());
+        userProfileRepository.verifyMyProfileExists(input.loginUserId());
         userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
         if (followRepository.existsByFollowerIdAndFolloweeId(input.loginUserId(), input.userId())) {
             return;
