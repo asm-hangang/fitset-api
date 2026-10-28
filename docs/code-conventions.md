@@ -10,7 +10,7 @@
 
 ## 패키지 구조
 
-**Gradle 멀티모듈이다.** 엔티티·리포지토리와 공통 설정은 `fitset-core` 에, API 는 실행 모듈 `fitset-api`(앱)·`fitset-admin`(관리자 웹)에 둔다. 두 실행 모듈은 서로를 보지 않는다. 패키지 이름은 모듈 경로를 따른다(`fitset-core:domain` → `com.fitset.core.domain`). 모듈 안에서는 feature 로 먼저 나누고, 그 안을 계층 폴더로 나눈다.
+**Gradle 멀티모듈이다.** 엔티티·리포지토리와 공통 설정은 `fitset-core` 에, API 는 실행 모듈 `fitset-api`(앱)·`fitset-admin`(관리자 웹)에 둔다. 두 실행 모듈은 서로를 보지 않는다. 패키지 이름은 모듈 경로를 따른다(`fitset-core:domain` → `com.fitset.core.domain`). 모듈 안에서는 feature 로 먼저 나누고, 앱 모듈은 feature 바로 아래에 유스케이스를 둔다.
 
 | 모듈 | 패키지 | 의존 | 담는 것 |
 | --- | --- | --- | --- |
@@ -57,28 +57,44 @@ fitset-api/src/main/java/com/fitset/api
 ├── config/           CoreConfig(@EnableFitsetConfig) · AuthConfig · TestLoginProperties ·
 │                     LoginUser · LoginUserArgumentResolver · ReferenceDataEtagFilter · MediaConfig · TestLoginConfig
 ├── routine/          루틴. 이 규약의 기준 구현
+│   ├── GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
 │   ├── controller/   RoutineController
 │   │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest
-│   ├── usecase/      GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
-│   │   └── mapper/  GetRoutinesMapper · GetRoutineMapper · CreateRoutineMapper · UpdateRoutineMapper
+│   ├── mapper/       GetRoutinesMapper · GetRoutineMapper · CreateRoutineMapper · UpdateRoutineMapper
 │   └── service/      RoutineOwnershipService — 세 유스케이스가 함께 지키는 소유자 검증 조회
-├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의. service/ 는 TokenIssueService(토큰 발급 — 로그인·테스트 로그인)·ConsentRecordService(동의 기록). 재발급·폐기는 각 유스케이스가 직접
-├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
+├── auth/             인증·탈퇴·동의. 유스케이스가 많아 하위 패키지로 나눈다. 재발급·폐기는 각 유스케이스가 직접
+│   ├── login/        로그인·토큰 재발급·로그아웃·테스트 로그인 — AuthController · TestLoginController
+│   │                 service/TokenIssueService(토큰 발급 — 로그인·테스트 로그인)
+│   ├── withdrawal/   회원 탈퇴 — WithdrawalController
+│   └── consent/      동의 조회·변경 — ConsentController
+│                     service/ConsentRecordService(동의 기록 — login 도 쓴다)
+├── user/             유스케이스가 많아 하위 패키지로 나눈다. 하위 패키지마다 feature 와 같은 모양
+│   ├── profile/      내 프로필 조회·생성·수정 — ProfileController
+│   ├── body/         체중 기록 — BodyWeightController
+│   └── option/       기피 근육·설정 — OptionController
 ├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다. 종목 존재 확인은 리포지토리 default `verifyAllExistByIdIn`
 ├── workout/          운동 기록. 이 규약의 기준 구현
+│   ├── GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
 │   ├── controller/   WorkoutController
 │   │   └── dto/     CreateWorkoutRequest · UpdateWorkoutRequest
-│   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
-│   │   └── mapper/  GetWorkoutMapper · CreateWorkoutMapper · UpdateWorkoutMapper
+│   ├── mapper/       GetWorkoutMapper · CreateWorkoutMapper · UpdateWorkoutMapper
 │   └── service/      WorkoutOwnershipService — 수정·삭제가 함께 지키는 소유자 검증 조회
-├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
-│                     service/ 는 FeedVisibilityService(공개 범위·차단을 확인한 피드 조회)·UserReachabilityService(차단을 확인한 상대 프로필 조회)
+├── social/           운동 기록 공유 피드와 팔로우. 유스케이스가 많아 하위 패키지로 나눈다
+│   ├── feed/         피드 목록·사용자별 피드·피드 좋아요 — FeedController
+│   │                 service/FeedVisibilityService(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다)
+│   ├── comment/      댓글 작성·삭제·댓글 좋아요 — CommentController
+│   ├── follow/       팔로우·팔로워·팔로잉 — FollowController
+│   ├── block/        차단 — BlockController
+│   └── member/       다른 사용자 프로필·닉네임 검색·추천 — MemberController
+│                     service/UserReachabilityService(차단을 확인한 상대 프로필 조회 — feed·follow 도 쓴다)
 ├── recovery/         부위별 회복도. 집계는 core 의 recovery/repository/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 비교 대상 선택은 service/RankingAudienceService
-├── notification/     푸시 토큰·알림 목록·푸시 발송. social 이 발행한 좋아요·댓글·팔로우 이벤트를 usecase/NotifyXxxUseCase 가 받아 만든다
-│                     푸시 문구는 usecase/PushMessage 가 정하고, 보내는 건 core 의 infra/firebase/FcmClient
+├── notification/     알림. 유스케이스가 많아 하위 패키지로 나눈다
+│   ├── inbox/        알림 목록·안 읽은 개수·읽음 — NotificationController
+│   ├── push/         푸시 토큰 등록·푸시 발송 — PushTokenController. 푸시 문구는 PushMessage 가 정하고, 보내는 건 core 의 infra/firebase/FcmClient
+│   └── event/        social 이 발행한 좋아요·댓글·팔로우 이벤트를 NotifyXxxUseCase 가 받아 알림을 만든다. 컨트롤러 없음
 ├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다. 1년 뒤 삭제는 fitset-admin 의 스케줄러가 한다.
-│                     슬랙 알림은 usecase/NotifyReportCreatedUseCase 가 커밋 뒤 core 의 infra/slack/SlackReportNotifier 로 보내되 종류·사유·신고 ID 만 싣는다(대상 id·닉네임·본문은 관리자 웹에서)
+│                     슬랙 알림은 NotifyReportCreatedUseCase 가 커밋 뒤 core 의 infra/slack/SlackReportNotifier 로 보내되 종류·사유·신고 ID 만 싣는다(대상 id·닉네임·본문은 관리자 웹에서)
 └── mlmodel/          앱이 내려받을 운동 인식 모델. 제 테이블 없이 core 의 infra/mlmodel 로 ml-server 에 묻는다
 
 fitset-admin/src/main/java/com/fitset/admin
@@ -93,7 +109,7 @@ fitset-admin/src/main/java/com/fitset/admin
 ├── stats/            대시보드 지표(AdminGetDashboardUseCase)
 ├── user/             사용자 목록·상세(AdminGetUsersUseCase·AdminGetUserUseCase)
 └── appconfig/        앱 설정 조회·수정(AdminGetAppConfigUseCase·AdminUpdateAppConfigUseCase)
-                      feature 마다 controller/(dto/) · usecase/(mapper/) — 앱 모듈과 같은 모양
+                      feature 마다 controller/(dto/) · usecase/(mapper/) · service/ — 아직 usecase/ 폴더 안에 유스케이스를 둔다
 ```
 
 - **domain 은 엔티티·리포지토리를 정의하는 라이브러리만 의존한다**(`spring-data-jpa`·`hibernate-core`·QueryDSL·`spring-security-crypto`). `spring-boot-starter-*` 와 자동 설정·데이터소스는 실행 모듈 몫이고, 엔티티 스캔·리포지토리 등록도 infra 의 `JPA` 그룹이 한다.
@@ -102,10 +118,10 @@ fitset-admin/src/main/java/com/fitset/admin
 - **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`JPA`·`QUERYDSL`·`JWT`·`SLACK`·`WEB`·`OAUTH`·`FIREBASE`·`ML_MODEL`·`MEDIA_STORAGE`). 그룹 설정이 쓰는 빈 클래스도 `@Component` 없이 그 설정이 `@Import` 한다. 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다(api 는 OAuth·FCM·ML, admin 은 미디어). 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다.
 - **외부 기술(SDK·외부 API 호출)은 infra 에 둔다.** 한 실행 모듈만 쓰더라도 그렇다 — 외부 연동은 입출력에 가까운 저수준 세부사항이라 유스케이스와 다른 속도로 바뀐다. SDK 는 infra 의 `implementation` 으로만 선언해 실행 모듈이 SDK 타입을 컴파일 시점에 볼 수 없게 하고, infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 실행 모듈에 남긴다(`PushMessage`).
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓰고, core 와 실행 모듈에서 같은 이름을 쓴다(`/routines`·`ROUTINE_*` → `core.domain.routine`·`api.routine`).
-- **feature 안은 계층 폴더로 나눈다** — 실행 모듈은 `controller/`·`usecase/`(매퍼가 있으면 안에 `mapper/`)·`service/`, core 는 feature 패키지에 엔티티를 두고 `repository/`(또는 `dao/`)를 그 아래에 둔다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 하위 record 까지 전부 유스케이스 안 `Input`·`Output` 에 산다(§7).
-- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다. 외부 기술은 feature 의 하위 폴더가 아니라 core 의 `infra/<기술>/` 에 둔다.
+- **앱 모듈은 feature 바로 아래에 유스케이스를 둔다.** feature 를 열면 이 API 가 무엇을 하는지(`XxxUseCase` 이름)가 먼저 보인다. 나머지는 하위 폴더다 — `controller/`(본문이 있으면 안에 `dto/`)·`mapper/`·`service/`. 관리자 모듈은 아직 `controller/`·`usecase/`(안에 `mapper/`)·`service/` 계층 폴더다. core 는 feature 패키지에 엔티티를 두고 `repository/`(또는 `dao/`)를 그 아래에 둔다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 하위 record 까지 전부 유스케이스 안 `Input`·`Output` 에 산다(§7).
+- **유스케이스가 많아 한눈에 안 들어오는 feature 만 하위 개념으로 나눈다.** 앱 모듈의 `auth`(`login`·`withdrawal`·`consent`)·`user`(`profile`·`body`·`option`)·`social`(`feed`·`comment`·`follow`·`block`·`member`)·`notification`(`inbox`·`push`·`event`)이 그렇다. 하위 패키지는 feature 와 같은 모양(유스케이스 · `controller/` · `mapper/` · `service/`)이고 컨트롤러는 하위 패키지 단위로 둔다(엔드포인트가 없는 `notification/event` 는 컨트롤러가 없다). 공용 자리는 두지 않는다 — 여러 하위 패키지가 쓰는 서비스도 가장 어울리는 하위 패키지의 `service/` 에 두고 나머지가 가져다 쓴다(`social/feed/service/FeedVisibilityService` 를 `comment` 가, `social/member/service/UserReachabilityService` 를 `feed`·`follow` 가). `exercise` 처럼 유스케이스가 적으면 종목·근육·장비를 한 폴더에서 본다. 외부 기술은 feature 의 하위 폴더가 아니라 core 의 `infra/<기술>/` 에 둔다.
 - **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
-- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
+- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 유스케이스 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`service/` 는 필요에 의해서만 생긴다.** 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때 그 규칙 하나를 담는다(§3). 처음부터 만들어 두지 않는다.
 - **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 core 의 `infra/<기술>/` 이다. 관리자의 피드·댓글 연쇄 삭제는 `FeedDeletionService.deleteFeed`·`deleteComment` 가 되었다.
 - **실행 모듈의 설정 클래스는 `config/` 한 곳에 모은다.** `@Configuration` 도, 인증 리졸버·인터셉터도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 곳에 둔다 — 한 실행 모듈만 쓰면 그 모듈(`api.config.TestLoginProperties`), 두 실행 모듈이 함께 쓰면 infra(`infra.media.MediaProperties`·`infra.consent.ConsentProperties`)하고 domain 에는 두지 않는다. **그 값을 쓰는 빈을 만드는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
@@ -246,7 +262,7 @@ public class RoutineController {
     - **컬렉션을 변환해야 하면 매퍼로 뺀다.** `Output` 이나 엔티티를 만들려고 `stream()`·`toMap`·`IntStream` 이 필요하면 그 변환은 매퍼가 한다 — 목록 응답(`items`)은 전부, 역할별 근육 고르기·설명 순서 정렬도, 종목 → 세트 엔티티 트리도 매퍼다. `execute()` 에 남는 stream 은 조회 키를 뽑는 것(`routines.stream().map(Routine::getId)`)뿐이다. 매퍼가 있으면 그 유스케이스의 변환(생략 값 보정·같은 입력에서 나오는 다른 엔티티)도 매퍼에 모은다(`CreateWorkoutMapper.toWorkout`·`toHeartRate`·`toFeed`).
     - **`Input`·`Output` 은 유스케이스마다 제 것이다. 하위 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `Input.Exercise` 를 둔다. 서비스는 유스케이스의 record 를 받지 않고 값을 받는다(`consentRecordService.record(userId, version, ageOver14, …)`) — 서비스가 유스케이스 record 를 알면 의존이 거꾸로 흐른다.
   - **매퍼**
-    - **유스케이스와 짝으로 `usecase/mapper/` 에 둔다** — `usecase/GetWorkoutUseCase` ↔ `usecase/mapper/GetWorkoutMapper`. 매퍼는 그 유스케이스 하나만 쓴다.
+    - **유스케이스와 짝으로 그 유스케이스 옆 `mapper/` 에 둔다** — `workout/GetWorkoutUseCase` ↔ `workout/mapper/GetWorkoutMapper`(관리자 모듈은 `usecase/mapper/`). 매퍼는 그 유스케이스 하나만 쓴다.
     - **`final class` + `private` 생성자 + `public static` 메서드.** 상태도 빈도 없다. 패키지가 갈리고, 테스트 픽스처도 프로덕션과 같은 길로 엔티티를 만들어야 해서 메서드는 `public` 이다.
     - **이름은 결과로 짓는다** — 출력은 `toOutput(...)`(목록만 만들면 `toFeeds(...)`), 입력은 만들 엔티티로 `toRoutine(input)`·`toWorkout(input, userId, clientId)`·`toInstructions(input)`.
     - 맞물리는 데 필요한 맵·집합(`exerciseById`·`personalRecordSetIds`)은 매퍼 안에서 만든다. 유스케이스는 조회 결과(엔티티·`Slice`·목록)를 그대로 넘긴다.

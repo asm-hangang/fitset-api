@@ -1,7 +1,7 @@
 package com.fitset.api.mlmodel.controller;
 
 import com.fitset.api.config.LoginUser;
-import com.fitset.api.mlmodel.usecase.GetLatestModelsUseCase;
+import com.fitset.api.mlmodel.GetLatestModelsUseCase;
 import com.fitset.core.domain.mlmodel.Platform;
 import java.util.List;
 import java.util.UUID;

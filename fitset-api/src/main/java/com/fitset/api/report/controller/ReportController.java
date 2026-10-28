@@ -1,8 +1,8 @@
 package com.fitset.api.report.controller;
 
 import com.fitset.api.config.LoginUser;
+import com.fitset.api.report.CreateReportUseCase;
 import com.fitset.api.report.controller.dto.CreateReportRequest;
-import com.fitset.api.report.usecase.CreateReportUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -1,6 +1,6 @@
 package com.fitset.api.routine.controller.dto;
 
-import com.fitset.api.routine.usecase.UpdateRoutineUseCase;
+import com.fitset.api.routine.UpdateRoutineUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

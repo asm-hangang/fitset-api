@@ -17,9 +17,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.routine.usecase.CreateRoutineUseCase;
-import com.fitset.api.routine.usecase.GetRoutineUseCase;
-import com.fitset.api.routine.usecase.GetRoutinesUseCase;
+import com.fitset.api.routine.CreateRoutineUseCase;
+import com.fitset.api.routine.GetRoutineUseCase;
+import com.fitset.api.routine.GetRoutinesUseCase;
 import com.fitset.core.domain.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.time.Instant;

@@ -19,9 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
-import com.fitset.api.workout.usecase.GetWorkoutUseCase;
-import com.fitset.api.workout.usecase.GetWorkoutsUseCase;
+import com.fitset.api.workout.CreateWorkoutUseCase;
+import com.fitset.api.workout.GetWorkoutUseCase;
+import com.fitset.api.workout.GetWorkoutsUseCase;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;

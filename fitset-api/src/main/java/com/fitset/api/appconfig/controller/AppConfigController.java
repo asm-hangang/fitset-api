@@ -1,6 +1,6 @@
 package com.fitset.api.appconfig.controller;
 
-import com.fitset.api.appconfig.usecase.GetAppConfigUseCase;
+import com.fitset.api.appconfig.GetAppConfigUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

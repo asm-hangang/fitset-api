@@ -20,13 +20,13 @@
 ```
 fitset-api/src/main/java/com/fitset/api
 ├── config/             CoreConfig(core 설정 선택) · AuthConfig · 인증 리졸버 · 인터셉터
-├── auth/               로그인·토큰 재발급·로그아웃·탈퇴·동의
-├── user/               프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
+├── auth/               login(로그인·토큰 재발급·로그아웃) · withdrawal(탈퇴) · consent(동의)
+├── user/               profile(프로필) · body(체중 기록) · option(기피 근육·설정)
 ├── exercise/           종목·근육·장비를 한 폴더에서 본다
 ├── routine/            루틴
 ├── workout/            운동 기록 (세션)
-├── social/             피드·댓글·좋아요·팔로우·차단
-├── notification/       푸시 토큰·알림 목록·푸시 발송 (발송 기술은 core infra/firebase)
+├── social/             feed(피드·좋아요) · comment(댓글) · follow(팔로우) · block(차단) · member(사용자 프로필·검색·추천)
+├── notification/       inbox(알림 목록·읽음) · push(푸시 토큰·발송, 발송 기술은 core infra/firebase) · event(소셜 이벤트 → 알림)
 ├── report/             피드 글·댓글·사용자 신고 (슬랙 알림은 core infra/slack)
 ├── appconfig/          앱 최소 버전·스토어 링크
 ├── mlmodel/            앱이 내려받을 운동 인식 모델 — 제 테이블 없이 ml-server 에 묻는다
@@ -35,19 +35,18 @@ fitset-api/src/main/java/com/fitset/api
 
 fitset-admin/src/main/java/com/fitset/admin
 ├── config/             CoreConfig · AuthConfig · 관리자 토큰 리졸버 · 인증·접속기록 인터셉터 · 미디어 S3
-└── auth/ exercise/ report/ social/ stats/ user/ appconfig/   feature 마다 controller/ · usecase/ (AdminXxxUseCase)
+└── auth/ exercise/ report/ social/ stats/ user/ appconfig/   feature 마다 controller/ · usecase/ (AdminXxxUseCase) — 아직 계층 폴더 모양
 ```
 
-**feature 하나는 core 와 실행 모듈에 같은 이름으로 나뉜다.** `service/` 는 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때만 생긴다.
+**feature 하나는 core 와 실행 모듈에 같은 이름으로 나뉜다.** 앱 모듈은 feature 를 열면 유스케이스가 바로 보인다. `service/` 는 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때만 생긴다.
 
 ```
 fitset-api … api/routine/
+├── GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase ·
+│   UpdateRoutineUseCase · DeleteRoutineUseCase                         @Component  요구사항 하나의 흐름 · Input/Output
 ├── controller/  RoutineController                                                 HTTP 진입점
 │   └── dto/     CreateRoutineRequest · UpdateRoutineRequest                       요청 본문
-├── usecase/     GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase ·
-│                UpdateRoutineUseCase · DeleteRoutineUseCase            @Component  요구사항 하나의 흐름 · Input/Output
-│   ├── input/   ExerciseInput · SetInput                                           생성·수정이 함께 받는 입력 조각
-│   └── output/  RoutineOutput · ExerciseOutput · SetOutput …                       응답 조립(of)
+├── mapper/      GetRoutinesMapper · CreateRoutineMapper …                          컬렉션 변환
 └── service/     RoutineOwnershipService                               @Service    공유 규칙 — 소유자 검증 조회
 
 fitset-core:domain … core/domain/routine/
@@ -62,7 +61,7 @@ fitset-core:domain … core/domain/routine/
 - **유스케이스 하나가 요구사항 하나다.** `Input`·`Output` record 를 안에 두고 `execute()` 하나만 연다. 액터가 다르면 코드가 비슷해도 유스케이스를 따로 둔다(`GetUsersUseCase` 와 `AdminGetUsersUseCase`)
 - **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
 - **feature 바로 아래 `dto/` 는 없다.** 요청 본문 record 는 `controller/dto/` 에 있고 `toInput(loginUserId)` 로 `Input` 을 만든다. 응답은 `Output` 의 `of` 가 조회 결과를 조립한다
-- **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
+- **유스케이스가 많은 feature 만 하위 개념으로 나눈다.** 앱 모듈의 `auth`·`user`·`social`·`notification` 이 그렇고, 하위 패키지마다 feature 와 같은 모양이다. 공용 자리는 없다 — 여러 하위 패키지가 쓰는 서비스도 가장 어울리는 하위 패키지의 `service/` 에 둔다(`social/feed/service/FeedVisibilityService`). `exercise` 는 종목·근육·장비를 한 폴더에서 본다
 - **외부 기술은 core 의 `infra/<기술>/` 로 격리한다.** `infra/oauth/` 에 `RestClient`·jjwt, `infra/jwt/` 에 jjwt, `infra/firebase/` 에 firebase-admin, `infra/mlmodel/`·`infra/media/` 에 AWS SDK 가 산다. 한 실행 모듈만 쓰더라도 그렇다. SDK 는 infra 의 `implementation` 이라 실행 모듈은 SDK 타입을 import 할 수 없다
 
 ### 기술 격리
@@ -92,8 +91,8 @@ graph LR;
 
 | 계층 | 자리 | 하는 일 | 개수 |
 | --- | --- | --- | --- |
-| Controller | `controller/` · `XxxController` `@RestController` | HTTP ↔ `Input`/`Output` 변환, 입력값 비었는지 검증 | 20 |
-| UseCase | `usecase/` · `{동사}{대상}UseCase` `@Component` | 요구사항 하나의 흐름, `Input`/`Output` 소유, 트랜잭션 경계, 이벤트 수신 | 82 |
+| Controller | `controller/` · `XxxController` `@RestController` | HTTP ↔ `Input`/`Output` 변환, 입력값 비었는지 검증 | 29 |
+| UseCase | feature 바로 아래 · `{동사}{대상}UseCase` `@Component` | 요구사항 하나의 흐름, `Input`/`Output` 소유, 트랜잭션 경계, 이벤트 수신 | 82 |
 | Service | `service/` · `XxxService` `@Service` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 | 9 |
 | Port | `repository/` · `XxxRepository` · `XxxQueryDslRepository` / `client/` · `XxxClient` | DB·외부 공급자·토큰 기술 | 리포지토리 25 · QueryDSL 5 |
 
@@ -161,8 +160,8 @@ fitset-core/domain/src/
 ├── test/…/core/domain/<feature>/              단위 — 엔티티 규칙                      XxxTest
 └── testFixtures/…/core/domain/fixture/<feature>/  엔티티 픽스처 — 요청 record 를 모른다   XxxFixture · XxxPersister
 fitset-core/infra/src/test/…/core/infra/       단위 — JWT · 슬랙 · 필터 · OAuth · ML 서버 · 외부 호출 로그
-fitset-api/src/test/java/com/fitset/api/    (fitset-admin 도 같은 모양 — com/fitset/admin/)
-├── <feature>/usecase/     단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
+fitset-api/src/test/java/com/fitset/api/    (fitset-admin 은 <feature>/usecase/ — com/fitset/admin/)
+├── <feature>/             단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
 ├── <feature>/controller/  통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
 │                          문서 — 유스케이스 목 + REST Docs         XxxApiDocumentTest
 │   └── dto/               단위 — 요청 계약(Validator)              XxxRequestTest

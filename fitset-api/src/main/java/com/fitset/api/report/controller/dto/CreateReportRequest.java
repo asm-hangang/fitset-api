@@ -1,6 +1,6 @@
 package com.fitset.api.report.controller.dto;
 
-import com.fitset.api.report.usecase.CreateReportUseCase;
+import com.fitset.api.report.CreateReportUseCase;
 import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportTargetType;
 import jakarta.validation.constraints.NotNull;

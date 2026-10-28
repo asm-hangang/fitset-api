@@ -2,8 +2,8 @@ package com.fitset.api.workout.controller.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
-import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
+import com.fitset.api.workout.CreateWorkoutUseCase;
+import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;

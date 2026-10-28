@@ -1,13 +1,13 @@
 package com.fitset.api.workout.controller;
 
 import com.fitset.api.config.LoginUser;
+import com.fitset.api.workout.CreateWorkoutUseCase;
+import com.fitset.api.workout.DeleteWorkoutUseCase;
+import com.fitset.api.workout.GetWorkoutUseCase;
+import com.fitset.api.workout.GetWorkoutsUseCase;
+import com.fitset.api.workout.UpdateWorkoutUseCase;
 import com.fitset.api.workout.controller.dto.CreateWorkoutRequest;
 import com.fitset.api.workout.controller.dto.UpdateWorkoutRequest;
-import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
-import com.fitset.api.workout.usecase.DeleteWorkoutUseCase;
-import com.fitset.api.workout.usecase.GetWorkoutUseCase;
-import com.fitset.api.workout.usecase.GetWorkoutsUseCase;
-import com.fitset.api.workout.usecase.UpdateWorkoutUseCase;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.YearMonth;

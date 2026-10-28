@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.appconfig.usecase.GetAppConfigUseCase;
+import com.fitset.api.appconfig.GetAppConfigUseCase;
 import org.junit.jupiter.api.Test;
 
 class AppConfigApiDocumentTest extends ApiDocumentTestSupport {

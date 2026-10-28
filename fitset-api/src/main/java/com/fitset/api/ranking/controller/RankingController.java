@@ -1,10 +1,10 @@
 package com.fitset.api.ranking.controller;
 
 import com.fitset.api.config.LoginUser;
-import com.fitset.api.ranking.usecase.GetMyWorkoutDurationRankUseCase;
-import com.fitset.api.ranking.usecase.GetMyWorkoutVolumeRankUseCase;
-import com.fitset.api.ranking.usecase.GetWorkoutDurationRankingUseCase;
-import com.fitset.api.ranking.usecase.GetWorkoutVolumeRankingUseCase;
+import com.fitset.api.ranking.GetMyWorkoutDurationRankUseCase;
+import com.fitset.api.ranking.GetMyWorkoutVolumeRankUseCase;
+import com.fitset.api.ranking.GetWorkoutDurationRankingUseCase;
+import com.fitset.api.ranking.GetWorkoutVolumeRankingUseCase;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
 import java.util.UUID;
