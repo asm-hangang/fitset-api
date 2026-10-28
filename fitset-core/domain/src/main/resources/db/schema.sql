@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS admin_access_log (
     method     VARCHAR(10)  NOT NULL,
     uri        VARCHAR(500) NOT NULL,
     status     INT          NOT NULL,
+    ip_address VARCHAR(45)  NULL,
     created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),

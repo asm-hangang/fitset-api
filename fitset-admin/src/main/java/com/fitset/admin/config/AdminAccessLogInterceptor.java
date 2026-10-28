@@ -24,6 +24,7 @@ public class AdminAccessLogInterceptor implements HandlerInterceptor {
         String query = request.getQueryString();
         String uri = query == null ? request.getRequestURI() : request.getRequestURI() + "?" + query;
         recordAdminAccessUseCase.execute(
-                new RecordAdminAccessUseCase.Input(adminId, request.getMethod(), uri, response.getStatus()));
+                new RecordAdminAccessUseCase.Input(
+                        adminId, request.getMethod(), uri, response.getStatus(), request.getRemoteAddr()));
     }
 }

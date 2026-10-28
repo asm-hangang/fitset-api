@@ -26,11 +26,12 @@ class AdminAccessLogInterceptorTest {
     class 관리자_API_호출이_끝나면_접속기록을_남긴다 {
 
         @Test
-        void 인증된_관리자의_호출은_쿼리까지_포함해_기록한다() {
+        void 인증된_관리자의_호출은_쿼리와_접속_IP_까지_포함해_기록한다() {
             // given
             UUID adminId = UUID.randomUUID();
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/admin/users");
             request.setQueryString("keyword=kim");
+            request.setRemoteAddr("203.0.113.7");
             request.setAttribute(JwtAuthenticationFilter.ADMIN_ID_ATTRIBUTE, adminId);
             MockHttpServletResponse response = new MockHttpServletResponse();
             response.setStatus(200);
@@ -40,7 +41,8 @@ class AdminAccessLogInterceptorTest {
 
             // then
             verify(recordAdminAccessUseCase).execute(
-                    new RecordAdminAccessUseCase.Input(adminId, "GET", "/api/v1/admin/users?keyword=kim", 200));
+                    new RecordAdminAccessUseCase.Input(
+                    adminId, "GET", "/api/v1/admin/users?keyword=kim", 200, "203.0.113.7"));
         }
 
         @Test
