@@ -1,17 +1,35 @@
 package com.fitset.api.auth.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.domain.auth.ConsentType;
 import com.fitset.core.domain.auth.UserConsent;
+import com.fitset.core.domain.auth.repository.UserConsentRepository;
+import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class GetConsentsUseCaseTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
+
+    @Mock
+    UserConsentRepository userConsentRepository;
+
+    GetConsentsUseCase getConsentsUseCase;
+
+    @BeforeEach
+    void setUp() {
+        getConsentsUseCase = new GetConsentsUseCase(new ConsentProperties("v2"), userConsentRepository);
+    }
 
     @Nested
     class 항목별_최신_동의로_현재_상태를_조립한다 {
@@ -19,10 +37,11 @@ class GetConsentsUseCaseTest {
         @Test
         void 기록이_없는_항목은_거짓이다() {
             // given
-            List<UserConsent> latest = List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, "v1"));
+            given(userConsentRepository.findLatestByUserId(USER_ID))
+                    .willReturn(List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, "v2")));
 
             // when
-            GetConsentsUseCase.Output response = GetConsentsUseCase.Output.of("v1", false, latest);
+            GetConsentsUseCase.Output response = getConsentsUseCase.execute(new GetConsentsUseCase.Input(USER_ID));
 
             // then
             assertThat(response.terms()).isTrue();
@@ -33,8 +52,12 @@ class GetConsentsUseCaseTest {
 
         @Test
         void 현재_버전과_재동의_필요_여부를_그대로_담는다() {
+            // given
+            given(userConsentRepository.existsByUserIdAndVersion(USER_ID, "v2")).willReturn(false);
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
+
             // when
-            GetConsentsUseCase.Output response = GetConsentsUseCase.Output.of("v2", true, List.of());
+            GetConsentsUseCase.Output response = getConsentsUseCase.execute(new GetConsentsUseCase.Input(USER_ID));
 
             // then
             assertThat(response.version()).isEqualTo("v2");

@@ -28,9 +28,9 @@ class UpdateConsentsUseCaseTest {
         void 요청한_동의를_그_사용자_이름으로_기록한다() {
             UUID userId = UUID.randomUUID();
 
-            updateConsentsUseCase.execute(new UpdateConsentsUseCase.Input(userId, ConsentFixture.requiredOnly()));
+            updateConsentsUseCase.execute(ConsentFixture.requiredOnly().toInput(userId));
 
-            verify(consentRecordService).record(userId, ConsentFixture.requiredOnly());
+            verify(consentRecordService).record(userId, ConsentFixture.VERSION, true, true, true, false);
         }
     }
 }

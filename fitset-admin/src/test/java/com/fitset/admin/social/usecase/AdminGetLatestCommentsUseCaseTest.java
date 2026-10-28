@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.admin.fixture.social.FeedFixture;
-import com.fitset.admin.social.usecase.output.AdminCommentOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.FeedComment;
@@ -63,7 +62,7 @@ class AdminGetLatestCommentsUseCaseTest {
             // then
             assertThat(output.hasNext()).isTrue();
             assertThat(output.items())
-                    .extracting(AdminCommentOutput::userId, AdminCommentOutput::nickname, AdminCommentOutput::content)
+                    .extracting(AdminGetLatestCommentsUseCase.Output.Comment::userId, AdminGetLatestCommentsUseCase.Output.Comment::nickname, AdminGetLatestCommentsUseCase.Output.Comment::content)
                     .containsExactly(
                             tuple(writer, UserProfileFixture.NICKNAME, FeedFixture.COMMENT_CONTENT),
                             tuple(withdrawn, null, FeedFixture.COMMENT_CONTENT));

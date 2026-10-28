@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.ApiDocumentTestSupport;
 import com.fitset.api.mlmodel.usecase.GetLatestModelsUseCase;
-import com.fitset.api.mlmodel.usecase.output.ClassifierOutput;
-import com.fitset.api.mlmodel.usecase.output.PhaseModelOutput;
 import com.fitset.core.domain.mlmodel.Platform;
 import java.time.Instant;
 import java.util.List;
@@ -31,13 +29,13 @@ class MlModelApiDocumentTest extends ApiDocumentTestSupport {
         given(getLatestModelsUseCase.execute(
                 new GetLatestModelsUseCase.Input(Platform.IOS, "v1.2", List.of("PUSHUP:v1.0", "SQUAT:v1.0"))))
                 .willReturn(new GetLatestModelsUseCase.Output(
-                        new ClassifierOutput(
+                        new GetLatestModelsUseCase.Output.Classifier(
                                 "v1.3",
                                 "https://fitset-classifier.s3.ap-northeast-2.amazonaws.com/ios/v1.3/classifier.mlmodel" + PRESIGNED_QUERY,
                                 "https://fitset-classifier.s3.ap-northeast-2.amazonaws.com/ios/v1.3/meta.json",
                                 Instant.parse("2026-09-25T03:00:00Z"),
                                 false),
-                        List.of(new PhaseModelOutput(
+                        List.of(new GetLatestModelsUseCase.Output.PhaseModel(
                                 "PUSHUP",
                                 "v1.0",
                                 "https://fitset-phase.s3.ap-northeast-2.amazonaws.com/ios/PUSHUP/v1.0/phase.mlmodel" + PRESIGNED_QUERY,

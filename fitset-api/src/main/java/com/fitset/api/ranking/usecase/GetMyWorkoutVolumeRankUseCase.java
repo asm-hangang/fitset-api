@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class GetMyWorkoutVolumeRankUseCase {
 
+    private static final int VOLUME_SCALE = 2;
+
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final RankingAudienceService rankingAudienceService;
 
@@ -34,16 +36,6 @@ public class GetMyWorkoutVolumeRankUseCase {
             BigDecimal volume,
             int participantCount
     ) {
-
-        private static final int VOLUME_SCALE = 2;
-
-        static Output of(int rank, BigDecimal volume, int participantCount) {
-            return new Output(rank, volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP), participantCount);
-        }
-
-        static Output unranked(int participantCount) {
-            return new Output(null, BigDecimal.ZERO.setScale(VOLUME_SCALE, RoundingMode.HALF_UP), participantCount);
-        }
     }
 
     public Output execute(Input input) {
@@ -52,12 +44,12 @@ public class GetMyWorkoutVolumeRankUseCase {
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(input.loginUserId(), window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
         if (volume == null) {
-            return Output.unranked(participantCount);
+            return new Output(null, BigDecimal.ZERO.setScale(VOLUME_SCALE, RoundingMode.HALF_UP), participantCount);
         }
 
-        return Output.of(
+        return new Output(
                 workoutVolumeRankingQueryDslRepository.countAhead(input.loginUserId(), volume, window, audience) + 1,
-                volume,
+                volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP),
                 participantCount);
     }
 }

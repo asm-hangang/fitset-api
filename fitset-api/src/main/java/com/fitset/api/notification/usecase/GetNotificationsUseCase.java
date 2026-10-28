@@ -1,27 +1,21 @@
 package com.fitset.api.notification.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.notification.usecase.output.NotificationOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
-import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.notification.Notification;
+import com.fitset.core.domain.notification.NotificationType;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
-import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -51,36 +45,29 @@ public class GetNotificationsUseCase {
     }
 
     public record Output(
-            List<NotificationOutput> items,
+            List<Notification> items,
             boolean hasNext
     ) {
 
-        static Output of(
-                Slice<Notification> notifications,
-                List<UserProfile> actors,
-                List<Feed> feeds,
-                List<Workout> workouts,
-                List<ExerciseMuscle> exerciseMuscles,
-                List<MuscleCategory> muscles,
-                List<FeedComment> comments
+        public record Notification(
+                UUID id,
+                NotificationType type,
+                Actor actor,
+                UUID feedId,
+                UUID workoutId,
+                String feedTitle,
+                UUID commentId,
+                String commentContent,
+                boolean read,
+                Instant createdAt
         ) {
-            Map<UUID, UserProfile> actorByUserId = actors.stream().collect(toMap(UserProfile::getUserId, identity()));
-            Map<UUID, Feed> feedById = feeds.stream().collect(toMap(Feed::getId, identity()));
-            Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
-            Map<UUID, FeedComment> commentById = comments.stream().collect(toMap(FeedComment::getId, identity()));
 
-            return new Output(
-                    notifications.getContent().stream()
-                            .map(notification -> NotificationOutput.of(
-                                    notification,
-                                    actorByUserId.get(notification.getActorId()),
-                                    feedById.get(notification.getFeedId()),
-                                    workoutById,
-                                    exerciseMuscles,
-                                    muscles,
-                                    commentById.get(notification.getCommentId())))
-                            .toList(),
-                    notifications.hasNext());
+            public record Actor(
+                    UUID userId,
+                    String nickname,
+                    String profileImageUrl
+            ) {
+            }
         }
     }
 
@@ -94,7 +81,7 @@ public class GetNotificationsUseCase {
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
 
-        return Output.of(
+        return GetNotificationsMapper.toOutput(
                 notifications,
                 userProfileRepository.findAllByUserIdIn(
                         notifications.getContent().stream().map(Notification::getActorId).distinct().toList()),

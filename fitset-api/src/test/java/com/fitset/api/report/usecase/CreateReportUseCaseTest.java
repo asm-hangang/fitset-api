@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
@@ -78,9 +79,9 @@ class CreateReportUseCaseTest {
         private Feed 피드가_있다() {
             CreateWorkoutUseCase.Input workoutInput = WorkoutFixture
                     .benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID()).toInput(author);
-            Workout workout = workoutInput.toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(workoutInput);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = workoutInput.toFeed(workout);
+            Feed feed = CreateWorkoutMapper.toFeed(workoutInput, workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
             given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
 

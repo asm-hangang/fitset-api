@@ -30,11 +30,6 @@ import com.fitset.api.social.usecase.GetRecommendedUsersUseCase;
 import com.fitset.api.social.usecase.GetSocialProfileUseCase;
 import com.fitset.api.social.usecase.GetUserFeedsUseCase;
 import com.fitset.api.social.usecase.GetUsersUseCase;
-import com.fitset.api.social.usecase.output.BlockedUserOutput;
-import com.fitset.api.social.usecase.output.FeedMuscleOutput;
-import com.fitset.api.social.usecase.output.FeedSummaryOutput;
-import com.fitset.api.social.usecase.output.FollowUserOutput;
-import com.fitset.api.social.usecase.output.UserSummaryOutput;
 import com.fitset.core.domain.social.FeedVisibility;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -57,18 +52,23 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID TRICEPS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000802");
     private static final String PROFILE_IMAGE_URL = "https://lh3.googleusercontent.com/a/fitset-sample";
 
-    private static final UserSummaryOutput AUTHOR = new UserSummaryOutput(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL);
-
-    private static final FeedSummaryOutput FEED_SUMMARY = new FeedSummaryOutput(
-            FEED_ID, WORKOUT_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
+    private static final GetFeedsUseCase.Output.Feed FEED = new GetFeedsUseCase.Output.Feed(
+            FEED_ID, WORKOUT_ID, new GetFeedsUseCase.Output.Feed.Author(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL),
+            "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
             Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false, true,
             new BigDecimal("5240.00"), new BigDecimal("80.00"),
-            List.of(new FeedMuscleOutput(CHEST_ID, "가슴", 100)),
-            List.of(new FeedMuscleOutput(TRICEPS_ID, "삼두", 50)),
+            List.of(new GetFeedsUseCase.Output.Feed.Muscle(CHEST_ID, "가슴", 100)),
+            List.of(new GetFeedsUseCase.Output.Feed.Muscle(TRICEPS_ID, "삼두", 50)),
             12, true, 3, Instant.parse("2026-09-27T00:40:00Z"));
 
-    private static final FollowUserOutput FOLLOW_USER = new FollowUserOutput(
-            OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true);
+    private static final GetUserFeedsUseCase.Output.Feed USER_FEED = new GetUserFeedsUseCase.Output.Feed(
+            FEED_ID, WORKOUT_ID, new GetUserFeedsUseCase.Output.Feed.Author(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL),
+            "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
+            Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false, true,
+            new BigDecimal("5240.00"), new BigDecimal("80.00"),
+            List.of(new GetUserFeedsUseCase.Output.Feed.Muscle(CHEST_ID, "가슴", 100)),
+            List.of(new GetUserFeedsUseCase.Output.Feed.Muscle(TRICEPS_ID, "삼두", 50)),
+            12, true, 3, Instant.parse("2026-09-27T00:40:00Z"));
 
     private static final FieldDescriptor[] FEED_SUMMARY_PAGE_FIELDS = {
             fieldWithPath("items").type(ARRAY).description("피드 목록"),
@@ -125,7 +125,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         @Test
         void 피드_목록_조회() throws Exception {
             given(getFeedsUseCase.execute(any()))
-                    .willReturn(new GetFeedsUseCase.Output(List.of(FEED_SUMMARY), false));
+                    .willReturn(new GetFeedsUseCase.Output(List.of(FEED), false));
 
             mockMvc.perform(get("/api/v1/feeds")
                             .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -144,7 +144,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         @Test
         void 사용자_피드_목록_조회() throws Exception {
             given(getUserFeedsUseCase.execute(any()))
-                    .willReturn(new GetUserFeedsUseCase.Output(List.of(FEED_SUMMARY), false));
+                    .willReturn(new GetUserFeedsUseCase.Output(List.of(USER_FEED), false));
 
             mockMvc.perform(get("/api/v1/users/{userId}/feeds", OTHER_USER_ID)
                             .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -294,7 +294,8 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         @Test
         void 사용자_검색() throws Exception {
             given(getUsersUseCase.execute(any()))
-                    .willReturn(new GetUsersUseCase.Output(List.of(FOLLOW_USER), false));
+                    .willReturn(new GetUsersUseCase.Output(
+                            List.of(new GetUsersUseCase.Output.User(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
 
             mockMvc.perform(get("/api/v1/users")
                             .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -318,7 +319,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         void 추천_친구() throws Exception {
             given(getRecommendedUsersUseCase.execute(any()))
                     .willReturn(new GetRecommendedUsersUseCase.Output(List.of(
-                            new FollowUserOutput(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, false)), true));
+                            new GetRecommendedUsersUseCase.Output.User(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, false)), true));
 
             mockMvc.perform(get("/api/v1/users/recommendations")
                             .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -367,7 +368,8 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         @Test
         void 팔로워_목록() throws Exception {
             given(getFollowersUseCase.execute(any()))
-                    .willReturn(new GetFollowersUseCase.Output(List.of(FOLLOW_USER), false));
+                    .willReturn(new GetFollowersUseCase.Output(
+                            List.of(new GetFollowersUseCase.Output.User(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
 
             mockMvc.perform(get("/api/v1/users/{userId}/followers", OTHER_USER_ID)
                             .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -387,7 +389,8 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         @Test
         void 팔로잉_목록() throws Exception {
             given(getFollowingsUseCase.execute(any()))
-                    .willReturn(new GetFollowingsUseCase.Output(List.of(FOLLOW_USER), false));
+                    .willReturn(new GetFollowingsUseCase.Output(
+                            List.of(new GetFollowingsUseCase.Output.User(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
 
             mockMvc.perform(get("/api/v1/users/{userId}/followings", OTHER_USER_ID)
                             .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -411,7 +414,7 @@ class SocialApiDocumentTest extends ApiDocumentTestSupport {
         @Test
         void 차단한_사용자_목록() throws Exception {
             given(getBlocksUseCase.execute(any()))
-                    .willReturn(new GetBlocksUseCase.Output(List.of(new BlockedUserOutput(
+                    .willReturn(new GetBlocksUseCase.Output(List.of(new GetBlocksUseCase.Output.User(
                             OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, Instant.parse("2026-09-27T12:00:00Z"))), false));
 
             mockMvc.perform(get("/api/v1/users/me/blocks")

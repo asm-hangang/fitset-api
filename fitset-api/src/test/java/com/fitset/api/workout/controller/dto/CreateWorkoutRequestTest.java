@@ -2,11 +2,8 @@ package com.fitset.api.workout.controller.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
-import com.fitset.api.workout.usecase.input.ExerciseInput;
-import com.fitset.api.workout.usecase.input.FeedInput;
-import com.fitset.api.workout.usecase.input.HeartRateInput;
-import com.fitset.api.workout.usecase.input.SetInput;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
@@ -39,44 +36,44 @@ class CreateWorkoutRequestTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private static CreateWorkoutRequest 요청(List<ExerciseInput> exercises) {
+    private static CreateWorkoutRequest 요청(List<CreateWorkoutUseCase.Input.Exercise> exercises) {
         return 요청(exercises, 피드(null, FeedVisibility.PUBLIC, false));
     }
 
-    private static CreateWorkoutRequest 요청(List<ExerciseInput> exercises, FeedInput feed) {
+    private static CreateWorkoutRequest 요청(List<CreateWorkoutUseCase.Input.Exercise> exercises, CreateWorkoutUseCase.Input.Feed feed) {
         return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, exercises, null, feed);
     }
 
-    private static CreateWorkoutRequest 심박_요청(HeartRateInput heartRate) {
+    private static CreateWorkoutRequest 심박_요청(CreateWorkoutUseCase.Input.HeartRate heartRate) {
         return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, List.of(종목(List.of(기본_세트()))),
                 heartRate, 피드(null, FeedVisibility.PUBLIC, false));
     }
 
-    private static HeartRateInput 심박(Integer averageBpm, Integer maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
-        return new HeartRateInput(averageBpm, maxBpm, bars, zoneSeconds);
+    private static CreateWorkoutUseCase.Input.HeartRate 심박(Integer averageBpm, Integer maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+        return new CreateWorkoutUseCase.Input.HeartRate(averageBpm, maxBpm, bars, zoneSeconds);
     }
 
     private static List<HeartRateBar> 막대(int count) {
         return Collections.nCopies(count, new HeartRateBar(120, 150));
     }
 
-    private static FeedInput 피드(String content, FeedVisibility visibility, Boolean hideWeight) {
+    private static CreateWorkoutUseCase.Input.Feed 피드(String content, FeedVisibility visibility, Boolean hideWeight) {
         return 피드(content, visibility, hideWeight, null);
     }
 
-    private static FeedInput 피드(String content, FeedVisibility visibility, Boolean hideWeight, Boolean hideHeartRate) {
-        return new FeedInput(content, visibility, hideWeight, hideHeartRate);
+    private static CreateWorkoutUseCase.Input.Feed 피드(String content, FeedVisibility visibility, Boolean hideWeight, Boolean hideHeartRate) {
+        return new CreateWorkoutUseCase.Input.Feed(content, visibility, hideWeight, hideHeartRate);
     }
 
-    private static ExerciseInput 종목(List<SetInput> sets) {
-        return new ExerciseInput(UUID.randomUUID(), sets);
+    private static CreateWorkoutUseCase.Input.Exercise 종목(List<CreateWorkoutUseCase.Input.Exercise.Set> sets) {
+        return new CreateWorkoutUseCase.Input.Exercise(UUID.randomUUID(), sets);
     }
 
-    private static SetInput 세트(String weight, Integer reps, Integer duration, Integer rest) {
-        return new SetInput(weight == null ? null : new BigDecimal(weight), reps, duration, rest);
+    private static CreateWorkoutUseCase.Input.Exercise.Set 세트(String weight, Integer reps, Integer duration, Integer rest) {
+        return new CreateWorkoutUseCase.Input.Exercise.Set(weight == null ? null : new BigDecimal(weight), reps, duration, rest);
     }
 
-    private static SetInput 기본_세트() {
+    private static CreateWorkoutUseCase.Input.Exercise.Set 기본_세트() {
         return 세트("60.00", 10, 45, 90);
     }
 
@@ -104,7 +101,7 @@ class CreateWorkoutRequestTest {
 
         @Test
         void 종목_ID가_없으면_거른다() {
-            assertThat(VALIDATOR.validate(요청(List.of(new ExerciseInput(null, List.of(기본_세트())))))).isNotEmpty();
+            assertThat(VALIDATOR.validate(요청(List.of(new CreateWorkoutUseCase.Input.Exercise(null, List.of(기본_세트())))))).isNotEmpty();
         }
 
         @Test
@@ -180,10 +177,10 @@ class CreateWorkoutRequestTest {
             UUID userId = UUID.randomUUID();
             CreateWorkoutUseCase.Input input =
                     심박_요청(심박(135, 190, bars, List.of(0, 600, 1800, 900, 300))).toInput(userId);
-            Workout workout = input.toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(input);
 
             // when
-            WorkoutHeartRate heartRate = input.toHeartRate(workout).orElseThrow();
+            WorkoutHeartRate heartRate = CreateWorkoutMapper.toHeartRate(input, workout).orElseThrow();
 
             // then
             assertThat(heartRate.getUserId()).isEqualTo(userId);
@@ -198,7 +195,7 @@ class CreateWorkoutRequestTest {
         void 워치_없이_한_운동이면_비어_있다() {
             CreateWorkoutUseCase.Input input = 심박_요청(null).toInput(UUID.randomUUID());
 
-            assertThat(input.toHeartRate(input.toWorkout())).isEmpty();
+            assertThat(CreateWorkoutMapper.toHeartRate(input, CreateWorkoutMapper.toWorkout(input))).isEmpty();
         }
     }
 
@@ -213,7 +210,7 @@ class CreateWorkoutRequestTest {
                     요청(List.of(종목(List.of(기본_세트()))), 피드("오운완", FeedVisibility.PRIVATE, true)).toInput(userId);
 
             // when
-            Feed feed = input.toFeed(input.toWorkout());
+            Feed feed = CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input));
 
             // then
             assertThat(feed.getUserId()).isEqualTo(userId);
@@ -227,7 +224,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null)).toInput(UUID.randomUUID());
 
-            assertThat(input.toFeed(input.toWorkout()).isHideWeight()).isFalse();
+            assertThat(CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input)).isHideWeight()).isFalse();
         }
 
         @Test
@@ -235,7 +232,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, null)).toInput(UUID.randomUUID());
 
-            assertThat(input.toFeed(input.toWorkout()).isHideHeartRate()).isTrue();
+            assertThat(CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input)).isHideHeartRate()).isTrue();
         }
 
         @Test
@@ -243,7 +240,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, false)).toInput(UUID.randomUUID());
 
-            assertThat(input.toFeed(input.toWorkout()).isHideHeartRate()).isFalse();
+            assertThat(CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input)).isHideHeartRate()).isFalse();
         }
     }
 }

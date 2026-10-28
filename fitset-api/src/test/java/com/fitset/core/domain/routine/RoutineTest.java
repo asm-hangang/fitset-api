@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.api.routine.usecase.CreateRoutineMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class RoutineTest {
 
     private Routine 루틴(UUID ownerId) {
-        return RoutineFixture.chestTemplateRequest(UUID.randomUUID()).toInput(ownerId).toRoutine();
+        return CreateRoutineMapper.toRoutine(RoutineFixture.chestTemplateRequest(UUID.randomUUID()).toInput(ownerId));
     }
 
     @Nested

@@ -2,7 +2,6 @@ package com.fitset.api.social.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.social.usecase.output.FeedSummaryOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
@@ -15,6 +14,8 @@ import com.fitset.core.domain.social.repository.FollowRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -46,9 +47,47 @@ public class GetFeedsUseCase {
     }
 
     public record Output(
-            List<FeedSummaryOutput> items,
+            List<Feed> items,
             boolean hasNext
     ) {
+
+        public record Feed(
+                UUID id,
+                UUID workoutId,
+                Author author,
+                String title,
+                String content,
+                FeedVisibility visibility,
+                Instant startedAt,
+                int activeDuration,
+                int exerciseCount,
+                int setCount,
+                boolean hideWeight,
+                boolean hideHeartRate,
+                BigDecimal totalVolume,
+                BigDecimal maxWeight,
+                List<Muscle> primaryMuscles,
+                List<Muscle> secondaryMuscles,
+                long likeCount,
+                boolean likedByMe,
+                long commentCount,
+                Instant createdAt
+        ) {
+
+            public record Author(
+                    UUID userId,
+                    String nickname,
+                    String profileImageUrl
+            ) {
+            }
+
+            public record Muscle(
+                    UUID muscleId,
+                    String name,
+                    int activation
+            ) {
+            }
+        }
     }
 
     public Output execute(Input input) {
@@ -64,7 +103,7 @@ public class GetFeedsUseCase {
                 .collect(toUnmodifiableSet());
 
         return new Output(
-                FeedSummaryOutput.ofAll(
+                GetFeedsMapper.toFeeds(
                         input.loginUserId(),
                         feeds,
                         workouts,

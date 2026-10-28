@@ -1,6 +1,5 @@
 package com.fitset.api.user.usecase;
 
-import com.fitset.api.user.usecase.output.AvoidedMuscleOutput;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.user.UserAvoidedMuscle;
@@ -25,18 +24,22 @@ public class GetAvoidedMusclesUseCase {
     }
 
     public record Output(
-            List<AvoidedMuscleOutput> items
+            List<Muscle> items
     ) {
 
-        static Output of(List<MuscleCategory> muscles) {
-            return new Output(muscles.stream().map(AvoidedMuscleOutput::of).toList());
+        public record Muscle(
+                UUID muscleId,
+                String name
+        ) {
         }
     }
 
     public Output execute(Input input) {
-        return Output.of(muscleCategoryRepository.findAllByIdIn(
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(
                 userAvoidedMuscleRepository.findAllByUserId(input.loginUserId()).stream()
                         .map(UserAvoidedMuscle::getMuscleId)
-                        .toList()));
+                        .toList());
+
+        return new Output(muscles.stream().map(muscle -> new Output.Muscle(muscle.getId(), muscle.getName())).toList());
     }
 }

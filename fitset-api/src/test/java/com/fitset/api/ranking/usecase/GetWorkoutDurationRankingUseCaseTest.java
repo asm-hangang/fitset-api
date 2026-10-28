@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.ranking.service.RankingAudienceService;
-import com.fitset.api.ranking.usecase.output.WorkoutDurationRankOutput;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
@@ -65,9 +64,9 @@ class GetWorkoutDurationRankingUseCaseTest {
 
             GetWorkoutDurationRankingUseCase.Output page = 조회(0, 20);
 
-            assertThat(page.items()).extracting(WorkoutDurationRankOutput::rank).containsExactly(1, 2);
-            assertThat(page.items()).extracting(WorkoutDurationRankOutput::nickname).containsExactly("일등", "이등");
-            assertThat(page.items()).extracting(WorkoutDurationRankOutput::duration).containsExactly(5400, 3600);
+            assertThat(page.items()).extracting(GetWorkoutDurationRankingUseCase.Output.User::rank).containsExactly(1, 2);
+            assertThat(page.items()).extracting(GetWorkoutDurationRankingUseCase.Output.User::nickname).containsExactly("일등", "이등");
+            assertThat(page.items()).extracting(GetWorkoutDurationRankingUseCase.Output.User::duration).containsExactly(5400, 3600);
             assertThat(page.hasNext()).isTrue();
         }
 
@@ -81,7 +80,7 @@ class GetWorkoutDurationRankingUseCaseTest {
 
             GetWorkoutDurationRankingUseCase.Output page = 조회(2, 20);
 
-            assertThat(page.items()).extracting(WorkoutDurationRankOutput::rank).containsExactly(41);
+            assertThat(page.items()).extracting(GetWorkoutDurationRankingUseCase.Output.User::rank).containsExactly(41);
             assertThat(page.hasNext()).isFalse();
         }
 

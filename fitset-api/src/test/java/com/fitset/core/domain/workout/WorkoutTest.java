@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
@@ -29,7 +30,7 @@ class WorkoutTest {
         @Test
         void 체중_70kg_으로_1시간_운동하면_245kcal() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
             // when & then
             assertThat(workout.calories(new BigDecimal("70"))).isEqualTo(245);
@@ -120,7 +121,7 @@ class WorkoutTest {
         @Test
         void 지웠으면_WORKOUT_DELETED_예외() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
             workout.delete();
 
             // when & then
@@ -133,7 +134,7 @@ class WorkoutTest {
         @Test
         void 지우지_않았으면_통과한다() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
             // when & then
             assertThatCode(workout::verifyNotDeleted).doesNotThrowAnyException();

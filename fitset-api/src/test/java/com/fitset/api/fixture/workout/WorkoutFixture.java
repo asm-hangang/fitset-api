@@ -1,13 +1,12 @@
 package com.fitset.api.fixture.workout;
 
 import com.fitset.api.workout.controller.dto.CreateWorkoutRequest;
-import com.fitset.api.workout.usecase.input.ExerciseInput;
-import com.fitset.api.workout.usecase.input.FeedInput;
-import com.fitset.api.workout.usecase.input.HeartRateInput;
-import com.fitset.api.workout.usecase.input.SetInput;
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
+import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
+import com.fitset.core.domain.workout.WorkoutHeartRate;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,11 +27,18 @@ public final class WorkoutFixture {
     private WorkoutFixture() {}
 
     /** 막대 40개 중 마지막 칸은 잰 값이 없어 비어 있다. */
-    public static HeartRateInput heartRateRequest() {
+    public static CreateWorkoutUseCase.Input.HeartRate heartRateRequest() {
         List<HeartRateBar> bars = new ArrayList<>(Collections.nCopies(40, new HeartRateBar(120, 150)));
         bars.set(39, null);
 
-        return new HeartRateInput(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+        return new CreateWorkoutUseCase.Input.HeartRate(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+    }
+
+    public static WorkoutHeartRate heartRate(Workout workout) {
+        CreateWorkoutUseCase.Input.HeartRate heartRate = heartRateRequest();
+
+        return new WorkoutHeartRate(workout, heartRate.averageBpm(), heartRate.maxBpm(), heartRate.bars(),
+                heartRate.zoneSeconds());
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {
@@ -46,7 +52,7 @@ public final class WorkoutFixture {
             Instant endedAt
     ) {
         return benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt, null,
-                new FeedInput(null, FeedVisibility.PUBLIC, false, null));
+                new CreateWorkoutUseCase.Input.Feed(null, FeedVisibility.PUBLIC, false, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(
@@ -55,12 +61,12 @@ public final class WorkoutFixture {
             boolean hideWeight
     ) {
         return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, null,
-                new FeedInput(null, visibility, hideWeight, null));
+                new CreateWorkoutUseCase.Input.Feed(null, visibility, hideWeight, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequestWithHeartRate(UUID exerciseId, boolean hideHeartRate) {
         return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, heartRateRequest(),
-                new FeedInput(null, FeedVisibility.PUBLIC, false, hideHeartRate));
+                new CreateWorkoutUseCase.Input.Feed(null, FeedVisibility.PUBLIC, false, hideHeartRate));
     }
 
     private static CreateWorkoutRequest benchWorkoutRequest(
@@ -68,20 +74,20 @@ public final class WorkoutFixture {
             UUID exerciseId,
             Instant startedAt,
             Instant endedAt,
-            HeartRateInput heartRate,
-            FeedInput feed
+            CreateWorkoutUseCase.Input.HeartRate heartRate,
+            CreateWorkoutUseCase.Input.Feed feed
     ) {
         return new CreateWorkoutRequest(UUID.randomUUID(), routineId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
-                List.of(new ExerciseInput(exerciseId, List.of(
-                        new SetInput(new BigDecimal("60.00"), 10, 45, 90),
-                        new SetInput(new BigDecimal("60.00"), 8, 40, 0)))),
+                List.of(new CreateWorkoutUseCase.Input.Exercise(exerciseId, List.of(
+                        new CreateWorkoutUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 10, 45, 90),
+                        new CreateWorkoutUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
     }
 
     /** 저장된 것처럼 기록과 세트에 id 가 심긴 벤치프레스 기록. */
     public static Workout benchWorkout(UUID userId, UUID workoutId, UUID routineId, UUID exerciseId) {
-        Workout workout = benchWorkoutRequest(routineId, exerciseId).toInput(userId).toWorkout();
+        Workout workout = CreateWorkoutMapper.toWorkout(benchWorkoutRequest(routineId, exerciseId).toInput(userId));
         ReflectionTestUtils.setField(workout, "id", workoutId);
         workout.getExercises().forEach(exercise -> exercise.getSets()
                 .forEach(set -> ReflectionTestUtils.setField(set, "id", UUID.randomUUID())));

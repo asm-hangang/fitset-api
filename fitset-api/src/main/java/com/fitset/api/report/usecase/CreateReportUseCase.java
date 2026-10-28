@@ -39,11 +39,6 @@ public class CreateReportUseCase {
             ReportReason reason,
             String detail
     ) {
-
-        Report toReport(UserProfile targetUser, String targetTitle, String targetContent) {
-            return new Report(loginUserId, targetType, targetId, targetUser.getUserId(), targetUser.getNickname(),
-                    targetTitle, targetContent, reason, detail);
-        }
     }
 
     public void execute(Input input) {
@@ -60,16 +55,19 @@ public class CreateReportUseCase {
                 String title = workout.title(
                         exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
                         muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()));
-                yield input.toReport(author, title, feed.getContent());
+                yield new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
+                        author.getNickname(), title, feed.getContent(), input.reason(), input.detail());
             }
             case COMMENT -> {
                 FeedComment comment = feedCommentRepository.getById(input.targetId());
                 UserProfile author = userProfileRepository.getByUserId(comment.getUserId());
-                yield input.toReport(author, null, comment.getContent());
+                yield new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
+                        author.getNickname(), null, comment.getContent(), input.reason(), input.detail());
             }
             case USER -> {
                 UserProfile user = userProfileRepository.getByUserId(input.targetId());
-                yield input.toReport(user, null, null);
+                yield new Report(input.loginUserId(), input.targetType(), input.targetId(), user.getUserId(),
+                        user.getNickname(), null, null, input.reason(), input.detail());
             }
         };
 

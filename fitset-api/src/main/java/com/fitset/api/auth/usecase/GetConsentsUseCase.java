@@ -6,7 +6,6 @@ import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.domain.auth.ConsentType;
 import com.fitset.core.domain.auth.UserConsent;
 import com.fitset.core.domain.auth.repository.UserConsentRepository;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,25 +33,18 @@ public class GetConsentsUseCase {
             boolean sensitiveHealth,
             boolean analytics
     ) {
-
-        public static Output of(String version, boolean consentRequired, List<UserConsent> latestConsents) {
-            Map<ConsentType, Boolean> agreed = latestConsents.stream()
-                    .collect(toMap(UserConsent::getType, UserConsent::isAgreed));
-
-            return new Output(
-                    version,
-                    consentRequired,
-                    agreed.getOrDefault(ConsentType.AGE_OVER_14, false),
-                    agreed.getOrDefault(ConsentType.TERMS, false),
-                    agreed.getOrDefault(ConsentType.SENSITIVE_HEALTH, false),
-                    agreed.getOrDefault(ConsentType.ANALYTICS, false));
-        }
     }
 
     public Output execute(Input input) {
-        return Output.of(
+        Map<ConsentType, Boolean> agreed = userConsentRepository.findLatestByUserId(input.loginUserId()).stream()
+                .collect(toMap(UserConsent::getType, UserConsent::isAgreed));
+
+        return new Output(
                 consentProperties.version(),
                 !userConsentRepository.existsByUserIdAndVersion(input.loginUserId(), consentProperties.version()),
-                userConsentRepository.findLatestByUserId(input.loginUserId()));
+                agreed.getOrDefault(ConsentType.AGE_OVER_14, false),
+                agreed.getOrDefault(ConsentType.TERMS, false),
+                agreed.getOrDefault(ConsentType.SENSITIVE_HEALTH, false),
+                agreed.getOrDefault(ConsentType.ANALYTICS, false));
     }
 }

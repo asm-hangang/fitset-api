@@ -27,10 +27,6 @@ public class CreateCommentUseCase {
             UUID feedId,
             String content
     ) {
-
-        FeedComment toComment() {
-            return new FeedComment(feedId, loginUserId, content);
-        }
     }
 
     public record Output(
@@ -42,7 +38,8 @@ public class CreateCommentUseCase {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         Feed feed = feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
 
-        FeedComment comment = feedCommentRepository.save(input.toComment());
+        FeedComment comment = feedCommentRepository.save(
+                new FeedComment(input.feedId(), input.loginUserId(), input.content()));
         eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
 
         return new Output(comment.getId());

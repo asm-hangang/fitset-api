@@ -22,17 +22,17 @@ public class UpdateSettingUseCase {
             boolean followNotificationEnabled,
             int defaultRest
     ) {
-
-        void applyTo(UserSetting userSetting) {
-            userSetting.apply(restEndNotificationEnabled, likeNotificationEnabled, commentNotificationEnabled,
-                    followNotificationEnabled, defaultRest);
-        }
     }
 
     public void execute(Input input) {
         UserSetting userSetting = userSettingRepository.findByUserId(input.loginUserId())
                 .orElseGet(() -> userSettingRepository.save(UserSetting.defaultOf(input.loginUserId())));
 
-        input.applyTo(userSetting);
+        userSetting.apply(
+                input.restEndNotificationEnabled(),
+                input.likeNotificationEnabled(),
+                input.commentNotificationEnabled(),
+                input.followNotificationEnabled(),
+                input.defaultRest());
     }
 }

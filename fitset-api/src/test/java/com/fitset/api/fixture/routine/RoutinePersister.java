@@ -1,5 +1,6 @@
 package com.fitset.api.fixture.routine;
 
+import com.fitset.api.routine.usecase.CreateRoutineMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.routine.Routine;
 import jakarta.persistence.EntityManager;
@@ -20,7 +21,7 @@ public final class RoutinePersister {
             String name
     ) {
         Routine routine =
-                RoutineFixture.templateRequest(name, exercise.getId()).toInput(userId).toRoutine();
+                CreateRoutineMapper.toRoutine(RoutineFixture.templateRequest(name, exercise.getId()).toInput(userId));
         em.persist(routine);
         em.flush();
         em.clear();

@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.ranking.service.RankingAudienceService;
-import com.fitset.api.ranking.usecase.output.WorkoutVolumeRankOutput;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
@@ -65,7 +64,9 @@ class GetWorkoutVolumeRankingUseCaseTest {
 
             GetWorkoutVolumeRankingUseCase.Output page = 조회(0, 20);
 
-            assertThat(page.items()).extracting(WorkoutVolumeRankOutput::rank).containsExactly(1, 2);
+            assertThat(page.items()).extracting(GetWorkoutVolumeRankingUseCase.Output.User::rank).containsExactly(1, 2);
+            assertThat(page.items()).extracting(GetWorkoutVolumeRankingUseCase.Output.User::nickname)
+                    .containsExactly("일등", "이등");
             assertThat(page.hasNext()).isTrue();
         }
 
@@ -79,7 +80,31 @@ class GetWorkoutVolumeRankingUseCaseTest {
 
             GetWorkoutVolumeRankingUseCase.Output page = 조회(2, 20);
 
-            assertThat(page.items()).extracting(WorkoutVolumeRankOutput::rank).containsExactly(41);
+            assertThat(page.items()).extracting(GetWorkoutVolumeRankingUseCase.Output.User::rank).containsExactly(41);
+        }
+
+        @Test
+        void 볼륨이_같아도_순위를_묶지_않는다() {
+            UUID otherUserId = UUID.randomUUID();
+            given(rankingAudienceService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
+            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any())).willReturn(new PaginationResponse<>(List.of(
+                    new UserVolume(loginUserId, new BigDecimal("1080.00")),
+                    new UserVolume(otherUserId, new BigDecimal("1080.00"))), false));
+            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
+                    UserProfileFixture.profile(loginUserId, "일등"),
+                    UserProfileFixture.profile(otherUserId, "이등")));
+
+            assertThat(조회(0, 20).items()).extracting(GetWorkoutVolumeRankingUseCase.Output.User::rank).containsExactly(1, 2);
+        }
+
+        @Test
+        void 조회된_것이_없으면_빈_목록이다() {
+            given(rankingAudienceService.audienceOf(RankingScope.ALL, loginUserId)).willReturn(RankingAudience.everyone());
+            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
+                    .willReturn(new PaginationResponse<>(List.of(), false));
+            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of());
+
+            assertThat(조회(0, 20).items()).isEmpty();
         }
 
         @Test

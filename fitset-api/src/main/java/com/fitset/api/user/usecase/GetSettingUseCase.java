@@ -26,19 +26,17 @@ public class GetSettingUseCase {
             boolean followNotificationEnabled,
             int defaultRest
     ) {
-
-        static Output of(UserSetting userSetting) {
-            return new Output(
-                    userSetting.isRestEndNotificationEnabled(),
-                    userSetting.isLikeNotificationEnabled(),
-                    userSetting.isCommentNotificationEnabled(),
-                    userSetting.isFollowNotificationEnabled(),
-                    userSetting.getDefaultRest());
-        }
     }
 
     public Output execute(Input input) {
-        return Output.of(userSettingRepository.findByUserId(input.loginUserId())
-                .orElseGet(() -> UserSetting.defaultOf(input.loginUserId())));
+        UserSetting userSetting = userSettingRepository.findByUserId(input.loginUserId())
+                .orElseGet(() -> UserSetting.defaultOf(input.loginUserId()));
+
+        return new Output(
+                userSetting.isRestEndNotificationEnabled(),
+                userSetting.isLikeNotificationEnabled(),
+                userSetting.isCommentNotificationEnabled(),
+                userSetting.isFollowNotificationEnabled(),
+                userSetting.getDefaultRest());
     }
 }

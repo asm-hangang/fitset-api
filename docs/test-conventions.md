@@ -13,7 +13,7 @@
 - **UseCase** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리·서비스·클라이언트** + `@InjectMocks` 유스케이스. 검증 대상은 **흐름의 분기**(소유권·존재 확인·중복 방지·조건부 저장·이벤트 발행)와 **`Output` 조립**(카운트·좋아요 여부·프로필이 제자리에 붙는지, 순번·`hasNext`)이다. 공유 규칙(`XxxService`)은 목으로 세운다 — 그 규칙 자체는 `XxxServiceTest` 가 덮는다. 대상이 리포지토리 `default` 메서드(`getById` 등)를 부르면 그 리포지토리 목만 `@Mock(answer = Answers.CALLS_REAL_METHODS)` 로 세운다 — `findById` 스텁이 그대로 쓰이고, 없을 때의 `NOT_FOUND` 도 실제 `default` 메서드를 거쳐 검증된다.
 - DB·웹 등 외부 의존은 목으로 대체한다. 실제 컨텍스트를 로드하지 않는다.
 
-**유스케이스마다 `XxxUseCaseTest` 를 하나씩 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 유스케이스는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. 응답 조립만 복잡하면 `Output.of(...)` 를 직접 불러 조립만 검증해도 된다(`GetSocialProfileUseCaseTest` 의 주간 연속 계산).
+**유스케이스마다 `XxxUseCaseTest` 를 하나씩 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 유스케이스는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. `Input`·`Output` 은 메서드가 없어 따로 테스트하지 않는다 — 조립은 `execute()` 를 거쳐 덮는다. 계산 하나만 복잡하면 그 계산을 담은 유스케이스의 package-private static 메서드를 직접 불러 검증해도 된다(`GetSocialProfileUseCaseTest` 의 `weeklyStreak`).
 
 - 의존이 전부 빈이면 `@InjectMocks`. 설정 record(`ConsentProperties`)처럼 목이 아닌 값이 생성자에 들어가면 `@BeforeEach` 에서 직접 `new` 한다.
 - 엔티티 식별자는 영속화 시점에 생기므로(§5) 필요하면 `ReflectionTestUtils.setField(entity, "id", id)` 로 심거나, 픽스처가 id 를 심어 주는 메서드(`MuscleCategoryFixture.chestEntity(id)`)를 쓴다.
@@ -31,8 +31,8 @@ class WorkoutTest {
         @Test
         void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
             // given
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID())
-                    .toInput(UUID.randomUUID()).toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(
+                    WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
             // when & then
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
@@ -62,7 +62,7 @@ class CreateRoutineUseCaseTest {
         @Test
         void 같은_clientId_가_이미_있으면_저장하지_않고_그_id_를_돌려준다() {
             // given
-            Routine created = input.toRoutine();
+            Routine created = CreateRoutineMapper.toRoutine(input);
             ReflectionTestUtils.setField(created, "id", UUID.randomUUID());
             given(routineRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.of(created));
 
@@ -166,7 +166,7 @@ class DeleteRoutineUseCaseTest {
 - **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
 - **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.
 - **시그니처로 구분한다.** `EntityManager`가 있으면 저장, 없으면 만들기만 한다.
-- **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 record 의 `toInput(...)` → `Input` 의 `toXxx()` 나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
+- **생성은 프로덕션과 같은 길로.** 애그리거트는 요청 record 의 `toInput(...)` → 유스케이스 매퍼의 `toXxx(input)`(`CreateWorkoutMapper.toWorkout`)나 루트의 `addXxx(...)` 로 만든다. 픽스처가 저장 순서를 따로 흉내 내면 프로덕션이 바뀔 때 조용히 어긋난다.
 - **식별자는 영속화 시점에 생긴다.** DB 없이 도는 단위 테스트에서 엔티티의 `id` 는 비어 있다. id 로 맞물리는 테스트가 필요하면 **픽스처가 리플렉션으로 심고**(`MuscleCategoryFixture.chestEntity(id)`), 그 예외를 픽스처 한 곳에 가둔다 — 테스트 본문에서 리플렉션을 쓰거나 엔티티를 목으로 흉내 내지 않는다.
 - **통합 테스트의 시드는 퍼시스터로.** 테스트 본문에서 `em.persist(...)`를 나열하지 않는다.
 
@@ -183,9 +183,9 @@ public final class WorkoutFixture {
 public final class WorkoutPersister {
 
     public static UUID persistBenchWorkoutAt(EntityManager em, UUID userId, ... ) {
-        Workout workout = WorkoutFixture
+        Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture
                 .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
-                .toInput(userId).toWorkout();
+                .toInput(userId));
         em.persist(workout);
         em.flush();
         em.clear();
@@ -197,7 +197,7 @@ public final class WorkoutPersister {
 
 ```java
 // 단위 테스트 — DB 없이
-Workout workout = WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(userId).toWorkout();
+Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(userId));
 
 // 통합 테스트 — 저장이 필요할 때
 UUID workoutId = WorkoutPersister.persistBenchWorkout(em, ownerId, bench);

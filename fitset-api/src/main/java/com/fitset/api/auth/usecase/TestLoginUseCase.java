@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class TestLoginUseCase {
 
+    private static final String TOKEN_TYPE = "Bearer";
+
     private final TestLoginProperties testLoginProperties;
     private final UserRepository userRepository;
     private final TokenIssueService tokenIssueService;
@@ -29,19 +31,14 @@ public class TestLoginUseCase {
             String refreshToken,
             long accessTokenExpiresIn
     ) {
-
-        private static final String TOKEN_TYPE = "Bearer";
-
-        static Output of(AuthToken token) {
-            return new Output(TOKEN_TYPE, token.accessToken(), token.refreshToken(), token.accessTokenExpiresIn());
-        }
     }
 
     public Output execute() {
         SocialUser user = userRepository
                 .findByProviderAndProviderUserId(AuthProvider.KAKAO, testLoginProperties.providerUserId())
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+        AuthToken token = tokenIssueService.issue(user.getId());
 
-        return Output.of(tokenIssueService.issue(user.getId()));
+        return new Output(TOKEN_TYPE, token.accessToken(), token.refreshToken(), token.accessTokenExpiresIn());
     }
 }

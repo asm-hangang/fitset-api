@@ -3,7 +3,6 @@ package com.fitset.api.user.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.user.usecase.output.BodyWeightHistoryOutput;
 import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.core.domain.user.BodyWeightHistory;
 import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
@@ -61,10 +60,10 @@ class GetBodyWeightHistoriesUseCaseTest {
                     getBodyWeightHistoriesUseCase.execute(new GetBodyWeightHistoriesUseCase.Input(loginUserId));
 
             // then
-            assertThat(output.items()).extracting(BodyWeightHistoryOutput::id).containsExactly(latestId, olderId);
-            assertThat(output.items()).extracting(BodyWeightHistoryOutput::weight)
+            assertThat(output.items()).extracting(GetBodyWeightHistoriesUseCase.Output.BodyWeightHistory::id).containsExactly(latestId, olderId);
+            assertThat(output.items()).extracting(GetBodyWeightHistoriesUseCase.Output.BodyWeightHistory::weight)
                     .containsExactly(new BigDecimal("72.50"), new BigDecimal("73.00"));
-            assertThat(output.items()).extracting(BodyWeightHistoryOutput::measuredAt)
+            assertThat(output.items()).extracting(GetBodyWeightHistoriesUseCase.Output.BodyWeightHistory::measuredAt)
                     .containsExactly(Instant.parse("2026-07-25T07:30:00Z"), Instant.parse("2026-07-18T07:30:00Z"));
         }
     }

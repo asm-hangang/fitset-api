@@ -41,7 +41,7 @@ class ConsentRecordServiceTest {
 
         @Test
         void 버전이_현재와_다르면_CONSENT_VERSION_OUTDATED_예외() {
-            assertThatThrownBy(() -> consentRecordService().record(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
+            assertThatThrownBy(() -> consentRecordService().record(USER_ID, "2026-01-01", true, true, true, true))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
@@ -51,7 +51,7 @@ class ConsentRecordServiceTest {
 
         @Test
         void 필수_항목을_거부하면_CONSENT_REQUIRED_예외() {
-            assertThatThrownBy(() -> consentRecordService().record(USER_ID, ConsentFixture.withoutSensitiveHealth()))
+            assertThatThrownBy(() -> consentRecordService().record(USER_ID, ConsentFixture.VERSION, true, true, false, true))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -65,7 +65,7 @@ class ConsentRecordServiceTest {
             given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
             // when
-            consentRecordService().record(USER_ID, ConsentFixture.requiredOnly());
+            consentRecordService().record(USER_ID, ConsentFixture.VERSION, true, true, true, false);
 
             // then
             assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
@@ -80,10 +80,10 @@ class ConsentRecordServiceTest {
         void 바뀐_항목만_이력에_더한다() {
             // given — 같은 버전에서 선택 항목만 끈다
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(ConsentFixture.allAgreed().toConsents(USER_ID));
+                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed()));
 
             // when
-            consentRecordService().record(USER_ID, ConsentFixture.requiredOnly());
+            consentRecordService().record(USER_ID, ConsentFixture.VERSION, true, true, true, false);
 
             // then
             assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed)
@@ -94,10 +94,10 @@ class ConsentRecordServiceTest {
         void 버전이_올라가면_값이_같아도_모두_다시_남긴다() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(ConsentFixture.allAgreed("2026-01-01").toConsents(USER_ID));
+                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01")));
 
             // when
-            consentRecordService().record(USER_ID, ConsentFixture.allAgreed());
+            consentRecordService().record(USER_ID, ConsentFixture.VERSION, true, true, true, true);
 
             // then
             assertThat(saved()).hasSize(4)

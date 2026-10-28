@@ -34,21 +34,19 @@ public class GetProfileUseCase {
             WorkoutGoal workoutGoal,
             Level level
     ) {
-
-        static Output of(UserProfile profile) {
-            return new Output(
-                    profile.getId(),
-                    profile.getNickname(),
-                    profile.getProfileImageUrl(),
-                    profile.getGender(),
-                    profile.getBirthDate(),
-                    profile.getHeight(),
-                    profile.getWorkoutGoal(),
-                    profile.getLevel());
-        }
     }
 
     public Output execute(Input input) {
-        return Output.of(userProfileRepository.getMyProfile(input.loginUserId()));
+        UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
+
+        return new Output(
+                profile.getId(),
+                profile.getNickname(),
+                profile.getProfileImageUrl(),
+                profile.getGender(),
+                profile.getBirthDate(),
+                profile.getHeight(),
+                profile.getWorkoutGoal(),
+                profile.getLevel());
     }
 }

@@ -3,10 +3,12 @@ package com.fitset.api.auth.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.api.auth.controller.dto.LoginRequest;
 import com.fitset.api.auth.service.ConsentRecordService;
 import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.api.fixture.auth.ConsentFixture;
@@ -114,7 +116,7 @@ class LoginUseCaseTest {
             처음_보는_사용자다();
 
             LoginUseCase.Output output =
-                    loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, ConsentFixture.allAgreed()));
+                    loginUseCase.execute(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()).toInput());
 
             assertThat(output.isNewUser()).isTrue();
             assertThat(output.user().id()).isEqualTo(userId);
@@ -122,7 +124,7 @@ class LoginUseCaseTest {
             assertThat(output.accessToken()).isEqualTo("access-jwt");
             assertThat(output.refreshToken()).isEqualTo("refresh-opaque");
             assertThat(output.accessTokenExpiresIn()).isEqualTo(900L);
-            verify(consentRecordService).record(userId, ConsentFixture.allAgreed());
+            verify(consentRecordService).record(userId, ConsentFixture.VERSION, true, true, true, true);
         }
     }
 
@@ -137,7 +139,7 @@ class LoginUseCaseTest {
 
             assertThat(output.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
-            verify(consentRecordService, never()).record(any(), any());
+            verify(consentRecordService, never()).record(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean());
         }
 
         @Test

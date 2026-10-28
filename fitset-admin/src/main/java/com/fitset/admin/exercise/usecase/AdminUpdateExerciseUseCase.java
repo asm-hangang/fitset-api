@@ -3,17 +3,19 @@ package com.fitset.admin.exercise.usecase;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 import static java.util.stream.Stream.concat;
 
-import com.fitset.admin.exercise.usecase.input.InstructionInput;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseType;
+import com.fitset.core.domain.exercise.Instruction;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -39,11 +41,13 @@ public class AdminUpdateExerciseUseCase {
             UUID equipmentId,
             List<UUID> primaryMuscleIds,
             List<UUID> secondaryMuscleIds,
-            List<InstructionInput> instructions
+            List<Instruction> instructions
     ) {
 
-        Set<UUID> muscleIds() {
-            return concat(primaryMuscleIds.stream(), secondaryMuscleIds.stream()).collect(toUnmodifiableSet());
+        public record Instruction(
+                @NotNull Integer stepOrder,
+                @NotBlank String content
+        ) {
         }
     }
 
@@ -52,14 +56,17 @@ public class AdminUpdateExerciseUseCase {
         if (!equipmentCategoryRepository.existsById(input.equipmentId())) {
             throw new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND);
         }
-        Set<UUID> muscleIds = input.muscleIds();
+        Set<UUID> muscleIds = concat(input.primaryMuscleIds().stream(), input.secondaryMuscleIds().stream())
+                .collect(toUnmodifiableSet());
         if (muscleCategoryRepository.countByIdIn(muscleIds) != muscleIds.size()) {
             throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
         }
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
         exercise.update(input.name(), input.difficulty(), input.exerciseType(), input.equipmentId(),
-                input.instructions().stream().map(InstructionInput::toInstruction).toList());
+                input.instructions().stream()
+                        .map(instruction -> new Instruction(instruction.stepOrder(), instruction.content()))
+                        .toList());
 
         exerciseRepository.save(exercise);
         exerciseMuscleRepository.deleteAllByExerciseId(exercise.getId());

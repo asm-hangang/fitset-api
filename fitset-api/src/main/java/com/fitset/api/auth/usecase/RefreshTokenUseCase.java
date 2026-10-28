@@ -1,6 +1,5 @@
 package com.fitset.api.auth.usecase;
 
-import com.fitset.core.domain.auth.AuthToken;
 import com.fitset.core.domain.auth.RefreshToken;
 import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
@@ -17,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class RefreshTokenUseCase {
 
+    private static final String TOKEN_TYPE = "Bearer";
+
     private final JwtProvider jwtProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -32,12 +33,6 @@ public class RefreshTokenUseCase {
             String refreshToken,
             long accessTokenExpiresIn
     ) {
-
-        private static final String TOKEN_TYPE = "Bearer";
-
-        static Output of(AuthToken token) {
-            return new Output(TOKEN_TYPE, token.accessToken(), token.refreshToken(), token.accessTokenExpiresIn());
-        }
     }
 
     public Output execute(Input input) {
@@ -48,9 +43,10 @@ public class RefreshTokenUseCase {
         String rotated = refreshTokenGenerator.generate();
         refreshToken.apply(rotated, refreshTokenGenerator.expiresAt());
 
-        return Output.of(new AuthToken(
+        return new Output(
+                TOKEN_TYPE,
                 jwtProvider.createAccessToken(refreshToken.getUserId()),
                 rotated,
-                jwtProvider.getAccessTokenTtlSeconds()));
+                jwtProvider.getAccessTokenTtlSeconds());
     }
 }

@@ -24,22 +24,16 @@ public class UpdateAvoidedMusclesUseCase {
             UUID loginUserId,
             List<UUID> muscleIds
     ) {
-
-        Set<UUID> distinctMuscleIds() {
-            return Set.copyOf(muscleIds);
-        }
-
-        List<UserAvoidedMuscle> toAvoidedMuscles() {
-            return distinctMuscleIds().stream().map(muscleId -> new UserAvoidedMuscle(loginUserId, muscleId)).toList();
-        }
     }
 
     public void execute(Input input) {
-        if (muscleCategoryRepository.countByIdIn(input.distinctMuscleIds()) != input.distinctMuscleIds().size()) {
+        Set<UUID> muscleIds = Set.copyOf(input.muscleIds());
+        if (muscleCategoryRepository.countByIdIn(muscleIds) != muscleIds.size()) {
             throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
         }
 
         userAvoidedMuscleRepository.deleteAllByUserId(input.loginUserId());
-        userAvoidedMuscleRepository.saveAll(input.toAvoidedMuscles());
+        userAvoidedMuscleRepository.saveAll(
+                muscleIds.stream().map(muscleId -> new UserAvoidedMuscle(input.loginUserId(), muscleId)).toList());
     }
 }

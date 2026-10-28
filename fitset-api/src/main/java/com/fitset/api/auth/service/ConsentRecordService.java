@@ -3,7 +3,6 @@ package com.fitset.api.auth.service;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.api.auth.usecase.input.ConsentInput;
 import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.domain.auth.ConsentType;
 import com.fitset.core.domain.auth.UserConsent;
@@ -23,11 +22,22 @@ public class ConsentRecordService {
     private final ConsentProperties consentProperties;
     private final UserConsentRepository userConsentRepository;
 
-    public void record(UUID userId, ConsentInput input) {
-        if (!consentProperties.isCurrent(input.version())) {
+    public void record(
+            UUID userId,
+            String version,
+            boolean ageOver14,
+            boolean terms,
+            boolean sensitiveHealth,
+            boolean analytics
+    ) {
+        if (!consentProperties.isCurrent(version)) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_VERSION_OUTDATED);
         }
-        List<UserConsent> consents = input.toConsents(userId);
+        List<UserConsent> consents = List.of(
+                new UserConsent(userId, ConsentType.AGE_OVER_14, ageOver14, version),
+                new UserConsent(userId, ConsentType.TERMS, terms, version),
+                new UserConsent(userId, ConsentType.SENSITIVE_HEALTH, sensitiveHealth, version),
+                new UserConsent(userId, ConsentType.ANALYTICS, analytics, version));
         if (consents.stream().anyMatch(UserConsent::declinesRequired)) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }

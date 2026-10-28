@@ -6,7 +6,6 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.routine.service.RoutineOwnershipService;
-import com.fitset.api.routine.usecase.output.SetOutput;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
@@ -53,9 +52,9 @@ class GetRoutineUseCaseTest {
                         assertThat(exercise.exerciseId()).isEqualTo(exerciseId);
                         assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
                         assertThat(exercise.exerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
-                        assertThat(exercise.sets()).extracting(SetOutput::sortOrder, SetOutput::targetReps)
+                        assertThat(exercise.sets()).extracting(GetRoutineUseCase.Output.Exercise.Set::sortOrder, GetRoutineUseCase.Output.Exercise.Set::targetReps)
                                 .containsExactly(tuple(0, 10), tuple(1, 8));
-                        assertThat(exercise.sets()).extracting(SetOutput::defaultWeight)
+                        assertThat(exercise.sets()).extracting(GetRoutineUseCase.Output.Exercise.Set::defaultWeight)
                                 .containsOnly(new BigDecimal("60.00"));
                     });
         }

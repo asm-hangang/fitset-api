@@ -1,7 +1,6 @@
 package com.fitset.api.auth.usecase;
 
 import com.fitset.api.auth.service.ConsentRecordService;
-import com.fitset.api.auth.usecase.input.ConsentInput;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,11 +15,21 @@ public class UpdateConsentsUseCase {
 
     public record Input(
             UUID loginUserId,
-            ConsentInput consent
+            String version,
+            boolean ageOver14,
+            boolean terms,
+            boolean sensitiveHealth,
+            boolean analytics
     ) {
     }
 
     public void execute(Input input) {
-        consentRecordService.record(input.loginUserId(), input.consent());
+        consentRecordService.record(
+                input.loginUserId(),
+                input.version(),
+                input.ageOver14(),
+                input.terms(),
+                input.sensitiveHealth(),
+                input.analytics());
     }
 }

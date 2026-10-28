@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.workout.Workout;
@@ -111,7 +112,7 @@ class FeedTest {
 
         @Test
         void 오백자를_넘으면_INVALID_REQUEST_예외() {
-            Workout workout = WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
+            Workout workout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
             assertThatThrownBy(() -> new Feed(workout, "가".repeat(501), FeedVisibility.PUBLIC, false, false))
                     .isInstanceOf(FitsetErrorResponseException.class)

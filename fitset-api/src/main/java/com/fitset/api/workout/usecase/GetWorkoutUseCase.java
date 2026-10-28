@@ -1,18 +1,15 @@
 package com.fitset.api.workout.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.workout.usecase.output.ExerciseOutput;
-import com.fitset.api.workout.usecase.output.FeedOutput;
-import com.fitset.api.workout.usecase.output.HeartRateOutput;
 import com.fitset.core.domain.exercise.Exercise;
+import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
+import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.social.repository.BlockRepository;
 import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
@@ -21,8 +18,8 @@ import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.user.BodyWeightHistory;
 import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
-import com.fitset.core.domain.workout.WorkoutExerciseSet;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.repository.WorkoutQueryDslRepository;
@@ -30,8 +27,6 @@ import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -71,40 +66,80 @@ public class GetWorkoutUseCase {
             int pause,
             int activeDuration,
             Integer calories,
-            List<ExerciseOutput> exercises,
-            HeartRateOutput heartRate,
-            FeedOutput feed
+            List<Exercise> exercises,
+            HeartRate heartRate,
+            Feed feed
     ) {
 
-        static Output of(
-                Workout workout,
-                List<Exercise> exercises,
-                List<WorkoutExerciseSet> personalRecords,
-                BigDecimal bodyWeight,
-                WorkoutHeartRate heartRate,
-                FeedOutput feed,
-                boolean weightHidden,
-                boolean owner
+        public record Exercise(
+                UUID id,
+                UUID exerciseId,
+                String exerciseName,
+                ExerciseType exerciseType,
+                int sortOrder,
+                List<Set> sets
         ) {
-            Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
-            Set<UUID> personalRecordSetIds = personalRecords.stream()
-                    .map(WorkoutExerciseSet::getId)
-                    .collect(toUnmodifiableSet());
 
-            return new Output(
-                    workout.getId(),
-                    workout.getRoutineId(),
-                    workout.getStartedAt(),
-                    workout.getEndedAt(),
-                    workout.pause(),
-                    workout.getActiveDuration(),
-                    bodyWeight == null ? null : workout.calories(bodyWeight),
-                    workout.getExercises().stream()
-                            .map(exercise -> ExerciseOutput.of(
-                                    exercise, exerciseById.get(exercise.getExerciseId()), personalRecordSetIds, weightHidden))
-                            .toList(),
-                    heartRate == null ? null : HeartRateOutput.of(heartRate, owner),
-                    feed);
+            public record Set(
+                    UUID id,
+                    int sortOrder,
+                    BigDecimal weight,
+                    Integer reps,
+                    Integer duration,
+                    int rest,
+                    BigDecimal oneRepMax,
+                    boolean personalRecord
+            ) {
+            }
+        }
+
+        public record HeartRate(
+                int averageBpm,
+                Integer maxBpm,
+                List<HeartRateBar> bars,
+                List<Integer> zoneSeconds
+        ) {
+        }
+
+        public record Feed(
+                UUID id,
+                Author author,
+                String title,
+                String content,
+                FeedVisibility visibility,
+                boolean hideWeight,
+                boolean hideHeartRate,
+                List<Muscle> primaryMuscles,
+                List<Muscle> secondaryMuscles,
+                long likeCount,
+                boolean likedByMe,
+                List<Comment> comments,
+                Instant createdAt
+        ) {
+
+            public record Author(
+                    UUID userId,
+                    String nickname,
+                    String profileImageUrl
+            ) {
+            }
+
+            public record Muscle(
+                    UUID muscleId,
+                    String name,
+                    int activation
+            ) {
+            }
+
+            public record Comment(
+                    UUID id,
+                    Author author,
+                    String content,
+                    long likeCount,
+                    boolean likedByMe,
+                    Instant createdAt
+            ) {
+            }
         }
     }
 
@@ -129,13 +164,13 @@ public class GetWorkoutUseCase {
                 ? List.of()
                 : feedCommentRepository.findAllVisibleTo(feed.getId(), input.loginUserId());
 
-        return Output.of(
+        return GetWorkoutMapper.toOutput(
                 workout,
                 exercises,
                 workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises),
                 bodyWeight,
                 heartRate,
-                feed == null ? null : FeedOutput.of(
+                feed == null ? null : GetWorkoutMapper.toFeed(
                         feed,
                         workout,
                         exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),

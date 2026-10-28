@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.exercise.usecase.output.InstructionOutput;
-import com.fitset.admin.exercise.usecase.output.MuscleSummaryOutput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
@@ -109,11 +107,11 @@ class AdminGetExerciseUseCaseTest {
             // then
             assertThat(output.id()).isEqualTo(benchPressId);
             assertThat(output.name()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-            assertThat(output.primaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(chestId);
-            assertThat(output.secondaryMuscles()).extracting(MuscleSummaryOutput::id).containsExactly(tricepsId);
+            assertThat(output.primaryMuscles()).extracting(AdminGetExerciseUseCase.Output.Muscle::id).containsExactly(chestId);
+            assertThat(output.secondaryMuscles()).extracting(AdminGetExerciseUseCase.Output.Muscle::id).containsExactly(tricepsId);
             assertThat(output.equipment().id()).isEqualTo(barbellId);
             assertThat(output.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
-            assertThat(output.instructions()).extracting(InstructionOutput::stepOrder).containsExactly(1, 2);
+            assertThat(output.instructions()).extracting(AdminGetExerciseUseCase.Output.Instruction::stepOrder).containsExactly(1, 2);
             assertThat(output.thumbnailUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL);
             assertThat(output.videoUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_VIDEO_URL);
         }

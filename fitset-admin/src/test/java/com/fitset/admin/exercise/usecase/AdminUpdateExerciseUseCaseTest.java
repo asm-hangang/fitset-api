@@ -8,7 +8,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.admin.exercise.usecase.input.InstructionInput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Difficulty;
@@ -52,7 +51,7 @@ class AdminUpdateExerciseUseCaseTest {
     private AdminUpdateExerciseUseCase.Input input(List<UUID> primaryIds, List<UUID> secondaryIds) {
         return new AdminUpdateExerciseUseCase.Input(exerciseId, "인클라인 벤치프레스", Difficulty.ADVANCED,
                 ExerciseType.WEIGHT_AND_REPS, equipmentId, primaryIds, secondaryIds,
-                List.of(new InstructionInput(1, "벤치를 세우고 민다.")));
+                List.of(new AdminUpdateExerciseUseCase.Input.Instruction(1, "벤치를 세우고 민다.")));
     }
 
     @Nested

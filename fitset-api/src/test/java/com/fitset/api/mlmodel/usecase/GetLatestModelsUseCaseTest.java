@@ -6,8 +6,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.api.mlmodel.usecase.output.PhaseModelOutput;
+import com.fitset.core.domain.mlmodel.Platform;
 import com.fitset.core.infra.mlmodel.LatestModels;
+import com.fitset.core.infra.mlmodel.MlServerClient;
 import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 class GetLatestModelsUseCaseTest {
 
     private final ModelUrlSigner signer = mock(ModelUrlSigner.class);
+    private final MlServerClient mlServerClient = mock(MlServerClient.class);
 
     private final LatestModels latestModels = new LatestModels(
             new LatestModels.Classifier(
@@ -39,6 +41,13 @@ class GetLatestModelsUseCaseTest {
                             "ios/002_SQUAT/v1.0/meta.json",
                             Instant.parse("2026-09-27T01:00:00Z"))));
 
+    private GetLatestModelsUseCase.Output 조회(LatestModels models, String classifierVersion, List<String> phaseVersions) {
+        given(mlServerClient.getLatestModels(Platform.IOS)).willReturn(models);
+
+        return new GetLatestModelsUseCase(mlServerClient, signer)
+                .execute(new GetLatestModelsUseCase.Input(Platform.IOS, classifierVersion, phaseVersions));
+    }
+
     @BeforeEach
     void setUp() {
         given(signer.classifierUrl(anyString())).willAnswer(invocation -> "signed-classifier/" + invocation.getArgument(0));
@@ -51,7 +60,7 @@ class GetLatestModelsUseCaseTest {
         @Test
         void 분류_모델_metaUrl_은_공개_주소라_그대로_두고_나머지는_서명한다() {
             // when
-            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of(), signer);
+            GetLatestModelsUseCase.Output response = 조회(latestModels, null, List.of());
 
             // then
             assertThat(response.classifier().modelUrl()).isEqualTo("signed-classifier/ios/v1.3/FitSet.mlpackage.zip");
@@ -64,7 +73,7 @@ class GetLatestModelsUseCaseTest {
         @Test
         void 배포된_분류_모델이_없으면_classifier_는_null() {
             // when
-            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(new LatestModels(null, List.of()), "v1.2", List.of(), signer);
+            GetLatestModelsUseCase.Output response = 조회(new LatestModels(null, List.of()), "v1.2", List.of());
 
             // then
             assertThat(response.classifier()).isNull();
@@ -77,24 +86,24 @@ class GetLatestModelsUseCaseTest {
 
         @Test
         void 분류_모델_버전이_같으면_true_다르면_false() {
-            assertThat(GetLatestModelsUseCase.Output.of(latestModels, "v1.3", List.of(), signer).classifier().isUpToDate()).isTrue();
-            assertThat(GetLatestModelsUseCase.Output.of(latestModels, "v1.4", List.of(), signer).classifier().isUpToDate()).isFalse();
+            assertThat(조회(latestModels, "v1.3", List.of()).classifier().isUpToDate()).isTrue();
+            assertThat(조회(latestModels, "v1.4", List.of()).classifier().isUpToDate()).isFalse();
         }
 
         @Test
         void 분류_모델_버전을_보내지_않으면_false() {
-            assertThat(GetLatestModelsUseCase.Output.of(latestModels, null, List.of(), signer).classifier().isUpToDate()).isFalse();
+            assertThat(조회(latestModels, null, List.of()).classifier().isUpToDate()).isFalse();
         }
 
         @Test
         void 랩카운팅_모델은_종목별로_비교하고_보내지_않은_종목은_false() {
             // when
-            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of("PUSHUP:v1.1"), signer);
+            GetLatestModelsUseCase.Output response = 조회(latestModels, null, List.of("PUSHUP:v1.1"));
 
             // then
             assertThat(response.phaseModels())
-                    .extracting(PhaseModelOutput::exerciseClass,
-                            PhaseModelOutput::isUpToDate)
+                    .extracting(GetLatestModelsUseCase.Output.PhaseModel::exerciseClass,
+                            GetLatestModelsUseCase.Output.PhaseModel::isUpToDate)
                     .containsExactly(
                             tuple("PUSHUP", true),
                             tuple("SQUAT", false));
@@ -103,7 +112,7 @@ class GetLatestModelsUseCaseTest {
         @Test
         void 롤백으로_최신_버전이_낮아져도_다르면_false() {
             // when
-            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of("SQUAT:v1.1"), signer);
+            GetLatestModelsUseCase.Output response = 조회(latestModels, null, List.of("SQUAT:v1.1"));
 
             // then
             assertThat(response.phaseModels().get(1).isUpToDate()).isFalse();
@@ -112,11 +121,11 @@ class GetLatestModelsUseCaseTest {
         @Test
         void 형식이_틀린_항목은_보내지_않은_것으로_본다() {
             // when
-            GetLatestModelsUseCase.Output response = GetLatestModelsUseCase.Output.of(latestModels, null, List.of("PUSHUP", "SQUAT:v1.0"), signer);
+            GetLatestModelsUseCase.Output response = 조회(latestModels, null, List.of("PUSHUP", "SQUAT:v1.0"));
 
             // then
             assertThat(response.phaseModels())
-                    .extracting(PhaseModelOutput::isUpToDate)
+                    .extracting(GetLatestModelsUseCase.Output.PhaseModel::isUpToDate)
                     .containsExactly(false, true);
         }
     }

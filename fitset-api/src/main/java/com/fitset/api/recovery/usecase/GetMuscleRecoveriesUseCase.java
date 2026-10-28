@@ -3,7 +3,6 @@ package com.fitset.api.recovery.usecase;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.api.recovery.usecase.output.MuscleRecoveryOutput;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
@@ -16,7 +15,6 @@ import com.fitset.core.domain.recovery.RecoveryWindow;
 import com.fitset.core.domain.recovery.repository.MuscleRecoveryQueryDslRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,15 +38,15 @@ public class GetMuscleRecoveriesUseCase {
     }
 
     public record Output(
-            List<MuscleRecoveryOutput> items
+            List<MuscleRecovery> items
     ) {
 
-        static Output of(List<MuscleRecovery> recoveries, Collection<MuscleCategory> muscles) {
-            Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
-
-            return new Output(recoveries.stream()
-                    .map(recovery -> MuscleRecoveryOutput.of(recovery, muscleById.get(recovery.muscleId())))
-                    .toList());
+        public record MuscleRecovery(
+                UUID muscleId,
+                String name,
+                int recoveryRate,
+                Instant readyAt
+        ) {
         }
     }
 
@@ -60,9 +58,15 @@ public class GetMuscleRecoveriesUseCase {
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
         RecoveryCapacity capacity = RecoveryCapacity.of(userProfileRepository.getMyProfile(input.loginUserId()).getLevel());
+        Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
-        return Output.of(
-                MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now), capacity, now),
-                muscles);
+        return new Output(MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now), capacity, now)
+                .stream()
+                .map(recovery -> new Output.MuscleRecovery(
+                        recovery.muscleId(),
+                        muscleById.get(recovery.muscleId()).getName(),
+                        recovery.recoveryRate(),
+                        recovery.readyAt()))
+                .toList());
     }
 }

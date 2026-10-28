@@ -1,17 +1,19 @@
 package com.fitset.admin.user.usecase;
 
-import com.fitset.admin.user.usecase.output.ProfileOutput;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.SocialUser;
 import com.fitset.core.domain.auth.repository.UserRepository;
 import com.fitset.core.domain.report.repository.ReportRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.user.Gender;
+import com.fitset.core.domain.user.Level;
+import com.fitset.core.domain.user.WorkoutGoal;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Optional;
+import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,7 +41,7 @@ public class AdminGetUserUseCase {
             AuthProvider provider,
             String email,
             Instant createdAt,
-            ProfileOutput profile,
+            Profile profile,
             long workoutCount,
             long feedCount,
             long followerCount,
@@ -47,35 +49,36 @@ public class AdminGetUserUseCase {
             long reportedCount
     ) {
 
-        static Output of(
-                SocialUser user,
-                Optional<UserProfile> profile,
-                long workoutCount,
-                long feedCount,
-                long followerCount,
-                long followingCount,
-                long reportedCount
+        public record Profile(
+                String nickname,
+                String profileImageUrl,
+                Gender gender,
+                LocalDate birthDate,
+                BigDecimal height,
+                WorkoutGoal workoutGoal,
+                Level level
         ) {
-            return new Output(
-                    user.getId(),
-                    user.getProvider(),
-                    user.getEmail(),
-                    user.getCreatedAt(),
-                    profile.map(ProfileOutput::of).orElse(null),
-                    workoutCount,
-                    feedCount,
-                    followerCount,
-                    followingCount,
-                    reportedCount);
         }
     }
 
     public Output execute(Input input) {
         SocialUser user = userRepository.getById(input.userId());
 
-        return Output.of(
-                user,
-                userProfileRepository.findByUserId(input.userId()),
+        return new Output(
+                user.getId(),
+                user.getProvider(),
+                user.getEmail(),
+                user.getCreatedAt(),
+                userProfileRepository.findByUserId(input.userId())
+                        .map(profile -> new Output.Profile(
+                                profile.getNickname(),
+                                profile.getProfileImageUrl(),
+                                profile.getGender(),
+                                profile.getBirthDate(),
+                                profile.getHeight(),
+                                profile.getWorkoutGoal(),
+                                profile.getLevel()))
+                        .orElse(null),
                 workoutRepository.countByUserIdAndDeletedAtIsNull(input.userId()),
                 feedRepository.countByUserId(input.userId()),
                 followRepository.countByFolloweeId(input.userId()),

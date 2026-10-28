@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.usecase.output.SetOutput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Exercise;
@@ -137,7 +136,7 @@ class GetWorkoutUseCaseTest {
             assertThat(output.exercises()).singleElement()
                     .satisfies(exercise -> {
                         assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-                        assertThat(exercise.sets()).extracting(SetOutput::weight)
+                        assertThat(exercise.sets()).extracting(GetWorkoutUseCase.Output.Exercise.Set::weight)
                                 .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
                     });
         }
@@ -165,7 +164,7 @@ class GetWorkoutUseCaseTest {
 
             GetWorkoutUseCase.Output output = 조회(owner);
 
-            assertThat(output.exercises().getFirst().sets()).extracting(SetOutput::personalRecord)
+            assertThat(output.exercises().getFirst().sets()).extracting(GetWorkoutUseCase.Output.Exercise.Set::personalRecord)
                     .containsExactly(true, false);
         }
 
@@ -176,12 +175,12 @@ class GetWorkoutUseCaseTest {
             피드가_있다(FeedVisibility.PUBLIC, true, true);
             피드_작성자_프로필이_있다();
             given(workoutHeartRateRepository.findByWorkoutId(workoutId))
-                    .willReturn(Optional.of(WorkoutFixture.heartRateRequest().toHeartRate(workout)));
+                    .willReturn(Optional.of(WorkoutFixture.heartRate(workout)));
 
             GetWorkoutUseCase.Output output = 조회(owner);
 
             assertThat(output.heartRate().maxBpm()).isEqualTo(WorkoutFixture.MAX_BPM);
-            assertThat(output.exercises().getFirst().sets()).extracting(SetOutput::weight)
+            assertThat(output.exercises().getFirst().sets()).extracting(GetWorkoutUseCase.Output.Exercise.Set::weight)
                     .doesNotContainNull();
         }
     }
@@ -264,7 +263,7 @@ class GetWorkoutUseCaseTest {
             피드가_있다(FeedVisibility.PUBLIC, false, false);
             피드_작성자_프로필이_있다();
             given(workoutHeartRateRepository.findByWorkoutId(workoutId))
-                    .willReturn(Optional.of(WorkoutFixture.heartRateRequest().toHeartRate(workout)));
+                    .willReturn(Optional.of(WorkoutFixture.heartRate(workout)));
 
             GetWorkoutUseCase.Output output = 조회(stranger);
 

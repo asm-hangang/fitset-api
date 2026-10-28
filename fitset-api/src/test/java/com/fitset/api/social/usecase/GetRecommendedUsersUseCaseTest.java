@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.social.usecase.output.FollowUserOutput;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.FollowerCount;
 import com.fitset.core.domain.social.repository.FollowRepository;
@@ -67,8 +66,8 @@ class GetRecommendedUsersUseCaseTest {
 
             // then
             assertThat(output.items())
-                    .extracting(FollowUserOutput::userId, FollowUserOutput::nickname,
-                            FollowUserOutput::followerCount, FollowUserOutput::followedByMe)
+                    .extracting(GetRecommendedUsersUseCase.Output.User::userId, GetRecommendedUsersUseCase.Output.User::nickname,
+                            GetRecommendedUsersUseCase.Output.User::followerCount, GetRecommendedUsersUseCase.Output.User::followedByMe)
                     .containsExactly(
                             tuple(popular, "인기인", 120L, false),
                             tuple(newcomer, "신입", 0L, false));

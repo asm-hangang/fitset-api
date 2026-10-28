@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.user.usecase.output.UserSummaryOutput;
 import com.fitset.core.domain.auth.SocialUser;
 import com.fitset.core.domain.auth.repository.UserRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
@@ -57,9 +56,9 @@ class AdminGetUsersUseCaseTest {
             AdminGetUsersUseCase.Output output = adminGetUsersUseCase.execute(new AdminGetUsersUseCase.Input(null, 0, 20));
 
             // then
-            assertThat(output.items()).extracting(UserSummaryOutput::id).containsExactly(withProfile, withoutProfile);
-            assertThat(output.items()).extracting(UserSummaryOutput::nickname).containsExactly("헬창러", null);
-            assertThat(output.items()).extracting(UserSummaryOutput::email).containsExactly("a@fitset.app", "b@fitset.app");
+            assertThat(output.items()).extracting(AdminGetUsersUseCase.Output.User::id).containsExactly(withProfile, withoutProfile);
+            assertThat(output.items()).extracting(AdminGetUsersUseCase.Output.User::nickname).containsExactly("헬창러", null);
+            assertThat(output.items()).extracting(AdminGetUsersUseCase.Output.User::email).containsExactly("a@fitset.app", "b@fitset.app");
             assertThat(output.hasNext()).isTrue();
         }
 

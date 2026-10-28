@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.social.usecase.output.FollowUserOutput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
@@ -82,8 +81,8 @@ class GetUsersUseCaseTest {
 
             // then
             assertThat(output.items())
-                    .extracting(FollowUserOutput::userId, FollowUserOutput::nickname,
-                            FollowUserOutput::followerCount, FollowUserOutput::followedByMe)
+                    .extracting(GetUsersUseCase.Output.User::userId, GetUsersUseCase.Output.User::nickname,
+                            GetUsersUseCase.Output.User::followerCount, GetUsersUseCase.Output.User::followedByMe)
                     .containsExactly(
                             tuple(alice, "헬창러", 0L, true),
                             tuple(bob, "헬창왕", 7L, false));

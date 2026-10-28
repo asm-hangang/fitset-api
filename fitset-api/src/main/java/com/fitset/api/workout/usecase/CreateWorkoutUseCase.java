@@ -2,22 +2,22 @@ package com.fitset.api.workout.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.workout.usecase.input.ExerciseInput;
-import com.fitset.api.workout.usecase.input.FeedInput;
-import com.fitset.api.workout.usecase.input.HeartRateInput;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
-import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
-import com.fitset.core.domain.workout.WorkoutHeartRate;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -42,29 +42,39 @@ public class CreateWorkoutUseCase {
             Instant startedAt,
             Instant endedAt,
             int activeDuration,
-            List<ExerciseInput> exercises,
-            HeartRateInput heartRate,
-            FeedInput feed
+            List<Exercise> exercises,
+            HeartRate heartRate,
+            Feed feed
     ) {
 
-        Set<UUID> exerciseIds() {
-            return exercises.stream().map(ExerciseInput::exerciseId).collect(toUnmodifiableSet());
+        public record Exercise(
+                @NotNull UUID exerciseId,
+                @NotEmpty @Valid List<Set> sets
+        ) {
+
+            public record Set(
+                    BigDecimal weight,
+                    Integer reps,
+                    Integer duration,
+                    Integer rest
+            ) {
+            }
         }
 
-        public Workout toWorkout() {
-            Workout workout = new Workout(loginUserId, clientId, routineId, startedAt, endedAt, activeDuration);
-            exercises.forEach(exercise -> exercise.addTo(workout));
-
-            return workout;
+        public record HeartRate(
+                @NotNull Integer averageBpm,
+                @NotNull Integer maxBpm,
+                @NotNull List<HeartRateBar> bars,
+                @NotNull List<@NotNull Integer> zoneSeconds
+        ) {
         }
 
-        public Optional<WorkoutHeartRate> toHeartRate(Workout workout) {
-            return Optional.ofNullable(heartRate).map(summary -> summary.toHeartRate(workout));
-        }
-
-        public Feed toFeed(Workout workout) {
-            return new Feed(workout, feed.content(), feed.visibility(), Boolean.TRUE.equals(feed.hideWeight()),
-                    !Boolean.FALSE.equals(feed.hideHeartRate()));
+        public record Feed(
+                String content,
+                @NotNull FeedVisibility visibility,
+                Boolean hideWeight,
+                Boolean hideHeartRate
+        ) {
         }
     }
 
@@ -81,11 +91,12 @@ public class CreateWorkoutUseCase {
         }
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
-        exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
+        exerciseRepository.verifyAllExistByIdIn(
+                input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet()));
 
-        Workout workout = workoutRepository.save(input.toWorkout());
-        input.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(input.toFeed(workout));
+        Workout workout = workoutRepository.save(CreateWorkoutMapper.toWorkout(input));
+        CreateWorkoutMapper.toHeartRate(input, workout).ifPresent(workoutHeartRateRepository::save);
+        feedRepository.save(CreateWorkoutMapper.toFeed(input, workout));
 
         return new Output(workout.getId());
     }

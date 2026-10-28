@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.social.usecase.output.BlockedUserOutput;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.Block;
 import com.fitset.core.domain.social.repository.BlockRepository;
@@ -74,8 +73,8 @@ class GetBlocksUseCaseTest {
 
             // then
             assertThat(output.items())
-                    .extracting(BlockedUserOutput::userId, BlockedUserOutput::nickname,
-                            BlockedUserOutput::profileImageUrl, BlockedUserOutput::blockedAt)
+                    .extracting(GetBlocksUseCase.Output.User::userId, GetBlocksUseCase.Output.User::nickname,
+                            GetBlocksUseCase.Output.User::profileImageUrl, GetBlocksUseCase.Output.User::blockedAt)
                     .containsExactly(
                             tuple(bob, "밥", UserProfileFixture.PROFILE_IMAGE_URL, latest),
                             tuple(alice, "앨리스", UserProfileFixture.PROFILE_IMAGE_URL, earlier));

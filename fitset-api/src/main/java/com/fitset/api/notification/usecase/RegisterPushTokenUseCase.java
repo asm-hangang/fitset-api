@@ -18,15 +18,11 @@ public class RegisterPushTokenUseCase {
             UUID loginUserId,
             String token
     ) {
-
-        PushToken toPushToken() {
-            return new PushToken(loginUserId, token);
-        }
     }
 
     public void execute(Input input) {
         pushTokenRepository.findByToken(input.token()).ifPresentOrElse(
                 pushToken -> pushToken.assignTo(input.loginUserId()),
-                () -> pushTokenRepository.save(input.toPushToken()));
+                () -> pushTokenRepository.save(new PushToken(input.loginUserId(), input.token())));
     }
 }

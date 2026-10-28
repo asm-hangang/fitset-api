@@ -13,6 +13,10 @@ public record LoginRequest(
 
     public LoginUseCase.Input toInput() {
         return new LoginUseCase.Input(
-                provider, providerToken, authorizationCode, consent == null ? null : consent.toInput());
+                provider,
+                providerToken,
+                authorizationCode,
+                consent == null ? null : new LoginUseCase.Input.Consent(
+                        consent.version(), consent.ageOver14(), consent.terms(), consent.sensitiveHealth(), consent.analytics()));
     }
 }

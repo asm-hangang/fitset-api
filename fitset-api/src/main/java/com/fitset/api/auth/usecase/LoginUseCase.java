@@ -2,8 +2,6 @@ package com.fitset.api.auth.usecase;
 
 import com.fitset.api.auth.service.ConsentRecordService;
 import com.fitset.api.auth.service.TokenIssueService;
-import com.fitset.api.auth.usecase.input.ConsentInput;
-import com.fitset.api.auth.usecase.output.UserOutput;
 import com.fitset.core.domain.auth.AppleToken;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.AuthToken;
@@ -29,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class LoginUseCase {
 
+    private static final String TOKEN_TYPE = "Bearer";
+
     private final SocialIdentityVerifier socialIdentityVerifier;
     private final AppleTokenClient appleTokenClient;
     private final UserRepository userRepository;
@@ -43,8 +43,17 @@ public class LoginUseCase {
             String provider,
             String providerToken,
             String authorizationCode,
-            ConsentInput consent
+            Consent consent
     ) {
+
+        public record Consent(
+                String version,
+                boolean ageOver14,
+                boolean terms,
+                boolean sensitiveHealth,
+                boolean analytics
+        ) {
+        }
     }
 
     public record Output(
@@ -55,21 +64,14 @@ public class LoginUseCase {
             boolean isNewUser,
             boolean hasProfile,
             boolean consentRequired,
-            UserOutput user
+            User user
     ) {
 
-        private static final String TOKEN_TYPE = "Bearer";
-
-        static Output of(RegisteredUser registeredUser, AuthToken token, boolean hasProfile, boolean consentRequired) {
-            return new Output(
-                    TOKEN_TYPE,
-                    token.accessToken(),
-                    token.refreshToken(),
-                    token.accessTokenExpiresIn(),
-                    registeredUser.isNew(),
-                    hasProfile,
-                    consentRequired,
-                    UserOutput.of(registeredUser.user()));
+        public record User(
+                UUID id,
+                String provider,
+                String email
+        ) {
         }
     }
 
@@ -85,20 +87,32 @@ public class LoginUseCase {
                 .findByUserId(userId)
                 .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
                 .apply(refreshToken));
+        AuthToken token = tokenIssueService.issue(userId);
 
-        return Output.of(
-                registeredUser,
-                tokenIssueService.issue(userId),
+        return new Output(
+                TOKEN_TYPE,
+                token.accessToken(),
+                token.refreshToken(),
+                token.accessTokenExpiresIn(),
+                registeredUser.isNew(),
                 userProfileRepository.existsByUserId(userId),
-                !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version()));
+                !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version()),
+                new Output.User(
+                        userId, registeredUser.user().getProvider().name(), registeredUser.user().getEmail()));
     }
 
-    private SocialUser register(AuthProvider provider, SocialIdentity identity, ConsentInput consent) {
+    private SocialUser register(AuthProvider provider, SocialIdentity identity, Input.Consent consent) {
         if (consent == null) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }
         SocialUser user = userRepository.save(new SocialUser(provider, identity.providerUserId(), identity.email()));
-        consentRecordService.record(user.getId(), consent);
+        consentRecordService.record(
+                user.getId(),
+                consent.version(),
+                consent.ageOver14(),
+                consent.terms(),
+                consent.sensitiveHealth(),
+                consent.analytics());
 
         return user;
     }

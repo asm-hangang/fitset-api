@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ class WorkoutHeartRateTest {
     private static final List<Integer> 구간 = List.of(0, 600, 1800, 900, 300);
 
     private static Workout 기록() {
-        return WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()).toWorkout();
+        return CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
     }
 
     private static List<HeartRateBar> 막대(int count) {

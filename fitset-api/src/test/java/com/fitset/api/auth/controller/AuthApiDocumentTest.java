@@ -15,7 +15,6 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.ApiDocumentTestSupport;
 import com.fitset.api.auth.usecase.LoginUseCase;
 import com.fitset.api.auth.usecase.RefreshTokenUseCase;
-import com.fitset.api.auth.usecase.output.UserOutput;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -30,7 +29,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
     void 소셜_로그인() throws Exception {
         given(loginUseCase.execute(any())).willReturn(new LoginUseCase.Output(
                 "Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900, true, false, false,
-                new UserOutput(LOGIN_USER_ID, "KAKAO", "fitset.user@kakao.com")));
+                new LoginUseCase.Output.User(LOGIN_USER_ID, "KAKAO", "fitset.user@kakao.com")));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -8,7 +8,7 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.usecase.output.WorkoutOutput;
+import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
@@ -60,17 +60,17 @@ class GetWorkoutsUseCaseTest {
 
         @Test
         void 루틴_이름이_붙고_루틴_없는_기록은_비어_있다() {
-            Workout fromRoutine = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId).toInput(owner).toWorkout();
-            Workout freeWorkout = WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(owner).toWorkout();
+            Workout fromRoutine = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(routineId, exerciseId).toInput(owner));
+            Workout freeWorkout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(owner));
             조회된_기록이(List.of(fromRoutine, freeWorkout), true);
             given(routineRepository.findAllByIdIn(List.of(routineId)))
                     .willReturn(List.of(RoutineFixture.chestTemplate(owner, routineId, exerciseId)));
 
             GetWorkoutsUseCase.Output output = 조회(0, 20);
 
-            assertThat(output.items()).extracting(WorkoutOutput::routineName)
+            assertThat(output.items()).extracting(GetWorkoutsUseCase.Output.Workout::routineName)
                     .containsExactly(RoutineFixture.CHEST_TEMPLATE_NAME, null);
-            assertThat(output.items()).extracting(WorkoutOutput::exerciseCount).containsExactly(1, 1);
+            assertThat(output.items()).extracting(GetWorkoutsUseCase.Output.Workout::exerciseCount).containsExactly(1, 1);
             assertThat(output.hasNext()).isTrue();
         }
 

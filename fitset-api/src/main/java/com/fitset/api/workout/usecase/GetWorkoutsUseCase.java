@@ -3,17 +3,18 @@ package com.fitset.api.workout.usecase;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.api.workout.usecase.output.WorkoutOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutQueryDslRepository;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
@@ -39,18 +40,22 @@ public class GetWorkoutsUseCase {
     }
 
     public record Output(
-            List<WorkoutOutput> items,
+            List<Workout> items,
             boolean hasNext
     ) {
 
-        static Output of(Slice<Workout> workouts, List<Routine> routines) {
-            Map<UUID, Routine> routineById = routines.stream().collect(toMap(Routine::getId, identity()));
-
-            return new Output(
-                    workouts.getContent().stream()
-                            .map(workout -> WorkoutOutput.of(workout, routineById.get(workout.getRoutineId())))
-                            .toList(),
-                    workouts.hasNext());
+        public record Workout(
+                UUID id,
+                String routineName,
+                Instant startedAt,
+                Instant endedAt,
+                int pause,
+                int activeDuration,
+                int exerciseCount,
+                BigDecimal totalVolume,
+                Instant updatedAt,
+                Instant deletedAt
+        ) {
         }
     }
 
@@ -58,12 +63,27 @@ public class GetWorkoutsUseCase {
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
                 input.loginUserId(), input.yearMonth(), input.routineId(), input.updatedSince(),
                 PageQuery.of(input.page(), input.limit()));
-
-        return Output.of(
-                workouts,
-                routineRepository.findAllByIdIn(workouts.getContent().stream()
+        Map<UUID, Routine> routineById = routineRepository.findAllByIdIn(workouts.getContent().stream()
                         .map(Workout::getRoutineId)
                         .filter(Objects::nonNull)
-                        .toList()));
+                        .toList())
+                .stream()
+                .collect(toMap(Routine::getId, identity()));
+
+        return new Output(
+                workouts.getContent().stream()
+                        .map(workout -> new Output.Workout(
+                                workout.getId(),
+                                Optional.ofNullable(routineById.get(workout.getRoutineId())).map(Routine::getName).orElse(null),
+                                workout.getStartedAt(),
+                                workout.getEndedAt(),
+                                workout.pause(),
+                                workout.getActiveDuration(),
+                                workout.getExercises().size(),
+                                workout.getTotalVolume(),
+                                workout.getUpdatedAt(),
+                                workout.getDeletedAt()))
+                        .toList(),
+                workouts.hasNext());
     }
 }

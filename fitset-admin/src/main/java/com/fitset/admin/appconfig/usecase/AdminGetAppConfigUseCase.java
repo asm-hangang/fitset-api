@@ -23,21 +23,17 @@ public class AdminGetAppConfigUseCase {
             String updateMessage,
             String consentVersion
     ) {
-
-        static Output of(AppConfig config, String consentVersion) {
-            return new Output(
-                    config.getAndroidMinVersion(),
-                    config.getIosMinVersion(),
-                    config.getAndroidStoreUrl(),
-                    config.getIosStoreUrl(),
-                    config.getUpdateMessage(),
-                    consentVersion);
-        }
     }
 
     public Output execute() {
-        return Output.of(
-                appConfigRepository.findFirstByOrderByIdAsc().orElseGet(AppConfig::initial),
+        AppConfig config = appConfigRepository.findFirstByOrderByIdAsc().orElseGet(AppConfig::initial);
+
+        return new Output(
+                config.getAndroidMinVersion(),
+                config.getIosMinVersion(),
+                config.getAndroidStoreUrl(),
+                config.getIosStoreUrl(),
+                config.getUpdateMessage(),
                 consentProperties.version());
     }
 }

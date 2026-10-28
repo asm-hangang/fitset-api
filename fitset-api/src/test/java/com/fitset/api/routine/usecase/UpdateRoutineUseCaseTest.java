@@ -7,8 +7,6 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.routine.service.RoutineOwnershipService;
-import com.fitset.api.routine.usecase.input.ExerciseInput;
-import com.fitset.api.routine.usecase.input.SetInput;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -46,12 +44,12 @@ class UpdateRoutineUseCaseTest {
         given(routineOwnershipService.getOwnedRoutine(owner, routineId)).willReturn(routine);
     }
 
-    private UpdateRoutineUseCase.Input 새_내용(List<ExerciseInput> exercises) {
+    private UpdateRoutineUseCase.Input 새_내용(List<UpdateRoutineUseCase.Input.Exercise> exercises) {
         return new UpdateRoutineUseCase.Input(owner, routineId, NEW_NAME, true, exercises);
     }
 
-    private ExerciseInput 한_세트짜리_종목(UUID exerciseId) {
-        return new ExerciseInput(exerciseId, List.of(new SetInput(new BigDecimal("100.00"), 5, null)));
+    private UpdateRoutineUseCase.Input.Exercise 한_세트짜리_종목(UUID exerciseId) {
+        return new UpdateRoutineUseCase.Input.Exercise(exerciseId, List.of(new UpdateRoutineUseCase.Input.Exercise.Set(new BigDecimal("100.00"), 5, null)));
     }
 
     @Nested
@@ -80,7 +78,7 @@ class UpdateRoutineUseCaseTest {
 
         @Test
         void 종목이_백_개를_넘으면_INVALID_REQUEST_예외이고_루틴은_그대로다() {
-            List<ExerciseInput> tooMany = Collections.nCopies(101, 한_세트짜리_종목(newExerciseId));
+            List<UpdateRoutineUseCase.Input.Exercise> tooMany = Collections.nCopies(101, 한_세트짜리_종목(newExerciseId));
 
             assertThatThrownBy(() -> updateRoutineUseCase.execute(새_내용(tooMany)))
                     .isInstanceOf(FitsetErrorResponseException.class)

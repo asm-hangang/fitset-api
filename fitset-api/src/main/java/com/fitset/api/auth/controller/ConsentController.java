@@ -33,6 +33,6 @@ public class ConsentController {
             @LoginUser UUID loginUserId,
             @Valid @RequestBody ConsentRequest request
     ) {
-        updateConsentsUseCase.execute(new UpdateConsentsUseCase.Input(loginUserId, request.toInput()));
+        updateConsentsUseCase.execute(request.toInput(loginUserId));
     }
 }

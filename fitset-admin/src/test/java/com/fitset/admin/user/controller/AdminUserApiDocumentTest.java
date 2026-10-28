@@ -16,8 +16,6 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.admin.ApiDocumentTestSupport;
 import com.fitset.admin.user.usecase.AdminGetUserUseCase;
 import com.fitset.admin.user.usecase.AdminGetUsersUseCase;
-import com.fitset.admin.user.usecase.output.ProfileOutput;
-import com.fitset.admin.user.usecase.output.UserSummaryOutput;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.user.Gender;
 import com.fitset.core.domain.user.Level;
@@ -38,7 +36,7 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     void 관리자_사용자_목록_조회() throws Exception {
         given(adminGetUsersUseCase.execute(new AdminGetUsersUseCase.Input("진호", 0, 20))).willReturn(new AdminGetUsersUseCase.Output(List.of(
-                new UserSummaryOutput(
+                new AdminGetUsersUseCase.Output.User(
                         USER_ID, "김진호", "jinho@kakao.com", AuthProvider.KAKAO, Instant.parse("2026-09-01T03:00:00Z"))),
                 false));
 
@@ -74,7 +72,7 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
                 AuthProvider.KAKAO,
                 "jinho@kakao.com",
                 Instant.parse("2026-09-01T03:00:00Z"),
-                new ProfileOutput(
+                new AdminGetUserUseCase.Output.Profile(
                         "김진호",
                         "https://k.kakaocdn.net/dn/profile.jpg",
                         Gender.MALE,
