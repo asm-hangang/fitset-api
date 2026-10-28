@@ -32,7 +32,8 @@ class AdminAppConfigApiIntegrationTest extends ApiIntegrationTestSupport {
                   "iosMinVersion": "%s",
                   "androidStoreUrl": "https://play.google.com/store/apps/details?id=com.fitset.app",
                   "iosStoreUrl": null,
-                  "updateMessage": "새 기능을 쓰려면 업데이트가 필요해요."
+                  "updateMessage": "새 기능을 쓰려면 업데이트가 필요해요.",
+                  "consentVersion": "2026-10-23"
                 }""".formatted(androidMinVersion, iosMinVersion);
     }
 

@@ -52,8 +52,8 @@ CREATE TABLE IF NOT EXISTS admin_access_log (
     KEY idx_admin_access_log_admin_created (admin_id, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 앱 설정 한 행. 관리자 API 로만 바꾸고(배포 없이), 행이 없으면 최소 버전 0.0.0 으로 본다.
--- 약관 판(fitset.consent.version)은 서버 검증과 묶여야 해서 여기 두지 않고 application.yaml 에 둔다.
+-- 앱 설정 한 행. 관리자 API 로만 바꾸고(배포 없이), 행이 없으면 최소 버전 0.0.0·동의 화면 버전 2026-10-23 으로 본다.
+-- consent_version: 가입 동의 화면(이용약관·처리방침) 버전. 앱이 보낸 동의 버전이 이와 다르면 409, 이 버전으로 동의한 기록이 없으면 다시 동의해야 한다.
 CREATE TABLE IF NOT EXISTS app_config (
     id                  BINARY(16)   NOT NULL,
     android_min_version VARCHAR(20)  NOT NULL,
@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS app_config (
     android_store_url   VARCHAR(500),
     ios_store_url       VARCHAR(500),
     update_message      VARCHAR(200) NOT NULL,
+    consent_version     VARCHAR(20)  NOT NULL,
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id)

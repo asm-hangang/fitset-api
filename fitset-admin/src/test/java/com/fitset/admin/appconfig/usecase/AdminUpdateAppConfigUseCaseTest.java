@@ -15,6 +15,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -23,11 +24,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AdminUpdateAppConfigUseCaseTest {
 
-    @Mock AppConfigRepository appConfigRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
     @InjectMocks AdminUpdateAppConfigUseCase adminUpdateAppConfigUseCase;
 
     private final AdminUpdateAppConfigUseCase.Input input = new AdminUpdateAppConfigUseCase.Input(
-            "1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset", "지금 업데이트하세요.");
+            "1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset", "지금 업데이트하세요.", "2026-11-01");
 
     @Nested
     class 관리자는_앱_설정을_바꿀_수_있다 {
@@ -72,7 +73,7 @@ class AdminUpdateAppConfigUseCaseTest {
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(AppConfig.initial()));
 
             assertThatThrownBy(() -> adminUpdateAppConfigUseCase.execute(new AdminUpdateAppConfigUseCase.Input(
-                    "1.2", "1.3.0", null, null, "지금 업데이트하세요.")))
+                    "1.2", "1.3.0", null, null, "지금 업데이트하세요.", "2026-11-01")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

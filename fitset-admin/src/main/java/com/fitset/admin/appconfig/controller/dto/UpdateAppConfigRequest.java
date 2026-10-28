@@ -9,11 +9,12 @@ public record UpdateAppConfigRequest(
         @NotBlank String iosMinVersion,
         @Nullable String androidStoreUrl,
         @Nullable String iosStoreUrl,
-        @NotBlank String updateMessage
+        @NotBlank String updateMessage,
+        @NotBlank String consentVersion
 ) {
 
     public AdminUpdateAppConfigUseCase.Input toInput() {
         return new AdminUpdateAppConfigUseCase.Input(
-                androidMinVersion, iosMinVersion, androidStoreUrl, iosStoreUrl, updateMessage);
+                androidMinVersion, iosMinVersion, androidStoreUrl, iosStoreUrl, updateMessage, consentVersion);
     }
 }

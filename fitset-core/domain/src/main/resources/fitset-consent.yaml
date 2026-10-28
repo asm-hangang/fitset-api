@@ -1,5 +1,0 @@
-# 앱 API 와 관리자 API 가 함께 읽는다. 각 애플리케이션 application.yaml 의 spring.config.import 로 들어온다.
-fitset:
-  consent:
-    # 가입 동의 화면(이용약관·처리방침) 버전. 약관이 바뀌면 올린다 — 이 버전에 동의한 기록이 없는 사용자는 로그인 응답에 consentRequired 가 붙는다.
-    version: "2026-10-23"

@@ -27,10 +27,6 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
-  config:
-    # 가입 동의 버전처럼 관리자 API 와 같아야 하는 값
-    import: classpath:fitset-consent.yaml
-
   lifecycle:
     # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
     timeout-per-shutdown-phase: 20s

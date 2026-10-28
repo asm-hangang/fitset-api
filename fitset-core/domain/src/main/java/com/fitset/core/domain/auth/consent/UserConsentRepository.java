@@ -17,8 +17,6 @@ public interface UserConsentRepository extends Repository<UserConsent, UUID> {
                   where o.userId = c.userId and o.type = c.type)""")
     List<UserConsent> findLatestByUserId(@Param("userId") UUID userId);
 
-    boolean existsByUserIdAndVersion(UUID userId, String version);
-
     List<UserConsent> saveAll(Iterable<UserConsent> consents);
 
     @Modifying

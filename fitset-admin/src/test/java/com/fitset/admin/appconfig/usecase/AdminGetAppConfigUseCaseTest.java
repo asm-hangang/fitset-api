@@ -6,25 +6,25 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.admin.fixture.auth.ConsentFixture;
 import com.fitset.core.domain.appconfig.AppConfig;
 import com.fitset.core.domain.appconfig.AppConfigRepository;
-import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class AdminGetAppConfigUseCaseTest {
 
-    @Mock AppConfigRepository appConfigRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
 
     AdminGetAppConfigUseCase adminGetAppConfigUseCase;
 
     @BeforeEach
     void setUp() {
-        adminGetAppConfigUseCase = new AdminGetAppConfigUseCase(appConfigRepository, new ConsentProperties(ConsentFixture.VERSION));
+        adminGetAppConfigUseCase = new AdminGetAppConfigUseCase(appConfigRepository);
     }
 
     @Nested
@@ -49,7 +49,7 @@ class AdminGetAppConfigUseCaseTest {
             // given
             AppConfig config = AppConfig.initial();
             config.update("1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset",
-                    "지금 업데이트하세요.");
+                    "지금 업데이트하세요.", "2026-11-01");
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(config));
 
             // when
@@ -61,7 +61,7 @@ class AdminGetAppConfigUseCaseTest {
             assertThat(output.androidStoreUrl()).isEqualTo("https://play.google.com/fitset");
             assertThat(output.iosStoreUrl()).isEqualTo("https://apps.apple.com/fitset");
             assertThat(output.updateMessage()).isEqualTo("지금 업데이트하세요.");
-            assertThat(output.consentVersion()).isEqualTo(ConsentFixture.VERSION);
+            assertThat(output.consentVersion()).isEqualTo("2026-11-01");
         }
     }
 }

@@ -85,4 +85,27 @@ class UserConsentsTest {
             assertThat(new UserConsents(List.of()).isAgreed(ConsentType.TERMS)).isFalse();
         }
     }
+
+    @Nested
+    class 현재_버전으로_동의한_기록이_없으면_다시_동의해야_한다 {
+
+        @Test
+        void 현재_버전으로_동의했으면_다시_동의하지_않는다() {
+            UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
+
+            assertThat(consents.requiresAgreementTo("v1")).isFalse();
+        }
+
+        @Test
+        void 예전_버전으로만_동의했으면_다시_동의해야_한다() {
+            UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
+
+            assertThat(consents.requiresAgreementTo("v2")).isTrue();
+        }
+
+        @Test
+        void 동의_기록이_없으면_다시_동의해야_한다() {
+            assertThat(new UserConsents(List.of()).requiresAgreementTo("v1")).isTrue();
+        }
+    }
 }

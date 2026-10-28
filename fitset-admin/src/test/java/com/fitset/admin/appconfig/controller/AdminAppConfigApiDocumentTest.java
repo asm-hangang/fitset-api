@@ -40,7 +40,7 @@ class AdminAppConfigApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("androidStoreUrl").type(STRING).description("플레이 스토어 링크. 없으면 null").optional(),
                                 fieldWithPath("iosStoreUrl").type(STRING).description("앱 스토어 링크. 없으면 null").optional(),
                                 fieldWithPath("updateMessage").type(STRING).description("업데이트 안내 문구"),
-                                fieldWithPath("consentVersion").type(STRING).description("지금 동의 화면 판. 서버 설정값이라 여기서는 못 바꾼다"))
+                                fieldWithPath("consentVersion").type(STRING).description("지금 동의 화면 판"))
                         .build()));
     }
 
@@ -55,7 +55,8 @@ class AdminAppConfigApiDocumentTest extends ApiDocumentTestSupport {
                                   "iosMinVersion": "1.2.0",
                                   "androidStoreUrl": "https://play.google.com/store/apps/details?id=com.fitset.app",
                                   "iosStoreUrl": "https://apps.apple.com/kr/app/fitset/id0000000000",
-                                  "updateMessage": "더 나은 운동 기록을 위해 새 버전으로 업데이트해 주세요."
+                                  "updateMessage": "더 나은 운동 기록을 위해 새 버전으로 업데이트해 주세요.",
+                                  "consentVersion": "2026-10-23"
                                 }"""))
                 .andExpect(status().isNoContent())
                 .andDo(document("admin-app-config-update", ResourceSnippetParameters.builder()
@@ -67,7 +68,8 @@ class AdminAppConfigApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("iosMinVersion").type(STRING).description("iOS 최소 지원 버전. 필수, major.minor.patch"),
                                 fieldWithPath("androidStoreUrl").type(STRING).description("플레이 스토어 링크(최대 500자). 생략하면 null").optional(),
                                 fieldWithPath("iosStoreUrl").type(STRING).description("앱 스토어 링크(최대 500자). 생략하면 null").optional(),
-                                fieldWithPath("updateMessage").type(STRING).description("업데이트 안내 문구. 필수, 최대 200자"))
+                                fieldWithPath("updateMessage").type(STRING).description("업데이트 안내 문구. 필수, 최대 200자"),
+                                fieldWithPath("consentVersion").type(STRING).description("동의 화면(이용약관·처리방침) 판. 필수, 최대 20자. 바꾸면 이 판에 동의하지 않은 사용자는 다시 동의해야 하고 옛 판을 보내는 앱은 409 CONSENT_VERSION_OUTDATED 라, 새 약관을 담은 앱이 나온 뒤에 바꾼다"))
                         .build()));
     }
 }
