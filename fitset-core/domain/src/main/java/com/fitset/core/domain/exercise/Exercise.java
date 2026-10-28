@@ -73,16 +73,26 @@ public class Exercise extends BaseEntity {
             UUID equipmentId,
             List<Instruction> instructions
     ) {
-        if (name.isBlank() || name.length() > MAX_NAME_LENGTH || instructions.isEmpty()
-                || instructions.stream().anyMatch(instruction -> instruction.content().isBlank())) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyName(name);
+        verifyInstructions(instructions);
         this.name = name;
         this.difficulty = difficulty;
         this.exerciseType = exerciseType;
         this.equipmentId = equipmentId;
         this.instructions = instructions;
         markUpdated();
+    }
+
+    private static void verifyName(String name) {
+        if (name.isBlank() || name.length() > MAX_NAME_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyInstructions(List<Instruction> instructions) {
+        if (instructions.isEmpty() || instructions.stream().anyMatch(instruction -> instruction.content().isBlank())) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     public void changeThumbnail(String thumbnailKey) {

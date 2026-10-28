@@ -43,15 +43,19 @@ public class Feed extends BaseEntity {
     private boolean hideHeartRate;
 
     public Feed(Workout workout, @Nullable String content, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
-        if (content != null && content.length() > MAX_CONTENT_LENGTH) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyContentLength(content);
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
         this.content = content;
         this.visibility = visibility;
         this.hideWeight = hideWeight;
         this.hideHeartRate = hideHeartRate;
+    }
+
+    private static void verifyContentLength(@Nullable String content) {
+        if (content != null && content.length() > MAX_CONTENT_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     public void verifyVisibleTo(UUID viewerId, boolean blocked) {

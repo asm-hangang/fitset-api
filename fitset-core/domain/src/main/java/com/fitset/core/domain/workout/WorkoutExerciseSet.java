@@ -64,10 +64,7 @@ public class WorkoutExerciseSet extends BaseEntity {
             @Nullable Integer duration,
             int rest
     ) {
-        if ((weight != null && weight.signum() < 0) || (reps != null && reps < 0)
-                || (duration != null && duration < 0) || rest < 0) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyNotNegative(weight, reps, duration, rest);
         this.workoutExercise = workoutExercise;
         this.userId = userId;
         this.exerciseId = exerciseId;
@@ -77,6 +74,13 @@ public class WorkoutExerciseSet extends BaseEntity {
         this.duration = duration;
         this.rest = rest;
         this.oneRepMax = oneRepMaxOf(weight, reps);
+    }
+
+    private static void verifyNotNegative(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
+        if ((weight != null && weight.signum() < 0) || (reps != null && reps < 0)
+                || (duration != null && duration < 0) || rest < 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     public BigDecimal volume() {

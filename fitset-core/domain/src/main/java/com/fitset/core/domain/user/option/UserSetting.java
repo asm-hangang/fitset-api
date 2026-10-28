@@ -55,14 +55,18 @@ public class UserSetting extends BaseEntity {
             boolean followNotificationEnabled,
             int defaultRest
     ) {
-        if (defaultRest < 0 || defaultRest > MAX_DEFAULT_REST) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyDefaultRest(defaultRest);
         this.restEndNotificationEnabled = restEndNotificationEnabled;
         this.likeNotificationEnabled = likeNotificationEnabled;
         this.commentNotificationEnabled = commentNotificationEnabled;
         this.followNotificationEnabled = followNotificationEnabled;
         this.defaultRest = defaultRest;
+    }
+
+    private static void verifyDefaultRest(int defaultRest) {
+        if (defaultRest < 0 || defaultRest > MAX_DEFAULT_REST) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     public boolean allowsPush(NotificationType type) {

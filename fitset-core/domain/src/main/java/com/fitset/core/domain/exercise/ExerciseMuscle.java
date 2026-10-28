@@ -45,12 +45,16 @@ public class ExerciseMuscle extends BaseEntity {
     }
 
     public static List<ExerciseMuscle> of(UUID exerciseId, Collection<UUID> primaryIds, Collection<UUID> secondaryIds) {
-        if (primaryIds.isEmpty() || primaryIds.stream().anyMatch(secondaryIds::contains)) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyRoles(primaryIds, secondaryIds);
         return Stream.concat(
                         primaryIds.stream().map(id -> new ExerciseMuscle(exerciseId, id, MuscleRole.PRIMARY)),
                         secondaryIds.stream().map(id -> new ExerciseMuscle(exerciseId, id, MuscleRole.SECONDARY)))
                 .toList();
+    }
+
+    private static void verifyRoles(Collection<UUID> primaryIds, Collection<UUID> secondaryIds) {
+        if (primaryIds.isEmpty() || primaryIds.stream().anyMatch(secondaryIds::contains)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 }

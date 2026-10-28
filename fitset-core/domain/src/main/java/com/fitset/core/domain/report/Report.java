@@ -74,9 +74,7 @@ public class Report extends BaseEntity {
         if (reporterId.equals(targetUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
         }
-        if (detail != null && detail.length() > MAX_DETAIL_LENGTH) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyDetailLength(detail);
         this.reporterId = reporterId;
         this.targetType = targetType;
         this.targetId = targetId;
@@ -87,6 +85,12 @@ public class Report extends BaseEntity {
         this.reason = reason;
         this.detail = detail;
         this.status = ReportStatus.RECEIVED;
+    }
+
+    private static void verifyDetailLength(@Nullable String detail) {
+        if (detail != null && detail.length() > MAX_DETAIL_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     @DomainEvents
