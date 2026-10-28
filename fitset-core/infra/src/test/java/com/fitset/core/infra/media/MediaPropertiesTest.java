@@ -1,4 +1,4 @@
-package com.fitset.core.domain.exercise;
+package com.fitset.core.infra.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

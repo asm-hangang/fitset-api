@@ -1,7 +1,7 @@
 package com.fitset.admin.exercise.usecase.output;
 
 import com.fitset.core.domain.exercise.EquipmentCategory;
-import com.fitset.core.domain.exercise.MediaProperties;
+import com.fitset.core.infra.media.MediaProperties;
 import java.util.UUID;
 
 public record EquipmentSummaryOutput(

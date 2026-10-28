@@ -8,7 +8,7 @@ import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.AuthToken;
 import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.auth.TestLoginProperties;
+import com.fitset.api.config.TestLoginProperties;
 import com.fitset.core.domain.auth.repository.UserRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;

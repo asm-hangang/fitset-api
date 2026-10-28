@@ -1,7 +1,7 @@
 package com.fitset.admin.exercise.usecase;
 
 import com.fitset.admin.exercise.usecase.output.AdminMuscleOutput;
-import com.fitset.core.domain.exercise.MediaProperties;
+import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import java.util.List;

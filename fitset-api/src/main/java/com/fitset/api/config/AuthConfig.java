@@ -1,6 +1,6 @@
 package com.fitset.api.config;
 
-import com.fitset.core.domain.auth.ConsentProperties;
+import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;

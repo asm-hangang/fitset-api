@@ -56,7 +56,7 @@ fitset-core:domain … core/domain/routine/
 ```
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** 하위 모듈의 라이브러리가 위로 새지 않는다. 필요한 모듈이 직접 선언한다
-- **공통 설정은 실행 모듈이 골라 켠다.** infra 의 설정은 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 실행 모듈이 `@EnableFitsetConfig({QUERYDSL, JWT, SLACK, WEB, OAUTH, FIREBASE, ML_MODEL})` 처럼 그룹을 고른다(`config/CoreConfig`). 엔티티·리포지토리 등록은 `CoreDomainConfig` 를 `@Import` 한다
+- **공통 설정은 실행 모듈이 골라 켠다.** infra 의 설정은 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 실행 모듈이 `@EnableFitsetConfig({JPA, QUERYDSL, JWT, SLACK, WEB, OAUTH, FIREBASE, ML_MODEL})` 처럼 그룹을 고른다(`config/CoreConfig`). 엔티티·리포지토리 등록도 `JPA` 그룹이 한다 — domain 은 Spring Boot 를 모른다
 - **core 에는 유스케이스를 두지 않는다.** 액터가 다르면 비슷한 조회라도 실행 모듈마다 유스케이스를 따로 둔다(`GetExercisesUseCase` 와 `AdminGetExercisesUseCase`). 두 실행 모듈은 서로를 의존하지 않는다
 - **계층은 `controller` → `usecase` → (`service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 유스케이스가 리포지토리·클라이언트를 직접 주입하고, 다른 feature 의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)과 `component/` 를 두지 않는다
 - **유스케이스 하나가 요구사항 하나다.** `Input`·`Output` record 를 안에 두고 `execute()` 하나만 연다. 액터가 다르면 코드가 비슷해도 유스케이스를 따로 둔다(`GetUsersUseCase` 와 `AdminGetUsersUseCase`)

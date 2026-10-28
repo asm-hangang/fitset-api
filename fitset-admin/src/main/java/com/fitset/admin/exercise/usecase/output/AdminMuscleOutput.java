@@ -1,6 +1,6 @@
 package com.fitset.admin.exercise.usecase.output;
 
-import com.fitset.core.domain.exercise.MediaProperties;
+import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import java.util.UUID;
 

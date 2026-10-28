@@ -12,7 +12,7 @@ import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseType;
-import com.fitset.core.domain.exercise.MediaProperties;
+import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;

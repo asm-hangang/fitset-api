@@ -1,6 +1,7 @@
 package com.fitset.core.infra;
 
 import com.fitset.core.infra.firebase.FcmConfig;
+import com.fitset.core.infra.jpa.JpaConfig;
 import com.fitset.core.infra.jwt.JwtConfig;
 import com.fitset.core.infra.media.MediaStorageConfig;
 import com.fitset.core.infra.mlmodel.MlModelClientConfig;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum FitsetConfigGroup {
 
+    JPA(JpaConfig.class),
     QUERYDSL(QuerydslConfig.class),
     JWT(JwtConfig.class),
     SLACK(SlackClientConfig.class),

@@ -2,7 +2,7 @@ package com.fitset.api.auth.usecase;
 
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.core.domain.auth.ConsentProperties;
+import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.domain.auth.ConsentType;
 import com.fitset.core.domain.auth.UserConsent;
 import com.fitset.core.domain.auth.repository.UserConsentRepository;

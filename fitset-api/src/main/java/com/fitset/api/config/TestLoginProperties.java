@@ -1,4 +1,4 @@
-package com.fitset.core.domain.auth;
+package com.fitset.api.config;
 
 import com.fitset.core.domain.common.exception.custom.FitsetInitializationException;
 import com.fitset.core.domain.common.exception.errorcode.InitializationErrorCode;

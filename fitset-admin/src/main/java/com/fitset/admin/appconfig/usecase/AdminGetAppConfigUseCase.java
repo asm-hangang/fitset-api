@@ -2,7 +2,7 @@ package com.fitset.admin.appconfig.usecase;
 
 import com.fitset.core.domain.appconfig.AppConfig;
 import com.fitset.core.domain.appconfig.repository.AppConfigRepository;
-import com.fitset.core.domain.auth.ConsentProperties;
+import com.fitset.core.infra.consent.ConsentProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

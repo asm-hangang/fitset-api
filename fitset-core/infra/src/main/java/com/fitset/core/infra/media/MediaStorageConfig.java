@@ -1,6 +1,5 @@
 package com.fitset.core.infra.media;
 
-import com.fitset.core.domain.exercise.MediaProperties;
 import com.fitset.core.infra.FitsetConfig;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

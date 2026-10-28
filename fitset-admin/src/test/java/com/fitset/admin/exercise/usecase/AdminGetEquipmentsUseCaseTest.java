@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.admin.exercise.usecase.output.EquipmentOutput;
-import com.fitset.core.domain.exercise.MediaProperties;
+import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;

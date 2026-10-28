@@ -1,4 +1,4 @@
-package com.fitset.core.domain.auth;
+package com.fitset.core.infra.consent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

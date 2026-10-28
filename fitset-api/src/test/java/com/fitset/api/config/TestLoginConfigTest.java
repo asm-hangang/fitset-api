@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import com.fitset.api.auth.controller.TestLoginController;
 import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.api.auth.usecase.TestLoginUseCase;
-import com.fitset.core.domain.auth.TestLoginProperties;
 import com.fitset.core.domain.auth.repository.UserRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetInitializationException;
 import org.junit.jupiter.api.Nested;
