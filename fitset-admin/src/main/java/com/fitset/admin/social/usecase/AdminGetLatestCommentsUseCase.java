@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetLatestCommentsUseCase {
 
     private final FeedCommentRepository feedCommentRepository;
@@ -45,12 +44,18 @@ public class AdminGetLatestCommentsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageRequest);
-        List<UUID> authorIds = comments.getContent().stream().map(FeedComment::getUserId).toList();
+
+        List<UUID> authorIds = authorIdsOf(comments);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
         return AdminGetLatestCommentsMapper.toOutput(comments, authors);
+    }
+
+    private List<UUID> authorIdsOf(Slice<FeedComment> comments) {
+        return comments.getContent().stream().map(FeedComment::getUserId).toList();
     }
 }

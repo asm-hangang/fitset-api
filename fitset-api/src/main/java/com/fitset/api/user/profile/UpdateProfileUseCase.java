@@ -2,6 +2,7 @@ package com.fitset.api.user.profile;
 
 import com.fitset.core.domain.user.profile.Gender;
 import com.fitset.core.domain.user.profile.Level;
+import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import com.fitset.core.domain.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
@@ -13,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateProfileUseCase {
 
     private final UserProfileRepository userProfileRepository;
@@ -30,8 +30,11 @@ public class UpdateProfileUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
-        userProfileRepository.getMyProfile(input.loginUserId()).apply(
+        UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
+
+        profile.apply(
                 input.nickname(),
                 input.profileImageUrl(),
                 input.gender(),

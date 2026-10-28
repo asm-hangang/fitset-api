@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetAppConfigUseCase {
 
     private final AppConfigRepository appConfigRepository;
@@ -25,6 +24,7 @@ public class GetAppConfigUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute() {
         AppConfig config = appConfigRepository.findFirstByOrderByIdAsc().orElseGet(AppConfig::initial);
 

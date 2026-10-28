@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetMeUseCase {
 
     private final AdminAccountRepository adminAccountRepository;
@@ -26,6 +25,7 @@ public class AdminGetMeUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         AdminAccount admin = adminAccountRepository.getById(input.adminId());
 

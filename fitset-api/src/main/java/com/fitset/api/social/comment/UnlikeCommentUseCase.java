@@ -1,7 +1,5 @@
 package com.fitset.api.social.comment;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import java.util.UUID;
@@ -11,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UnlikeCommentUseCase {
 
     private final FeedCommentRepository feedCommentRepository;
@@ -24,10 +21,9 @@ public class UnlikeCommentUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
-        if (feedCommentRepository.findByIdAndFeedId(input.commentId(), input.feedId()).isEmpty()) {
-            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
-        }
+        feedCommentRepository.verifyExistsByIdAndFeedId(input.commentId(), input.feedId());
 
         feedCommentLikeRepository.deleteByCommentIdAndUserId(input.commentId(), input.loginUserId());
     }

@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetMyWorkoutVolumeRankUseCase {
 
     private static final int VOLUME_SCALE = 2;
@@ -38,21 +37,32 @@ public class GetMyWorkoutVolumeRankUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(input.loginUserId(), window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
         if (volume == null) {
-            BigDecimal unrankedVolume = BigDecimal.ZERO.setScale(VOLUME_SCALE, RoundingMode.HALF_UP);
+            BigDecimal unrankedVolume = scaled(BigDecimal.ZERO);
             return new Output(null, unrankedVolume, participantCount);
         }
-        int rank = workoutVolumeRankingQueryDslRepository.countAhead(input.loginUserId(), volume, window, audience) + 1;
-        BigDecimal scaledVolume = volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP);
+
+        int rank = rankOf(input.loginUserId(), volume, window, audience);
+        BigDecimal scaledVolume = scaled(volume);
 
         return new Output(
                 rank,
                 scaledVolume,
                 participantCount);
+    }
+
+    private int rankOf(UUID loginUserId, BigDecimal volume, RankingWindow window, RankingAudience audience) {
+        return workoutVolumeRankingQueryDslRepository.countAhead(loginUserId, volume, window, audience) + 1;
+    }
+
+    private BigDecimal scaled(BigDecimal volume) {
+        return volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP);
     }
 }

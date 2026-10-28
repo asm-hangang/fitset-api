@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetUsersUseCase {
 
     private final UserProfileRepository userProfileRepository;
@@ -47,17 +46,24 @@ public class GetUsersUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         if (input.nickname().isBlank()) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameContaining(
                 input.nickname().strip(), input.loginUserId(), pageRequest);
-        List<UUID> userIds = profiles.getContent().stream().map(UserProfile::getUserId).toList();
+
+        List<UUID> userIds = userIdsOf(profiles);
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), userIds);
 
         return GetUsersMapper.toOutput(userIds, profiles.getContent(), followerCounts, followedUserIds, profiles.hasNext());
+    }
+
+    private List<UUID> userIdsOf(Slice<UserProfile> profiles) {
+        return profiles.getContent().stream().map(UserProfile::getUserId).toList();
     }
 }

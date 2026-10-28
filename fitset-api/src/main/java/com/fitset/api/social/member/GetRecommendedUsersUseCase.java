@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetRecommendedUsersUseCase {
 
     private final FollowRepository followRepository;
@@ -44,9 +43,11 @@ public class GetRecommendedUsersUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UUID> userIds = followRepository.findRecommendedUserIds(input.loginUserId(), pageRequest);
+
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds.getContent());
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds.getContent());
 

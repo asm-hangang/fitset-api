@@ -6,21 +6,23 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,7 +33,7 @@ class UpdateWorkoutUseCaseTest {
     private static final Instant NEW_STARTED_AT = Instant.parse("2026-07-04T09:00:00Z");
     private static final Instant NEW_ENDED_AT = Instant.parse("2026-07-04T09:30:00Z");
 
-    @Mock WorkoutOwnershipService workoutOwnershipService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
     @Mock RoutineRepository routineRepository;
     @Mock ExerciseRepository exerciseRepository;
     @InjectMocks UpdateWorkoutUseCase updateWorkoutUseCase;
@@ -45,7 +47,7 @@ class UpdateWorkoutUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(workoutOwnershipService.getOwnedWorkout(owner, workoutId)).willReturn(workout);
+        given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.of(workout));
     }
 
     private UpdateWorkoutUseCase.Input 새_내용(Instant startedAt, Instant endedAt) {

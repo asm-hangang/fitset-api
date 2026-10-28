@@ -43,6 +43,12 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
     }
 
+    default void verifyExistsByIdAndFeedId(UUID id, UUID feedId) {
+        if (findByIdAndFeedId(id, feedId).isEmpty()) {
+            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
+        }
+    }
+
     List<FeedComment> findAllByIdIn(Collection<UUID> ids);
 
     @Query("""

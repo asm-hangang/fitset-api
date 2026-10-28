@@ -3,9 +3,9 @@ package com.fitset.api.routine;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.routine.mapper.UpdateRoutineMapper;
-import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
+import com.fitset.core.domain.routine.RoutineRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -19,10 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class UpdateRoutineUseCase {
 
-    private final RoutineOwnershipService routineOwnershipService;
+    private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
 
     public record Input(
@@ -47,12 +46,20 @@ public class UpdateRoutineUseCase {
         }
     }
 
+    @Transactional
     public void execute(Input input) {
-        Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
-        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        Routine routine = routineRepository.getByIdAndDeletedAtIsNull(input.routineId());
+        routine.verifyOwner(input.loginUserId());
+
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+
         Routine replacement = UpdateRoutineMapper.toRoutine(input, routine.getUserId(), routine.getClientId());
 
         routine.replaceWith(replacement);
+    }
+
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

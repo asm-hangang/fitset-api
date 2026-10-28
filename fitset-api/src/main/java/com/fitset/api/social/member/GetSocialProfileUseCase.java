@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetSocialProfileUseCase {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -46,14 +45,17 @@ public class GetSocialProfileUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         UserProfile profile = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
+
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(input.userId());
         Instant now = Instant.now();
+        int weeklyStreak = weeklyStreak(workoutStartedAts, now);
+
         long followerCount = followRepository.countByFolloweeId(input.userId());
         long followingCount = followRepository.countByFollowerId(input.userId());
         boolean followedByMe = followRepository.existsByFollowerIdAndFolloweeId(input.loginUserId(), input.userId());
-        int weeklyStreak = weeklyStreak(workoutStartedAts, now);
 
         return new Output(
                 profile.getUserId(),

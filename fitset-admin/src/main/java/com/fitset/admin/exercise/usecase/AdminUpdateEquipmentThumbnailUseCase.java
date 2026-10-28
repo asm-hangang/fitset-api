@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class AdminUpdateEquipmentThumbnailUseCase {
 
     private static final String DIRECTORY = "equipments";
@@ -26,8 +25,10 @@ public class AdminUpdateEquipmentThumbnailUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         EquipmentCategory equipment = equipmentCategoryRepository.getById(input.equipmentId());
+
         ImageType type = ImageType.fromContentType(input.contentType());
         String previousKey = equipment.getThumbnailKey();
         String thumbnailKey = mediaStorage.upload(DIRECTORY, type, input.content());

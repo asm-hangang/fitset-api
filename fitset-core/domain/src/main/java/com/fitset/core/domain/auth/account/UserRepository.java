@@ -30,6 +30,11 @@ public interface UserRepository extends Repository<SocialUser, UUID> {
 
     Optional<SocialUser> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
 
+    default SocialUser getByProviderAndProviderUserId(AuthProvider provider, String providerUserId) {
+        return findByProviderAndProviderUserId(provider, providerUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
+
     long count();
 
     SocialUser save(SocialUser user);

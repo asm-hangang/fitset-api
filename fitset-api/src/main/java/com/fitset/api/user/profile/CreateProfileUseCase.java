@@ -1,7 +1,5 @@
 package com.fitset.api.user.profile;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.user.body.BodyWeightHistory;
 import com.fitset.core.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.core.domain.user.profile.Gender;
@@ -19,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateProfileUseCase {
 
     private final UserProfileRepository userProfileRepository;
@@ -43,12 +40,11 @@ public class CreateProfileUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
-        if (userProfileRepository.existsByUserId(input.loginUserId())) {
-            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_ALREADY_EXISTS);
-        }
-        bodyWeightHistoryRepository.save(new BodyWeightHistory(input.loginUserId(), input.weight(), Instant.now()));
+        userProfileRepository.verifyMyProfileNotExists(input.loginUserId());
 
+        bodyWeightHistoryRepository.save(new BodyWeightHistory(input.loginUserId(), input.weight(), Instant.now()));
         UserProfile profile = userProfileRepository.save(new UserProfile(
                 input.loginUserId(),
                 input.nickname(),

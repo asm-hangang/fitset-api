@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetReportsUseCase {
 
     private final ReportRepository reportRepository;
@@ -56,12 +55,18 @@ public class AdminGetReportsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Report> reports = reportRepository.findPageByStatus(input.status(), pageRequest);
-        List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
+
+        List<UUID> reporterIds = reporterIdsOf(reports);
         List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 
         return AdminGetReportsMapper.toOutput(reports, reporterProfiles);
+    }
+
+    private List<UUID> reporterIdsOf(Slice<Report> reports) {
+        return reports.getContent().stream().map(Report::getReporterId).toList();
     }
 }

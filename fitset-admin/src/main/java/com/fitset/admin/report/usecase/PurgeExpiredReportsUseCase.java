@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class PurgeExpiredReportsUseCase {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
@@ -20,6 +19,7 @@ public class PurgeExpiredReportsUseCase {
     private final ReportRepository reportRepository;
 
     @Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")
+    @Transactional
     public void execute() {
         Instant expiredBefore = ZonedDateTime.now(ZONE).minusYears(RETENTION_YEARS).toInstant();
         reportRepository.deleteAllByCreatedAtBefore(expiredBefore);

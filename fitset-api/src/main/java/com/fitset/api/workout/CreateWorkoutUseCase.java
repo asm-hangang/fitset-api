@@ -28,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateWorkoutUseCase {
 
     private final WorkoutRepository workoutRepository;
@@ -86,16 +85,19 @@ public class CreateWorkoutUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
         Optional<Workout> created = workoutRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
         if (created.isPresent()) {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
+
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
-        Optional.ofNullable(input.routineId()).ifPresent(routineRepository::verifyExistsByIdAndDeletedAtIsNull);
-        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+        verifyLinkedRoutineExists(input.routineId());
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+
         Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
         Workout workout = workoutRepository.save(newWorkout);
 
@@ -104,5 +106,15 @@ public class CreateWorkoutUseCase {
         feedRepository.save(feed);
 
         return new Output(workout.getId());
+    }
+
+    private void verifyLinkedRoutineExists(UUID routineId) {
+        if (routineId != null) {
+            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
+        }
+    }
+
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

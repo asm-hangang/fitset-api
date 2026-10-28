@@ -5,18 +5,20 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
-import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.routine.Routine;
+import com.fitset.core.domain.routine.RoutineRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,7 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class GetRoutineUseCaseTest {
 
-    @Mock RoutineOwnershipService routineOwnershipService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) RoutineRepository routineRepository;
     @Mock ExerciseRepository exerciseRepository;
     @InjectMocks GetRoutineUseCase getRoutineUseCase;
 
@@ -38,7 +40,7 @@ class GetRoutineUseCaseTest {
         @Test
         void 종목_이름과_종류_세트가_순서대로_붙는다() {
             Routine routine = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
-            given(routineOwnershipService.getOwnedRoutine(owner, routineId)).willReturn(routine);
+            given(routineRepository.findByIdAndDeletedAtIsNull(routineId)).willReturn(Optional.of(routine));
             given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID())));
 

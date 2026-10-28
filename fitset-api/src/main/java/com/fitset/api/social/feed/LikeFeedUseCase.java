@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class LikeFeedUseCase {
 
     private final FeedLikeRepository feedLikeRepository;
@@ -28,9 +27,11 @@ public class LikeFeedUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         Feed feed = feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
+
         if (feedLikeRepository.existsByFeedIdAndUserId(input.feedId(), input.loginUserId())) {
             return;
         }

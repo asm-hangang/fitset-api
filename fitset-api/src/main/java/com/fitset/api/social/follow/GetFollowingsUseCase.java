@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetFollowingsUseCase {
 
     private final FollowRepository followRepository;
@@ -46,15 +45,22 @@ public class GetFollowingsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         userProfileRepository.verifyExistsByUserId(input.userId());
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Follow> follows = followRepository.findFollowingPage(input.userId(), pageRequest);
-        List<UUID> followeeIds = follows.getContent().stream().map(Follow::getFolloweeId).toList();
+
+        List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(followeeIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), followeeIds);
 
         return GetFollowingsMapper.toOutput(followeeIds, profiles, followerCounts, followedUserIds, follows.hasNext());
+    }
+
+    private List<UUID> followeeIdsOf(Slice<Follow> follows) {
+        return follows.getContent().stream().map(Follow::getFolloweeId).toList();
     }
 }

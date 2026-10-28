@@ -31,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetUserFeedsUseCase {
 
     private final FeedRepository feedRepository;
@@ -94,20 +93,23 @@ public class GetUserFeedsUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         UserProfile author = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         boolean mine = input.userId().equals(input.loginUserId());
         List<FeedVisibility> visibilities = FeedVisibility.visibleTo(mine);
         Slice<Feed> feeds = feedRepository.findPageByUserId(input.userId(), visibilities, pageRequest);
-        List<UUID> feedIds = feeds.getContent().stream().map(Feed::getId).toList();
-        List<UUID> workoutIds = feeds.getContent().stream().map(Feed::getWorkoutId).toList();
+
+        List<UUID> workoutIds = workoutIdsOf(feeds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
-        Set<UUID> exerciseIds = workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
+
+        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+
+        List<UUID> feedIds = feedIdsOf(feeds);
         List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
         List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds);
@@ -123,5 +125,19 @@ public class GetUserFeedsUseCase {
                 commentCounts,
                 likedFeedIds,
                 feeds.hasNext());
+    }
+
+    private List<UUID> feedIdsOf(Slice<Feed> feeds) {
+        return feeds.getContent().stream().map(Feed::getId).toList();
+    }
+
+    private List<UUID> workoutIdsOf(Slice<Feed> feeds) {
+        return feeds.getContent().stream().map(Feed::getWorkoutId).toList();
+    }
+
+    private Set<UUID> exerciseIdsOf(List<Workout> workouts) {
+        return workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
     }
 }

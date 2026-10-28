@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetProfileUseCase {
 
     private final UserProfileRepository userProfileRepository;
@@ -36,6 +35,7 @@ public class GetProfileUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
 

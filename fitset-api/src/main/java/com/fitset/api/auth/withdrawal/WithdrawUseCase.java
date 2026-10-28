@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class WithdrawUseCase {
 
     private final NotificationRepository notificationRepository;
@@ -62,10 +61,19 @@ public class WithdrawUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         UUID userId = input.loginUserId();
         Optional<SocialUser> user = userRepository.findById(userId);
         Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(userId);
+
+        deleteAllDataOf(userId);
+
+        user.ifPresent(this::unlinkIfKakao);
+        appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
+    }
+
+    private void deleteAllDataOf(UUID userId) {
         notificationRepository.deleteAllInvolvingUser(userId);
         feedCommentLikeRepository.deleteAllInvolvingUser(userId);
         feedCommentRepository.deleteAllInvolvingUser(userId);
@@ -85,8 +93,11 @@ public class WithdrawUseCase {
         appleTokenRepository.deleteByUserId(userId);
         userConsentRepository.deleteAllByUserId(userId);
         userRepository.deleteById(userId);
-        user.filter(socialUser -> socialUser.getProvider() == AuthProvider.KAKAO)
-                .ifPresent(socialUser -> kakaoUnlinkClient.unlink(socialUser.getProviderUserId()));
-        appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
+    }
+
+    private void unlinkIfKakao(SocialUser user) {
+        if (user.getProvider() == AuthProvider.KAKAO) {
+            kakaoUnlinkClient.unlink(user.getProviderUserId());
+        }
     }
 }

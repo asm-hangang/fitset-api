@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetWorkoutVolumeRankingUseCase {
 
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
@@ -53,17 +52,24 @@ public class GetWorkoutVolumeRankingUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         PaginationResponse<UserVolume> volumes = workoutVolumeRankingQueryDslRepository.findPage(
                 window,
                 audience,
                 pageQuery);
-        List<UUID> userIds = volumes.items().stream().map(UserVolume::userId).toList();
+
+        List<UUID> userIds = userIdsOf(volumes);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return GetWorkoutVolumeRankingMapper.toOutput(volumes, profiles, pageQuery.firstRank());
+    }
+
+    private List<UUID> userIdsOf(PaginationResponse<UserVolume> volumes) {
+        return volumes.items().stream().map(UserVolume::userId).toList();
     }
 }

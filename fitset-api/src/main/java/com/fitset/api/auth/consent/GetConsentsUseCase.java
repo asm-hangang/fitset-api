@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetConsentsUseCase {
 
     private final ConsentProperties consentProperties;
@@ -33,6 +32,7 @@ public class GetConsentsUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         boolean consentRequired =
                 !userConsentRepository.existsByUserIdAndVersion(input.loginUserId(), consentProperties.version());

@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetDashboardUseCase {
 
     private final ServiceMetricsQueryDslRepository serviceMetricsQueryDslRepository;
@@ -49,12 +48,15 @@ public class AdminGetDashboardUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute() {
         MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.now());
+
         long totalUserCount = userRepository.count();
         long totalWorkoutCount = workoutRepository.countByDeletedAtIsNull();
         long totalFeedCount = feedRepository.count();
         long receivedReportCount = reportRepository.countByStatus(ReportStatus.RECEIVED);
+
         List<DailySignup> dailySignups = serviceMetricsQueryDslRepository.findDailySignups(period);
         List<DailyWorkout> dailyWorkouts = serviceMetricsQueryDslRepository.findDailyWorkouts(period);
 

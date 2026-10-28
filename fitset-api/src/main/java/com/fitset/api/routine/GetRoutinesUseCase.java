@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetRoutinesUseCase {
 
     private final RoutineRepository routineRepository;
@@ -62,20 +61,36 @@ public class GetRoutinesUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Routine> routines = input.updatedSince() == null
-                ? routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
-                        input.loginUserId(), pageRequest)
-                : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                        input.loginUserId(), input.updatedSince(), pageRequest);
-        List<UUID> routineIds = routines.getContent().stream().map(Routine::getId).toList();
+        Slice<Routine> routines = findRoutines(input.loginUserId(), input.updatedSince(), pageRequest);
+
+        List<UUID> routineIds = routineIdsOf(routines);
         List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
-        Set<UUID> exerciseIds = routines.getContent().stream()
-                .flatMap(routine -> routine.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
+
+        Set<UUID> exerciseIds = exerciseIdsOf(routines);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
 
         return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
+    }
+
+    private Slice<Routine> findRoutines(UUID loginUserId, Instant updatedSince, PageRequest pageRequest) {
+        if (updatedSince == null) {
+            return routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(loginUserId, pageRequest);
+        }
+
+        return routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
+                loginUserId, updatedSince, pageRequest);
+    }
+
+    private List<UUID> routineIdsOf(Slice<Routine> routines) {
+        return routines.getContent().stream().map(Routine::getId).toList();
+    }
+
+    private Set<UUID> exerciseIdsOf(Slice<Routine> routines) {
+        return routines.getContent().stream()
+                .flatMap(routine -> routine.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
     }
 }

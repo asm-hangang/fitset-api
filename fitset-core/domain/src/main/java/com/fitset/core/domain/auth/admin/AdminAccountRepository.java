@@ -16,4 +16,9 @@ public interface AdminAccountRepository extends Repository<AdminAccount, UUID> {
     }
 
     Optional<AdminAccount> findByLoginId(String loginId);
+
+    default AdminAccount getByLoginId(String loginId) {
+        return findByLoginId(loginId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_LOGIN_FAILED));
+    }
 }

@@ -10,14 +10,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class NotifyCommentCreatedUseCase {
 
     private final NotificationRepository notificationRepository;
 
     @EventListener
+    @Transactional
     public void execute(CommentCreatedEvent event) {
         Notification notification = Notification.comment(event.feed(), event.comment());
+
         if (!notification.isSelfAction()) {
             notificationRepository.save(notification);
         }

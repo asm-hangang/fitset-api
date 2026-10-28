@@ -18,6 +18,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -27,7 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class UpdateAvoidedMusclesUseCaseTest {
 
     @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) MuscleCategoryRepository muscleCategoryRepository;
     @InjectMocks UpdateAvoidedMusclesUseCase updateAvoidedMusclesUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();

@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateRoutineUseCase {
 
     private final RoutineRepository routineRepository;
@@ -53,18 +52,24 @@ public class CreateRoutineUseCase {
     ) {
     }
 
+    @Transactional
     public Output execute(Input input) {
         Optional<Routine> created = routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
         if (created.isPresent()) {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        Set<UUID> exerciseIds = input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
         Routine routine = routineRepository.save(newRoutine);
 
         return new Output(routine.getId());
+    }
+
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

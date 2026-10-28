@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AdminGetUserUseCase {
 
     private final UserRepository userRepository;
@@ -61,13 +60,16 @@ public class AdminGetUserUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         SocialUser user = userRepository.getById(input.userId());
+
         long workoutCount = workoutRepository.countByUserIdAndDeletedAtIsNull(input.userId());
         long feedCount = feedRepository.countByUserId(input.userId());
         long followerCount = followRepository.countByFolloweeId(input.userId());
         long followingCount = followRepository.countByFollowerId(input.userId());
         long reportedCount = reportRepository.countByTargetUserId(input.userId());
+
         Output.Profile profile = userProfileRepository.findByUserId(input.userId())
                 .map(found -> new Output.Profile(
                         found.getNickname(),

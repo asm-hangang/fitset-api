@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetMyWorkoutDurationRankUseCase {
 
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
@@ -34,20 +33,26 @@ public class GetMyWorkoutDurationRankUseCase {
     ) {
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(input.loginUserId(), window);
         int participantCount = workoutDurationRankingQueryDslRepository.countParticipants(window, audience);
         if (duration == null) {
             return new Output(null, 0, participantCount);
         }
-        int rank =
-                workoutDurationRankingQueryDslRepository.countAhead(input.loginUserId(), duration, window, audience) + 1;
+
+        int rank = rankOf(input.loginUserId(), duration, window, audience);
 
         return new Output(
                 rank,
                 duration.intValue(),
                 participantCount);
+    }
+
+    private int rankOf(UUID loginUserId, Long duration, RankingWindow window, RankingAudience audience) {
+        return workoutDurationRankingQueryDslRepository.countAhead(loginUserId, duration, window, audience) + 1;
     }
 }

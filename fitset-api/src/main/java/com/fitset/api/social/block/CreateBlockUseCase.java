@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class CreateBlockUseCase {
 
     private final BlockRepository blockRepository;
@@ -24,8 +23,10 @@ public class CreateBlockUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         userProfileRepository.verifyExistsByUserId(input.userId());
+
         if (blockRepository.existsByBlockerIdAndBlockedId(input.loginUserId(), input.userId())) {
             return;
         }

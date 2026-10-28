@@ -58,6 +58,12 @@ public interface FeedRepository extends Repository<Feed, UUID> {
 
     boolean existsById(UUID id);
 
+    default void verifyExistsById(UUID id) {
+        if (!existsById(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
+        }
+    }
+
     Optional<Feed> findByWorkoutId(UUID workoutId);
 
     Feed save(Feed feed);

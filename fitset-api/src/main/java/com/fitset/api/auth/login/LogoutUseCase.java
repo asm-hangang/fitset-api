@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional
 public class LogoutUseCase {
 
     private final RefreshTokenRepository refreshTokenRepository;
@@ -20,6 +19,7 @@ public class LogoutUseCase {
     ) {
     }
 
+    @Transactional
     public void execute(Input input) {
         refreshTokenRepository.deleteByUserId(input.loginUserId());
         pushTokenRepository.deleteAllByUserId(input.loginUserId());

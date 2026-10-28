@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class GetBodyWeightHistoriesUseCase {
 
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
@@ -35,6 +34,7 @@ public class GetBodyWeightHistoriesUseCase {
         }
     }
 
+    @Transactional(readOnly = true)
     public Output execute(Input input) {
         List<BodyWeightHistory> histories =
                 bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(input.loginUserId());

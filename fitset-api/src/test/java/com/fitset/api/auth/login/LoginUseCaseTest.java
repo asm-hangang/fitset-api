@@ -2,13 +2,12 @@ package com.fitset.api.auth.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.auth.consent.service.ConsentRecordService;
 import com.fitset.api.auth.login.controller.dto.LoginRequest;
 import com.fitset.api.auth.login.service.TokenIssueService;
 import com.fitset.api.fixture.auth.ConsentFixture;
@@ -16,6 +15,8 @@ import com.fitset.core.domain.auth.account.AuthProvider;
 import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.account.UserRepository;
+import com.fitset.core.domain.auth.consent.ConsentType;
+import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.domain.auth.token.AppleToken;
 import com.fitset.core.domain.auth.token.AppleTokenRepository;
@@ -26,6 +27,7 @@ import com.fitset.core.domain.user.profile.UserProfileRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.infra.oauth.AppleTokenClient;
 import com.fitset.core.infra.oauth.SocialIdentityVerifier;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +52,6 @@ class LoginUseCaseTest {
     @Mock UserConsentRepository userConsentRepository;
     @Mock AppleTokenRepository appleTokenRepository;
     @Mock TokenIssueService tokenIssueService;
-    @Mock ConsentRecordService consentRecordService;
 
     LoginUseCase loginUseCase;
 
@@ -59,8 +60,7 @@ class LoginUseCaseTest {
     @BeforeEach
     void setUp() {
         loginUseCase = new LoginUseCase(socialIdentityVerifier, appleTokenClient, userRepository, userProfileRepository,
-                userConsentRepository, appleTokenRepository, tokenIssueService, consentRecordService,
-                new ConsentProperties(ConsentFixture.VERSION));
+                userConsentRepository, appleTokenRepository, tokenIssueService, new ConsentProperties(ConsentFixture.VERSION));
         given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
         given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
@@ -124,7 +124,46 @@ class LoginUseCaseTest {
             assertThat(output.accessToken()).isEqualTo("access-jwt");
             assertThat(output.refreshToken()).isEqualTo("refresh-opaque");
             assertThat(output.accessTokenExpiresIn()).isEqualTo(900L);
-            verify(consentRecordService).record(userId, ConsentFixture.VERSION, true, true, true, true);
+            assertThat(savedConsents()).extracting(UserConsent::getUserId, UserConsent::getType, UserConsent::isAgreed)
+                    .containsExactly(
+                            tuple(userId, ConsentType.AGE_OVER_14, true),
+                            tuple(userId, ConsentType.TERMS, true),
+                            tuple(userId, ConsentType.SENSITIVE_HEALTH, true),
+                            tuple(userId, ConsentType.ANALYTICS, true));
+        }
+
+        @Test
+        void 동의_버전이_현재와_다르면_CONSENT_VERSION_OUTDATED_예외이고_가입시키지_않는다() {
+            처음_보는_사용자다();
+            LoginUseCase.Input input =
+                    new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed("2026-01-01")).toInput();
+
+            assertThatThrownBy(() -> loginUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
+        void 필수_항목을_거부하면_CONSENT_REQUIRED_예외이고_동의를_남기지_않는다() {
+            처음_보는_사용자다();
+            LoginUseCase.Input input =
+                    new LoginRequest("kakao", "token", null, ConsentFixture.withoutSensitiveHealth()).toInput();
+
+            assertThatThrownBy(() -> loginUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
+            verify(userConsentRepository, never()).saveAll(any());
+        }
+
+        @SuppressWarnings("unchecked")
+        private List<UserConsent> savedConsents() {
+            ArgumentCaptor<Iterable<UserConsent>> captor = ArgumentCaptor.forClass(Iterable.class);
+            verify(userConsentRepository).saveAll(captor.capture());
+
+            return (List<UserConsent>) captor.getValue();
         }
     }
 
@@ -139,7 +178,7 @@ class LoginUseCaseTest {
 
             assertThat(output.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
-            verify(consentRecordService, never()).record(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean());
+            verify(userConsentRepository, never()).saveAll(any());
         }
 
         @Test
