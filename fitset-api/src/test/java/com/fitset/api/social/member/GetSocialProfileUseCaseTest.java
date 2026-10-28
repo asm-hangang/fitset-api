@@ -1,67 +1,58 @@
 package com.fitset.api.social.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 
+import com.fitset.api.social.member.service.UserReachabilityService;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class GetSocialProfileUseCaseTest {
 
-    // KST 2026-07-03(금) 18:00. 이번 주 월요일은 6/29, 지난주 월요일은 6/22 다.
-    private static final Instant NOW = Instant.parse("2026-07-03T09:00:00Z");
+    @Mock FollowRepository followRepository;
+    @Mock WorkoutRepository workoutRepository;
+    @Mock UserReachabilityService userReachabilityService;
+    @InjectMocks GetSocialProfileUseCase getSocialProfileUseCase;
 
-    private static int weeklyStreakOf(String... workoutStartedAts) {
-        List<Instant> startedAts = List.of(workoutStartedAts).stream().map(Instant::parse).toList();
-        return GetSocialProfileUseCase.weeklyStreak(startedAts, NOW);
-    }
+    private final UUID me = UUID.randomUUID();
+    private final UUID other = UUID.randomUUID();
 
     @Nested
-    class 사용자는_몇_주_연속_운동했는지_볼_수_있다 {
+    class 사용자는_다른_사용자의_프로필을_볼_수_있다 {
 
         @Test
-        void 이번_주부터_거슬러_운동한_주가_이어진_만큼_센다() {
-            int weeklyStreak = weeklyStreakOf(
-                    "2026-07-01T09:00:00Z", "2026-06-24T09:00:00Z", "2026-06-17T09:00:00Z");
+        void 프로필과_운동_횟수_팔로우_수_내_팔로우_여부를_모아_준다() {
+            // given
+            given(userReachabilityService.getReachableProfile(me, other))
+                    .willReturn(UserProfileFixture.profile(other, "헬창"));
+            given(workoutRepository.findStartedAtByUserId(other))
+                    .willReturn(List.of(Instant.parse("2026-06-17T09:00:00Z"), Instant.parse("2026-06-10T09:00:00Z")));
+            given(followRepository.countByFolloweeId(other)).willReturn(12L);
+            given(followRepository.countByFollowerId(other)).willReturn(3L);
+            given(followRepository.existsByFollowerIdAndFolloweeId(me, other)).willReturn(true);
 
-            assertThat(weeklyStreak).isEqualTo(3);
-        }
+            // when
+            GetSocialProfileUseCase.Output output =
+                    getSocialProfileUseCase.execute(new GetSocialProfileUseCase.Input(me, other));
 
-        @Test
-        void 이번_주에_아직_운동이_없으면_지난주부터_센다() {
-            int weeklyStreak = weeklyStreakOf("2026-06-24T09:00:00Z", "2026-06-17T09:00:00Z");
-
-            assertThat(weeklyStreak).isEqualTo(2);
-        }
-
-        @Test
-        void 운동이_없는_주가_있으면_그_앞은_세지_않는다() {
-            int weeklyStreak = weeklyStreakOf("2026-07-01T09:00:00Z", "2026-06-17T09:00:00Z");
-
-            assertThat(weeklyStreak).isEqualTo(1);
-        }
-
-        @Test
-        void 이번_주와_지난주_모두_운동이_없으면_0() {
-            int weeklyStreak = weeklyStreakOf("2026-06-17T09:00:00Z");
-
-            assertThat(weeklyStreak).isZero();
-        }
-
-        @Test
-        void 한_주에_여러_번_운동해도_한_주로_센다() {
-            int weeklyStreak = weeklyStreakOf(
-                    "2026-06-29T09:00:00Z", "2026-07-01T09:00:00Z", "2026-07-03T08:00:00Z");
-
-            assertThat(weeklyStreak).isEqualTo(1);
-        }
-
-        @Test
-        void UTC_로_일요일이어도_KST_로_월요일이면_이번_주로_센다() {
-            int weeklyStreak = weeklyStreakOf("2026-06-28T15:30:00Z", "2026-06-24T09:00:00Z");
-
-            assertThat(weeklyStreak).isEqualTo(2);
+            // then
+            assertThat(output.userId()).isEqualTo(other);
+            assertThat(output.nickname()).isEqualTo("헬창");
+            assertThat(output.workoutCount()).isEqualTo(2L);
+            assertThat(output.followerCount()).isEqualTo(12L);
+            assertThat(output.followingCount()).isEqualTo(3L);
+            assertThat(output.followedByMe()).isTrue();
         }
     }
 }

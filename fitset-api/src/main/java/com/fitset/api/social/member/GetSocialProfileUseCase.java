@@ -1,17 +1,12 @@
 package com.fitset.api.social.member;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.user.profile.UserProfile;
+import com.fitset.core.domain.workout.WeeklyStreak;
 import com.fitset.core.domain.workout.WorkoutRepository;
-import java.time.DayOfWeek;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,8 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 public class GetSocialProfileUseCase {
-
-    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final FollowRepository followRepository;
     private final WorkoutRepository workoutRepository;
@@ -51,7 +44,7 @@ public class GetSocialProfileUseCase {
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(input.userId());
         Instant now = Instant.now();
-        int weeklyStreak = weeklyStreak(workoutStartedAts, now);
+        WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, now);
 
         long followerCount = followRepository.countByFolloweeId(input.userId());
         long followingCount = followRepository.countByFollowerId(input.userId());
@@ -62,26 +55,9 @@ public class GetSocialProfileUseCase {
                 profile.getNickname(),
                 profile.getProfileImageUrl(),
                 workoutStartedAts.size(),
-                weeklyStreak,
+                weeklyStreak.weeks(),
                 followerCount,
                 followingCount,
                 followedByMe);
-    }
-
-    static int weeklyStreak(List<Instant> workoutStartedAts, Instant now) {
-        Set<LocalDate> workoutWeeks = workoutStartedAts.stream()
-                .map(startedAt -> LocalDate.ofInstant(startedAt, KST).with(DayOfWeek.MONDAY))
-                .collect(toUnmodifiableSet());
-        LocalDate week = LocalDate.ofInstant(now, KST).with(DayOfWeek.MONDAY);
-        if (!workoutWeeks.contains(week)) {
-            week = week.minusWeeks(1);
-        }
-
-        int streak = 0;
-        while (workoutWeeks.contains(week)) {
-            streak++;
-            week = week.minusWeeks(1);
-        }
-        return streak;
     }
 }
