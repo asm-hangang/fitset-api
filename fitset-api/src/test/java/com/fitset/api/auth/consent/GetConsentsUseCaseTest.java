@@ -3,9 +3,9 @@ package com.fitset.api.auth.consent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.domain.auth.ConsentType;
-import com.fitset.core.domain.auth.UserConsent;
-import com.fitset.core.domain.auth.repository.UserConsentRepository;
+import com.fitset.core.domain.auth.consent.ConsentType;
+import com.fitset.core.domain.auth.consent.UserConsent;
+import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.List;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package com.fitset.api.social.follow;
 
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

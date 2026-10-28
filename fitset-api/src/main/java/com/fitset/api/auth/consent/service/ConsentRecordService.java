@@ -3,9 +3,9 @@ package com.fitset.api.auth.consent.service;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.core.domain.auth.ConsentType;
-import com.fitset.core.domain.auth.UserConsent;
-import com.fitset.core.domain.auth.repository.UserConsentRepository;
+import com.fitset.core.domain.auth.consent.ConsentType;
+import com.fitset.core.domain.auth.consent.UserConsent;
+import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.infra.consent.ConsentProperties;

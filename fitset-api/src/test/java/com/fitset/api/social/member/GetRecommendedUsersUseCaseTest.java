@@ -7,9 +7,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
-import com.fitset.core.domain.social.FollowerCount;
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

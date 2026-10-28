@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.FeedVisibility;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRate;

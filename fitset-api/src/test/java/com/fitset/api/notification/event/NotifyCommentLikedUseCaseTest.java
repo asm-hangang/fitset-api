@@ -7,10 +7,10 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.core.domain.notification.Notification;
+import com.fitset.core.domain.notification.NotificationRepository;
 import com.fitset.core.domain.notification.NotificationType;
-import com.fitset.core.domain.notification.repository.NotificationRepository;
-import com.fitset.core.domain.social.CommentLikedEvent;
-import com.fitset.core.domain.social.FeedComment;
+import com.fitset.core.domain.social.comment.CommentLikedEvent;
+import com.fitset.core.domain.social.comment.FeedComment;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

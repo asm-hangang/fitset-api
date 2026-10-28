@@ -9,7 +9,7 @@ import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.core.domain.ranking.RankingAudience;
 import com.fitset.core.domain.ranking.RankingPeriod;
 import com.fitset.core.domain.ranking.RankingScope;
-import com.fitset.core.domain.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
+import com.fitset.core.domain.ranking.WorkoutVolumeRankingQueryDslRepository;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

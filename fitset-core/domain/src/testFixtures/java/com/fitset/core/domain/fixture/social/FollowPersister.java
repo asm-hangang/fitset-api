@@ -1,6 +1,6 @@
 package com.fitset.core.domain.fixture.social;
 
-import com.fitset.core.domain.social.Follow;
+import com.fitset.core.domain.social.follow.Follow;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 

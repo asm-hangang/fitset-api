@@ -1,7 +1,7 @@
 package com.fitset.api.routine.service;
 
 import com.fitset.core.domain.routine.Routine;
-import com.fitset.core.domain.routine.repository.RoutineRepository;
+import com.fitset.core.domain.routine.RoutineRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

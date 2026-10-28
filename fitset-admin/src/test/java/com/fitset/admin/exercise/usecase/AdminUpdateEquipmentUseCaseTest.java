@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.EquipmentCategory;
-import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
+import com.fitset.core.domain.exercise.EquipmentCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
 import java.util.Optional;
 import java.util.UUID;

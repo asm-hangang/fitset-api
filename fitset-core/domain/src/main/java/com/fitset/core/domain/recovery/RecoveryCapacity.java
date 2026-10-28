@@ -1,6 +1,6 @@
 package com.fitset.core.domain.recovery;
 
-import com.fitset.core.domain.user.Level;
+import com.fitset.core.domain.user.profile.Level;
 
 public record RecoveryCapacity(double effectiveSets) {
 

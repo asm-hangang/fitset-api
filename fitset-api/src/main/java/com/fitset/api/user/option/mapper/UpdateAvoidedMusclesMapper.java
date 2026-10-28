@@ -1,6 +1,6 @@
 package com.fitset.api.user.option.mapper;
 
-import com.fitset.core.domain.user.UserAvoidedMuscle;
+import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

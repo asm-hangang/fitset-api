@@ -8,8 +8,8 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.social.repository.FeedLikeRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.feed.FeedLikeRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -8,7 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.domain.appconfig.AppConfig;
-import com.fitset.core.domain.appconfig.repository.AppConfigRepository;
+import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Optional;

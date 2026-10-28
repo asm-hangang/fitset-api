@@ -1,7 +1,7 @@
 package com.fitset.api.notification.inbox;
 
 import com.fitset.core.domain.notification.Notification;
-import com.fitset.core.domain.notification.repository.NotificationRepository;
+import com.fitset.core.domain.notification.NotificationRepository;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

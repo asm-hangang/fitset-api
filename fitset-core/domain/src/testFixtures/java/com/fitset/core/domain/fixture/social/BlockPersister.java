@@ -1,6 +1,6 @@
 package com.fitset.core.domain.fixture.social;
 
-import com.fitset.core.domain.social.Block;
+import com.fitset.core.domain.social.block.Block;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 

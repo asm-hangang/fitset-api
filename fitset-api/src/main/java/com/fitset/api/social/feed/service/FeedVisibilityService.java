@@ -1,8 +1,8 @@
 package com.fitset.api.social.feed.service;
 
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.repository.BlockRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.block.BlockRepository;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

@@ -9,10 +9,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
-import com.fitset.core.domain.social.Block;
-import com.fitset.core.domain.social.repository.BlockRepository;
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.block.Block;
+import com.fitset.core.domain.social.block.BlockRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -2,8 +2,8 @@ package com.fitset.admin.exercise.usecase;
 
 import com.fitset.admin.exercise.usecase.mapper.AdminGetEquipmentsMapper;
 import com.fitset.core.domain.exercise.EquipmentCategory;
+import com.fitset.core.domain.exercise.EquipmentCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
-import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -8,8 +8,8 @@ import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseExcepti
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.notification.NotificationFixture;
 import com.fitset.core.domain.notification.Notification;
-import com.fitset.core.domain.notification.repository.NotificationRepository;
-import com.fitset.core.domain.social.Follow;
+import com.fitset.core.domain.notification.NotificationRepository;
+import com.fitset.core.domain.social.follow.Follow;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;

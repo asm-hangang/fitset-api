@@ -1,8 +1,8 @@
 package com.fitset.api.auth.login.service;
 
-import com.fitset.core.domain.auth.AuthToken;
-import com.fitset.core.domain.auth.RefreshToken;
-import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
+import com.fitset.core.domain.auth.token.AuthToken;
+import com.fitset.core.domain.auth.token.RefreshToken;
+import com.fitset.core.domain.auth.token.RefreshTokenRepository;
 import com.fitset.core.infra.jwt.JwtProvider;
 import com.fitset.core.infra.jwt.RefreshTokenGenerator;
 import java.time.Instant;

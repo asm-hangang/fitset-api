@@ -6,10 +6,10 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.auth.login.service.TokenIssueService;
 import com.fitset.api.config.TestLoginProperties;
-import com.fitset.core.domain.auth.AuthProvider;
-import com.fitset.core.domain.auth.AuthToken;
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.auth.repository.UserRepository;
+import com.fitset.core.domain.auth.account.AuthProvider;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.auth.account.UserRepository;
+import com.fitset.core.domain.auth.token.AuthToken;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Optional;

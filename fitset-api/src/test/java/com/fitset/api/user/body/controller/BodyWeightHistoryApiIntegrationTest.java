@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.core.domain.fixture.user.UserPersister;
-import com.fitset.core.domain.user.BodyWeightHistory;
+import com.fitset.core.domain.user.body.BodyWeightHistory;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

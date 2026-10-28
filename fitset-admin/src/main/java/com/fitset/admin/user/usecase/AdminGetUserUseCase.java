@@ -1,16 +1,16 @@
 package com.fitset.admin.user.usecase;
 
-import com.fitset.core.domain.auth.AuthProvider;
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.auth.repository.UserRepository;
-import com.fitset.core.domain.report.repository.ReportRepository;
-import com.fitset.core.domain.social.repository.FeedRepository;
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.Gender;
-import com.fitset.core.domain.user.Level;
-import com.fitset.core.domain.user.WorkoutGoal;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
-import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.domain.auth.account.AuthProvider;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.auth.account.UserRepository;
+import com.fitset.core.domain.report.ReportRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.user.profile.Gender;
+import com.fitset.core.domain.user.profile.Level;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
+import com.fitset.core.domain.user.profile.WorkoutGoal;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;

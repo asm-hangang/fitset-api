@@ -2,9 +2,9 @@ package com.fitset.api.user.option;
 
 import com.fitset.api.user.option.mapper.GetAvoidedMusclesMapper;
 import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
-import com.fitset.core.domain.user.UserAvoidedMuscle;
-import com.fitset.core.domain.user.repository.UserAvoidedMuscleRepository;
+import com.fitset.core.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.domain.user.option.UserAvoidedMuscle;
+import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

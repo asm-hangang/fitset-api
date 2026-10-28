@@ -2,7 +2,7 @@ package com.fitset.api.routine;
 
 import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.routine.Routine;
-import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

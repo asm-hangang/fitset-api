@@ -6,8 +6,8 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.routine.service.RoutineOwnershipService;
+import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
-import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.routine.Routine;
 import java.math.BigDecimal;

@@ -20,7 +20,7 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
 import com.fitset.api.social.feed.GetFeedsUseCase;
 import com.fitset.api.social.feed.GetUserFeedsUseCase;
-import com.fitset.core.domain.social.FeedVisibility;
+import com.fitset.core.domain.social.feed.FeedVisibility;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

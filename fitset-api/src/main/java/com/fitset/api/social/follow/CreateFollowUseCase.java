@@ -1,10 +1,10 @@
 package com.fitset.api.social.follow;
 
 import com.fitset.api.social.member.service.UserReachabilityService;
-import com.fitset.core.domain.social.Follow;
-import com.fitset.core.domain.social.FollowedEvent;
-import com.fitset.core.domain.social.repository.FollowRepository;
-import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.domain.social.follow.Follow;
+import com.fitset.core.domain.social.follow.FollowRepository;
+import com.fitset.core.domain.social.follow.FollowedEvent;
+import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

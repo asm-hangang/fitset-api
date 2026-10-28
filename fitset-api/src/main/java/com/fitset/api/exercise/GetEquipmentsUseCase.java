@@ -2,7 +2,7 @@ package com.fitset.api.exercise;
 
 import com.fitset.api.exercise.mapper.GetEquipmentsMapper;
 import com.fitset.core.domain.exercise.EquipmentCategory;
-import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
+import com.fitset.core.domain.exercise.EquipmentCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;

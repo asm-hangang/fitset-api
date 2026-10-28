@@ -1,8 +1,8 @@
 package com.fitset.admin.social.usecase;
 
 import com.fitset.admin.social.service.FeedDeletionService;
-import com.fitset.core.domain.social.Feed;
-import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

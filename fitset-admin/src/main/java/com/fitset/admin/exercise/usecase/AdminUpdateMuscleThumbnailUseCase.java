@@ -2,7 +2,7 @@ package com.fitset.admin.exercise.usecase;
 
 import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.domain.exercise.MuscleCategoryRepository;
 import com.fitset.core.infra.media.MediaStorage;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

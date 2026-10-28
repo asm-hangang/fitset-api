@@ -1,7 +1,7 @@
 package com.fitset.api.user.option;
 
-import com.fitset.core.domain.user.UserSetting;
-import com.fitset.core.domain.user.repository.UserSettingRepository;
+import com.fitset.core.domain.user.option.UserSetting;
+import com.fitset.core.domain.user.option.UserSettingRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -23,7 +23,7 @@ import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.GetWorkoutUseCase;
 import com.fitset.api.workout.GetWorkoutsUseCase;
 import com.fitset.core.domain.exercise.ExerciseType;
-import com.fitset.core.domain.social.FeedVisibility;
+import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
 import java.math.BigDecimal;
 import java.time.Instant;

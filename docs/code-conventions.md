@@ -27,13 +27,18 @@ fitset-core/domain/src/main/java/com/fitset/core/domain
 │   │   └── custom/     FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException
 │   │                   · FitsetInitializationException
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
-├── routine/          Routine · RoutineExercise · RoutineSet
-│   └── repository/   RoutineRepository
+├── routine/          Routine · RoutineExercise · RoutineSet · RoutineRepository
 ├── workout/          Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
-│   └── repository/   WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
-├── social/           Feed · FeedComment · FeedLike · Follow · Block …
-│   └── repository/   FeedRepository · FeedCommentRepository …
-└── …                 feature 마다 같은 모양. 등록 설정은 두지 않는다 — infra 의 jpa/JpaConfig 가 이 패키지를 스캔한다
+│                     · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
+├── social/           엔티티가 많아 하위 패키지로 나눈다
+│   ├── feed/         Feed · FeedLike · FeedVisibility · FeedCount · FeedLikedEvent · FeedRepository · FeedLikeRepository
+│   ├── comment/      FeedComment · FeedCommentLike · CommentLikeCount · CommentCreatedEvent · CommentLikedEvent · 리포지토리
+│   ├── follow/       Follow · FollowerCount · FollowedEvent · FollowRepository
+│   └── block/        Block · BlockRepository
+├── user/             profile/(UserProfile · Gender · Level · WorkoutGoal) · body/(BodyWeightHistory) · option/(UserSetting · UserAvoidedMuscle)
+├── auth/             account/(SocialUser · RegisteredUser · SocialIdentity · AuthProvider · UserRepository) · token/(RefreshToken · AppleToken · AuthToken)
+│                     · consent/(UserConsent · ConsentType) · admin/(AdminAccount · AdminAccessLog)
+└── …                 나머지 feature 는 한 폴더에 엔티티와 리포지토리. 등록 설정은 두지 않는다 — infra 의 jpa/JpaConfig 가 이 패키지를 스캔한다
                       src/main/resources/db/schema.sql — 현재 스키마 참고 파일
 
 fitset-core/infra/src/main/java/com/fitset/core/infra
@@ -87,8 +92,8 @@ fitset-api/src/main/java/com/fitset/api
 │   ├── block/        차단 — BlockController
 │   └── member/       다른 사용자 프로필·닉네임 검색·추천 — MemberController
 │                     service/UserReachabilityService(차단을 확인한 상대 프로필 조회 — feed·follow 도 쓴다)
-├── recovery/         부위별 회복도. 집계는 core 의 recovery/repository/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
-├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 비교 대상 선택은 service/RankingAudienceService
+├── recovery/         부위별 회복도. 집계는 core 의 recovery/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
+├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/XxxRankingQueryDslRepository, 비교 대상 선택은 service/RankingAudienceService
 ├── notification/     알림. 유스케이스가 많아 하위 패키지로 나눈다
 │   ├── inbox/        알림 목록·안 읽은 개수·읽음 — NotificationController
 │   ├── push/         푸시 토큰 등록·푸시 발송 — PushTokenController. 푸시 문구는 PushMessage 가 정하고, 보내는 건 core 의 infra/firebase/FcmClient
@@ -118,7 +123,7 @@ fitset-admin/src/main/java/com/fitset/admin
 - **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`JPA`·`QUERYDSL`·`JWT`·`SLACK`·`WEB`·`OAUTH`·`FIREBASE`·`ML_MODEL`·`MEDIA_STORAGE`). 그룹 설정이 쓰는 빈 클래스도 `@Component` 없이 그 설정이 `@Import` 한다. 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다(api 는 OAuth·FCM·ML, admin 은 미디어). 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다.
 - **외부 기술(SDK·외부 API 호출)은 infra 에 둔다.** 한 실행 모듈만 쓰더라도 그렇다 — 외부 연동은 입출력에 가까운 저수준 세부사항이라 유스케이스와 다른 속도로 바뀐다. SDK 는 infra 의 `implementation` 으로만 선언해 실행 모듈이 SDK 타입을 컴파일 시점에 볼 수 없게 하고, infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 실행 모듈에 남긴다(`PushMessage`).
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓰고, core 와 실행 모듈에서 같은 이름을 쓴다(`/routines`·`ROUTINE_*` → `core.domain.routine`·`api.routine`).
-- **앱 모듈은 feature 바로 아래에 유스케이스를 둔다.** feature 를 열면 이 API 가 무엇을 하는지(`XxxUseCase` 이름)가 먼저 보인다. 나머지는 하위 폴더다 — `controller/`(본문이 있으면 안에 `dto/`)·`mapper/`·`service/`. 관리자 모듈은 아직 `controller/`·`usecase/`(안에 `mapper/`)·`service/` 계층 폴더다. core 는 feature 패키지에 엔티티를 두고 `repository/`(또는 `dao/`)를 그 아래에 둔다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 하위 record 까지 전부 유스케이스 안 `Input`·`Output` 에 산다(§7).
+- **앱 모듈은 feature 바로 아래에 유스케이스를 둔다.** feature 를 열면 이 API 가 무엇을 하는지(`XxxUseCase` 이름)가 먼저 보인다. 나머지는 하위 폴더다 — `controller/`(본문이 있으면 안에 `dto/`)·`mapper/`·`service/`. 관리자 모듈은 아직 `controller/`·`usecase/`(안에 `mapper/`)·`service/` 계층 폴더다. core 는 feature 패키지에 엔티티와 리포지토리를 함께 둔다 — `repository/` 폴더를 두지 않는다. 앱 모듈이 보조 클래스(`mapper/`·`service/`)를 폴더로 두는 것과 다른데, core 의 한 패키지는 엔티티 묶음 하나라 리포지토리까지 3~7개 파일이고, 엔티티와 그걸 읽고 쓰는 리포지토리는 같이 바뀐다. 엔티티가 많은 `social`(`feed`·`comment`·`follow`·`block`)·`user`(`profile`·`body`·`option`)·`auth`(`account`·`token`·`consent`·`admin`)는 하위 패키지로 나눈다. 나누는 기준은 앱 모듈의 유스케이스 묶음이 아니라 엔티티 묶음이다 — 앱의 `social/member` 처럼 제 엔티티 없이 읽기만 하는 묶음은 core 에 없고, 앱 `auth/login`·`withdrawal` 이 쓰는 엔티티는 core `auth/account`·`token` 에 있다. 이 문서에서 `domain/` 이라 부르는 계층이 core 의 feature 패키지다. **feature 바로 아래 `dto/` 는 두지 않는다.** 요청 본문 record 는 `controller/dto/` 에, 유스케이스의 입·출력은 하위 record 까지 전부 유스케이스 안 `Input`·`Output` 에 산다(§7).
 - **유스케이스가 많아 한눈에 안 들어오는 feature 만 하위 개념으로 나눈다.** 앱 모듈의 `auth`(`login`·`withdrawal`·`consent`)·`user`(`profile`·`body`·`option`)·`social`(`feed`·`comment`·`follow`·`block`·`member`)·`notification`(`inbox`·`push`·`event`)이 그렇다. 하위 패키지는 feature 와 같은 모양(유스케이스 · `controller/` · `mapper/` · `service/`)이고 컨트롤러는 하위 패키지 단위로 둔다(엔드포인트가 없는 `notification/event` 는 컨트롤러가 없다). 공용 자리는 두지 않는다 — 여러 하위 패키지가 쓰는 서비스도 가장 어울리는 하위 패키지의 `service/` 에 두고 나머지가 가져다 쓴다(`social/feed/service/FeedVisibilityService` 를 `comment` 가, `social/member/service/UserReachabilityService` 를 `feed`·`follow` 가). `exercise` 처럼 유스케이스가 적으면 종목·근육·장비를 한 폴더에서 본다. 외부 기술은 feature 의 하위 폴더가 아니라 core 의 `infra/<기술>/` 에 둔다.
 - **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 유스케이스 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
@@ -470,8 +475,8 @@ public class Routine extends BaseEntity {
   - **파생 쿼리로 먼저 쓴다.** 조건·정렬이 이름에 다 들어가면 그대로 둔다(`findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc`). 이름으로 안 되는 조회는 `@Query`(JPQL)로 선언한다.
   - **엔티티로 읽을 수 있으면 읽기 모델을 만들지 않는다.** 루틴 목록은 `Slice<Routine>` 로 읽고 종목 수·세트 수는 엔티티가 센다. 다른 테이블의 집계 하나만 필요하면 그 값만 담는 작은 record 를 그 쿼리가 있는 feature 의 `domain/` 에 둔다(`workout.domain.RoutineLastPerformed`). 응답 모양을 통째로 투영하는 `XxxSummary` 는 두지 않는다.
   - **QueryDSL 은 동적 조건·집계에만 쓴다.**
-    - 제 테이블이 없는 읽기 전용 집계도 `repository/` 의 `XxxQueryDslRepository`(`@Repository`)에 둔다(`MuscleRecoveryQueryDslRepository`).
-    - 제 테이블이 있는 feature 에서 조건이 요청마다 달라지는 조회는 `repository/` 의 `XxxQueryDslRepository`(`@Repository`)에 둔다. 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
+    - 제 테이블이 없는 읽기 전용 집계도 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다(`MuscleRecoveryQueryDslRepository`).
+    - 제 테이블이 있는 feature 에서 조건이 요청마다 달라지는 조회는 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다. 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
   - **Q 타입은 static import 로 소문자 그대로 쓴다**(`workout.userId.eq(userId)`). 대문자 상수로 다시 이름 붙이지 않는다 — 이미 싱글턴이다. 같은 테이블을 한 쿼리에서 두 번 가리킬 때만 별칭을 새로 만든다(`new QWorkoutExerciseSet("rival")`).
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
   - **외부 서버 호출은 `XxxClient`, 캐시는 `XxxCache`** 로 이름 짓고 `client/` 에 둔다. 입·출력은 단일 값·엔티티·record 무엇이든 되지만, 파라미터가 많아지면 `XxxRequest`·`XxxResponse` 로 묶는다. 응답값이 비즈니스 규칙을 갖게 되면 도메인 이름을 붙여 `domain/` 으로 올린다.

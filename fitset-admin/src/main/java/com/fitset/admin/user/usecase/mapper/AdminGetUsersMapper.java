@@ -4,8 +4,8 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.admin.user.usecase.AdminGetUsersUseCase.Output;
-import com.fitset.core.domain.auth.SocialUser;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.auth.account.SocialUser;
+import com.fitset.core.domain.user.profile.UserProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

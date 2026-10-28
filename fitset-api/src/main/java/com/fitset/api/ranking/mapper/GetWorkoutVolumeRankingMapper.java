@@ -6,7 +6,7 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.api.ranking.GetWorkoutVolumeRankingUseCase.Output;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.ranking.UserVolume;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.user.profile.UserProfile;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;

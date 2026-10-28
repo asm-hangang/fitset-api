@@ -7,12 +7,12 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.core.domain.exercise.ExerciseRepository;
+import com.fitset.core.domain.exercise.MuscleCategoryRepository;
 import com.fitset.core.domain.exercise.MuscleRole;
-import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
-import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
-import com.fitset.core.domain.exercise.repository.ExerciseRepository;
-import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
-import com.fitset.core.domain.user.BodyWeightHistory;
-import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
+import com.fitset.core.domain.user.body.BodyWeightHistory;
+import com.fitset.core.domain.user.body.BodyWeightHistoryRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

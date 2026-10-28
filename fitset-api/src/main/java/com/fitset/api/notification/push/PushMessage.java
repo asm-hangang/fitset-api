@@ -1,8 +1,8 @@
 package com.fitset.api.notification.push;
 
 import com.fitset.core.domain.notification.Notification;
-import com.fitset.core.domain.social.FeedComment;
-import com.fitset.core.domain.user.UserProfile;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.user.profile.UserProfile;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

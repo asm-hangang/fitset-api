@@ -1,9 +1,9 @@
 package com.fitset.api.user.profile.controller.dto;
 
 import com.fitset.api.user.profile.UpdateProfileUseCase;
-import com.fitset.core.domain.user.Gender;
-import com.fitset.core.domain.user.Level;
-import com.fitset.core.domain.user.WorkoutGoal;
+import com.fitset.core.domain.user.profile.Gender;
+import com.fitset.core.domain.user.profile.Level;
+import com.fitset.core.domain.user.profile.WorkoutGoal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;

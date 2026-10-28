@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.routine.Routine;
-import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;

@@ -51,7 +51,7 @@ fitset-api … api/routine/
 
 fitset-core:domain … core/domain/routine/
 ├── Routine · RoutineExercise · RoutineSet                              @Entity     규칙을 가진 모델
-└── repository/  RoutineRepository                                                  DB 접근
+└── RoutineRepository                                                               DB 접근 — 엔티티 옆, repository/ 폴더 없음
 ```
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** 하위 모듈의 라이브러리가 위로 새지 않는다. 필요한 모듈이 직접 선언한다
@@ -94,7 +94,7 @@ graph LR;
 | Controller | `controller/` · `XxxController` `@RestController` | HTTP ↔ `Input`/`Output` 변환, 입력값 비었는지 검증 | 29 |
 | UseCase | feature 바로 아래 · `{동사}{대상}UseCase` `@Component` | 요구사항 하나의 흐름, `Input`/`Output` 소유, 트랜잭션 경계, 이벤트 수신 | 82 |
 | Service | `service/` · `XxxService` `@Service` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 | 9 |
-| Port | `repository/` · `XxxRepository` · `XxxQueryDslRepository` / `client/` · `XxxClient` | DB·외부 공급자·토큰 기술 | 리포지토리 25 · QueryDSL 5 |
+| Port | core feature 패키지 · `XxxRepository` · `XxxQueryDslRepository` / `client/` · `XxxClient` | DB·외부 공급자·토큰 기술 | 리포지토리 25 · QueryDSL 5 |
 
 ### 무엇이 어디에 사나
 
