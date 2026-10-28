@@ -52,17 +52,27 @@ public class AppConfig extends BaseEntity {
             @Nullable String iosStoreUrl,
             String updateMessage
     ) {
-        if (!androidMinVersion.matches(VERSION) || !iosMinVersion.matches(VERSION)
-                || (androidStoreUrl != null && androidStoreUrl.length() > MAX_STORE_URL_LENGTH)
-                || (iosStoreUrl != null && iosStoreUrl.length() > MAX_STORE_URL_LENGTH)
-                || updateMessage.length() > MAX_UPDATE_MESSAGE_LENGTH) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyAttributes(androidMinVersion, iosMinVersion, androidStoreUrl, iosStoreUrl, updateMessage);
         this.androidMinVersion = androidMinVersion;
         this.iosMinVersion = iosMinVersion;
         this.androidStoreUrl = androidStoreUrl;
         this.iosStoreUrl = iosStoreUrl;
         this.updateMessage = updateMessage;
         markUpdated();
+    }
+
+    private static void verifyAttributes(
+            String androidMinVersion,
+            String iosMinVersion,
+            @Nullable String androidStoreUrl,
+            @Nullable String iosStoreUrl,
+            String updateMessage
+    ) {
+        if (!androidMinVersion.matches(VERSION) || !iosMinVersion.matches(VERSION)
+                || (androidStoreUrl != null && androidStoreUrl.length() > MAX_STORE_URL_LENGTH)
+                || (iosStoreUrl != null && iosStoreUrl.length() > MAX_STORE_URL_LENGTH)
+                || updateMessage.length() > MAX_UPDATE_MESSAGE_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 }

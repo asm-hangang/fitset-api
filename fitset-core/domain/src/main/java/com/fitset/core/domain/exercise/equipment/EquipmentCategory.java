@@ -34,13 +34,17 @@ public class EquipmentCategory extends BaseEntity {
     }
 
     public void update(String name, String description) {
+        verifyAttributes(name, description);
+        this.name = name;
+        this.description = description;
+        markUpdated();
+    }
+
+    private static void verifyAttributes(String name, String description) {
         if (name.isBlank() || name.length() > MAX_TEXT_LENGTH || description.isBlank()
                 || description.length() > MAX_TEXT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-        this.name = name;
-        this.description = description;
-        markUpdated();
     }
 
     public void changeThumbnail(String thumbnailKey) {

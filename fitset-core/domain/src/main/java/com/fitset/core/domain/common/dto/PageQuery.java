@@ -14,10 +14,14 @@ public record PageQuery(
     private static final int MAX_LIMIT = 100;
 
     public static PageQuery of(int page, int limit) {
+        verifyRange(page, limit);
+        return new PageQuery(page, limit);
+    }
+
+    private static void verifyRange(int page, int limit) {
         if (page < MIN_PAGE || limit < MIN_LIMIT || limit > MAX_LIMIT) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-        return new PageQuery(page, limit);
     }
 
     public long offset() {

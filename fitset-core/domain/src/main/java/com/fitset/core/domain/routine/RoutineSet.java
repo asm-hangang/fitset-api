@@ -43,13 +43,17 @@ public class RoutineSet extends BaseEntity {
             int targetReps,
             int targetDuration
     ) {
-        if (defaultWeight.signum() < 0 || targetReps < 0 || targetDuration < 0) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyNotNegative(defaultWeight, targetReps, targetDuration);
         this.routineExercise = routineExercise;
         this.sortOrder = sortOrder;
         this.defaultWeight = defaultWeight;
         this.targetReps = targetReps;
         this.targetDuration = targetDuration;
+    }
+
+    private static void verifyNotNegative(BigDecimal defaultWeight, int targetReps, int targetDuration) {
+        if (defaultWeight.signum() < 0 || targetReps < 0 || targetDuration < 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 }

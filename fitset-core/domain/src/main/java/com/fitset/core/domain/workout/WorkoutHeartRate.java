@@ -50,15 +50,19 @@ public class WorkoutHeartRate extends BaseEntity {
             List<HeartRateBar> bars,
             List<Integer> zoneSeconds
     ) {
-        if (averageBpm <= 0 || maxBpm <= 0 || bars.size() != BAR_COUNT || zoneSeconds.size() != ZONE_COUNT
-                || zoneSeconds.stream().anyMatch(seconds -> seconds < 0)) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifySummary(averageBpm, maxBpm, bars, zoneSeconds);
         this.workoutId = workout.getId();
         this.userId = workout.getUserId();
         this.averageBpm = averageBpm;
         this.maxBpm = maxBpm;
         this.bars = bars;
         this.zoneSeconds = zoneSeconds;
+    }
+
+    private static void verifySummary(int averageBpm, int maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+        if (averageBpm <= 0 || maxBpm <= 0 || bars.size() != BAR_COUNT || zoneSeconds.size() != ZONE_COUNT
+                || zoneSeconds.stream().anyMatch(seconds -> seconds < 0)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 }

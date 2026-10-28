@@ -38,14 +38,18 @@ public class MuscleCategory extends BaseEntity {
     }
 
     public void update(String name, String description, int recoveryHalfLifeHours) {
-        if (name.isBlank() || name.length() > MAX_TEXT_LENGTH || description.isBlank()
-                || description.length() > MAX_TEXT_LENGTH || recoveryHalfLifeHours <= 0) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
+        verifyAttributes(name, description, recoveryHalfLifeHours);
         this.name = name;
         this.description = description;
         this.recoveryHalfLifeHours = recoveryHalfLifeHours;
         markUpdated();
+    }
+
+    private static void verifyAttributes(String name, String description, int recoveryHalfLifeHours) {
+        if (name.isBlank() || name.length() > MAX_TEXT_LENGTH || description.isBlank()
+                || description.length() > MAX_TEXT_LENGTH || recoveryHalfLifeHours <= 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     public void changeThumbnail(String thumbnailKey) {
