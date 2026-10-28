@@ -1,5 +1,7 @@
 package com.fitset.api.exercise.usecase;
 
+import com.fitset.api.exercise.usecase.mapper.GetMusclesMapper;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import java.util.List;
@@ -30,12 +32,8 @@ public class GetMusclesUseCase {
     }
 
     public Output execute() {
-        return new Output(muscleCategoryRepository.findAll().stream()
-                .map(muscle -> new Output.Muscle(
-                        muscle.getId(),
-                        muscle.getName(),
-                        muscle.getDescription(),
-                        mediaProperties.url(muscle.getThumbnailKey())))
-                .toList());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
+
+        return GetMusclesMapper.toOutput(muscles, mediaProperties);
     }
 }

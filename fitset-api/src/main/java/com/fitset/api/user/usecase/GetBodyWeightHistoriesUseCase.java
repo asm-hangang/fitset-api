@@ -1,5 +1,6 @@
 package com.fitset.api.user.usecase;
 
+import com.fitset.api.user.usecase.mapper.GetBodyWeightHistoriesMapper;
 import com.fitset.core.domain.user.BodyWeightHistory;
 import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
 import java.math.BigDecimal;
@@ -35,8 +36,9 @@ public class GetBodyWeightHistoriesUseCase {
     }
 
     public Output execute(Input input) {
-        return new Output(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(input.loginUserId()).stream()
-                .map(history -> new Output.BodyWeightHistory(history.getId(), history.getWeight(), history.getMeasuredAt()))
-                .toList());
+        List<BodyWeightHistory> histories =
+                bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(input.loginUserId());
+
+        return GetBodyWeightHistoriesMapper.toOutput(histories);
     }
 }

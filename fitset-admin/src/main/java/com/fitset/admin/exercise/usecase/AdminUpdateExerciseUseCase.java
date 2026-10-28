@@ -3,6 +3,7 @@ package com.fitset.admin.exercise.usecase;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 import static java.util.stream.Stream.concat;
 
+import com.fitset.admin.exercise.usecase.mapper.AdminUpdateExerciseMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Difficulty;
@@ -64,9 +65,7 @@ public class AdminUpdateExerciseUseCase {
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
         exercise.update(input.name(), input.difficulty(), input.exerciseType(), input.equipmentId(),
-                input.instructions().stream()
-                        .map(instruction -> new Instruction(instruction.stepOrder(), instruction.content()))
-                        .toList());
+                AdminUpdateExerciseMapper.toInstructions(input));
 
         exerciseRepository.save(exercise);
         exerciseMuscleRepository.deleteAllByExerciseId(exercise.getId());

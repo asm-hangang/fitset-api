@@ -242,13 +242,13 @@ public class RoutineController {
     - **안에서 공통인 조각은 가장 가까운 공통 바깥에 한 번 둔다.** 피드 작성자와 댓글 작성자는 `Output.Feed.Author` 하나를 함께 쓴다 — 감싼 record 의 멤버는 안쪽에서 이름만으로 보인다.
     - **`Input` 은 로그인 사용자 id·경로 변수·본문 필드를 함께 가진다**(`Input(UUID loginUserId, UUID routineId, String name, …)`). `execute(Input input)` 의 인자는 `Input` 하나다.
     - **`Input`·`Output` 은 메서드 없는 순수 DTO 다.** 정적 팩토리(`of`)·변환(`toRoutine`·`addTo`)·계산(`exerciseIds()`)·상수를 두지 않는다. 변환은 아래 두 자리 중 하나가 한다.
-    - **조립은 `execute()` 가 `new` 로 한다.** 조회 결과를 `new Output(...)` 으로 옮기고, 목록 한 단계(`items` 의 원소)까지는 `stream().map(x -> new Output.Item(...))` 으로 `execute()` 에서 끝낸다. 엔티티 생성도 마찬가지다 — `new FeedComment(input.feedId(), input.loginUserId(), input.content())`.
-    - **record 가 두 단계 이상 중첩되면 매퍼로 뺀다**(`Output` → `Exercise` → `Set`, `Output` → `Notification` → `Actor`). 입력 쪽도 같다 — 종목 → 세트 엔티티 트리를 만드는 일은 매퍼가 한다. 매퍼가 있으면 그 유스케이스의 변환(생략 값 보정·같은 입력에서 나오는 다른 엔티티)도 매퍼에 모은다(`CreateWorkoutMapper.toWorkout`·`toHeartRate`·`toFeed`).
+    - **값을 옮기기만 하면 `execute()` 가 `new` 로 한다.** 읽은 엔티티의 필드를 `new Output(...)` 으로 옮기거나(`GetProfileUseCase`), 입력으로 엔티티 하나를 만든다(`new FeedComment(input.feedId(), input.loginUserId(), input.content())`). `Optional.map` 으로 하나를 옮기는 것까지는 여기 둔다(`AdminGetUserUseCase` 의 `Output.Profile`).
+    - **컬렉션을 변환해야 하면 매퍼로 뺀다.** `Output` 이나 엔티티를 만들려고 `stream()`·`toMap`·`IntStream` 이 필요하면 그 변환은 매퍼가 한다 — 목록 응답(`items`)은 전부, 역할별 근육 고르기·설명 순서 정렬도, 종목 → 세트 엔티티 트리도 매퍼다. `execute()` 에 남는 stream 은 조회 키를 뽑는 것(`routines.stream().map(Routine::getId)`)뿐이다. 매퍼가 있으면 그 유스케이스의 변환(생략 값 보정·같은 입력에서 나오는 다른 엔티티)도 매퍼에 모은다(`CreateWorkoutMapper.toWorkout`·`toHeartRate`·`toFeed`).
     - **`Input`·`Output` 은 유스케이스마다 제 것이다. 하위 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `Input.Exercise` 를 둔다. 서비스는 유스케이스의 record 를 받지 않고 값을 받는다(`consentRecordService.record(userId, version, ageOver14, …)`) — 서비스가 유스케이스 record 를 알면 의존이 거꾸로 흐른다.
   - **매퍼**
     - **유스케이스와 짝으로 `usecase/mapper/` 에 둔다** — `usecase/GetWorkoutUseCase` ↔ `usecase/mapper/GetWorkoutMapper`. 매퍼는 그 유스케이스 하나만 쓴다.
     - **`final class` + `private` 생성자 + `public static` 메서드.** 상태도 빈도 없다. 패키지가 갈리고, 테스트 픽스처도 프로덕션과 같은 길로 엔티티를 만들어야 해서 메서드는 `public` 이다.
-    - **이름은 결과로 짓는다** — 출력은 `toOutput(...)`(목록만 만들면 `toFeeds(...)`), 입력은 만들 엔티티로 `toRoutine(input)`·`toWorkout(input, userId, clientId)`.
+    - **이름은 결과로 짓는다** — 출력은 `toOutput(...)`(목록만 만들면 `toFeeds(...)`), 입력은 만들 엔티티로 `toRoutine(input)`·`toWorkout(input, userId, clientId)`·`toInstructions(input)`.
     - 맞물리는 데 필요한 맵·집합(`exerciseById`·`personalRecordSetIds`)은 매퍼 안에서 만든다. 유스케이스는 조회 결과(엔티티·`Slice`·목록)를 그대로 넘긴다.
     - **매퍼 인자에는 리포지토리·클라이언트 호출을 두지 않는다.** 읽은 결과는 전부 지역 변수로 받아 넘긴다 — `List<MuscleCategory> muscles = muscleCategoryRepository.findAll();` 처럼 무엇을 읽었는지 이름을 붙이면 `return GetExercisesMapper.toOutput(exercises, exerciseMuscles, muscles, equipments, mediaProperties)` 한 줄로 흐름이 보인다. 조건부로만 읽는 묶음(피드가 있을 때만 읽는 좋아요·댓글)은 `if` 블록 안에서 읽고 그 안에서 매퍼를 부른다(`GetWorkoutUseCase`).
   - **트랜잭션 경계다.** 읽기 유스케이스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 유스케이스는 `@Transactional`. 서비스·리포지토리에는 두지 않는다.
@@ -256,7 +256,7 @@ public class RoutineController {
   - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`routineOwnershipService.getOwnedRoutine`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`)가 이름을 붙여 답한다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.
 - **하지 말 것**
   - 유스케이스가 유스케이스를 부르지 않는다. 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1).
-  - 두 단계 이상 중첩된 조립을 `execute()` 에 펼치지 않는다 → 매퍼로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
+  - 컬렉션 변환을 `execute()` 에 펼치지 않는다 → 매퍼로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
   - **두세 줄짜리 private 메서드를 만들지 않는다.** void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다. 흐름이 한 메서드에 그대로 보여야 한다.
 - **규칙**
   - 클래스명 `{동사}{대상}UseCase`(`CreateRoutineUseCase`·`GetRoutinesUseCase`), 공개 메서드는 **`execute(Input)` 하나**. 받을 것이 없는 조회는 `execute()` 로 두고 `Input` 을 만들지 않는다(`GetExercisesUseCase`). `@Component` + `@RequiredArgsConstructor`.
@@ -678,11 +678,11 @@ public record MediaProperties(String baseUrl) {
   - **입력 데이터 유효성만 건다** — `@NotNull`·`@NotBlank`·`@NotEmpty`, 중첩을 타고 들어가는 `@Valid`. `XxxRequest` 의 최상위 필드와, 그것이 품는 유스케이스 중첩 record(`Input.Exercise`·`Input.Exercise.Set`)에 붙는다.
   - **값 범위·개수 상한(`@Size(max)`·`@PositiveOrZero`)은 걸지 않는다.** 그건 도메인 정책이라 엔티티가 지킨다(§4).
 - **`Input` → 엔티티**
-  - **유스케이스(한 단계)나 매퍼(두 단계 이상)가 만든다.** `new FeedComment(input.feedId(), input.loginUserId(), input.content())` 는 `execute()` 에, 종목 → 세트 트리는 `CreateRoutineMapper.toRoutine(input)` 에. 커맨드 record(`NewXxx`)를 중간에 두지 않는다.
+  - **유스케이스(하나만 만들 때)나 매퍼(컬렉션을 변환할 때)가 만든다.** `new FeedComment(input.feedId(), input.loginUserId(), input.content())` 는 `execute()` 에, 종목 → 세트 트리는 `CreateRoutineMapper.toRoutine(input)` 에. 커맨드 record(`NewXxx`)를 중간에 두지 않는다.
   - **수정도 같은 길로 만든다.** 전체 교체는 `routine.replaceWith(UpdateRoutineMapper.toRoutine(input, userId, clientId))` 로, 만든 것을 엔티티가 받아 갈아 끼운다. 필드 몇 개를 바꾸는 수정은 엔티티 메서드에 값을 넘긴다(`profile.apply(input.nickname(), …)`).
   - **생략된 값의 널 보정은 만드는 자리에서 끝난다.** 요청이 비워 둘 수 있다는 사실이 엔티티까지 넘어가지 않는다.
 - **조회 결과 → `Output`**
-  - **유스케이스(한 단계)나 매퍼(두 단계 이상)가 `new` 로 옮긴다.** 맞물리는 데 필요한 맵·집합(`profileByUserId`)은 옮기는 쪽이 자기 필요에 맞게 만든다.
+  - **유스케이스(필드만 옮길 때)나 매퍼(컬렉션을 변환할 때)가 `new` 로 옮긴다.** 맞물리는 데 필요한 맵·집합(`profileByUserId`)은 옮기는 쪽이 자기 필요에 맞게 만든다.
   - **저장 형태를 쓰는 형태로 바꾸는 일도 여기서 한다.** 미디어 키에 기저 주소를 붙이는 일은 옮기는 쪽이 `MediaProperties` 로 한다(`mediaProperties.url(equipment.getThumbnailKey())`).
   - 페이지 응답은 `Output(List<Routine> items, boolean hasNext)` 처럼 `items`·`hasNext` 를 직접 가진다(§8).
 

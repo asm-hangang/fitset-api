@@ -1,12 +1,10 @@
 package com.fitset.api.auth.usecase;
 
-import static java.util.stream.Collectors.toMap;
-
+import com.fitset.api.auth.usecase.mapper.GetConsentsMapper;
 import com.fitset.core.infra.consent.ConsentProperties;
-import com.fitset.core.domain.auth.ConsentType;
 import com.fitset.core.domain.auth.UserConsent;
 import com.fitset.core.domain.auth.repository.UserConsentRepository;
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -36,15 +34,10 @@ public class GetConsentsUseCase {
     }
 
     public Output execute(Input input) {
-        Map<ConsentType, Boolean> agreed = userConsentRepository.findLatestByUserId(input.loginUserId()).stream()
-                .collect(toMap(UserConsent::getType, UserConsent::isAgreed));
+        boolean consentRequired =
+                !userConsentRepository.existsByUserIdAndVersion(input.loginUserId(), consentProperties.version());
+        List<UserConsent> latestConsents = userConsentRepository.findLatestByUserId(input.loginUserId());
 
-        return new Output(
-                consentProperties.version(),
-                !userConsentRepository.existsByUserIdAndVersion(input.loginUserId(), consentProperties.version()),
-                agreed.getOrDefault(ConsentType.AGE_OVER_14, false),
-                agreed.getOrDefault(ConsentType.TERMS, false),
-                agreed.getOrDefault(ConsentType.SENSITIVE_HEALTH, false),
-                agreed.getOrDefault(ConsentType.ANALYTICS, false));
+        return GetConsentsMapper.toOutput(consentProperties.version(), consentRequired, latestConsents);
     }
 }

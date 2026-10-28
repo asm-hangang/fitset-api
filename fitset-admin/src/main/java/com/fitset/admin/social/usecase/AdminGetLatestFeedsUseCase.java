@@ -1,9 +1,8 @@
 package com.fitset.admin.social.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import com.fitset.admin.social.usecase.mapper.AdminGetLatestFeedsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.MuscleCategory;
@@ -21,8 +20,6 @@ import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -76,34 +73,14 @@ public class AdminGetLatestFeedsUseCase {
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
-
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-        Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
-        Map<UUID, UserProfile> authorByUserId = userProfileRepository.findAllByUserIdIn(
-                        feeds.getContent().stream().map(Feed::getUserId).toList())
-                .stream()
-                .collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Long> likeCountByFeedId = feedLikeRepository.countAllByFeedIdIn(feedIds).stream()
-                .collect(toMap(FeedCount::feedId, FeedCount::count));
-        Map<UUID, Long> commentCountByFeedId = feedCommentRepository.countAllByFeedIdIn(feedIds).stream()
-                .collect(toMap(FeedCount::feedId, FeedCount::count));
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
+                feeds.getContent().stream().map(Feed::getUserId).toList());
+        List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
+        List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
 
-        return new Output(
-                feeds.getContent().stream()
-                        .map(feed -> new Output.Feed(
-                                feed.getId(),
-                                feed.getUserId(),
-                                Optional.ofNullable(authorByUserId.get(feed.getUserId()))
-                                        .map(UserProfile::getNickname)
-                                        .orElse(null),
-                                workoutById.get(feed.getWorkoutId()).title(exerciseMuscles, muscles),
-                                feed.getContent(),
-                                feed.getVisibility(),
-                                likeCountByFeedId.getOrDefault(feed.getId(), 0L),
-                                commentCountByFeedId.getOrDefault(feed.getId(), 0L),
-                                feed.getCreatedAt()))
-                        .toList(),
-                feeds.hasNext());
+        return AdminGetLatestFeedsMapper.toOutput(
+                feeds, workouts, exerciseMuscles, muscles, authors, likeCounts, commentCounts);
     }
 }

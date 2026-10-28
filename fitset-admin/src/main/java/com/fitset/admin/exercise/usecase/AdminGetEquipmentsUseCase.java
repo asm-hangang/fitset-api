@@ -1,5 +1,7 @@
 package com.fitset.admin.exercise.usecase;
 
+import com.fitset.admin.exercise.usecase.mapper.AdminGetEquipmentsMapper;
+import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import java.util.List;
@@ -30,12 +32,8 @@ public class AdminGetEquipmentsUseCase {
     }
 
     public Output execute() {
-        return new Output(equipmentCategoryRepository.findAll().stream()
-                .map(equipment -> new Output.Equipment(
-                        equipment.getId(),
-                        equipment.getName(),
-                        equipment.getDescription(),
-                        mediaProperties.url(equipment.getThumbnailKey())))
-                .toList());
+        List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
+
+        return AdminGetEquipmentsMapper.toOutput(equipments, mediaProperties);
     }
 }

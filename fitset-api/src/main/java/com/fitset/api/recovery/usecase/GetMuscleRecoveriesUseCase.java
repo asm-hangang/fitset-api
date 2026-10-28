@@ -1,8 +1,6 @@
 package com.fitset.api.recovery.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
-
+import com.fitset.api.recovery.usecase.mapper.GetMuscleRecoveriesMapper;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
@@ -16,7 +14,6 @@ import com.fitset.core.domain.recovery.repository.MuscleRecoveryQueryDslReposito
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -58,15 +55,9 @@ public class GetMuscleRecoveriesUseCase {
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
         RecoveryCapacity capacity = RecoveryCapacity.of(userProfileRepository.getMyProfile(input.loginUserId()).getLevel());
-        Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
+        List<MuscleRecovery> recoveries =
+                MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now), capacity, now);
 
-        return new Output(MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now), capacity, now)
-                .stream()
-                .map(recovery -> new Output.MuscleRecovery(
-                        recovery.muscleId(),
-                        muscleById.get(recovery.muscleId()).getName(),
-                        recovery.recoveryRate(),
-                        recovery.readyAt()))
-                .toList());
+        return GetMuscleRecoveriesMapper.toOutput(recoveries, muscles);
     }
 }

@@ -1,5 +1,6 @@
 package com.fitset.api.user.usecase;
 
+import com.fitset.api.user.usecase.mapper.GetAvoidedMusclesMapper;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.user.UserAvoidedMuscle;
@@ -40,6 +41,6 @@ public class GetAvoidedMusclesUseCase {
                         .map(UserAvoidedMuscle::getMuscleId)
                         .toList());
 
-        return new Output(muscles.stream().map(muscle -> new Output.Muscle(muscle.getId(), muscle.getName())).toList());
+        return GetAvoidedMusclesMapper.toOutput(muscles);
     }
 }

@@ -1,8 +1,6 @@
 package com.fitset.api.social.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
-
+import com.fitset.api.social.usecase.mapper.GetFollowersMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.Follow;
 import com.fitset.core.domain.social.FollowerCount;
@@ -10,8 +8,6 @@ import com.fitset.core.domain.social.repository.FollowRepository;
 import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
@@ -54,21 +50,10 @@ public class GetFollowersUseCase {
         Slice<Follow> follows = followRepository.findFollowerPage(
                 input.userId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
         List<UUID> followerIds = follows.getContent().stream().map(Follow::getFollowerId).toList();
-        Map<UUID, UserProfile> profileByUserId = userProfileRepository.findAllByUserIdIn(followerIds).stream()
-                .collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Long> followerCountByUserId = followRepository.countFollowersByUserIdIn(followerIds).stream()
-                .collect(toMap(FollowerCount::userId, FollowerCount::count));
-        Set<UUID> followedUserIds = Set.copyOf(followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), followerIds));
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
+        List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(followerIds);
+        List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), followerIds);
 
-        return new Output(
-                followerIds.stream()
-                        .map(userId -> new Output.User(
-                                userId,
-                                profileByUserId.get(userId).getNickname(),
-                                profileByUserId.get(userId).getProfileImageUrl(),
-                                followerCountByUserId.getOrDefault(userId, 0L),
-                                followedUserIds.contains(userId)))
-                        .toList(),
-                follows.hasNext());
+        return GetFollowersMapper.toOutput(followerIds, profiles, followerCounts, followedUserIds, follows.hasNext());
     }
 }

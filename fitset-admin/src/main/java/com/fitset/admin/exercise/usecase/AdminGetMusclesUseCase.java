@@ -1,5 +1,7 @@
 package com.fitset.admin.exercise.usecase;
 
+import com.fitset.admin.exercise.usecase.mapper.AdminGetMusclesMapper;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import java.util.List;
@@ -31,13 +33,8 @@ public class AdminGetMusclesUseCase {
     }
 
     public Output execute() {
-        return new Output(muscleCategoryRepository.findAll().stream()
-                .map(muscle -> new Output.Muscle(
-                        muscle.getId(),
-                        muscle.getName(),
-                        muscle.getDescription(),
-                        muscle.getRecoveryHalfLifeHours(),
-                        mediaProperties.url(muscle.getThumbnailKey())))
-                .toList());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
+
+        return AdminGetMusclesMapper.toOutput(muscles, mediaProperties);
     }
 }

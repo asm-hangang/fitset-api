@@ -1,8 +1,6 @@
 package com.fitset.admin.user.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
-
+import com.fitset.admin.user.usecase.mapper.AdminGetUsersMapper;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.SocialUser;
 import com.fitset.core.domain.auth.repository.UserRepository;
@@ -11,8 +9,6 @@ import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
@@ -52,20 +48,9 @@ public class AdminGetUsersUseCase {
     public Output execute(Input input) {
         Slice<SocialUser> users = userRepository.findPageByKeyword(
                 input.keyword(), PageQuery.of(input.page(), input.limit()).toPageRequest());
-        Map<UUID, UserProfile> profileByUserId = userProfileRepository.findAllByUserIdIn(
-                        users.getContent().stream().map(SocialUser::getId).toList())
-                .stream()
-                .collect(toMap(UserProfile::getUserId, identity()));
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(
+                users.getContent().stream().map(SocialUser::getId).toList());
 
-        return new Output(
-                users.getContent().stream()
-                        .map(user -> new Output.User(
-                                user.getId(),
-                                Optional.ofNullable(profileByUserId.get(user.getId())).map(UserProfile::getNickname).orElse(null),
-                                user.getEmail(),
-                                user.getProvider(),
-                                user.getCreatedAt()))
-                        .toList(),
-                users.hasNext());
+        return AdminGetUsersMapper.toOutput(users, profiles);
     }
 }

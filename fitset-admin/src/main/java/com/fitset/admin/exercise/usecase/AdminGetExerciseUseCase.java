@@ -1,9 +1,8 @@
 package com.fitset.admin.exercise.usecase;
 
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import com.fitset.admin.exercise.usecase.mapper.AdminGetExerciseMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
@@ -12,14 +11,11 @@ import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.Instruction;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.MuscleCategory;
-import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -78,32 +74,9 @@ public class AdminGetExerciseUseCase {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
-        Map<UUID, MuscleCategory> muscleById = muscleCategoryRepository.findAllByIdIn(
-                        exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()))
-                .stream()
-                .collect(toMap(MuscleCategory::getId, identity()));
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(
+                exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet()));
 
-        return new Output(
-                exercise.getId(),
-                exercise.getName(),
-                exercise.getDifficulty(),
-                exercise.getExerciseType(),
-                exerciseMuscles.stream()
-                        .filter(exerciseMuscle -> exerciseMuscle.getRole() == MuscleRole.PRIMARY)
-                        .map(exerciseMuscle -> muscleById.get(exerciseMuscle.getMuscleId()))
-                        .map(muscle -> new Output.Muscle(muscle.getId(), muscle.getName()))
-                        .toList(),
-                exerciseMuscles.stream()
-                        .filter(exerciseMuscle -> exerciseMuscle.getRole() == MuscleRole.SECONDARY)
-                        .map(exerciseMuscle -> muscleById.get(exerciseMuscle.getMuscleId()))
-                        .map(muscle -> new Output.Muscle(muscle.getId(), muscle.getName()))
-                        .toList(),
-                new Output.Equipment(equipment.getId(), equipment.getName(), mediaProperties.url(equipment.getThumbnailKey())),
-                exercise.getInstructions().stream()
-                        .sorted(Comparator.comparingInt(Instruction::stepOrder))
-                        .map(instruction -> new Output.Instruction(instruction.stepOrder(), instruction.content()))
-                        .toList(),
-                mediaProperties.url(exercise.getThumbnailKey()),
-                mediaProperties.url(exercise.getVideoKey()));
+        return AdminGetExerciseMapper.toOutput(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
     }
 }
