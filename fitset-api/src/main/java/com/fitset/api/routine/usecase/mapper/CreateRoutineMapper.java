@@ -1,4 +1,4 @@
-package com.fitset.api.routine.usecase;
+package com.fitset.api.routine.usecase.mapper;
 
 import com.fitset.api.routine.usecase.CreateRoutineUseCase.Input;
 import com.fitset.core.domain.routine.Routine;

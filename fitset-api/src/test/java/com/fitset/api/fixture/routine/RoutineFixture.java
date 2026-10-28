@@ -1,8 +1,8 @@
 package com.fitset.api.fixture.routine;
 
 import com.fitset.api.routine.controller.dto.CreateRoutineRequest;
-import com.fitset.api.routine.usecase.CreateRoutineMapper;
 import com.fitset.api.routine.usecase.CreateRoutineUseCase;
+import com.fitset.api.routine.usecase.mapper.CreateRoutineMapper;
 import com.fitset.core.domain.routine.Routine;
 import java.math.BigDecimal;
 import java.util.List;

@@ -2,8 +2,8 @@ package com.fitset.api.routine.controller.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.api.routine.usecase.CreateRoutineMapper;
 import com.fitset.api.routine.usecase.CreateRoutineUseCase;
+import com.fitset.api.routine.usecase.mapper.CreateRoutineMapper;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.RoutineSet;
 import jakarta.validation.Validation;

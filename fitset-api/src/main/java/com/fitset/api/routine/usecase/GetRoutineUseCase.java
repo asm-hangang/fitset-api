@@ -1,6 +1,7 @@
 package com.fitset.api.routine.usecase;
 
 import com.fitset.api.routine.service.RoutineOwnershipService;
+import com.fitset.api.routine.usecase.mapper.GetRoutineMapper;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;

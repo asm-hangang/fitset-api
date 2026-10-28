@@ -1,4 +1,4 @@
-package com.fitset.api.workout.usecase;
+package com.fitset.api.workout.usecase.mapper;
 
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase.Input;
 import com.fitset.core.domain.social.Feed;

@@ -2,6 +2,7 @@ package com.fitset.api.workout.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import com.fitset.api.workout.usecase.mapper.GetWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;

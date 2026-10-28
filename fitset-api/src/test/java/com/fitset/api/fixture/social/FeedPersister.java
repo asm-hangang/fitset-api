@@ -1,8 +1,8 @@
 package com.fitset.api.fixture.social;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.usecase.CreateWorkoutMapper;
 import com.fitset.api.workout.usecase.CreateWorkoutUseCase;
+import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.social.Feed;

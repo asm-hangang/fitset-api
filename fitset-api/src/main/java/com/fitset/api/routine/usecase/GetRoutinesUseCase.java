@@ -2,6 +2,7 @@ package com.fitset.api.routine.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import com.fitset.api.routine.usecase.mapper.GetRoutinesMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;

@@ -3,6 +3,7 @@ package com.fitset.api.workout.usecase;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.workout.service.WorkoutOwnershipService;
+import com.fitset.api.workout.usecase.mapper.UpdateWorkoutMapper;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;

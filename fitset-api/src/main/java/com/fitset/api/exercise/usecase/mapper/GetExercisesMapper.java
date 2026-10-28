@@ -1,4 +1,4 @@
-package com.fitset.api.exercise.usecase;
+package com.fitset.api.exercise.usecase.mapper;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;

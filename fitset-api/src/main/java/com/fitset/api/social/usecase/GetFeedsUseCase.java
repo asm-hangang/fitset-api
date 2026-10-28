@@ -2,6 +2,7 @@ package com.fitset.api.social.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import com.fitset.api.social.usecase.mapper.GetFeedsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;

@@ -3,6 +3,7 @@ package com.fitset.api.routine.usecase;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.routine.service.RoutineOwnershipService;
+import com.fitset.api.routine.usecase.mapper.UpdateRoutineMapper;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import jakarta.validation.Valid;

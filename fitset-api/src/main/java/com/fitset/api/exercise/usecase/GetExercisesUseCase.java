@@ -1,5 +1,6 @@
 package com.fitset.api.exercise.usecase;
 
+import com.fitset.api.exercise.usecase.mapper.GetExercisesMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseType;

@@ -1,4 +1,4 @@
-package com.fitset.api.notification.usecase;
+package com.fitset.api.notification.usecase.mapper;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;

@@ -1,6 +1,6 @@
 package com.fitset.api.fixture.routine;
 
-import com.fitset.api.routine.usecase.CreateRoutineMapper;
+import com.fitset.api.routine.usecase.mapper.CreateRoutineMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.routine.Routine;
 import jakarta.persistence.EntityManager;
