@@ -29,10 +29,14 @@ public class AdminAccessLog extends BaseEntity {
     @Column(nullable = false)
     private int status;
 
-    public AdminAccessLog(UUID adminId, String method, String uri, int status) {
+    @Column(name = "ip_address", length = 45)
+    private String ipAddress;
+
+    public AdminAccessLog(UUID adminId, String method, String uri, int status, String ipAddress) {
         this.adminId = adminId;
         this.method = method;
         this.uri = uri.length() > MAX_URI_LENGTH ? uri.substring(0, MAX_URI_LENGTH) : uri;
         this.status = status;
+        this.ipAddress = ipAddress;
     }
 }

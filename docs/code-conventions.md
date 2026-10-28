@@ -87,7 +87,7 @@ fitset-admin/src/main/java/com/fitset/admin
 ├── config/           CoreConfig · AuthConfig(PasswordEncoder) · LoginAdmin · LoginAdminArgumentResolver ·
 │                     AdminAuthInterceptor · AdminAccessLogInterceptor · ConsentConfig · MediaConfig(S3Client)
 ├── auth/             관리자 로그인·내 정보(AdminLoginUseCase·AdminGetMeUseCase)
-│                     접속기록(AdminAccessLog)은 config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 1년 이상 보관, 지우지 않는다
+│                     접속기록(AdminAccessLog)은 config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 접속 IP 포함, 2년 이상 보관(민감정보 처리 시스템), 지우지 않는다
 ├── exercise/         종목·근육·장비 조회·수정·썸네일 교체(AdminGetXxxUseCase·AdminUpdateXxxUseCase·AdminUpdateXxxThumbnailUseCase)
 │   └── client/       썸네일을 미디어 버킷에 올리고 지우는 기술 — AWS SDK S3Client(MediaStorage)
 ├── report/           신고 목록·처리. usecase/PurgeExpiredReportsUseCase 가 접수 1년 지난 신고를 매일 지운다

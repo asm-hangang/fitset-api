@@ -18,11 +18,12 @@ public class RecordAdminAccessUseCase {
             UUID adminId,
             String method,
             String uri,
-            int status
+            int status,
+            String ipAddress
     ) {
 
         public AdminAccessLog toAccessLog() {
-            return new AdminAccessLog(adminId, method, uri, status);
+            return new AdminAccessLog(adminId, method, uri, status, ipAddress);
         }
     }
 
