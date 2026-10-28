@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class FeedService {
+public class FeedDeletionService {
 
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;

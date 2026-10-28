@@ -48,7 +48,7 @@ fitset-api … api/routine/
 │                UpdateRoutineUseCase · DeleteRoutineUseCase            @Component  요구사항 하나의 흐름 · Input/Output
 │   ├── input/   ExerciseInput · SetInput                                           생성·수정이 함께 받는 입력 조각
 │   └── output/  RoutineOutput · ExerciseOutput · SetOutput …                       응답 조립(of)
-└── service/     RoutineService                                        @Service    공유 규칙 — 소유자 검증 조회
+└── service/     RoutineOwnershipService                               @Service    공유 규칙 — 소유자 검증 조회
 
 fitset-core:domain … core/domain/routine/
 ├── Routine · RoutineExercise · RoutineSet                              @Entity     규칙을 가진 모델
@@ -108,7 +108,8 @@ graph LR;
 | 요청 → Input → 엔티티 | `CreateWorkoutRequest.toInput(userId)` → `Input.toWorkout()` |
 | 조회 결과 → 응답 (맵·집합 조립 포함) | `Output.of(...)` · `usecase/output/` 의 record |
 | 어떤 순서로 무엇을 읽고 쓰는지 | 유스케이스 `execute()` |
-| 둘 이상의 유스케이스가 지키는 규칙 | 서비스 — `RoutineService.getRoutine(id, loginUserId)` |
+| 둘 이상의 유스케이스가 지키는 규칙 | 서비스 — `RoutineOwnershipService.getOwnedRoutine(loginUserId, id)` |
+| 없으면 `NOT_FOUND` 인 조회·존재 확인 | 리포지토리 `default` — `getByIdAndDeletedAtIsNull(id)`·`verifyAllExistByIdIn(ids)` |
 | 동적 조건·집계 쿼리 | `XxxQueryDslRepository` — 나머지는 Spring Data 메서드·JPQL |
 
 ### 지키는 규칙
@@ -137,13 +138,12 @@ graph LR;
     WC["WorkoutController"];
     CW["CreateWorkoutUseCase<br/>@Transactional · 쓰기"];
     GW["GetWorkoutUseCase<br/>@Transactional(readOnly) · 읽기"];
-    WS["WorkoutService<br/>소유자 검증 조회"];
-    ES["ExerciseService<br/>종목 존재 확인"];
+    PS["ProfileVerificationService<br/>온보딩 확인"];
     WR["WorkoutRepository · WorkoutQueryDslRepository · FeedRepository …"];
     DB[(MySQL)];
     WC -->|POST| CW;
     WC -->|GET| GW;
-    CW --> ES;
+    CW --> PS;
     CW --> WR;
     GW --> WR;
     WC -. 생성 응답은 id 로 상세 조회 .-> GW;

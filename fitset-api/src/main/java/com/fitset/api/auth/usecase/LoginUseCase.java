@@ -1,7 +1,7 @@
 package com.fitset.api.auth.usecase;
 
-import com.fitset.api.auth.service.AuthTokenService;
-import com.fitset.api.auth.service.ConsentService;
+import com.fitset.api.auth.service.ConsentRecordService;
+import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.api.auth.usecase.input.ConsentInput;
 import com.fitset.api.auth.usecase.output.UserOutput;
 import com.fitset.core.domain.auth.AppleToken;
@@ -35,8 +35,8 @@ public class LoginUseCase {
     private final UserProfileRepository userProfileRepository;
     private final UserConsentRepository userConsentRepository;
     private final AppleTokenRepository appleTokenRepository;
-    private final AuthTokenService authTokenService;
-    private final ConsentService consentService;
+    private final TokenIssueService tokenIssueService;
+    private final ConsentRecordService consentRecordService;
     private final ConsentProperties consentProperties;
 
     public record Input(
@@ -88,7 +88,7 @@ public class LoginUseCase {
 
         return Output.of(
                 registeredUser,
-                authTokenService.issue(userId),
+                tokenIssueService.issue(userId),
                 userProfileRepository.existsByUserId(userId),
                 !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version()));
     }
@@ -98,7 +98,7 @@ public class LoginUseCase {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }
         SocialUser user = userRepository.save(new SocialUser(provider, identity.providerUserId(), identity.email()));
-        consentService.record(user.getId(), consent);
+        consentRecordService.record(user.getId(), consent);
 
         return user;
     }

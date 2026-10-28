@@ -17,6 +17,12 @@ public interface ExerciseRepository extends Repository<Exercise, UUID> {
 
     long countByIdIn(Collection<UUID> ids);
 
+    default void verifyAllExistByIdIn(Collection<UUID> ids) {
+        if (countByIdIn(ids) != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+        }
+    }
+
     Optional<Exercise> findById(UUID id);
 
     default Exercise getById(UUID id) {

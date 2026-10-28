@@ -2,7 +2,7 @@ package com.fitset.api.social.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.social.service.SocialUserService;
+import com.fitset.api.social.service.UserReachabilityService;
 import com.fitset.api.social.usecase.output.FeedSummaryOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
@@ -34,7 +34,7 @@ public class GetUserFeedsUseCase {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
-    private final SocialUserService socialUserService;
+    private final UserReachabilityService userReachabilityService;
 
     public record Input(
             UUID loginUserId,
@@ -51,7 +51,7 @@ public class GetUserFeedsUseCase {
     }
 
     public Output execute(Input input) {
-        UserProfile author = socialUserService.getReachableProfile(input.loginUserId(), input.userId());
+        UserProfile author = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
         Slice<Feed> feeds = feedRepository.findPageByUserId(
                 input.userId(),
                 FeedVisibility.visibleTo(input.userId().equals(input.loginUserId())),

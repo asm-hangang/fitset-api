@@ -25,15 +25,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class ConsentServiceTest {
+class ConsentRecordServiceTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Mock
     UserConsentRepository userConsentRepository;
 
-    ConsentService consentService() {
-        return new ConsentService(new ConsentProperties(ConsentFixture.VERSION), userConsentRepository);
+    ConsentRecordService consentRecordService() {
+        return new ConsentRecordService(new ConsentProperties(ConsentFixture.VERSION), userConsentRepository);
     }
 
     @Nested
@@ -41,7 +41,7 @@ class ConsentServiceTest {
 
         @Test
         void 버전이_현재와_다르면_CONSENT_VERSION_OUTDATED_예외() {
-            assertThatThrownBy(() -> consentService().record(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
+            assertThatThrownBy(() -> consentRecordService().record(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
@@ -51,7 +51,7 @@ class ConsentServiceTest {
 
         @Test
         void 필수_항목을_거부하면_CONSENT_REQUIRED_예외() {
-            assertThatThrownBy(() -> consentService().record(USER_ID, ConsentFixture.withoutSensitiveHealth()))
+            assertThatThrownBy(() -> consentRecordService().record(USER_ID, ConsentFixture.withoutSensitiveHealth()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -65,7 +65,7 @@ class ConsentServiceTest {
             given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
             // when
-            consentService().record(USER_ID, ConsentFixture.requiredOnly());
+            consentRecordService().record(USER_ID, ConsentFixture.requiredOnly());
 
             // then
             assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
@@ -83,7 +83,7 @@ class ConsentServiceTest {
                     .willReturn(ConsentFixture.allAgreed().toConsents(USER_ID));
 
             // when
-            consentService().record(USER_ID, ConsentFixture.requiredOnly());
+            consentRecordService().record(USER_ID, ConsentFixture.requiredOnly());
 
             // then
             assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed)
@@ -97,7 +97,7 @@ class ConsentServiceTest {
                     .willReturn(ConsentFixture.allAgreed("2026-01-01").toConsents(USER_ID));
 
             // when
-            consentService().record(USER_ID, ConsentFixture.allAgreed());
+            consentRecordService().record(USER_ID, ConsentFixture.allAgreed());
 
             // then
             assertThat(saved()).hasSize(4)

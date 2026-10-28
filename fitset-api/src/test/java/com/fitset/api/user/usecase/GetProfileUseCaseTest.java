@@ -3,7 +3,7 @@ package com.fitset.api.user.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.user.Gender;
 import com.fitset.core.domain.user.Level;
@@ -21,7 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class GetProfileUseCaseTest {
 
-    @Mock UserProfileService userProfileService;
+    @Mock ProfileVerificationService profileVerificationService;
     @InjectMocks GetProfileUseCase getProfileUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -35,7 +35,7 @@ class GetProfileUseCaseTest {
             UUID profileId = UUID.randomUUID();
             UserProfile profile = UserProfileFixture.profile(loginUserId);
             ReflectionTestUtils.setField(profile, "id", profileId);
-            given(userProfileService.getProfile(loginUserId)).willReturn(profile);
+            given(profileVerificationService.getProfile(loginUserId)).willReturn(profile);
 
             // when
             GetProfileUseCase.Output output = getProfileUseCase.execute(new GetProfileUseCase.Input(loginUserId));

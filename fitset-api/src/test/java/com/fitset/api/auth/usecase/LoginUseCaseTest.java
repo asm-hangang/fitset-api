@@ -7,8 +7,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.auth.service.AuthTokenService;
-import com.fitset.api.auth.service.ConsentService;
+import com.fitset.api.auth.service.ConsentRecordService;
+import com.fitset.api.auth.service.TokenIssueService;
 import com.fitset.api.fixture.auth.ConsentFixture;
 import com.fitset.core.domain.auth.AppleToken;
 import com.fitset.core.domain.auth.AuthProvider;
@@ -47,8 +47,8 @@ class LoginUseCaseTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock UserConsentRepository userConsentRepository;
     @Mock AppleTokenRepository appleTokenRepository;
-    @Mock AuthTokenService authTokenService;
-    @Mock ConsentService consentService;
+    @Mock TokenIssueService tokenIssueService;
+    @Mock ConsentRecordService consentRecordService;
 
     LoginUseCase loginUseCase;
 
@@ -57,11 +57,11 @@ class LoginUseCaseTest {
     @BeforeEach
     void setUp() {
         loginUseCase = new LoginUseCase(socialIdentityVerifier, appleTokenClient, userRepository, userProfileRepository,
-                userConsentRepository, appleTokenRepository, authTokenService, consentService,
+                userConsentRepository, appleTokenRepository, tokenIssueService, consentRecordService,
                 new ConsentProperties(ConsentFixture.VERSION));
         given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
-        given(authTokenService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
+        given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
         given(socialIdentityVerifier.verify(AuthProvider.APPLE, "identity-token"))
                 .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
     }
@@ -122,7 +122,7 @@ class LoginUseCaseTest {
             assertThat(output.accessToken()).isEqualTo("access-jwt");
             assertThat(output.refreshToken()).isEqualTo("refresh-opaque");
             assertThat(output.accessTokenExpiresIn()).isEqualTo(900L);
-            verify(consentService).record(userId, ConsentFixture.allAgreed());
+            verify(consentRecordService).record(userId, ConsentFixture.allAgreed());
         }
     }
 
@@ -137,7 +137,7 @@ class LoginUseCaseTest {
 
             assertThat(output.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
-            verify(consentService, never()).record(any(), any());
+            verify(consentRecordService, never()).record(any(), any());
         }
 
         @Test

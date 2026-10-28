@@ -2,7 +2,7 @@ package com.fitset.api.social.usecase;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.social.service.SocialUserService;
+import com.fitset.api.social.service.UserReachabilityService;
 import com.fitset.core.domain.social.repository.FollowRepository;
 import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
@@ -24,7 +24,7 @@ public class GetSocialProfileUseCase {
 
     private final FollowRepository followRepository;
     private final WorkoutRepository workoutRepository;
-    private final SocialUserService socialUserService;
+    private final UserReachabilityService userReachabilityService;
 
     public record Input(
             UUID loginUserId,
@@ -83,7 +83,7 @@ public class GetSocialProfileUseCase {
     }
 
     public Output execute(Input input) {
-        UserProfile profile = socialUserService.getReachableProfile(input.loginUserId(), input.userId());
+        UserProfile profile = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
 
         return Output.of(
                 profile,

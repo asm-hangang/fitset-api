@@ -21,7 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class FeedServiceTest {
+class FeedDeletionServiceTest {
 
     @Mock
     FeedRepository feedRepository;
@@ -39,7 +39,7 @@ class FeedServiceTest {
     NotificationRepository notificationRepository;
 
     @InjectMocks
-    FeedService feedService;
+    FeedDeletionService feedDeletionService;
 
     @Nested
     class 피드를_지우면_딸린_데이터를_먼저_지운다 {
@@ -52,7 +52,7 @@ class FeedServiceTest {
             given(feed.getId()).willReturn(feedId);
 
             // when
-            feedService.deleteFeed(feed);
+            feedDeletionService.deleteFeed(feed);
 
             // then
             InOrder order = inOrder(
@@ -76,7 +76,7 @@ class FeedServiceTest {
             given(comment.getId()).willReturn(commentId);
 
             // when
-            feedService.deleteComment(comment);
+            feedDeletionService.deleteComment(comment);
 
             // then
             InOrder order = inOrder(feedCommentLikeRepository, notificationRepository, feedCommentRepository);

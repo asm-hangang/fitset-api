@@ -1,7 +1,13 @@
 package com.fitset.api.auth.usecase;
 
-import com.fitset.api.auth.service.AuthTokenService;
 import com.fitset.core.domain.auth.AuthToken;
+import com.fitset.core.domain.auth.RefreshToken;
+import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.infra.jwt.JwtProvider;
+import com.fitset.core.infra.jwt.RefreshTokenGenerator;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class RefreshTokenUseCase {
 
-    private final AuthTokenService authTokenService;
+    private final JwtProvider jwtProvider;
+    private final RefreshTokenGenerator refreshTokenGenerator;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public record Input(
             String refreshToken
@@ -33,6 +41,16 @@ public class RefreshTokenUseCase {
     }
 
     public Output execute(Input input) {
-        return Output.of(authTokenService.reissue(input.refreshToken()));
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenValue(input.refreshToken())
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID));
+        refreshToken.verifyNotExpired(Instant.now());
+
+        String rotated = refreshTokenGenerator.generate();
+        refreshToken.apply(rotated, refreshTokenGenerator.expiresAt());
+
+        return Output.of(new AuthToken(
+                jwtProvider.createAccessToken(refreshToken.getUserId()),
+                rotated,
+                jwtProvider.getAccessTokenTtlSeconds()));
     }
 }

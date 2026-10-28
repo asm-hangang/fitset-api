@@ -1,6 +1,6 @@
 package com.fitset.api.auth.usecase;
 
-import com.fitset.api.auth.service.AuthTokenService;
+import com.fitset.core.domain.auth.repository.RefreshTokenRepository;
 import com.fitset.core.domain.notification.repository.PushTokenRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class LogoutUseCase {
 
-    private final AuthTokenService authTokenService;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PushTokenRepository pushTokenRepository;
 
     public record Input(
@@ -21,7 +21,7 @@ public class LogoutUseCase {
     }
 
     public void execute(Input input) {
-        authTokenService.revoke(input.loginUserId());
+        refreshTokenRepository.deleteByUserId(input.loginUserId());
         pushTokenRepository.deleteAllByUserId(input.loginUserId());
     }
 }

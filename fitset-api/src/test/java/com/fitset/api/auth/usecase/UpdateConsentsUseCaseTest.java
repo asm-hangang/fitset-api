@@ -2,7 +2,7 @@ package com.fitset.api.auth.usecase;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.auth.service.ConsentService;
+import com.fitset.api.auth.service.ConsentRecordService;
 import com.fitset.api.fixture.auth.ConsentFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class UpdateConsentsUseCaseTest {
 
     @Mock
-    ConsentService consentService;
+    ConsentRecordService consentRecordService;
 
     @InjectMocks
     UpdateConsentsUseCase updateConsentsUseCase;
@@ -30,7 +30,7 @@ class UpdateConsentsUseCaseTest {
 
             updateConsentsUseCase.execute(new UpdateConsentsUseCase.Input(userId, ConsentFixture.requiredOnly()));
 
-            verify(consentService).record(userId, ConsentFixture.requiredOnly());
+            verify(consentRecordService).record(userId, ConsentFixture.requiredOnly());
         }
     }
 }

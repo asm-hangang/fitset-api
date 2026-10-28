@@ -1,6 +1,5 @@
 package com.fitset.api.social.usecase;
 
-import com.fitset.api.social.service.SocialUserService;
 import com.fitset.api.social.usecase.output.FollowUserOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.Follow;
@@ -20,7 +19,6 @@ public class GetFollowersUseCase {
 
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
-    private final SocialUserService socialUserService;
 
     public record Input(
             UUID loginUserId,
@@ -37,7 +35,7 @@ public class GetFollowersUseCase {
     }
 
     public Output execute(Input input) {
-        socialUserService.verifyUserExists(input.userId());
+        userProfileRepository.verifyExistsByUserId(input.userId());
         Slice<Follow> follows = followRepository.findFollowerPage(
                 input.userId(), PageQuery.of(input.page(), input.limit()).toPageRequest());
         List<UUID> followerIds = follows.getContent().stream().map(Follow::getFollowerId).toList();

@@ -4,7 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.recovery.usecase.output.MuscleRecoveryOutput;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
@@ -32,7 +32,7 @@ public class GetMuscleRecoveriesUseCase {
     private final MuscleRecoveryQueryDslRepository muscleRecoveryQueryDslRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final UserProfileService userProfileService;
+    private final ProfileVerificationService profileVerificationService;
 
     public record Input(
             UUID loginUserId
@@ -59,7 +59,7 @@ public class GetMuscleRecoveriesUseCase {
                 input.loginUserId(), RecoveryWindow.of(muscles, now));
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(
                 loads.stream().map(ExerciseLoad::exerciseId).toList());
-        RecoveryCapacity capacity = RecoveryCapacity.of(userProfileService.getProfile(input.loginUserId()).getLevel());
+        RecoveryCapacity capacity = RecoveryCapacity.of(profileVerificationService.getProfile(input.loginUserId()).getLevel());
 
         return Output.of(
                 MuscleRecovery.ofAll(MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now), capacity, now),

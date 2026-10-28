@@ -1,7 +1,7 @@
 package com.fitset.api.social.usecase;
 
 import com.fitset.api.social.service.FeedVisibilityService;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.social.CommentCreatedEvent;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
@@ -19,7 +19,7 @@ public class CreateCommentUseCase {
 
     private final FeedCommentRepository feedCommentRepository;
     private final FeedVisibilityService feedVisibilityService;
-    private final UserProfileService userProfileService;
+    private final ProfileVerificationService profileVerificationService;
     private final ApplicationEventPublisher eventPublisher;
 
     public record Input(
@@ -39,7 +39,7 @@ public class CreateCommentUseCase {
     }
 
     public Output execute(Input input) {
-        userProfileService.verifyProfileExists(input.loginUserId());
+        profileVerificationService.verifyProfileExists(input.loginUserId());
         Feed feed = feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
 
         FeedComment comment = feedCommentRepository.save(input.toComment());

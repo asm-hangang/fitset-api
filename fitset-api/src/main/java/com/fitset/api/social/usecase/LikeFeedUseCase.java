@@ -1,7 +1,7 @@
 package com.fitset.api.social.usecase;
 
 import com.fitset.api.social.service.FeedVisibilityService;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedLike;
 import com.fitset.core.domain.social.FeedLikedEvent;
@@ -19,7 +19,7 @@ public class LikeFeedUseCase {
 
     private final FeedLikeRepository feedLikeRepository;
     private final FeedVisibilityService feedVisibilityService;
-    private final UserProfileService userProfileService;
+    private final ProfileVerificationService profileVerificationService;
     private final ApplicationEventPublisher eventPublisher;
 
     public record Input(
@@ -29,7 +29,7 @@ public class LikeFeedUseCase {
     }
 
     public void execute(Input input) {
-        userProfileService.verifyProfileExists(input.loginUserId());
+        profileVerificationService.verifyProfileExists(input.loginUserId());
         Feed feed = feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
         if (feedLikeRepository.existsByFeedIdAndUserId(input.feedId(), input.loginUserId())) {
             return;

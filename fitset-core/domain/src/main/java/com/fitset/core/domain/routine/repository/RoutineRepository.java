@@ -25,6 +25,12 @@ public interface RoutineRepository extends Repository<Routine, UUID> {
 
     boolean existsByIdAndDeletedAtIsNull(UUID id);
 
+    default void verifyExistsByIdAndDeletedAtIsNull(UUID id) {
+        if (!existsByIdAndDeletedAtIsNull(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
+        }
+    }
+
     List<Routine> findAllByIdIn(Collection<UUID> ids);
 
     Slice<Routine> findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(UUID userId, Pageable pageable);

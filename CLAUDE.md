@@ -31,7 +31,7 @@
 - 응답은 DTO 그대로(목록은 `items`, 페이지는 `items`+`hasNext`) / 실패는 `code`·`message`·`details`.
 - 식별자는 시퀀셜 UUID(`@UuidGenerator` TIME), JSON 키는 camelCase.
 - Gradle 멀티모듈. `fitset-core:domain`(`com.fitset.core.domain` — 엔티티·리포지토리·예외) · `fitset-core:infra`(`com.fitset.core.infra` — 실행 모듈이 `@EnableFitsetConfig` 로 골라 켜는 공통 설정과 외부 연동 client·SDK) · 실행 jar `fitset-api`(`com.fitset.api` — 앱 API) · `fitset-admin`(`com.fitset.admin` — `/api/v1/admin/**`). 모듈 사이는 `implementation` 만, core 에 유스케이스를 두지 않고, 두 실행 모듈은 서로를 보지 않는다.
-- 계층은 `controller` → `usecase` → (`service`) → `repository`/`dao`. 유스케이스가 흐름·`Input`/`Output`·트랜잭션 경계를 갖고 리포지토리를 직접 쓴다. 서비스는 둘 이상의 유스케이스가 공유하는 규칙만(`RoutineService.getRoutine`), 필요할 때만 만든다. 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 모든 feature 가 이 구조를 따른다(2026-10-25 이관 완료).
+- 계층은 `controller` → `usecase` → (`service`) → `repository`/`dao`. 유스케이스가 흐름·`Input`/`Output`·트랜잭션 경계를 갖고 리포지토리를 직접 쓴다. 서비스는 둘 이상의 유스케이스가 공유하는 판단만(`RoutineOwnershipService.getOwnedRoutine`), 이름은 지키는 규칙대로(`{대상}{목적}Service`), 있는지만 보는 확인은 리포지토리 `default`(`getXxx`·`verifyExistsByXxx`). 구현 역할(`Reader`·`Manager`·`Finder`)을 계층으로 깔지 않는다. 모든 feature 가 이 구조를 따른다(2026-10-25 이관 완료).
 - JPA 엔티티가 곧 도메인 모델(`domain/`, `Entity` 접미어 없음). 같은 값의 record 사본 금지.
 - 유스케이스 안 `Input` 이 엔티티를 만들고(`toRoutine()`), `Output.of(...)` 가 조회 결과를 조립한다. 본문 DTO 는 `controller/dto/XxxRequest.toInput(...)`. 검증 애너테이션은 비었는지(`@NotNull`·`@NotBlank`·`@NotEmpty`)만 걸고, 값 범위·개수 상한은 도메인이 `INVALID_REQUEST` 로 막는다.
 - 예외는 `FitsetErrorResponseException` 계열(`FitsetClientErrorException`·`FitsetServerErrorException`)로 통일, 변환은 `@RestControllerAdvice`. 4xx 는 warn·5xx 는 error 로그.

@@ -1,7 +1,7 @@
 package com.fitset.admin.social.usecase;
 
+import com.fitset.admin.social.service.FeedDeletionService;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
-import com.fitset.admin.social.service.FeedService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminDeleteCommentUseCase {
 
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedService feedService;
+    private final FeedDeletionService feedDeletionService;
 
     public record Input(
             UUID commentId
@@ -21,6 +21,6 @@ public class AdminDeleteCommentUseCase {
     }
 
     public void execute(Input input) {
-        feedService.deleteComment(feedCommentRepository.getById(input.commentId()));
+        feedDeletionService.deleteComment(feedCommentRepository.getById(input.commentId()));
     }
 }

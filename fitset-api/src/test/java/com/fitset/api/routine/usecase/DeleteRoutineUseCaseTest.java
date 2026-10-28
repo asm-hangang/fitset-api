@@ -5,7 +5,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
-import com.fitset.api.routine.service.RoutineService;
+import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.util.UUID;
@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DeleteRoutineUseCaseTest {
 
-    @Mock RoutineService routineService;
+    @Mock RoutineOwnershipService routineOwnershipService;
     @Mock WorkoutRepository workoutRepository;
     @InjectMocks DeleteRoutineUseCase deleteRoutineUseCase;
 
@@ -31,7 +31,7 @@ class DeleteRoutineUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        given(routineService.getRoutine(owner, routineId)).willReturn(routine);
+        given(routineOwnershipService.getOwnedRoutine(owner, routineId)).willReturn(routine);
     }
 
     @Nested

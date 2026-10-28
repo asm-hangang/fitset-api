@@ -7,12 +7,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.social.service.SocialUserService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.Block;
 import com.fitset.core.domain.social.repository.BlockRepository;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class CreateBlockUseCaseTest {
 
     @Mock BlockRepository blockRepository;
     @Mock FollowRepository followRepository;
-    @Mock SocialUserService socialUserService;
+    @Mock UserProfileRepository userProfileRepository;
     @InjectMocks CreateBlockUseCase createBlockUseCase;
 
     private final UUID me = UUID.randomUUID();

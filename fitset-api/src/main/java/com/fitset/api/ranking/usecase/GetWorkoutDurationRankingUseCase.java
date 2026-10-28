@@ -1,6 +1,6 @@
 package com.fitset.api.ranking.usecase;
 
-import com.fitset.api.ranking.service.RankingService;
+import com.fitset.api.ranking.service.RankingAudienceService;
 import com.fitset.api.ranking.usecase.output.WorkoutDurationRankOutput;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.common.dto.PaginationResponse;
@@ -25,7 +25,7 @@ public class GetWorkoutDurationRankingUseCase {
 
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
     private final UserProfileRepository userProfileRepository;
-    private final RankingService rankingService;
+    private final RankingAudienceService rankingAudienceService;
 
     public record Input(
             UUID loginUserId,
@@ -50,7 +50,7 @@ public class GetWorkoutDurationRankingUseCase {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
         PaginationResponse<UserDuration> durations = workoutDurationRankingQueryDslRepository.findPage(
                 RankingWindow.of(input.period(), Instant.now()),
-                rankingService.audienceOf(input.scope(), input.loginUserId()),
+                rankingAudienceService.audienceOf(input.scope(), input.loginUserId()),
                 pageQuery);
 
         return Output.of(

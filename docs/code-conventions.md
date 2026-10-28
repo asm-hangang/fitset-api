@@ -61,21 +61,21 @@ fitset-api/src/main/java/com/fitset/api
 │   ├── usecase/      GetRoutinesUseCase · GetRoutineUseCase · CreateRoutineUseCase · UpdateRoutineUseCase · DeleteRoutineUseCase
 │   │   ├── input/   ExerciseInput · SetInput
 │   │   └── output/  RoutineOutput · ExerciseSummaryOutput · ExerciseOutput · SetOutput
-│   └── service/      RoutineService — 세 유스케이스가 함께 지키는 소유자 검증 조회
-├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의. service/ 는 AuthTokenService(발급·회전·폐기)·ConsentService(동의 기록)
+│   └── service/      RoutineOwnershipService — 세 유스케이스가 함께 지키는 소유자 검증 조회
+├── auth/             로그인·토큰 재발급·로그아웃·탈퇴·동의. service/ 는 TokenIssueService(토큰 발급 — 로그인·테스트 로그인)·ConsentRecordService(동의 기록). 재발급·폐기는 각 유스케이스가 직접
 ├── user/             프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
-├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다 — service/ 는 verifyExercisesExist 하나
+├── exercise/         종목·근육·장비(EquipmentCategory·MuscleCategory)를 한 폴더에서 본다. 종목 존재 확인은 리포지토리 default `verifyAllExistByIdIn`
 ├── workout/          운동 기록. 이 규약의 기준 구현
 │   ├── controller/   WorkoutController
 │   │   └── dto/     CreateWorkoutRequest · UpdateWorkoutRequest
 │   ├── usecase/      GetWorkoutsUseCase · GetWorkoutUseCase · CreateWorkoutUseCase · UpdateWorkoutUseCase · DeleteWorkoutUseCase
 │   │   ├── input/   ExerciseInput · SetInput · HeartRateInput · FeedInput
 │   │   └── output/  WorkoutOutput · ExerciseOutput · SetOutput · HeartRateOutput · FeedOutput · CommentOutput
-│   └── service/      WorkoutService — 수정·삭제가 함께 지키는 소유자 검증 조회
+│   └── service/      WorkoutOwnershipService — 수정·삭제가 함께 지키는 소유자 검증 조회
 ├── social/           운동 기록 공유 피드와 팔로우. 피드·댓글·좋아요·팔로우·차단을 한 폴더에서 본다
-│                     service/ 는 FeedVisibilityService(공개 범위·차단을 확인한 피드 조회)·SocialUserService(상대 사용자 존재·차단 확인)
+│                     service/ 는 FeedVisibilityService(공개 범위·차단을 확인한 피드 조회)·UserReachabilityService(차단을 확인한 상대 프로필 조회)
 ├── recovery/         부위별 회복도. 집계는 core 의 recovery/repository/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
-├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 범위 선택은 service/RankingService
+├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/repository/XxxRankingQueryDslRepository, 비교 대상 선택은 service/RankingAudienceService
 ├── notification/     푸시 토큰·알림 목록·푸시 발송. social 이 발행한 좋아요·댓글·팔로우 이벤트를 usecase/NotifyXxxUseCase 가 받아 만든다
 │                     푸시 문구는 usecase/PushMessage 가 정하고, 보내는 건 core 의 infra/firebase/FcmClient
 ├── report/           피드 글·댓글·사용자 신고. 신고 순간의 내용을 함께 담는다. 1년 뒤 삭제는 fitset-admin 의 스케줄러가 한다.
@@ -90,7 +90,7 @@ fitset-admin/src/main/java/com/fitset/admin
 │                     접속기록(AdminAccessLog)은 config/AdminAccessLogInterceptor 가 usecase/RecordAdminAccessUseCase 로 남긴다 — 접속 IP 포함, 2년 이상 보관(민감정보 처리 시스템), 지우지 않는다
 ├── exercise/         종목·근육·장비 조회·수정·썸네일 교체(AdminGetXxxUseCase·AdminUpdateXxxUseCase·AdminUpdateXxxThumbnailUseCase). 업로드는 core 의 infra/media/MediaStorage
 ├── report/           신고 목록·처리. usecase/PurgeExpiredReportsUseCase 가 접수 1년 지난 신고를 매일 지운다
-├── social/           최근 피드·댓글 조회와 삭제. 연쇄 삭제는 service/FeedService(관리자 삭제·신고 처리가 함께 씀)
+├── social/           최근 피드·댓글 조회와 삭제. 연쇄 삭제는 service/FeedDeletionService(관리자 삭제·신고 처리가 함께 씀)
 ├── stats/            대시보드 지표(AdminGetDashboardUseCase)
 ├── user/             사용자 목록·상세(AdminGetUsersUseCase·AdminGetUserUseCase)
 └── appconfig/        앱 설정 조회·수정(AdminGetAppConfigUseCase·AdminUpdateAppConfigUseCase)
@@ -98,7 +98,7 @@ fitset-admin/src/main/java/com/fitset/admin
 ```
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** `api` 로 라이브러리를 위로 흘리지 않는다. 실행 모듈이 JPA·QueryDSL 을 직접 쓰면 그 모듈이 직접 선언한다. 라이브러리 모듈도 Spring Boot BOM 으로 버전을 맞추고, 컴파일 옵션 `-parameters` 를 붙인다(리포지토리 쿼리의 `:이름` 파라미터가 이 정보로 묶인다).
-- **`fitset-core:domain` 에는 엔티티·리포지토리·예외만 둔다. 서비스도 두지 않는다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 두 실행 모듈이 같은 일을 하더라도 각자 둔다(우발적 중복). 피드·댓글 연쇄 삭제는 앱에서는 `DeleteWorkoutUseCase`·`DeleteCommentUseCase` 가 직접, 관리자에서는 두 유스케이스가 함께 쓰는 `social/service/FeedService` 가 한다. 연쇄 삭제는 이벤트로 다른 feature 에 미루지 않는다 — 리스너가 없는 실행 모듈에서 조용히 빠지고, `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 core 에 둔다.
+- **`fitset-core:domain` 에는 엔티티·리포지토리·예외만 둔다. 서비스도 두지 않는다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 두 실행 모듈이 같은 일을 하더라도 각자 둔다(우발적 중복). 피드·댓글 연쇄 삭제는 앱에서는 `DeleteWorkoutUseCase`·`DeleteCommentUseCase` 가 직접, 관리자에서는 두 유스케이스가 함께 쓰는 `social/service/FeedDeletionService` 가 한다. 연쇄 삭제는 이벤트로 다른 feature 에 미루지 않는다 — 리스너가 없는 실행 모듈에서 조용히 빠지고, `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 core 에 둔다.
 - **공통 설정은 실행 모듈이 골라 켠다.** `fitset-core:infra` 의 설정 클래스는 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 그룹마다 `FitsetConfigGroup` 상수 하나가 된다(`QUERYDSL`·`JWT`·`SLACK`·`WEB`·`OAUTH`·`FIREBASE`·`ML_MODEL`·`MEDIA_STORAGE`). 그룹 설정이 쓰는 빈 클래스도 `@Component` 없이 그 설정이 `@Import` 한다. 실행 모듈은 `@EnableFitsetConfig` 로 필요한 그룹만 고른다(api 는 OAuth·FCM·ML, admin 은 미디어). 컴포넌트 스캔으로 딸려 오는 설정이 없어서, 어떤 설정이 켜졌는지 `config/CoreConfig` 한 곳에서 보인다.
 - **외부 기술(SDK·외부 API 호출)은 infra 에 둔다.** 한 실행 모듈만 쓰더라도 그렇다 — 외부 연동은 입출력에 가까운 저수준 세부사항이라 유스케이스와 다른 속도로 바뀐다. SDK 는 infra 의 `implementation` 으로만 선언해 실행 모듈이 SDK 타입을 컴파일 시점에 볼 수 없게 하고, infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 실행 모듈에 남긴다(`PushMessage`).
 - **feature 를 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. feature 이름은 API 리소스·에러 코드와 같은 말을 쓰고, core 와 실행 모듈에서 같은 이름을 쓴다(`/routines`·`ROUTINE_*` → `core.domain.routine`·`api.routine`).
@@ -107,7 +107,7 @@ fitset-admin/src/main/java/com/fitset/admin
 - **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 `usecase/` 클래스 하나를 열면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)을 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다.
 - **`service/` 는 필요에 의해서만 생긴다.** 둘 이상의 유스케이스가 같은 규칙을 지켜야 할 때 그 규칙 하나를 담는다(§3). 처음부터 만들어 두지 않는다.
-- **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 core 의 `infra/<기술>/` 이다. 관리자의 피드·댓글 연쇄 삭제는 `FeedService.deleteFeed`·`deleteComment` 가 되었다.
+- **`component/` 는 두지 않는다.** 둘 이상의 유스케이스가 지키는 규칙은 `service/`, 외부 기술을 감싼 것은 core 의 `infra/<기술>/` 이다. 관리자의 피드·댓글 연쇄 삭제는 `FeedDeletionService.deleteFeed`·`deleteComment` 가 되었다.
 - **실행 모듈의 설정 클래스는 `config/` 한 곳에 모은다.** `@Configuration` 도, 인증 리졸버·인터셉터도 여기 있다. `@ConfigurationProperties` record 는 그 값을 쓰는 feature 안에 두고(`core.domain.exercise.MediaProperties`), **그 값을 쓰는 빈을 만드는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`). 맞는 설정 클래스가 없으면 등록만 하는 설정 클래스를 둔다(`MediaConfig`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **core 의 `common` 은 어느 feature 에도 속하지 않는 것만.** 특정 feature 의 예외·DTO 를 여기 두지 않는다.
 - **관리자 API 는 `fitset-admin` 에 둔다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). 유스케이스는 `AdminXxxUseCase` 로 이름 짓는다. **앱 모듈의 유스케이스를 가져다 쓰지 않는다** — 같은 조회라도 액터가 다르면 유스케이스를 따로 둔다(§2). 그래서 종목·장비·앱 설정 조회는 앱 쪽(`GetExercisesUseCase` …)과 관리자 쪽(`AdminGetExercisesUseCase` …)이 따로 있고, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 관리자 영역(인증·신고·사용자 …)마다 컨트롤러를 하나씩 둔다.
@@ -232,7 +232,7 @@ public class RoutineController {
 
 - **목적**
   - **유스케이스 클래스 하나를 열면 이 API 가 어떤 순서로 무엇을 하는지 전부 보인다.** 멱등 조회 → 사전조건 검증 → 저장이 `execute()` 한 메서드에 줄줄이 적힌다. 입력·출력 모양도 같은 파일에 있다.
-  - **모든 기능을 한 클래스에 담지 않는다.** 루틴만 해도 목록·상세·생성·수정·삭제가 있고, 이걸 `RoutineService` 하나에 담으면 비대해져 원하는 로직을 찾기 어렵고 테스트도 복잡해진다. 유스케이스마다 클래스를 나눈다.
+  - **모든 기능을 한 클래스에 담지 않는다.** 루틴만 해도 목록·상세·생성·수정·삭제가 있고, 이걸 서비스 하나에 담으면 비대해져 원하는 로직을 찾기 어렵고 테스트도 복잡해진다. 유스케이스마다 클래스를 나눈다.
 - **해야 할 일**
   - **리포지토리·DAO·클라이언트를 직접 주입한다.** 다른 feature 의 포트도 그대로 주입한다. 조회 하나를 넘기기만 하는 서비스 메서드를 만들지 않는다.
   - **`Input`·`Output` 을 유스케이스 안에 둔다.** 입력 파라미터는 `Input`, 출력은 `Output` 이라는 이름의 public record 로, 이 유스케이스가 핵심이기 때문에 입·출력도 함께 두어 빠르게 이해하고 바꿀 수 있게 한다.
@@ -243,7 +243,7 @@ public class RoutineController {
     - **`Input`·`Output` 은 유스케이스마다 제 것이고, 하위 record 는 feature 안에서 함께 쓴다.** 생성과 수정이 같은 종목·세트를 받으면 같은 `ExerciseInput`·`SetInput` 을 쓴다. 한 유스케이스만 쓰는 조각(`HeartRateInput`·`FeedInput`)도 같은 자리에 두되, 쓰는 곳이 하나라는 이유로 유스케이스 안에 도로 넣지 않는다.
   - **트랜잭션 경계다.** 읽기 유스케이스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 유스케이스는 `@Transactional`. 서비스·리포지토리에는 두지 않는다.
   - **이벤트 리스너는 진입점이다.** 컨트롤러처럼 유스케이스에 둔다 — `@EventListener public void execute(FeedLikedEvent event)`. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
-  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`routineService.getRoutine`·`exerciseService.verifyExercisesExist`)가 이름을 붙여 답한다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.
+  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`routineOwnershipService.getOwnedRoutine`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`)가 이름을 붙여 답한다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.
 - **하지 말 것**
   - 유스케이스가 유스케이스를 부르지 않는다. 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1).
   - 응답 조립(`toMap`·`groupingBy`·중첩 변환)을 `execute()` 에 펼치지 않는다 → `Output.of` 로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
@@ -259,7 +259,7 @@ public class RoutineController {
 public class CreateRoutineUseCase {
 
     private final RoutineRepository routineRepository;
-    private final ExerciseService exerciseService;
+    private final ExerciseRepository exerciseRepository;
 
     public record Input(
             UUID loginUserId,
@@ -290,7 +290,7 @@ public class CreateRoutineUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        exerciseService.verifyExercisesExist(input.exerciseIds());
+        exerciseRepository.verifyAllExistByIdIn(input.exerciseIds());
 
         return new Output(routineRepository.save(input.toRoutine()).getId());
     }
@@ -299,7 +299,7 @@ public class CreateRoutineUseCase {
 
 ```java
 public Output execute(Input input) {
-    Routine routine = routineService.getRoutine(input.loginUserId(), input.routineId());
+    Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
 
     return Output.of(routine, exerciseRepository.findAllByIdIn(routine.exerciseIds()));
 }
@@ -312,26 +312,27 @@ public Output execute(Input input) {
 **책임**: 둘 이상의 유스케이스가 함께 지키는 규칙. **필요에 의해 태어난다.**
 
 - **언제 만드는가**
-  - 유스케이스를 나누면 비슷한 코드가 여럿 생긴다. 그중 **같은 액터가 같은 이유로 바꾸는 진짜 중복**만 서비스로 뺀다. "지우지 않은 루틴을 찾고, 없으면 404, 남의 것이면 403" 은 조회·수정·삭제 세 유스케이스가 똑같이 지키는 사용자 규칙이라 `RoutineService.getRoutine` 이 된다. 종목 존재 검증은 루틴 생성·수정이 함께 쓰는 종목 규칙이라 `ExerciseService.verifyExercisesExist` 가 된다.
+  - 유스케이스를 나누면 비슷한 코드가 여럿 생긴다. 그중 **같은 액터가 같은 이유로 바꾸는 진짜 중복**만 서비스로 뺀다. "지우지 않은 루틴을 찾고, 없으면 404, 남의 것이면 403" 은 조회·수정·삭제 세 유스케이스가 똑같이 지키는 사용자 규칙이라 `RoutineOwnershipService.getOwnedRoutine` 이 된다.
+  - **있는지만 확인하는 규칙은 서비스가 아니다.** "없으면 `XXX_NOT_FOUND`" 는 리포지토리 `default` 메서드로 둔다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`(`exerciseRepository.verifyAllExistByIdIn`). 서비스는 소유자·공개 범위·차단·동의 판처럼 조회에 판단이 붙을 때만 만든다.
   - 유스케이스 하나만 쓰는 규칙은 그 유스케이스에 둔다. 두 번째 호출자가 생길 때 서비스로 올린다.
 - **해야 할 일**
   - 규칙 하나를 가진 메서드를 둔다(`verify`·`get`). 엔티티·값을 돌려주고 **`Output` 을 만들지 않는다.**
-  - 자기 feature 의 리포지토리·DAO·`client/` 만 주입한다. 규칙의 주인 feature 에 둔다 — 종목 존재 검증은 `routine` 이 쓰더라도 `exercise` 의 서비스다.
+  - 자기 feature 의 리포지토리·DAO 만 주입한다. 규칙의 주인 feature 에 둔다 — 공개 범위를 확인한 피드 조회는 댓글·좋아요가 쓰더라도 `social` 의 서비스다.
 - **하지 말 것**
   - **한 줄 위임을 두지 않는다.** `routineRepository.deleteAllByUserId(userId)` 를 감싸기만 하는 메서드는 서비스가 아니라 간접 참조다. 유스케이스가 리포지토리를 직접 부른다.
   - 서비스가 서비스를 부르지 않는다. 트랜잭션을 걸지 않는다(유스케이스 몫).
   - 응답 조립·흐름 조율을 두지 않는다. 그건 유스케이스다.
 - **규칙**
-  - 클래스명 `XxxService`, `@Service` + `@RequiredArgsConstructor`.
+  - **클래스명은 지키는 규칙을 말한다** — `{대상}{목적}Service`(`RoutineOwnershipService`·`FeedVisibilityService`·`ProfileVerificationService`·`FeedDeletionService`). feature 이름만 붙인 `XxxService` 를 두지 않는다 — 성격이 다른 메서드가 같은 클래스에 붙기 쉽다. 목적이 둘이면 서비스도 둘로 나눈다. `@Service` + `@RequiredArgsConstructor`.
 
 ```java
 @Service
 @RequiredArgsConstructor
-public class RoutineService {
+public class RoutineOwnershipService {
 
     private final RoutineRepository routineRepository;
 
-    public Routine getRoutine(UUID loginUserId, UUID routineId) {
+    public Routine getOwnedRoutine(UUID loginUserId, UUID routineId) {
         Routine found = routineRepository.getByIdAndDeletedAtIsNull(routineId);
         found.verifyOwner(loginUserId);
 

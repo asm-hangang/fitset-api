@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class UserProfileService {
+public class ProfileVerificationService {
 
     private final UserProfileRepository userProfileRepository;
 

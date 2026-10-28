@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.admin.fixture.report.ReportFixture;
 import com.fitset.admin.fixture.social.FeedFixture;
+import com.fitset.admin.social.service.FeedDeletionService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.report.Report;
@@ -20,7 +21,6 @@ import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
-import com.fitset.admin.social.service.FeedService;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,7 +39,7 @@ class AdminUpdateReportUseCaseTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) ReportRepository reportRepository;
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedService feedService;
+    @Mock FeedDeletionService feedDeletionService;
     @InjectMocks AdminUpdateReportUseCase adminUpdateReportUseCase;
 
     private final UUID reporter = UUID.randomUUID();
@@ -88,7 +88,7 @@ class AdminUpdateReportUseCaseTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
-            verifyNoInteractions(feedService);
+            verifyNoInteractions(feedDeletionService);
         }
 
         @Test
@@ -121,7 +121,7 @@ class AdminUpdateReportUseCaseTest {
 
             처리(report, ReportStatus.DISMISSED);
 
-            verifyNoInteractions(feedRepository, feedCommentRepository, feedService);
+            verifyNoInteractions(feedRepository, feedCommentRepository, feedDeletionService);
         }
 
         @Test
@@ -134,7 +134,7 @@ class AdminUpdateReportUseCaseTest {
             처리(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedService).deleteFeed(feed);
+            verify(feedDeletionService).deleteFeed(feed);
         }
 
         @Test
@@ -146,7 +146,7 @@ class AdminUpdateReportUseCaseTest {
             처리(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedService, never()).deleteFeed(any());
+            verify(feedDeletionService, never()).deleteFeed(any());
         }
 
         @Test
@@ -158,7 +158,7 @@ class AdminUpdateReportUseCaseTest {
 
             처리(report, ReportStatus.RESOLVED);
 
-            verify(feedService).deleteComment(comment);
+            verify(feedDeletionService).deleteComment(comment);
         }
 
         @Test
@@ -169,7 +169,7 @@ class AdminUpdateReportUseCaseTest {
             처리(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verifyNoInteractions(feedRepository, feedCommentRepository, feedService);
+            verifyNoInteractions(feedRepository, feedCommentRepository, feedDeletionService);
         }
     }
 }

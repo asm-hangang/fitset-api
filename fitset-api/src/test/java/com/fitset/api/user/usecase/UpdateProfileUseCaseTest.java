@@ -3,7 +3,7 @@ package com.fitset.api.user.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.user.Gender;
 import com.fitset.core.domain.user.Level;
@@ -22,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UpdateProfileUseCaseTest {
 
-    @Mock UserProfileService userProfileService;
+    @Mock ProfileVerificationService profileVerificationService;
     @InjectMocks UpdateProfileUseCase updateProfileUseCase;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -34,7 +34,7 @@ class UpdateProfileUseCaseTest {
         void 조회한_프로필에_새_값이_적용된다() {
             // given
             UserProfile profile = UserProfileFixture.profile(loginUserId);
-            given(userProfileService.getProfile(loginUserId)).willReturn(profile);
+            given(profileVerificationService.getProfile(loginUserId)).willReturn(profile);
             LocalDate newBirthDate = LocalDate.of(2000, 1, 1);
             BigDecimal newHeight = new BigDecimal("180.0");
 

@@ -1,6 +1,6 @@
 package com.fitset.api.workout.usecase;
 
-import com.fitset.api.workout.service.WorkoutService;
+import com.fitset.api.workout.service.WorkoutOwnershipService;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class DeleteWorkoutUseCase {
 
-    private final WorkoutService workoutService;
+    private final WorkoutOwnershipService workoutOwnershipService;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final NotificationRepository notificationRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
@@ -33,7 +33,7 @@ public class DeleteWorkoutUseCase {
     }
 
     public void execute(Input input) {
-        Workout workout = workoutService.getWorkout(input.loginUserId(), input.workoutId());
+        Workout workout = workoutOwnershipService.getOwnedWorkout(input.loginUserId(), input.workoutId());
 
         workout.delete();
         workoutHeartRateRepository.deleteByWorkoutId(input.workoutId());

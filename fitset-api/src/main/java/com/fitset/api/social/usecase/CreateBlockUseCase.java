@@ -1,9 +1,9 @@
 package com.fitset.api.social.usecase;
 
-import com.fitset.api.social.service.SocialUserService;
 import com.fitset.core.domain.social.Block;
 import com.fitset.core.domain.social.repository.BlockRepository;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,7 +16,7 @@ public class CreateBlockUseCase {
 
     private final BlockRepository blockRepository;
     private final FollowRepository followRepository;
-    private final SocialUserService socialUserService;
+    private final UserProfileRepository userProfileRepository;
 
     public record Input(
             UUID loginUserId,
@@ -25,7 +25,7 @@ public class CreateBlockUseCase {
     }
 
     public void execute(Input input) {
-        socialUserService.verifyUserExists(input.userId());
+        userProfileRepository.verifyExistsByUserId(input.userId());
         if (blockRepository.existsByBlockerIdAndBlockedId(input.loginUserId(), input.userId())) {
             return;
         }

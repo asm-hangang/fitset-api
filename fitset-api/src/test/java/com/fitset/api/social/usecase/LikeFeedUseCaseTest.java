@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.service.FeedVisibilityService;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedLike;
 import com.fitset.core.domain.social.FeedLikedEvent;
@@ -29,7 +29,7 @@ class LikeFeedUseCaseTest {
 
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock FeedVisibilityService feedVisibilityService;
-    @Mock UserProfileService userProfileService;
+    @Mock ProfileVerificationService profileVerificationService;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks LikeFeedUseCase likeFeedUseCase;
 

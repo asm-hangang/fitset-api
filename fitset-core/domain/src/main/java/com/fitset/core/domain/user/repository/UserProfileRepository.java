@@ -38,6 +38,12 @@ public interface UserProfileRepository extends Repository<UserProfile, UUID> {
 
     boolean existsByUserId(UUID userId);
 
+    default void verifyExistsByUserId(UUID userId) {
+        if (!existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
     UserProfile save(UserProfile userProfile);
 
     void deleteByUserId(UUID userId);

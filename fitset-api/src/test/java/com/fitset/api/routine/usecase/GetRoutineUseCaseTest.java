@@ -5,7 +5,7 @@ import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
-import com.fitset.api.routine.service.RoutineService;
+import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.api.routine.usecase.output.SetOutput;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
@@ -25,7 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class GetRoutineUseCaseTest {
 
-    @Mock RoutineService routineService;
+    @Mock RoutineOwnershipService routineOwnershipService;
     @Mock ExerciseRepository exerciseRepository;
     @InjectMocks GetRoutineUseCase getRoutineUseCase;
 
@@ -39,7 +39,7 @@ class GetRoutineUseCaseTest {
         @Test
         void 종목_이름과_종류_세트가_순서대로_붙는다() {
             Routine routine = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
-            given(routineService.getRoutine(owner, routineId)).willReturn(routine);
+            given(routineOwnershipService.getOwnedRoutine(owner, routineId)).willReturn(routine);
             given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID())));
 

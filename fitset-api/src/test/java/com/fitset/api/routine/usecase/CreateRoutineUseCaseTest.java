@@ -7,10 +7,10 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.exercise.service.ExerciseService;
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
 import java.util.Optional;
@@ -28,7 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class CreateRoutineUseCaseTest {
 
     @Mock RoutineRepository routineRepository;
-    @Mock ExerciseService exerciseService;
+    @Mock ExerciseRepository exerciseRepository;
     @InjectMocks CreateRoutineUseCase createRoutineUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -70,7 +70,7 @@ class CreateRoutineUseCaseTest {
 
             createRoutineUseCase.execute(input);
 
-            verify(exerciseService).verifyExercisesExist(Set.of(exerciseId));
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
         }
     }
 

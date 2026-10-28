@@ -1,7 +1,7 @@
 package com.fitset.api.social.usecase;
 
 import com.fitset.api.social.service.FeedVisibilityService;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.social.CommentLikedEvent;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.FeedCommentLike;
@@ -21,7 +21,7 @@ public class LikeCommentUseCase {
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final FeedVisibilityService feedVisibilityService;
-    private final UserProfileService userProfileService;
+    private final ProfileVerificationService profileVerificationService;
     private final ApplicationEventPublisher eventPublisher;
 
     public record Input(
@@ -32,7 +32,7 @@ public class LikeCommentUseCase {
     }
 
     public void execute(Input input) {
-        userProfileService.verifyProfileExists(input.loginUserId());
+        profileVerificationService.verifyProfileExists(input.loginUserId());
         feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(input.commentId(), input.feedId());
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(input.commentId(), input.loginUserId())) {

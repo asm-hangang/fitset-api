@@ -7,12 +7,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.exercise.service.ExerciseService;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.routine.service.RoutineService;
-import com.fitset.api.user.service.UserProfileService;
+import com.fitset.api.user.service.ProfileVerificationService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.repository.ExerciseRepository;
+import com.fitset.core.domain.routine.repository.RoutineRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
@@ -34,9 +34,9 @@ class CreateWorkoutUseCaseTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock FeedRepository feedRepository;
-    @Mock UserProfileService userProfileService;
-    @Mock RoutineService routineService;
-    @Mock ExerciseService exerciseService;
+    @Mock ProfileVerificationService profileVerificationService;
+    @Mock RoutineRepository routineRepository;
+    @Mock ExerciseRepository exerciseRepository;
     @InjectMocks CreateWorkoutUseCase createWorkoutUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -81,8 +81,8 @@ class CreateWorkoutUseCaseTest {
 
             createWorkoutUseCase.execute(input);
 
-            verify(routineService).verifyRoutineExists(routineId);
-            verify(exerciseService).verifyExercisesExist(Set.of(exerciseId));
+            verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
         }
 
         @Test
