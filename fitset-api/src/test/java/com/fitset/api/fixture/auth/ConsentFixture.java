@@ -2,6 +2,7 @@ package com.fitset.api.fixture.auth;
 
 import com.fitset.api.auth.controller.dto.ConsentRequest;
 import com.fitset.api.auth.usecase.input.ConsentInput;
+
 public final class ConsentFixture {
 
     public static final String VERSION = "2026-10-23";
