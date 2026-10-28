@@ -1,8 +1,11 @@
 package com.fitset.api.workout.usecase;
 
 import com.fitset.api.workout.service.WorkoutService;
+import com.fitset.core.domain.notification.repository.NotificationRepository;
+import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.social.repository.FeedLikeRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import java.util.UUID;
@@ -17,8 +20,11 @@ public class DeleteWorkoutUseCase {
 
     private final WorkoutService workoutService;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
+    private final NotificationRepository notificationRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedLikeRepository feedLikeRepository;
     private final FeedRepository feedRepository;
-    private final FeedService feedService;
 
     public record Input(
             UUID loginUserId,
@@ -31,6 +37,12 @@ public class DeleteWorkoutUseCase {
 
         workout.delete();
         workoutHeartRateRepository.deleteByWorkoutId(input.workoutId());
-        feedRepository.findByWorkoutId(input.workoutId()).ifPresent(feedService::deleteFeed);
+        feedRepository.findByWorkoutId(input.workoutId()).ifPresent(feed -> {
+            notificationRepository.deleteAllByFeedId(feed.getId());
+            feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+            feedCommentRepository.deleteAllByFeedId(feed.getId());
+            feedLikeRepository.deleteAllByFeedId(feed.getId());
+            feedRepository.delete(feed);
+        });
     }
 }

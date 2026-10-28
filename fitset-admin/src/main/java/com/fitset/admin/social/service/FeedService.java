@@ -1,4 +1,4 @@
-package com.fitset.core.domain.social.service;
+package com.fitset.admin.social.service;
 
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;

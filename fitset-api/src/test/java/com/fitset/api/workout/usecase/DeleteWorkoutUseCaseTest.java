@@ -3,15 +3,19 @@ package com.fitset.api.workout.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.workout.service.WorkoutService;
+import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.domain.social.repository.FeedCommentRepository;
+import com.fitset.core.domain.social.repository.FeedLikeRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import java.util.Optional;
@@ -20,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,8 +34,11 @@ class DeleteWorkoutUseCaseTest {
 
     @Mock WorkoutService workoutService;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
+    @Mock NotificationRepository notificationRepository;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
+    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock FeedLikeRepository feedLikeRepository;
     @Mock FeedRepository feedRepository;
-    @Mock FeedService feedService;
     @InjectMocks DeleteWorkoutUseCase deleteWorkoutUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -57,13 +65,19 @@ class DeleteWorkoutUseCaseTest {
         }
 
         @Test
-        void 피드가_있으면_피드도_함께_지운다() {
+        void 피드가_있으면_알림_댓글_좋아요_댓글_피드_좋아요를_지운_다음에_피드를_지운다() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
 
             deleteWorkoutUseCase.execute(input);
 
-            verify(feedService).deleteFeed(feed);
+            InOrder order = inOrder(
+                    notificationRepository, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(notificationRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
         }
 
         @Test
@@ -72,7 +86,7 @@ class DeleteWorkoutUseCaseTest {
 
             deleteWorkoutUseCase.execute(input);
 
-            verify(feedService, never()).deleteFeed(any());
+            verify(feedRepository, never()).delete(any());
         }
     }
 }

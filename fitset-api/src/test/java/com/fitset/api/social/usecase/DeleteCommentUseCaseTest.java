@@ -3,22 +3,25 @@ package com.fitset.api.social.usecase;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
+import com.fitset.core.domain.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
-import com.fitset.core.domain.social.service.FeedService;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,7 +31,8 @@ class DeleteCommentUseCaseTest {
 
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedService feedService;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
+    @Mock NotificationRepository notificationRepository;
     @InjectMocks DeleteCommentUseCase deleteCommentUseCase;
 
     private final UUID feedOwner = UUID.randomUUID();
@@ -80,17 +84,20 @@ class DeleteCommentUseCaseTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_FORBIDDEN);
-            verify(feedService, never()).deleteComment(any());
+            verify(feedCommentRepository, never()).delete(any());
         }
 
         @Test
-        void 댓글_작성자가_요청하면_삭제한다() {
+        void 댓글_작성자가_요청하면_댓글_좋아요와_알림을_지운_다음에_댓글을_지운다() {
             피드가_있다();
             댓글이_있다();
 
             deleteCommentUseCase.execute(new DeleteCommentUseCase.Input(commentWriter, feedId, commentId));
 
-            verify(feedService).deleteComment(comment);
+            InOrder order = inOrder(feedCommentLikeRepository, notificationRepository, feedCommentRepository);
+            order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
+            order.verify(notificationRepository).deleteAllByCommentId(commentId);
+            order.verify(feedCommentRepository).delete(comment);
         }
 
         @Test
@@ -100,7 +107,7 @@ class DeleteCommentUseCaseTest {
 
             deleteCommentUseCase.execute(new DeleteCommentUseCase.Input(feedOwner, feedId, commentId));
 
-            verify(feedService).deleteComment(comment);
+            verify(feedCommentRepository).delete(comment);
         }
     }
 }

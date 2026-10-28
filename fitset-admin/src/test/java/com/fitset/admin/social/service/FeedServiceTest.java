@@ -1,4 +1,4 @@
-package com.fitset.core.domain.social.service;
+package com.fitset.admin.social.service;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
