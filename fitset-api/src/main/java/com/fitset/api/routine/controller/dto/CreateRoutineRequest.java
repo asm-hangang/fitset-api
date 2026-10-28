@@ -13,7 +13,7 @@ public record CreateRoutineRequest(
         @NotNull UUID clientId,
         @NotBlank String name,
         @Nullable Boolean isAiGenerated,
-        @NotEmpty @Valid List<CreateRoutineUseCase.Input.Exercise> exercises
+        @NotEmpty @Valid List<CreateRoutineUseCase.Input.@NotNull Exercise> exercises
 ) {
 
     public CreateRoutineUseCase.Input toInput(UUID loginUserId) {

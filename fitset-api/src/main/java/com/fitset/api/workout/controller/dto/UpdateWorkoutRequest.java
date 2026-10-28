@@ -14,7 +14,7 @@ public record UpdateWorkoutRequest(
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDuration,
-        @NotEmpty @Valid List<UpdateWorkoutUseCase.Input.Exercise> exercises
+        @NotEmpty @Valid List<UpdateWorkoutUseCase.Input.@NotNull Exercise> exercises
 ) {
 
     public UpdateWorkoutUseCase.Input toInput(UUID loginUserId, UUID workoutId) {

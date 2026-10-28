@@ -15,7 +15,7 @@ public record CreateWorkoutRequest(
         @NotNull Instant startedAt,
         @NotNull Instant endedAt,
         @NotNull Integer activeDuration,
-        @NotEmpty @Valid List<CreateWorkoutUseCase.Input.Exercise> exercises,
+        @NotEmpty @Valid List<CreateWorkoutUseCase.Input.@NotNull Exercise> exercises,
         @Valid CreateWorkoutUseCase.Input.@Nullable HeartRate heartRate,
         @NotNull @Valid CreateWorkoutUseCase.Input.Feed feed
 ) {
