@@ -21,14 +21,11 @@ public interface FollowRepository extends Repository<Follow, UUID> {
     @Query("""
             select p.userId from UserProfile p
             left join Follow f on f.followeeId = p.userId
-            where p.userId <> :userId
-              and p.userId not in (select fo.followeeId from Follow fo where fo.followerId = :userId)
-              and p.userId not in :unreachableUserIds
+            where p.userId not in :excludedUserIds
             group by p.userId
             order by count(f) desc, p.userId asc""")
     Slice<UUID> findRecommendedUserIds(
-            @Param("userId") UUID userId,
-            @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
+            @Param("excludedUserIds") Collection<UUID> excludedUserIds,
             Pageable pageable
     );
 
