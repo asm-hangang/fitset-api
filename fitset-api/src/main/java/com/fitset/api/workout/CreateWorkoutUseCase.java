@@ -9,7 +9,6 @@ import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
-import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
@@ -67,9 +66,15 @@ public class CreateWorkoutUseCase {
         public record HeartRate(
                 @NotNull Integer averageBpm,
                 @NotNull Integer maxBpm,
-                @NotNull List<HeartRateBar> bars,
+                @NotNull @Valid List<Bar> bars,
                 @NotNull List<@NotNull Integer> zoneSeconds
         ) {
+
+            public record Bar(
+                    @NotNull Integer min,
+                    @NotNull Integer max
+            ) {
+            }
         }
 
         public record Feed(
