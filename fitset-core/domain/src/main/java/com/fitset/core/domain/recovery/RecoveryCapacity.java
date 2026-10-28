@@ -1,6 +1,7 @@
 package com.fitset.core.domain.recovery;
 
 import com.fitset.core.domain.user.Level;
+
 public record RecoveryCapacity(double effectiveSets) {
 
     private static final double BEGINNER_SETS = 10;

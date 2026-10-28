@@ -2,6 +2,7 @@ package com.fitset.core.domain.auth;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+
 public enum AuthProvider {
 
     KAKAO,
