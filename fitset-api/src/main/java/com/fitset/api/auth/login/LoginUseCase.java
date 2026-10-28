@@ -6,7 +6,6 @@ import com.fitset.core.domain.auth.account.RegisteredUser;
 import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.account.UserRepository;
-import com.fitset.core.domain.auth.consent.ConsentType;
 import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.domain.auth.token.AppleToken;
@@ -117,8 +116,8 @@ public class LoginUseCase {
         verifyCurrentVersion(consent.version());
 
         SocialUser user = userRepository.save(new SocialUser(provider, identity.providerUserId(), identity.email()));
-        List<UserConsent> consents = consentsOf(user.getId(), consent);
-        verifyRequiredAgreed(consents);
+        List<UserConsent> consents = UserConsent.of(user.getId(), consent.version(),
+                consent.ageOver14(), consent.terms(), consent.sensitiveHealth(), consent.analytics());
         userConsentRepository.saveAll(consents);
 
         return user;
@@ -127,20 +126,6 @@ public class LoginUseCase {
     private void verifyCurrentVersion(String version) {
         if (!consentProperties.isCurrent(version)) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_VERSION_OUTDATED);
-        }
-    }
-
-    private List<UserConsent> consentsOf(UUID userId, Input.Consent consent) {
-        return List.of(
-                new UserConsent(userId, ConsentType.AGE_OVER_14, consent.ageOver14(), consent.version()),
-                new UserConsent(userId, ConsentType.TERMS, consent.terms(), consent.version()),
-                new UserConsent(userId, ConsentType.SENSITIVE_HEALTH, consent.sensitiveHealth(), consent.version()),
-                new UserConsent(userId, ConsentType.ANALYTICS, consent.analytics(), consent.version()));
-    }
-
-    private void verifyRequiredAgreed(List<UserConsent> consents) {
-        if (consents.stream().anyMatch(UserConsent::declinesRequired)) {
-            throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }
     }
 

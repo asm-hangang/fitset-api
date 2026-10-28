@@ -36,8 +36,8 @@ public class UpdateConsentsUseCase {
     @Transactional
     public void execute(Input input) {
         verifyCurrentVersion(input.version());
-        List<UserConsent> consents = consentsOf(input);
-        verifyRequiredAgreed(consents);
+        List<UserConsent> consents = UserConsent.of(input.loginUserId(), input.version(),
+                input.ageOver14(), input.terms(), input.sensitiveHealth(), input.analytics());
 
         List<UserConsent> latestConsents = userConsentRepository.findLatestByUserId(input.loginUserId());
         List<UserConsent> changedConsents = changedFrom(latestConsents, consents);
@@ -48,20 +48,6 @@ public class UpdateConsentsUseCase {
     private void verifyCurrentVersion(String version) {
         if (!consentProperties.isCurrent(version)) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_VERSION_OUTDATED);
-        }
-    }
-
-    private List<UserConsent> consentsOf(Input input) {
-        return List.of(
-                new UserConsent(input.loginUserId(), ConsentType.AGE_OVER_14, input.ageOver14(), input.version()),
-                new UserConsent(input.loginUserId(), ConsentType.TERMS, input.terms(), input.version()),
-                new UserConsent(input.loginUserId(), ConsentType.SENSITIVE_HEALTH, input.sensitiveHealth(), input.version()),
-                new UserConsent(input.loginUserId(), ConsentType.ANALYTICS, input.analytics(), input.version()));
-    }
-
-    private void verifyRequiredAgreed(List<UserConsent> consents) {
-        if (consents.stream().anyMatch(UserConsent::declinesRequired)) {
-            throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }
     }
 

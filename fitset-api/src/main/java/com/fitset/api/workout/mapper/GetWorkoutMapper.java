@@ -37,7 +37,7 @@ public final class GetWorkoutMapper {
             @Nullable WorkoutHeartRate heartRate,
             Output.@Nullable Feed feed,
             boolean weightHidden,
-            boolean owner
+            UUID viewerId
     ) {
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Set<UUID> personalRecordSetIds = personalRecords.stream()
@@ -76,7 +76,7 @@ public final class GetWorkoutMapper {
                         .toList(),
                 heartRate == null ? null : new Output.HeartRate(
                         heartRate.getAverageBpm(),
-                        owner ? heartRate.getMaxBpm() : null,
+                        heartRate.isMaxBpmHiddenFrom(viewerId) ? null : heartRate.getMaxBpm(),
                         toBars(heartRate.getBars()),
                         heartRate.getZoneSeconds()),
                 feed);

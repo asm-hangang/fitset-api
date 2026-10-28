@@ -172,7 +172,6 @@ public class GetWorkoutUseCase {
         Output.Feed feedOutput = feedOf(feed, workout, input.loginUserId());
 
         boolean weightHidden = weightHiddenFrom(feed, input.loginUserId());
-        boolean owner = workout.getUserId().equals(input.loginUserId());
 
         return GetWorkoutMapper.toOutput(
                 workout,
@@ -182,7 +181,7 @@ public class GetWorkoutUseCase {
                 heartRate,
                 feedOutput,
                 weightHidden,
-                owner);
+                input.loginUserId());
     }
 
     private void verifyReadable(Workout workout, @Nullable Feed feed, UUID loginUserId) {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.api.fixture.report.ReportFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -92,6 +93,17 @@ class ReportTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    class 신고는_접수하고_1년이_지나면_지운다 {
+
+        @Test
+        void 지금으로부터_한국_시간_기준_1년_전이_보관_기한이다() {
+            Instant now = Instant.parse("2026-03-01T00:00:00Z");
+
+            assertThat(Report.expiredBefore(now)).isEqualTo(Instant.parse("2025-03-01T00:00:00Z"));
         }
     }
 }
