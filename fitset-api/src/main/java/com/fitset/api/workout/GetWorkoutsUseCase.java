@@ -5,6 +5,7 @@ import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
+import com.fitset.core.domain.workout.WorkoutMonth;
 import com.fitset.core.domain.workout.WorkoutQueryDslRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -58,14 +59,18 @@ public class GetWorkoutsUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
+        WorkoutMonth month = monthOf(input.yearMonth());
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
-                input.loginUserId(), input.yearMonth(), input.routineId(), input.updatedSince(),
-                pageQuery);
+                input.loginUserId(), month, input.routineId(), input.updatedSince(), pageQuery);
 
         List<UUID> routineIds = linkedRoutineIdsOf(workouts);
         List<Routine> routines = routineRepository.findAllByIdIn(routineIds);
 
         return GetWorkoutsMapper.toOutput(workouts, routines);
+    }
+
+    private @Nullable WorkoutMonth monthOf(@Nullable YearMonth yearMonth) {
+        return yearMonth == null ? null : WorkoutMonth.of(yearMonth);
     }
 
     private List<UUID> linkedRoutineIdsOf(Slice<Workout> workouts) {
