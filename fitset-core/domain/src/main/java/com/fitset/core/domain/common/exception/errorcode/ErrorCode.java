@@ -4,7 +4,7 @@ public interface ErrorCode {
 
     String name();
 
-    String getStatus();
+    ErrorType getType();
 
     String getMessage();
 }
