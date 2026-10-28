@@ -40,13 +40,13 @@ fitset-core/domain/src/main/java/com/fitset/core/domain
 │                     · muscle/(MuscleCategory) · equipment/(EquipmentCategory)
 ├── auth/             account/(SocialUser · RegisteredUser · SocialIdentity · AuthProvider · UserRepository) · token/(RefreshToken · AppleToken · AuthToken)
 │                     · consent/(UserConsent · ConsentType) · admin/(AdminAccount · AdminAccessLog)
-└── …                 나머지 feature 는 한 폴더에 엔티티와 리포지토리. 등록 설정은 두지 않는다 — infra 의 jpa/JpaConfig 가 이 패키지를 스캔한다
+└── …                 나머지 feature 는 한 폴더에 엔티티와 리포지토리. 등록 설정은 두지 않는다 — 엔티티·JPA 리포지토리는 infra 의 jpa/JpaConfig 가 스캔하고, QueryDSL 리포지토리는 querydsl/QuerydslConfig 가 @Import 한다
                       src/main/resources/db/schema.sql — 현재 스키마 참고 파일
 
 fitset-core/infra/src/main/java/com/fitset/core/infra
 ├── EnableFitsetConfig · FitsetConfigGroup · FitsetConfig   실행 모듈이 설정 그룹을 고르는 장치
-├── jpa/              JpaConfig — domain 패키지의 엔티티·JPA 리포지토리·QueryDSL 리포지토리 등록
-├── querydsl/         QuerydslConfig — JPAQueryFactory
+├── jpa/              JpaConfig — domain 패키지의 엔티티·JPA 리포지토리 등록(컴포넌트 스캔 없음)
+├── querydsl/         QuerydslConfig — JPAQueryFactory · QueryDSL 리포지토리 @Import
 ├── consent/          ConsentProperties — 현재 동의 판(fitset.consent.version), 두 앱이 함께 쓴다
 ├── jwt/              JwtConfig · JwtProvider · RsaKeyProvider · RefreshTokenGenerator · TokenProperties
 │                     · JwtAuthenticationFilter — 토큰을 만들고 읽는 기술(jjwt)과 인증 필터
@@ -479,6 +479,7 @@ public class Routine extends BaseEntity {
   - **QueryDSL 은 동적 조건·집계에만 쓴다.**
     - 제 테이블이 없는 읽기 전용 집계도 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다(`MuscleRecoveryQueryDslRepository`).
     - 제 테이블이 있는 feature 에서 조건이 요청마다 달라지는 조회는 그 feature 패키지의 `XxxQueryDslRepository`(`@Repository`)에 둔다. 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
+    - 새 `XxxQueryDslRepository` 는 infra `QuerydslConfig` 의 `@Import` 에 더한다. domain 패키지는 컴포넌트 스캔하지 않는다.
   - **Q 타입은 static import 로 소문자 그대로 쓴다**(`workout.userId.eq(userId)`). 대문자 상수로 다시 이름 붙이지 않는다 — 이미 싱글턴이다. 같은 테이블을 한 쿼리에서 두 번 가리킬 때만 별칭을 새로 만든다(`new QWorkoutExerciseSet("rival")`).
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
   - **외부 서버 호출은 `XxxClient`, 캐시는 `XxxCache`** 로 이름 짓고 `client/` 에 둔다. 입·출력은 단일 값·엔티티·record 무엇이든 되지만, 파라미터가 많아지면 `XxxRequest`·`XxxResponse` 로 묶는다. 응답값이 비즈니스 규칙을 갖게 되면 도메인 이름을 붙여 `domain/` 으로 올린다.
