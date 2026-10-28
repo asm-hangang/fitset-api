@@ -194,6 +194,7 @@ fitset-api/src/test/java/com/fitset/api/    (fitset-admin 은 <feature>/usecase/
 
 ```bash
 ./gradlew test          # 전체 테스트
+./gradlew testCodeCoverageReport  # 모듈 통합 커버리지 (build/reports/jacoco/testCodeCoverageReport/html)
 ./gradlew bootRun       # 로컬 실행
 ./gradlew bootJar       # 실행 가능 jar
 ```
