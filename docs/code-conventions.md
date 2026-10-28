@@ -430,7 +430,7 @@ public class FeedVisibilityService {
   - **도메인 정책**(값의 범위·개수 상한·시각의 앞뒤)은 도메인이 지킨다. 루틴의 종목 100개 상한은 `Routine.addExercise` 가, 세트 100개 상한은 `RoutineExercise.addSet` 이, 세트 계획값의 음수 금지는 `RoutineSet` 생성자가, 운동 기간의 앞뒤는 `Workout` 생성자가 본다. 위반은 `FitsetClientErrorException(INVALID_REQUEST)` 로 던진다. 이 정책은 우리 비즈니스에 국한된 것이라 요청 DTO 가 아니라 도메인에 있어야 하고, 엔티티를 코드로 직접 만들어도 같은 규칙을 지난다.
 - **해야 할 일**
   - **말이 안 되는 상태를 생성자가 막는다.** 그 검증을 지나지 않은 엔티티는 만들어질 수 없다.
-  - **여러 조건을 잇는 정책 검사는 이름 있는 `private static void verifyXxx(...)` 로 뺀다.** 생성자·변경 메서드·정적 팩토리는 첫 줄에서 그것을 부르고 바로 값을 채운다(`Workout.verifyPeriod`·`WorkoutHeartRate.verifyZoneSeconds`·`AppConfig.verifyAttributes`). 이름은 지키는 규칙대로(`verifyNotNegative`·`verifyContentLength`), 메서드는 부르는 메서드 바로 아래에 둔다. 조건 하나짜리(`exercises.size() >= MAX_EXERCISES`)는 그대로 둔다.
+  - **여러 조건을 잇는 정책 검사는 이름 있는 `private static void verifyXxx(...)` 로 뺀다.** 생성자·변경 메서드·정적 팩토리는 첫 줄에서 그것을 부르고 바로 값을 채운다(`Workout.verifyPeriod`·`WorkoutHeartRate.verifyZoneSeconds`). 서로 다른 값의 규칙을 한 조건식에 몰지 않고 값마다 나눈다(`MuscleCategory.update` → `verifyName`·`verifyDescription`·`verifyRecoveryHalfLife`). 이름은 지키는 규칙대로(`verifyNotNegative`·`verifyContentLength`), 메서드는 부르는 메서드 바로 아래에 둔다. 조건 하나짜리(`exercises.size() >= MAX_EXERCISES`)는 그대로 둔다.
   - **소유권·상태 검증을 엔티티가 답한다.** `routine.verifyOwner(loginUserId)`·`routine.verifyNotDeleted()` 로 묻는다. 유스케이스가 `getUserId()` 를 꺼내 비교하지 않는다.
   - **전체 교체는 한 메서드가 맡는다.** `replaceWith(source)` 하나로 값과 자식을 통째로 갈아 끼운다. 호출부가 "비우고 다시 채우는" 순서를 알 필요가 없다.
   - **애그리거트는 연관관계로 묶는다.** 루트에서 `@OneToMany(mappedBy, cascade = ALL, orphanRemoval = true)` + `@OrderBy("sortOrder asc")`, 자식은 `@ManyToOne(fetch = LAZY)`. 자식을 더하는 일은 루트의 `addXxx` 가 하고 `sortOrder` 는 `size()` 로 매긴다. **다른 애그리거트는 식별자로 가리킨다**(`RoutineExercise.exerciseId`·`Workout.routineId`).

@@ -52,7 +52,9 @@ public class AppConfig extends BaseEntity {
             @Nullable String iosStoreUrl,
             String updateMessage
     ) {
-        verifyAttributes(androidMinVersion, iosMinVersion, androidStoreUrl, iosStoreUrl, updateMessage);
+        verifyMinVersions(androidMinVersion, iosMinVersion);
+        verifyStoreUrls(androidStoreUrl, iosStoreUrl);
+        verifyUpdateMessage(updateMessage);
         this.androidMinVersion = androidMinVersion;
         this.iosMinVersion = iosMinVersion;
         this.androidStoreUrl = androidStoreUrl;
@@ -61,17 +63,21 @@ public class AppConfig extends BaseEntity {
         markUpdated();
     }
 
-    private static void verifyAttributes(
-            String androidMinVersion,
-            String iosMinVersion,
-            @Nullable String androidStoreUrl,
-            @Nullable String iosStoreUrl,
-            String updateMessage
-    ) {
-        if (!androidMinVersion.matches(VERSION) || !iosMinVersion.matches(VERSION)
-                || (androidStoreUrl != null && androidStoreUrl.length() > MAX_STORE_URL_LENGTH)
-                || (iosStoreUrl != null && iosStoreUrl.length() > MAX_STORE_URL_LENGTH)
-                || updateMessage.length() > MAX_UPDATE_MESSAGE_LENGTH) {
+    private static void verifyMinVersions(String androidMinVersion, String iosMinVersion) {
+        if (!androidMinVersion.matches(VERSION) || !iosMinVersion.matches(VERSION)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyStoreUrls(@Nullable String androidStoreUrl, @Nullable String iosStoreUrl) {
+        if ((androidStoreUrl != null && androidStoreUrl.length() > MAX_STORE_URL_LENGTH)
+                || (iosStoreUrl != null && iosStoreUrl.length() > MAX_STORE_URL_LENGTH)) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyUpdateMessage(String updateMessage) {
+        if (updateMessage.length() > MAX_UPDATE_MESSAGE_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

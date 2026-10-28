@@ -38,16 +38,29 @@ public class MuscleCategory extends BaseEntity {
     }
 
     public void update(String name, String description, int recoveryHalfLifeHours) {
-        verifyAttributes(name, description, recoveryHalfLifeHours);
+        verifyName(name);
+        verifyDescription(description);
+        verifyRecoveryHalfLife(recoveryHalfLifeHours);
         this.name = name;
         this.description = description;
         this.recoveryHalfLifeHours = recoveryHalfLifeHours;
         markUpdated();
     }
 
-    private static void verifyAttributes(String name, String description, int recoveryHalfLifeHours) {
-        if (name.isBlank() || name.length() > MAX_TEXT_LENGTH || description.isBlank()
-                || description.length() > MAX_TEXT_LENGTH || recoveryHalfLifeHours <= 0) {
+    private static void verifyName(String name) {
+        if (name.isBlank() || name.length() > MAX_TEXT_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyDescription(String description) {
+        if (description.isBlank() || description.length() > MAX_TEXT_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyRecoveryHalfLife(int recoveryHalfLifeHours) {
+        if (recoveryHalfLifeHours <= 0) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
