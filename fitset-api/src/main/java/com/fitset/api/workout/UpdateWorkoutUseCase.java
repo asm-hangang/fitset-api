@@ -56,21 +56,21 @@ public class UpdateWorkoutUseCase {
     public void execute(Input input) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
         workout.verifyOwner(input.loginUserId());
-        verifyLinkedRoutineExists(input);
-        Set<UUID> exerciseIds = exerciseIdsOf(input);
+        verifyLinkedRoutineExists(input.routineId());
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Workout replacement = UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId());
 
         workout.replaceWith(replacement);
     }
 
-    private void verifyLinkedRoutineExists(Input input) {
-        if (input.routineId() != null) {
-            routineRepository.verifyExistsByIdAndDeletedAtIsNull(input.routineId());
+    private void verifyLinkedRoutineExists(UUID routineId) {
+        if (routineId != null) {
+            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
         }
     }
 
-    private Set<UUID> exerciseIdsOf(Input input) {
-        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

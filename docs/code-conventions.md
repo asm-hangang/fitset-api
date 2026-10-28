@@ -276,8 +276,9 @@ public class RoutineController {
   - **이벤트 리스너는 진입점이다.** 컨트롤러처럼 유스케이스에 둔다 — `@EventListener public void execute(FeedLikedEvent event)`. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
   - **호출 인자에는 값만 넘긴다.** 리포지토리·서비스·클라이언트·엔티티 메서드·매퍼·`new Output` 에 넘기는 인자는 변수·리터럴·인자 없는 접근자(`input.loginUserId()`·`feeds.getContent()`·`Instant.now()`)·`new X(...)`·람다·메서드 참조까지다. 그 밖의 호출 — 조회(`followRepository.countByFolloweeId(...)`)·팩토리(`RankingWindow.of(...)`·`PageQuery.of(...).toPageRequest()`)·조회 키를 뽑는 private 메서드(`authorIdsOf(feeds)`)·계산(`countAhead(...) + 1`) — 은 이름 있는 지역 변수로 먼저 받는다. 한 줄 람다(`orElseGet(() -> UserSetting.defaultOf(id))`)는 그대로 둔다.
   - **`execute()` 의 문장은 같은 높이로 적는다.** 처음 보는 사람도 "무엇을 읽고, 무엇을 확인하고, 무엇을 저장하는지" 순서만 읽히게 한다. 세부 구현은 이름을 붙여 private 메서드로 내린다.
-    - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`·`exerciseIdsOf(input)`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다).
+    - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`·`exerciseIdsOf(input.exercises())`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다).
     - 대상마다 다른 조립(`CreateReportUseCase.reportOnFeed`·`reportOnComment`·`reportOnUser`), 한 묶음의 여러 줄 삭제(`WithdrawUseCase.deleteAllDataOf`·`DeleteWorkoutUseCase.deleteFeed`), `Optional` 사슬·삼항·널 검사로 값 하나를 고르는 것(`GetWorkoutUseCase.bodyWeightAt`·`heartRateVisibleTo`·`weightHiddenFrom`), 조건에 따라 쿼리를 고르는 것(`GetRoutinesUseCase.findRoutines` — `updatedSince` 가 있으면 동기화 쿼리), 값이 있을 때만 하는 검증(`verifyLinkedRoutineExists`), 계산(`rankOf` — 앞선 사람 수 + 1), 조건부로만 읽는 묶음(`GetWorkoutUseCase.feedOf`).
+    - **인자는 쓰는 값만 받는다.** `Input` 을 통째로 넘기지 않고 꺼내 넘긴다 — `findRoutines(input.loginUserId(), input.updatedSince(), pageRequest)`·`verifyLinkedRoutineExists(input.routineId())`·`exerciseIdsOf(input.exercises())`. 입력 필드를 거의 다 쓰는 조립(`CreateReportUseCase.reportOnFeed(input)`)만 `Input` 을 받는다.
     - private 메서드는 `execute()` 아래에 부르는 순서대로 둔다. 서비스·리포지토리처럼 다른 유스케이스가 부를 자리가 아니라 이 흐름의 문장에 붙인 이름이다.
   - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`feedVisibilityService.getVisibleFeed`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 유스케이스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 유스케이스에 남는 분기는 "이미 만든 게 있으면 그걸 돌려준다"·"알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**까지다. 값을 고르는 분기(어느 쿼리로 읽을지, 숨길지)는 private 메서드에 이름을 붙여 둔다.
 - **하지 말 것**
@@ -330,7 +331,7 @@ public class CreateRoutineUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        Set<UUID> exerciseIds = exerciseIdsOf(input);
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
@@ -339,8 +340,8 @@ public class CreateRoutineUseCase {
         return new Output(routine.getId());
     }
 
-    private Set<UUID> exerciseIdsOf(Input input) {
-        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }
 ```

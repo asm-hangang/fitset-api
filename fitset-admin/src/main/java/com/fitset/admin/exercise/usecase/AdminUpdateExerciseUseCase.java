@@ -53,7 +53,7 @@ public class AdminUpdateExerciseUseCase {
     public void execute(Input input) {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
         equipmentCategoryRepository.verifyExistsById(input.equipmentId());
-        Set<UUID> muscleIds = targetMuscleIdsOf(input);
+        Set<UUID> muscleIds = targetMuscleIdsOf(input.primaryMuscleIds(), input.secondaryMuscleIds());
         muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
@@ -66,8 +66,8 @@ public class AdminUpdateExerciseUseCase {
         exerciseMuscleRepository.saveAll(exerciseMuscles);
     }
 
-    private Set<UUID> targetMuscleIdsOf(Input input) {
-        return concat(input.primaryMuscleIds().stream(), input.secondaryMuscleIds().stream())
+    private Set<UUID> targetMuscleIdsOf(List<UUID> primaryMuscleIds, List<UUID> secondaryMuscleIds) {
+        return concat(primaryMuscleIds.stream(), secondaryMuscleIds.stream())
                 .collect(toUnmodifiableSet());
     }
 }

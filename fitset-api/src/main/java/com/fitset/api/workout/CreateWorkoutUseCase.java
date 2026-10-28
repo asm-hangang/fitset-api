@@ -93,8 +93,8 @@ public class CreateWorkoutUseCase {
             return new Output(created.get().getId());
         }
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
-        verifyLinkedRoutineExists(input);
-        Set<UUID> exerciseIds = exerciseIdsOf(input);
+        verifyLinkedRoutineExists(input.routineId());
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
         Workout workout = workoutRepository.save(newWorkout);
@@ -106,13 +106,13 @@ public class CreateWorkoutUseCase {
         return new Output(workout.getId());
     }
 
-    private void verifyLinkedRoutineExists(Input input) {
-        if (input.routineId() != null) {
-            routineRepository.verifyExistsByIdAndDeletedAtIsNull(input.routineId());
+    private void verifyLinkedRoutineExists(UUID routineId) {
+        if (routineId != null) {
+            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
         }
     }
 
-    private Set<UUID> exerciseIdsOf(Input input) {
-        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

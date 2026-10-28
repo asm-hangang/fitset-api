@@ -50,14 +50,14 @@ public class UpdateRoutineUseCase {
     public void execute(Input input) {
         Routine routine = routineRepository.getByIdAndDeletedAtIsNull(input.routineId());
         routine.verifyOwner(input.loginUserId());
-        Set<UUID> exerciseIds = exerciseIdsOf(input);
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Routine replacement = UpdateRoutineMapper.toRoutine(input, routine.getUserId(), routine.getClientId());
 
         routine.replaceWith(replacement);
     }
 
-    private Set<UUID> exerciseIdsOf(Input input) {
-        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }

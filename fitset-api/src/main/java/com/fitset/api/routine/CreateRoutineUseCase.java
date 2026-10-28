@@ -59,7 +59,7 @@ public class CreateRoutineUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
-        Set<UUID> exerciseIds = exerciseIdsOf(input);
+        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
@@ -68,7 +68,7 @@ public class CreateRoutineUseCase {
         return new Output(routine.getId());
     }
 
-    private Set<UUID> exerciseIdsOf(Input input) {
-        return input.exercises().stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
+    private Set<UUID> exerciseIdsOf(List<Input.Exercise> exercises) {
+        return exercises.stream().map(Input.Exercise::exerciseId).collect(toUnmodifiableSet());
     }
 }
