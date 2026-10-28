@@ -50,7 +50,9 @@ public class WorkoutHeartRate extends BaseEntity {
             List<HeartRateBar> bars,
             List<Integer> zoneSeconds
     ) {
-        verifySummary(averageBpm, maxBpm, bars, zoneSeconds);
+        verifyBpm(averageBpm, maxBpm);
+        verifyBarCount(bars);
+        verifyZoneSeconds(zoneSeconds);
         this.workoutId = workout.getId();
         this.userId = workout.getUserId();
         this.averageBpm = averageBpm;
@@ -59,9 +61,20 @@ public class WorkoutHeartRate extends BaseEntity {
         this.zoneSeconds = zoneSeconds;
     }
 
-    private static void verifySummary(int averageBpm, int maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
-        if (averageBpm <= 0 || maxBpm <= 0 || bars.size() != BAR_COUNT || zoneSeconds.size() != ZONE_COUNT
-                || zoneSeconds.stream().anyMatch(seconds -> seconds < 0)) {
+    private static void verifyBpm(int averageBpm, int maxBpm) {
+        if (averageBpm <= 0 || maxBpm <= 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyBarCount(List<HeartRateBar> bars) {
+        if (bars.size() != BAR_COUNT) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyZoneSeconds(List<Integer> zoneSeconds) {
+        if (zoneSeconds.size() != ZONE_COUNT || zoneSeconds.stream().anyMatch(seconds -> seconds < 0)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
