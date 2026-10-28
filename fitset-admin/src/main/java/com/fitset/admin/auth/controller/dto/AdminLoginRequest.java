@@ -1,6 +1,6 @@
 package com.fitset.admin.auth.controller.dto;
 
-import com.fitset.admin.auth.usecase.AdminLoginUseCase;
+import com.fitset.admin.auth.AdminLoginUseCase;
 import jakarta.validation.constraints.NotBlank;
 
 public record AdminLoginRequest(

@@ -1,6 +1,6 @@
 package com.fitset.admin.config;
 
-import com.fitset.admin.auth.usecase.RecordAdminAccessUseCase;
+import com.fitset.admin.auth.RecordAdminAccessUseCase;
 import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

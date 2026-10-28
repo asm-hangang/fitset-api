@@ -1,8 +1,8 @@
 package com.fitset.admin.auth.controller;
 
+import com.fitset.admin.auth.AdminGetMeUseCase;
+import com.fitset.admin.auth.AdminLoginUseCase;
 import com.fitset.admin.auth.controller.dto.AdminLoginRequest;
-import com.fitset.admin.auth.usecase.AdminGetMeUseCase;
-import com.fitset.admin.auth.usecase.AdminLoginUseCase;
 import com.fitset.admin.config.LoginAdmin;
 import jakarta.validation.Valid;
 import java.util.UUID;

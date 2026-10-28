@@ -1,6 +1,6 @@
 package com.fitset.admin.exercise.controller.dto;
 
-import com.fitset.admin.exercise.usecase.AdminUpdateExerciseUseCase;
+import com.fitset.admin.exercise.AdminUpdateExerciseUseCase;
 import com.fitset.core.domain.exercise.Difficulty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

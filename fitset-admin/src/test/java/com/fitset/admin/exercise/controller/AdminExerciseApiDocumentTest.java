@@ -14,10 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.ApiDocumentTestSupport;
-import com.fitset.admin.exercise.usecase.AdminGetEquipmentsUseCase;
-import com.fitset.admin.exercise.usecase.AdminGetExerciseUseCase;
-import com.fitset.admin.exercise.usecase.AdminGetExercisesUseCase;
-import com.fitset.admin.exercise.usecase.AdminGetMusclesUseCase;
+import com.fitset.admin.exercise.AdminGetEquipmentsUseCase;
+import com.fitset.admin.exercise.AdminGetExerciseUseCase;
+import com.fitset.admin.exercise.AdminGetExercisesUseCase;
+import com.fitset.admin.exercise.AdminGetMusclesUseCase;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.ExerciseType;
 import java.util.List;

@@ -1,6 +1,6 @@
 package com.fitset.admin.exercise.controller.dto;
 
-import com.fitset.admin.exercise.usecase.AdminUpdateMuscleUseCase;
+import com.fitset.admin.exercise.AdminUpdateMuscleUseCase;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;

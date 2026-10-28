@@ -1,6 +1,6 @@
 package com.fitset.admin.appconfig.controller.dto;
 
-import com.fitset.admin.appconfig.usecase.AdminUpdateAppConfigUseCase;
+import com.fitset.admin.appconfig.AdminUpdateAppConfigUseCase;
 import jakarta.validation.constraints.NotBlank;
 import org.jspecify.annotations.Nullable;
 

@@ -1,9 +1,9 @@
 package com.fitset.admin.social.controller;
 
-import com.fitset.admin.social.usecase.AdminDeleteCommentUseCase;
-import com.fitset.admin.social.usecase.AdminDeleteFeedUseCase;
-import com.fitset.admin.social.usecase.AdminGetLatestCommentsUseCase;
-import com.fitset.admin.social.usecase.AdminGetLatestFeedsUseCase;
+import com.fitset.admin.social.AdminDeleteCommentUseCase;
+import com.fitset.admin.social.AdminDeleteFeedUseCase;
+import com.fitset.admin.social.AdminGetLatestCommentsUseCase;
+import com.fitset.admin.social.AdminGetLatestFeedsUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
