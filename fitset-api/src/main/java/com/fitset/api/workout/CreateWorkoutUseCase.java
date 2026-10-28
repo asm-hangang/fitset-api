@@ -52,7 +52,7 @@ public class CreateWorkoutUseCase {
 
         public record Exercise(
                 @NotNull UUID exerciseId,
-                @NotEmpty @Valid List<Set> sets
+                @NotEmpty @Valid List<@NotNull Set> sets
         ) {
 
             public record Set(

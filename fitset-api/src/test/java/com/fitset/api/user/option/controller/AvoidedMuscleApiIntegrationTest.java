@@ -132,6 +132,16 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
+            mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"muscleIds\": [null]}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
         void 빈_배열이면_전체_해제된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();

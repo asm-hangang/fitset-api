@@ -158,6 +158,36 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 종목_목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
+            String body = """
+                    { "clientId": "%s", "name": "새 루틴", "exercises": [ null ] }""".formatted(UUID.randomUUID());
+
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
+        void 세트_목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
+            // given
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+            String body = """
+                    { "clientId": "%s", "name": "새 루틴", "exercises": [ { "exerciseId": "%s", "sets": [ null ] } ] }"""
+                    .formatted(UUID.randomUUID(), bench.getId());
+
+            // when & then
+            mockMvc.perform(post("/api/v1/routines")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(post("/api/v1/routines")
                             .contentType(MediaType.APPLICATION_JSON)

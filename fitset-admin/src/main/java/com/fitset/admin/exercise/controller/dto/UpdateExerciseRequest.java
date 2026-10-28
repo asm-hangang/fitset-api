@@ -15,9 +15,9 @@ public record UpdateExerciseRequest(
         @NotNull Difficulty difficulty,
         @NotNull ExerciseType exerciseType,
         @NotNull UUID equipmentId,
-        @NotNull List<UUID> primaryMuscleIds,
-        @NotNull List<UUID> secondaryMuscleIds,
-        @NotEmpty @Valid List<AdminUpdateExerciseUseCase.Input.Instruction> instructions
+        @NotNull List<@NotNull UUID> primaryMuscleIds,
+        @NotNull List<@NotNull UUID> secondaryMuscleIds,
+        @NotEmpty @Valid List<AdminUpdateExerciseUseCase.Input.@NotNull Instruction> instructions
 ) {
 
     public AdminUpdateExerciseUseCase.Input toInput(UUID exerciseId) {
