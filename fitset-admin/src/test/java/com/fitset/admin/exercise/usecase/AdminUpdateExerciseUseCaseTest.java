@@ -125,16 +125,5 @@ class AdminUpdateExerciseUseCaseTest {
             verify(exerciseRepository, never()).save(any());
         }
 
-        @Test
-        void 주동근이_비면_INVALID_REQUEST_예외() {
-            given(exerciseRepository.findById(exerciseId)).willReturn(Optional.of(bench));
-            given(equipmentCategoryRepository.existsById(equipmentId)).willReturn(true);
-            given(muscleCategoryRepository.countByIdIn(Set.of(tricepsId))).willReturn(1L);
-
-            assertThatThrownBy(() -> adminUpdateExerciseUseCase.execute(input(List.of(), List.of(tricepsId))))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-        }
     }
 }

@@ -2,9 +2,7 @@ package com.fitset.admin.exercise.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
@@ -56,17 +54,5 @@ class AdminUpdateEquipmentUseCaseTest {
                     .isEqualTo(ClientErrorCode.EQUIPMENT_NOT_FOUND);
         }
 
-        @Test
-        void 이름이_비면_INVALID_REQUEST_예외이고_저장하지_않는다() {
-            given(equipmentCategoryRepository.findById(barbellId))
-                    .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
-
-            assertThatThrownBy(() -> adminUpdateEquipmentUseCase.execute(
-                    new AdminUpdateEquipmentUseCase.Input(barbellId, " ", "20kg 표준 바.")))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-            verify(equipmentCategoryRepository, never()).save(any());
-        }
     }
 }

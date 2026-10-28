@@ -1,7 +1,11 @@
 package com.fitset.core.infra.web;
 
+import static java.util.Objects.requireNonNull;
+
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 
 public record FieldErrorDetail(
         String field,
@@ -16,5 +20,10 @@ public record FieldErrorDetail(
     public static FieldErrorDetail from(FieldError fieldError) {
         return new FieldErrorDetail(
                 fieldError.getField(), fieldError.getRejectedValue(), fieldError.getDefaultMessage());
+    }
+
+    public static FieldErrorDetail from(ParameterValidationResult result, MessageSourceResolvable error) {
+        return new FieldErrorDetail(
+                requireNonNull(result.getMethodParameter().getParameterName()), result.getArgument(), error.getDefaultMessage());
     }
 }

@@ -62,7 +62,8 @@ class UserSearchApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .param("nickname", "  "))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                    .andExpect(jsonPath("$.details[0].field").value("nickname"));
         }
 
         @Test
