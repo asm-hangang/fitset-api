@@ -4,9 +4,11 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.routine.usecase.mapper.GetRoutinesMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
+import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.repository.RoutineRepository;
+import com.fitset.core.domain.workout.RoutineLastPerformed;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
 import java.time.Instant;
 import java.util.List;
@@ -66,13 +68,12 @@ public class GetRoutinesUseCase {
                         input.loginUserId(), pageRequest)
                 : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
                         input.loginUserId(), input.updatedSince(), pageRequest);
+        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(
+                routines.getContent().stream().map(Routine::getId).toList());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(routines.getContent().stream()
+                .flatMap(routine -> routine.exerciseIds().stream())
+                .collect(toUnmodifiableSet()));
 
-        return GetRoutinesMapper.toOutput(
-                routines,
-                workoutRepository.findLastPerformedByRoutineIdIn(
-                        routines.getContent().stream().map(Routine::getId).toList()),
-                exerciseRepository.findAllByIdIn(routines.getContent().stream()
-                        .flatMap(routine -> routine.exerciseIds().stream())
-                        .collect(toUnmodifiableSet())));
+        return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
     }
 }

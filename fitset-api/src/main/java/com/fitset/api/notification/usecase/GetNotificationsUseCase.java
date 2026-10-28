@@ -10,8 +10,10 @@ import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.notification.NotificationType;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
@@ -81,16 +83,18 @@ public class GetNotificationsUseCase {
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
+        List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(
+                notifications.getContent().stream().map(Notification::getActorId).distinct().toList());
+        List<FeedComment> comments = feedCommentRepository.findAllByIdIn(notifications.getContent().stream()
+                .map(Notification::getCommentId).filter(Objects::nonNull).distinct().toList());
 
         return GetNotificationsMapper.toOutput(
                 notifications,
-                userProfileRepository.findAllByUserIdIn(
-                        notifications.getContent().stream().map(Notification::getActorId).distinct().toList()),
+                actors,
                 feeds,
                 workouts,
                 exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
                 muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
-                feedCommentRepository.findAllByIdIn(notifications.getContent().stream()
-                        .map(Notification::getCommentId).filter(Objects::nonNull).distinct().toList()));
+                comments);
     }
 }

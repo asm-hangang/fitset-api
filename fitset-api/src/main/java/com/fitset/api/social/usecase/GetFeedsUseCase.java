@@ -12,6 +12,7 @@ import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.social.repository.FollowRepository;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
@@ -102,6 +103,8 @@ public class GetFeedsUseCase {
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
+                feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
 
         return new Output(
                 GetFeedsMapper.toFeeds(
@@ -110,8 +113,7 @@ public class GetFeedsUseCase {
                         workouts,
                         exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
                         muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
-                        userProfileRepository.findAllByUserIdIn(
-                                feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet())),
+                        authors,
                         feedLikeRepository.countAllByFeedIdIn(feedIds.getContent()),
                         feedCommentRepository.countAllByFeedIdIn(feedIds.getContent()),
                         feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds.getContent())),

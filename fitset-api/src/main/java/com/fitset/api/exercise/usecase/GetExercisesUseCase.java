@@ -3,6 +3,7 @@ package com.fitset.api.exercise.usecase;
 import com.fitset.api.exercise.usecase.mapper.GetExercisesMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
+import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
@@ -59,10 +60,12 @@ public class GetExercisesUseCase {
 
     public Output execute() {
         List<Exercise> exercises = exerciseRepository.findAll();
+        List<ExerciseMuscle> exerciseMuscles =
+                exerciseMuscleRepository.findByExerciseIdIn(exercises.stream().map(Exercise::getId).toList());
 
         return GetExercisesMapper.toOutput(
                 exercises,
-                exerciseMuscleRepository.findByExerciseIdIn(exercises.stream().map(Exercise::getId).toList()),
+                exerciseMuscles,
                 muscleCategoryRepository.findAll(),
                 equipmentCategoryRepository.findAll(),
                 mediaProperties);

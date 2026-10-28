@@ -17,6 +17,7 @@ import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
 import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.user.BodyWeightHistory;
+import com.fitset.core.domain.user.UserProfile;
 import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.HeartRateBar;
@@ -164,6 +165,11 @@ public class GetWorkoutUseCase {
         List<FeedComment> comments = feed == null
                 ? List.of()
                 : feedCommentRepository.findAllVisibleTo(feed.getId(), input.loginUserId());
+        List<UserProfile> participants = feed == null
+                ? List.of()
+                : userProfileRepository.findAllByUserIdIn(
+                        Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+                                .collect(toUnmodifiableSet()));
 
         return GetWorkoutMapper.toOutput(
                 workout,
@@ -177,9 +183,7 @@ public class GetWorkoutUseCase {
                         exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
                         muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()),
                         comments,
-                        userProfileRepository.findAllByUserIdIn(
-                                Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
-                                        .collect(toUnmodifiableSet())),
+                        participants,
                         feedLikeRepository.countByFeedId(feed.getId()),
                         feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), input.loginUserId()),
                         feedCommentLikeRepository.countAllByFeedId(feed.getId()),
