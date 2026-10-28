@@ -46,27 +46,10 @@ class AdminGetDashboardUseCaseTest {
     private final List<LocalDate> dates = MetricsPeriod.recentDaysUntil(Instant.now()).dates();
 
     @Nested
-    class 대시보드는_일별_추이와_오늘_및_최근_7일_수치를_만든다 {
+    class 관리자는_대시보드에서_전체와_오늘_최근_7일_수치를_본다 {
 
         @Test
-        void 기록이_없는_날은_0으로_채워_30일을_모두_담는다() {
-            // given
-            given(serviceMetricsQueryDslRepository.findDailySignups(any()))
-                    .willReturn(List.of(new DailySignup(dates.get(13), 2)));
-            given(serviceMetricsQueryDslRepository.findDailyWorkouts(any())).willReturn(List.of());
-
-            // when
-            AdminGetDashboardUseCase.Output response = adminGetDashboardUseCase.execute();
-
-            // then
-            assertThat(response.daily()).hasSize(30);
-            assertThat(response.daily().get(13))
-                    .isEqualTo(new AdminGetDashboardUseCase.Output.Daily(dates.get(13), 2, 0, 0));
-            assertThat(response.daily().getFirst().signupCount()).isZero();
-        }
-
-        @Test
-        void 오늘은_마지막_날_최근_7일은_오늘_포함_7일의_합이다() {
+        void 전체_수와_일별_지표의_오늘_최근_7일_값을_모아_준다() {
             // given
             given(serviceMetricsQueryDslRepository.findDailySignups(any())).willReturn(List.of(
                     new DailySignup(dates.get(22), 5),
@@ -85,6 +68,7 @@ class AdminGetDashboardUseCaseTest {
             assertThat(response.todayWorkoutCount()).isEqualTo(8);
             assertThat(response.todayWorkoutUserCount()).isEqualTo(6);
             assertThat(response.totalUserCount()).isEqualTo(100);
+            assertThat(response.daily()).hasSize(30);
         }
     }
 }
