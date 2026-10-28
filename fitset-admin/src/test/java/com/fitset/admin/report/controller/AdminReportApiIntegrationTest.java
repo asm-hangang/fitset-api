@@ -7,9 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.admin.ApiIntegrationTestSupport;
-import com.fitset.admin.fixture.report.ReportPersister;
-import com.fitset.admin.fixture.social.FeedPersister;
 import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
+import com.fitset.core.domain.fixture.report.ReportPersister;
+import com.fitset.core.domain.fixture.social.FeedPersister;
 import com.fitset.core.domain.fixture.user.UserPersister;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportStatus;

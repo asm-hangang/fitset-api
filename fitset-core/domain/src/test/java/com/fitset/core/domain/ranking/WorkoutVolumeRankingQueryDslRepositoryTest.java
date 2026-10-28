@@ -2,21 +2,22 @@ package com.fitset.core.domain.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.workout.WorkoutPersister;
+import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
+import com.fitset.core.domain.fixture.workout.WorkoutPersister;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class WorkoutVolumeRankingQueryDslRepositoryIntegrationTest extends ApiIntegrationTestSupport {
+class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
 
     // KST 2026-06-29(월) 00:00 ~ 2026-07-06(월) 00:00.
     private static final RankingWindow 칠월_첫째주 =
@@ -42,7 +43,7 @@ class WorkoutVolumeRankingQueryDslRepositoryIntegrationTest extends ApiIntegrati
 
     private void 운동을_남긴다(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, start, start.plusSeconds(3900));
+        WorkoutPersister.persistBenchWorkoutAt(em, userId, bench, start, start.plusSeconds(3900));
     }
 
     private void 맨몸_운동을_남긴다(UUID userId, String startedAt) {
@@ -175,6 +176,26 @@ class WorkoutVolumeRankingQueryDslRepositoryIntegrationTest extends ApiIntegrati
 
             assertThat(workoutVolumeRankingQueryDslRepository.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
             assertThat(workoutVolumeRankingQueryDslRepository.countAhead(앞선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isZero();
+        }
+    }
+
+    @Nested
+    class 팔로잉_랭킹은_나와_팔로잉만_세고_지운_기록은_세지_않는다 {
+
+        @Test
+        void 고른_사람_밖과_지운_기록은_빠진다() {
+            UUID followee = UUID.randomUUID();
+            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
+            운동을_남긴다(followee, "2026-06-30T09:00:00Z");
+            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
+            WorkoutPersister.deleteWorkout(em, WorkoutPersister.persistBenchWorkoutAt(em, followee, bench,
+                    Instant.parse("2026-07-01T09:00:00Z"), Instant.parse("2026-07-01T10:05:00Z")));
+            RankingAudience audience = RankingAudience.followingOf(앞선_아이디, List.of(followee));
+
+            assertThat(workoutVolumeRankingQueryDslRepository.findPage(칠월_첫째주, audience, PageQuery.of(0, 20)).items())
+                    .extracting(UserVolume::userId)
+                    .containsExactly(앞선_아이디, followee);
+            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(칠월_첫째주, audience)).isEqualTo(2);
         }
     }
 }
