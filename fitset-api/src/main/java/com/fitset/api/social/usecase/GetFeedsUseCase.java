@@ -4,9 +4,12 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.social.usecase.mapper.GetFeedsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
+import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.FeedCount;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
@@ -103,20 +106,25 @@ public class GetFeedsUseCase {
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(
                 feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet()));
+        List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
+        List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
+        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds.getContent());
 
         return new Output(
                 GetFeedsMapper.toFeeds(
                         input.loginUserId(),
                         feeds,
                         workouts,
-                        exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
-                        muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
+                        exerciseMuscles,
+                        muscles,
                         authors,
-                        feedLikeRepository.countAllByFeedIdIn(feedIds.getContent()),
-                        feedCommentRepository.countAllByFeedIdIn(feedIds.getContent()),
-                        feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds.getContent())),
+                        likeCounts,
+                        commentCounts,
+                        likedFeedIds),
                 feedIds.hasNext());
     }
 }

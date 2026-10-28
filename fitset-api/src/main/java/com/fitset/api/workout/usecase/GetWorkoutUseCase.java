@@ -4,10 +4,13 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.workout.usecase.mapper.GetWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
+import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseType;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.domain.social.CommentLikeCount;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
 import com.fitset.core.domain.social.FeedVisibility;
@@ -22,6 +25,7 @@ import com.fitset.core.domain.user.repository.BodyWeightHistoryRepository;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
+import com.fitset.core.domain.workout.WorkoutExerciseSet;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.repository.WorkoutQueryDslRepository;
@@ -162,32 +166,30 @@ public class GetWorkoutUseCase {
         WorkoutHeartRate heartRate = feed != null && feed.isHeartRateHiddenFrom(input.loginUserId())
                 ? null
                 : workoutHeartRateRepository.findByWorkoutId(input.workoutId()).orElse(null);
-        List<FeedComment> comments = feed == null
-                ? List.of()
-                : feedCommentRepository.findAllVisibleTo(feed.getId(), input.loginUserId());
-        List<UserProfile> participants = feed == null
-                ? List.of()
-                : userProfileRepository.findAllByUserIdIn(
-                        Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
-                                .collect(toUnmodifiableSet()));
+        List<WorkoutExerciseSet> personalRecords = workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises);
+        Output.Feed feedOutput = null;
+        if (feed != null) {
+            List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), input.loginUserId());
+            List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(
+                    Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+                            .collect(toUnmodifiableSet()));
+            List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+            List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+            long likeCount = feedLikeRepository.countByFeedId(feed.getId());
+            boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), input.loginUserId());
+            List<CommentLikeCount> commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
+            List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), input.loginUserId());
+            feedOutput = GetWorkoutMapper.toFeed(feed, workout, exerciseMuscles, muscles, comments, participants,
+                    likeCount, likedByMe, commentLikeCounts, likedCommentIds);
+        }
 
         return GetWorkoutMapper.toOutput(
                 workout,
                 exercises,
-                workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises),
+                personalRecords,
                 bodyWeight,
                 heartRate,
-                feed == null ? null : GetWorkoutMapper.toFeed(
-                        feed,
-                        workout,
-                        exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()),
-                        muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()),
-                        comments,
-                        participants,
-                        feedLikeRepository.countByFeedId(feed.getId()),
-                        feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), input.loginUserId()),
-                        feedCommentLikeRepository.countAllByFeedId(feed.getId()),
-                        feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), input.loginUserId())),
+                feedOutput,
                 feed != null && feed.isWeightHiddenFrom(input.loginUserId()),
                 workout.getUserId().equals(input.loginUserId()));
     }

@@ -250,7 +250,7 @@ public class RoutineController {
     - **`final class` + `private` 생성자 + `public static` 메서드.** 상태도 빈도 없다. 패키지가 갈리고, 테스트 픽스처도 프로덕션과 같은 길로 엔티티를 만들어야 해서 메서드는 `public` 이다.
     - **이름은 결과로 짓는다** — 출력은 `toOutput(...)`(목록만 만들면 `toFeeds(...)`), 입력은 만들 엔티티로 `toRoutine(input)`·`toWorkout(input, userId, clientId)`.
     - 맞물리는 데 필요한 맵·집합(`exerciseById`·`personalRecordSetIds`)은 매퍼 안에서 만든다. 유스케이스는 조회 결과(엔티티·`Slice`·목록)를 그대로 넘긴다.
-    - **조회 키를 stream 으로 뽑아 읽는 결과는 지역 변수로 받아 넘긴다.** 매퍼 인자 안에서 `findAllByIdIn(xs.stream().map(...).toList())` 를 펼치지 않는다 — `List<Exercise> exercises = …` 처럼 무엇을 읽었는지 이름을 붙이면 `return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises)` 한 줄로 흐름이 보인다.
+    - **매퍼 인자에는 리포지토리·클라이언트 호출을 두지 않는다.** 읽은 결과는 전부 지역 변수로 받아 넘긴다 — `List<MuscleCategory> muscles = muscleCategoryRepository.findAll();` 처럼 무엇을 읽었는지 이름을 붙이면 `return GetExercisesMapper.toOutput(exercises, exerciseMuscles, muscles, equipments, mediaProperties)` 한 줄로 흐름이 보인다. 조건부로만 읽는 묶음(피드가 있을 때만 읽는 좋아요·댓글)은 `if` 블록 안에서 읽고 그 안에서 매퍼를 부른다(`GetWorkoutUseCase`).
   - **트랜잭션 경계다.** 읽기 유스케이스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 유스케이스는 `@Transactional`. 서비스·리포지토리에는 두지 않는다.
   - **이벤트 리스너는 진입점이다.** 컨트롤러처럼 유스케이스에 둔다 — `@EventListener public void execute(FeedLikedEvent event)`. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
   - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`routineOwnershipService.getOwnedRoutine`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`)가 이름을 붙여 답한다. 유스케이스에 남는 분기는 "있으면 그걸 돌려주고 없으면 만든다"·"조건이 있으면 이 쿼리, 없으면 저 쿼리" 같은 **흐름 선택**까지다.

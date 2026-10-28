@@ -2,9 +2,11 @@ package com.fitset.admin.exercise.usecase;
 
 import com.fitset.admin.exercise.usecase.mapper.AdminGetExercisesMapper;
 import com.fitset.core.domain.exercise.Difficulty;
+import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseType;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.infra.media.MediaProperties;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
@@ -62,12 +64,9 @@ public class AdminGetExercisesUseCase {
         List<Exercise> exercises = exerciseRepository.findAll();
         List<ExerciseMuscle> exerciseMuscles =
                 exerciseMuscleRepository.findByExerciseIdIn(exercises.stream().map(Exercise::getId).toList());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
+        List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
-        return AdminGetExercisesMapper.toOutput(
-                exercises,
-                exerciseMuscles,
-                muscleCategoryRepository.findAll(),
-                equipmentCategoryRepository.findAll(),
-                mediaProperties);
+        return AdminGetExercisesMapper.toOutput(exercises, exerciseMuscles, muscles, equipments, mediaProperties);
     }
 }

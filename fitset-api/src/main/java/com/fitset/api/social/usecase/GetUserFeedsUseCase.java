@@ -5,9 +5,12 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.api.social.service.UserReachabilityService;
 import com.fitset.api.social.usecase.mapper.GetUserFeedsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
+import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.social.Feed;
+import com.fitset.core.domain.social.FeedCount;
 import com.fitset.core.domain.social.FeedVisibility;
 import com.fitset.core.domain.social.repository.FeedCommentRepository;
 import com.fitset.core.domain.social.repository.FeedLikeRepository;
@@ -102,18 +105,23 @@ public class GetUserFeedsUseCase {
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+        List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
+        List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
+        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds);
 
         return new Output(
                 GetUserFeedsMapper.toFeeds(
                         input.loginUserId(),
                         feeds.getContent(),
                         workouts,
-                        exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
-                        muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
+                        exerciseMuscles,
+                        muscles,
                         List.of(author),
-                        feedLikeRepository.countAllByFeedIdIn(feedIds),
-                        feedCommentRepository.countAllByFeedIdIn(feedIds),
-                        feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds)),
+                        likeCounts,
+                        commentCounts,
+                        likedFeedIds),
                 feeds.hasNext());
     }
 }

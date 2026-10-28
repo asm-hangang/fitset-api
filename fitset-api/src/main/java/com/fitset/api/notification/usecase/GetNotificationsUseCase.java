@@ -4,6 +4,8 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.notification.usecase.mapper.GetNotificationsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
+import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.MuscleCategory;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.notification.Notification;
@@ -83,6 +85,8 @@ public class GetNotificationsUseCase {
         Set<UUID> exerciseIds = workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
+        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(
                 notifications.getContent().stream().map(Notification::getActorId).distinct().toList());
         List<FeedComment> comments = feedCommentRepository.findAllByIdIn(notifications.getContent().stream()
@@ -93,8 +97,8 @@ public class GetNotificationsUseCase {
                 actors,
                 feeds,
                 workouts,
-                exerciseMuscleRepository.findByExerciseIdIn(exerciseIds),
-                muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds),
+                exerciseMuscles,
+                muscles,
                 comments);
     }
 }

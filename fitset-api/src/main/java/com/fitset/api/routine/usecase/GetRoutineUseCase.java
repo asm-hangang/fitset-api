@@ -2,6 +2,7 @@ package com.fitset.api.routine.usecase;
 
 import com.fitset.api.routine.service.RoutineOwnershipService;
 import com.fitset.api.routine.usecase.mapper.GetRoutineMapper;
+import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.routine.Routine;
@@ -55,7 +56,8 @@ public class GetRoutineUseCase {
 
     public Output execute(Input input) {
         Routine routine = routineOwnershipService.getOwnedRoutine(input.loginUserId(), input.routineId());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
 
-        return GetRoutineMapper.toOutput(routine, exerciseRepository.findAllByIdIn(routine.exerciseIds()));
+        return GetRoutineMapper.toOutput(routine, exercises);
     }
 }
