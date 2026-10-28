@@ -7,6 +7,7 @@ import com.fitset.api.workout.CreateWorkoutUseCase.Input;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedSharing;
 import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExercise;
@@ -43,8 +44,10 @@ public final class CreateWorkoutMapper {
     }
 
     public static Feed toFeed(Input input, Workout workout) {
-        return new Feed(workout, input.feed().content(), input.feed().visibility(),
-                Boolean.TRUE.equals(input.feed().hideWeight()), !Boolean.FALSE.equals(input.feed().hideHeartRate()));
+        FeedSharing sharing = new FeedSharing(
+                input.feed().visibility(), input.feed().hideWeight(), input.feed().hideHeartRate());
+
+        return new Feed(workout, input.feed().content(), sharing);
     }
 
     private static List<HeartRateBar> toBars(List<Input.HeartRate.Bar> bars) {

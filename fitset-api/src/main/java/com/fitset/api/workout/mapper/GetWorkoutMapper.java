@@ -107,9 +107,9 @@ public final class GetWorkoutMapper {
                 new Output.Feed.Author(author.getUserId(), author.getNickname(), author.getProfileImageUrl()),
                 workout.title(exerciseMuscles, muscles),
                 feed.getContent(),
-                feed.getVisibility(),
-                feed.isHideWeight(),
-                feed.isHideHeartRate(),
+                feed.getSharing().getVisibility(),
+                feed.getSharing().isHideWeight(),
+                feed.getSharing().isHideHeartRate(),
                 workout.primaryMuscles(exerciseMuscles, muscles).stream()
                         .map(muscle -> new Output.Feed.Muscle(
                                 muscle.getId(),

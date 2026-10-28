@@ -223,8 +223,8 @@ class CreateWorkoutRequestTest {
             // then
             assertThat(feed.getUserId()).isEqualTo(userId);
             assertThat(feed.getContent()).isEqualTo("오운완");
-            assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
-            assertThat(feed.isHideWeight()).isTrue();
+            assertThat(feed.getSharing().getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
+            assertThat(feed.getSharing().isHideWeight()).isTrue();
         }
 
         @Test
@@ -232,7 +232,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null)).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).isHideWeight()).isFalse();
+            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).getSharing().isHideWeight()).isFalse();
         }
 
         @Test
@@ -240,7 +240,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, null)).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).isHideHeartRate()).isTrue();
+            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).getSharing().isHideHeartRate()).isTrue();
         }
 
         @Test
@@ -248,7 +248,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutUseCase.Input input =
                     요청(List.of(종목(List.of(기본_세트()))), 피드(null, FeedVisibility.PUBLIC, null, false)).toInput(UUID.randomUUID());
 
-            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).isHideHeartRate()).isFalse();
+            assertThat(CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input)).getSharing().isHideHeartRate()).isFalse();
         }
     }
 }

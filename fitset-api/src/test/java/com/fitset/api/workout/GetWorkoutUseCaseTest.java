@@ -24,6 +24,7 @@ import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
+import com.fitset.core.domain.social.feed.FeedSharing;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.user.body.BodyWeightHistory;
 import com.fitset.core.domain.user.body.BodyWeightHistoryRepository;
@@ -89,7 +90,7 @@ class GetWorkoutUseCaseTest {
     }
 
     private Feed 피드가_있다(FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
-        Feed feed = new Feed(workout, null, visibility, hideWeight, hideHeartRate);
+        Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
         given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
 
         return feed;
