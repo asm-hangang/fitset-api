@@ -2,7 +2,6 @@ package com.fitset.api.appconfig;
 
 import com.fitset.core.domain.appconfig.AppConfig;
 import com.fitset.core.domain.appconfig.AppConfigRepository;
-import com.fitset.core.infra.consent.ConsentProperties;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -13,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetAppConfigUseCase {
 
     private final AppConfigRepository appConfigRepository;
-    private final ConsentProperties consentProperties;
 
     public record Output(
             String androidMinVersion,
@@ -27,7 +25,7 @@ public class GetAppConfigUseCase {
 
     @Transactional(readOnly = true)
     public Output execute() {
-        AppConfig config = appConfigRepository.findFirstByOrderByIdAsc().orElseGet(AppConfig::initial);
+        AppConfig config = appConfigRepository.getCurrent();
 
         return new Output(
                 config.getAndroidMinVersion(),
@@ -35,6 +33,6 @@ public class GetAppConfigUseCase {
                 config.getAndroidStoreUrl(),
                 config.getIosStoreUrl(),
                 config.getUpdateMessage(),
-                consentProperties.version());
+                config.getConsentVersion());
     }
 }

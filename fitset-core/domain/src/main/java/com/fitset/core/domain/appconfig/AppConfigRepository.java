@@ -8,5 +8,9 @@ public interface AppConfigRepository extends Repository<AppConfig, UUID> {
 
     Optional<AppConfig> findFirstByOrderByIdAsc();
 
+    default AppConfig getCurrent() {
+        return findFirstByOrderByIdAsc().orElseGet(AppConfig::initial);
+    }
+
     AppConfig save(AppConfig config);
 }

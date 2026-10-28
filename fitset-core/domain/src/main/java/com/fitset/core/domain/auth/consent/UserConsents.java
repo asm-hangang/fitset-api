@@ -49,6 +49,10 @@ public record UserConsents(List<UserConsent> values) {
         return new UserConsents(changed);
     }
 
+    public boolean requiresAgreementTo(String currentVersion) {
+        return values.stream().noneMatch(consent -> consent.getVersion().equals(currentVersion));
+    }
+
     public boolean isAgreed(ConsentType type) {
         return values.stream().anyMatch(consent -> consent.getType() == type && consent.isAgreed());
     }

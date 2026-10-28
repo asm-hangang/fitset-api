@@ -27,8 +27,6 @@ fitset:
   jwt:
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
-  consent:
-    version: "2026-10-23"
 
 management:
   endpoints:

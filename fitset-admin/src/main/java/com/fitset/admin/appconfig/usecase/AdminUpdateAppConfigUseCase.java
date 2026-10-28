@@ -18,15 +18,16 @@ public class AdminUpdateAppConfigUseCase {
             String iosMinVersion,
             @Nullable String androidStoreUrl,
             @Nullable String iosStoreUrl,
-            String updateMessage
+            String updateMessage,
+            String consentVersion
     ) {
     }
 
     @Transactional
     public void execute(Input input) {
-        AppConfig config = appConfigRepository.findFirstByOrderByIdAsc().orElseGet(AppConfig::initial);
+        AppConfig config = appConfigRepository.getCurrent();
         config.update(input.androidMinVersion(), input.iosMinVersion(), input.androidStoreUrl(),
-                input.iosStoreUrl(), input.updateMessage());
+                input.iosStoreUrl(), input.updateMessage(), input.consentVersion());
 
         appConfigRepository.save(config);
     }

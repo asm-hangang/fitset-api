@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import com.fitset.api.auth.login.controller.dto.LoginRequest;
 import com.fitset.api.auth.login.service.TokenIssueService;
 import com.fitset.api.fixture.auth.ConsentFixture;
+import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.domain.auth.account.AuthProvider;
 import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.auth.account.SocialUser;
@@ -24,7 +25,6 @@ import com.fitset.core.domain.auth.token.AuthToken;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
-import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.infra.oauth.AppleTokenClient;
 import com.fitset.core.infra.oauth.SocialIdentityVerifier;
 import java.util.List;
@@ -34,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,6 +53,7 @@ class LoginUseCaseTest {
     @Mock UserConsentRepository userConsentRepository;
     @Mock AppleTokenRepository appleTokenRepository;
     @Mock TokenIssueService tokenIssueService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
 
     LoginUseCase loginUseCase;
 
@@ -60,7 +62,7 @@ class LoginUseCaseTest {
     @BeforeEach
     void setUp() {
         loginUseCase = new LoginUseCase(socialIdentityVerifier, appleTokenClient, userRepository, userProfileRepository,
-                userConsentRepository, appleTokenRepository, tokenIssueService, new ConsentProperties(ConsentFixture.VERSION));
+                userConsentRepository, appleTokenRepository, tokenIssueService, appConfigRepository);
         given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
         given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
@@ -192,7 +194,7 @@ class LoginUseCaseTest {
         @Test
         void 현재_버전에_동의한_기록이_없으면_재동의가_필요하다고_알려준다() {
             가입된_사용자가_있다();
-            given(userConsentRepository.existsByUserIdAndVersion(userId, ConsentFixture.VERSION)).willReturn(false);
+            given(userConsentRepository.findLatestByUserId(userId)).willReturn(List.of());
 
             assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null)).consentRequired()).isTrue();
         }
@@ -200,7 +202,8 @@ class LoginUseCaseTest {
         @Test
         void 현재_버전에_동의했으면_재동의가_필요하지_않다() {
             가입된_사용자가_있다();
-            given(userConsentRepository.existsByUserIdAndVersion(userId, ConsentFixture.VERSION)).willReturn(true);
+            given(userConsentRepository.findLatestByUserId(userId))
+                    .willReturn(List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION)));
 
             assertThat(loginUseCase.execute(new LoginUseCase.Input("kakao", "token", null, null)).consentRequired()).isFalse();
         }

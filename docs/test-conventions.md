@@ -15,7 +15,7 @@
 
 **유스케이스마다 `XxxUseCaseTest` 를 하나씩 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 유스케이스는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. `Input`·`Output` 은 메서드가 없어 따로 테스트하지 않는다 — 조립은 `execute()` 를 거쳐 덮는다. 계산이 복잡하면 그 계산은 값을 쥔 엔티티나 값 객체로 옮겨 그 단위로 테스트한다(`WeeklyStreakTest`) — 유스케이스 테스트에서 계산을 다시 덮지 않는다.
 
-- 의존이 전부 빈이면 `@InjectMocks`. 설정 record(`ConsentProperties`)처럼 목이 아닌 값이 생성자에 들어가면 `@BeforeEach` 에서 직접 `new` 한다.
+- 의존이 전부 빈이면 `@InjectMocks`. 설정 record(`TestLoginProperties`)처럼 목이 아닌 값이 생성자에 들어가면 `@BeforeEach` 에서 직접 `new` 한다.
 - 엔티티 식별자는 영속화 시점에 생기므로(§5) 필요하면 `ReflectionTestUtils.setField(entity, "id", id)` 로 심거나, 픽스처가 id 를 심어 주는 메서드(`MuscleCategoryFixture.chestEntity(id)`)를 쓴다.
 - 페이지는 `new SliceImpl<>(items, pageable, hasNext)` 로 돌려준다.
 - `verify` 는 결과가 부작용일 때만 — 저장했다/안 했다, 삭제했다/안 했다, 이벤트를 발행했다. 호출 횟수를 세지 않는다.

@@ -12,7 +12,7 @@ public final class AppConfigPersister {
 
     public static void persistConfig(EntityManager em, String androidMinVersion, String iosMinVersion) {
         AppConfig config = AppConfig.initial();
-        config.update(androidMinVersion, iosMinVersion, ANDROID_STORE_URL, null, UPDATE_MESSAGE);
+        config.update(androidMinVersion, iosMinVersion, ANDROID_STORE_URL, null, UPDATE_MESSAGE, config.getConsentVersion());
         em.persist(config);
         em.flush();
         em.clear();

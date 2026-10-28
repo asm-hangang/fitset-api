@@ -1,11 +1,14 @@
 package com.fitset.api.auth.login;
 
 import com.fitset.api.auth.login.service.TokenIssueService;
+import com.fitset.core.domain.appconfig.AppConfig;
+import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.domain.auth.account.AuthProvider;
 import com.fitset.core.domain.auth.account.RegisteredUser;
 import com.fitset.core.domain.auth.account.SocialIdentity;
 import com.fitset.core.domain.auth.account.SocialUser;
 import com.fitset.core.domain.auth.account.UserRepository;
+import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.domain.auth.consent.UserConsents;
 import com.fitset.core.domain.auth.token.AppleToken;
@@ -14,9 +17,9 @@ import com.fitset.core.domain.auth.token.AuthToken;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
-import com.fitset.core.infra.consent.ConsentProperties;
 import com.fitset.core.infra.oauth.AppleTokenClient;
 import com.fitset.core.infra.oauth.SocialIdentityVerifier;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -36,7 +39,7 @@ public class LoginUseCase {
     private final UserConsentRepository userConsentRepository;
     private final AppleTokenRepository appleTokenRepository;
     private final TokenIssueService tokenIssueService;
-    private final ConsentProperties consentProperties;
+    private final AppConfigRepository appConfigRepository;
 
     public record Input(
             String provider,
@@ -78,7 +81,8 @@ public class LoginUseCase {
     public Output execute(Input input) {
         AuthProvider provider = AuthProvider.from(input.provider());
         SocialIdentity identity = socialIdentityVerifier.verify(provider, input.providerToken());
-        RegisteredUser registeredUser = findOrRegister(provider, identity, input.consent());
+        AppConfig appConfig = appConfigRepository.getCurrent();
+        RegisteredUser registeredUser = findOrRegister(provider, identity, input.consent(), appConfig);
         UUID userId = registeredUser.user().getId();
 
         appleTokenClient.exchange(provider, input.authorizationCode())
@@ -87,7 +91,9 @@ public class LoginUseCase {
         AuthToken token = tokenIssueService.issue(userId);
 
         boolean hasProfile = userProfileRepository.existsByUserId(userId);
-        boolean consentRequired = !userConsentRepository.existsByUserIdAndVersion(userId, consentProperties.version());
+        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
+        UserConsents latestConsents = new UserConsents(latest);
+        boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
         return new Output(
                 TOKEN_TYPE,
@@ -102,17 +108,18 @@ public class LoginUseCase {
     }
 
     private RegisteredUser findOrRegister(
-            AuthProvider provider, SocialIdentity identity, Input.@Nullable Consent consent) {
+            AuthProvider provider, SocialIdentity identity, Input.@Nullable Consent consent, AppConfig appConfig) {
         return userRepository.findByProviderAndProviderUserId(provider, identity.providerUserId())
                 .map(user -> new RegisteredUser(user, false))
-                .orElseGet(() -> new RegisteredUser(register(provider, identity, consent), true));
+                .orElseGet(() -> new RegisteredUser(register(provider, identity, consent, appConfig), true));
     }
 
-    private SocialUser register(AuthProvider provider, SocialIdentity identity, Input.@Nullable Consent consent) {
+    private SocialUser register(
+            AuthProvider provider, SocialIdentity identity, Input.@Nullable Consent consent, AppConfig appConfig) {
         if (consent == null) {
             throw new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED);
         }
-        verifyCurrentVersion(consent.version());
+        appConfig.verifyCurrentConsentVersion(consent.version());
 
         SocialUser user = userRepository.save(new SocialUser(provider, identity.providerUserId(), identity.email()));
         UserConsents consents = UserConsents.of(user.getId(), consent.version(),
@@ -120,12 +127,6 @@ public class LoginUseCase {
         userConsentRepository.saveAll(consents.values());
 
         return user;
-    }
-
-    private void verifyCurrentVersion(String version) {
-        if (!consentProperties.isCurrent(version)) {
-            throw new FitsetClientErrorException(ClientErrorCode.CONSENT_VERSION_OUTDATED);
-        }
     }
 
     private void saveAppleToken(UUID userId, String refreshToken) {

@@ -1,10 +1,11 @@
 package com.fitset.api.auth.consent;
 
+import com.fitset.core.domain.appconfig.AppConfig;
+import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.domain.auth.consent.ConsentType;
 import com.fitset.core.domain.auth.consent.UserConsent;
 import com.fitset.core.domain.auth.consent.UserConsentRepository;
 import com.fitset.core.domain.auth.consent.UserConsents;
-import com.fitset.core.infra.consent.ConsentProperties;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GetConsentsUseCase {
 
-    private final ConsentProperties consentProperties;
+    private final AppConfigRepository appConfigRepository;
     private final UserConsentRepository userConsentRepository;
 
     public record Input(
@@ -35,13 +36,13 @@ public class GetConsentsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        boolean consentRequired =
-                !userConsentRepository.existsByUserIdAndVersion(input.loginUserId(), consentProperties.version());
+        AppConfig appConfig = appConfigRepository.getCurrent();
         List<UserConsent> latest = userConsentRepository.findLatestByUserId(input.loginUserId());
         UserConsents latestConsents = new UserConsents(latest);
+        boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
         return new Output(
-                consentProperties.version(),
+                appConfig.getConsentVersion(),
                 consentRequired,
                 latestConsents.isAgreed(ConsentType.AGE_OVER_14),
                 latestConsents.isAgreed(ConsentType.TERMS),

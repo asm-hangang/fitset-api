@@ -22,6 +22,8 @@ public class AppConfig extends BaseEntity {
     private static final String VERSION = "\\d+\\.\\d+\\.\\d+";
     private static final int MAX_STORE_URL_LENGTH = 500;
     private static final int MAX_UPDATE_MESSAGE_LENGTH = 200;
+    private static final String INITIAL_CONSENT_VERSION = "2026-10-23";
+    private static final int MAX_CONSENT_VERSION_LENGTH = 20;
 
     @Column(name = "android_min_version", nullable = false, length = 20)
     private String androidMinVersion;
@@ -38,9 +40,12 @@ public class AppConfig extends BaseEntity {
     @Column(name = "update_message", nullable = false, length = 200)
     private String updateMessage;
 
+    @Column(name = "consent_version", nullable = false, length = 20)
+    private String consentVersion;
+
     public static AppConfig initial() {
         AppConfig config = new AppConfig();
-        config.update(UNRESTRICTED_VERSION, UNRESTRICTED_VERSION, null, null, DEFAULT_UPDATE_MESSAGE);
+        config.update(UNRESTRICTED_VERSION, UNRESTRICTED_VERSION, null, null, DEFAULT_UPDATE_MESSAGE, INITIAL_CONSENT_VERSION);
 
         return config;
     }
@@ -50,17 +55,26 @@ public class AppConfig extends BaseEntity {
             String iosMinVersion,
             @Nullable String androidStoreUrl,
             @Nullable String iosStoreUrl,
-            String updateMessage
+            String updateMessage,
+            String consentVersion
     ) {
         verifyMinVersions(androidMinVersion, iosMinVersion);
         verifyStoreUrls(androidStoreUrl, iosStoreUrl);
         verifyUpdateMessage(updateMessage);
+        verifyConsentVersion(consentVersion);
         this.androidMinVersion = androidMinVersion;
         this.iosMinVersion = iosMinVersion;
         this.androidStoreUrl = androidStoreUrl;
         this.iosStoreUrl = iosStoreUrl;
         this.updateMessage = updateMessage;
+        this.consentVersion = consentVersion;
         markUpdated();
+    }
+
+    public void verifyCurrentConsentVersion(String version) {
+        if (!consentVersion.equals(version)) {
+            throw new FitsetClientErrorException(ClientErrorCode.CONSENT_VERSION_OUTDATED);
+        }
     }
 
     private static void verifyMinVersions(String androidMinVersion, String iosMinVersion) {
@@ -78,6 +92,12 @@ public class AppConfig extends BaseEntity {
 
     private static void verifyUpdateMessage(String updateMessage) {
         if (updateMessage.length() > MAX_UPDATE_MESSAGE_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyConsentVersion(String consentVersion) {
+        if (consentVersion.length() > MAX_CONSENT_VERSION_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
