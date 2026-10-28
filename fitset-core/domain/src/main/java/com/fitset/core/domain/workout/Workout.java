@@ -37,6 +37,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(
@@ -59,7 +60,7 @@ public class Workout extends BaseEntity {
     private UUID clientId;
 
     @Column(name = "workout_template_id")
-    private UUID routineId;
+    private @Nullable UUID routineId;
 
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
@@ -74,7 +75,7 @@ public class Workout extends BaseEntity {
     private BigDecimal totalVolume = BigDecimal.ZERO;
 
     @Column(name = "deleted_at")
-    private Instant deletedAt;
+    private @Nullable Instant deletedAt;
 
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder asc")
@@ -84,7 +85,7 @@ public class Workout extends BaseEntity {
     public Workout(
             UUID userId,
             UUID clientId,
-            UUID routineId,
+            @Nullable UUID routineId,
             Instant startedAt,
             Instant endedAt,
             int activeDuration
@@ -177,7 +178,7 @@ public class Workout extends BaseEntity {
         return exercises.stream().mapToInt(exercise -> exercise.getSets().size()).sum();
     }
 
-    public BigDecimal maxWeight() {
+    public @Nullable BigDecimal maxWeight() {
         return exercises.stream()
                 .flatMap(exercise -> exercise.getSets().stream())
                 .map(WorkoutExerciseSet::getWeight)

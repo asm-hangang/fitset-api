@@ -4,6 +4,7 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
@@ -26,7 +27,7 @@ public interface UserRepository extends Repository<SocialUser, UUID> {
                or p.nickname like concat('%', :keyword, '%')
                or u.email like concat('%', :keyword, '%')
             order by u.createdAt desc, u.id desc""")
-    Slice<SocialUser> findPageByKeyword(@Param("keyword") String keyword, Pageable pageable);
+    Slice<SocialUser> findPageByKeyword(@Param("keyword") @Nullable String keyword, Pageable pageable);
 
     Optional<SocialUser> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
 

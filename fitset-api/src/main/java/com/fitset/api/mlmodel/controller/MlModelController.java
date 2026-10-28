@@ -6,6 +6,7 @@ import com.fitset.core.domain.mlmodel.Platform;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,7 +24,7 @@ public class MlModelController {
     public GetLatestModelsUseCase.Output getLatestModels(
             @LoginUser UUID loginUserId,
             @RequestParam Platform platform,
-            @RequestParam(required = false) String classifierVersion,
+            @RequestParam @Nullable String classifierVersion,
             @RequestParam(defaultValue = "") List<String> phaseVersions
     ) {
         return getLatestModelsUseCase.execute(

@@ -11,6 +11,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +32,7 @@ public class GetMyWorkoutVolumeRankUseCase {
     }
 
     public record Output(
-            Integer rank,
+            @Nullable Integer rank,
             BigDecimal volume,
             int participantCount
     ) {

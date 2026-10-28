@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -81,7 +82,7 @@ public class WorkoutVolumeRankingQueryDslRepository {
                 .and(workout.startedAt.lt(window.endExclusive()));
     }
 
-    private BooleanExpression within(RankingAudience audience) {
+    private @Nullable BooleanExpression within(RankingAudience audience) {
         return audience.restricted() ? workout.userId.in(audience.userIds()) : null;
     }
 

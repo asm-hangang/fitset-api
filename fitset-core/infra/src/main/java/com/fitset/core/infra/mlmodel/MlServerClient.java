@@ -1,5 +1,7 @@
 package com.fitset.core.infra.mlmodel;
 
+import static java.util.Objects.requireNonNull;
+
 import com.fitset.core.domain.mlmodel.Platform;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -16,13 +18,13 @@ public class MlServerClient {
     }
 
     public LatestModels getLatestModels(Platform platform) {
-        return restClient.get()
+        Envelope envelope = restClient.get()
                 .uri(uriBuilder -> uriBuilder.path("/api/v1/internal/{platform}/models/latest")
                         .queryParam("env", env)
                         .build(platform.name().toLowerCase(Locale.ROOT)))
                 .retrieve()
-                .body(Envelope.class)
-                .data();
+                .body(Envelope.class);
+        return requireNonNull(envelope).data();
     }
 
     private record Envelope(LatestModels data) {

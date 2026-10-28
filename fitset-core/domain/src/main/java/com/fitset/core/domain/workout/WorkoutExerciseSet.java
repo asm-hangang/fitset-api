@@ -15,6 +15,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "workout_exercise_set_history")
@@ -39,28 +40,28 @@ public class WorkoutExerciseSet extends BaseEntity {
     private int sortOrder;
 
     @Column(name = "weight", precision = 6, scale = 2)
-    private BigDecimal weight;
+    private @Nullable BigDecimal weight;
 
     @Column(name = "reps")
-    private Integer reps;
+    private @Nullable Integer reps;
 
     @Column(name = "duration")
-    private Integer duration;
+    private @Nullable Integer duration;
 
     @Column(name = "rest", nullable = false)
     private int rest;
 
     @Column(name = "one_rep_max", precision = 10, scale = 2)
-    private BigDecimal oneRepMax;
+    private @Nullable BigDecimal oneRepMax;
 
     WorkoutExerciseSet(
             WorkoutExercise workoutExercise,
             UUID userId,
             UUID exerciseId,
             int sortOrder,
-            BigDecimal weight,
-            Integer reps,
-            Integer duration,
+            @Nullable BigDecimal weight,
+            @Nullable Integer reps,
+            @Nullable Integer duration,
             int rest
     ) {
         if ((weight != null && weight.signum() < 0) || (reps != null && reps < 0)
@@ -86,7 +87,7 @@ public class WorkoutExerciseSet extends BaseEntity {
         return weight.multiply(BigDecimal.valueOf(reps));
     }
 
-    private static BigDecimal oneRepMaxOf(BigDecimal weight, Integer reps) {
+    private static @Nullable BigDecimal oneRepMaxOf(@Nullable BigDecimal weight, @Nullable Integer reps) {
         if (weight == null || reps == null) {
             return null;
         }

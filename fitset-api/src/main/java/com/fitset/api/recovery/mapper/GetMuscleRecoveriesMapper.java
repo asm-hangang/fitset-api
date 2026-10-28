@@ -1,5 +1,6 @@
 package com.fitset.api.recovery.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -21,7 +22,7 @@ public final class GetMuscleRecoveriesMapper {
         return new Output(recoveries.stream()
                 .map(recovery -> new Output.MuscleRecovery(
                         recovery.muscleId(),
-                        muscleById.get(recovery.muscleId()).getName(),
+                        requireNonNull(muscleById.get(recovery.muscleId())).getName(),
                         recovery.recoveryRate(),
                         recovery.readyAt()))
                 .toList());

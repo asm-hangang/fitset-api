@@ -14,6 +14,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.DomainEvents;
 
 @Entity
@@ -43,17 +44,17 @@ public class Report extends BaseEntity {
     private String targetNickname;
 
     @Column(name = "target_title")
-    private String targetTitle;
+    private @Nullable String targetTitle;
 
     @Column(name = "target_content", length = 500)
-    private String targetContent;
+    private @Nullable String targetContent;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ReportReason reason;
 
     @Column(length = 500)
-    private String detail;
+    private @Nullable String detail;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -65,10 +66,10 @@ public class Report extends BaseEntity {
             UUID targetId,
             UUID targetUserId,
             String targetNickname,
-            String targetTitle,
-            String targetContent,
+            @Nullable String targetTitle,
+            @Nullable String targetContent,
             ReportReason reason,
-            String detail
+            @Nullable String detail
     ) {
         if (reporterId.equals(targetUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);

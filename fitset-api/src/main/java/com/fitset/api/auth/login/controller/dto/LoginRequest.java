@@ -4,12 +4,13 @@ import com.fitset.api.auth.consent.controller.dto.ConsentRequest;
 import com.fitset.api.auth.login.LoginUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.jspecify.annotations.Nullable;
 
 public record LoginRequest(
         @NotBlank String provider,
         @NotBlank String providerToken,
-        String authorizationCode,
-        @Valid ConsentRequest consent
+        @Nullable String authorizationCode,
+        @Valid @Nullable ConsentRequest consent
 ) {
 
     public LoginUseCase.Input toInput() {

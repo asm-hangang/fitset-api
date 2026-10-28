@@ -19,6 +19,7 @@ import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +40,7 @@ public class CreateReportUseCase {
             ReportTargetType targetType,
             UUID targetId,
             ReportReason reason,
-            String detail
+            @Nullable String detail
     ) {
     }
 

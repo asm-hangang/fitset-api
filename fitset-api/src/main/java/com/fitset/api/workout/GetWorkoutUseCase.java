@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,15 +67,15 @@ public class GetWorkoutUseCase {
 
     public record Output(
             UUID id,
-            UUID routineId,
+            @Nullable UUID routineId,
             Instant startedAt,
             Instant endedAt,
             int pause,
             int activeDuration,
-            Integer calories,
+            @Nullable Integer calories,
             List<Exercise> exercises,
-            HeartRate heartRate,
-            Feed feed
+            @Nullable HeartRate heartRate,
+            @Nullable Feed feed
     ) {
 
         public record Exercise(
@@ -89,11 +90,11 @@ public class GetWorkoutUseCase {
             public record Set(
                     UUID id,
                     int sortOrder,
-                    BigDecimal weight,
-                    Integer reps,
-                    Integer duration,
+                    @Nullable BigDecimal weight,
+                    @Nullable Integer reps,
+                    @Nullable Integer duration,
                     int rest,
-                    BigDecimal oneRepMax,
+                    @Nullable BigDecimal oneRepMax,
                     boolean personalRecord
             ) {
             }
@@ -101,7 +102,7 @@ public class GetWorkoutUseCase {
 
         public record HeartRate(
                 int averageBpm,
-                Integer maxBpm,
+                @Nullable Integer maxBpm,
                 List<HeartRateBar> bars,
                 List<Integer> zoneSeconds
         ) {
@@ -111,7 +112,7 @@ public class GetWorkoutUseCase {
                 UUID id,
                 Author author,
                 String title,
-                String content,
+                @Nullable String content,
                 FeedVisibility visibility,
                 boolean hideWeight,
                 boolean hideHeartRate,
@@ -176,7 +177,7 @@ public class GetWorkoutUseCase {
                 owner);
     }
 
-    private void verifyReadable(Workout workout, Feed feed, UUID loginUserId) {
+    private void verifyReadable(Workout workout, @Nullable Feed feed, UUID loginUserId) {
         if (feed == null) {
             workout.verifyOwner(loginUserId);
             return;
@@ -185,7 +186,7 @@ public class GetWorkoutUseCase {
         feed.verifyVisibleTo(loginUserId, blocked);
     }
 
-    private BigDecimal bodyWeightAt(Workout workout) {
+    private @Nullable BigDecimal bodyWeightAt(Workout workout) {
         return bodyWeightHistoryRepository
                 .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
                 .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
@@ -193,7 +194,7 @@ public class GetWorkoutUseCase {
                 .orElse(null);
     }
 
-    private WorkoutHeartRate heartRateVisibleTo(UUID workoutId, Feed feed, UUID loginUserId) {
+    private @Nullable WorkoutHeartRate heartRateVisibleTo(UUID workoutId, @Nullable Feed feed, UUID loginUserId) {
         if (feed != null && feed.isHeartRateHiddenFrom(loginUserId)) {
             return null;
         }
@@ -201,7 +202,7 @@ public class GetWorkoutUseCase {
         return workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
     }
 
-    private Output.Feed feedOf(Feed feed, Workout workout, UUID loginUserId) {
+    private Output.@Nullable Feed feedOf(@Nullable Feed feed, Workout workout, UUID loginUserId) {
         if (feed == null) {
             return null;
         }
@@ -224,7 +225,7 @@ public class GetWorkoutUseCase {
                 .collect(toUnmodifiableSet());
     }
 
-    private boolean weightHiddenFrom(Feed feed, UUID loginUserId) {
+    private boolean weightHiddenFrom(@Nullable Feed feed, UUID loginUserId) {
         return feed != null && feed.isWeightHiddenFrom(loginUserId);
     }
 }

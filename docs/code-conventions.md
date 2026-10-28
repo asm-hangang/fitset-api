@@ -794,6 +794,11 @@ public record Output(                                 // 페이지네이션 목�
 - **예외**는 `FitsetErrorResponseException` 계열로 통일하고, 클라이언트 잘못은 `FitsetClientErrorException`·서버 잘못은 `FitsetServerErrorException` 으로 던진다(상세는 §6).
 - **프로덕션 코드에 주석을 달지 않는다.** 설명이 필요하다고 느끼면 이름이나 메서드 분리로 해결할 신호다. 남길 말은 커밋 메시지와 PR 본문에 쓴다. 예외는 테스트 컨벤션이 요구하는 주석이다.
 - **프레임워크가 하는 일을 손으로 다시 쓰지 않는다.** 파라미터 타입 변환·필수 검증은 스프링이(§1), PK 조회·페이지 자르기는 스프링 데이터가(§5) 한다. **일어날 수 없는 경우를 막지 않는다** — `@NotEmpty` 로 걸러진 입력에 빈 목록 가드를 또 두지 않는다.
+- **null 안전성**: `com.fitset` 전체를 null 아님이 기본으로 보고, null 일 수 있는 값만 JSpecify `@Nullable` 로 표기한다. 빌드(`compileJava`)의 NullAway 가 표기와 다른 역참조·전달을 오류로 막는다.
+  - 표기 대상: nullable 컬럼 필드(`Notification.readAt`), 선택 입력(검증 애너테이션 없는 요청 필드·`@RequestParam @Nullable`), 선택 응답 필드(`Output.heartRate`), `.orElse(null)` 로 받는 값과 그 값을 받는 메서드
+  - 위치는 수식어 뒤·타입 앞(`private @Nullable Instant readAt`), 중첩 타입은 마지막 이름 앞(`Output.@Nullable Feed`)
+  - 선택 쿼리 파라미터는 `@RequestParam(required = false)` 대신 `@RequestParam @Nullable` 로 쓴다
+  - 반드시 있는 키를 `toMap` 결과에서 꺼낼 때는 `requireNonNull(map.get(key))` 로 감싼다. 키가 빠질 수 있으면 `@Nullable` 로 받아 분기한다
 - **롬복**: `@RequiredArgsConstructor`, `@Getter`는 허용. `@Data`, 전역 `@Setter`는 금지.
 - **OSIV 비활성화**: `spring.jpa.open-in-view=false`. 지연 로딩은 트랜잭션(유스케이스 `execute()`) 안에서만 수행한다. 응답에 필요한 데이터는 트랜잭션 안에서 `Output` 으로 조립해 반환한다 — `Output` 은 UUID·문자열·숫자만 담은 record 라 프록시가 트랜잭션 밖으로 새지 않는다.
 - **네이밍**: 클래스 PascalCase, 메서드·필드 camelCase, 상수 UPPER_SNAKE, 패키지 소문자.

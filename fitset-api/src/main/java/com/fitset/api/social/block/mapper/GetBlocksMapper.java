@@ -1,5 +1,6 @@
 package com.fitset.api.social.block.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -23,8 +24,8 @@ public final class GetBlocksMapper {
                 blocks.getContent().stream()
                         .map(block -> new Output.User(
                                 block.getBlockedId(),
-                                profileByUserId.get(block.getBlockedId()).getNickname(),
-                                profileByUserId.get(block.getBlockedId()).getProfileImageUrl(),
+                                requireNonNull(profileByUserId.get(block.getBlockedId())).getNickname(),
+                                requireNonNull(profileByUserId.get(block.getBlockedId())).getProfileImageUrl(),
                                 block.getCreatedAt()))
                         .toList(),
                 blocks.hasNext());

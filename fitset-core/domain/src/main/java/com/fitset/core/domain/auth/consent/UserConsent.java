@@ -10,6 +10,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "user_consent")
@@ -41,7 +42,7 @@ public class UserConsent extends BaseEntity {
         return type.isRequired() && !agreed;
     }
 
-    public boolean sameAs(UserConsent other) {
+    public boolean sameAs(@Nullable UserConsent other) {
         return other != null && agreed == other.agreed && version.equals(other.version);
     }
 }

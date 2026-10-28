@@ -1,5 +1,6 @@
 package com.fitset.api.routine.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -24,7 +25,7 @@ public final class GetRoutineMapper {
                 routine.isAiGenerated(),
                 routine.getExercises().stream()
                         .map(routineExercise -> {
-                            Exercise exercise = exerciseById.get(routineExercise.getExerciseId());
+                            Exercise exercise = requireNonNull(exerciseById.get(routineExercise.getExerciseId()));
                             return new Output.Exercise(
                                     routineExercise.getId(),
                                     exercise.getId(),

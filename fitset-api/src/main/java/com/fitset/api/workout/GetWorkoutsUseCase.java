@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,9 +27,9 @@ public class GetWorkoutsUseCase {
 
     public record Input(
             UUID loginUserId,
-            YearMonth yearMonth,
-            UUID routineId,
-            Instant updatedSince,
+            @Nullable YearMonth yearMonth,
+            @Nullable UUID routineId,
+            @Nullable Instant updatedSince,
             int page,
             int limit
     ) {
@@ -41,7 +42,7 @@ public class GetWorkoutsUseCase {
 
         public record Workout(
                 UUID id,
-                String routineName,
+                @Nullable String routineName,
                 Instant startedAt,
                 Instant endedAt,
                 int pause,
@@ -49,7 +50,7 @@ public class GetWorkoutsUseCase {
                 int exerciseCount,
                 BigDecimal totalVolume,
                 Instant updatedAt,
-                Instant deletedAt
+                @Nullable Instant deletedAt
         ) {
         }
     }

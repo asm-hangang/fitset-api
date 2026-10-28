@@ -7,6 +7,7 @@ import com.fitset.core.infra.mlmodel.LatestModels;
 import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 public final class GetLatestModelsMapper {
 
@@ -15,7 +16,7 @@ public final class GetLatestModelsMapper {
 
     public static Output toOutput(
             LatestModels latestModels,
-            String classifierVersion,
+            @Nullable String classifierVersion,
             List<String> phaseVersions,
             ModelUrlSigner signer
     ) {

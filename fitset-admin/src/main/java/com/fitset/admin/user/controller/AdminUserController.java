@@ -4,6 +4,7 @@ import com.fitset.admin.user.usecase.AdminGetUserUseCase;
 import com.fitset.admin.user.usecase.AdminGetUsersUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +22,7 @@ public class AdminUserController {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/users")
     public AdminGetUsersUseCase.Output getUsers(
-            @RequestParam(required = false) String keyword,
+            @RequestParam @Nullable String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {

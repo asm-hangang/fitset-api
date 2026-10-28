@@ -1,14 +1,15 @@
 package com.fitset.core.infra.web;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.validation.FieldError;
 
 public record FieldErrorDetail(
         String field,
-        Object value,
-        String reason
+        @Nullable Object value,
+        @Nullable String reason
 ) {
 
-    public static FieldErrorDetail of(String field, Object value, String reason) {
+    public static FieldErrorDetail of(String field, @Nullable Object value, String reason) {
         return new FieldErrorDetail(field, value, reason);
     }
 

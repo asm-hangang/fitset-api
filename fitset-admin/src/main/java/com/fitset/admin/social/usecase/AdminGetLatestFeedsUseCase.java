@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
@@ -54,9 +55,9 @@ public class AdminGetLatestFeedsUseCase {
         public record Feed(
                 UUID id,
                 UUID userId,
-                String nickname,
+                @Nullable String nickname,
                 String title,
-                String content,
+                @Nullable String content,
                 FeedVisibility visibility,
                 long likeCount,
                 long commentCount,

@@ -1,5 +1,6 @@
 package com.fitset.core.domain.recovery;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
@@ -33,7 +34,7 @@ public record MuscleFatigue(
         for (ExerciseLoad load : loads) {
             for (ExerciseMuscle muscle : musclesByExerciseId.getOrDefault(load.exerciseId(), List.of())) {
                 remainingByMuscleId.merge(muscle.getMuscleId(),
-                        remainingOf(load, muscle.getRole(), halfLivesByMuscleId.get(muscle.getMuscleId()), now),
+                        remainingOf(load, muscle.getRole(), requireNonNull(halfLivesByMuscleId.get(muscle.getMuscleId())), now),
                         Double::sum);
             }
         }

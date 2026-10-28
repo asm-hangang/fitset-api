@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.resilience.annotation.Retryable;
@@ -39,7 +40,7 @@ public class RoutineController {
     @GetMapping("/api/v1/routines")
     public GetRoutinesUseCase.Output getRoutines(
             @LoginUser UUID loginUserId,
-            @RequestParam(required = false) Instant updatedSince,
+            @RequestParam @Nullable Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {

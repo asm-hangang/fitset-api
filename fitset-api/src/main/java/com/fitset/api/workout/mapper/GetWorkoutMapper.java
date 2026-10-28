@@ -1,5 +1,6 @@
 package com.fitset.api.workout.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public final class GetWorkoutMapper {
 
@@ -30,9 +32,9 @@ public final class GetWorkoutMapper {
             Workout workout,
             List<Exercise> exercises,
             List<WorkoutExerciseSet> personalRecords,
-            BigDecimal bodyWeight,
-            WorkoutHeartRate heartRate,
-            Output.Feed feed,
+            @Nullable BigDecimal bodyWeight,
+            @Nullable WorkoutHeartRate heartRate,
+            Output.@Nullable Feed feed,
             boolean weightHidden,
             boolean owner
     ) {
@@ -51,7 +53,7 @@ public final class GetWorkoutMapper {
                 bodyWeight == null ? null : workout.calories(bodyWeight),
                 workout.getExercises().stream()
                         .map(workoutExercise -> {
-                            Exercise exercise = exerciseById.get(workoutExercise.getExerciseId());
+                            Exercise exercise = requireNonNull(exerciseById.get(workoutExercise.getExerciseId()));
                             return new Output.Exercise(
                                     workoutExercise.getId(),
                                     exercise.getId(),
@@ -97,7 +99,7 @@ public final class GetWorkoutMapper {
                 .collect(toMap(CommentLikeCount::commentId, CommentLikeCount::count));
         Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
         Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
-        UserProfile author = profileByUserId.get(feed.getUserId());
+        UserProfile author = requireNonNull(profileByUserId.get(feed.getUserId()));
 
         return new Output.Feed(
                 feed.getId(),
@@ -109,17 +111,21 @@ public final class GetWorkoutMapper {
                 feed.isHideHeartRate(),
                 workout.primaryMuscles(exerciseMuscles, muscles).stream()
                         .map(muscle -> new Output.Feed.Muscle(
-                                muscle.getId(), muscle.getName(), activationByMuscleId.get(muscle.getId())))
+                                muscle.getId(),
+                                muscle.getName(),
+                                requireNonNull(activationByMuscleId.get(muscle.getId()))))
                         .toList(),
                 workout.secondaryMuscles(exerciseMuscles, muscles).stream()
                         .map(muscle -> new Output.Feed.Muscle(
-                                muscle.getId(), muscle.getName(), activationByMuscleId.get(muscle.getId())))
+                                muscle.getId(),
+                                muscle.getName(),
+                                requireNonNull(activationByMuscleId.get(muscle.getId()))))
                         .toList(),
                 likeCount,
                 likedByMe,
                 comments.stream()
                         .map(comment -> {
-                            UserProfile commenter = profileByUserId.get(comment.getUserId());
+                            UserProfile commenter = requireNonNull(profileByUserId.get(comment.getUserId()));
                             return new Output.Feed.Comment(
                                     comment.getId(),
                                     new Output.Feed.Author(

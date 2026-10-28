@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
@@ -59,7 +60,7 @@ public class GetUserFeedsUseCase {
                 UUID workoutId,
                 Author author,
                 String title,
-                String content,
+                @Nullable String content,
                 FeedVisibility visibility,
                 Instant startedAt,
                 int activeDuration,
@@ -67,8 +68,8 @@ public class GetUserFeedsUseCase {
                 int setCount,
                 boolean hideWeight,
                 boolean hideHeartRate,
-                BigDecimal totalVolume,
-                BigDecimal maxWeight,
+                @Nullable BigDecimal totalVolume,
+                @Nullable BigDecimal maxWeight,
                 List<Muscle> primaryMuscles,
                 List<Muscle> secondaryMuscles,
                 long likeCount,

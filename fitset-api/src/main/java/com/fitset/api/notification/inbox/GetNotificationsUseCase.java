@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
@@ -58,11 +59,11 @@ public class GetNotificationsUseCase {
                 UUID id,
                 NotificationType type,
                 Actor actor,
-                UUID feedId,
-                UUID workoutId,
-                String feedTitle,
-                UUID commentId,
-                String commentContent,
+                @Nullable UUID feedId,
+                @Nullable UUID workoutId,
+                @Nullable String feedTitle,
+                @Nullable UUID commentId,
+                @Nullable String commentContent,
                 boolean read,
                 Instant createdAt
         ) {

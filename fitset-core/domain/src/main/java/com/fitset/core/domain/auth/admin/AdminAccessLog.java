@@ -8,6 +8,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "admin_access_log")
@@ -30,9 +31,9 @@ public class AdminAccessLog extends BaseEntity {
     private int status;
 
     @Column(name = "ip_address", length = 45)
-    private String ipAddress;
+    private @Nullable String ipAddress;
 
-    public AdminAccessLog(UUID adminId, String method, String uri, int status, String ipAddress) {
+    public AdminAccessLog(UUID adminId, String method, String uri, int status, @Nullable String ipAddress) {
         this.adminId = adminId;
         this.method = method;
         this.uri = uri.length() > MAX_URI_LENGTH ? uri.substring(0, MAX_URI_LENGTH) : uri;

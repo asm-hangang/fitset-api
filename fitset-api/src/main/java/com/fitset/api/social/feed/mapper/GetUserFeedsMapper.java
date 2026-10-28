@@ -1,5 +1,6 @@
 package com.fitset.api.social.feed.mapper;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -40,8 +41,8 @@ public final class GetUserFeedsMapper {
 
         return new Output(feeds.stream()
                 .map(feed -> {
-                    Workout workout = workoutById.get(feed.getWorkoutId());
-                    UserProfile author = profileByUserId.get(feed.getUserId());
+                    Workout workout = requireNonNull(workoutById.get(feed.getWorkoutId()));
+                    UserProfile author = requireNonNull(profileByUserId.get(feed.getUserId()));
                     Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
                     return new Output.Feed(
                             feed.getId(),
@@ -60,11 +61,15 @@ public final class GetUserFeedsMapper {
                             feed.isWeightHiddenFrom(viewerId) ? null : workout.maxWeight(),
                             workout.primaryMuscles(exerciseMuscles, muscles).stream()
                                     .map(muscle -> new Output.Feed.Muscle(
-                                            muscle.getId(), muscle.getName(), activationByMuscleId.get(muscle.getId())))
+                                            muscle.getId(),
+                                            muscle.getName(),
+                                            requireNonNull(activationByMuscleId.get(muscle.getId()))))
                                     .toList(),
                             workout.secondaryMuscles(exerciseMuscles, muscles).stream()
                                     .map(muscle -> new Output.Feed.Muscle(
-                                            muscle.getId(), muscle.getName(), activationByMuscleId.get(muscle.getId())))
+                                            muscle.getId(),
+                                            muscle.getName(),
+                                            requireNonNull(activationByMuscleId.get(muscle.getId()))))
                                     .toList(),
                             likeCountByFeedId.getOrDefault(feed.getId(), 0L),
                             likedFeedIdSet.contains(feed.getId()),

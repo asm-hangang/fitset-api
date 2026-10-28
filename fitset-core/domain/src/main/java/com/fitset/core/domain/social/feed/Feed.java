@@ -13,6 +13,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "feed")
@@ -29,7 +30,7 @@ public class Feed extends BaseEntity {
     private UUID workoutId;
 
     @Column(length = 500)
-    private String content;
+    private @Nullable String content;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -41,7 +42,7 @@ public class Feed extends BaseEntity {
     @Column(name = "hide_heart_rate", nullable = false)
     private boolean hideHeartRate;
 
-    public Feed(Workout workout, String content, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
+    public Feed(Workout workout, @Nullable String content, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
         if (content != null && content.length() > MAX_CONTENT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }

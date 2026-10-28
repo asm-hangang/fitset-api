@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
@@ -30,7 +31,7 @@ public class GetRoutinesUseCase {
 
     public record Input(
             UUID loginUserId,
-            Instant updatedSince,
+            @Nullable Instant updatedSince,
             int page,
             int limit
     ) {
@@ -47,9 +48,9 @@ public class GetRoutinesUseCase {
                 boolean isAiGenerated,
                 int exerciseCount,
                 int setCount,
-                Instant lastPerformedAt,
+                @Nullable Instant lastPerformedAt,
                 Instant updatedAt,
-                Instant deletedAt,
+                @Nullable Instant deletedAt,
                 List<Exercise> exercises
         ) {
 
@@ -75,7 +76,7 @@ public class GetRoutinesUseCase {
         return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
     }
 
-    private Slice<Routine> findRoutines(UUID loginUserId, Instant updatedSince, PageRequest pageRequest) {
+    private Slice<Routine> findRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageRequest pageRequest) {
         if (updatedSince == null) {
             return routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(loginUserId, pageRequest);
         }
