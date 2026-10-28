@@ -3,10 +3,9 @@ spring:
     name: fitset-api
 
   datasource:
-    url: jdbc:h2:mem:fitset;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+    url: jdbc:tc:mysql:8.4.10:///fitset?TC_DAEMON=true&TC_TMPFS=/var/lib/mysql:rw
+    username: test
+    password: test
 
   jpa:
     open-in-view: false

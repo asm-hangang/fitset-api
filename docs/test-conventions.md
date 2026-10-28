@@ -94,7 +94,7 @@ class CreateRoutineUseCaseTest {
 - `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc`로 HTTP 진입점부터 끝까지 확인한다.
 - 검증할 것: 요청 매핑·검증 실패(`400 INVALID_REQUEST`)·응답 포맷·상태 코드, 그리고 DB에 실제 반영되는지.
 - 모든 경우를 통합으로 덮지 않는다. **핵심 성공 경로와 주요 실패 케이스**만 최소한으로.
-- DB 는 H2 임베디드로 돈다(`fitset-api/src/test/resources/application.yaml`, `ddl-auto: create-drop`). 프로덕션은 MySQL 이므로, H2 가 흉내 내지 못하는 기능에 의존하는 쿼리가 생기면 Testcontainers 도입을 검토한다(별도 합의).
+- DB 는 운영과 같은 MySQL 8.4.10 컨테이너다(Testcontainers JDBC URL, `src/test/resources/application.yaml`, `ddl-auto: create-drop`). 통합·문서·리포지토리 슬라이스 테스트가 모두 같은 방식으로 띄우고, 한 테스트 JVM 이 컨테이너 하나를 나눠 쓴다. 로컬에서는 Docker 가 켜져 있어야 한다.
 
 ```java
 @SpringBootTest
