@@ -22,6 +22,19 @@ class AuthProviderTest {
         }
 
         @Test
+        void 대문자로_보내도_변환된다() {
+            assertThat(AuthProvider.from("KAKAO")).isEqualTo(AuthProvider.KAKAO);
+        }
+
+        @Test
+        void provider_가_없으면_AUTH_PROVIDER_UNSUPPORTED_예외() {
+            assertThatThrownBy(() -> AuthProvider.from(null))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.AUTH_PROVIDER_UNSUPPORTED);
+        }
+
+        @Test
         void 지원하지_않는_provider면_AUTH_PROVIDER_UNSUPPORTED_예외() {
             assertThatThrownBy(() -> AuthProvider.from("naver"))
                     .isInstanceOf(FitsetErrorResponseException.class)

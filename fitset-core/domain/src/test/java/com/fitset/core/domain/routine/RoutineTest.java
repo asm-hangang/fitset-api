@@ -1,7 +1,9 @@
 package com.fitset.core.domain.routine;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
@@ -142,6 +144,36 @@ class RoutineTest {
             Routine routine = 루틴(UUID.randomUUID());
 
             assertThatCode(routine::verifyNotDeleted).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    class 루틴을_고치면_이름과_종목_세트를_새_내용으로_바꾼다 {
+
+        @Test
+        void 새_루틴의_이름_AI_생성_여부_종목_세트를_그대로_옮긴다() {
+            // given
+            Routine routine = new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false);
+            routine.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 0);
+            UUID squatId = UUID.randomUUID();
+            UUID plankId = UUID.randomUUID();
+            Routine source = new Routine(UUID.randomUUID(), UUID.randomUUID(), "하체 루틴", true);
+            RoutineExercise squat = source.addExercise(squatId);
+            squat.addSet(new BigDecimal("100.00"), 5, 0);
+            squat.addSet(new BigDecimal("90.00"), 8, 0);
+            source.addExercise(plankId).addSet(BigDecimal.ZERO, 0, 60);
+
+            // when
+            routine.replaceWith(source);
+
+            // then
+            assertThat(routine.getName()).isEqualTo("하체 루틴");
+            assertThat(routine.isAiGenerated()).isTrue();
+            assertThat(routine.exerciseIds()).containsExactlyInAnyOrder(squatId, plankId);
+            assertThat(routine.setCount()).isEqualTo(3);
+            assertThat(routine.getExercises().getFirst().getSets())
+                    .extracting(RoutineSet::getDefaultWeight, RoutineSet::getTargetReps)
+                    .containsExactly(tuple(new BigDecimal("100.00"), 5), tuple(new BigDecimal("90.00"), 8));
         }
     }
 }

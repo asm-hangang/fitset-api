@@ -1,6 +1,7 @@
 package com.fitset.core.domain.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
@@ -128,6 +129,21 @@ class NotificationTest {
 
             // then
             assertThat(notification.getReadAt()).isEqualTo(first);
+        }
+
+        @Test
+        void 읽기_전엔_안_읽은_알림이다() {
+            Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
+
+            assertThat(notification.isRead()).isFalse();
+        }
+
+        @Test
+        void 받는_사람이면_통과한다() {
+            UUID followeeId = UUID.randomUUID();
+            Notification notification = Notification.follow(new Follow(UUID.randomUUID(), followeeId));
+
+            assertThatCode(() -> notification.verifyRecipient(followeeId)).doesNotThrowAnyException();
         }
 
         @Test

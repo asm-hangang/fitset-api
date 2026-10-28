@@ -77,6 +77,7 @@ class WorkoutExerciseSetTest {
         @Test
         void 비교할_값이_비면_기록으로_잡히지_않는다() {
             assertThat(set(ExerciseType.WEIGHT_AND_REPS, null, 10, 40).getRecordValue()).isNull();
+            assertThat(set(ExerciseType.REPS_ONLY, "10.00", null, 40).getRecordValue()).isNull();
             assertThat(set(ExerciseType.DURATION, "20.00", 5, null).getRecordValue()).isNull();
         }
     }

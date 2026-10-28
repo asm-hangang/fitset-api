@@ -58,6 +58,20 @@ class AppConfigTest {
         }
 
         @Test
+        void iOS_스토어_링크가_오백자를_넘으면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> AppConfig.initial().update("1.2.0", "1.2.0", null, "a".repeat(501), "업데이트해 주세요", CONSENT_VERSION))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 스토어_링크가_오백자면_바뀐다() {
+            assertThatCode(() -> AppConfig.initial().update("1.2.0", "1.2.0", "a".repeat(500), "a".repeat(500), "업데이트해 주세요", CONSENT_VERSION))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
         void 스토어_링크는_비워도_된다() {
             assertThatCode(() -> 바꾼다("1.2.0", "1.2.0", "업데이트해 주세요")).doesNotThrowAnyException();
         }
