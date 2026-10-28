@@ -4,6 +4,7 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.custom.FitsetServerErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.common.exception.errorcode.ErrorCode;
+import com.fitset.core.domain.common.exception.errorcode.ErrorType;
 import com.fitset.core.domain.common.exception.errorcode.ServerErrorCode;
 import com.fitset.core.infra.slack.SlackErrorNotifier;
 import jakarta.servlet.http.HttpServletRequest;
@@ -81,14 +82,25 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiError> clientError(ErrorCode code, List<FieldErrorDetail> details, Exception e) {
         log.warn("[{}] {}", code.name(), e.getMessage());
-        return ResponseEntity.status(code.getStatus())
+        return ResponseEntity.status(toHttpStatus(code.getType()))
                 .body(new ApiError(code.name(), code.getMessage(), details));
     }
 
     private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e, HttpServletRequest request) {
         log.error("[{}] {}", code.name(), e.getMessage(), e);
         slackErrorNotifier.notify(code, e, request);
-        return ResponseEntity.status(code.getStatus())
+        return ResponseEntity.status(toHttpStatus(code.getType()))
                 .body(new ApiError(code.name(), code.getMessage(), List.of()));
+    }
+
+    private HttpStatus toHttpStatus(ErrorType type) {
+        return switch (type) {
+            case INVALID_INPUT -> HttpStatus.BAD_REQUEST;
+            case UNAUTHENTICATED -> HttpStatus.UNAUTHORIZED;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case INTERNAL -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 }

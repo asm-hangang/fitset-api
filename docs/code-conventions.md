@@ -120,7 +120,7 @@ fitset-admin/src/main/java/com/fitset/admin
 
 - **`XxxUseCase`·`XxxService`·`domain/`은 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지. 유스케이스 `Input` 의 `jakarta.validation` 애너테이션은 웹이 아니라 검증 API 라 허용한다(§7).
 - **같은 대상이 jjwt도 참조하지 않는다.** `io.jsonwebtoken..`은 core 의 `infra/jwt/` 와 `infra/oauth/` 안에서만 쓰고, 실행 모듈은 jjwt 를 의존하지 않아 컴파일러가 막는다.
-- **`ErrorCode`는 `HttpStatus`를 갖는다.** 상태 코드 숫자를 직접 적으면 오타가 컴파일에 걸리지 않고 `404`·`403`의 뜻을 이름으로 읽을 수 없다. `ErrorCode`는 core 의 `common/exception`에 있고 엔티티는 enum 상수만 참조하므로, 도메인 코드가 `org.springframework.http`를 import 하는 일은 여전히 없다.
+- **`ErrorCode`는 `ErrorType`(에러의 종류)을 갖는다**(`INVALID_INPUT`·`UNAUTHENTICATED`·`FORBIDDEN`·`NOT_FOUND`·`CONFLICT`·`INTERNAL`). `fitset-core:domain` 은 `spring-web` 을 의존하지 않아 HTTP 상태를 모르고, infra 의 `GlobalExceptionHandler` 가 `toHttpStatus` switch 로 HTTP 상태를 정한다. switch 에 `default` 를 두지 않아 `ErrorType` 을 늘리고 매핑을 빠뜨리면 컴파일이 막는다. 다른 진입점(배치 등)이 생기면 그쪽이 제 매핑을 둔다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). 유스케이스·서비스·클라이언트 모두 구체 클래스다. **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `MediaConfig` 의 `MediaProperties`).
@@ -479,16 +479,16 @@ core.infra.web/                          fitset-core:infra — 실행 모듈이 
 
 ### 6.1 ErrorCode · ClientErrorCode · ServerErrorCode
 
-- 에러의 단일 원천. `code`(enum 이름) · 상태 코드 · 기본 메시지를 한 곳에 정의한다.
+- 에러의 단일 원천. `code`(enum 이름) · 에러 종류(`ErrorType`) · 기본 메시지를 한 곳에 정의한다.
 - 코드는 **`자원_문제`** (UPPER_SNAKE). 자원명은 리소스 네이밍을 그대로 대문자화(리소스 `routines` → `ROUTINE_*`).
-- 신규 에러는 **상태 코드에 맞는 enum 쪽에** 추가하고, [api-conventions.md](./api-conventions.md)의 에러 코드 작성 규칙을 따른다. 두 enum 에 같은 이름을 두지 않는다 — 응답의 `code` 는 enum 이름이라 겹치면 클라이언트가 구분할 수 없다.
+- 신규 에러는 **에러 종류에 맞는 enum 쪽에**(서버 오류 `INTERNAL` 은 `ServerErrorCode`) 추가하고, [api-conventions.md](./api-conventions.md)의 에러 코드 작성 규칙을 따른다. 두 enum 에 같은 이름을 두지 않는다 — 응답의 `code` 는 enum 이름이라 겹치면 클라이언트가 구분할 수 없다.
 
 ```java
 public interface ErrorCode {
 
     String name();
 
-    HttpStatus getStatus();
+    ErrorType getType();
 
     String getMessage();
 }
@@ -497,12 +497,12 @@ public interface ErrorCode {
 @RequiredArgsConstructor
 public enum ClientErrorCode implements ErrorCode {
 
-    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청값이 올바르지 않습니다."),
-    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증에 실패했습니다."),
-    ROUTINE_NOT_FOUND(HttpStatus.NOT_FOUND, "루틴을 찾을 수 없습니다."),
-    ROUTINE_FORBIDDEN(HttpStatus.FORBIDDEN, "해당 루틴에 접근할 수 없습니다.");
+    INVALID_REQUEST(ErrorType.INVALID_INPUT, "요청값이 올바르지 않습니다."),
+    UNAUTHORIZED(ErrorType.UNAUTHENTICATED, "인증에 실패했습니다."),
+    ROUTINE_NOT_FOUND(ErrorType.NOT_FOUND, "루틴을 찾을 수 없습니다."),
+    ROUTINE_FORBIDDEN(ErrorType.FORBIDDEN, "해당 루틴에 접근할 수 없습니다.");
 
-    private final HttpStatus status;
+    private final ErrorType type;
     private final String message;
 }
 
@@ -510,9 +510,9 @@ public enum ClientErrorCode implements ErrorCode {
 @RequiredArgsConstructor
 public enum ServerErrorCode implements ErrorCode {
 
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.");
+    INTERNAL_ERROR(ErrorType.INTERNAL, "서버 내부 오류가 발생했습니다.");
 
-    private final HttpStatus status;
+    private final ErrorType type;
     private final String message;
 }
 ```
@@ -574,14 +574,25 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiError> clientError(ErrorCode code, List<FieldErrorDetail> details, Exception e) {
         log.warn("[{}] {}", code.name(), e.getMessage());
-        return ResponseEntity.status(code.getStatus())
+        return ResponseEntity.status(toHttpStatus(code.getType()))
                 .body(new ApiError(code.name(), code.getMessage(), details));
     }
 
     private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e) {
         log.error("[{}] {}", code.name(), e.getMessage(), e);
-        return ResponseEntity.status(code.getStatus())
+        return ResponseEntity.status(toHttpStatus(code.getType()))
                 .body(new ApiError(code.name(), code.getMessage(), List.of()));
+    }
+
+    private HttpStatus toHttpStatus(ErrorType type) {
+        return switch (type) {
+            case INVALID_INPUT -> HttpStatus.BAD_REQUEST;
+            case UNAUTHENTICATED -> HttpStatus.UNAUTHORIZED;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case INTERNAL -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 }
 ```

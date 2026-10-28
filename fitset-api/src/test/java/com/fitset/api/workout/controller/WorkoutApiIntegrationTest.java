@@ -1211,6 +1211,20 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 막대_칸의_최저가_비면_400_INVALID_REQUEST() throws Exception {
+            UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(post("/api/v1/workouts")
+                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(heartRateBody(bench.getId(), "{ \"min\": null, \"max\": 150 }, " + bars(39),
+                                    "0, 600, 1800, 900, 300", "false")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+
+        @Test
         void 구간이_5개가_아니면_400_INVALID_REQUEST() throws Exception {
             UUID userId = UserPersister.persistProfile(em, UUID.randomUUID()).getUserId();
             Exercise bench = ExercisePersister.persistBenchPress(em);
