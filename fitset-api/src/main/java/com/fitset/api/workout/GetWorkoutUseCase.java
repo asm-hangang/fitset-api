@@ -12,7 +12,7 @@ import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.social.block.BlockRepository;
-import com.fitset.core.domain.social.comment.CommentLikeCount;
+import com.fitset.core.domain.social.comment.CommentLikeCounts;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
@@ -231,7 +231,7 @@ public class GetWorkoutUseCase {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
         long likeCount = feedLikeRepository.countByFeedId(feed.getId());
         boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId);
-        List<CommentLikeCount> commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
+        CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
         List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId);
 
         return GetWorkoutMapper.toFeed(feed, workout, exerciseMuscles, muscles, comments, participants,

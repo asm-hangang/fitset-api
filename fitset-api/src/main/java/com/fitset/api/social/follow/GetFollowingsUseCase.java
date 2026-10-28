@@ -4,7 +4,7 @@ import com.fitset.api.social.follow.mapper.GetFollowingsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.follow.Follow;
 import com.fitset.core.domain.social.follow.FollowRepository;
-import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.social.follow.FollowerCounts;
 import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
@@ -54,7 +54,7 @@ public class GetFollowingsUseCase {
 
         List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
-        List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(followeeIds);
+        FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(followeeIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), followeeIds);
 
         return GetFollowingsMapper.toOutput(followeeIds, profiles, followerCounts, followedUserIds, follows.hasNext());

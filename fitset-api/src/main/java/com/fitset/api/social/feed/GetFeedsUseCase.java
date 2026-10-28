@@ -10,7 +10,7 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
-import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -117,8 +117,8 @@ public class GetFeedsUseCase {
         Set<UUID> feedAuthorIds = authorIdsOf(feeds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(feedAuthorIds);
 
-        List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
-        List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
+        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
+        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds.getContent());
 
         return GetFeedsMapper.toOutput(

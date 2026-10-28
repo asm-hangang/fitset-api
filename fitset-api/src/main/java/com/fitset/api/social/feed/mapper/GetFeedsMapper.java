@@ -8,7 +8,7 @@ import com.fitset.api.social.feed.GetFeedsUseCase.Output;
 import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.social.feed.Feed;
-import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.workout.Workout;
 import java.util.List;
@@ -28,15 +28,13 @@ public final class GetFeedsMapper {
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             List<UserProfile> authors,
-            List<FeedCount> likeCounts,
-            List<FeedCount> commentCounts,
+            FeedCounts likeCounts,
+            FeedCounts commentCounts,
             List<UUID> likedFeedIds,
             boolean hasNext
     ) {
         Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> profileByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Long> likeCountByFeedId = likeCounts.stream().collect(toMap(FeedCount::feedId, FeedCount::count));
-        Map<UUID, Long> commentCountByFeedId = commentCounts.stream().collect(toMap(FeedCount::feedId, FeedCount::count));
         Set<UUID> likedFeedIdSet = Set.copyOf(likedFeedIds);
 
         return new Output(feeds.stream()
@@ -71,9 +69,9 @@ public final class GetFeedsMapper {
                                             muscle.getName(),
                                             requireNonNull(activationByMuscleId.get(muscle.getId()))))
                                     .toList(),
-                            likeCountByFeedId.getOrDefault(feed.getId(), 0L),
+                            likeCounts.countOf(feed.getId()),
                             likedFeedIdSet.contains(feed.getId()),
-                            commentCountByFeedId.getOrDefault(feed.getId(), 0L),
+                            commentCounts.countOf(feed.getId()),
                             feed.getCreatedAt());
                 })
                 .toList(),

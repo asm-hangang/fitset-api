@@ -10,6 +10,7 @@ import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.follow.FollowRepository;
 import com.fitset.core.domain.social.follow.FollowerCount;
+import com.fitset.core.domain.social.follow.FollowerCounts;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.Set;
@@ -79,7 +80,7 @@ class GetRecommendedUsersUseCaseTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(popular, newcomer)))
                     .willReturn(List.of(UserProfileFixture.profile(newcomer, "신입"), UserProfileFixture.profile(popular, "인기인")));
             given(followRepository.countFollowersByUserIdIn(List.of(popular, newcomer)))
-                    .willReturn(List.of(new FollowerCount(popular, 120L)));
+                    .willReturn(new FollowerCounts(List.of(new FollowerCount(popular, 120L))));
 
             // when
             GetRecommendedUsersUseCase.Output output =

@@ -14,6 +14,7 @@ import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedCount;
+import com.fitset.core.domain.social.feed.FeedCounts;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -80,8 +81,8 @@ class AdminGetLatestFeedsUseCaseTest {
                     .willReturn(List.of(popularWorkout, quietWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(author, author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));
-            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(List.of(new FeedCount(popularFeed.getId(), 7)));
-            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(List.of(new FeedCount(popularFeed.getId(), 4)));
+            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 7))));
+            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 4))));
 
             // when
             AdminGetLatestFeedsUseCase.Output output = adminGetLatestFeedsUseCase.execute(input);
