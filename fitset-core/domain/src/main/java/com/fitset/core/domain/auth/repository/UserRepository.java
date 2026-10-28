@@ -2,6 +2,8 @@ package com.fitset.core.domain.auth.repository;
 
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.SocialUser;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +15,11 @@ import org.springframework.data.repository.query.Param;
 public interface UserRepository extends Repository<SocialUser, UUID> {
 
     Optional<SocialUser> findById(UUID id);
+
+    default SocialUser getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
 
     @Query("""
             select u

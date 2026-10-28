@@ -23,8 +23,7 @@ public class SocialUserService {
     }
 
     public UserProfile getReachableProfile(UUID loginUserId, UUID userId) {
-        UserProfile profile = userProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+        UserProfile profile = userProfileRepository.getByUserId(userId);
         if (blockRepository.existsBetween(loginUserId, userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
         }

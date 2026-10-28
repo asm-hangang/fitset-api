@@ -1,7 +1,5 @@
 package com.fitset.admin.exercise.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
@@ -29,8 +27,7 @@ public class AdminUpdateEquipmentThumbnailUseCase {
     }
 
     public void execute(Input input) {
-        EquipmentCategory equipment = equipmentCategoryRepository.findById(input.equipmentId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
+        EquipmentCategory equipment = equipmentCategoryRepository.getById(input.equipmentId());
         ImageType type = ImageType.fromContentType(input.contentType());
         String previousKey = equipment.getThumbnailKey();
         equipment.changeThumbnail(mediaStorage.upload(DIRECTORY, type, input.content()));

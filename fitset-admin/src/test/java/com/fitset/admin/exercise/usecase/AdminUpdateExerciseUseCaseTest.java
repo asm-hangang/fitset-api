@@ -28,6 +28,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -36,7 +37,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AdminUpdateExerciseUseCaseTest {
 
-    @Mock ExerciseRepository exerciseRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
     @Mock EquipmentCategoryRepository equipmentCategoryRepository;

@@ -1,5 +1,7 @@
 package com.fitset.core.domain.social.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedVisibility;
 import java.util.Collection;
@@ -42,6 +44,11 @@ public interface FeedRepository extends Repository<Feed, UUID> {
     Slice<Feed> findLatestPage(Pageable pageable);
 
     Optional<Feed> findById(UUID id);
+
+    default Feed getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
 
     List<Feed> findAllByIdIn(Collection<UUID> ids);
 

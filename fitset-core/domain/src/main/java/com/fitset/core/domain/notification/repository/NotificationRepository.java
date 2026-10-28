@@ -1,5 +1,7 @@
 package com.fitset.core.domain.notification.repository;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.notification.Notification;
 import java.time.Instant;
 import java.util.Optional;
@@ -16,6 +18,11 @@ public interface NotificationRepository extends Repository<Notification, UUID> {
     Slice<Notification> findAllByRecipientIdOrderByCreatedAtDescIdDesc(UUID recipientId, Pageable pageable);
 
     Optional<Notification> findById(UUID id);
+
+    default Notification getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_NOT_FOUND));
+    }
 
     long countByRecipientIdAndReadAtIsNull(UUID recipientId);
 

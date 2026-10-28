@@ -1,7 +1,5 @@
 package com.fitset.admin.report.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.repository.ReportRepository;
@@ -30,8 +28,7 @@ public class AdminUpdateReportUseCase {
     }
 
     public void execute(Input input) {
-        Report report = reportRepository.findById(input.reportId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.REPORT_NOT_FOUND));
+        Report report = reportRepository.getById(input.reportId());
         report.verifyReceived();
 
         reportRepository.findAllByTargetTypeAndTargetIdAndStatus(

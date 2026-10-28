@@ -7,8 +7,6 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.admin.exercise.usecase.output.EquipmentSummaryOutput;
 import com.fitset.admin.exercise.usecase.output.InstructionOutput;
 import com.fitset.admin.exercise.usecase.output.MuscleSummaryOutput;
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
@@ -81,10 +79,8 @@ public class AdminGetExerciseUseCase {
     }
 
     public Output execute(Input input) {
-        Exercise exercise = exerciseRepository.findById(input.exerciseId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
-        EquipmentCategory equipment = equipmentCategoryRepository.findById(exercise.getEquipmentId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
+        Exercise exercise = exerciseRepository.getById(input.exerciseId());
+        EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
 
         return Output.of(

@@ -26,13 +26,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class GetExerciseUseCaseTest {
 
-    @Mock
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
     ExerciseRepository exerciseRepository;
 
     @Mock
@@ -41,7 +42,7 @@ class GetExerciseUseCaseTest {
     @Mock
     MuscleCategoryRepository muscleCategoryRepository;
 
-    @Mock
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
     EquipmentCategoryRepository equipmentCategoryRepository;
 
     GetExerciseUseCase getExerciseUseCase;

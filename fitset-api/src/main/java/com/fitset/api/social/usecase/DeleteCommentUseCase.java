@@ -1,7 +1,5 @@
 package com.fitset.api.social.usecase;
 
-import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
-import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.notification.repository.NotificationRepository;
 import com.fitset.core.domain.social.Feed;
 import com.fitset.core.domain.social.FeedComment;
@@ -31,10 +29,8 @@ public class DeleteCommentUseCase {
     }
 
     public void execute(Input input) {
-        Feed feed = feedRepository.findById(input.feedId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-        FeedComment comment = feedCommentRepository.findByIdAndFeedId(input.commentId(), input.feedId())
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+        Feed feed = feedRepository.getById(input.feedId());
+        FeedComment comment = feedCommentRepository.getByIdAndFeedId(input.commentId(), input.feedId());
         comment.verifyRemovableBy(input.loginUserId(), feed);
 
         feedCommentLikeRepository.deleteAllByCommentId(input.commentId());
