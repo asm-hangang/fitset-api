@@ -92,10 +92,12 @@ public class CreateWorkoutUseCase {
             created.get().verifyNotDeleted();
             return new Output(created.get().getId());
         }
+
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         verifyLinkedRoutineExists(input.routineId());
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+
         Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
         Workout workout = workoutRepository.save(newWorkout);
 

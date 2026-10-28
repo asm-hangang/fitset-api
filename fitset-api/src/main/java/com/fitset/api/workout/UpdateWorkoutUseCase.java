@@ -56,9 +56,11 @@ public class UpdateWorkoutUseCase {
     public void execute(Input input) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
         workout.verifyOwner(input.loginUserId());
+
         verifyLinkedRoutineExists(input.routineId());
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+
         Workout replacement = UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId());
 
         workout.replaceWith(replacement);

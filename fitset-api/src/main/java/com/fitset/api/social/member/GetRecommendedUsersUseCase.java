@@ -47,6 +47,7 @@ public class GetRecommendedUsersUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UUID> userIds = followRepository.findRecommendedUserIds(input.loginUserId(), pageRequest);
+
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds.getContent());
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds.getContent());
 

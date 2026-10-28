@@ -30,6 +30,7 @@ public class CreateFollowUseCase {
     public void execute(Input input) {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
+
         if (followRepository.existsByFollowerIdAndFolloweeId(input.loginUserId(), input.userId())) {
             return;
         }

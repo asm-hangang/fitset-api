@@ -60,6 +60,7 @@ public class GetWorkoutsUseCase {
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
                 input.loginUserId(), input.yearMonth(), input.routineId(), input.updatedSince(),
                 pageQuery);
+
         List<UUID> routineIds = linkedRoutineIdsOf(workouts);
         List<Routine> routines = routineRepository.findAllByIdIn(routineIds);
 

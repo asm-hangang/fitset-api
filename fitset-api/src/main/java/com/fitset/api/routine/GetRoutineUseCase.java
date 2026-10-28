@@ -57,6 +57,7 @@ public class GetRoutineUseCase {
     public Output execute(Input input) {
         Routine routine = routineRepository.getByIdAndDeletedAtIsNull(input.routineId());
         routine.verifyOwner(input.loginUserId());
+
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
 
         return GetRoutineMapper.toOutput(routine, exercises);

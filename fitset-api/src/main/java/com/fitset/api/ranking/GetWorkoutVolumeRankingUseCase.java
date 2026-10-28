@@ -57,10 +57,12 @@ public class GetWorkoutVolumeRankingUseCase {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         PaginationResponse<UserVolume> volumes = workoutVolumeRankingQueryDslRepository.findPage(
                 window,
                 audience,
                 pageQuery);
+
         List<UUID> userIds = userIdsOf(volumes);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 

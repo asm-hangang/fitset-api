@@ -51,9 +51,11 @@ public class GetUsersUseCase {
         if (input.nickname().isBlank()) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameContaining(
                 input.nickname().strip(), input.loginUserId(), pageRequest);
+
         List<UUID> userIds = userIdsOf(profiles);
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(userIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), userIds);

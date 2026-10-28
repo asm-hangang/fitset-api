@@ -59,6 +59,7 @@ public class AdminGetReportsUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Report> reports = reportRepository.findPageByStatus(input.status(), pageRequest);
+
         List<UUID> reporterIds = reporterIdsOf(reports);
         List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 

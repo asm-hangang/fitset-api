@@ -37,11 +37,13 @@ public class GetMyWorkoutDurationRankUseCase {
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(input.loginUserId(), window);
         int participantCount = workoutDurationRankingQueryDslRepository.countParticipants(window, audience);
         if (duration == null) {
             return new Output(null, 0, participantCount);
         }
+
         int rank = rankOf(input.loginUserId(), duration, window, audience);
 
         return new Output(

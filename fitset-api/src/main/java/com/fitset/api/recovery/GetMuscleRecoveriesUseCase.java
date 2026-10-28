@@ -52,12 +52,15 @@ public class GetMuscleRecoveriesUseCase {
         Instant now = Instant.now();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         RecoveryWindow window = RecoveryWindow.of(muscles, now);
+
         List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(
                 input.loginUserId(), window);
         List<UUID> exerciseIds = exerciseIdsOf(loads);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+
         UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
+
         List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now);
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(fatigues, capacity, now);
 

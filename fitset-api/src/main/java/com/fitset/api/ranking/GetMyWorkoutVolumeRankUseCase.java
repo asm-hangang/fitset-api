@@ -41,12 +41,14 @@ public class GetMyWorkoutVolumeRankUseCase {
     public Output execute(Input input) {
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(input.loginUserId(), window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
         if (volume == null) {
             BigDecimal unrankedVolume = scaled(BigDecimal.ZERO);
             return new Output(null, unrankedVolume, participantCount);
         }
+
         int rank = rankOf(input.loginUserId(), volume, window, audience);
         BigDecimal scaledVolume = scaled(volume);
 

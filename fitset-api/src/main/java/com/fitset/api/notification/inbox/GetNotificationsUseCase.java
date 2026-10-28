@@ -81,15 +81,20 @@ public class GetNotificationsUseCase {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Notification> notifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
                 input.loginUserId(), pageRequest);
+
         List<UUID> feedIds = referencedFeedIdsOf(notifications);
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
+
         List<UUID> workoutIds = workoutIdsOf(feeds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+
         List<UUID> actorIds = actorIdsOf(notifications);
         List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIds);
+
         List<UUID> commentIds = referencedCommentIdsOf(notifications);
         List<FeedComment> comments = feedCommentRepository.findAllByIdIn(commentIds);
 

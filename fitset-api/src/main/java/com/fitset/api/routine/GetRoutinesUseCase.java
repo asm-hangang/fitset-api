@@ -65,8 +65,10 @@ public class GetRoutinesUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Routine> routines = findRoutines(input.loginUserId(), input.updatedSince(), pageRequest);
+
         List<UUID> routineIds = routineIdsOf(routines);
         List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
+
         Set<UUID> exerciseIds = exerciseIdsOf(routines);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
 

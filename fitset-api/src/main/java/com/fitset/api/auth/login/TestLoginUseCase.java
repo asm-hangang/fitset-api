@@ -34,6 +34,7 @@ public class TestLoginUseCase {
     public Output execute() {
         SocialUser user = userRepository.getByProviderAndProviderUserId(
                 AuthProvider.KAKAO, testLoginProperties.providerUserId());
+
         AuthToken token = tokenIssueService.issue(user.getId());
 
         return new Output(TOKEN_TYPE, token.accessToken(), token.refreshToken(), token.accessTokenExpiresIn());

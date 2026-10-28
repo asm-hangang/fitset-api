@@ -49,6 +49,7 @@ public class AdminGetUsersUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<SocialUser> users = userRepository.findPageByKeyword(input.keyword(), pageRequest);
+
         List<UUID> userIds = userIdsOf(users);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 

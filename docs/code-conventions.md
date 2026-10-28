@@ -73,7 +73,6 @@ fitset-api/src/main/java/com/fitset/api
 │   │                 service/TokenIssueService(토큰 발급 — 로그인·테스트 로그인)
 │   ├── withdrawal/   회원 탈퇴 — WithdrawalController
 │   └── consent/      동의 조회·변경 — ConsentController
-│                     service/ConsentRecordService(동의 기록 — login 도 쓴다)
 ├── user/             유스케이스가 많아 하위 패키지로 나눈다. 하위 패키지마다 feature 와 같은 모양
 │   ├── profile/      내 프로필 조회·생성·수정 — ProfileController
 │   ├── body/         체중 기록 — BodyWeightController
@@ -265,7 +264,7 @@ public class RoutineController {
     - **`Input`·`Output` 은 메서드 없는 순수 DTO 다.** 정적 팩토리(`of`)·변환(`toRoutine`·`addTo`)·계산(`exerciseIds()`)·상수를 두지 않는다. 변환은 아래 두 자리 중 하나가 한다.
     - **값을 옮기기만 하면 `execute()` 가 `new` 로 한다.** 읽은 엔티티의 필드를 `new Output(...)` 으로 옮기거나(`GetProfileUseCase`), 입력으로 엔티티 하나를 만든다(`new FeedComment(input.feedId(), input.loginUserId(), input.content())`). `Optional.map` 으로 하나를 옮기는 것까지는 여기 둔다(`AdminGetUserUseCase` 의 `Output.Profile`).
     - **컬렉션을 변환해야 하면 매퍼로 뺀다.** `Output` 이나 엔티티를 만들려고 `stream()`·`toMap`·`IntStream` 이 필요하면 그 변환은 매퍼가 한다 — 목록 응답(`items`)은 전부, 역할별 근육 고르기·설명 순서 정렬도, 종목 → 세트 엔티티 트리도 매퍼다. 조회 키를 뽑는 stream(`routines.getContent().stream().map(Routine::getId)`)은 유스케이스의 private 메서드(`routineIdsOf(routines)`)가 한다 — `execute()` 에는 stream 이 남지 않는다. 매퍼가 있으면 그 유스케이스의 변환(생략 값 보정·같은 입력에서 나오는 다른 엔티티)도 매퍼에 모은다(`CreateWorkoutMapper.toWorkout`·`toHeartRate`·`toFeed`).
-    - **`Input`·`Output` 은 유스케이스마다 제 것이다. 하위 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `Input.Exercise` 를 둔다. 서비스는 유스케이스의 record 를 받지 않고 값을 받는다(`consentRecordService.record(userId, version, ageOver14, …)`) — 서비스가 유스케이스 record 를 알면 의존이 거꾸로 흐른다.
+    - **`Input`·`Output` 은 유스케이스마다 제 것이다. 하위 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `Input.Exercise` 를 둔다. 서비스는 유스케이스의 record 를 받지 않고 값을 받는다(`rankingAudienceService.audienceOf(input.scope(), input.loginUserId())`) — 서비스가 유스케이스 record 를 알면 의존이 거꾸로 흐른다.
   - **매퍼**
     - **유스케이스와 짝으로 그 유스케이스 옆 `mapper/` 에 둔다** — `workout/GetWorkoutUseCase` ↔ `workout/mapper/GetWorkoutMapper`(관리자 모듈은 `usecase/mapper/`). 매퍼는 그 유스케이스 하나만 쓴다.
     - **`final class` + `private` 생성자 + `public static` 메서드.** 상태도 빈도 없다. 패키지가 갈리고, 테스트 픽스처도 프로덕션과 같은 길로 엔티티를 만들어야 해서 메서드는 `public` 이다.
@@ -279,6 +278,7 @@ public class RoutineController {
     - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`·`exerciseIdsOf(input.exercises())`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다).
     - 대상마다 다른 조립(`CreateReportUseCase.reportOnFeed`·`reportOnComment`·`reportOnUser`), 한 묶음의 여러 줄 삭제(`WithdrawUseCase.deleteAllDataOf`·`DeleteWorkoutUseCase.deleteFeed`), `Optional` 사슬·삼항·널 검사로 값 하나를 고르는 것(`GetWorkoutUseCase.bodyWeightAt`·`heartRateVisibleTo`·`weightHiddenFrom`), 조건에 따라 쿼리를 고르는 것(`GetRoutinesUseCase.findRoutines` — `updatedSince` 가 있으면 동기화 쿼리), 값이 있을 때만 하는 검증(`verifyLinkedRoutineExists`), 계산(`rankOf` — 앞선 사람 수 + 1), 조건부로만 읽는 묶음(`GetWorkoutUseCase.feedOf`).
     - **인자는 쓰는 값만 받는다.** `Input` 을 통째로 넘기지 않고 꺼내 넘긴다 — `findRoutines(input.loginUserId(), input.updatedSince(), pageRequest)`·`verifyLinkedRoutineExists(input.routineId())`·`exerciseIdsOf(input.exercises())`. 입력 필드를 거의 다 쓰는 조립(`CreateReportUseCase.reportOnFeed(input)`)만 `Input` 을 받는다.
+    - **의미 단위마다 빈 줄로 나눈다.** 대상 읽기·검증 / 딸린 데이터 읽기(하나씩) / 계산·조립 / 저장·부수 효과 / 반환 사이에 빈 줄을 둔다. 조회 키를 뽑는 줄은 그 키로 읽는 줄에 붙이고, 같은 단위인데 떨어져 있으면 옮겨 붙인다(`feedIds` 는 좋아요·댓글 수를 세는 줄 바로 위). 조기 종료 `if` 블록 뒤에도 빈 줄을 둔다.
     - private 메서드는 `execute()` 아래에 부르는 순서대로 둔다. 서비스·리포지토리처럼 다른 유스케이스가 부를 자리가 아니라 이 흐름의 문장에 붙인 이름이다.
   - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`feedVisibilityService.getVisibleFeed`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 유스케이스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 유스케이스에 남는 분기는 "이미 만든 게 있으면 그걸 돌려준다"·"알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**까지다. 값을 고르는 분기(어느 쿼리로 읽을지, 숨길지)는 private 메서드에 이름을 붙여 둔다.
 - **하지 말 것**

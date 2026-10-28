@@ -48,8 +48,10 @@ public class GetFollowersUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         userProfileRepository.verifyExistsByUserId(input.userId());
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Follow> follows = followRepository.findFollowerPage(input.userId(), pageRequest);
+
         List<UUID> followerIds = followerIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
         List<FollowerCount> followerCounts = followRepository.countFollowersByUserIdIn(followerIds);

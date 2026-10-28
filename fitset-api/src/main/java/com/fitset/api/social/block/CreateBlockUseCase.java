@@ -26,6 +26,7 @@ public class CreateBlockUseCase {
     @Transactional
     public void execute(Input input) {
         userProfileRepository.verifyExistsByUserId(input.userId());
+
         if (blockRepository.existsByBlockerIdAndBlockedId(input.loginUserId(), input.userId())) {
             return;
         }

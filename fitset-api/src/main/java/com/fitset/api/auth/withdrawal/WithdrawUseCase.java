@@ -68,6 +68,7 @@ public class WithdrawUseCase {
         Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(userId);
 
         deleteAllDataOf(userId);
+
         user.ifPresent(this::unlinkIfKakao);
         appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
     }

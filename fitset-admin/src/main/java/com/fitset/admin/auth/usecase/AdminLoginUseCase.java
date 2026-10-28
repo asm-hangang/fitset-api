@@ -35,6 +35,7 @@ public class AdminLoginUseCase {
     public Output execute(Input input) {
         AdminAccount admin = adminAccountRepository.getByLoginId(input.loginId());
         admin.verifyPassword(input.password(), passwordEncoder);
+
         String accessToken = jwtProvider.createAdminAccessToken(admin.getId());
 
         return new Output(

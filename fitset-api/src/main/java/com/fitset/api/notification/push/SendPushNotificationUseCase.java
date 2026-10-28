@@ -50,6 +50,7 @@ public class SendPushNotificationUseCase {
         if (!setting.allowsPush(notification.getType())) {
             return;
         }
+
         List<PushToken> pushTokens = pushTokenRepository.findAllByUserId(notification.getRecipientId());
         List<String> tokens = tokenValuesOf(pushTokens);
         if (tokens.isEmpty()) {
@@ -59,9 +60,11 @@ public class SendPushNotificationUseCase {
         UserProfile actor = userProfileRepository.getByUserId(notification.getActorId());
         FeedComment comment = commentOf(notification);
         Workout workout = workoutOf(notification);
+
         UUID workoutId = idOf(workout);
         String workoutTitle = titleOf(workout);
         PushMessage message = PushMessage.of(notification, actor, workoutId, workoutTitle, comment);
+
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
         pushTokenRepository.deleteAllByTokenIn(invalidTokens);

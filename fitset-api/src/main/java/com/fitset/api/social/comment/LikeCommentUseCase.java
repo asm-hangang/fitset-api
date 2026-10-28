@@ -35,6 +35,7 @@ public class LikeCommentUseCase {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         feedVisibilityService.getVisibleFeed(input.loginUserId(), input.feedId());
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(input.commentId(), input.feedId());
+
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(input.commentId(), input.loginUserId())) {
             return;
         }

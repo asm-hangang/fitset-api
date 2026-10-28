@@ -18,6 +18,7 @@ public class NotifyCommentLikedUseCase {
     @Transactional
     public void execute(CommentLikedEvent event) {
         Notification notification = Notification.commentLike(event.comment(), event.userId());
+
         if (!notification.isSelfAction()) {
             notificationRepository.save(notification);
         }

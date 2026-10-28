@@ -99,17 +99,22 @@ public class GetFeedsUseCase {
     public Output execute(Input input) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(input.loginUserId());
         List<UUID> authorIds = timelineAuthorIdsOf(input.loginUserId(), followeeIds);
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<UUID> feedIds = feedRepository.findTimelineIdPage(
                 input.loginUserId(), authorIds, FeedVisibility.PRIVATE, pageRequest);
         List<Feed> feeds = feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds.getContent());
+
         List<UUID> workoutIds = workoutIdsOf(feeds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+
         Set<UUID> feedAuthorIds = authorIdsOf(feeds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(feedAuthorIds);
+
         List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
         List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds.getContent());

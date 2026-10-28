@@ -43,8 +43,8 @@ public class CreateProfileUseCase {
     @Transactional
     public Output execute(Input input) {
         userProfileRepository.verifyMyProfileNotExists(input.loginUserId());
-        bodyWeightHistoryRepository.save(new BodyWeightHistory(input.loginUserId(), input.weight(), Instant.now()));
 
+        bodyWeightHistoryRepository.save(new BodyWeightHistory(input.loginUserId(), input.weight(), Instant.now()));
         UserProfile profile = userProfileRepository.save(new UserProfile(
                 input.loginUserId(),
                 input.nickname(),

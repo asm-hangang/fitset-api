@@ -69,14 +69,18 @@ public class AdminGetLatestFeedsUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Feed> feeds = feedRepository.findLatestPage(pageRequest);
-        List<UUID> feedIds = feedIdsOf(feeds);
+
         List<UUID> workoutIds = workoutIdsOf(feeds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+
         List<UUID> authorIds = authorIdsOf(feeds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
+
+        List<UUID> feedIds = feedIdsOf(feeds);
         List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
         List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
 

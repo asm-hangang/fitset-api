@@ -52,9 +52,11 @@ public class AdminUpdateExerciseUseCase {
     @Transactional
     public void execute(Input input) {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
+
         equipmentCategoryRepository.verifyExistsById(input.equipmentId());
         Set<UUID> muscleIds = targetMuscleIdsOf(input.primaryMuscleIds(), input.secondaryMuscleIds());
         muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
+
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
         List<Instruction> instructions = AdminUpdateExerciseMapper.toInstructions(input);

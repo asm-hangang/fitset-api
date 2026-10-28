@@ -62,8 +62,10 @@ public class AdminGetExercisesUseCase {
     @Transactional(readOnly = true)
     public Output execute() {
         List<Exercise> exercises = exerciseRepository.findAll();
+
         List<UUID> exerciseIds = exerciseIdsOf(exercises);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 

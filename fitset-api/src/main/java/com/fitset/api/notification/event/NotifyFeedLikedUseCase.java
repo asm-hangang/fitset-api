@@ -18,6 +18,7 @@ public class NotifyFeedLikedUseCase {
     @Transactional
     public void execute(FeedLikedEvent event) {
         Notification notification = Notification.feedLike(event.feed(), event.userId());
+
         if (!notification.isSelfAction()) {
             notificationRepository.save(notification);
         }

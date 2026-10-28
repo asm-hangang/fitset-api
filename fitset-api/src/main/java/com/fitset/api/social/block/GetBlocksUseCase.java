@@ -47,6 +47,7 @@ public class GetBlocksUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Block> blocks = blockRepository.findPageByBlockerId(input.loginUserId(), pageRequest);
+
         List<UUID> blockedIds = blockedIdsOf(blocks);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 

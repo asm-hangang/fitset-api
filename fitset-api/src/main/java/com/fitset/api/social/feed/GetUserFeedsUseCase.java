@@ -96,16 +96,20 @@ public class GetUserFeedsUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         UserProfile author = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
+
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         boolean mine = input.userId().equals(input.loginUserId());
         List<FeedVisibility> visibilities = FeedVisibility.visibleTo(mine);
         Slice<Feed> feeds = feedRepository.findPageByUserId(input.userId(), visibilities, pageRequest);
-        List<UUID> feedIds = feedIdsOf(feeds);
+
         List<UUID> workoutIds = workoutIdsOf(feeds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+
+        List<UUID> feedIds = feedIdsOf(feeds);
         List<FeedCount> likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
         List<FeedCount> commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(input.loginUserId(), feedIds);

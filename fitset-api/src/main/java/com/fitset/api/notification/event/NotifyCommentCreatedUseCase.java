@@ -18,6 +18,7 @@ public class NotifyCommentCreatedUseCase {
     @Transactional
     public void execute(CommentCreatedEvent event) {
         Notification notification = Notification.comment(event.feed(), event.comment());
+
         if (!notification.isSelfAction()) {
             notificationRepository.save(notification);
         }

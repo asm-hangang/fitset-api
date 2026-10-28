@@ -154,11 +154,14 @@ public class GetWorkoutUseCase {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(input.workoutId());
         Feed feed = feedRepository.findByWorkoutId(input.workoutId()).orElse(null);
         verifyReadable(workout, feed, input.loginUserId());
+
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
         BigDecimal bodyWeight = bodyWeightAt(workout);
         WorkoutHeartRate heartRate = heartRateVisibleTo(input.workoutId(), feed, input.loginUserId());
         List<WorkoutExerciseSet> personalRecords = workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises);
+
         Output.Feed feedOutput = feedOf(feed, workout, input.loginUserId());
+
         boolean weightHidden = weightHiddenFrom(feed, input.loginUserId());
         boolean owner = workout.getUserId().equals(input.loginUserId());
 

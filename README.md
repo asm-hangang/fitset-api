@@ -92,7 +92,7 @@ graph LR;
 | --- | --- | --- | --- |
 | Controller | `controller/` · `XxxController` `@RestController` | HTTP ↔ `Input`/`Output` 변환, 입력값 비었는지 검증 | 29 |
 | UseCase | feature 바로 아래 · `{동사}{대상}UseCase` `@Component` | 요구사항 하나의 흐름, `Input`/`Output` 소유, 트랜잭션 경계, 이벤트 수신 | 82 |
-| Service | `service/` · `XxxService` `@Service` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 | 6 |
+| Service | `service/` · `XxxService` `@Service` | 둘 이상의 유스케이스가 함께 지키는 규칙. 필요할 때만 생긴다 | 5 |
 | Port | core feature 패키지 · `XxxRepository` · `XxxQueryDslRepository` / `client/` · `XxxClient` | DB·외부 공급자·토큰 기술 | 리포지토리 25 · QueryDSL 5 |
 
 ### 무엇이 어디에 사나

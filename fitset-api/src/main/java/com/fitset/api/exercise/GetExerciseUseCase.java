@@ -74,6 +74,7 @@ public class GetExerciseUseCase {
     public Output execute(Input input) {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
+
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
         Set<UUID> muscleIds = muscleIdsOf(exerciseMuscles);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);

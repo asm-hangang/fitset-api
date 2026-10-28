@@ -48,6 +48,7 @@ public class AdminGetLatestCommentsUseCase {
     public Output execute(Input input) {
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageRequest);
+
         List<UUID> authorIds = authorIdsOf(comments);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 

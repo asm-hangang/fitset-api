@@ -50,8 +50,10 @@ public class UpdateRoutineUseCase {
     public void execute(Input input) {
         Routine routine = routineRepository.getByIdAndDeletedAtIsNull(input.routineId());
         routine.verifyOwner(input.loginUserId());
+
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+
         Routine replacement = UpdateRoutineMapper.toRoutine(input, routine.getUserId(), routine.getClientId());
 
         routine.replaceWith(replacement);

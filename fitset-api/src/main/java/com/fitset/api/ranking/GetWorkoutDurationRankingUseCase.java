@@ -56,10 +56,12 @@ public class GetWorkoutDurationRankingUseCase {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
         RankingWindow window = RankingWindow.of(input.period(), Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(input.scope(), input.loginUserId());
+
         PaginationResponse<UserDuration> durations = workoutDurationRankingQueryDslRepository.findPage(
                 window,
                 audience,
                 pageQuery);
+
         List<UUID> userIds = userIdsOf(durations);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
