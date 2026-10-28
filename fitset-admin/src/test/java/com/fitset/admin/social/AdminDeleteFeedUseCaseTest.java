@@ -6,10 +6,10 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.admin.fixture.social.FeedFixture;
 import com.fitset.admin.social.service.FeedDeletionService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.fixture.social.FeedFixture;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedRepository;
 import java.util.Optional;

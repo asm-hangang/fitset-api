@@ -5,11 +5,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
 
-import com.fitset.admin.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.core.domain.fixture.social.FeedFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
 import com.fitset.core.domain.social.feed.Feed;

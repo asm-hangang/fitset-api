@@ -3,9 +3,9 @@ package com.fitset.core.domain.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.fixture.social.FeedFixture;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.follow.Follow;

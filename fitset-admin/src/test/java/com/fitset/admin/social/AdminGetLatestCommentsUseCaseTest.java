@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.dto.PageQuery;
+import com.fitset.core.domain.fixture.social.FeedFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;

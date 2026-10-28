@@ -2,7 +2,7 @@ package com.fitset.api.report;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.fixture.report.ReportFixture;
+import com.fitset.core.domain.fixture.report.ReportFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.infra.slack.SlackReportNotifier;
 import java.util.UUID;

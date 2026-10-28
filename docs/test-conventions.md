@@ -31,8 +31,7 @@ class WorkoutTest {
         @Test
         void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
             // given
-            Workout workout = CreateWorkoutMapper.toWorkout(
-                    WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
 
             // when & then
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
@@ -161,7 +160,7 @@ class DeleteRoutineUseCaseTest {
 
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **객체 생성과 저장은 클래스를 나눈다.**
 
-- **위치**: 엔티티만 만드는 픽스처는 `fitset-core:domain` 의 `testFixtures` 소스셋(`com.fitset.core.domain.fixture.<도메인>`)에, 요청 record·유스케이스를 쓰는 픽스처는 그 실행 모듈의 `src/test`(`com.fitset.api.fixture.<도메인>`·`com.fitset.admin.fixture.<도메인>`)에 둔다. core 모듈은 실행 모듈의 클래스를, 실행 모듈은 서로의 클래스를 볼 수 없어서다. `fitset-admin` 픽스처는 앱의 요청 record 대신 엔티티 생성자와 루트의 `addXxx(...)` 로 같은 상태를 만든다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
+- **위치**: 엔티티만 만드는 픽스처는 `fitset-core:domain` 의 `testFixtures` 소스셋(`com.fitset.core.domain.fixture.<도메인>`)에, 요청 record·유스케이스를 쓰는 픽스처는 그 실행 모듈의 `src/test`(`com.fitset.api.fixture.<도메인>`·`com.fitset.admin.fixture.<도메인>`)에 둔다. core 모듈은 실행 모듈의 클래스를, 실행 모듈은 서로의 클래스를 볼 수 없어서다. core 픽스처는 앱의 요청 record 대신 엔티티 생성자와 루트의 `addXxx(...)` 로 같은 상태를 만들고(`WorkoutFixture.benchWorkout`), `fitset-admin` 테스트도 이것을 쓴다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
 - **`fitset-api` 테스트는 `testFixtures(project(':fitset-core:domain'))` 로 엔티티 픽스처를 함께 쓴다.** 같은 픽스처를 두 소스셋에 복사하지 않는다.
 - **`XxxFixture`는 저장하지 않는다.** `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다.
 - **저장은 `XxxPersister`가 전담한다.** `EntityManager`를 받아 `persistXxx(...)`로 저장하고, 심은 **엔티티나 식별자**를 돌려준다. 연관 엔티티·`flush`·`clear`는 전부 여기 모은다.

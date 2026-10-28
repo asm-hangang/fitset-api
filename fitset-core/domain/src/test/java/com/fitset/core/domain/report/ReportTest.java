@@ -3,9 +3,9 @@ package com.fitset.core.domain.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.api.fixture.report.ReportFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.fixture.report.ReportFixture;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

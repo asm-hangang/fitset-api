@@ -3,9 +3,9 @@ package com.fitset.core.domain.social.comment;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.fixture.social.FeedFixture;
 import com.fitset.core.domain.social.feed.Feed;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
