@@ -5,9 +5,8 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.workout.Workout;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -32,24 +31,15 @@ public class Feed extends BaseEntity {
     @Column(length = 500)
     private @Nullable String content;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private FeedVisibility visibility;
+    @Embedded
+    private FeedSharing sharing;
 
-    @Column(name = "hide_weight", nullable = false)
-    private boolean hideWeight;
-
-    @Column(name = "hide_heart_rate", nullable = false)
-    private boolean hideHeartRate;
-
-    public Feed(Workout workout, @Nullable String content, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
+    public Feed(Workout workout, @Nullable String content, FeedSharing sharing) {
         verifyContentLength(content);
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
         this.content = content;
-        this.visibility = visibility;
-        this.hideWeight = hideWeight;
-        this.hideHeartRate = hideHeartRate;
+        this.sharing = sharing;
     }
 
     private static void verifyContentLength(@Nullable String content) {
@@ -62,16 +52,16 @@ public class Feed extends BaseEntity {
         if (blocked) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
         }
-        if (!visibility.isVisibleTo(userId.equals(viewerId))) {
+        if (!sharing.isVisibleTo(userId.equals(viewerId))) {
             throw new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN);
         }
     }
 
     public boolean isWeightHiddenFrom(UUID viewerId) {
-        return hideWeight && !userId.equals(viewerId);
+        return sharing.isWeightHiddenFrom(userId.equals(viewerId));
     }
 
     public boolean isHeartRateHiddenFrom(UUID viewerId) {
-        return hideHeartRate && !userId.equals(viewerId);
+        return sharing.isHeartRateHiddenFrom(userId.equals(viewerId));
     }
 }

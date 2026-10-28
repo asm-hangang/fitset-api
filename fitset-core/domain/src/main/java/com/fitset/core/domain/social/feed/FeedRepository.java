@@ -17,7 +17,7 @@ public interface FeedRepository extends Repository<Feed, UUID> {
     @Query("""
             select f.id from Feed f
             where f.userId in :authorIds
-              and (f.userId = :userId or f.visibility in :visibilities)
+              and (f.userId = :userId or f.sharing.visibility in :visibilities)
             order by f.createdAt desc, f.id desc""")
     Slice<UUID> findTimelineIdPage(
             @Param("userId") UUID userId,
@@ -28,7 +28,7 @@ public interface FeedRepository extends Repository<Feed, UUID> {
 
     @Query("""
             select f from Feed f
-            where f.userId = :userId and f.visibility in :visibilities
+            where f.userId = :userId and f.sharing.visibility in :visibilities
             order by f.createdAt desc, f.id desc""")
     Slice<Feed> findPageByUserId(
             @Param("userId") UUID userId,

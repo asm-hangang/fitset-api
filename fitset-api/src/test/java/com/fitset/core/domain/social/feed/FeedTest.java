@@ -113,7 +113,7 @@ class FeedTest {
         void 오백자를_넘으면_INVALID_REQUEST_예외() {
             Workout workout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, UUID.randomUUID()).toInput(UUID.randomUUID()));
 
-            assertThatThrownBy(() -> new Feed(workout, "가".repeat(501), FeedVisibility.PUBLIC, false, false))
+            assertThatThrownBy(() -> new Feed(workout, "가".repeat(501), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

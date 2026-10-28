@@ -955,8 +955,8 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                 assertThat(feed.getUserId()).isEqualTo(userId);
                 assertThat(feed.getWorkoutId()).isEqualTo(workoutId);
                 assertThat(feed.getContent()).isEqualTo("오운완");
-                assertThat(feed.getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
-                assertThat(feed.isHideWeight()).isTrue();
+                assertThat(feed.getSharing().getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
+                assertThat(feed.getSharing().isHideWeight()).isTrue();
             });
         }
 

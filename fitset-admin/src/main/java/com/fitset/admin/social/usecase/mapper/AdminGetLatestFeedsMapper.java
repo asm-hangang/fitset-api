@@ -46,7 +46,7 @@ public final class AdminGetLatestFeedsMapper {
                                         .orElse(null),
                                 requireNonNull(workoutById.get(feed.getWorkoutId())).title(exerciseMuscles, muscles),
                                 feed.getContent(),
-                                feed.getVisibility(),
+                                feed.getSharing().getVisibility(),
                                 likeCountByFeedId.getOrDefault(feed.getId(), 0L),
                                 commentCountByFeedId.getOrDefault(feed.getId(), 0L),
                                 feed.getCreatedAt()))

@@ -2,6 +2,7 @@ package com.fitset.admin.fixture.social;
 
 import com.fitset.admin.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedSharing;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.Workout;
 import java.util.UUID;
@@ -41,6 +42,6 @@ public final class FeedFixture {
     }
 
     static Feed feedOf(Workout workout, FeedVisibility visibility, boolean hideWeight) {
-        return new Feed(workout, null, visibility, hideWeight, true);
+        return new Feed(workout, null, new FeedSharing(visibility, hideWeight, true));
     }
 }
