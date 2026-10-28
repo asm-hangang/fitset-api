@@ -102,8 +102,9 @@ public class GetFeedsUseCase {
         List<UUID> authorIds = timelineAuthorIdsOf(input.loginUserId(), followeeIds);
 
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
+        List<FeedVisibility> visibilities = FeedVisibility.visibleTo(false);
         Slice<UUID> feedIds = feedRepository.findTimelineIdPage(
-                input.loginUserId(), authorIds, FeedVisibility.PRIVATE, pageRequest);
+                input.loginUserId(), authorIds, visibilities, pageRequest);
         List<Feed> feeds = feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds.getContent());
 
         List<UUID> workoutIds = workoutIdsOf(feeds);
