@@ -11,12 +11,8 @@ dependencies {
     annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
     annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
 
-    // ErrorCode 가 HttpStatus 를 갖는다
-    implementation 'org.springframework:spring-web'
     // 관리자 계정이 비밀번호 대조를 PasswordEncoder 에 맡긴다
     implementation 'org.springframework.security:spring-security-crypto'
-    // 기록 요청에 그대로 쓰이는 값 record 의 @NotNull
-    implementation 'jakarta.validation:jakarta.validation-api'
 
     // 문자열 공백 검사 (StringUtils.isAnyBlank)
     implementation 'org.apache.commons:commons-lang3'

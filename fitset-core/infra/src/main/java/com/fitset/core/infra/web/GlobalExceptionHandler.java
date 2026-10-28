@@ -81,14 +81,14 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiError> clientError(ErrorCode code, List<FieldErrorDetail> details, Exception e) {
         log.warn("[{}] {}", code.name(), e.getMessage());
-        return ResponseEntity.status(code.getStatus())
+        return ResponseEntity.status(HttpStatus.valueOf(code.getStatus()))
                 .body(new ApiError(code.name(), code.getMessage(), details));
     }
 
     private ResponseEntity<ApiError> serverError(ErrorCode code, Exception e, HttpServletRequest request) {
         log.error("[{}] {}", code.name(), e.getMessage(), e);
         slackErrorNotifier.notify(code, e, request);
-        return ResponseEntity.status(code.getStatus())
+        return ResponseEntity.status(HttpStatus.valueOf(code.getStatus()))
                 .body(new ApiError(code.name(), code.getMessage(), List.of()));
     }
 }

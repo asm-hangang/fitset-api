@@ -157,14 +157,6 @@ class CreateWorkoutRequestTest {
         }
 
         @Test
-        void 막대_칸_안의_최저_최고가_비면_거른다() {
-            List<HeartRateBar> bars = new ArrayList<>(막대(40));
-            bars.set(0, new HeartRateBar(null, 150));
-
-            assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, bars, 구간)))).isNotEmpty();
-        }
-
-        @Test
         void 구간_시간이_비면_거른다() {
             assertThat(VALIDATOR.validate(심박_요청(심박(135, 190, 막대(40), Arrays.asList(0, 600, null, 900, 300)))))
                     .isNotEmpty();

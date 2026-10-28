@@ -92,5 +92,13 @@ class WorkoutHeartRateTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
+
+        @Test
+        void 막대_칸의_최저_최고가_비면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new HeartRateBar(null, 150))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 }
