@@ -140,8 +140,7 @@ public class Workout extends BaseEntity {
 
     private void copy(WorkoutExercise source) {
         WorkoutExercise added = addExercise(source.getExerciseId());
-        source.getSets().forEach(set ->
-                added.addSet(set.getWeight(), set.getReps(), set.getDuration(), set.getRest()));
+        source.getSets().forEach(added::copySet);
     }
 
     public WorkoutExercise addExercise(UUID exerciseId) {

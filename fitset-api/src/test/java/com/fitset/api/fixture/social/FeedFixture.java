@@ -30,19 +30,19 @@ public final class FeedFixture {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight)
                 .toInput(userId);
 
-        return CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input));
+        return CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input));
     }
 
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate)
                 .toInput(userId);
 
-        return CreateWorkoutMapper.toFeed(input, CreateWorkoutMapper.toWorkout(input));
+        return CreateWorkoutMapper.toFeed(input, WorkoutFixture.toWorkout(input));
     }
 
     /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
     public static Workout benchWorkout(UUID userId) {
-        Workout workout = CreateWorkoutMapper.toWorkout(
+        Workout workout = WorkoutFixture.toWorkout(
                 WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false).toInput(userId));
         ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
 

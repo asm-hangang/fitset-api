@@ -29,7 +29,7 @@ fitset-core/domain/src/main/java/com/fitset/core/domain
 │   └── dto/          ListApiResponse · PaginationResponse · PageQuery
 ├── routine/          Routine · RoutineExercise · RoutineSet · RoutineRepository
 ├── workout/          Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar
-│                     · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록·최고 기록)
+│                     · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트)
 ├── social/           엔티티가 많아 하위 패키지로 나눈다
 │   ├── feed/         Feed · FeedLike · FeedVisibility · FeedCount · FeedLikedEvent · FeedRepository · FeedLikeRepository
 │   ├── comment/      FeedComment · FeedCommentLike · CommentLikeCount · CommentCreatedEvent · CommentLikedEvent · 리포지토리
@@ -435,7 +435,7 @@ public class FeedVisibilityService {
   - **전체 교체는 한 메서드가 맡는다.** `replaceWith(source)` 하나로 값과 자식을 통째로 갈아 끼운다. 호출부가 "비우고 다시 채우는" 순서를 알 필요가 없다.
   - **애그리거트는 연관관계로 묶는다.** 루트에서 `@OneToMany(mappedBy, cascade = ALL, orphanRemoval = true)` + `@OrderBy("sortOrder asc")`, 자식은 `@ManyToOne(fetch = LAZY)`. 자식을 더하는 일은 루트의 `addXxx` 가 하고 `sortOrder` 는 `size()` 로 매긴다. **다른 애그리거트는 식별자로 가리킨다**(`RoutineExercise.exerciseId`·`Workout.routineId`).
   - **목록에서 자식을 다시 읽는 자리는 `@BatchSize` 로 묶는다.** 루틴 한 페이지를 펼치면 루틴마다 종목을, 종목마다 세트를 묻게 되므로, 한 번에 떠 오도록 한다.
-  - **파생값은 저장하지 않고 계산한다.** 계산이 그 값의 것이면 엔티티에 둔다(`routine.setCount()`·세트의 1RM 환산).
+  - **파생값은 저장하지 않고 계산한다.** 계산이 그 값의 것이면 엔티티에 둔다(`routine.setCount()`·`set.oneRepMax()`). 조회 조건·정렬에 써야 하는 값만 엔티티가 저장할 때 계산해 컬럼에 둔다(세트의 `record_value`) — 쿼리에 계산식을 다시 쓰지 않는다.
   - **저장 형태 그대로 갖는다.** 미디어는 키(`thumbnails/bench.webp`)를 갖고, 기저 주소를 붙이는 일은 `Output` 이 `MediaProperties` 로 한다.
   - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`.
   - **클래스 이름은 API 리소스 이름을 따른다.** 테이블 이름이 달라도(`workout_template`) 코드는 `Routine` 이다. 테이블·컬럼 이름은 `@Table`·`@Column` 이 안다.

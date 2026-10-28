@@ -9,6 +9,7 @@ import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseRepository;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutRepository;
@@ -35,7 +36,7 @@ class UpdateWorkoutUseCaseTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
     @Mock RoutineRepository routineRepository;
-    @Mock ExerciseRepository exerciseRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
     @InjectMocks UpdateWorkoutUseCase updateWorkoutUseCase;
 
     private final UUID owner = UUID.randomUUID();
@@ -48,6 +49,8 @@ class UpdateWorkoutUseCaseTest {
     @BeforeEach
     void setUp() {
         given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.of(workout));
+        given(exerciseRepository.findAllByIdIn(Set.of(newExerciseId)))
+                .willReturn(List.of(ExerciseFixture.benchPressEntity(newExerciseId, UUID.randomUUID())));
     }
 
     private UpdateWorkoutUseCase.Input 새_내용(Instant startedAt, Instant endedAt) {
@@ -79,7 +82,7 @@ class UpdateWorkoutUseCaseTest {
             updateWorkoutUseCase.execute(새_내용(NEW_STARTED_AT, NEW_ENDED_AT));
 
             verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(newRoutineId);
-            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(newExerciseId));
+            verify(exerciseRepository).getAllByIdIn(Set.of(newExerciseId));
         }
 
         @Test

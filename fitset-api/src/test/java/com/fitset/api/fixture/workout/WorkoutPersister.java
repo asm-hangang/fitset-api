@@ -34,7 +34,7 @@ public final class WorkoutPersister {
             Instant startedAt,
             Instant endedAt
     ) {
-        return persist(em, CreateWorkoutMapper.toWorkout(WorkoutFixture
+        return persist(em, WorkoutFixture.toWorkout(WorkoutFixture
                 .benchWorkoutRequest(routineId, exercise.getId(), startedAt, endedAt)
                 .toInput(userId)));
     }
@@ -49,7 +49,7 @@ public final class WorkoutPersister {
     ) {
         Workout workout = new Workout(
                 userId, UUID.randomUUID(), null, startedAt, endedAt, WorkoutFixture.ACTIVE_DURATION_SECONDS);
-        workout.addExercise(exercise.getId()).addSet(null, 10, null, 60);
+        workout.addExercise(exercise.getId()).addSet(exercise.getExerciseType(), null, 10, null, 60);
 
         persist(em, workout);
     }
@@ -63,7 +63,7 @@ public final class WorkoutPersister {
     ) {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate)
                 .toInput(userId);
-        Workout workout = CreateWorkoutMapper.toWorkout(input);
+        Workout workout = WorkoutFixture.toWorkout(input);
         em.persist(workout);
         CreateWorkoutMapper.toHeartRate(input, workout).ifPresent(em::persist);
         em.persist(CreateWorkoutMapper.toFeed(input, workout));

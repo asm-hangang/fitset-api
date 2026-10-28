@@ -9,7 +9,6 @@ import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
-import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.Instruction;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategoryRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -35,7 +34,6 @@ public class AdminUpdateExerciseUseCase {
             UUID exerciseId,
             String name,
             Difficulty difficulty,
-            ExerciseType exerciseType,
             UUID equipmentId,
             List<UUID> primaryMuscleIds,
             List<UUID> secondaryMuscleIds,
@@ -60,8 +58,7 @@ public class AdminUpdateExerciseUseCase {
         List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
         List<Instruction> instructions = AdminUpdateExerciseMapper.toInstructions(input);
-        exercise.update(input.name(), input.difficulty(), input.exerciseType(), input.equipmentId(),
-                instructions);
+        exercise.update(input.name(), input.difficulty(), input.equipmentId(), instructions);
 
         exerciseRepository.save(exercise);
         exerciseMuscleRepository.deleteAllByExerciseId(exercise.getId());

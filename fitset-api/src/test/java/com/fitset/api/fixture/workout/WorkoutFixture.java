@@ -3,6 +3,8 @@ package com.fitset.api.fixture.workout;
 import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.controller.dto.CreateWorkoutRequest;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
+import com.fitset.core.domain.exercise.Exercise;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import com.fitset.core.domain.workout.HeartRateBar;
 import com.fitset.core.domain.workout.Workout;
@@ -88,11 +90,22 @@ public final class WorkoutFixture {
 
     /** 저장된 것처럼 기록과 세트에 id 가 심긴 벤치프레스 기록. */
     public static Workout benchWorkout(UUID userId, UUID workoutId, UUID routineId, UUID exerciseId) {
-        Workout workout = CreateWorkoutMapper.toWorkout(benchWorkoutRequest(routineId, exerciseId).toInput(userId));
+        Workout workout = toWorkout(benchWorkoutRequest(routineId, exerciseId).toInput(userId));
         ReflectionTestUtils.setField(workout, "id", workoutId);
         workout.getExercises().forEach(exercise -> exercise.getSets()
                 .forEach(set -> ReflectionTestUtils.setField(set, "id", UUID.randomUUID())));
 
         return workout;
+    }
+
+    /** 요청의 종목을 모두 중량·횟수 종목으로 보고 저장 직전의 기록 애그리거트로 만든다. */
+    public static Workout toWorkout(CreateWorkoutUseCase.Input input) {
+        List<Exercise> exercises = input.exercises().stream()
+                .map(CreateWorkoutUseCase.Input.Exercise::exerciseId)
+                .distinct()
+                .map(exerciseId -> ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID()))
+                .toList();
+
+        return CreateWorkoutMapper.toWorkout(input, exercises);
     }
 }

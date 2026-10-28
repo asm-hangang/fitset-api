@@ -8,7 +8,6 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.routine.RoutineRepository;
@@ -60,8 +59,8 @@ class GetWorkoutsUseCaseTest {
 
         @Test
         void 루틴_이름이_붙고_루틴_없는_기록은_비어_있다() {
-            Workout fromRoutine = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(routineId, exerciseId).toInput(owner));
-            Workout freeWorkout = CreateWorkoutMapper.toWorkout(WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(owner));
+            Workout fromRoutine = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(routineId, exerciseId).toInput(owner));
+            Workout freeWorkout = WorkoutFixture.toWorkout(WorkoutFixture.benchWorkoutRequest(null, exerciseId).toInput(owner));
             조회된_기록이(List.of(fromRoutine, freeWorkout), true);
             given(routineRepository.findAllByIdIn(List.of(routineId)))
                     .willReturn(List.of(RoutineFixture.chestTemplate(owner, routineId, exerciseId)));

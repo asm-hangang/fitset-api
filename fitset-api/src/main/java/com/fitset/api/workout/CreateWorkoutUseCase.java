@@ -3,6 +3,7 @@ package com.fitset.api.workout;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
+import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.social.feed.Feed;
@@ -102,9 +103,9 @@ public class CreateWorkoutUseCase {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         verifyLinkedRoutineExists(input.routineId());
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
-        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        List<Exercise> exercises = exerciseRepository.getAllByIdIn(exerciseIds);
 
-        Workout newWorkout = CreateWorkoutMapper.toWorkout(input);
+        Workout newWorkout = CreateWorkoutMapper.toWorkout(input, exercises);
         Workout workout = workoutRepository.save(newWorkout);
 
         CreateWorkoutMapper.toHeartRate(input, workout).ifPresent(workoutHeartRateRepository::save);

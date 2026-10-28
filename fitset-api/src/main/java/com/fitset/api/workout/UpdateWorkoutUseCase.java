@@ -3,6 +3,7 @@ package com.fitset.api.workout;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.workout.mapper.UpdateWorkoutMapper;
+import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.Workout;
@@ -60,9 +61,10 @@ public class UpdateWorkoutUseCase {
 
         verifyLinkedRoutineExists(input.routineId());
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
-        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        List<Exercise> exercises = exerciseRepository.getAllByIdIn(exerciseIds);
 
-        Workout replacement = UpdateWorkoutMapper.toWorkout(input, workout.getUserId(), workout.getClientId());
+        Workout replacement = UpdateWorkoutMapper.toWorkout(
+                input, workout.getUserId(), workout.getClientId(), exercises);
 
         workout.replaceWith(replacement);
     }

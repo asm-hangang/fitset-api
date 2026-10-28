@@ -37,7 +37,7 @@ public final class FeedPersister {
     ) {
         CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight)
                 .toInput(userId);
-        Workout workout = CreateWorkoutMapper.toWorkout(input);
+        Workout workout = WorkoutFixture.toWorkout(input);
         em.persist(workout);
         Feed feed = CreateWorkoutMapper.toFeed(input, workout);
         em.persist(feed);

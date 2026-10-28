@@ -26,13 +26,14 @@ import com.fitset.core.domain.user.profile.UserProfile;
 import com.fitset.core.domain.user.profile.UserProfileRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExerciseSet;
+import com.fitset.core.domain.workout.WorkoutExerciseSetRepository;
 import com.fitset.core.domain.workout.WorkoutHeartRate;
 import com.fitset.core.domain.workout.WorkoutHeartRateRepository;
-import com.fitset.core.domain.workout.WorkoutQueryDslRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -46,7 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetWorkoutUseCase {
 
     private final WorkoutRepository workoutRepository;
-    private final WorkoutQueryDslRepository workoutQueryDslRepository;
+    private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final ExerciseRepository exerciseRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
@@ -166,7 +167,7 @@ public class GetWorkoutUseCase {
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
         BigDecimal bodyWeight = bodyWeightAt(workout);
         WorkoutHeartRate heartRate = heartRateVisibleTo(input.workoutId(), feed, input.loginUserId());
-        List<WorkoutExerciseSet> personalRecords = workoutQueryDslRepository.findBestSets(workout.getUserId(), exercises);
+        List<WorkoutExerciseSet> personalRecords = personalRecordsOf(workout.getUserId(), workout.exerciseIds());
 
         Output.Feed feedOutput = feedOf(feed, workout, input.loginUserId());
 
@@ -191,6 +192,15 @@ public class GetWorkoutUseCase {
         }
         boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
+    }
+
+    private List<WorkoutExerciseSet> personalRecordsOf(UUID userId, Set<UUID> exerciseIds) {
+        return exerciseIds.stream()
+                .map(exerciseId -> workoutExerciseSetRepository
+                        .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
+                                userId, exerciseId))
+                .flatMap(Optional::stream)
+                .toList();
     }
 
     private @Nullable BigDecimal bodyWeightAt(Workout workout) {

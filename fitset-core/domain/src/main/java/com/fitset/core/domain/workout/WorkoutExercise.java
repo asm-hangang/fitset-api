@@ -3,6 +3,7 @@ package com.fitset.core.domain.workout;
 import com.fitset.core.domain.common.BaseEntity;
 import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
+import com.fitset.core.domain.exercise.ExerciseType;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -51,15 +52,27 @@ public class WorkoutExercise extends BaseEntity {
         this.sortOrder = sortOrder;
     }
 
-    public WorkoutExerciseSet addSet(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
+    public WorkoutExerciseSet addSet(
+            ExerciseType exerciseType,
+            @Nullable BigDecimal weight,
+            @Nullable Integer reps,
+            @Nullable Integer duration,
+            int rest
+    ) {
         if (sets.size() >= MAX_SETS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
         WorkoutExerciseSet set = new WorkoutExerciseSet(
-                this, workout.getUserId(), exerciseId, sets.size(), weight, reps, duration, rest);
+                this, workout.getUserId(), exerciseId, sets.size(), exerciseType, weight, reps, duration, rest);
         sets.add(set);
         workout.addVolume(set.volume());
 
         return set;
+    }
+
+    void copySet(WorkoutExerciseSet source) {
+        WorkoutExerciseSet set = new WorkoutExerciseSet(this, workout.getUserId(), exerciseId, sets.size(), source);
+        sets.add(set);
+        workout.addVolume(set.volume());
     }
 }
