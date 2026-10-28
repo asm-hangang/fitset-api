@@ -1,13 +1,13 @@
 package com.fitset.api.routine.controller;
 
 import com.fitset.api.config.LoginUser;
+import com.fitset.api.routine.CreateRoutineUseCase;
+import com.fitset.api.routine.DeleteRoutineUseCase;
+import com.fitset.api.routine.GetRoutineUseCase;
+import com.fitset.api.routine.GetRoutinesUseCase;
+import com.fitset.api.routine.UpdateRoutineUseCase;
 import com.fitset.api.routine.controller.dto.CreateRoutineRequest;
 import com.fitset.api.routine.controller.dto.UpdateRoutineRequest;
-import com.fitset.api.routine.usecase.CreateRoutineUseCase;
-import com.fitset.api.routine.usecase.DeleteRoutineUseCase;
-import com.fitset.api.routine.usecase.GetRoutineUseCase;
-import com.fitset.api.routine.usecase.GetRoutinesUseCase;
-import com.fitset.api.routine.usecase.UpdateRoutineUseCase;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.UUID;

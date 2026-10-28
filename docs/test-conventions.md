@@ -121,7 +121,7 @@ class ExerciseApiIntegrationTest {
 
 - 클래스명: 단위 `{대상}Test`, 통합 `{대상}IntegrationTest`, 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 단위·통합: 엔티티·리포지토리는 `com.fitset.core.domain.<feature>[.repository]`, 나머지는 `com.fitset.api.<feature>.<계층>` — `usecase`·`service`·`controller`
+  - 단위·통합: 엔티티·리포지토리는 `com.fitset.core.domain.<feature>[.repository]`, 나머지는 프로덕션 패키지 그대로 — 앱 모듈 유스케이스는 `com.fitset.api.<feature>`(하위 패키지가 있으면 `com.fitset.api.social.feed`), 서비스·컨트롤러는 그 아래 `service`·`controller`, 관리자 모듈은 `com.fitset.admin.<feature>.<계층>`
   - 모듈도 대상 클래스를 따른다. 엔티티 단위 테스트는 `fitset-core:domain`, infra 단위 테스트는 `fitset-core:infra`, 컨텍스트를 띄우는 통합·문서 테스트는 그 API 가 사는 실행 모듈(`fitset-api`·`fitset-admin`)에 둔다. 두 실행 모듈은 각자 `ApiIntegrationTestSupport`·`ApiDocumentTestSupport` 를 갖는다
 - 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 실행 모듈을 넘나드는 테스트는 만들 수 없다. 읽는 쪽 테스트가 퍼시스터로 상태를 직접 심는다(`AppConfigPersister`)
   - 픽스처: 엔티티만 만들면 `com.fitset.core.domain.fixture.<feature>`, 요청 record·유스케이스를 쓰면 `com.fitset.api.fixture.<feature>` (§5)
@@ -216,8 +216,7 @@ fitset-api/src/test/java/com/fitset/api/
 ├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer
 ├── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 모든 유스케이스 @MockitoBean
 ├── workout/                                     // 대상 클래스와 같은 패키지
-│   ├── usecase/
-│   │   └── CreateWorkoutUseCaseTest.java        // 유스케이스 단위 — 목 + 흐름 분기
+│   ├── CreateWorkoutUseCaseTest.java            // 유스케이스 단위 — 목 + 흐름 분기
 │   └── controller/
 │       ├── dto/
 │       │   └── CreateWorkoutRequestTest.java    // 요청 계약

@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.recovery.usecase.GetMuscleRecoveriesUseCase;
+import com.fitset.api.recovery.GetMuscleRecoveriesUseCase;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

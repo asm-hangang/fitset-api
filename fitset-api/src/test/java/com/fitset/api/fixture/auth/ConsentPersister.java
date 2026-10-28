@@ -1,6 +1,6 @@
 package com.fitset.api.fixture.auth;
 
-import com.fitset.api.auth.controller.dto.ConsentRequest;
+import com.fitset.api.auth.consent.controller.dto.ConsentRequest;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 

@@ -1,6 +1,6 @@
 package com.fitset.api.workout.controller.dto;
 
-import com.fitset.api.workout.usecase.UpdateWorkoutUseCase;
+import com.fitset.api.workout.UpdateWorkoutUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

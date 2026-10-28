@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.usecase.mapper.CreateWorkoutMapper;
+import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.ArrayList;

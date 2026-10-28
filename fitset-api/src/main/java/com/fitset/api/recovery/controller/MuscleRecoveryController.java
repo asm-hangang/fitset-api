@@ -1,7 +1,7 @@
 package com.fitset.api.recovery.controller;
 
 import com.fitset.api.config.LoginUser;
-import com.fitset.api.recovery.usecase.GetMuscleRecoveriesUseCase;
+import com.fitset.api.recovery.GetMuscleRecoveriesUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

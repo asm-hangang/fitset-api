@@ -1,9 +1,9 @@
 package com.fitset.api.exercise.controller;
 
-import com.fitset.api.exercise.usecase.GetEquipmentsUseCase;
-import com.fitset.api.exercise.usecase.GetExerciseUseCase;
-import com.fitset.api.exercise.usecase.GetExercisesUseCase;
-import com.fitset.api.exercise.usecase.GetMusclesUseCase;
+import com.fitset.api.exercise.GetEquipmentsUseCase;
+import com.fitset.api.exercise.GetExerciseUseCase;
+import com.fitset.api.exercise.GetExercisesUseCase;
+import com.fitset.api.exercise.GetMusclesUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
