@@ -87,6 +87,20 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
+        void 이름이_공백뿐이면_400_INVALID_REQUEST() throws Exception {
+            EquipmentCategory barbell = ExercisePersister.persistDefaults(em).getFirst();
+
+            mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", barbell.getId())
+                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name": " ", "description": "20kg 표준 바."}"""))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                    .andExpect(jsonPath("$.details[0].field").value("name"));
+        }
+
+        @Test
         void 없는_장비를_수정하면_404_EQUIPMENT_NOT_FOUND() throws Exception {
             mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
@@ -282,6 +296,27 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
             em.flush();
             em.clear();
             assertThat(em.find(Exercise.class, bench.getId()).getExerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
+        }
+
+        @Test
+        void 주동근이_비면_400_INVALID_REQUEST() throws Exception {
+            Exercise bench = ExercisePersister.persistBenchPress(em);
+
+            mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
+                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "name": "벤치프레스",
+                                      "difficulty": "ADVANCED",
+                                      "equipmentId": "%s",
+                                      "primaryMuscleIds": [],
+                                      "secondaryMuscleIds": [],
+                                      "instructions": [{ "stepOrder": 1, "content": "민다." }]
+                                    }""".formatted(bench.getEquipmentId())))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                    .andExpect(jsonPath("$.details[0].field").value("primaryMuscleIds"));
         }
 
         @Test

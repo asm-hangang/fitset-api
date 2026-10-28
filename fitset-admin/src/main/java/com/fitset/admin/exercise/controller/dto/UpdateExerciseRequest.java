@@ -13,7 +13,7 @@ public record UpdateExerciseRequest(
         @NotBlank String name,
         @NotNull Difficulty difficulty,
         @NotNull UUID equipmentId,
-        @NotNull List<@NotNull UUID> primaryMuscleIds,
+        @NotEmpty List<@NotNull UUID> primaryMuscleIds,
         @NotNull List<@NotNull UUID> secondaryMuscleIds,
         @NotEmpty @Valid List<AdminUpdateExerciseUseCase.Input.@NotNull Instruction> instructions
 ) {

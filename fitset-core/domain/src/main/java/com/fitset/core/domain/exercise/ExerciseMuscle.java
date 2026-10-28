@@ -53,7 +53,7 @@ public class ExerciseMuscle extends BaseEntity {
     }
 
     private static void verifyRoles(Collection<UUID> primaryIds, Collection<UUID> secondaryIds) {
-        if (primaryIds.isEmpty() || primaryIds.stream().anyMatch(secondaryIds::contains)) {
+        if (primaryIds.stream().anyMatch(secondaryIds::contains)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

@@ -4,6 +4,7 @@ import com.fitset.api.config.LoginUser;
 import com.fitset.api.social.member.GetRecommendedUsersUseCase;
 import com.fitset.api.social.member.GetSocialProfileUseCase;
 import com.fitset.api.social.member.GetUsersUseCase;
+import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,7 @@ public class MemberController {
     @GetMapping("/api/v1/users")
     public GetUsersUseCase.Output getUsers(
             @LoginUser UUID loginUserId,
-            @RequestParam String nickname,
+            @RequestParam @NotBlank String nickname,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {

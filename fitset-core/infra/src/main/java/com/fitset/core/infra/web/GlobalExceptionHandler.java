@@ -19,6 +19,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
@@ -44,6 +45,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException e) {
         List<FieldErrorDetail> details = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldErrorDetail::from)
+                .toList();
+        return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiError> handleMethodValidation(HandlerMethodValidationException e) {
+        List<FieldErrorDetail> details = e.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> FieldErrorDetail.from(result, error)))
                 .toList();
         return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }

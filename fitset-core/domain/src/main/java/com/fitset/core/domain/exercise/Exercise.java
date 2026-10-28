@@ -73,7 +73,6 @@ public class Exercise extends BaseEntity {
             List<Instruction> instructions
     ) {
         verifyName(name);
-        verifyInstructions(instructions);
         this.name = name;
         this.difficulty = difficulty;
         this.equipmentId = equipmentId;
@@ -82,13 +81,7 @@ public class Exercise extends BaseEntity {
     }
 
     private static void verifyName(String name) {
-        if (name.isBlank() || name.length() > MAX_NAME_LENGTH) {
-            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
-        }
-    }
-
-    private static void verifyInstructions(List<Instruction> instructions) {
-        if (instructions.isEmpty() || instructions.stream().anyMatch(instruction -> instruction.content().isBlank())) {
+        if (name.length() > MAX_NAME_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

@@ -48,13 +48,13 @@ public class MuscleCategory extends BaseEntity {
     }
 
     private static void verifyName(String name) {
-        if (name.isBlank() || name.length() > MAX_TEXT_LENGTH) {
+        if (name.length() > MAX_TEXT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
 
     private static void verifyDescription(String description) {
-        if (description.isBlank() || description.length() > MAX_TEXT_LENGTH) {
+        if (description.length() > MAX_TEXT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
