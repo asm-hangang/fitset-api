@@ -1,4 +1,5 @@
-// 두 애플리케이션이 골라 쓰는 공통 설정. 각 애플리케이션이 @EnableFitsetConfig 로 필요한 것만 켠다.
+// 공통 설정과 외부 연동(OAuth·FCM·ML 서버·S3·슬랙). 각 애플리케이션이 @EnableFitsetConfig 로 필요한 것만 켠다.
+// 외부 SDK 는 여기 implementation 으로만 둬서 실행 모듈이 SDK 타입을 직접 쓰지 못하게 한다.
 dependencies {
     implementation project(':fitset-core:domain')
 
@@ -15,4 +16,11 @@ dependencies {
 
     // 문자열 공백 검사 (StringUtils.isAnyBlank)
     implementation 'org.apache.commons:commons-lang3'
+
+    // 소셜 알림 푸시 발송 (FCM HTTP v1 · 서비스 계정 인증)
+    implementation 'com.google.firebase:firebase-admin:9.9.0'
+
+    // 운동 인식 모델 파일 presigned URL 발급 · 종목·근육·장비 썸네일 업로드
+    implementation platform('software.amazon.awssdk:bom:2.55.6')
+    implementation 'software.amazon.awssdk:s3'
 }

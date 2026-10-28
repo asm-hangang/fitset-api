@@ -30,10 +30,6 @@ dependencies {
     // 문자열 공백 검사 (StringUtils.isAnyBlank)
     implementation 'org.apache.commons:commons-lang3'
 
-    // 종목·근육·장비 썸네일을 미디어 버킷에 올리고 지운다
-    implementation platform('software.amazon.awssdk:bom:2.55.6')
-    implementation 'software.amazon.awssdk:s3'
-
     testImplementation testFixtures(project(':fitset-core:domain'))
     // MockMvc 슬라이스 (Boot 4에서 기술별 모듈로 분리)
     testImplementation 'org.springframework.boot:spring-boot-webmvc-test'

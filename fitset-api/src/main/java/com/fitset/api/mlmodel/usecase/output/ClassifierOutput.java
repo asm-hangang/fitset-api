@@ -1,7 +1,7 @@
 package com.fitset.api.mlmodel.usecase.output;
 
-import com.fitset.api.mlmodel.client.LatestModels;
-import com.fitset.api.mlmodel.client.ModelUrlSigner;
+import com.fitset.core.infra.mlmodel.LatestModels;
+import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.time.Instant;
 
 public record ClassifierOutput(

@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.admin.exercise.client.MediaStorage;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.repository.ExerciseRepository;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
+import com.fitset.core.infra.media.MediaStorage;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

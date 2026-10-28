@@ -7,13 +7,13 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.admin.exercise.client.MediaStorage;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
+import com.fitset.core.infra.media.MediaStorage;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

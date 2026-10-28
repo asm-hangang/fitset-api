@@ -2,12 +2,12 @@ package com.fitset.api.mlmodel.usecase;
 
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.api.mlmodel.client.LatestModels;
-import com.fitset.api.mlmodel.client.MlServerClient;
-import com.fitset.api.mlmodel.client.ModelUrlSigner;
 import com.fitset.api.mlmodel.usecase.output.ClassifierOutput;
 import com.fitset.api.mlmodel.usecase.output.PhaseModelOutput;
 import com.fitset.core.domain.mlmodel.Platform;
+import com.fitset.core.infra.mlmodel.LatestModels;
+import com.fitset.core.infra.mlmodel.MlServerClient;
+import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;

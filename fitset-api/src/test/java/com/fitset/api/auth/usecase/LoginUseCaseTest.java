@@ -7,8 +7,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.auth.client.AppleTokenClient;
-import com.fitset.api.auth.client.SocialIdentityVerifier;
 import com.fitset.api.auth.service.AuthTokenService;
 import com.fitset.api.auth.service.ConsentService;
 import com.fitset.api.fixture.auth.ConsentFixture;
@@ -24,6 +22,8 @@ import com.fitset.core.domain.auth.repository.UserRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
+import com.fitset.core.infra.oauth.AppleTokenClient;
+import com.fitset.core.infra.oauth.SocialIdentityVerifier;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

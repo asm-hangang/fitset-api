@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-@Import(SlackErrorNotifier.class)
+@Import({SlackErrorNotifier.class, SlackReportNotifier.class})
 @EnableConfigurationProperties(SlackProperties.class)
 public class SlackClientConfig implements FitsetConfig {
 
