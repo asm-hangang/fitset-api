@@ -3,8 +3,8 @@ package com.fitset.api.report.usecase;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.report.ReportFixture;
-import com.fitset.api.report.client.SlackReportNotifier;
 import com.fitset.core.domain.report.Report;
+import com.fitset.core.infra.slack.SlackReportNotifier;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

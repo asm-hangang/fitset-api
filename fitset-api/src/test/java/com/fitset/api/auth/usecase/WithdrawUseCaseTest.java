@@ -5,8 +5,6 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.auth.client.AppleTokenClient;
-import com.fitset.api.auth.client.KakaoUnlinkClient;
 import com.fitset.core.domain.auth.AppleToken;
 import com.fitset.core.domain.auth.AuthProvider;
 import com.fitset.core.domain.auth.SocialUser;
@@ -30,6 +28,8 @@ import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.user.repository.UserSettingRepository;
 import com.fitset.core.domain.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.infra.oauth.AppleTokenClient;
+import com.fitset.core.infra.oauth.KakaoUnlinkClient;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;

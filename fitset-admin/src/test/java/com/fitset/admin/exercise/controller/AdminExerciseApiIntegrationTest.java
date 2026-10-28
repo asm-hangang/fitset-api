@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.admin.ApiIntegrationTestSupport;
-import com.fitset.admin.exercise.client.MediaStorage;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.EquipmentCategory;
 import com.fitset.core.domain.exercise.Exercise;
@@ -25,6 +24,7 @@ import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.core.infra.media.MediaStorage;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,7 +1,7 @@
 package com.fitset.api.report.usecase;
 
-import com.fitset.api.report.client.SlackReportNotifier;
 import com.fitset.core.domain.report.Report;
+import com.fitset.core.infra.slack.SlackReportNotifier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;

@@ -1,7 +1,5 @@
 package com.fitset.api.notification.usecase;
 
-import com.fitset.api.notification.client.FcmClient;
-import com.fitset.api.notification.client.PushMessage;
 import com.fitset.core.domain.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.domain.notification.Notification;
@@ -14,6 +12,7 @@ import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.user.repository.UserSettingRepository;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.repository.WorkoutRepository;
+import com.fitset.core.infra.firebase.FcmClient;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -65,7 +64,7 @@ public class SendPushNotificationUseCase {
                                 muscleCategoryRepository.findAllByExerciseIdIn(found.exerciseIds())))
                         .orElse(null),
                 Optional.ofNullable(notification.getCommentId()).flatMap(feedCommentRepository::findById).orElse(null));
-        List<String> invalidTokens = fcmClient.send(tokens, message);
+        List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
         pushTokenRepository.deleteAllByTokenIn(invalidTokens);
     }

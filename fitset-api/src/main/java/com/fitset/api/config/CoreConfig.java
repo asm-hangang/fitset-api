@@ -13,6 +13,9 @@ import org.springframework.context.annotation.Import;
         FitsetConfigGroup.JWT,
         FitsetConfigGroup.SLACK,
         FitsetConfigGroup.WEB,
+        FitsetConfigGroup.OAUTH,
+        FitsetConfigGroup.FIREBASE,
+        FitsetConfigGroup.ML_MODEL,
 })
 public class CoreConfig {
 }

@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import;
         FitsetConfigGroup.JWT,
         FitsetConfigGroup.SLACK,
         FitsetConfigGroup.WEB,
+        FitsetConfigGroup.MEDIA_STORAGE,
 })
 public class CoreConfig {
 }

@@ -6,9 +6,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.api.mlmodel.client.LatestModels;
-import com.fitset.api.mlmodel.client.ModelUrlSigner;
 import com.fitset.api.mlmodel.usecase.output.PhaseModelOutput;
+import com.fitset.core.infra.mlmodel.LatestModels;
+import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

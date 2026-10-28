@@ -9,8 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.auth.client.KakaoUnlinkClient;
-import com.fitset.api.auth.client.OAuthTokenVerifier;
 import com.fitset.api.fixture.auth.ConsentFixture;
 import com.fitset.api.fixture.auth.ConsentPersister;
 import com.fitset.api.fixture.routine.RoutinePersister;
@@ -27,6 +25,8 @@ import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.fixture.notification.PushTokenPersister;
 import com.fitset.core.domain.fixture.social.BlockPersister;
 import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.infra.oauth.KakaoTokenVerifier;
+import com.fitset.core.infra.oauth.KakaoUnlinkClient;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,8 +39,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
     // 구현체는 runtimeOnly 라 참조할 수 없다. 포트 타입 + 빈 이름으로 교체한다.
-    @MockitoBean(name = "kakaoTokenVerifier")
-    OAuthTokenVerifier kakaoTokenVerifier;
+    @MockitoBean
+    KakaoTokenVerifier kakaoTokenVerifier;
 
     @MockitoBean
     KakaoUnlinkClient kakaoUnlinkClient;

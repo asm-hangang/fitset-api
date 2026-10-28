@@ -7,10 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.mlmodel.client.LatestModels;
-import com.fitset.api.mlmodel.client.MlServerClient;
-import com.fitset.api.mlmodel.client.ModelUrlSigner;
 import com.fitset.core.domain.mlmodel.Platform;
+import com.fitset.core.infra.mlmodel.LatestModels;
+import com.fitset.core.infra.mlmodel.MlServerClient;
+import com.fitset.core.infra.mlmodel.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

@@ -25,21 +25,8 @@ dependencies {
     // MySQL JDBC 드라이버 (런타임)
     runtimeOnly 'com.mysql:mysql-connector-j'
 
-    // 토큰 발급·검증. access 는 JWT, refresh 는 난수.
-    // 이 프로젝트는 Jackson 3(tools.jackson.databind)라 jjwt-jackson(Jackson2) 대신 jjwt-gson 을 쓴다.
-    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
-    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
-    runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.6'
-
     // 문자열 공백 검사 (StringUtils.isAnyBlank)
     implementation 'org.apache.commons:commons-lang3'
-
-    // 소셜 알림 푸시 발송 (FCM HTTP v1 · 서비스 계정 인증)
-    implementation 'com.google.firebase:firebase-admin:9.9.0'
-
-    // 운동 인식 모델 파일의 presigned URL 발급 (EC2 인스턴스 역할로 서명)
-    implementation platform('software.amazon.awssdk:bom:2.55.6')
-    implementation 'software.amazon.awssdk:s3'
 
     testImplementation testFixtures(project(':fitset-core:domain'))
     // MockMvc 슬라이스 (Boot 4에서 기술별 모듈로 분리)

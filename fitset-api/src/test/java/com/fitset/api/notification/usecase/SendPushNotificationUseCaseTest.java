@@ -8,7 +8,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.notification.client.FcmClient;
 import com.fitset.core.domain.fixture.notification.NotificationFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.notification.Notification;
@@ -20,6 +19,7 @@ import com.fitset.core.domain.social.repository.FeedRepository;
 import com.fitset.core.domain.user.UserSetting;
 import com.fitset.core.domain.user.repository.UserProfileRepository;
 import com.fitset.core.domain.user.repository.UserSettingRepository;
+import com.fitset.core.infra.firebase.FcmClient;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,13 +86,13 @@ class SendPushNotificationUseCaseTest {
                     new PushToken(followee, "dead")));
             given(userProfileRepository.findByUserId(follower))
                     .willReturn(Optional.of(UserProfileFixture.profile(follower)));
-            given(fcmClient.send(any(), any())).willReturn(List.of("dead"));
+            given(fcmClient.send(any(), any(), any(), any())).willReturn(List.of("dead"));
 
             // when
             sendPushNotificationUseCase.execute(notification);
 
             // then
-            verify(fcmClient).send(eq(List.of("alive", "dead")), any());
+            verify(fcmClient).send(eq(List.of("alive", "dead")), any(), any(), any());
             verify(pushTokenRepository).deleteAllByTokenIn(List.of("dead"));
         }
     }

@@ -13,22 +13,21 @@
 | 모듈 | 패키지 | 의존 | 담는 것 |
 | --- | --- | --- | --- |
 | `fitset-core:domain` | `com.fitset.core.domain` | 없음 | 엔티티 · 리포지토리 · 예외·에러 코드 · 앱·관리자가 함께 지키는 규칙(`FeedService` 연쇄 삭제) · 스키마 참고 파일 |
-| `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정 — QueryDSL · JWT · 슬랙 · 전역 예외·요청 로그 |
-| `fitset-api` | `com.fitset.api` | domain · infra | 앱이 부르는 컨트롤러 · 유스케이스 · 서비스 · 클라이언트 — 실행 jar |
+| `fitset-core:infra` | `com.fitset.core.infra` | domain | 실행 모듈이 골라 켜는 공통 설정과 외부 연동 — QueryDSL · JWT · 슬랙 · 전역 예외·요청 로그 · OAuth · FCM · ML 서버 · 미디어 S3 |
+| `fitset-api` | `com.fitset.api` | domain · infra | 앱이 부르는 컨트롤러 · 유스케이스 · 서비스 — 실행 jar |
 | `fitset-admin` | `com.fitset.admin` | domain · infra | 관리자 웹이 부르는 `/api/v1/admin/**` — 실행 jar. dev 는 같은 호스트에서 이 경로만 받는다 |
 
 ```
 fitset-api/src/main/java/com/fitset/api
-├── config/             CoreConfig(core 설정 선택) · AuthConfig · 인증 리졸버 · 인터셉터 · 외부 클라이언트 설정
-├── auth/               로그인·토큰 재발급·로그아웃·탈퇴·동의·관리자 로그인
-│   └── client/         공급자에게 물어보는 기술 — RestClient
+├── config/             CoreConfig(core 설정 선택) · AuthConfig · 인증 리졸버 · 인터셉터
+├── auth/               로그인·토큰 재발급·로그아웃·탈퇴·동의
 ├── user/               프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
 ├── exercise/           종목·근육·장비를 한 폴더에서 본다
 ├── routine/            루틴
 ├── workout/            운동 기록 (세션)
 ├── social/             피드·댓글·좋아요·팔로우·차단
-├── notification/       푸시 토큰·알림 목록·푸시 발송 (client/ 에 FCM)
-├── report/             피드 글·댓글·사용자 신고 (client/ 에 슬랙 웹훅)
+├── notification/       푸시 토큰·알림 목록·푸시 발송 (발송 기술은 core infra/firebase)
+├── report/             피드 글·댓글·사용자 신고 (슬랙 알림은 core infra/slack)
 ├── appconfig/          앱 최소 버전·스토어 링크
 ├── mlmodel/            앱이 내려받을 운동 인식 모델 — 제 테이블 없이 ml-server 에 묻는다
 ├── recovery/           부위별 회복도 — 제 테이블이 없다
@@ -57,21 +56,20 @@ fitset-core:domain … core/domain/routine/
 ```
 
 - **모듈 사이 의존은 `implementation` 만 쓴다.** 하위 모듈의 라이브러리가 위로 새지 않는다. 필요한 모듈이 직접 선언한다
-- **공통 설정은 실행 모듈이 골라 켠다.** infra 의 설정은 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 실행 모듈이 `@EnableFitsetConfig({QUERYDSL, JWT, SLACK, WEB})` 로 그룹을 고른다(`config/CoreConfig`). 엔티티·리포지토리 등록은 `CoreDomainConfig` 를 `@Import` 한다
+- **공통 설정은 실행 모듈이 골라 켠다.** infra 의 설정은 `@Configuration`·`@Component` 없이 `FitsetConfig` 를 구현하고, 실행 모듈이 `@EnableFitsetConfig({QUERYDSL, JWT, SLACK, WEB, OAUTH, FIREBASE, ML_MODEL})` 처럼 그룹을 고른다(`config/CoreConfig`). 엔티티·리포지토리 등록은 `CoreDomainConfig` 를 `@Import` 한다
 - **core 에는 유스케이스를 두지 않는다.** 액터가 다르면 비슷한 조회라도 실행 모듈마다 유스케이스를 따로 둔다(`GetExercisesUseCase` 와 `AdminGetExercisesUseCase`). 두 실행 모듈은 서로를 의존하지 않는다
 - **계층은 `controller` → `usecase` → (`service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 유스케이스가 리포지토리·클라이언트를 직접 주입하고, 다른 feature 의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)과 `component/` 를 두지 않는다
 - **유스케이스 하나가 요구사항 하나다.** `Input`·`Output` record 를 안에 두고 `execute()` 하나만 연다. 액터가 다르면 코드가 비슷해도 유스케이스를 따로 둔다(`GetUsersUseCase` 와 `AdminGetUsersUseCase`)
 - **core 의 feature 패키지에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
 - **feature 바로 아래 `dto/` 는 없다.** 요청 본문 record 는 `controller/dto/` 에 있고 `toInput(loginUserId)` 로 `Input` 을 만든다. 응답은 `Output` 의 `of` 가 조회 결과를 조립한다
 - **feature 안을 하위 개념으로 더 나누지 않는다.** `exercise` 는 종목·근육·장비를, `user` 는 프로필·체중 기록·기피 근육·설정을 한 폴더에서 본다
-- **외부 기술은 그 기술 이름의 폴더로 격리한다.** `auth/client/` 에 `RestClient`, core 의 `infra/jwt/` 에 jjwt, `notification/client/` 에 firebase-admin 이 산다. core 의 `infra` 에는 실행 모듈들이 함께 쓰는 설정만 두고, 한 실행 모듈만 쓰는 클라이언트·설정은 그 모듈에 둔다
+- **외부 기술은 core 의 `infra/<기술>/` 로 격리한다.** `infra/oauth/` 에 `RestClient`·jjwt, `infra/jwt/` 에 jjwt, `infra/firebase/` 에 firebase-admin, `infra/mlmodel/`·`infra/media/` 에 AWS SDK 가 산다. 한 실행 모듈만 쓰더라도 그렇다. SDK 는 infra 의 `implementation` 이라 실행 모듈은 SDK 타입을 import 할 수 없다
 
 ### 기술 격리
 
-`fitset-core:domain` 은 실행 모듈과 infra 를 볼 수 없어서 엔티티가 유스케이스·설정을 참조하면 컴파일이 막는다. 실행 모듈 안의 계층은 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
+`fitset-core:domain` 은 실행 모듈과 infra 를 볼 수 없어서 엔티티가 유스케이스·설정을 참조하면 컴파일이 막는다. 외부 SDK(jjwt·firebase-admin·AWS SDK)도 infra 의 `implementation` 이라 실행 모듈에서 import 하면 컴파일이 막는다. 실행 모듈 안의 계층은 한 클래스패스라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
 
 - `XxxUseCase`·`XxxService`·엔티티는 `org.springframework.web..`·`http..` 를 참조하지 않는다
-- 같은 대상이 `io.jsonwebtoken..` 도 참조하지 않는다. jjwt 는 core 의 `infra/jwt/` 와 `auth/client/` 안에서만 산다
 
 ---
 
@@ -164,7 +162,7 @@ graph LR;
 fitset-core/domain/src/
 ├── test/…/core/domain/<feature>/              단위 — 엔티티 규칙                      XxxTest
 └── testFixtures/…/core/domain/fixture/<feature>/  엔티티 픽스처 — 요청 record 를 모른다   XxxFixture · XxxPersister
-fitset-core/infra/src/test/…/core/infra/       단위 — JWT · 슬랙 · 필터 · 설정 선택
+fitset-core/infra/src/test/…/core/infra/       단위 — JWT · 슬랙 · 필터 · OAuth · ML 서버 · 외부 호출 로그
 fitset-api/src/test/java/com/fitset/api/    (fitset-admin 도 같은 모양 — com/fitset/admin/)
 ├── <feature>/usecase/     단위 — 리포지토리·서비스 목 + 유스케이스   XxxUseCaseTest
 ├── <feature>/controller/  통합 — @SpringBootTest + MockMvc        XxxApiIntegrationTest
