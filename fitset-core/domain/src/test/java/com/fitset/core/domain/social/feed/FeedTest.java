@@ -110,6 +110,14 @@ class FeedTest {
     class 피드_한마디는_500자_이하다 {
 
         @Test
+        void 오백자면_만들어진다() {
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
+
+            assertThatCode(() -> new Feed(workout, "가".repeat(500), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
         void 오백자를_넘으면_INVALID_REQUEST_예외() {
             Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
 

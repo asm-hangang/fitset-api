@@ -1,6 +1,7 @@
 package com.fitset.core.domain.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
@@ -85,6 +86,20 @@ class ReportTest {
 
     @Nested
     class 신고_상세는_500자_이하다 {
+
+        @Test
+        void 오백자면_만들어진다() {
+            assertThatCode(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
+                    UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "가".repeat(500)))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        void 상세는_비워도_된다() {
+            assertThatCode(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
+                    UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.SPAM, null))
+                    .doesNotThrowAnyException();
+        }
 
         @Test
         void 오백자를_넘으면_INVALID_REQUEST_예외() {

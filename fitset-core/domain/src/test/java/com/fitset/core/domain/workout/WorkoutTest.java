@@ -356,8 +356,125 @@ class WorkoutTest {
         }
 
         @Test
+        void 버틴_시간이_음수면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> 종목().addSet(ExerciseType.DURATION, null, null, -1, 60))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
         void 값이_없으면_통과한다() {
             assertThatCode(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, null, null, null, 0)).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    class 사용자는_본인_운동_기록만_볼_수_있다 {
+
+        @Test
+        void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
+
+            assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+        }
+
+        @Test
+        void 소유자가_요청하면_통과한다() {
+            UUID ownerId = UUID.randomUUID();
+            Workout workout = WorkoutFixture.benchWorkout(ownerId, UUID.randomUUID());
+
+            assertThatCode(() -> workout.verifyOwner(ownerId)).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    class 운동은_시작보다_늦게_끝나고_실제_운동_시간은_운동한_기간을_넘지_않는다 {
+
+        private final Instant startedAt = Instant.parse("2026-07-03T09:00:00Z");
+
+        @Test
+        void 끝난_시각이_시작보다_이르면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    startedAt, startedAt.minusSeconds(1), 0))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 실제_운동_시간이_기간보다_길면_INVALID_REQUEST_예외() {
+            assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    startedAt, startedAt.plusSeconds(3600), 3601))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        void 실제_운동_시간이_기간과_같으면_통과한다() {
+            assertThatCode(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    startedAt, startedAt.plusSeconds(3600), 3600))
+                    .doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    class 쉰_시간은_운동한_기간에서_실제_운동_시간을_뺀다 {
+
+        @Test
+        void 한_시간_오_분_중_한_시간_운동했으면_오_분_쉬었다() {
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID());
+
+            assertThat(workout.pause()).isEqualTo(300);
+        }
+    }
+
+    @Nested
+    class 최고_중량은_모든_종목의_세트_중_가장_무거운_무게다 {
+
+        private Workout 기록() {
+            return new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
+        }
+
+        @Test
+        void 종목을_가로질러_가장_무거운_무게를_고른다() {
+            Workout workout = 기록();
+            WorkoutExercise bench = workout.addExercise(UUID.randomUUID());
+            bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 60);
+            bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("80.00"), 5, null, 60);
+            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, null, 60);
+
+            assertThat(workout.maxWeight()).isEqualByComparingTo("80.00");
+        }
+
+        @Test
+        void 무게를_적은_세트가_없으면_비어_있다() {
+            Workout workout = 기록();
+            workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.DURATION, null, null, 60, 0);
+
+            assertThat(workout.maxWeight()).isNull();
+        }
+    }
+
+    @Nested
+    class 기록의_종목은_겹치지_않게_모은다 {
+
+        @Test
+        void 같은_종목을_두_번_했어도_한_번만_담는다() {
+            UUID benchPressId = UUID.randomUUID();
+            UUID squatId = UUID.randomUUID();
+            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
+            workout.addExercise(benchPressId);
+            workout.addExercise(squatId);
+            workout.addExercise(benchPressId);
+
+            assertThat(workout.exerciseIds()).containsExactlyInAnyOrder(benchPressId, squatId);
         }
     }
 }
