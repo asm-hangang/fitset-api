@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.follow.Follow;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -24,8 +24,8 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "김진호");
-            UserPersister.persistProfile(em, target, "이주한");
+            userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
+            userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
 
             // when
             mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
@@ -46,9 +46,9 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target);
-            FollowPersister.persistFollow(em, me, target);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            followRepository.save(new Follow(me, target));
 
             // when
             mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
@@ -64,7 +64,7 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 자기_자신이면_400_FOLLOW_SELF_NOT_ALLOWED() throws Exception {
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
 
             mockMvc.perform(post("/api/v1/users/{userId}/followers", me)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -75,7 +75,7 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 상대가_없으면_404_USER_NOT_FOUND() throws Exception {
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
 
             mockMvc.perform(post("/api/v1/users/{userId}/followers", UUID.randomUUID())
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -86,7 +86,7 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 내_프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
+            userProfileRepository.save(UserProfileFixture.profile(target));
 
             mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
@@ -109,9 +109,9 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target);
-            FollowPersister.persistFollow(em, me, target);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            followRepository.save(new Follow(me, target));
 
             // when
             mockMvc.perform(delete("/api/v1/users/{userId}/followers", target)
@@ -128,8 +128,8 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
         void 팔로우한_적_없으면_그대로_204() throws Exception {
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target));
 
             mockMvc.perform(delete("/api/v1/users/{userId}/followers", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -155,14 +155,14 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID target = UUID.randomUUID();
             UUID older = UUID.randomUUID();
             UUID newer = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target);
-            UserPersister.persistProfile(em, older, "최유리");
-            UserPersister.persistProfile(em, newer, "박서준");
-            FollowPersister.persistFollow(em, older, target);
-            FollowPersister.persistFollow(em, newer, target);
-            FollowPersister.persistFollow(em, me, older);
-            FollowPersister.persistFollow(em, target, older);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            userProfileRepository.save(UserProfileFixture.profile(older, "최유리"));
+            userProfileRepository.save(UserProfileFixture.profile(newer, "박서준"));
+            followRepository.save(new Follow(older, target));
+            followRepository.save(new Follow(newer, target));
+            followRepository.save(new Follow(me, older));
+            followRepository.save(new Follow(target, older));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
@@ -186,11 +186,11 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID target = UUID.randomUUID();
             UUID older = UUID.randomUUID();
             UUID newer = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
-            UserPersister.persistProfile(em, older, "최유리");
-            UserPersister.persistProfile(em, newer, "박서준");
-            FollowPersister.persistFollow(em, older, target);
-            FollowPersister.persistFollow(em, newer, target);
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            userProfileRepository.save(UserProfileFixture.profile(older, "최유리"));
+            userProfileRepository.save(UserProfileFixture.profile(newer, "박서준"));
+            followRepository.save(new Follow(older, target));
+            followRepository.save(new Follow(newer, target));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
@@ -217,7 +217,7 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void limit_이_허용_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
+            userProfileRepository.save(UserProfileFixture.profile(target));
 
             mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
@@ -237,13 +237,13 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID target = UUID.randomUUID();
             UUID older = UUID.randomUUID();
             UUID newer = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target);
-            UserPersister.persistProfile(em, older, "최유리");
-            UserPersister.persistProfile(em, newer, "박서준");
-            FollowPersister.persistFollow(em, target, older);
-            FollowPersister.persistFollow(em, target, newer);
-            FollowPersister.persistFollow(em, me, newer);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            userProfileRepository.save(UserProfileFixture.profile(older, "최유리"));
+            userProfileRepository.save(UserProfileFixture.profile(newer, "박서준"));
+            followRepository.save(new Follow(target, older));
+            followRepository.save(new Follow(target, newer));
+            followRepository.save(new Follow(me, newer));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/followings", target)

@@ -3,27 +3,23 @@ package com.fitset.core.domain.user.body;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    BodyWeightHistoryRepository bodyWeightHistoryRepository;
 
     private final UUID me = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        UserPersister.persistBodyWeightHistory(em, me, "70.0", "2026-07-01T00:00:00Z");
-        UserPersister.persistBodyWeightHistory(em, me, "72.0", "2026-07-10T00:00:00Z");
-        UserPersister.persistBodyWeightHistory(em, me, "71.0", "2026-07-20T00:00:00Z");
-        UserPersister.persistBodyWeightHistory(em, UUID.randomUUID(), "90.0", "2026-07-15T00:00:00Z");
+        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(me, "70.0", "2026-07-01T00:00:00Z"));
+        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(me, "72.0", "2026-07-10T00:00:00Z"));
+        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(me, "71.0", "2026-07-20T00:00:00Z"));
+        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "90.0", "2026-07-15T00:00:00Z"));
     }
 
     @Nested

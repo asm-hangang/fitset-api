@@ -6,8 +6,8 @@ import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.common.dto.PaginationResponse;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.workout.WorkoutPersister;
+import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -36,18 +36,18 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
-        pullUp = ExercisePersister.persistPullUp(em, bench.getEquipmentId());
+        bench = saveBenchPress();
+        pullUp = exerciseRepository.save(ExerciseFixture.pullUpEntity(bench.getEquipmentId()));
     }
 
     private UUID 운동을_남긴다(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return WorkoutPersister.persistBenchWorkoutAt(em, userId, bench, start, start.plusSeconds(3900));
+        return workoutRepository.save(WorkoutFixture.benchWorkout(userId, bench.getId(), start, start.plusSeconds(3900))).getId();
     }
 
     private void 맨몸_운동을_남긴다(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        WorkoutPersister.persistBodyweightWorkoutAt(em, userId, pullUp, start, start.plusSeconds(3900));
+        workoutRepository.save(WorkoutFixture.bodyweightWorkout(userId, pullUp, start, start.plusSeconds(3900)));
     }
 
     private PaginationResponse<UserDuration> 랭킹을_읽는다(RankingAudience audience, int page, int limit) {
@@ -81,7 +81,7 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
         void 기간_밖과_지운_기록은_세지_않는다() {
             운동을_남긴다(앞선_아이디, "2026-07-05T15:00:00Z");
             운동을_남긴다(앞선_아이디, "2026-06-28T14:59:00Z");
-            WorkoutPersister.deleteWorkout(em, 운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z"));
+            workoutRepository.getByIdAndDeletedAtIsNull(운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z")).delete();
 
             assertThat(랭킹을_읽는다(RankingAudience.everyone(), 0, 20).items()).isEmpty();
         }

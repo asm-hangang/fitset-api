@@ -4,15 +4,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface PushTokenRepository extends Repository<PushToken, UUID> {
+public interface PushTokenRepository extends JpaRepository<PushToken, UUID> {
 
     Optional<PushToken> findByToken(String token);
 
     List<PushToken> findAllByUserId(UUID userId);
-
-    PushToken save(PushToken pushToken);
 
     void deleteAllByTokenIn(Collection<String> tokens);
 

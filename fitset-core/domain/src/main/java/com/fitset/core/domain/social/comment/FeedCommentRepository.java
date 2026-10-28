@@ -9,12 +9,12 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
+public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> {
 
     List<FeedComment> findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(UUID feedId, Collection<UUID> userIds);
 
@@ -22,8 +22,6 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
             select c from FeedComment c
             order by c.createdAt desc, c.id desc""")
     Slice<FeedComment> findLatestPage(Pageable pageable);
-
-    Optional<FeedComment> findById(UUID id);
 
     default FeedComment getById(UUID id) {
         return findById(id)
@@ -51,10 +49,6 @@ public interface FeedCommentRepository extends Repository<FeedComment, UUID> {
             where c.feedId in :feedIds
             group by c.feedId""")
     FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
-
-    FeedComment save(FeedComment feedComment);
-
-    void delete(FeedComment feedComment);
 
     void deleteAllByFeedId(UUID feedId);
 

@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.auth.ConsentFixture;
-import com.fitset.core.domain.fixture.appconfig.AppConfigPersister;
+import com.fitset.core.domain.fixture.appconfig.AppConfigFixture;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -30,15 +30,15 @@ class AppConfigApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 저장된_값이_그대로_내려온다() throws Exception {
-            AppConfigPersister.persistConfig(em, "1.2.0", "1.3.0");
+            appConfigRepository.save(AppConfigFixture.config("1.2.0", "1.3.0"));
 
             mockMvc.perform(get("/api/v1/app-config"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.androidMinVersion").value("1.2.0"))
                     .andExpect(jsonPath("$.iosMinVersion").value("1.3.0"))
-                    .andExpect(jsonPath("$.androidStoreUrl").value(AppConfigPersister.ANDROID_STORE_URL))
+                    .andExpect(jsonPath("$.androidStoreUrl").value(AppConfigFixture.ANDROID_STORE_URL))
                     .andExpect(jsonPath("$.iosStoreUrl").value(nullValue()))
-                    .andExpect(jsonPath("$.updateMessage").value(AppConfigPersister.UPDATE_MESSAGE))
+                    .andExpect(jsonPath("$.updateMessage").value(AppConfigFixture.UPDATE_MESSAGE))
                     .andExpect(jsonPath("$.consentVersion").value(ConsentFixture.VERSION));
         }
     }

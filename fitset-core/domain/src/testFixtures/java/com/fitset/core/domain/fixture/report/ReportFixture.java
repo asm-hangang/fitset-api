@@ -2,6 +2,7 @@ package com.fitset.core.domain.fixture.report;
 
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportReason;
+import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.ReportTargetType;
 import java.util.UUID;
 
@@ -12,6 +13,20 @@ public final class ReportFixture {
     public static Report report(UUID reporterId, ReportTargetType targetType, UUID targetId, UUID targetUserId) {
         return new Report(reporterId, targetType, targetId, targetUserId,
                 "이주한", null, "광고 링크 도배", ReportReason.SPAM, null);
+    }
+
+    public static Report report(
+            UUID reporterId,
+            ReportTargetType targetType,
+            UUID targetId,
+            UUID targetUserId,
+            ReportStatus status
+    ) {
+        Report report = report(reporterId, targetType, targetId, targetUserId);
+        if (status != ReportStatus.RECEIVED) {
+            report.handle(status);
+        }
+        return report;
     }
 
     public static Report commentReport(UUID reporterId, UUID targetUserId) {

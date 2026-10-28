@@ -6,13 +6,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface BodyWeightHistoryRepository extends Repository<BodyWeightHistory, UUID> {
+public interface BodyWeightHistoryRepository extends JpaRepository<BodyWeightHistory, UUID> {
 
     List<BodyWeightHistory> findAllByUserIdOrderByMeasuredAtDesc(UUID userId);
-
-    Optional<BodyWeightHistory> findById(UUID id);
 
     default BodyWeightHistory getById(UUID id) {
         return findById(id)
@@ -25,10 +23,6 @@ public interface BodyWeightHistoryRepository extends Repository<BodyWeightHistor
     );
 
     Optional<BodyWeightHistory> findFirstByUserIdOrderByMeasuredAtAsc(UUID userId);
-
-    BodyWeightHistory save(BodyWeightHistory bodyWeightHistory);
-
-    void delete(BodyWeightHistory bodyWeightHistory);
 
     void deleteAllByUserId(UUID userId);
 }

@@ -1,5 +1,6 @@
 package com.fitset.core.domain.fixture.workout;
 
+import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutExercise;
@@ -35,6 +36,13 @@ public final class WorkoutFixture {
         WorkoutExercise exercise = workout.addExercise(exerciseId);
         exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, 45, 90);
         exercise.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 8, 40, 0);
+        return workout;
+    }
+
+    /** 맨몸 종목은 weight 를 비워 둔다. 중량 볼륨이 쌓이지 않는 기록이 필요한 자리가 쓴다. */
+    public static Workout bodyweightWorkout(UUID userId, Exercise exercise, Instant startedAt, Instant endedAt) {
+        Workout workout = new Workout(userId, UUID.randomUUID(), null, startedAt, endedAt, ACTIVE_DURATION_SECONDS);
+        workout.addExercise(exercise.getId()).addSet(exercise.getExerciseType(), null, 10, null, 60);
         return workout;
     }
 }

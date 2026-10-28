@@ -4,8 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.workout.WorkoutPersister;
+import com.fitset.core.domain.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.recovery.ExerciseLoad;
 import com.fitset.core.domain.recovery.RecoveryWindow;
 import java.math.BigDecimal;
@@ -33,12 +32,12 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
     @BeforeEach
     void setUp() {
         ownerId = UUID.randomUUID();
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     private void 운동을_마친다(UUID userId, String endedAt) {
         Instant end = Instant.parse(endedAt);
-        WorkoutPersister.persistBenchWorkoutAt(em, userId, bench, end.minusSeconds(3900), end);
+        workoutRepository.save(WorkoutFixture.benchWorkout(userId, bench.getId(), end.minusSeconds(3900), end));
     }
 
     private List<ExerciseLoad> 운동별_세트_수() {
@@ -125,7 +124,7 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         @Test
         void 지운_기록과_남의_기록이_더_커도_내_기록에서_고른다() {
             UUID mine = 한_세트_기록(ownerId, "60.00", 10).getId();
-            WorkoutPersister.deleteWorkout(em, 한_세트_기록(ownerId, "100.00", 10).getId());
+            workoutRepository.getByIdAndDeletedAtIsNull(한_세트_기록(ownerId, "100.00", 10).getId()).delete();
             한_세트_기록(UUID.randomUUID(), "120.00", 10);
 
             assertThat(최고_기록()).get()

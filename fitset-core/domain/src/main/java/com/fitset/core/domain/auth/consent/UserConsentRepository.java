@@ -2,12 +2,12 @@ package com.fitset.core.domain.auth.consent;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface UserConsentRepository extends Repository<UserConsent, UUID> {
+public interface UserConsentRepository extends JpaRepository<UserConsent, UUID> {
 
     @Query("""
             select c from UserConsent c
@@ -16,8 +16,6 @@ public interface UserConsentRepository extends Repository<UserConsent, UUID> {
                   select max(o.createdAt) from UserConsent o
                   where o.userId = c.userId and o.type = c.type)""")
     List<UserConsent> findLatestByUserId(@Param("userId") UUID userId);
-
-    List<UserConsent> saveAll(Iterable<UserConsent> consents);
 
     @Modifying
     @Query("delete from UserConsent c where c.userId = :userId")

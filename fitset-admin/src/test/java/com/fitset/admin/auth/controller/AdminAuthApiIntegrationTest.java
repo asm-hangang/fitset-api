@@ -7,8 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.admin.ApiIntegrationTestSupport;
 import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -23,7 +22,7 @@ class AdminAuthApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 아이디와_비밀번호가_맞으면_200과_관리자_토큰() throws Exception {
             // given
-            AdminAccountPersister.persistAdmin(em);
+            adminAccountRepository.save(AdminAccountFixture.admin());
 
             // when & then
             mockMvc.perform(post("/api/v1/admin/auth/login")
@@ -40,7 +39,7 @@ class AdminAuthApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 비밀번호가_틀리면_401_ADMIN_LOGIN_FAILED() throws Exception {
             // given
-            AdminAccountPersister.persistAdmin(em);
+            adminAccountRepository.save(AdminAccountFixture.admin());
 
             // when & then
             mockMvc.perform(post("/api/v1/admin/auth/login")
@@ -69,7 +68,7 @@ class AdminAuthApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 관리자_토큰이면_200과_내_정보() throws Exception {
             // given
-            UUID adminId = AdminAccountPersister.persistAdmin(em);
+            UUID adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/me")
@@ -83,7 +82,7 @@ class AdminAuthApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 앱_사용자_토큰이면_401_UNAUTHORIZED() throws Exception {
             // given
-            UUID userId = UserPersister.persistUser(em);
+            UUID userId = userRepository.save(UserFixture.userEntity()).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/me")

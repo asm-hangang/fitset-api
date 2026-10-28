@@ -5,26 +5,22 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.notification.NotificationPersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
+import com.fitset.core.domain.notification.Notification;
+import com.fitset.core.domain.social.follow.Follow;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
 class NotificationRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    NotificationRepository notificationRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
 
     private List<Notification> 내_알림() {
+        em.flush();
         em.clear();
         return notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(me, PageRequest.of(0, 20)).getContent();
     }
@@ -34,9 +30,9 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 남이_받은_알림은_빠진다() {
-            UUID older = NotificationPersister.persistFollowNotification(em, me, other);
-            UUID newer = NotificationPersister.persistFollowNotification(em, me, UUID.randomUUID());
-            NotificationPersister.persistFollowNotification(em, other, me);
+            UUID older = notificationRepository.save(Notification.follow(new Follow(other, me))).getId();
+            UUID newer = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), me))).getId();
+            notificationRepository.save(Notification.follow(new Follow(me, other)));
 
             assertThat(내_알림()).extracting(Notification::getId).containsExactly(newer, older);
         }
@@ -49,10 +45,10 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
         void 이미_읽은_알림과_남의_알림은_그대로다() {
             Instant first = Instant.parse("2026-10-01T00:00:00Z");
             Instant second = Instant.parse("2026-10-02T00:00:00Z");
-            UUID readBefore = NotificationPersister.persistFollowNotification(em, me, other);
+            UUID readBefore = notificationRepository.save(Notification.follow(new Follow(other, me))).getId();
             notificationRepository.readAllByRecipientId(me, first);
-            UUID unread = NotificationPersister.persistFollowNotification(em, me, UUID.randomUUID());
-            NotificationPersister.persistFollowNotification(em, other, me);
+            UUID unread = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), me))).getId();
+            notificationRepository.save(Notification.follow(new Follow(me, other)));
 
             notificationRepository.readAllByRecipientId(me, second);
 
@@ -71,15 +67,16 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 나와_상관없는_알림은_남긴다() {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID stranger = UUID.randomUUID();
-            UUID myFeed = FeedPersister.persistBenchFeed(em, me, bench);
-            NotificationPersister.persistFollowNotification(em, me, other);
-            NotificationPersister.persistFollowNotification(em, other, me);
-            NotificationPersister.persistFeedLikeNotification(em, myFeed, stranger);
-            UUID kept = NotificationPersister.persistFollowNotification(em, other, stranger);
+            UUID myFeed = saveBenchFeed(me, bench);
+            notificationRepository.save(Notification.follow(new Follow(other, me)));
+            notificationRepository.save(Notification.follow(new Follow(me, other)));
+            notificationRepository.save(Notification.feedLike(feedRepository.getById(myFeed), stranger));
+            UUID kept = notificationRepository.save(Notification.follow(new Follow(stranger, other))).getId();
 
             notificationRepository.deleteAllInvolvingUser(me);
+            em.flush();
             em.clear();
 
             assertThat(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(other, PageRequest.of(0, 20)))

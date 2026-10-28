@@ -5,8 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.follow.Follow;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -23,11 +23,11 @@ class UserSearchApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID me = UUID.randomUUID();
             UUID juhan = UUID.randomUUID();
             UUID juyoung = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "김진호");
-            UserPersister.persistProfile(em, juhan, "이주한");
-            UserPersister.persistProfile(em, juyoung, "박주영");
-            UserPersister.persistProfile(em, UUID.randomUUID(), "최유리");
-            FollowPersister.persistFollow(em, me, juhan);
+            userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
+            userProfileRepository.save(UserProfileFixture.profile(juhan, "이주한"));
+            userProfileRepository.save(UserProfileFixture.profile(juyoung, "박주영"));
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "최유리"));
+            followRepository.save(new Follow(me, juhan));
 
             // when & then
             mockMvc.perform(get("/api/v1/users")
@@ -47,7 +47,7 @@ class UserSearchApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 나는_검색_결과에서_빠진다() throws Exception {
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "김진호");
+            userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
 
             mockMvc.perform(get("/api/v1/users")
                             .header(HttpHeaders.AUTHORIZATION, bearer(me))
@@ -86,16 +86,16 @@ class UserSearchApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID known = UUID.randomUUID();
             UUID newcomer = UUID.randomUUID();
             UUID alreadyFollowed = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, popular, "박서준");
-            UserPersister.persistProfile(em, known, "정하늘");
-            UserPersister.persistProfile(em, newcomer, "한지민");
-            UserPersister.persistProfile(em, alreadyFollowed, "이주한");
-            FollowPersister.persistFollow(em, me, alreadyFollowed);
-            FollowPersister.persistFollow(em, known, popular);
-            FollowPersister.persistFollow(em, newcomer, popular);
-            FollowPersister.persistFollow(em, popular, known);
-            FollowPersister.persistFollow(em, popular, alreadyFollowed);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(popular, "박서준"));
+            userProfileRepository.save(UserProfileFixture.profile(known, "정하늘"));
+            userProfileRepository.save(UserProfileFixture.profile(newcomer, "한지민"));
+            userProfileRepository.save(UserProfileFixture.profile(alreadyFollowed, "이주한"));
+            followRepository.save(new Follow(me, alreadyFollowed));
+            followRepository.save(new Follow(known, popular));
+            followRepository.save(new Follow(newcomer, popular));
+            followRepository.save(new Follow(popular, known));
+            followRepository.save(new Follow(popular, alreadyFollowed));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/recommendations")
@@ -118,10 +118,10 @@ class UserSearchApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID me = UUID.randomUUID();
             UUID popular = UUID.randomUUID();
             UUID other = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, popular, "박서준");
-            UserPersister.persistProfile(em, other, "정하늘");
-            FollowPersister.persistFollow(em, other, popular);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(popular, "박서준"));
+            userProfileRepository.save(UserProfileFixture.profile(other, "정하늘"));
+            followRepository.save(new Follow(other, popular));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/recommendations")

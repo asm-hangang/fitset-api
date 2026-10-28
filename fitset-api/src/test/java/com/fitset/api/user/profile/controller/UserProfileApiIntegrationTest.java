@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void 프로필이_있으면_200과_프로필_응답() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -77,7 +77,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인의_프로필은_보이지_않고_404_PROFILE_NOT_FOUND() throws Exception {
             // given
-            UserPersister.persistProfile(em, UUID.randomUUID());
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID()));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile")
@@ -96,7 +96,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 관리자_토큰이면_401_UNAUTHORIZED() throws Exception {
             // given
-            UUID adminId = AdminAccountPersister.persistAdmin(em);
+            UUID adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile")
@@ -184,7 +184,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void 이미_프로필이_있으면_409_PROFILE_ALREADY_EXISTS() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
 
             // when & then
             mockMvc.perform(post("/api/v1/users/me/profile")
@@ -240,7 +240,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void 프로필이_있으면_204_이고_본문이_없다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
             String body = updateBody().replace("\"헬창러\"", "\"벌크왕\"");
 
             // when & then
@@ -255,7 +255,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void 교체한_프로필은_조회로_다시_읽힌다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
             mockMvc.perform(put("/api/v1/users/me/profile")
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                             .contentType(MediaType.APPLICATION_JSON)
@@ -282,7 +282,7 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void nickname이_비면_400_INVALID_REQUEST() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistProfile(em, userId);
+            userProfileRepository.save(UserProfileFixture.profile(userId));
             String body = updateBody().replace("\"헬창러\"", "\"\"");
 
             // when & then

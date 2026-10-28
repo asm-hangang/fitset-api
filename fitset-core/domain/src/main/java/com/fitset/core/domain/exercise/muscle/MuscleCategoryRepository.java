@@ -4,15 +4,12 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface MuscleCategoryRepository extends Repository<MuscleCategory, UUID> {
-
-    List<MuscleCategory> findAll();
+public interface MuscleCategoryRepository extends JpaRepository<MuscleCategory, UUID> {
 
     List<MuscleCategory> findAllByIdIn(Collection<UUID> ids);
 
@@ -29,12 +26,8 @@ public interface MuscleCategoryRepository extends Repository<MuscleCategory, UUI
         }
     }
 
-    Optional<MuscleCategory> findById(UUID id);
-
     default MuscleCategory getById(UUID id) {
         return findById(id)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND));
     }
-
-    MuscleCategory save(MuscleCategory muscle);
 }

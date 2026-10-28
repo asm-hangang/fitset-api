@@ -486,10 +486,10 @@ public class Routine extends BaseEntity {
 
 **책임**: 외부 자원 접근. DB·캐시·다른 서버와 통신하는 자리다. 그 이상의 로직은 두지 않는다.
 
-`JpaRepository`를 상속하지 않는다. Spring Data의 마커 인터페이스 **`Repository<T, ID>`** 만 상속하고, 실제로 쓰는 메서드만 **명시적으로 선언**한다. 선언한 메서드만 열려서 리포지토리의 계약이 코드에 그대로 드러난다.
+리포지토리는 **`JpaRepository<T, UUID>`** 를 상속한다. `findById`·`save`·`saveAll`·`delete` 같은 기본 CRUD 는 상속받은 것을 쓰고 다시 선언하지 않는다. 그 밖의 조회·삭제만 도메인 언어로 선언한다. 테스트도 같은 리포지토리의 `save` 로 데이터를 심는다(테스트 컨벤션 §5).
 
 - **해야 할 일**
-  - `Repository<T, UUID>`를 상속하고 도메인 언어의 메서드만 선언한다(`findById`·`findAllByUserIdIn`·`save`·`delete` 중 쓰는 것만).
+  - `JpaRepository<T, UUID>` 를 상속하고, 기본 CRUD 밖의 메서드만 도메인 언어로 선언한다(`findAllByUserIdIn`·`findByIdAndDeletedAtIsNull`).
   - **파생 쿼리로 먼저 쓴다.** 조건·정렬이 이름에 다 들어가면 그대로 둔다(`findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc`). 이름으로 안 되는 조회는 `@Query`(JPQL)로 선언한다.
   - **엔티티로 읽을 수 있으면 읽기 모델을 만들지 않는다.** 루틴 목록은 `Slice<Routine>` 로 읽고 종목 수·세트 수는 엔티티가 센다. 다른 테이블의 집계 하나만 필요하면 그 값만 담는 작은 record 를 그 쿼리가 있는 feature 의 `domain/` 에 둔다(`workout.domain.RoutineLastPerformed`). 응답 모양을 통째로 투영하는 `XxxSummary` 는 두지 않는다.
   - **QueryDSL 은 조건이 요청마다 달라지는 조회에만 쓴다.**
@@ -500,7 +500,6 @@ public class Routine extends BaseEntity {
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
   - **외부 서버 호출은 `XxxClient`, 캐시는 `XxxCache`** 로 이름 짓고 `client/` 에 둔다. 입·출력은 단일 값·엔티티·record 무엇이든 되지만, 파라미터가 많아지면 `XxxRequest`·`XxxResponse` 로 묶는다. 응답값이 비즈니스 규칙을 갖게 되면 도메인 이름을 붙여 `domain/` 으로 올린다.
 - **하지 말 것**
-  - `JpaRepository`/`CrudRepository` 상속 금지(전체 CRUD가 열림).
   - 비즈니스 판단(권한·상태) 금지 → Domain·Service 몫.
   - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 값 타입에 바로 담는다.
 - **규칙**
@@ -510,7 +509,7 @@ public class Routine extends BaseEntity {
   - **"없으면 `XXX_NOT_FOUND`" 단건 조회는 리포지토리 `default` 메서드 `getXxx` 로 둔다.** `findXxx` 는 `Optional` 을 돌려주고, 같은 조건의 `getXxx` 가 엔티티를 돌려주거나 그 대상의 `NOT_FOUND` 를 던진다(`findByIdAndDeletedAtIsNull` → `getByIdAndDeletedAtIsNull`). 대상마다 에러 코드가 리포지토리 한 곳에서 정해져, 호출하는 곳은 `orElseThrow` 를 반복하지 않는다. 없을 때 `NOT_FOUND` 가 아닌 예외를 던지는 조회도 같다 — 그 코드를 던지는 `getXxx` 를 둔다(로그인 실패 `getByLoginId` → `ADMIN_LOGIN_FAILED`, 토큰 `getByTokenValue` → `AUTH_REFRESH_TOKEN_INVALID`, 내 프로필 `getMyProfile` → `PROFILE_NOT_FOUND`). 존재·부재 확인도 `verifyExistsByXxx`·`verifyMyProfileNotExists` 처럼 `default` 로 둔다. 유스케이스에는 `orElseThrow`·`if (!exists) throw` 가 남지 않는다.
 
 ```java
-public interface RoutineRepository extends Repository<Routine, UUID> {
+public interface RoutineRepository extends JpaRepository<Routine, UUID> {
 
     Optional<Routine> findByIdAndDeletedAtIsNull(UUID id);
 
@@ -523,7 +522,6 @@ public interface RoutineRepository extends Repository<Routine, UUID> {
 
     Slice<Routine> findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(UUID userId, Pageable pageable);
 
-    Routine save(Routine routine);
 
     void deleteAllByUserId(UUID userId);
 }

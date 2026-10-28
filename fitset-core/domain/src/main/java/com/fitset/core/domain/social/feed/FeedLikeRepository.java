@@ -3,12 +3,12 @@ package com.fitset.core.domain.social.feed;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface FeedLikeRepository extends Repository<FeedLike, UUID> {
+public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
 
     boolean existsByFeedIdAndUserId(UUID feedId, UUID userId);
 
@@ -23,8 +23,6 @@ public interface FeedLikeRepository extends Repository<FeedLike, UUID> {
 
     @Query("select l.feedId from FeedLike l where l.userId = :userId and l.feedId in :feedIds")
     List<UUID> findFeedIdsLikedBy(@Param("userId") UUID userId, @Param("feedIds") Collection<UUID> feedIds);
-
-    FeedLike save(FeedLike feedLike);
 
     void deleteByFeedIdAndUserId(UUID feedId, UUID userId);
 

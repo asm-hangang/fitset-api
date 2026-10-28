@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.admin.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -22,7 +22,7 @@ class AdminAppConfigApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        adminId = AdminAccountPersister.persistAdmin(em);
+        adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
     }
 
     private String body(String androidMinVersion, String iosMinVersion) {

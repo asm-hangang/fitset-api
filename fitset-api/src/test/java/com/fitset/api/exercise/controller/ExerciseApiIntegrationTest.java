@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,7 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 존재하는_종목이면_200과_상세_응답() throws Exception {
             // given
-            Exercise exercise = ExercisePersister.persistBenchPress(em);
+            Exercise exercise = saveBenchPress();
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises/{exerciseId}", exercise.getId()))
@@ -55,7 +54,7 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 조회에_성공하면_200과_목록_응답() throws Exception {
             // given
-            ExercisePersister.persistBenchPress(em);
+            saveBenchPress();
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises"))
@@ -81,7 +80,7 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 조회하면_ETag_헤더가_붙는다() throws Exception {
             // given
-            ExercisePersister.persistBenchPress(em);
+            saveBenchPress();
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises"))
@@ -92,7 +91,7 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void If_None_Match가_ETag와_같으면_304와_빈_본문() throws Exception {
             // given
-            ExercisePersister.persistBenchPress(em);
+            saveBenchPress();
             String etag = mockMvc.perform(get("/api/v1/exercises"))
                     .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
 
@@ -105,7 +104,7 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void If_None_Match가_ETag와_다르면_200과_목록() throws Exception {
             // given
-            ExercisePersister.persistBenchPress(em);
+            saveBenchPress();
 
             // when & then
             mockMvc.perform(get("/api/v1/exercises").header(HttpHeaders.IF_NONE_MATCH, "\"stale\""))

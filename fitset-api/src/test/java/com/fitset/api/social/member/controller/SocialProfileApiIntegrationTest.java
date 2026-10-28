@@ -5,11 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.workout.WorkoutPersister;
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.follow.Follow;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -28,15 +27,15 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
             UUID other = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target, "이주한");
-            UserPersister.persistProfile(em, other);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            WorkoutPersister.persistBenchWorkout(em, target, bench);
-            WorkoutPersister.persistBenchWorkout(em, target, bench);
-            FollowPersister.persistFollow(em, me, target);
-            FollowPersister.persistFollow(em, other, target);
-            FollowPersister.persistFollow(em, target, other);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
+            userProfileRepository.save(UserProfileFixture.profile(other));
+            Exercise bench = saveBenchPress();
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId()));
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId()));
+            followRepository.save(new Follow(me, target));
+            followRepository.save(new Follow(other, target));
+            followRepository.save(new Follow(target, other));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
@@ -56,12 +55,11 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void 지운_운동_기록은_운동_수와_주간_스트릭에_잡히지_않는다() throws Exception {
             // given
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            Exercise bench = saveBenchPress();
             Instant thisWeek = Instant.now().minus(2, ChronoUnit.HOURS);
-            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
-                    em, target, null, bench, thisWeek, thisWeek.plus(1, ChronoUnit.HOURS));
-            WorkoutPersister.deleteWorkout(em, workoutId);
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS))).getId();
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
@@ -76,7 +74,7 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
+            userProfileRepository.save(UserProfileFixture.profile(target));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
@@ -94,14 +92,12 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, target);
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            Exercise bench = saveBenchPress();
             Instant thisWeek = Instant.now().minus(2, ChronoUnit.HOURS);
             Instant lastWeek = thisWeek.minus(7, ChronoUnit.DAYS);
-            WorkoutPersister.persistBenchWorkoutAt(
-                    em, target, null, bench, thisWeek, thisWeek.plus(1, ChronoUnit.HOURS));
-            WorkoutPersister.persistBenchWorkoutAt(
-                    em, target, null, bench, lastWeek, lastWeek.plus(1, ChronoUnit.HOURS));
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS)));
+            workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId(), lastWeek, lastWeek.plus(1, ChronoUnit.HOURS)));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
@@ -122,7 +118,7 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         void 내_프로필_경로는_그대로_내_프로필을_준다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me, "김진호");
+            userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
 
             // when & then
             mockMvc.perform(get("/api/v1/users/me/profile")

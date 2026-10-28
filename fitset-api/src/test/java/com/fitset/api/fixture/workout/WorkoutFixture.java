@@ -88,6 +88,25 @@ public final class WorkoutFixture {
                 feed);
     }
 
+    /** 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든 저장 전 벤치프레스 기록. */
+    public static Workout benchWorkoutEntity(UUID userId, UUID routineId, UUID exerciseId) {
+        return benchWorkoutEntity(userId, routineId, exerciseId, STARTED_AT, ENDED_AT);
+    }
+
+    public static Workout benchWorkoutEntity(
+            UUID userId,
+            UUID routineId,
+            UUID exerciseId,
+            Instant startedAt,
+            Instant endedAt
+    ) {
+        return toWorkout(benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt).toInput(userId));
+    }
+
+    public static Workout bodyweightWorkoutEntity(UUID userId, Exercise exercise, Instant startedAt, Instant endedAt) {
+        return com.fitset.core.domain.fixture.workout.WorkoutFixture.bodyweightWorkout(userId, exercise, startedAt, endedAt);
+    }
+
     /** 저장된 것처럼 기록과 세트에 id 가 심긴 벤치프레스 기록. */
     public static Workout benchWorkout(UUID userId, UUID workoutId, UUID routineId, UUID exerciseId) {
         Workout workout = toWorkout(benchWorkoutRequest(routineId, exerciseId).toInput(userId));

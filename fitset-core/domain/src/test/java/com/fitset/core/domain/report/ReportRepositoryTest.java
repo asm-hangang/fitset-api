@@ -3,22 +3,18 @@ package com.fitset.core.domain.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
-import com.fitset.core.domain.fixture.report.ReportPersister;
+import com.fitset.core.domain.fixture.report.ReportFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
 class ReportRepositoryTest extends RepositoryTestSupport {
 
-    @Autowired
-    ReportRepository reportRepository;
-
     private final UUID feedId = UUID.randomUUID();
 
     private UUID 신고(UUID targetId, ReportTargetType targetType, ReportStatus status) {
-        return ReportPersister.persistReport(em, UUID.randomUUID(), targetType, targetId, UUID.randomUUID(), status);
+        return reportRepository.save(ReportFixture.report(UUID.randomUUID(), targetType, targetId, UUID.randomUUID(), status)).getId();
     }
 
     @Nested

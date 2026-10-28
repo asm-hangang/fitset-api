@@ -7,15 +7,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.admin.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
-import com.fitset.core.domain.fixture.report.ReportPersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
+import com.fitset.core.domain.fixture.report.ReportFixture;
+import com.fitset.core.domain.fixture.social.FeedFixture;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.report.Report;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.report.ReportTargetType;
 import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentLike;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.feed.FeedLike;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -33,13 +36,13 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        adminId = AdminAccountPersister.persistAdmin(em);
-        reporter = UserPersister.persistUser(em);
-        otherReporter = UserPersister.persistUser(em);
-        author = UserPersister.persistUser(em);
-        UserPersister.persistProfile(em, reporter, "김진호");
-        UserPersister.persistProfile(em, otherReporter, "박서준");
-        UserPersister.persistProfile(em, author, "이주한");
+        adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
+        reporter = userRepository.save(UserFixture.userEntity()).getId();
+        otherReporter = userRepository.save(UserFixture.userEntity()).getId();
+        author = userRepository.save(UserFixture.userEntity()).getId();
+        userProfileRepository.save(UserProfileFixture.profile(reporter, "김진호"));
+        userProfileRepository.save(UserProfileFixture.profile(otherReporter, "박서준"));
+        userProfileRepository.save(UserProfileFixture.profile(author, "이주한"));
     }
 
     private ResultActions updateReport(UUID reportId, String status) throws Exception {
@@ -62,10 +65,10 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 상태로_거르면_그_상태의_신고만_최신순으로_200() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID handled = ReportPersister.persistReport(em, reporter, ReportTargetType.USER, author, author);
+            UUID feedId = saveBenchFeed(author);
+            UUID handled = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
             updateReport(handled, "DISMISSED");
-            UUID received = ReportPersister.persistReport(em, reporter, ReportTargetType.FEED, feedId, author);
+            UUID received = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author)).getId();
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/reports")
@@ -82,9 +85,9 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 상태를_주지_않으면_전체를_200() throws Exception {
             // given
-            UUID handled = ReportPersister.persistReport(em, reporter, ReportTargetType.USER, author, author);
+            UUID handled = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
             updateReport(handled, "DISMISSED");
-            ReportPersister.persistReport(em, otherReporter, ReportTargetType.USER, author, author);
+            reportRepository.save(ReportFixture.report(otherReporter, ReportTargetType.USER, author, author));
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/reports")
@@ -107,12 +110,11 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 피드_신고를_조치하면_204_피드가_지워지고_같은_피드의_다른_신고도_조치된다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID commentId = FeedPersister.persistComment(em, feedId, reporter);
-            FeedPersister.persistLike(em, feedId, reporter);
-            UUID reportId = ReportPersister.persistReport(em, reporter, ReportTargetType.FEED, feedId, author);
-            UUID sameTargetReportId = ReportPersister.persistReport(
-                    em, otherReporter, ReportTargetType.FEED, feedId, author);
+            UUID feedId = saveBenchFeed(author);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, reporter, FeedFixture.COMMENT_CONTENT)).getId();
+            feedLikeRepository.save(new FeedLike(feedId, reporter));
+            UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author)).getId();
+            UUID sameTargetReportId = reportRepository.save(ReportFixture.report(otherReporter, ReportTargetType.FEED, feedId, author)).getId();
 
             // when
             updateReport(reportId, "RESOLVED").andExpect(status().isNoContent());
@@ -127,10 +129,10 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 댓글_신고를_조치하면_204_댓글만_지워진다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, reporter);
-            UUID commentId = FeedPersister.persistComment(em, feedId, author);
-            FeedPersister.persistCommentLike(em, commentId, reporter);
-            UUID reportId = ReportPersister.persistReport(em, reporter, ReportTargetType.COMMENT, commentId, author);
+            UUID feedId = saveBenchFeed(reporter);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), reporter));
+            UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.COMMENT, commentId, author)).getId();
 
             // when
             updateReport(reportId, "RESOLVED").andExpect(status().isNoContent());
@@ -143,8 +145,8 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 기각하면_204_대상은_남는다() throws Exception {
             // given
-            UUID feedId = FeedPersister.persistBenchFeed(em, author);
-            UUID reportId = ReportPersister.persistReport(em, reporter, ReportTargetType.FEED, feedId, author);
+            UUID feedId = saveBenchFeed(author);
+            UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author)).getId();
 
             // when
             updateReport(reportId, "DISMISSED").andExpect(status().isNoContent());
@@ -157,8 +159,7 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 대상이_이미_지워졌어도_조치하면_204() throws Exception {
             // given
-            UUID reportId = ReportPersister.persistReport(
-                    em, reporter, ReportTargetType.FEED, UUID.randomUUID(), author);
+            UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, UUID.randomUUID(), author)).getId();
 
             // when
             updateReport(reportId, "RESOLVED").andExpect(status().isNoContent());
@@ -170,7 +171,7 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 이미_처리된_신고면_409_REPORT_ALREADY_HANDLED() throws Exception {
             // given
-            UUID reportId = ReportPersister.persistReport(em, reporter, ReportTargetType.USER, author, author);
+            UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
             updateReport(reportId, "DISMISSED");
 
             // when & then

@@ -5,11 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseType;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.fixture.workout.WorkoutFixture;
-import com.fitset.core.domain.fixture.workout.WorkoutPersister;
 import com.fitset.core.domain.stats.DailyWorkout;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,12 +14,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 class WorkoutRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    WorkoutRepository workoutRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
@@ -30,7 +23,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     private UUID 운동(UUID userId, String startedAt) {
@@ -39,7 +32,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
 
     private UUID 루틴_운동(UUID userId, UUID routineId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return WorkoutPersister.persistBenchWorkoutAt(em, userId, routineId, bench, start, start.plusSeconds(3900));
+        return workoutRepository.save(WorkoutFixture.benchWorkout(userId, routineId, bench.getId(), start, start.plusSeconds(3900))).getId();
     }
 
     @Nested
@@ -73,7 +66,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             운동(me, "2026-07-03T09:00:00Z");
             운동(other, "2026-07-03T14:59:00Z");
             운동(other, "2026-07-03T15:00:00Z");
-            WorkoutPersister.deleteWorkout(em, 운동(other, "2026-07-03T10:00:00Z"));
+            workoutRepository.getByIdAndDeletedAtIsNull(운동(other, "2026-07-03T10:00:00Z")).delete();
             운동(me, "2026-06-30T09:00:00Z");
 
             assertThat(workoutRepository.findDailyWorkoutsSince(Instant.parse("2026-07-01T00:00:00Z")))
@@ -89,7 +82,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         @Test
         void 지운_기록과_남의_기록은_빠진다() {
             운동(me, "2026-07-03T09:00:00Z");
-            WorkoutPersister.deleteWorkout(em, 운동(me, "2026-07-04T09:00:00Z"));
+            workoutRepository.getByIdAndDeletedAtIsNull(운동(me, "2026-07-04T09:00:00Z")).delete();
             운동(other, "2026-07-05T09:00:00Z");
 
             assertThat(workoutRepository.findStartedAtByUserId(me)).containsExactly(Instant.parse("2026-07-03T09:00:00Z"));
@@ -105,7 +98,7 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             UUID unselected = UUID.randomUUID();
             루틴_운동(me, routine, "2026-07-03T09:00:00Z");
             루틴_운동(me, routine, "2026-07-05T09:00:00Z");
-            WorkoutPersister.deleteWorkout(em, 루틴_운동(me, routine, "2026-07-07T09:00:00Z"));
+            workoutRepository.getByIdAndDeletedAtIsNull(루틴_운동(me, routine, "2026-07-07T09:00:00Z")).delete();
             루틴_운동(me, unselected, "2026-07-08T09:00:00Z");
 
             assertThat(workoutRepository.findLastPerformedByRoutineIdIn(List.of(routine)))

@@ -5,11 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.workout.WorkoutPersister;
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FollowPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.follow.Follow;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,13 +27,13 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
     void setUp() {
         ownerId = UUID.randomUUID();
         otherId = UUID.randomUUID();
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     // 기간은 서버가 지금 시각에서 끊으므로, 기록도 지금 시각에 남겨야 이번 주에 든다.
     private void 방금_운동을_남긴다(UUID userId) {
         Instant now = Instant.now();
-        WorkoutPersister.persistBenchWorkoutAt(em, userId, null, bench, now, now.plusSeconds(3600));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now, now.plusSeconds(3600)));
     }
 
     private ResultActions 랭킹을_조회한다() throws Exception {
@@ -55,11 +54,10 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 지운_운동_기록은_랭킹에_잡히지_않는다() throws Exception {
             // given
-            UserPersister.persistProfile(em, ownerId, "나");
+            userProfileRepository.save(UserProfileFixture.profile(ownerId, "나"));
             Instant now = Instant.now();
-            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
-                    em, ownerId, null, bench, now, now.plusSeconds(3600));
-            WorkoutPersister.deleteWorkout(em, workoutId);
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), now, now.plusSeconds(3600))).getId();
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
 
             // when & then
             mockMvc.perform(get("/api/v1/rankings/workout-volume")
@@ -71,8 +69,8 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 조회에_성공하면_200과_순위_목록() throws Exception {
-            UserPersister.persistProfile(em, ownerId, "일등");
-            UserPersister.persistProfile(em, otherId, "이등");
+            userProfileRepository.save(UserProfileFixture.profile(ownerId, "일등"));
+            userProfileRepository.save(UserProfileFixture.profile(otherId, "이등"));
             방금_운동을_남긴다(ownerId);
             방금_운동을_남긴다(ownerId);
             방금_운동을_남긴다(otherId);
@@ -116,7 +114,7 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 조회에_성공하면_200과_내_순위() throws Exception {
-            UserPersister.persistProfile(em, ownerId);
+            userProfileRepository.save(UserProfileFixture.profile(ownerId));
             방금_운동을_남긴다(otherId);
             방금_운동을_남긴다(otherId);
             방금_운동을_남긴다(ownerId);
@@ -130,7 +128,7 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기간_안_기록이_없으면_200과_rank_null() throws Exception {
-            UserPersister.persistProfile(em, ownerId);
+            userProfileRepository.save(UserProfileFixture.profile(ownerId));
             방금_운동을_남긴다(otherId);
 
             내_순위를_조회한다()
@@ -148,10 +146,10 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
         void 나와_내가_팔로우한_사람만_순위를_매긴다() throws Exception {
             // given
             UUID stranger = UUID.randomUUID();
-            UserPersister.persistProfile(em, ownerId, "나");
-            UserPersister.persistProfile(em, otherId, "친구");
-            UserPersister.persistProfile(em, stranger, "모르는 사람");
-            FollowPersister.persistFollow(em, ownerId, otherId);
+            userProfileRepository.save(UserProfileFixture.profile(ownerId, "나"));
+            userProfileRepository.save(UserProfileFixture.profile(otherId, "친구"));
+            userProfileRepository.save(UserProfileFixture.profile(stranger, "모르는 사람"));
+            followRepository.save(new Follow(ownerId, otherId));
             방금_운동을_남긴다(stranger);
             방금_운동을_남긴다(stranger);
             방금_운동을_남긴다(stranger);

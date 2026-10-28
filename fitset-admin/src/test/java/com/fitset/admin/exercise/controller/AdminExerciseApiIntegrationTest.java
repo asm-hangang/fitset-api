@@ -21,9 +21,8 @@ import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
-import com.fitset.core.domain.fixture.auth.AdminAccountPersister;
+import com.fitset.core.domain.fixture.auth.AdminAccountFixture;
 import com.fitset.core.domain.fixture.exercise.EquipmentCategoryFixture;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.core.infra.media.MediaStorage;
 import java.util.List;
@@ -46,7 +45,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        adminId = AdminAccountPersister.persistAdmin(em);
+        adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
     }
 
     @Nested
@@ -55,7 +54,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 목록은_200과_썸네일_URL() throws Exception {
             // given
-            ExercisePersister.persistDefaults(em);
+            equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities());
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/equipments")
@@ -68,7 +67,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 수정하면_204_이고_이름_설명이_바뀐다() throws Exception {
             // given
-            EquipmentCategory barbell = ExercisePersister.persistDefaults(em).getFirst();
+            EquipmentCategory barbell = equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities()).getFirst();
 
             // when
             mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", barbell.getId())
@@ -88,7 +87,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 이름이_공백뿐이면_400_INVALID_REQUEST() throws Exception {
-            EquipmentCategory barbell = ExercisePersister.persistDefaults(em).getFirst();
+            EquipmentCategory barbell = equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities()).getFirst();
 
             mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", barbell.getId())
                             .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
@@ -121,7 +120,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 새_키로_올리고_행을_갱신한_뒤_이전_파일을_지운다() throws Exception {
             // given
-            EquipmentCategory barbell = ExercisePersister.persistDefaults(em).getFirst();
+            EquipmentCategory barbell = equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities()).getFirst();
             given(mediaStorage.upload(eq("equipments"), eq(ImageType.WEBP), any())).willReturn("equipments/new.webp");
 
             // when
@@ -140,7 +139,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 이미지가_아니면_400_INVALID_REQUEST_이고_올리지_않는다() throws Exception {
             // given
-            MuscleCategory chest = ExercisePersister.persistDefaultMuscles(em).getFirst();
+            MuscleCategory chest = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities()).getFirst();
 
             // when & then
             mockMvc.perform(multipart(HttpMethod.PUT, "/api/v1/admin/muscles/{muscleId}/thumbnail", chest.getId())
@@ -167,7 +166,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 목록은_200과_회복_반감기() throws Exception {
             // given
-            ExercisePersister.persistDefaultMuscles(em);
+            muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/muscles")
@@ -180,7 +179,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 수정하면_204_이고_반감기까지_바뀐다() throws Exception {
             // given
-            MuscleCategory chest = ExercisePersister.persistDefaultMuscles(em).getFirst();
+            MuscleCategory chest = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities()).getFirst();
 
             // when
             mockMvc.perform(put("/api/v1/admin/muscles/{muscleId}", chest.getId())
@@ -200,7 +199,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 반감기가_0_이하면_400_INVALID_REQUEST() throws Exception {
-            MuscleCategory chest = ExercisePersister.persistDefaultMuscles(em).getFirst();
+            MuscleCategory chest = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities()).getFirst();
 
             mockMvc.perform(put("/api/v1/admin/muscles/{muscleId}", chest.getId())
                             .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
@@ -218,7 +217,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 상세는_200과_동작_설명() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             // when & then
             mockMvc.perform(get("/api/v1/admin/exercises/{exerciseId}", bench.getId())
@@ -231,10 +230,8 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 수정하면_204_이고_근육_매핑이_통째로_바뀐다() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
-            MuscleCategory shoulder = MuscleCategoryFixture.defaultEntities().getLast();
-            em.persist(shoulder);
-            em.flush();
+            Exercise bench = saveBenchPress();
+            MuscleCategory shoulder = muscleCategoryRepository.save(MuscleCategoryFixture.defaultEntities().getLast());
             UUID chestId = em.createQuery("select m.id from MuscleCategory m where m.name = '가슴'", UUID.class)
                     .getSingleResult();
 
@@ -272,7 +269,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 기록_방식은_보내도_바뀌지_않는다() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
             UUID chestId = em.createQuery("select m.id from MuscleCategory m where m.name = '가슴'", UUID.class)
                     .getSingleResult();
 
@@ -300,7 +297,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 주동근이_비면_400_INVALID_REQUEST() throws Exception {
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
                             .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
@@ -322,7 +319,7 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 없는_근육을_넣으면_404_MUSCLE_NOT_FOUND_이고_매핑을_건드리지_않는다() throws Exception {
             // given
-            Exercise bench = ExercisePersister.persistBenchPress(em);
+            Exercise bench = saveBenchPress();
 
             // when
             mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())

@@ -5,10 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.api.fixture.workout.WorkoutPersister;
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserFixture;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,13 +24,13 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        ownerId = UserPersister.persistUser(em);
-        bench = ExercisePersister.persistBenchPress(em);
+        ownerId = userRepository.save(UserFixture.userEntity()).getId();
+        bench = saveBenchPress();
     }
 
     private void 방금_운동을_마친다() {
         Instant end = Instant.now().minusSeconds(60);
-        WorkoutPersister.persistBenchWorkoutAt(em, ownerId, null, bench, end.minusSeconds(3900), end);
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end));
     }
 
     private ResultActions 회복도를_조회한다() throws Exception {
@@ -43,7 +43,7 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 기록이_없으면_200과_전_부위_100() throws Exception {
-            UserPersister.persistProfile(em, ownerId);
+            userProfileRepository.save(UserProfileFixture.profile(ownerId));
 
             회복도를_조회한다()
                     .andExpect(status().isOk())
@@ -54,11 +54,10 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 지운_운동_기록은_회복도에_잡히지_않는다() throws Exception {
-            UserPersister.persistProfile(em, ownerId);
+            userProfileRepository.save(UserProfileFixture.profile(ownerId));
             Instant end = Instant.now().minusSeconds(60);
-            UUID workoutId = WorkoutPersister.persistBenchWorkoutAt(
-                    em, ownerId, null, bench, end.minusSeconds(3900), end);
-            WorkoutPersister.deleteWorkout(em, workoutId);
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end)).getId();
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
 
             회복도를_조회한다()
                     .andExpect(status().isOk())
@@ -68,7 +67,7 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 방금_끝낸_운동의_부위가_회복도가_낮아_먼저_온다() throws Exception {
-            UserPersister.persistProfile(em, ownerId);
+            userProfileRepository.save(UserProfileFixture.profile(ownerId));
             방금_운동을_마친다();
 
             회복도를_조회한다()

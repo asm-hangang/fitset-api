@@ -26,6 +26,14 @@ public final class RoutineFixture {
                         new CreateRoutineUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 8, 0)))));
     }
 
+    public static Routine chestTemplateEntity(UUID userId, UUID exerciseId) {
+        return templateEntity(userId, exerciseId, CHEST_TEMPLATE_NAME);
+    }
+
+    public static Routine templateEntity(UUID userId, UUID exerciseId, String name) {
+        return CreateRoutineMapper.toRoutine(templateRequest(name, exerciseId).toInput(userId));
+    }
+
     /** 저장된 것처럼 id 가 심긴 가슴 루틴. */
     public static Routine chestTemplate(UUID userId, UUID routineId, UUID exerciseId) {
         Routine routine = CreateRoutineMapper.toRoutine(chestTemplateRequest(exerciseId).toInput(userId));

@@ -9,12 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.api.fixture.social.FeedPersister;
-import com.fitset.core.domain.fixture.notification.NotificationPersister;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.feed.Feed;
+import com.fitset.core.domain.social.follow.Follow;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -31,9 +30,9 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner, "김진호");
-            UserPersister.persistProfile(em, actor, "이주한");
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner, "김진호"));
+            userProfileRepository.save(UserProfileFixture.profile(actor, "이주한"));
+            UUID feedId = saveBenchFeed(owner);
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
@@ -61,9 +60,9 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, actor);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            UUID feedId = saveBenchFeed(owner);
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
@@ -85,11 +84,11 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             UUID owner = UUID.randomUUID();
             UUID commenter = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, commenter);
-            UserPersister.persistProfile(em, actor);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            UUID commentId = FeedPersister.persistComment(em, feedId, commenter);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(commenter));
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            UUID feedId = saveBenchFeed(owner);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -110,8 +109,8 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID target = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, target);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(target));
 
             // when
             mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
@@ -130,8 +129,8 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         void 내_피드에_내가_응원하면_알림이_없다() throws Exception {
             // given
             UUID owner = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            UUID feedId = saveBenchFeed(owner);
 
             // when
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
@@ -149,9 +148,9 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, actor);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            UUID feedId = saveBenchFeed(owner);
             mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
                     .header(HttpHeaders.AUTHORIZATION, bearer(actor)));
 
@@ -171,13 +170,13 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, actor);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            UUID commentId = FeedPersister.persistComment(em, feedId, actor);
-            em.persist(Notification.comment(
-                    em.find(Feed.class, feedId),
-                    em.find(FeedComment.class, commentId)));
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            UUID feedId = saveBenchFeed(owner);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT)).getId();
+            notificationRepository.save(Notification.comment(
+                    feedRepository.getById(feedId),
+                    feedCommentRepository.getById(commentId)));
             em.flush();
             em.clear();
 
@@ -198,13 +197,13 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, owner);
-            UserPersister.persistProfile(em, actor);
-            UUID feedId = FeedPersister.persistBenchFeed(em, owner);
-            UUID commentId = FeedPersister.persistComment(em, feedId, actor);
-            em.persist(Notification.comment(
-                    em.find(Feed.class, feedId),
-                    em.find(FeedComment.class, commentId)));
+            userProfileRepository.save(UserProfileFixture.profile(owner));
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            UUID feedId = saveBenchFeed(owner);
+            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT)).getId();
+            notificationRepository.save(Notification.comment(
+                    feedRepository.getById(feedId),
+                    feedCommentRepository.getById(commentId)));
             em.flush();
             em.clear();
 
@@ -227,11 +226,11 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         void 한_건을_읽으면_204이고_안_읽은_개수가_준다() throws Exception {
             // given
             UUID me = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
+            userProfileRepository.save(UserProfileFixture.profile(me));
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, actor);
-            UUID notificationId = NotificationPersister.persistFollowNotification(em, me, actor);
-            NotificationPersister.persistFollowNotification(em, me, actor);
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            UUID notificationId = notificationRepository.save(Notification.follow(new Follow(actor, me))).getId();
+            notificationRepository.save(Notification.follow(new Follow(actor, me)));
 
             // when
             mockMvc.perform(patch("/api/v1/notifications/{notificationId}", notificationId)
@@ -252,10 +251,10 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
             // given
             UUID me = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
-            UserPersister.persistProfile(em, me);
-            UserPersister.persistProfile(em, actor);
-            NotificationPersister.persistFollowNotification(em, me, actor);
-            NotificationPersister.persistFollowNotification(em, me, actor);
+            userProfileRepository.save(UserProfileFixture.profile(me));
+            userProfileRepository.save(UserProfileFixture.profile(actor));
+            notificationRepository.save(Notification.follow(new Follow(actor, me)));
+            notificationRepository.save(Notification.follow(new Follow(actor, me)));
 
             // when
             mockMvc.perform(patch("/api/v1/notifications")
@@ -263,6 +262,8 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"read\":true}"))
                     .andExpect(status().isNoContent());
+            em.flush();
+            em.clear();
 
             // then
             mockMvc.perform(get("/api/v1/notifications/unread-count")
@@ -276,8 +277,7 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
 
         @Test
         void 남의_알림이면_403_NOTIFICATION_FORBIDDEN() throws Exception {
-            UUID notificationId = NotificationPersister.persistFollowNotification(
-                    em, UUID.randomUUID(), UUID.randomUUID());
+            UUID notificationId = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()))).getId();
 
             mockMvc.perform(patch("/api/v1/notifications/{notificationId}", notificationId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))

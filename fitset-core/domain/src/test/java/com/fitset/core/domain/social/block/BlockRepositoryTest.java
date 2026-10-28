@@ -4,17 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitset.core.domain.RepositoryTestSupport;
-import com.fitset.core.domain.fixture.social.BlockPersister;
+import com.fitset.core.domain.social.block.Block;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
 class BlockRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    BlockRepository blockRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID a = UUID.randomUUID();
@@ -25,9 +21,9 @@ class BlockRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 나를_차단한_사람은_빠진다() {
-            BlockPersister.persistBlock(em, me, a);
-            BlockPersister.persistBlock(em, me, b);
-            BlockPersister.persistBlock(em, a, me);
+            blockRepository.save(new Block(me, a));
+            blockRepository.save(new Block(me, b));
+            blockRepository.save(new Block(a, me));
 
             assertThat(blockRepository.findPageByBlockerId(me, PageRequest.of(0, 20)).getContent())
                     .extracting(Block::getBlockedId)
@@ -40,8 +36,8 @@ class BlockRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 내가_했든_당했든_차단_관계다() {
-            BlockPersister.persistBlock(em, me, a);
-            BlockPersister.persistBlock(em, b, me);
+            blockRepository.save(new Block(me, a));
+            blockRepository.save(new Block(b, me));
 
             assertThat(blockRepository.existsBetween(me, a)).isTrue();
             assertThat(blockRepository.existsBetween(me, b)).isTrue();
@@ -50,9 +46,9 @@ class BlockRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 내가_하거나_당한_차단만_모은다() {
-            BlockPersister.persistBlock(em, me, a);
-            BlockPersister.persistBlock(em, b, me);
-            BlockPersister.persistBlock(em, a, b);
+            blockRepository.save(new Block(me, a));
+            blockRepository.save(new Block(b, me));
+            blockRepository.save(new Block(a, b));
 
             assertThat(blockRepository.findAllByBlockerIdOrBlockedId(me, me))
                     .extracting(Block::getBlockerId, Block::getBlockedId)
@@ -66,9 +62,9 @@ class BlockRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 나와_상관없는_차단은_남긴다() {
-            BlockPersister.persistBlock(em, me, a);
-            BlockPersister.persistBlock(em, b, me);
-            BlockPersister.persistBlock(em, a, b);
+            blockRepository.save(new Block(me, a));
+            blockRepository.save(new Block(b, me));
+            blockRepository.save(new Block(a, b));
 
             blockRepository.deleteAllInvolvingUser(me);
 

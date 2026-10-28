@@ -2,13 +2,11 @@ package com.fitset.core.domain.workout;
 
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface WorkoutHeartRateRepository extends Repository<WorkoutHeartRate, UUID> {
+public interface WorkoutHeartRateRepository extends JpaRepository<WorkoutHeartRate, UUID> {
 
     Optional<WorkoutHeartRate> findByWorkoutId(UUID workoutId);
-
-    WorkoutHeartRate save(WorkoutHeartRate heartRate);
 
     void deleteByWorkoutId(UUID workoutId);
 

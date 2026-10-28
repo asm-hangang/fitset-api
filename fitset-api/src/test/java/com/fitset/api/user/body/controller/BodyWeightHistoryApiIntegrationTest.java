@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
-import com.fitset.core.domain.fixture.user.UserPersister;
+import com.fitset.core.domain.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.core.domain.user.body.BodyWeightHistory;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -97,9 +97,9 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         void 본인_기록만_측정일_최신순으로_200과_전건_반환() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            UserPersister.persistBodyWeightHistory(em, userId, "73.10", "2026-07-20T07:30:00Z");
-            UserPersister.persistBodyWeightHistory(em, userId, "72.40", "2026-07-25T07:30:00Z");
-            UserPersister.persistBodyWeightHistory(em, UUID.randomUUID(), "60.00", "2026-07-26T07:30:00Z");
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "73.10", "2026-07-20T07:30:00Z"));
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "72.40", "2026-07-25T07:30:00Z"));
+            bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "60.00", "2026-07-26T07:30:00Z"));
 
             // when & then
             mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -135,7 +135,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         void 본인_기록이면_204() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
-            BodyWeightHistory log = UserPersister.persistBodyWeightHistory(em, userId, "72.40", "2026-07-25T07:30:00Z");
+            BodyWeightHistory log = bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "72.40", "2026-07-25T07:30:00Z"));
 
             // when & then
             mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
@@ -154,8 +154,7 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 타인_기록이면_403_BODY_WEIGHT_LOG_FORBIDDEN() throws Exception {
             // given
-            BodyWeightHistory log = UserPersister.persistBodyWeightHistory(
-                    em, UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
+            BodyWeightHistory log = bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z"));
 
             // when & then
             mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())

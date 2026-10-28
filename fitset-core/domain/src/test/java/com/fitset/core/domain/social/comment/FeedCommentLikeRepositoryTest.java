@@ -4,18 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.domain.RepositoryTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.fixture.exercise.ExercisePersister;
-import com.fitset.core.domain.fixture.social.FeedPersister;
+import com.fitset.core.domain.fixture.social.FeedFixture;
+import com.fitset.core.domain.social.comment.FeedComment;
+import com.fitset.core.domain.social.comment.FeedCommentLike;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
-
-    @Autowired
-    FeedCommentLikeRepository feedCommentLikeRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
@@ -23,7 +20,7 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
 
     @BeforeEach
     void setUp() {
-        bench = ExercisePersister.persistBenchPress(em);
+        bench = saveBenchPress();
     }
 
     @Nested
@@ -31,15 +28,15 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 댓글마다_따로_세고_다른_피드_댓글은_빠진다() {
-            UUID feed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID anotherFeed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID comment = FeedPersister.persistComment(em, feed, other);
-            UUID another = FeedPersister.persistComment(em, feed, me);
-            UUID elsewhere = FeedPersister.persistComment(em, anotherFeed, other);
-            FeedPersister.persistCommentLike(em, comment, me);
-            FeedPersister.persistCommentLike(em, comment, other);
-            FeedPersister.persistCommentLike(em, another, other);
-            FeedPersister.persistCommentLike(em, elsewhere, me);
+            UUID feed = saveBenchFeed(me, bench);
+            UUID anotherFeed = saveBenchFeed(me, bench);
+            UUID comment = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID another = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID elsewhere = feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(comment), me));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(comment), other));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(another), other));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(elsewhere), me));
 
             CommentLikeCounts counts = feedCommentLikeRepository.countAllByFeedId(feed);
 
@@ -50,14 +47,14 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 피드_안에서_내가_좋아요한_댓글만_고른다() {
-            UUID feed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID anotherFeed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID liked = FeedPersister.persistComment(em, feed, other);
-            UUID likedByOther = FeedPersister.persistComment(em, feed, other);
-            UUID elsewhere = FeedPersister.persistComment(em, anotherFeed, other);
-            FeedPersister.persistCommentLike(em, liked, me);
-            FeedPersister.persistCommentLike(em, likedByOther, other);
-            FeedPersister.persistCommentLike(em, elsewhere, me);
+            UUID feed = saveBenchFeed(me, bench);
+            UUID anotherFeed = saveBenchFeed(me, bench);
+            UUID liked = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID likedByOther = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID elsewhere = feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(liked), me));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(likedByOther), other));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(elsewhere), me));
 
             assertThat(feedCommentLikeRepository.findCommentIdsLikedBy(feed, me)).containsExactly(liked);
         }
@@ -68,16 +65,16 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
 
         @Test
         void 남의_피드_남의_댓글에_남이_한_좋아요는_남긴다() {
-            UUID myFeed = FeedPersister.persistBenchFeed(em, me, bench);
-            UUID otherFeed = FeedPersister.persistBenchFeed(em, other, bench);
-            UUID onMyFeed = FeedPersister.persistComment(em, myFeed, other);
-            UUID myComment = FeedPersister.persistComment(em, otherFeed, me);
-            UUID otherComment = FeedPersister.persistComment(em, otherFeed, other);
+            UUID myFeed = saveBenchFeed(me, bench);
+            UUID otherFeed = saveBenchFeed(other, bench);
+            UUID onMyFeed = feedCommentRepository.save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID myComment = feedCommentRepository.save(new FeedComment(otherFeed, me, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID otherComment = feedCommentRepository.save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
             UUID stranger = UUID.randomUUID();
-            FeedPersister.persistCommentLike(em, onMyFeed, stranger);
-            FeedPersister.persistCommentLike(em, myComment, stranger);
-            FeedPersister.persistCommentLike(em, otherComment, me);
-            FeedPersister.persistCommentLike(em, otherComment, stranger);
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(onMyFeed), stranger));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(myComment), stranger));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(otherComment), me));
+            feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(otherComment), stranger));
 
             feedCommentLikeRepository.deleteAllInvolvingUser(me);
 

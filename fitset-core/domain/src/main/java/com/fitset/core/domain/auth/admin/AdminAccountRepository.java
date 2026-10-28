@@ -4,11 +4,9 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface AdminAccountRepository extends Repository<AdminAccount, UUID> {
-
-    Optional<AdminAccount> findById(UUID id);
+public interface AdminAccountRepository extends JpaRepository<AdminAccount, UUID> {
 
     default AdminAccount getById(UUID id) {
         return findById(id)

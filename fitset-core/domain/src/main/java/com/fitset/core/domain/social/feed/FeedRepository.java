@@ -8,11 +8,11 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface FeedRepository extends Repository<Feed, UUID> {
+public interface FeedRepository extends JpaRepository<Feed, UUID> {
 
     @Query("""
             select f.id from Feed f
@@ -41,8 +41,6 @@ public interface FeedRepository extends Repository<Feed, UUID> {
             order by f.createdAt desc, f.id desc""")
     Slice<Feed> findLatestPage(Pageable pageable);
 
-    Optional<Feed> findById(UUID id);
-
     default Feed getById(UUID id) {
         return findById(id)
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
@@ -52,11 +50,7 @@ public interface FeedRepository extends Repository<Feed, UUID> {
 
     List<Feed> findAllByIdInOrderByCreatedAtDescIdDesc(Collection<UUID> ids);
 
-    long count();
-
     long countByUserId(UUID userId);
-
-    boolean existsById(UUID id);
 
     default void verifyExistsById(UUID id) {
         if (!existsById(id)) {
@@ -65,10 +59,6 @@ public interface FeedRepository extends Repository<Feed, UUID> {
     }
 
     Optional<Feed> findByWorkoutId(UUID workoutId);
-
-    Feed save(Feed feed);
-
-    void delete(Feed feed);
 
     void deleteAllByUserId(UUID userId);
 }
