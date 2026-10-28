@@ -90,7 +90,7 @@ fitset-api/src/main/java/com/fitset/api
 │   ├── follow/       팔로우·팔로워·팔로잉 — FollowController
 │   ├── block/        차단 — BlockController
 │   └── member/       다른 사용자 프로필·닉네임 검색·추천 — MemberController
-│                     service/UserReachabilityService(차단을 확인한 상대 프로필 조회 — feed·follow 도 쓴다)
+│                     service/UserReachabilityService(차단을 확인한 상대 프로필 조회·차단 관계 사용자 목록 — feed·follow·workout 도 쓴다)
 ├── recovery/         부위별 회복도. 집계는 core 의 recovery/MuscleRecoveryQueryDslRepository, 회복 계산은 core 의 recovery/ 값 객체
 ├── ranking/          사용자 간 볼륨·운동 시간 순위(전체·팔로잉). 집계는 core 의 ranking/XxxRankingQueryDslRepository, 비교 대상 선택은 service/RankingAudienceService
 ├── notification/     알림. 유스케이스가 많아 하위 패키지로 나눈다

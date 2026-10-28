@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Exercise;
@@ -61,6 +62,7 @@ class GetWorkoutUseCaseTest {
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
     @Mock BlockRepository blockRepository;
+    @Mock UserReachabilityService userReachabilityService;
     @InjectMocks GetWorkoutUseCase getWorkoutUseCase;
 
     private final UUID owner = UUID.randomUUID();

@@ -33,4 +33,8 @@ public class Block extends BaseEntity {
         this.blockerId = blockerId;
         this.blockedId = blockedId;
     }
+
+    public UUID counterpartOf(UUID userId) {
+        return blockerId.equals(userId) ? blockedId : blockerId;
+    }
 }

@@ -2,6 +2,7 @@ package com.fitset.api.workout;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.api.workout.mapper.GetWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
@@ -57,6 +58,7 @@ public class GetWorkoutUseCase {
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final BlockRepository blockRepository;
+    private final UserReachabilityService userReachabilityService;
 
     public record Input(
             UUID loginUserId,
@@ -211,7 +213,9 @@ public class GetWorkoutUseCase {
         if (feed == null) {
             return null;
         }
-        List<FeedComment> comments = feedCommentRepository.findAllVisibleTo(feed.getId(), loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
+        List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
+                feed.getId(), unreachableUserIds);
         Set<UUID> participantIds = participantIdsOf(feed, comments);
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
         List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
