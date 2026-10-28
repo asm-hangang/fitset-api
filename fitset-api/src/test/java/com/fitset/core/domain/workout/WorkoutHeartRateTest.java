@@ -1,5 +1,6 @@
 package com.fitset.core.domain.workout;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -91,6 +92,25 @@ class WorkoutHeartRateTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Nested
+    class 최대_심박은_기록한_사람만_본다 {
+
+        @Test
+        void 기록한_사람에겐_가리지_않는다() {
+            Workout workout = 기록();
+            WorkoutHeartRate heartRate = new WorkoutHeartRate(workout, 135, 190, 막대(40), 구간);
+
+            assertThat(heartRate.isMaxBpmHiddenFrom(workout.getUserId())).isFalse();
+        }
+
+        @Test
+        void 다른_사람에겐_가린다() {
+            WorkoutHeartRate heartRate = new WorkoutHeartRate(기록(), 135, 190, 막대(40), 구간);
+
+            assertThat(heartRate.isMaxBpmHiddenFrom(UUID.randomUUID())).isTrue();
         }
     }
 }

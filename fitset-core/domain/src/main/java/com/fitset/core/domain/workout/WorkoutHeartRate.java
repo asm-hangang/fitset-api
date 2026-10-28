@@ -61,6 +61,10 @@ public class WorkoutHeartRate extends BaseEntity {
         this.zoneSeconds = zoneSeconds;
     }
 
+    public boolean isMaxBpmHiddenFrom(UUID viewerId) {
+        return !userId.equals(viewerId);
+    }
+
     private static void verifyBpm(int averageBpm, int maxBpm) {
         if (averageBpm <= 0 || maxBpm <= 0) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);

@@ -9,6 +9,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -26,6 +28,8 @@ import org.springframework.data.domain.DomainEvents;
 public class Report extends BaseEntity {
 
     private static final int MAX_DETAIL_LENGTH = 500;
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final int RETENTION_YEARS = 1;
 
     @Column(name = "reporter_id", nullable = false)
     private UUID reporterId;
@@ -91,6 +95,10 @@ public class Report extends BaseEntity {
         if (detail != null && detail.length() > MAX_DETAIL_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+    }
+
+    public static Instant expiredBefore(Instant now) {
+        return now.atZone(KST).minusYears(RETENTION_YEARS).toInstant();
     }
 
     @DomainEvents
