@@ -8,6 +8,7 @@ import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
@@ -180,12 +181,12 @@ class WorkoutTest {
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
             workout.addExercise(benchId).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
-            List<ExerciseMuscle> exerciseMuscles = List.of(
+            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
                     new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
                     new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY));
+                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY)));
             List<MuscleCategory> muscles = List.of(
                     MuscleCategoryFixture.chestEntity(chestId),
                     MuscleCategoryFixture.tricepsEntity(tricepsId),
@@ -217,12 +218,12 @@ class WorkoutTest {
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
-            List<ExerciseMuscle> exerciseMuscles = List.of(
+            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
                     new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
                     new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY));
+                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY)));
 
             // when
             Map<UUID, Integer> activations = workout.muscleActivations(exerciseMuscles);
@@ -259,9 +260,9 @@ class WorkoutTest {
                 "2026-07-04T22:00:00Z, 일요일 아침 가슴·삼두 운동",
         })
         void KST_기준_요일과_시간대를_붙인다(String startedAt, String expected) {
-            List<ExerciseMuscle> exerciseMuscles = List.of(
+            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY));
+                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY)));
             List<MuscleCategory> muscles =
                     List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId));
 
@@ -270,7 +271,7 @@ class WorkoutTest {
 
         @Test
         void 주동_근육이_없으면_근육_없이_만든다() {
-            assertThat(기록(Instant.parse("2026-07-03T09:00:00Z")).title(List.of(), List.of()))
+            assertThat(기록(Instant.parse("2026-07-03T09:00:00Z")).title(new ExerciseMuscles(List.of()), List.of()))
                     .isEqualTo("금요일 저녁 운동");
         }
     }

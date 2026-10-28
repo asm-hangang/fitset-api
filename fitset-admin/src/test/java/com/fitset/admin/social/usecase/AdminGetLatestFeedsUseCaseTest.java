@@ -1,11 +1,14 @@
 package com.fitset.admin.social.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 
 import com.fitset.admin.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
@@ -19,6 +22,7 @@ import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +46,11 @@ class AdminGetLatestFeedsUseCaseTest {
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
     private final AdminGetLatestFeedsUseCase.Input input = new AdminGetLatestFeedsUseCase.Input(0, 20);
+
+    @BeforeEach
+    void 종목_근육_매핑은_기본으로_비어_있다() {
+        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
 
     @Nested
     class 관리자는_최신_피드를_볼_수_있다 {

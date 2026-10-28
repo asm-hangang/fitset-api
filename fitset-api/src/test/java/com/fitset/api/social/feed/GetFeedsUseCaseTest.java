@@ -1,11 +1,14 @@
 package com.fitset.api.social.feed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -24,6 +27,7 @@ import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +54,11 @@ class GetFeedsUseCaseTest {
     private final UUID followee = UUID.randomUUID();
     private final GetFeedsUseCase.Input input = new GetFeedsUseCase.Input(viewer, 0, 20);
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
+
+    @BeforeEach
+    void 종목_근육_매핑은_기본으로_비어_있다() {
+        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
 
     private void 타임라인에_피드가_있다(boolean hasNext, Feed... feeds) {
         List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
@@ -125,7 +134,7 @@ class GetFeedsUseCaseTest {
             타임라인에_피드가_있다(false, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY)));
+                    .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))

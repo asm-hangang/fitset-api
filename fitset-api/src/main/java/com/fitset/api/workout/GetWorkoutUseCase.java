@@ -5,7 +5,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.api.workout.mapper.GetWorkoutMapper;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
@@ -227,7 +227,7 @@ public class GetWorkoutUseCase {
                 feed.getId(), unreachableUserIds);
         Set<UUID> participantIds = participantIdsOf(feed, comments);
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
         long likeCount = feedLikeRepository.countByFeedId(feed.getId());
         boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId);

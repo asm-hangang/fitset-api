@@ -6,7 +6,7 @@ import static java.util.stream.Stream.concat;
 import com.fitset.admin.exercise.usecase.mapper.AdminUpdateExerciseMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.Instruction;
@@ -55,7 +55,7 @@ public class AdminUpdateExerciseUseCase {
         Set<UUID> muscleIds = targetMuscleIdsOf(input.primaryMuscleIds(), input.secondaryMuscleIds());
         muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
 
-        List<ExerciseMuscle> exerciseMuscles = ExerciseMuscle.of(
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
         List<Instruction> instructions = AdminUpdateExerciseMapper.toInstructions(input);
         exercise.update(input.name(), input.difficulty(), input.equipmentId(), instructions);

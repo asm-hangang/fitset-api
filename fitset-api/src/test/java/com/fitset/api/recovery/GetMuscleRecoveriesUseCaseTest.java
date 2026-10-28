@@ -9,6 +9,7 @@ import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
@@ -60,8 +61,8 @@ class GetMuscleRecoveriesUseCaseTest {
         given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
-                .willReturn(List.of(new ExerciseMuscle(benchId, 가슴.getId(), MuscleRole.PRIMARY),
-                        new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY)));
+                .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(benchId, 가슴.getId(), MuscleRole.PRIMARY),
+                        new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY))));
     }
 
     private int 회복도(List<GetMuscleRecoveriesUseCase.Output.MuscleRecovery> recoveries, MuscleCategory muscle) {
@@ -78,7 +79,7 @@ class GetMuscleRecoveriesUseCaseTest {
         @Test
         void 기록이_없으면_전_부위가_100_이다() {
             given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
             given(userProfileRepository.getMyProfile(loginUserId)).willReturn(UserProfileFixture.profile(loginUserId));
 
             List<GetMuscleRecoveriesUseCase.Output.MuscleRecovery> recoveries = getMuscleRecoveriesUseCase.execute(new GetMuscleRecoveriesUseCase.Input(loginUserId)).items();
@@ -103,7 +104,7 @@ class GetMuscleRecoveriesUseCaseTest {
         @Test
         void 프로필이_없으면_PROFILE_NOT_FOUND_예외() {
             given(muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(any(), any())).willReturn(List.of());
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
             given(userProfileRepository.getMyProfile(loginUserId))
                     .willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
 

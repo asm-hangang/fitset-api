@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -14,6 +15,7 @@ import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseExcepti
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
@@ -39,6 +41,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -72,6 +75,11 @@ class GetWorkoutUseCaseTest {
     private final UUID exerciseId = UUID.randomUUID();
     private final Workout workout = WorkoutFixture.benchWorkout(owner, workoutId, null, exerciseId);
     private final Exercise bench = ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID());
+
+    @BeforeEach
+    void 종목_근육_매핑은_기본으로_비어_있다() {
+        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
 
     private GetWorkoutUseCase.Output 조회(UUID viewer) {
         return getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(viewer, workoutId));

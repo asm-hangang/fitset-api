@@ -8,6 +8,7 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.MuscleRole;
@@ -95,9 +96,9 @@ class GetExerciseUseCaseTest {
             벤치프레스가_있다();
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId))).willReturn(List.of(
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId))).willReturn(new ExerciseMuscles(List.of(
                     new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY)));
+                    new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByIdIn(any()))
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
 

@@ -4,7 +4,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.notification.inbox.mapper.GetNotificationsMapper;
 import com.fitset.core.domain.common.dto.PageQuery;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -90,7 +90,7 @@ public class GetNotificationsUseCase {
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
 
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         List<UUID> actorIds = actorIdsOf(notifications);

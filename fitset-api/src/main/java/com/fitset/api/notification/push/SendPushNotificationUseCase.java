@@ -1,6 +1,6 @@
 package com.fitset.api.notification.push;
 
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -96,7 +96,7 @@ public class SendPushNotificationUseCase {
         if (workout == null) {
             return null;
         }
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
 
         return workout.title(exerciseMuscles, muscles);

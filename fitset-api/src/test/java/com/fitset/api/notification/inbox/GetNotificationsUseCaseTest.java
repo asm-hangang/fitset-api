@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.api.workout.CreateWorkoutUseCase;
 import com.fitset.api.workout.mapper.CreateWorkoutMapper;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.notification.NotificationFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
@@ -26,6 +28,7 @@ import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +53,11 @@ class GetNotificationsUseCaseTest {
 
     private final UUID recipient = UUID.randomUUID();
     private final UUID actor = UUID.randomUUID();
+
+    @BeforeEach
+    void 종목_근육_매핑은_기본으로_비어_있다() {
+        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
 
     private void 알림이_있다(List<Notification> notifications, boolean hasNext) {
         given(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(eq(recipient), any()))

@@ -3,7 +3,7 @@ package com.fitset.api.exercise;
 import com.fitset.api.exercise.mapper.GetExercisesMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
@@ -64,7 +64,7 @@ public class GetExercisesUseCase {
         List<Exercise> exercises = exerciseRepository.findAll();
 
         List<UUID> exerciseIds = exerciseIdsOf(exercises);
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
 
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();

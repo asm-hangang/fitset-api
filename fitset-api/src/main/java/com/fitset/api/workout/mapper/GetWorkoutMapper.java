@@ -7,7 +7,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.workout.GetWorkoutUseCase.Output;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.social.comment.CommentLikeCount;
 import com.fitset.core.domain.social.comment.FeedComment;
@@ -85,7 +85,7 @@ public final class GetWorkoutMapper {
     public static Output.Feed toFeed(
             Feed feed,
             Workout workout,
-            List<ExerciseMuscle> exerciseMuscles,
+            ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             List<FeedComment> comments,
             List<UserProfile> participants,

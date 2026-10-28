@@ -5,7 +5,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.api.notification.inbox.GetNotificationsUseCase.Output;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.notification.Notification;
 import com.fitset.core.domain.social.comment.FeedComment;
@@ -28,7 +28,7 @@ public final class GetNotificationsMapper {
             List<UserProfile> actors,
             List<Feed> feeds,
             List<Workout> workouts,
-            List<ExerciseMuscle> exerciseMuscles,
+            ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             List<FeedComment> comments
     ) {

@@ -1,12 +1,15 @@
 package com.fitset.api.social.feed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
@@ -19,6 +22,7 @@ import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutRepository;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +47,11 @@ class GetUserFeedsUseCaseTest {
     private final UUID viewer = UUID.randomUUID();
     private final UUID author = UUID.randomUUID();
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
+
+    @BeforeEach
+    void 종목_근육_매핑은_기본으로_비어_있다() {
+        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+    }
 
     private void 작성자의_피드가_있다(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
         given(userReachabilityService.getReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));

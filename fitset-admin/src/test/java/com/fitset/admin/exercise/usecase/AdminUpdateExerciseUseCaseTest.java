@@ -14,6 +14,7 @@ import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscle;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategoryRepository;
@@ -69,9 +70,9 @@ class AdminUpdateExerciseUseCaseTest {
             assertThat(bench.getDifficulty()).isEqualTo(Difficulty.ADVANCED);
             assertThat(bench.getInstructions()).extracting("content").containsExactly("벤치를 세우고 민다.");
             verify(exerciseMuscleRepository).deleteAllByExerciseId(exerciseId);
-            ArgumentCaptor<List<ExerciseMuscle>> captor = ArgumentCaptor.captor();
+            ArgumentCaptor<ExerciseMuscles> captor = ArgumentCaptor.captor();
             verify(exerciseMuscleRepository).saveAll(captor.capture());
-            assertThat(captor.getValue())
+            assertThat(captor.getValue().values())
                     .extracting(ExerciseMuscle::getMuscleId, ExerciseMuscle::getRole)
                     .containsExactly(
                             org.assertj.core.groups.Tuple.tuple(chestId, MuscleRole.PRIMARY),

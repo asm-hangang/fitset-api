@@ -1,11 +1,10 @@
 package com.fitset.admin.exercise.usecase;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.admin.exercise.usecase.mapper.AdminGetExerciseMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
@@ -75,14 +74,11 @@ public class AdminGetExerciseUseCase {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
 
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
-        Set<UUID> muscleIds = muscleIdsOf(exerciseMuscles);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
+        Set<UUID> muscleIds = exerciseMuscles.muscleIds();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return AdminGetExerciseMapper.toOutput(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
     }
 
-    private Set<UUID> muscleIdsOf(List<ExerciseMuscle> exerciseMuscles) {
-        return exerciseMuscles.stream().map(ExerciseMuscle::getMuscleId).collect(toUnmodifiableSet());
-    }
 }
