@@ -1,10 +1,10 @@
 package com.fitset.core.domain.recovery;
 
 import static java.util.Objects.requireNonNull;
-import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import java.time.Duration;
@@ -22,17 +22,15 @@ public record MuscleFatigue(
 
     public static List<MuscleFatigue> foldAll(
             List<ExerciseLoad> loads,
-            List<ExerciseMuscle> exerciseMuscles,
+            ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             Instant now
     ) {
-        Map<UUID, List<ExerciseMuscle>> musclesByExerciseId =
-                exerciseMuscles.stream().collect(groupingBy(ExerciseMuscle::getExerciseId));
         Map<UUID, HalfLife> halfLivesByMuscleId = muscles.stream()
                 .collect(toMap(MuscleCategory::getId, MuscleFatigue::halfLifeOf));
         Map<UUID, Double> remainingByMuscleId = new HashMap<>();
         for (ExerciseLoad load : loads) {
-            for (ExerciseMuscle muscle : musclesByExerciseId.getOrDefault(load.exerciseId(), List.of())) {
+            for (ExerciseMuscle muscle : exerciseMuscles.ofExercise(load.exerciseId())) {
                 remainingByMuscleId.merge(muscle.getMuscleId(),
                         remainingOf(load, muscle.getRole(), requireNonNull(halfLivesByMuscleId.get(muscle.getMuscleId())), now),
                         Double::sum);

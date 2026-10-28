@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.MuscleRole;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.fixture.exercise.MuscleCategoryFixture;
@@ -11,7 +12,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -22,9 +22,9 @@ class MuscleFatigueTest {
     private final MuscleCategory 가슴 = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
     private final MuscleCategory 삼두 = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
-    private List<ExerciseMuscle> 종목(UUID exerciseId, MuscleRole 가슴_역할, MuscleRole 삼두_역할) {
-        return List.of(new ExerciseMuscle(exerciseId, 가슴.getId(), 가슴_역할),
-                new ExerciseMuscle(exerciseId, 삼두.getId(), 삼두_역할));
+    private ExerciseMuscles 종목(UUID exerciseId, MuscleRole 가슴_역할, MuscleRole 삼두_역할) {
+        return new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, 가슴.getId(), 가슴_역할),
+                new ExerciseMuscle(exerciseId, 삼두.getId(), 삼두_역할)));
     }
 
     private ExerciseLoad 기록(UUID exerciseId, int setCount, Duration 지난_시간) {
@@ -62,8 +62,8 @@ class MuscleFatigueTest {
 
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
                     List.of(기록(benchId, 4, Duration.ZERO), 기록(flyId, 3, Duration.ZERO)),
-                    Stream.concat(종목(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY).stream(),
-                            종목(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY).stream()).toList(),
+                    ExerciseMuscles.valueOf(종목(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY)
+                            .and(종목(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY))),
                     List.of(가슴, 삼두), NOW);
 
             assertThat(남은_자극(fatigues, 가슴)).isCloseTo(7, within(1e-9));
@@ -71,7 +71,7 @@ class MuscleFatigueTest {
 
         @Test
         void 자극이_없던_부위도_0_으로_나온다() {
-            List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), List.of(), List.of(가슴, 삼두), NOW);
+            List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), new ExerciseMuscles(List.of()), List.of(가슴, 삼두), NOW);
 
             assertThat(fatigues).extracting(MuscleFatigue::muscleId).containsExactly(가슴.getId(), 삼두.getId());
             assertThat(남은_자극(fatigues, 가슴)).isZero();
@@ -107,7 +107,7 @@ class MuscleFatigueTest {
 
         @Test
         void 부위별_반감기를_그대로_들고_나온다() {
-            List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), List.of(), List.of(가슴, 삼두), NOW);
+            List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), new ExerciseMuscles(List.of()), List.of(가슴, 삼두), NOW);
 
             assertThat(fatigues).extracting(MuscleFatigue::halfLife)
                     .containsExactly(new HalfLife(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS),

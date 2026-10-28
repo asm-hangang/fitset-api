@@ -1,6 +1,6 @@
 package com.fitset.api.report;
 
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -64,7 +64,7 @@ public class CreateReportUseCase {
         Feed feed = feedRepository.getById(input.targetId());
         UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
         String title = workout.title(exerciseMuscles, muscles);
 

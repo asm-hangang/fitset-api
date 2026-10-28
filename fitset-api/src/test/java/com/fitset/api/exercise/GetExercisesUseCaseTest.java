@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.MuscleRole;
@@ -60,9 +61,9 @@ class GetExercisesUseCaseTest {
             given(exerciseRepository.findAll()).willReturn(List.of(
                     ExerciseFixture.benchPressEntity(benchPressId, barbellId),
                     ExerciseFixture.squatEntity(squatId, barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(List.of(
+            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of(
                     new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY)));
+                    new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
             given(muscleCategoryRepository.findAll())
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
             given(equipmentCategoryRepository.findAll())

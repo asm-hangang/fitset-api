@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface ExerciseMuscleRepository extends Repository<ExerciseMuscle, UUID> {
 
-    List<ExerciseMuscle> findByExerciseIdIn(Collection<UUID> exerciseIds);
+    ExerciseMuscles findByExerciseIdIn(Collection<UUID> exerciseIds);
 
     List<ExerciseMuscle> saveAll(Iterable<ExerciseMuscle> exerciseMuscles);
 

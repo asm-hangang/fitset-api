@@ -1,7 +1,7 @@
 package com.fitset.api.recovery;
 
 import com.fitset.api.recovery.mapper.GetMuscleRecoveriesMapper;
-import com.fitset.core.domain.exercise.ExerciseMuscle;
+import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -57,7 +57,7 @@ public class GetMuscleRecoveriesUseCase {
         List<ExerciseLoad> loads = muscleRecoveryQueryDslRepository.findExerciseLoadsOwnedBy(
                 input.loginUserId(), window);
         List<UUID> exerciseIds = exerciseIdsOf(loads);
-        List<ExerciseMuscle> exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
 
         UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
