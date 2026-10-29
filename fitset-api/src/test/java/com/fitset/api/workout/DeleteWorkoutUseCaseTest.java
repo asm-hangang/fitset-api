@@ -1,6 +1,7 @@
 package com.fitset.api.workout;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
@@ -9,6 +10,8 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.notification.NotificationRepository;
 import com.fitset.core.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.core.domain.social.comment.FeedCommentRepository;
@@ -88,6 +91,26 @@ class DeleteWorkoutUseCaseTest {
             deleteWorkoutUseCase.execute(input);
 
             verify(feedRepository, never()).delete(any());
+        }
+
+        @Test
+        void 존재하지_않는_기록이면_WORKOUT_NOT_FOUND_예외() {
+            given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> deleteWorkoutUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
+        }
+
+        @Test
+        void 소유자가_아니면_WORKOUT_FORBIDDEN_예외이고_지우지_않는다() {
+            assertThatThrownBy(() -> deleteWorkoutUseCase.execute(new DeleteWorkoutUseCase.Input(UUID.randomUUID(), workoutId)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+            assertThat(workout.getDeletedAt()).isNull();
+            verify(workoutHeartRateRepository, never()).deleteByWorkoutId(workoutId);
         }
     }
 }

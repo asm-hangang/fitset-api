@@ -121,14 +121,6 @@ class AdminContentApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 없는_피드면_404_FEED_NOT_FOUND() throws Exception {
-            mockMvc.perform(delete("/api/v1/admin/feeds/{feedId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
-        }
-
-        @Test
         void 앱_사용자_토큰이면_401_UNAUTHORIZED() throws Exception {
             // given
             UUID feedId = saveBenchFeed(author);

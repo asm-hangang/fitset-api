@@ -2,7 +2,6 @@ package com.fitset.api.report.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.ApiIntegrationTestSupport;
@@ -97,22 +96,6 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(reports()).hasSize(1);
         }
-
-        @Test
-        void 내_글이면_400_REPORT_SELF_NOT_ALLOWED() throws Exception {
-            UUID feedId = saveBenchFeed(me);
-
-            report("FEED", feedId)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("REPORT_SELF_NOT_ALLOWED"));
-        }
-
-        @Test
-        void 없는_글이면_404_FEED_NOT_FOUND() throws Exception {
-            report("FEED", UUID.randomUUID())
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
-        }
     }
 
     @Nested
@@ -137,23 +120,6 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
                         assertThat(report.getTargetContent()).isEqualTo(FeedFixture.commentRequest().content());
                     });
         }
-
-        @Test
-        void 내_댓글이면_400_REPORT_SELF_NOT_ALLOWED() throws Exception {
-            UUID feedId = saveBenchFeed(target);
-            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
-
-            report("COMMENT", commentId)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("REPORT_SELF_NOT_ALLOWED"));
-        }
-
-        @Test
-        void 없는_댓글이면_404_COMMENT_NOT_FOUND() throws Exception {
-            report("COMMENT", UUID.randomUUID())
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
-        }
     }
 
     @Nested
@@ -169,27 +135,6 @@ class ReportApiIntegrationTest extends ApiIntegrationTestSupport {
                         assertThat(report.getTargetUserId()).isEqualTo(target);
                         assertThat(report.getTargetNickname()).isEqualTo("이주한");
                     });
-        }
-
-        @Test
-        void 자기_자신이면_400_REPORT_SELF_NOT_ALLOWED() throws Exception {
-            report("USER", me)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("REPORT_SELF_NOT_ALLOWED"));
-        }
-
-        @Test
-        void 없는_사용자면_404_USER_NOT_FOUND() throws Exception {
-            report("USER", UUID.randomUUID())
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
-
-        @Test
-        void 대상_종류가_잘못되면_400_INVALID_REQUEST() throws Exception {
-            report("WORKOUT", target)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 

@@ -1,11 +1,16 @@
 package com.fitset.api.social.follow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.follow.Follow;
 import com.fitset.core.domain.social.follow.FollowRepository;
@@ -80,6 +85,17 @@ class GetFollowersUseCaseTest {
             assertThat(output.items()).extracting(GetFollowersUseCase.Output.User::profileImageUrl)
                     .containsOnly(UserProfileFixture.PROFILE_IMAGE_URL);
             assertThat(output.hasNext()).isTrue();
+        }
+
+        @Test
+        void 사용자가_없으면_USER_NOT_FOUND_예외() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .given(userProfileRepository).verifyExistsByUserId(owner);
+
+            assertThatThrownBy(() -> getFollowersUseCase.execute(new GetFollowersUseCase.Input(me, owner, 0, 20)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
         }
     }
 }

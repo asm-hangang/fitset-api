@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseRepository;
@@ -71,6 +73,19 @@ class CreateRoutineUseCaseTest {
             createRoutineUseCase.execute(input);
 
             verify(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
+        }
+
+        @Test
+        void 없는_종목이_있으면_EXERCISE_NOT_FOUND_예외이고_저장하지_않는다() {
+            given(routineRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.empty());
+            willThrow(new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND))
+                    .given(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
+
+            assertThatThrownBy(() -> createRoutineUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
+            verify(routineRepository, never()).save(any());
         }
     }
 

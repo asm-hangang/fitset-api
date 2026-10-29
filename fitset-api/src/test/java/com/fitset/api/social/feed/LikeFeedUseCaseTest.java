@@ -1,13 +1,18 @@
 package com.fitset.api.social.feed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.feed.service.FeedVisibilityService;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedLike;
 import com.fitset.core.domain.social.feed.FeedLikeRepository;
@@ -22,9 +27,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class LikeFeedUseCaseTest {
 
     @Mock FeedLikeRepository feedLikeRepository;
@@ -73,6 +81,30 @@ class LikeFeedUseCaseTest {
             // then
             verify(feedLikeRepository, never()).save(any());
             verify(eventPublisher, never()).publishEvent(any());
+        }
+
+        @Test
+        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
+                    .given(userProfileRepository).verifyMyProfileExists(liker);
+
+            assertThatThrownBy(() -> likeFeedUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
+        }
+
+        @Test
+        void 볼_수_없는_피드면_FEED_NOT_FOUND_예외이고_저장하지_않는다() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND))
+                    .given(feedVisibilityService).getVisibleFeed(liker, feedId);
+
+            assertThatThrownBy(() -> likeFeedUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
         }
     }
 }

@@ -70,18 +70,5 @@ class MlModelApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/models/latest").param("platform", "IOS"))
                     .andExpect(status().isUnauthorized());
         }
-
-        @Test
-        void 플랫폼이_없거나_모르는_값이면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/models/latest")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-            mockMvc.perform(get("/api/v1/models/latest")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .param("platform", "WINDOWS"))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
     }
 }

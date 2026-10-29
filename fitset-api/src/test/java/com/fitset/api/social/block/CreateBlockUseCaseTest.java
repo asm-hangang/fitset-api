@@ -3,10 +3,12 @@ package com.fitset.api.social.block;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.block.Block;
@@ -72,6 +74,18 @@ class CreateBlockUseCaseTest {
                     .isEqualTo(ClientErrorCode.BLOCK_SELF_NOT_ALLOWED);
             verify(blockRepository, never()).save(any());
             verifyNoInteractions(followRepository);
+        }
+
+        @Test
+        void 상대가_없으면_USER_NOT_FOUND_예외이고_저장하지_않는다() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .given(userProfileRepository).verifyExistsByUserId(target);
+
+            assertThatThrownBy(() -> createBlockUseCase.execute(new CreateBlockUseCase.Input(me, target)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+            verify(blockRepository, never()).save(any());
         }
     }
 }

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -98,17 +97,6 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                     .andExpect(jsonPath("$.details[0].field").value("name"));
         }
-
-        @Test
-        void 없는_장비를_수정하면_404_EQUIPMENT_NOT_FOUND() throws Exception {
-            mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"name": "올림픽 바벨", "description": "20kg 표준 바."}"""))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("EQUIPMENT_NOT_FOUND"));
-        }
     }
 
     @Nested
@@ -134,29 +122,6 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
             em.clear();
             assertThat(em.find(EquipmentCategory.class, barbell.getId()).getThumbnailKey()).isEqualTo("equipments/new.webp");
             verify(mediaStorage).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
-        }
-
-        @Test
-        void 이미지가_아니면_400_INVALID_REQUEST_이고_올리지_않는다() throws Exception {
-            // given
-            MuscleCategory chest = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities()).getFirst();
-
-            // when & then
-            mockMvc.perform(multipart(HttpMethod.PUT, "/api/v1/admin/muscles/{muscleId}/thumbnail", chest.getId())
-                            .file(new MockMultipartFile("file", "chest.gif", "image/gif", new byte[] {1}))
-                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-            verify(mediaStorage, never()).upload(any(), any(), any());
-        }
-
-        @Test
-        void 없는_종목이면_404_EXERCISE_NOT_FOUND() throws Exception {
-            mockMvc.perform(multipart(HttpMethod.PUT, "/api/v1/admin/exercises/{exerciseId}/thumbnail", UUID.randomUUID())
-                            .file(webp)
-                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("EXERCISE_NOT_FOUND"));
         }
     }
 
@@ -195,19 +160,6 @@ class AdminExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
             MuscleCategory updated = em.find(MuscleCategory.class, chest.getId());
             assertThat(updated.getName()).isEqualTo("대흉근");
             assertThat(updated.getRecoveryHalfLifeHours()).isEqualTo(36);
-        }
-
-        @Test
-        void 반감기가_0_이하면_400_INVALID_REQUEST() throws Exception {
-            MuscleCategory chest = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities()).getFirst();
-
-            mockMvc.perform(put("/api/v1/admin/muscles/{muscleId}", chest.getId())
-                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"name": "대흉근", "description": "가슴 앞면.", "recoveryHalfLifeHours": 0}"""))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
     }
 

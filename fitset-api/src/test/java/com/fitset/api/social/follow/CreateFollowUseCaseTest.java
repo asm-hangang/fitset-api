@@ -93,5 +93,17 @@ class CreateFollowUseCaseTest {
             verify(followRepository, never()).save(any());
             verifyNoInteractions(eventPublisher);
         }
+
+        @Test
+        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
+                    .given(userProfileRepository).verifyMyProfileExists(me);
+
+            assertThatThrownBy(() -> createFollowUseCase.execute(new CreateFollowUseCase.Input(me, target)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(followRepository, never()).save(any());
+        }
     }
 }

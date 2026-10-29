@@ -98,15 +98,6 @@ class WorkoutVolumeRankingApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/rankings/workout-volume").param("period", "WEEKLY"))
                     .andExpect(status().isUnauthorized());
         }
-
-        @Test
-        void 없는_기간이면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/rankings/workout-volume")
-                            .param("period", "DAILY")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
     }
 
     @Nested

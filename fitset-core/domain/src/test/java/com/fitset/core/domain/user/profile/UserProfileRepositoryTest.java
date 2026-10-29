@@ -1,8 +1,12 @@
 package com.fitset.core.domain.user.profile;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.core.domain.RepositoryTestSupport;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import java.util.List;
 import java.util.UUID;
@@ -41,6 +45,33 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             assertThat(userProfileRepository.findPageByNicknameContaining("득근", me, List.of(), PageRequest.of(0, 20)))
                     .extracting(UserProfile::getUserId)
                     .containsExactly(other);
+        }
+    }
+
+    @Nested
+    class 없는_사람을_찾으면_누구를_찾았는지에_따라_다른_예외를_던진다 {
+
+        @Test
+        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외() {
+            assertThatThrownBy(() -> userProfileRepository.getMyProfile(me))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+
+        @Test
+        void 상대가_없으면_USER_NOT_FOUND_예외() {
+            assertThatThrownBy(() -> userProfileRepository.verifyExistsByUserId(UUID.randomUUID()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+        }
+
+        @Test
+        void 있으면_예외_없이_지나간다() {
+            userProfileRepository.save(UserProfileFixture.profile(me, "득근왕"));
+
+            assertThatCode(() -> userProfileRepository.verifyExistsByUserId(me)).doesNotThrowAnyException();
         }
     }
 }

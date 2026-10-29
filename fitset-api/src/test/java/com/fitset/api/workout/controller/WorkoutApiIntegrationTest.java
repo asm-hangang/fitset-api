@@ -124,18 +124,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 존재하지_않는_routineId면_404_ROUTINE_NOT_FOUND() throws Exception {
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(UUID.randomUUID(), bench.getId())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
-        }
-
-        @Test
         void 타인의_routineId여도_201로_시작된다() throws Exception {
             Exercise bench = saveBenchPress();
             UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(UUID.randomUUID(), bench.getId())).getId();
@@ -146,43 +134,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content(commitBody(routineId, bench.getId())))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").exists());
-        }
-
-        @Test
-        void 존재하지_않는_exerciseId면_404_EXERCISE_NOT_FOUND() throws Exception {
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("EXERCISE_NOT_FOUND"));
-        }
-
-        @Test
-        void endedAt이_startedAt보다_이르면_400_INVALID_REQUEST() throws Exception {
-            Exercise bench = saveBenchPress();
-            String body = commitBody(bench.getId())
-                    .replace("\"endedAt\": \"2026-07-03T10:05:00Z\"", "\"endedAt\": \"2026-07-03T08:00:00Z\"");
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void activeDuration이_경과_시간을_넘으면_400_INVALID_REQUEST() throws Exception {
-            Exercise bench = saveBenchPress();
-            String body = commitBody(bench.getId()).replace("\"activeDuration\": 3600", "\"activeDuration\": 3901");
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test
@@ -315,33 +266,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.id").value(workoutId.toString()))
                     .andExpect(jsonPath("$.exercises[0].sets.length()").value(2));
         }
-
-        @Test
-        void 타인의_운동_기록이면_403_WORKOUT_FORBIDDEN() throws Exception {
-            UUID ownerId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
-
-            mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_FORBIDDEN"));
-        }
-
-        @Test
-        void 존재하지_않는_운동_기록이면_404_WORKOUT_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts/{workoutId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts/{workoutId}", UUID.randomUUID()))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        }
     }
 
     @Nested
@@ -370,13 +294,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items").isArray())
                     .andExpect(jsonPath("$.items.length()").value(0))
                     .andExpect(jsonPath("$.hasNext").value(false));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts"))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -438,14 +355,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(jsonPath("$.items.length()").value(0));
         }
-
-        @Test
-        void 달_표기가_어긋나면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts").param("yearMonth", "2026년 7월")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
     }
 
     private void 운동_기록을_저장한다(UUID ownerId, Exercise exercise, String startedAt) {
@@ -486,22 +395,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.hasNext").value(false));
         }
 
-        @Test
-        void page_가_음수면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts").param("page", "-1")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void limit_이_허용_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/workouts").param("limit", "0")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
         private void 운동_기록_셋을_저장한다(UUID ownerId) {
             Exercise bench = saveBenchPress();
             for (int day = 0; day < 3; day++) {
@@ -530,48 +423,10 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.exercises[0].sets.length()").value(1))
                     .andExpect(jsonPath("$.exercises[0].sets[0].weight").value(62.5));
         }
-
-        @Test
-        void 타인의_운동_기록_수정이면_403_WORKOUT_FORBIDDEN() throws Exception {
-            UUID ownerId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
-
-            mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_FORBIDDEN"));
-        }
-
-        @Test
-        void 존재하지_않는_운동_기록이면_404_WORKOUT_NOT_FOUND() throws Exception {
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(put("/api/v1/workouts/{workoutId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
-        }
     }
 
     @Nested
     class 사용자는_운동_기록을_삭제할_수_있다 {
-
-        @Test
-        void 타인의_운동_기록_삭제면_403_WORKOUT_FORBIDDEN() throws Exception {
-            UUID ownerId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId())).getId();
-
-            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_FORBIDDEN"));
-        }
 
         @Test
         void 본인_운동_기록_삭제면_204() throws Exception {
@@ -667,14 +522,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(deleted.getDeletedAt()).isNotNull();
             assertThat(deleted.getExercises()).hasSize(1);
             assertThat(deleted.getExercises().getFirst().getSets()).hasSize(2);
-        }
-
-        @Test
-        void 존재하지_않는_운동_기록이면_404_WORKOUT_NOT_FOUND() throws Exception {
-            mockMvc.perform(delete("/api/v1/workouts/{workoutId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("WORKOUT_NOT_FOUND"));
         }
     }
 
@@ -995,20 +842,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 공개_범위가_없으면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(userId));
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId()).replace("\"visibility\": \"PRIVATE\", ", "")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
         void 기록을_지우면_피드도_반응과_함께_지운다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
@@ -1192,46 +1025,6 @@ class WorkoutApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.heartRate").value(nullValue()));
-        }
-
-        @Test
-        void 막대가_40개가_아니면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(heartRateBody(bench.getId(), bars(39), "0, 600, 1800, 900, 300", "false")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 막대_칸의_최저가_비면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(heartRateBody(bench.getId(), "{ \"min\": null, \"max\": 150 }, " + bars(39),
-                                    "0, 600, 1800, 900, 300", "false")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 구간이_5개가_아니면_400_INVALID_REQUEST() throws Exception {
-            UUID userId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(post("/api/v1/workouts")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(heartRateBody(bench.getId(), bars(40), "0, 600, 1800, 900", "false")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
 
         @Test

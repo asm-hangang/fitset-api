@@ -92,8 +92,8 @@ class CreateRoutineUseCaseTest {
 `@SpringBootTest`로 실제 컨텍스트를 띄워 **Controller → UseCase → (Service) → Repository → DB 흐름**을 검증한다.
 
 - `@SpringBootTest` + `@AutoConfigureMockMvc` + `MockMvc`로 HTTP 진입점부터 끝까지 확인한다.
-- 검증할 것: 요청 매핑·검증 실패(`400 INVALID_REQUEST`)·응답 포맷·상태 코드, 그리고 DB에 실제 반영되는지.
-- 모든 경우를 통합으로 덮지 않는다. **핵심 성공 경로와 주요 실패 케이스**만 최소한으로.
+- 검증할 것: 요청 매핑·응답 포맷·상태 코드, 그리고 DB에 실제 반영되는지.
+- 모든 경우를 통합으로 덮지 않는다. 성공 경로는 엔드포인트마다, 실패는 아래 기준에 드는 것만 둔다.
 - DB 는 운영과 같은 MySQL 8.4.10 컨테이너다(Testcontainers JDBC URL, `src/test/resources/application.yaml`, `ddl-auto: create-drop`). 통합·문서·리포지토리 슬라이스 테스트가 모두 같은 방식으로 띄우고, 한 테스트 JVM 이 컨테이너 하나를 나눠 쓴다. 로컬에서는 Docker 가 켜져 있어야 한다.
 
 ```java
@@ -116,6 +116,26 @@ class ExerciseApiIntegrationTest {
 }
 ```
 
+### 통합 테스트가 맡는 실패
+
+실패 분기는 단위 테스트가 먼저 덮는다. 통합 테스트에는 **컨텍스트를 띄워야만 보이는 실패**만 남긴다.
+
+| 남긴다 | 기준 | 예 |
+|---|---|---|
+| 인증 | 테스트 클래스마다 401 하나. 앱↔관리자 토큰을 섞어 보내는 경계는 그 경계를 가진 클래스에 | `인증이_없으면_401_UNAUTHORIZED`·`관리자_토큰이면_401_UNAUTHORIZED` |
+| 검증 연결 | `@Valid` 본문을 받는 엔드포인트마다 비었는지 검사 하나, `@RequestParam` 에 건 제약도 하나 — 애너테이션이 컨트롤러에 실제로 걸렸는지는 컨텍스트만 안다 | `name이_비면_400_INVALID_REQUEST`·`검색어가_공백뿐이면_400` |
+| 롤백 | 실패했을 때 DB 가 그대로인지(트랜잭션이 되돌리는지) | `없는_근육을_넣으면_404_이고_매핑을_건드리지_않는다` |
+| 여러 API 시나리오 | 한 API 가 남긴 상태가 다른 API 를 막는지 | 지운 뒤 다시 읽기·고치기, 차단 뒤 프로필·피드·팔로우, 비공개 피드의 상세·댓글·좋아요 |
+| HTTP·프레임워크 | 캐시·형식 변환처럼 웹 계층이 답하는 것 | ETag `304`, `GlobalExceptionHandlerIntegrationTest` |
+
+**통합으로 두지 않는다** — 아래는 단위 테스트가 덮는다. 상태 코드 변환은 `GlobalExceptionHandlerTest` 가 한 번 본다.
+
+- 유스케이스가 고르는 실패: 없음(`XXX_NOT_FOUND`)·소유권(`XXX_FORBIDDEN`)·중복·자기 자신 대상·버전 불일치 → `XxxUseCaseTest`
+- 값 범위·개수·기간 규칙(`INVALID_REQUEST`) → 엔티티 단위 테스트, 페이지 범위는 `PageQuery`
+- 필드별 비었는지 → `XxxRequestTest`(요청 계약), 쿼리 파라미터 형식·enum 값 → `GlobalExceptionHandlerIntegrationTest`
+
+통합에서 실패 케이스를 지우거나 새로 고를 때는 같은 분기가 단위 테스트에 있는지 먼저 본다. 없으면 단위 테스트로 내린 뒤 지운다. 유스케이스 단위 테스트는 실패하면 저장·삭제·업로드를 하지 않는다는 것까지 `verify(..., never())` 로 본다.
+
 ### 리포지토리 쿼리 (슬라이스)
 
 리포지토리 쿼리는 `fitset-core:domain` 에서 `@DataJpaTest` 로 따로 검증한다. 앱 컨텍스트 없이 JPA 만 띄우고, DB 는 운영과 같은 **MySQL 8.4.10 컨테이너**(Testcontainers)다.
@@ -127,6 +147,7 @@ class ExerciseApiIntegrationTest {
   - 직접 쓴 `@Query` JPQL 은 모두. 조건 로직을 직접 쓴 것이다.
   - QueryDSL 리포지토리는 모두. 동적 조건 분기마다 하나씩.
   - 메서드 이름 쿼리는 조건이 3개 이상이거나 `Or` 가 섞일 때, `IsNull`·`LessThanEqual`·`GreaterThan` 처럼 경계·null 이 결과를 가를 때, 정렬·페이지(`Slice`·`findFirst`)·연관 경로(`WorkoutExerciseWorkoutDeletedAtIsNull`)를 쓸 때. `findByUserId` 같은 단순 조회는 컨텍스트 기동이 이미 검증한다.
+  - `default` 메서드의 없으면 예외(`getXxx`·`verifyXxx`). 유스케이스 단위 테스트는 이 메서드를 목으로 세우므로, 실제로 비교·조회해서 던지는지는 여기서 본다.
 - **걸러져야 할 행을 함께 심는다.** 결과 개수만 보지 않는다. 남의 것·지운 것·기간 밖·차단·비공개를 같이 넣고 빠지는지 본다.
 - 경계값은 양쪽을 다 본다(KST 자정 직전·직후, 기준 시각과 같은 행).
 - 정렬은 `containsExactly` 로 순서까지 본다. `createdAt` 은 저장 시각이라 저장 순서가 곧 정렬 순서다.

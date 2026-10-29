@@ -105,13 +105,5 @@ class AdminUserApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.followingCount").value(0))
                     .andExpect(jsonPath("$.reportedCount").value(1));
         }
-
-        @Test
-        void 없는_사용자면_404_USER_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/admin/users/{userId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
     }
 }

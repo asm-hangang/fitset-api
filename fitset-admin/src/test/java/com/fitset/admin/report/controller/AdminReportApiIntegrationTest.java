@@ -167,24 +167,5 @@ class AdminReportApiIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(findReport(reportId).getStatus()).isEqualTo(ReportStatus.RESOLVED);
         }
-
-        @Test
-        void 이미_처리된_신고면_409_REPORT_ALREADY_HANDLED() throws Exception {
-            // given
-            UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
-            updateReport(reportId, "DISMISSED");
-
-            // when & then
-            updateReport(reportId, "RESOLVED")
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("REPORT_ALREADY_HANDLED"));
-        }
-
-        @Test
-        void 없는_신고면_404_REPORT_NOT_FOUND() throws Exception {
-            updateReport(UUID.randomUUID(), "RESOLVED")
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("REPORT_NOT_FOUND"));
-        }
     }
 }

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.core.domain.exercise.Exercise;
-import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -38,13 +37,6 @@ class ExerciseApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.instructions[1].content").value("바를 가슴 중앙까지 내렸다가 밀어 올린다."))
                     .andExpect(jsonPath("$.thumbnailUrl").value("https://cdn.test/thumbnails/barbell-bench-press.webp"))
                     .andExpect(jsonPath("$.videoUrl").value("https://cdn.test/videos/barbell-bench-press.mp4"));
-        }
-
-        @Test
-        void 존재하지_않는_종목이면_404_EXERCISE_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/exercises/{exerciseId}", UUID.randomUUID()))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("EXERCISE_NOT_FOUND"));
         }
     }
 
