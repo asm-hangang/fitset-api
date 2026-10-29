@@ -52,8 +52,8 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
     );
 
     @Modifying
-    @Query("update Workout w set w.routineId = null where w.routineId = :routineId")
-    void clearRoutineId(@Param("routineId") UUID routineId);
+    @Query("update Workout w set w.routineId = null, w.updatedAt = :updatedAt where w.routineId = :routineId")
+    void clearRoutineId(@Param("routineId") UUID routineId, @Param("updatedAt") Instant updatedAt);
 
     void deleteAllByUserId(UUID userId);
 }
