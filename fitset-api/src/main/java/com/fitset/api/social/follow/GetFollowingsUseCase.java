@@ -1,6 +1,7 @@
 package com.fitset.api.social.follow;
 
 import com.fitset.api.social.follow.mapper.GetFollowingsMapper;
+import com.fitset.api.social.member.service.UserReachabilityService;
 import com.fitset.core.domain.common.dto.PageQuery;
 import com.fitset.core.domain.social.follow.Follow;
 import com.fitset.core.domain.social.follow.FollowRepository;
@@ -21,6 +22,7 @@ public class GetFollowingsUseCase {
 
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
+    private final UserReachabilityService userReachabilityService;
 
     public record Input(
             UUID loginUserId,
@@ -47,10 +49,11 @@ public class GetFollowingsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        userProfileRepository.verifyExistsByUserId(input.userId());
+        userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
 
         PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Follow> follows = followRepository.findFollowingPage(input.userId(), pageRequest);
+        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(input.loginUserId());
+        Slice<Follow> follows = followRepository.findFollowingPage(input.userId(), unreachableUserIds, pageRequest);
 
         List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);

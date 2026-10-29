@@ -12,11 +12,23 @@ import org.springframework.data.repository.query.Param;
 
 public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
-    @Query("select f from Follow f where f.followeeId = :userId order by f.createdAt desc, f.id desc")
-    Slice<Follow> findFollowerPage(@Param("userId") UUID userId, Pageable pageable);
+    @Query("""
+            select f from Follow f
+            where f.followeeId = :userId and f.followerId not in :unreachableUserIds
+            order by f.createdAt desc, f.id desc""")
+    Slice<Follow> findFollowerPage(
+            @Param("userId") UUID userId,
+            @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
+            Pageable pageable);
 
-    @Query("select f from Follow f where f.followerId = :userId order by f.createdAt desc, f.id desc")
-    Slice<Follow> findFollowingPage(@Param("userId") UUID userId, Pageable pageable);
+    @Query("""
+            select f from Follow f
+            where f.followerId = :userId and f.followeeId not in :unreachableUserIds
+            order by f.createdAt desc, f.id desc""")
+    Slice<Follow> findFollowingPage(
+            @Param("userId") UUID userId,
+            @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
+            Pageable pageable);
 
     @Query("""
             select p.userId from UserProfile p
