@@ -17,6 +17,7 @@ import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.routine.Routine;
+import com.fitset.core.domain.workout.Workout;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -490,6 +491,30 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.routineId").value(nullValue()));
+        }
+
+        @Test
+        void 루틴을_지우면_떼어_낸_운동_기록이_updatedSince_동기화에_잡힌다() throws Exception {
+            // given
+            UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+            Exercise bench = saveBenchPress();
+            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+            UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId())).getId();
+            em.flush();
+            em.clear();
+            Instant since = em.find(Workout.class, workoutId).getUpdatedAt();
+
+            // when
+            지운다(ownerId, routineId);
+            em.clear();
+
+            // then
+            mockMvc.perform(get("/api/v1/workouts").param("updatedSince", since.toString())
+                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].id").value(workoutId.toString()))
+                    .andExpect(jsonPath("$.items[0].routineName").value(nullValue()));
         }
 
         @Test

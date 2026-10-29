@@ -2,6 +2,8 @@ package com.fitset.api.routine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -54,7 +56,7 @@ class DeleteRoutineUseCaseTest {
         void 이_루틴으로_한_기록들의_루틴_참조를_지운다() {
             deleteRoutineUseCase.execute(input);
 
-            verify(workoutRepository).clearRoutineId(routineId);
+            verify(workoutRepository).clearRoutineId(eq(routineId), any());
         }
 
         @Test
@@ -74,7 +76,7 @@ class DeleteRoutineUseCaseTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
             assertThat(routine.getDeletedAt()).isNull();
-            verify(workoutRepository, never()).clearRoutineId(routineId);
+            verify(workoutRepository, never()).clearRoutineId(eq(routineId), any());
         }
     }
 }

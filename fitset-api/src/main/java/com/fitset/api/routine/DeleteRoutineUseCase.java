@@ -3,6 +3,7 @@ package com.fitset.api.routine;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,6 @@ public class DeleteRoutineUseCase {
         routine.verifyOwner(input.loginUserId());
 
         routine.delete();
-        workoutRepository.clearRoutineId(input.routineId());
+        workoutRepository.clearRoutineId(input.routineId(), Instant.now());
     }
 }
