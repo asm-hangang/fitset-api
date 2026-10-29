@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
+import com.fitset.core.domain.social.block.Block;
 import com.fitset.core.domain.social.follow.Follow;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -164,6 +165,32 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].nickname").value("최유리"))
                     .andExpect(jsonPath("$.hasNext").value(false));
         }
+
+        @Test
+        void 나와_차단_관계인_사용자는_팔로워_목록에서_빠진다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID target = UUID.randomUUID();
+            UUID blockedByMe = UUID.randomUUID();
+            UUID blockingMe = UUID.randomUUID();
+            UUID other = UUID.randomUUID();
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            userProfileRepository.save(UserProfileFixture.profile(blockedByMe, "내가차단한사람"));
+            userProfileRepository.save(UserProfileFixture.profile(blockingMe, "나를차단한사람"));
+            userProfileRepository.save(UserProfileFixture.profile(other, "최유리"));
+            followRepository.save(new Follow(blockedByMe, target));
+            followRepository.save(new Follow(blockingMe, target));
+            followRepository.save(new Follow(other, target));
+            blockRepository.save(new Block(me, blockedByMe));
+            blockRepository.save(new Block(blockingMe, me));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].nickname").value("최유리"));
+        }
     }
 
     @Nested
@@ -196,6 +223,32 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[1].followerCount").value(1))
                     .andExpect(jsonPath("$.items[1].followedByMe").value(false))
                     .andExpect(jsonPath("$.hasNext").value(false));
+        }
+
+        @Test
+        void 나와_차단_관계인_사용자는_팔로잉_목록에서_빠진다() throws Exception {
+            // given
+            UUID me = UUID.randomUUID();
+            UUID target = UUID.randomUUID();
+            UUID blockedByMe = UUID.randomUUID();
+            UUID blockingMe = UUID.randomUUID();
+            UUID other = UUID.randomUUID();
+            userProfileRepository.save(UserProfileFixture.profile(target));
+            userProfileRepository.save(UserProfileFixture.profile(blockedByMe, "내가차단한사람"));
+            userProfileRepository.save(UserProfileFixture.profile(blockingMe, "나를차단한사람"));
+            userProfileRepository.save(UserProfileFixture.profile(other, "최유리"));
+            followRepository.save(new Follow(target, blockedByMe));
+            followRepository.save(new Follow(target, blockingMe));
+            followRepository.save(new Follow(target, other));
+            blockRepository.save(new Block(me, blockedByMe));
+            blockRepository.save(new Block(blockingMe, me));
+
+            // when & then
+            mockMvc.perform(get("/api/v1/users/{userId}/followings", target)
+                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].nickname").value("최유리"));
         }
     }
 }
