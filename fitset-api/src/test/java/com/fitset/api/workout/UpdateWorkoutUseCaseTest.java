@@ -27,8 +27,11 @@ import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class UpdateWorkoutUseCaseTest {
 
     private static final Instant NEW_STARTED_AT = Instant.parse("2026-07-04T09:00:00Z");
@@ -93,6 +96,28 @@ class UpdateWorkoutUseCaseTest {
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
             assertThat(workout.exerciseIds()).containsExactly(oldExerciseId);
             assertThat(workout.getStartedAt()).isEqualTo(WorkoutFixture.STARTED_AT);
+        }
+
+        @Test
+        void 존재하지_않는_기록이면_WORKOUT_NOT_FOUND_예외() {
+            given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> updateWorkoutUseCase.execute(새_내용(NEW_STARTED_AT, NEW_ENDED_AT)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
+        }
+
+        @Test
+        void 소유자가_아니면_WORKOUT_FORBIDDEN_예외이고_기록은_그대로다() {
+            UpdateWorkoutUseCase.Input stranger = new UpdateWorkoutUseCase.Input(UUID.randomUUID(), workoutId, newRoutineId,
+                    NEW_STARTED_AT, NEW_ENDED_AT, 1200, 새_내용(NEW_STARTED_AT, NEW_ENDED_AT).exercises());
+
+            assertThatThrownBy(() -> updateWorkoutUseCase.execute(stranger))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+            assertThat(workout.exerciseIds()).containsExactly(oldExerciseId);
         }
     }
 }

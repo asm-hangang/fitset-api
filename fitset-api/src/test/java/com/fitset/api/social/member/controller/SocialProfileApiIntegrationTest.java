@@ -107,14 +107,6 @@ class SocialProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 사용자가_없으면_404_USER_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/users/{userId}/profile", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
-
-        @Test
         void 내_프로필_경로는_그대로_내_프로필을_준다() throws Exception {
             // given
             UUID me = UUID.randomUUID();

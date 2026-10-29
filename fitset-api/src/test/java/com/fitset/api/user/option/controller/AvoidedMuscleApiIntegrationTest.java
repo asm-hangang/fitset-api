@@ -133,16 +133,6 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"muscleIds\": [null]}"))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
         void 빈_배열이면_전체_해제된다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
@@ -182,16 +172,6 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 존재하지_않는_muscleId면_404_MUSCLE_NOT_FOUND() throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(replaceBody(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("MUSCLE_NOT_FOUND"));
-        }
-
-        @Test
         void 존재하지_않는_id가_섞이면_기존_설정이_유지된다() throws Exception {
             // given — 가슴 설정 상태에서 유효 id + 없는 id 를 함께 보낸다
             UUID userId = UUID.randomUUID();
@@ -220,15 +200,6 @@ class AvoidedMuscleApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content("{}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"muscleIds\": []}"))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 }

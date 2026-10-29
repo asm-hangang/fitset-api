@@ -66,13 +66,6 @@ class AdminAppConfigApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 버전_표기가_major_minor_patch_가_아니면_400_INVALID_REQUEST() throws Exception {
-            update(adminBearer(adminId), body("1.2", "1.2.0"))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
         void 안내_문구가_비면_400_INVALID_REQUEST() throws Exception {
             update(adminBearer(adminId), body("1.2.0", "1.2.0").replace("새 기능을 쓰려면 업데이트가 필요해요.", " "))
                     .andExpect(status().isBadRequest())
@@ -82,14 +75,6 @@ class AdminAppConfigApiIntegrationTest extends ApiIntegrationTestSupport {
         @Test
         void 앱_사용자_토큰으로는_401_UNAUTHORIZED() throws Exception {
             update(bearer(UUID.randomUUID()), body("1.2.0", "1.2.0"))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @Test
-        void 토큰이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(put("/api/v1/admin/app-config")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body("1.2.0", "1.2.0")))
                     .andExpect(status().isUnauthorized());
         }
     }

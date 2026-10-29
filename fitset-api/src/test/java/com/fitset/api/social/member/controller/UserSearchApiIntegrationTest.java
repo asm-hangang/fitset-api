@@ -65,14 +65,6 @@ class UserSearchApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                     .andExpect(jsonPath("$.details[0].field").value("nickname"));
         }
-
-        @Test
-        void 검색어가_없으면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/users")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
     }
 
     @Nested

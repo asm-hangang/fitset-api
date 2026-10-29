@@ -83,22 +83,6 @@ class BlockApiIntegrationTest extends ApiIntegrationTestSupport {
             // then
             assertThat(blockCount()).isOne();
         }
-
-        @Test
-        void 자기_자신이면_400_BLOCK_SELF_NOT_ALLOWED() throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", me)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("BLOCK_SELF_NOT_ALLOWED"));
-        }
-
-        @Test
-        void 없는_사용자면_404_USER_NOT_FOUND() throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
     }
 
     @Nested

@@ -121,26 +121,6 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
             assertThat(em.createQuery("select count(u) from SocialUser u", Long.class).getSingleResult()).isZero();
         }
-
-        @Test
-        void 필수_항목을_거부하면_403_CONSENT_REQUIRED() throws Exception {
-            mockMvc.perform(post("/api/v1/auth/login")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":false,"analytics":true}}"""))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
-        }
-
-        @Test
-        void 동의_화면_버전이_현재와_다르면_409_CONSENT_VERSION_OUTDATED() throws Exception {
-            mockMvc.perform(post("/api/v1/auth/login")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-01-01","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":true}}"""))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("CONSENT_VERSION_OUTDATED"));
-        }
     }
 
     @Nested

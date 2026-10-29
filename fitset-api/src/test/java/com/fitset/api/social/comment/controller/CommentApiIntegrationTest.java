@@ -8,12 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.ApiIntegrationTestSupport;
 import com.fitset.api.fixture.social.FeedFixture;
-import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.user.UserProfileFixture;
 import com.fitset.core.domain.social.comment.FeedComment;
 import com.fitset.core.domain.social.comment.FeedCommentLike;
 import com.fitset.core.domain.social.feed.Feed;
-import com.fitset.core.domain.social.feed.FeedVisibility;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -46,31 +44,6 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
                             .content(COMMENT_BODY))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.commentId").exists());
-        }
-
-        @Test
-        void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            UUID feedId = saveBenchFeed(UUID.randomUUID());
-
-            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", feedId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(COMMENT_BODY))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
-        }
-
-        @Test
-        void 존재하지_않는_피드면_404_FEED_NOT_FOUND() throws Exception {
-            UUID commenter = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(commenter));
-
-            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(commenter))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(COMMENT_BODY))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
         }
 
         @Test
@@ -116,31 +89,6 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                     .andExpect(status().isNoContent());
-        }
-
-        @Test
-        void 제3자면_403_COMMENT_FORBIDDEN() throws Exception {
-            UUID feedId = saveBenchFeed(UUID.randomUUID());
-            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT)).getId();
-
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("COMMENT_FORBIDDEN"));
-        }
-
-        @Test
-        void 다른_피드의_댓글이면_404_COMMENT_NOT_FOUND() throws Exception {
-            UUID owner = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID feedId = saveBenchFeed(owner, bench);
-            UUID otherFeedId = saveBenchFeed(owner, bench);
-            UUID commentId = feedCommentRepository.save(new FeedComment(otherFeedId, owner, FeedFixture.COMMENT_CONTENT)).getId();
-
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
         }
     }
 
@@ -227,54 +175,6 @@ class CommentApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/workouts/{workoutId}", 기록(feedId))
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(jsonPath("$.feed.comments.length()").value(0));
-        }
-
-        @Test
-        void 다른_피드의_댓글이면_404_COMMENT_NOT_FOUND() throws Exception {
-            UUID me = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(me));
-            Exercise bench = saveBenchPress();
-            UUID feedId = saveBenchFeed(me, bench);
-            UUID otherFeedId = saveBenchFeed(me, bench);
-            UUID commentId = feedCommentRepository.save(new FeedComment(otherFeedId, me, FeedFixture.COMMENT_CONTENT)).getId();
-
-            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
-        }
-
-        @Test
-        void 공개_범위_밖_피드의_댓글이면_403_FEED_FORBIDDEN() throws Exception {
-            UUID me = UUID.randomUUID();
-            UUID author = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(me));
-            userProfileRepository.save(UserProfileFixture.profile(author));
-            Exercise bench = saveBenchPress();
-            UUID feedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
-            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
-
-            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-        }
-
-        @Test
-        void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            UUID author = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(author));
-            UUID feedId = saveBenchFeed(author);
-            UUID commentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
-
-            mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
     }
 }

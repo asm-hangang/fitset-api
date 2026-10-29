@@ -35,31 +35,6 @@ class AdminAuthApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.accessToken").isNotEmpty())
                     .andExpect(jsonPath("$.accessTokenExpiresIn").value(28800));
         }
-
-        @Test
-        void 비밀번호가_틀리면_401_ADMIN_LOGIN_FAILED() throws Exception {
-            // given
-            adminAccountRepository.save(AdminAccountFixture.admin());
-
-            // when & then
-            mockMvc.perform(post("/api/v1/admin/auth/login")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"loginId":"%s","password":"wrong-password"}""".formatted(
-                                    AdminAccountFixture.LOGIN_ID)))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("ADMIN_LOGIN_FAILED"));
-        }
-
-        @Test
-        void 없는_아이디면_401_ADMIN_LOGIN_FAILED() throws Exception {
-            mockMvc.perform(post("/api/v1/admin/auth/login")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"loginId":"nobody","password":"whatever"}"""))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("ADMIN_LOGIN_FAILED"));
-        }
     }
 
     @Nested

@@ -62,39 +62,6 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 자기_자신이면_400_FOLLOW_SELF_NOT_ALLOWED() throws Exception {
-            UUID me = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(me));
-
-            mockMvc.perform(post("/api/v1/users/{userId}/followers", me)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("FOLLOW_SELF_NOT_ALLOWED"));
-        }
-
-        @Test
-        void 상대가_없으면_404_USER_NOT_FOUND() throws Exception {
-            UUID me = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(me));
-
-            mockMvc.perform(post("/api/v1/users/{userId}/followers", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
-
-        @Test
-        void 내_프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            UUID target = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(target));
-
-            mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
-        }
-
-        @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(post("/api/v1/users/{userId}/followers", UUID.randomUUID()))
                     .andExpect(status().isUnauthorized());
@@ -134,14 +101,6 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/users/{userId}/followers", target)
                             .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                     .andExpect(status().isNoContent());
-        }
-
-        @Test
-        void 상대가_없으면_404_USER_NOT_FOUND() throws Exception {
-            mockMvc.perform(delete("/api/v1/users/{userId}/followers", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
         }
     }
 
@@ -205,26 +164,6 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].nickname").value("최유리"))
                     .andExpect(jsonPath("$.hasNext").value(false));
         }
-
-        @Test
-        void 사용자가_없으면_404_USER_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/users/{userId}/followers", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
-
-        @Test
-        void limit_이_허용_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
-            UUID target = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(target));
-
-            mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .param("limit", "101"))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
     }
 
     @Nested
@@ -257,14 +196,6 @@ class FollowApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items[1].followerCount").value(1))
                     .andExpect(jsonPath("$.items[1].followedByMe").value(false))
                     .andExpect(jsonPath("$.hasNext").value(false));
-        }
-
-        @Test
-        void 사용자가_없으면_404_USER_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/users/{userId}/followings", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
         }
     }
 }

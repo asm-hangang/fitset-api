@@ -1,9 +1,14 @@
 package com.fitset.admin.exercise;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ImageType;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -43,6 +48,19 @@ class AdminUpdateMuscleThumbnailUseCaseTest {
             assertThat(chest.getThumbnailKey()).isEqualTo("muscles/new.webp");
             verify(muscleCategoryRepository).save(chest);
             verify(mediaStorage).delete("muscles/chest.webp");
+        }
+
+        @Test
+        void 이미지_형식이_아니면_INVALID_REQUEST_예외이고_올리지_않는다() {
+            UUID chestId = UUID.randomUUID();
+            given(muscleCategoryRepository.findById(chestId)).willReturn(Optional.of(MuscleCategoryFixture.chestEntity(chestId)));
+
+            assertThatThrownBy(() -> adminUpdateMuscleThumbnailUseCase.execute(
+                    new AdminUpdateMuscleThumbnailUseCase.Input(chestId, "image/gif", new byte[] {1})))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            verify(mediaStorage, never()).upload(any(), any(), any());
         }
     }
 }

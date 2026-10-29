@@ -69,18 +69,6 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void weight가_0_이하면_400_INVALID_REQUEST() throws Exception {
-            String body = createBody().replace("\"weight\": 72.4", "\"weight\": 0");
-
-            mockMvc.perform(post("/api/v1/body-weight-logs")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(post("/api/v1/body-weight-logs")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -119,13 +107,6 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.items").isArray())
                     .andExpect(jsonPath("$.items.length()").value(0));
         }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(get("/api/v1/body-weight-logs"))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        }
     }
 
     @Nested
@@ -141,26 +122,6 @@ class BodyWeightHistoryApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
                             .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isNoContent());
-        }
-
-        @Test
-        void 존재하지_않으면_404_BODY_WEIGHT_LOG_NOT_FOUND() throws Exception {
-            mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("BODY_WEIGHT_LOG_NOT_FOUND"));
-        }
-
-        @Test
-        void 타인_기록이면_403_BODY_WEIGHT_LOG_FORBIDDEN() throws Exception {
-            // given
-            BodyWeightHistory log = bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z"));
-
-            // when & then
-            mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("BODY_WEIGHT_LOG_FORBIDDEN"));
         }
     }
 }

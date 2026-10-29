@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseRepository;
@@ -109,6 +111,33 @@ class CreateWorkoutUseCaseTest {
             createWorkoutUseCase.execute(input);
 
             verify(workoutHeartRateRepository).save(any());
+        }
+
+        @Test
+        void 없는_루틴이면_ROUTINE_NOT_FOUND_예외이고_저장하지_않는다() {
+            CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId).toInput(owner);
+            given(workoutRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.empty());
+            willThrow(new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND))
+                    .given(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
+
+            assertThatThrownBy(() -> createWorkoutUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
+            verify(workoutRepository, never()).save(any());
+        }
+
+        @Test
+        void 없는_종목이_있으면_EXERCISE_NOT_FOUND_예외이고_저장하지_않는다() {
+            CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId).toInput(owner);
+            given(workoutRepository.findByUserIdAndClientId(owner, input.clientId())).willReturn(Optional.empty());
+            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).willReturn(List.of());
+
+            assertThatThrownBy(() -> createWorkoutUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
+            verify(workoutRepository, never()).save(any());
         }
     }
 

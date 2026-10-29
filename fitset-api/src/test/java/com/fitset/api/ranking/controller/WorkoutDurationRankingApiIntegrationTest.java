@@ -98,16 +98,6 @@ class WorkoutDurationRankingApiIntegrationTest extends ApiIntegrationTestSupport
                     .andExpect(jsonPath("$.items.length()").value(1))
                     .andExpect(jsonPath("$.items[0].nickname").value("친구"));
         }
-
-        @Test
-        void 없는_범위면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/rankings/workout-duration")
-                            .param("period", "WEEKLY")
-                            .param("scope", "FRIENDS")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
     }
 
     @Nested

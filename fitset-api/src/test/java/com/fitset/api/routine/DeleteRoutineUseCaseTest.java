@@ -1,10 +1,14 @@
 package com.fitset.api.routine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.RoutineRepository;
 import com.fitset.core.domain.workout.WorkoutRepository;
@@ -51,6 +55,26 @@ class DeleteRoutineUseCaseTest {
             deleteRoutineUseCase.execute(input);
 
             verify(workoutRepository).clearRoutineId(routineId);
+        }
+
+        @Test
+        void 존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외() {
+            given(routineRepository.findByIdAndDeletedAtIsNull(routineId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> deleteRoutineUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
+        }
+
+        @Test
+        void 소유자가_아니면_ROUTINE_FORBIDDEN_예외이고_지우지_않는다() {
+            assertThatThrownBy(() -> deleteRoutineUseCase.execute(new DeleteRoutineUseCase.Input(UUID.randomUUID(), routineId)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
+            assertThat(routine.getDeletedAt()).isNull();
+            verify(workoutRepository, never()).clearRoutineId(routineId);
         }
     }
 }

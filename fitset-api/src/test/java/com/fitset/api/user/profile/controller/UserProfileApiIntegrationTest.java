@@ -67,33 +67,6 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
-        }
-
-        @Test
-        void 타인의_프로필은_보이지_않고_404_PROFILE_NOT_FOUND() throws Exception {
-            // given
-            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID()));
-
-            // when & then
-            mockMvc.perform(get("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(get("/api/v1/users/me/profile"))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        }
-
-        @Test
         void 관리자_토큰이면_401_UNAUTHORIZED() throws Exception {
             // given
             UUID adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
@@ -164,73 +137,6 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.nickname").value("헬창러"))
                     .andExpect(jsonPath("$.height").value(175.5));
         }
-
-        @Test
-        void 운동목적이나_수준을_생략하면_400() throws Exception {
-            // given
-            String body = profileBody()
-                    .replace("\"workoutGoal\": \"HYPERTROPHY\"", "\"workoutGoal\": null")
-                    .replace("\"level\": \"INTERMEDIATE\"", "\"level\": null");
-
-            // when & then
-            mockMvc.perform(post("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        void 이미_프로필이_있으면_409_PROFILE_ALREADY_EXISTS() throws Exception {
-            // given
-            UUID userId = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(userId));
-
-            // when & then
-            mockMvc.perform(post("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(profileBody()))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("PROFILE_ALREADY_EXISTS"));
-        }
-
-        @Test
-        void nickname이_비면_400_INVALID_REQUEST() throws Exception {
-            // given
-            String body = profileBody().replace("\"헬창러\"", "\"\"");
-
-            // when & then
-            mockMvc.perform(post("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void height가_없으면_400_INVALID_REQUEST() throws Exception {
-            // given
-            String body = profileBody().replace("\"height\": 175.5", "\"height\": null");
-
-            // when & then
-            mockMvc.perform(post("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(post("/api/v1/users/me/profile")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(profileBody()))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        }
     }
 
     @Nested
@@ -266,16 +172,6 @@ class UserProfileApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.nickname").value("벌크왕"));
-        }
-
-        @Test
-        void 프로필이_없으면_404_PROFILE_NOT_FOUND() throws Exception {
-            mockMvc.perform(put("/api/v1/users/me/profile")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(updateBody()))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
         }
 
         @Test

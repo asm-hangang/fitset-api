@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.social.feed.service.FeedVisibilityService;
+import com.fitset.core.domain.common.exception.custom.FitsetClientErrorException;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.social.comment.CommentLikedEvent;
@@ -96,6 +98,30 @@ class LikeCommentUseCaseTest {
             // then
             verify(feedCommentLikeRepository, never()).save(any());
             verify(eventPublisher, never()).publishEvent(any());
+        }
+
+        @Test
+        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
+                    .given(userProfileRepository).verifyMyProfileExists(liker);
+
+            assertThatThrownBy(() -> likeCommentUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(feedCommentLikeRepository, never()).save(any());
+        }
+
+        @Test
+        void 볼_수_없는_피드의_댓글이면_FEED_FORBIDDEN_예외이고_저장하지_않는다() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN))
+                    .given(feedVisibilityService).getVisibleFeed(liker, feedId);
+
+            assertThatThrownBy(() -> likeCommentUseCase.execute(input))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+            verify(feedCommentLikeRepository, never()).save(any());
         }
     }
 }

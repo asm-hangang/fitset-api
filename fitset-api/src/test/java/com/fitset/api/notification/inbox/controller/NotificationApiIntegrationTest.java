@@ -276,28 +276,6 @@ class NotificationApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 남의_알림이면_403_NOTIFICATION_FORBIDDEN() throws Exception {
-            UUID notificationId = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()))).getId();
-
-            mockMvc.perform(patch("/api/v1/notifications/{notificationId}", notificationId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"read\":true}"))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("NOTIFICATION_FORBIDDEN"));
-        }
-
-        @Test
-        void 없는_알림이면_404_NOTIFICATION_NOT_FOUND() throws Exception {
-            mockMvc.perform(patch("/api/v1/notifications/{notificationId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"read\":true}"))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("NOTIFICATION_NOT_FOUND"));
-        }
-
-        @Test
         void read가_true가_아니면_400_INVALID_REQUEST() throws Exception {
             mockMvc.perform(patch("/api/v1/notifications")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))

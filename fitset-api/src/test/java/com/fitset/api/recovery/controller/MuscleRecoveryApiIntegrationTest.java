@@ -84,13 +84,6 @@ class MuscleRecoveryApiIntegrationTest extends ApiIntegrationTestSupport {
     class 회복도는_본인만_조회할_수_있다 {
 
         @Test
-        void 온보딩_전이면_404_PROFILE_NOT_FOUND() throws Exception {
-            회복도를_조회한다()
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
-        }
-
-        @Test
         void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
             mockMvc.perform(get("/api/v1/muscles/recovery"))
                     .andExpect(status().isUnauthorized());

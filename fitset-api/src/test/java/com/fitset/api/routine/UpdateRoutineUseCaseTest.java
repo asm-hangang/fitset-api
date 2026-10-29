@@ -89,5 +89,24 @@ class UpdateRoutineUseCaseTest {
             assertThat(routine.getName()).isEqualTo(RoutineFixture.CHEST_TEMPLATE_NAME);
             assertThat(routine.exerciseIds()).containsExactly(oldExerciseId);
         }
+
+        @Test
+        void 존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외() {
+            given(routineRepository.findByIdAndDeletedAtIsNull(routineId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> updateRoutineUseCase.execute(새_내용(List.of(한_세트짜리_종목(newExerciseId)))))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
+        }
+
+        @Test
+        void 소유자가_아니면_ROUTINE_FORBIDDEN_예외이고_루틴은_그대로다() {
+            assertThatThrownBy(() -> updateRoutineUseCase.execute(new UpdateRoutineUseCase.Input(UUID.randomUUID(), routineId, NEW_NAME, true, List.of(한_세트짜리_종목(newExerciseId)))))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
+            assertThat(routine.getName()).isEqualTo(RoutineFixture.CHEST_TEMPLATE_NAME);
+        }
     }
 }

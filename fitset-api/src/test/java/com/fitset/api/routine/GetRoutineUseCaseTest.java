@@ -1,10 +1,13 @@
 package com.fitset.api.routine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
+import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseRepository;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
@@ -59,6 +62,27 @@ class GetRoutineUseCaseTest {
                         assertThat(exercise.sets()).extracting(GetRoutineUseCase.Output.Exercise.Set::defaultWeight)
                                 .containsOnly(new BigDecimal("60.00"));
                     });
+        }
+
+        @Test
+        void 존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외() {
+            given(routineRepository.findByIdAndDeletedAtIsNull(routineId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> getRoutineUseCase.execute(new GetRoutineUseCase.Input(owner, routineId)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
+        }
+
+        @Test
+        void 소유자가_아니면_ROUTINE_FORBIDDEN_예외() {
+            given(routineRepository.findByIdAndDeletedAtIsNull(routineId))
+                    .willReturn(Optional.of(RoutineFixture.chestTemplate(owner, routineId, exerciseId)));
+
+            assertThatThrownBy(() -> getRoutineUseCase.execute(new GetRoutineUseCase.Input(UUID.randomUUID(), routineId)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
         }
     }
 }

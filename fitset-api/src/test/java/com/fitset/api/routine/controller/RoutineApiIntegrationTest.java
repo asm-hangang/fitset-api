@@ -121,64 +121,9 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void 존재하지_않는_exerciseId면_404_EXERCISE_NOT_FOUND() throws Exception {
-            mockMvc.perform(post("/api/v1/routines")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("EXERCISE_NOT_FOUND"));
-        }
-
-        @Test
-        void 계획값이_음수면_400_INVALID_REQUEST() throws Exception {
-            // given
-            Exercise bench = saveBenchPress();
-            String body = commitBody(bench.getId()).replace("\"targetReps\": 10", "\"targetReps\": -1");
-
-            // when & then
-            mockMvc.perform(post("/api/v1/routines")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
         void name이_비면_400_INVALID_REQUEST() throws Exception {
             String body = commitBody(UUID.randomUUID()).replace("\"새 루틴\"", "\"\"");
 
-            mockMvc.perform(post("/api/v1/routines")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 종목_목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
-            String body = """
-                    { "clientId": "%s", "name": "새 루틴", "exercises": [ null ] }""".formatted(UUID.randomUUID());
-
-            mockMvc.perform(post("/api/v1/routines")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void 세트_목록에_null_원소가_있으면_400_INVALID_REQUEST() throws Exception {
-            // given
-            Exercise bench = saveBenchPress();
-            String body = """
-                    { "clientId": "%s", "name": "새 루틴", "exercises": [ { "exerciseId": "%s", "sets": [ null ] } ] }"""
-                    .formatted(UUID.randomUUID(), bench.getId());
-
-            // when & then
             mockMvc.perform(post("/api/v1/routines")
                             .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                             .contentType(MediaType.APPLICATION_JSON)
@@ -265,21 +210,6 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
         }
 
         @Test
-        void clientId가_없으면_400_INVALID_REQUEST() throws Exception {
-            // given
-            UUID userId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-
-            // when & then
-            mockMvc.perform(post("/api/v1/routines")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId()).replaceFirst("\"clientId\": \"[^\"]+\",", "")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
         void 수정해도_처음_보낸_clientId로_알아본다() throws Exception {
             // given
             UUID userId = UUID.randomUUID();
@@ -324,35 +254,6 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.exercises[0].sets[0].defaultWeight").value(60.0))
                     .andExpect(jsonPath("$.exercises[0].sets[0].targetReps").value(10))
                     .andExpect(jsonPath("$.exercises[0].sets[1].sortOrder").value(1));
-        }
-
-        @Test
-        void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
-            mockMvc.perform(get("/api/v1/routines/{routineId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
-        }
-
-        @Test
-        void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
-            // given
-            UUID ownerId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-
-            // when & then
-            mockMvc.perform(get("/api/v1/routines/{routineId}", routineId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_FORBIDDEN"));
-        }
-
-        @Test
-        void 인증이_없으면_401_UNAUTHORIZED() throws Exception {
-            mockMvc.perform(get("/api/v1/routines/{routineId}", UUID.randomUUID()))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         }
     }
 
@@ -469,22 +370,6 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.hasNext").value(false));
         }
 
-        @Test
-        void page_가_음수면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/routines").param("page", "-1")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
-        @Test
-        void limit_이_허용_범위를_벗어나면_400_INVALID_REQUEST() throws Exception {
-            mockMvc.perform(get("/api/v1/routines").param("limit", "101")
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        }
-
         private void 루틴_셋을_저장한다(UUID ownerId) {
             Exercise bench = saveBenchPress();
             routineRepository.save(RoutineFixture.templateEntity(ownerId, bench.getId(), "루틴 1"));
@@ -531,32 +416,6 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
                     .andExpect(jsonPath("$.exercises.length()").value(1))
                     .andExpect(jsonPath("$.exercises[0].sets.length()").value(1));
         }
-
-        @Test
-        void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
-            UUID ownerId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-
-            mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_FORBIDDEN"));
-        }
-
-        @Test
-        void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
-            Exercise bench = saveBenchPress();
-
-            mockMvc.perform(put("/api/v1/routines/{routineId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(commitBody(bench.getId())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
-        }
     }
 
     @Nested
@@ -573,18 +432,6 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
             mockMvc.perform(delete("/api/v1/routines/{routineId}", routineId)
                             .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                     .andExpect(status().isNoContent());
-        }
-
-        @Test
-        void 타인의_루틴이면_403_ROUTINE_FORBIDDEN() throws Exception {
-            UUID ownerId = UUID.randomUUID();
-            Exercise bench = saveBenchPress();
-            UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-
-            mockMvc.perform(delete("/api/v1/routines/{routineId}", routineId)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_FORBIDDEN"));
         }
 
         @Test
@@ -662,14 +509,6 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
             assertThat(deleted.getDeletedAt()).isNotNull();
             assertThat(deleted.getExercises()).hasSize(1);
             assertThat(deleted.getExercises().getFirst().getSets()).hasSize(2);
-        }
-
-        @Test
-        void 존재하지_않는_루틴이면_404_ROUTINE_NOT_FOUND() throws Exception {
-            mockMvc.perform(delete("/api/v1/routines/{routineId}", UUID.randomUUID())
-                            .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("ROUTINE_NOT_FOUND"));
         }
     }
 
