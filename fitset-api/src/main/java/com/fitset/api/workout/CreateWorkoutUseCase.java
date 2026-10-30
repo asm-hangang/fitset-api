@@ -19,7 +19,6 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -94,12 +93,17 @@ public class CreateWorkoutUseCase {
 
     @Transactional
     public Output execute(Input input) {
-        Optional<Workout> created = workoutRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
-        if (created.isPresent()) {
-            created.get().verifyNotDeleted();
-            return new Output(created.get().getId());
-        }
+        return workoutRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId())
+                .map(this::toOutputOfCreated)
+                .orElseGet(() -> create(input));
+    }
 
+    private Output toOutputOfCreated(Workout created) {
+        created.verifyNotDeleted();
+        return new Output(created.getId());
+    }
+
+    private Output create(Input input) {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         verifyLinkedRoutineExists(input.routineId());
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());

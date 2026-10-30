@@ -11,7 +11,6 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -55,12 +54,17 @@ public class CreateRoutineUseCase {
 
     @Transactional
     public Output execute(Input input) {
-        Optional<Routine> created = routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
-        if (created.isPresent()) {
-            created.get().verifyNotDeleted();
-            return new Output(created.get().getId());
-        }
+        return routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId())
+                .map(this::toOutputOfCreated)
+                .orElseGet(() -> create(input));
+    }
 
+    private Output toOutputOfCreated(Routine created) {
+        created.verifyNotDeleted();
+        return new Output(created.getId());
+    }
+
+    private Output create(Input input) {
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Routine newRoutine = CreateRoutineMapper.toRoutine(input);

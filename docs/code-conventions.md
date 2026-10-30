@@ -279,11 +279,12 @@ public class RoutineController {
     - **인자는 쓰는 값만 받는다.** `Input` 을 통째로 넘기지 않고 꺼내 넘긴다 — `findRoutines(input.loginUserId(), input.updatedSince(), pageRequest)`·`verifyLinkedRoutineExists(input.routineId())`·`exerciseIdsOf(input.exercises())`. 입력 필드를 거의 다 쓰는 조립(`CreateReportUseCase.reportOnFeed(input)`)만 `Input` 을 받는다.
     - **의미 단위마다 빈 줄로 나눈다.** 대상 읽기·검증 / 딸린 데이터 읽기(하나씩) / 계산·조립 / 저장·부수 효과 / 반환 사이에 빈 줄을 둔다. 조회 키를 뽑는 줄은 그 키로 읽는 줄에 붙이고, 같은 단위인데 떨어져 있으면 옮겨 붙인다(`feedIds` 는 좋아요·댓글 수를 세는 줄 바로 위). 조기 종료 `if` 블록 뒤에도 빈 줄을 둔다.
     - private 메서드는 `execute()` 아래에 부르는 순서대로 둔다. 서비스·리포지토리처럼 다른 유스케이스가 부를 자리가 아니라 이 흐름의 문장에 붙인 이름이다.
-  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`feedVisibilityService.getVisibleFeed`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 유스케이스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 유스케이스에 남는 분기는 "이미 만든 게 있으면 그걸 돌려준다"·"알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**까지다. 값을 고르는 분기(어느 쿼리로 읽을지, 숨길지)는 private 메서드에 이름을 붙여 둔다.
+  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 공유 규칙 서비스(`feedVisibilityService.getVisibleFeed`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 유스케이스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 유스케이스에 남는 분기는 "알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**까지다. 값을 고르는 분기(어느 쿼리로 읽을지, 숨길지)는 private 메서드에 이름을 붙여 둔다.
+  - **있으면·없으면 두 갈래로 끝까지 갈리는 판단은 `Optional` 사슬로 적는다.** 재전송(`clientId`)처럼 "이미 만든 게 있으면 그걸 돌려주고, 없으면 새로 만든다"는 `findXxx(...).map(this::toOutputOfCreated).orElseGet(() -> create(input))` 한 문장이다(`CreateRoutineUseCase`·`CreateWorkoutUseCase`). `Optional` 을 지역 변수로 받아 `isPresent()`·`get()` 으로 푸는 것은 두지 않는다. 있을 때의 검증·응답은 `toOutputOfCreated(created)`, 없을 때의 조회 → 검증 → 저장은 `create(input)` 이 맡고, `create` 안은 `execute()` 와 같은 규칙으로 적는다.
 - **하지 말 것**
   - 유스케이스가 유스케이스를 부르지 않는다. 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1).
   - 컬렉션 변환을 `execute()` 에 펼치지 않는다 → 응답·엔티티 조립은 private `toXxx` 나 매퍼로, 조회 키 뽑기는 private 메서드로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
-  - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 `execute()` 에 그대로 남는다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
+  - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 `execute()` 에 그대로 남는다. 예외는 `Optional` 사슬로 두 갈래가 되는 재전송 판단뿐이고, 그때는 없을 때의 흐름이 `create(input)` 에 그대로 옮겨 간다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
 - **규칙**
   - 클래스명 `{동사}{대상}UseCase`(`CreateRoutineUseCase`·`GetRoutinesUseCase`), 공개 메서드는 **`execute(Input)` 하나**. 받을 것이 없는 조회는 `execute()` 로 두고 `Input` 을 만들지 않는다(`GetExercisesUseCase`). `@Component` + `@RequiredArgsConstructor`.
   - **기능 하나 = 클래스 하나.** 엔드포인트마다, 이벤트마다 유스케이스가 하나씩 있다. 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminXxxUseCase`).
@@ -325,11 +326,17 @@ public class CreateRoutineUseCase {
 
     @Transactional
     public Output execute(Input input) {
-        Optional<Routine> created = routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId());
-        if (created.isPresent()) {
-            created.get().verifyNotDeleted();
-            return new Output(created.get().getId());
-        }
+        return routineRepository.findByUserIdAndClientId(input.loginUserId(), input.clientId())
+                .map(this::toOutputOfCreated)
+                .orElseGet(() -> create(input));
+    }
+
+    private Output toOutputOfCreated(Routine created) {
+        created.verifyNotDeleted();
+        return new Output(created.getId());
+    }
+
+    private Output create(Input input) {
         Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
         exerciseRepository.verifyAllExistByIdIn(exerciseIds);
         Routine newRoutine = CreateRoutineMapper.toRoutine(input);
