@@ -32,6 +32,10 @@ public class GetSettingUseCase {
         UserSetting userSetting = userSettingRepository.findByUserId(input.loginUserId())
                 .orElseGet(() -> UserSetting.defaultOf(input.loginUserId()));
 
+        return toOutput(userSetting);
+    }
+
+    private Output toOutput(UserSetting userSetting) {
         return new Output(
                 userSetting.isRestEndNotificationEnabled(),
                 userSetting.isLikeNotificationEnabled(),

@@ -39,6 +39,10 @@ public class GetProfileUseCase {
     public Output execute(Input input) {
         UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
 
+        return toOutput(profile);
+    }
+
+    private Output toOutput(UserProfile profile) {
         return new Output(
                 profile.getId(),
                 profile.getNickname(),
