@@ -1,6 +1,5 @@
 package com.fitset.admin.exercise;
 
-import com.fitset.admin.exercise.mapper.AdminGetEquipmentsMapper;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategory;
 import com.fitset.core.domain.exercise.equipment.EquipmentCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
@@ -34,6 +33,16 @@ public class AdminGetEquipmentsUseCase {
     public Output execute() {
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
-        return AdminGetEquipmentsMapper.toOutput(equipments, mediaProperties);
+        return toOutput(equipments);
+    }
+
+    private Output toOutput(List<EquipmentCategory> equipments) {
+        return new Output(equipments.stream()
+                .map(equipment -> new Output.Equipment(
+                        equipment.getId(),
+                        equipment.getName(),
+                        equipment.getDescription(),
+                        mediaProperties.url(equipment.getThumbnailKey())))
+                .toList());
     }
 }

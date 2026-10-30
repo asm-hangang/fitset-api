@@ -3,7 +3,6 @@ package com.fitset.admin.exercise;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 import static java.util.stream.Stream.concat;
 
-import com.fitset.admin.exercise.mapper.AdminUpdateExerciseMapper;
 import com.fitset.core.domain.exercise.Difficulty;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
@@ -57,7 +56,7 @@ public class AdminUpdateExerciseUseCase {
 
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
-        List<Instruction> instructions = AdminUpdateExerciseMapper.toInstructions(input);
+        List<Instruction> instructions = toInstructions(input.instructions());
         exercise.update(input.name(), input.difficulty(), input.equipmentId(), instructions);
 
         exerciseRepository.save(exercise);
@@ -68,5 +67,11 @@ public class AdminUpdateExerciseUseCase {
     private Set<UUID> targetMuscleIdsOf(List<UUID> primaryMuscleIds, List<UUID> secondaryMuscleIds) {
         return concat(primaryMuscleIds.stream(), secondaryMuscleIds.stream())
                 .collect(toUnmodifiableSet());
+    }
+
+    private List<Instruction> toInstructions(List<Input.Instruction> instructions) {
+        return instructions.stream()
+                .map(instruction -> new Instruction(instruction.stepOrder(), instruction.content()))
+                .toList();
     }
 }

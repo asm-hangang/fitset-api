@@ -71,16 +71,7 @@ public class AdminGetUserUseCase {
         long followingCount = followRepository.countByFollowerId(input.userId());
         long reportedCount = reportRepository.countByTargetUserId(input.userId());
 
-        Output.Profile profile = userProfileRepository.findByUserId(input.userId())
-                .map(found -> new Output.Profile(
-                        found.getNickname(),
-                        found.getProfileImageUrl(),
-                        found.getGender(),
-                        found.getBirthDate(),
-                        found.getHeight(),
-                        found.getWorkoutGoal(),
-                        found.getLevel()))
-                .orElse(null);
+        Output.@Nullable Profile profile = profileOf(input.userId());
 
         return new Output(
                 user.getId(),
@@ -93,5 +84,18 @@ public class AdminGetUserUseCase {
                 followerCount,
                 followingCount,
                 reportedCount);
+    }
+
+    private Output.@Nullable Profile profileOf(UUID userId) {
+        return userProfileRepository.findByUserId(userId)
+                .map(found -> new Output.Profile(
+                        found.getNickname(),
+                        found.getProfileImageUrl(),
+                        found.getGender(),
+                        found.getBirthDate(),
+                        found.getHeight(),
+                        found.getWorkoutGoal(),
+                        found.getLevel()))
+                .orElse(null);
     }
 }

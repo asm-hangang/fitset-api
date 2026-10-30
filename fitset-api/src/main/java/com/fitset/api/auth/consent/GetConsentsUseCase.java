@@ -41,6 +41,10 @@ public class GetConsentsUseCase {
         UserConsents latestConsents = new UserConsents(latest);
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
+        return toOutput(appConfig, latestConsents, consentRequired);
+    }
+
+    private Output toOutput(AppConfig appConfig, UserConsents latestConsents, boolean consentRequired) {
         return new Output(
                 appConfig.getConsentVersion(),
                 consentRequired,
