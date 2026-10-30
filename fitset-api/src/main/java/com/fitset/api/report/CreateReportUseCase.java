@@ -64,12 +64,16 @@ public class CreateReportUseCase {
         Feed feed = feedRepository.getById(input.targetId());
         UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-        String title = workout.title(exerciseMuscles, muscles);
+        String title = getTitle(workout);
 
         return new Report(input.loginUserId(), input.targetType(), input.targetId(), author.getUserId(),
                 author.getNickname(), title, feed.getContent(), input.reason(), input.detail());
+    }
+
+    private String getTitle(Workout workout) {
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+        return workout.title(exerciseMuscles, muscles);
     }
 
     private Report reportOnComment(Input input) {

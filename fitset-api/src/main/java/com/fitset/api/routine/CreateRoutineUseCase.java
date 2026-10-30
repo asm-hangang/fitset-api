@@ -65,8 +65,7 @@ public class CreateRoutineUseCase {
     }
 
     private Output create(Input input) {
-        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
-        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+        exerciseRepository.verifyAllExistByIdIn(exerciseIdsOf(input.exercises()));
         Routine newRoutine = CreateRoutineMapper.toRoutine(input);
 
         Routine routine = routineRepository.save(newRoutine);

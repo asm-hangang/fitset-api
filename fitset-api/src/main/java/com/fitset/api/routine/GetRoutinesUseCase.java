@@ -64,16 +64,15 @@ public class GetRoutinesUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Routine> routines = findRoutines(input.loginUserId(), input.updatedSince(), pageRequest);
-
-        List<UUID> routineIds = routineIdsOf(routines);
-        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
-
-        Set<UUID> exerciseIds = exerciseIdsOf(routines);
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
+        Slice<Routine> routines = findRoutines(input.loginUserId(), input.updatedSince(), getPageRequest(input));
+        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIdsOf(routines));
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIdsOf(routines));
 
         return GetRoutinesMapper.toOutput(routines, lastPerformed, exercises);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private Slice<Routine> findRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageRequest pageRequest) {
