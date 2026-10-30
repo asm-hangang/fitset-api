@@ -1,6 +1,5 @@
 package com.fitset.api.exercise;
 
-import com.fitset.api.exercise.mapper.GetMusclesMapper;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
@@ -34,6 +33,16 @@ public class GetMusclesUseCase {
     public Output execute() {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
 
-        return GetMusclesMapper.toOutput(muscles, mediaProperties);
+        return toOutput(muscles);
+    }
+
+    private Output toOutput(List<MuscleCategory> muscles) {
+        return new Output(muscles.stream()
+                .map(muscle -> new Output.Muscle(
+                        muscle.getId(),
+                        muscle.getName(),
+                        muscle.getDescription(),
+                        mediaProperties.url(muscle.getThumbnailKey())))
+                .toList());
     }
 }

@@ -95,6 +95,12 @@ public class LoginUseCase {
         UserConsents latestConsents = new UserConsents(latest);
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
+        return toOutput(token, registeredUser, hasProfile, consentRequired);
+    }
+
+    private Output toOutput(
+            AuthToken token, RegisteredUser registeredUser, boolean hasProfile, boolean consentRequired) {
+        SocialUser user = registeredUser.user();
         return new Output(
                 TOKEN_TYPE,
                 token.accessToken(),
@@ -103,8 +109,7 @@ public class LoginUseCase {
                 registeredUser.isNew(),
                 hasProfile,
                 consentRequired,
-                new Output.User(
-                        userId, registeredUser.user().getProvider().name(), registeredUser.user().getEmail()));
+                new Output.User(user.getId(), user.getProvider().name(), user.getEmail()));
     }
 
     private RegisteredUser findOrRegister(

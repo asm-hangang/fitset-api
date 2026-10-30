@@ -1,6 +1,5 @@
 package com.fitset.api.user.option;
 
-import com.fitset.api.user.option.mapper.GetAvoidedMusclesMapper;
 import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.user.option.UserAvoidedMuscle;
@@ -40,10 +39,14 @@ public class GetAvoidedMusclesUseCase {
         List<UUID> muscleIds = muscleIdsOf(avoidedMuscles);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
-        return GetAvoidedMusclesMapper.toOutput(muscles);
+        return toOutput(muscles);
     }
 
     private List<UUID> muscleIdsOf(List<UserAvoidedMuscle> avoidedMuscles) {
         return avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
+    }
+
+    private Output toOutput(List<MuscleCategory> muscles) {
+        return new Output(muscles.stream().map(muscle -> new Output.Muscle(muscle.getId(), muscle.getName())).toList());
     }
 }

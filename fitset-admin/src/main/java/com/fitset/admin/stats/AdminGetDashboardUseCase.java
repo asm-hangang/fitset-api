@@ -1,10 +1,10 @@
 package com.fitset.admin.stats;
 
-import com.fitset.admin.stats.mapper.AdminGetDashboardMapper;
 import com.fitset.core.domain.auth.account.UserRepository;
 import com.fitset.core.domain.report.ReportRepository;
 import com.fitset.core.domain.report.ReportStatus;
 import com.fitset.core.domain.social.feed.FeedRepository;
+import com.fitset.core.domain.stats.DailyMetric;
 import com.fitset.core.domain.stats.DailyMetrics;
 import com.fitset.core.domain.stats.DailySignup;
 import com.fitset.core.domain.stats.DailyWorkout;
@@ -60,11 +60,34 @@ public class AdminGetDashboardUseCase {
         List<DailyWorkout> dailyWorkouts = workoutRepository.findDailyWorkoutsSince(period.startInclusive());
         DailyMetrics dailyMetrics = DailyMetrics.of(period, dailySignups, dailyWorkouts);
 
-        return AdminGetDashboardMapper.toOutput(
+        return toOutput(
                 totalUserCount,
                 totalWorkoutCount,
                 totalFeedCount,
                 receivedReportCount,
                 dailyMetrics);
+    }
+
+    private Output toOutput(
+            long totalUserCount,
+            long totalWorkoutCount,
+            long totalFeedCount,
+            long receivedReportCount,
+            DailyMetrics dailyMetrics
+    ) {
+        DailyMetric today = dailyMetrics.today();
+        return new Output(
+                totalUserCount,
+                today.signupCount(),
+                dailyMetrics.recentWeekSignupCount(),
+                totalWorkoutCount,
+                today.workoutCount(),
+                today.workoutUserCount(),
+                totalFeedCount,
+                receivedReportCount,
+                dailyMetrics.values().stream()
+                        .map(metric -> new Output.Daily(
+                                metric.date(), metric.signupCount(), metric.workoutCount(), metric.workoutUserCount()))
+                        .toList());
     }
 }

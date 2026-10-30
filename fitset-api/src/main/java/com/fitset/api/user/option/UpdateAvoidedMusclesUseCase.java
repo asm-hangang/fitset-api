@@ -1,6 +1,5 @@
 package com.fitset.api.user.option;
 
-import com.fitset.api.user.option.mapper.UpdateAvoidedMusclesMapper;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.domain.user.option.UserAvoidedMuscle;
 import com.fitset.core.domain.user.option.UserAvoidedMuscleRepository;
@@ -30,8 +29,11 @@ public class UpdateAvoidedMusclesUseCase {
         muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
 
         userAvoidedMuscleRepository.deleteAllByUserId(input.loginUserId());
-        List<UserAvoidedMuscle> avoidedMuscles =
-                UpdateAvoidedMusclesMapper.toAvoidedMuscles(input.loginUserId(), muscleIds);
+        List<UserAvoidedMuscle> avoidedMuscles = toAvoidedMuscles(input.loginUserId(), muscleIds);
         userAvoidedMuscleRepository.saveAll(avoidedMuscles);
+    }
+
+    private List<UserAvoidedMuscle> toAvoidedMuscles(UUID userId, Set<UUID> muscleIds) {
+        return muscleIds.stream().map(muscleId -> new UserAvoidedMuscle(userId, muscleId)).toList();
     }
 }
