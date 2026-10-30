@@ -167,6 +167,24 @@ class WorkoutTest {
     }
 
     @Nested
+    class 루틴을_지우면_그_루틴으로_한_기록은_루틴_연결을_푼다 {
+
+        @Test
+        void 루틴_참조가_비고_수정_시각이_찍힌다() {
+            // given
+            Workout workout = WorkoutFixture.benchWorkout(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"));
+
+            // when
+            workout.unlinkRoutine();
+
+            // then
+            assertThat(workout.getRoutineId()).isNull();
+            assertThat(workout.getUpdatedAt()).isNotNull();
+        }
+    }
+
+    @Nested
     class 근육은_종목별_근육을_주동과_보조로_접는다 {
 
         @Test

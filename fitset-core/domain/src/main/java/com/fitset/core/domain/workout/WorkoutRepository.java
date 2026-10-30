@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -51,9 +50,7 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
             @Param("routineIds") Collection<UUID> routineIds
     );
 
-    @Modifying
-    @Query("update Workout w set w.routineId = null, w.updatedAt = :updatedAt where w.routineId = :routineId")
-    void clearRoutineId(@Param("routineId") UUID routineId, @Param("updatedAt") Instant updatedAt);
+    List<Workout> findAllByRoutineId(UUID routineId);
 
     void deleteAllByUserId(UUID userId);
 }

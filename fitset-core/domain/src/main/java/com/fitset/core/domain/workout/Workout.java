@@ -127,6 +127,11 @@ public class Workout extends BaseEntity {
         this.deletedAt = Instant.now();
     }
 
+    public void unlinkRoutine() {
+        this.routineId = null;
+        markUpdated();
+    }
+
     public void replaceWith(Workout source) {
         this.routineId = source.routineId;
         this.startedAt = source.startedAt;

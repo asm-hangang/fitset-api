@@ -506,6 +506,7 @@ class RoutineApiIntegrationTest extends ApiIntegrationTestSupport {
 
             // when
             지운다(ownerId, routineId);
+            em.flush();
             em.clear();
 
             // then

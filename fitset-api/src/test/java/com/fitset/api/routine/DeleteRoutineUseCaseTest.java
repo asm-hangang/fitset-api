@@ -2,18 +2,19 @@ package com.fitset.api.routine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.routine.RoutineFixture;
+import com.fitset.api.fixture.workout.WorkoutFixture;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.routine.Routine;
 import com.fitset.core.domain.routine.RoutineRepository;
+import com.fitset.core.domain.workout.Workout;
 import com.fitset.core.domain.workout.WorkoutRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,13 @@ class DeleteRoutineUseCaseTest {
         given(routineRepository.findByIdAndDeletedAtIsNull(routineId)).willReturn(Optional.of(routine));
     }
 
+    private Workout 이_루틴으로_한_기록이_있다() {
+        Workout workout = WorkoutFixture.benchWorkoutEntity(owner, routineId, UUID.randomUUID());
+        given(workoutRepository.findAllByRoutineId(routineId)).willReturn(List.of(workout));
+
+        return workout;
+    }
+
     @Nested
     class 사용자는_루틴을_삭제할_수_있다 {
 
@@ -54,9 +62,11 @@ class DeleteRoutineUseCaseTest {
 
         @Test
         void 이_루틴으로_한_기록들의_루틴_참조를_지운다() {
+            Workout workout = 이_루틴으로_한_기록이_있다();
+
             deleteRoutineUseCase.execute(input);
 
-            verify(workoutRepository).clearRoutineId(eq(routineId), any());
+            assertThat(workout.getRoutineId()).isNull();
         }
 
         @Test
@@ -76,7 +86,7 @@ class DeleteRoutineUseCaseTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
             assertThat(routine.getDeletedAt()).isNull();
-            verify(workoutRepository, never()).clearRoutineId(eq(routineId), any());
+            verify(workoutRepository, never()).findAllByRoutineId(routineId);
         }
     }
 }

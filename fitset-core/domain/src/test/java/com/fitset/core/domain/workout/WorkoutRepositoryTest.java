@@ -106,37 +106,16 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 루틴을_지우면_그_루틴으로_한_기록만_루틴에서_떼어_낸다() {
+        void 그_루틴으로_한_기록만_읽는다() {
             UUID routine = UUID.randomUUID();
             UUID kept = UUID.randomUUID();
-            루틴_운동(me, routine, "2026-07-03T09:00:00Z");
+            UUID linkedId = 루틴_운동(me, routine, "2026-07-03T09:00:00Z");
             루틴_운동(me, kept, "2026-07-04T09:00:00Z");
+            운동(me, "2026-07-05T09:00:00Z");
 
-            workoutRepository.clearRoutineId(routine, Instant.parse("2026-07-10T09:00:00Z"));
-
-            assertThat(workoutRepository.findLastPerformedByRoutineIdIn(List.of(routine, kept)))
-                    .extracting(RoutineLastPerformed::routineId)
-                    .containsExactly(kept);
-        }
-
-        @Test
-        void 루틴에서_떼어_낸_기록만_수정_시각을_넘긴_시각으로_바꾼다() {
-            UUID routine = UUID.randomUUID();
-            UUID kept = UUID.randomUUID();
-            UUID detachedId = 루틴_운동(me, routine, "2026-07-03T09:00:00Z");
-            UUID keptId = 루틴_운동(me, kept, "2026-07-04T09:00:00Z");
-            em.flush();
-            em.clear();
-            Instant keptUpdatedAt = workoutRepository.getByIdAndDeletedAtIsNull(keptId).getUpdatedAt();
-            Instant clearedAt = Instant.parse("2026-07-10T09:00:00Z");
-
-            workoutRepository.clearRoutineId(routine, clearedAt);
-            em.clear();
-
-            Workout detached = workoutRepository.getByIdAndDeletedAtIsNull(detachedId);
-            assertThat(detached.getRoutineId()).isNull();
-            assertThat(detached.getUpdatedAt()).isEqualTo(clearedAt);
-            assertThat(workoutRepository.getByIdAndDeletedAtIsNull(keptId).getUpdatedAt()).isEqualTo(keptUpdatedAt);
+            assertThat(workoutRepository.findAllByRoutineId(routine))
+                    .extracting(Workout::getId)
+                    .containsExactly(linkedId);
         }
     }
 }
