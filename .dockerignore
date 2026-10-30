@@ -1,7 +1,6 @@
 # 빌드 산출물 — CD 가 만든 실행 jar 만 이미지에 넣는다
-**/build/*
-!fitset-api/build/libs/
-!fitset-admin/build/libs/
+build/*
+!build/libs/
 .gradle/
 
 # IDE / OS
@@ -14,6 +13,5 @@
 .github/
 
 # 로컬 설정·비밀정보
-fitset-api/src/main/resources/application-local.yaml
-fitset-admin/src/main/resources/application-local.yaml
+src/main/resources/application-local.yaml
 *.log
