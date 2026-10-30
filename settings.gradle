@@ -3,8 +3,3 @@ plugins {
 }
 
 rootProject.name = 'fitset'
-
-include 'fitset-core:domain'
-include 'fitset-core:infra'
-include 'fitset-api'
-include 'fitset-admin'

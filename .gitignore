@@ -37,7 +37,7 @@ out/
 .vscode/
 
 ### Local config (템플릿은 application-local.yaml.example) ###
-fitset-api/src/main/resources/application-local.yaml
+src/main/resources/application-local.yaml
 
 ### macOS ###
 .DS_Store

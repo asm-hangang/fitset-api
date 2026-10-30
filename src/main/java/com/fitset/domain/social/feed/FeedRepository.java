@@ -1,0 +1,64 @@
+package com.fitset.domain.social.feed;
+
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface FeedRepository extends JpaRepository<Feed, UUID> {
+
+    @Query("""
+            select f.id from Feed f
+            where f.userId in :authorIds
+              and (f.userId = :userId or f.sharing.visibility in :visibilities)
+            order by f.createdAt desc, f.id desc""")
+    Slice<UUID> findTimelineIdPage(
+            @Param("userId") UUID userId,
+            @Param("authorIds") Collection<UUID> authorIds,
+            @Param("visibilities") Collection<FeedVisibility> visibilities,
+            Pageable pageable
+    );
+
+    @Query("""
+            select f from Feed f
+            where f.userId = :userId and f.sharing.visibility in :visibilities
+            order by f.createdAt desc, f.id desc""")
+    Slice<Feed> findPageByUserId(
+            @Param("userId") UUID userId,
+            @Param("visibilities") Collection<FeedVisibility> visibilities,
+            Pageable pageable
+    );
+
+    @Query("""
+            select f from Feed f
+            order by f.createdAt desc, f.id desc""")
+    Slice<Feed> findLatestPage(Pageable pageable);
+
+    default Feed getById(UUID id) {
+        return findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    List<Feed> findAllByIdIn(Collection<UUID> ids);
+
+    List<Feed> findAllByIdInOrderByCreatedAtDescIdDesc(Collection<UUID> ids);
+
+    long countByUserId(UUID userId);
+
+    default void verifyExistsById(UUID id) {
+        if (!existsById(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
+        }
+    }
+
+    Optional<Feed> findByWorkoutId(UUID workoutId);
+
+    void deleteAllByUserId(UUID userId);
+}

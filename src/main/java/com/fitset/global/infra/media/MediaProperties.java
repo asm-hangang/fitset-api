@@ -1,0 +1,20 @@
+package com.fitset.global.infra.media;
+
+import com.fitset.global.error.FitsetInitializationException;
+import com.fitset.global.error.InitializationErrorCode;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "fitset.media")
+public record MediaProperties(String baseUrl, String bucket) {
+
+    public MediaProperties {
+        if (StringUtils.isAnyBlank(baseUrl, bucket)) {
+            throw new FitsetInitializationException(InitializationErrorCode.MEDIA_PROPERTIES_EMPTY);
+        }
+    }
+
+    public String url(String key) {
+        return baseUrl + "/" + key;
+    }
+}

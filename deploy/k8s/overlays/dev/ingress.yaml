@@ -32,14 +32,6 @@ spec:
                 name: block-actuator
                 port:
                   name: use-annotation
-          # 관리자 웹이 같은 호스트의 /api/v1/admin 으로 부른다. 더 긴 경로가 먼저 맞도록 / 보다 위에 둔다.
-          - path: /api/v1/admin
-            pathType: Prefix
-            backend:
-              service:
-                name: fitset-admin
-                port:
-                  name: http
           - path: /
             pathType: Prefix
             backend:
