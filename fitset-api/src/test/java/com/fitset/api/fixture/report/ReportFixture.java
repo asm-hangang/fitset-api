@@ -1,6 +1,6 @@
 package com.fitset.api.fixture.report;
 
-import com.fitset.api.report.controller.dto.CreateReportRequest;
+import com.fitset.api.report.dto.CreateReportRequest;
 import com.fitset.core.domain.report.ReportReason;
 import com.fitset.core.domain.report.ReportTargetType;
 import java.util.UUID;
