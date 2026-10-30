@@ -1,13 +1,11 @@
-package com.fitset.api.routine.controller;
+package com.fitset.api.routine;
 
 import com.fitset.api.config.LoginUser;
-import com.fitset.api.routine.CreateRoutineUseCase;
-import com.fitset.api.routine.DeleteRoutineUseCase;
-import com.fitset.api.routine.GetRoutineUseCase;
-import com.fitset.api.routine.GetRoutinesUseCase;
-import com.fitset.api.routine.UpdateRoutineUseCase;
-import com.fitset.api.routine.controller.dto.CreateRoutineRequest;
-import com.fitset.api.routine.controller.dto.UpdateRoutineRequest;
+import com.fitset.api.routine.dto.CreateRoutineRequest;
+import com.fitset.api.routine.dto.CreateRoutineResponse;
+import com.fitset.api.routine.dto.RoutineDetailResponse;
+import com.fitset.api.routine.dto.RoutineListResponse;
+import com.fitset.api.routine.dto.UpdateRoutineRequest;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,41 +28,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class RoutineController {
 
-    private final GetRoutinesUseCase getRoutinesUseCase;
-    private final GetRoutineUseCase getRoutineUseCase;
-    private final CreateRoutineUseCase createRoutineUseCase;
-    private final UpdateRoutineUseCase updateRoutineUseCase;
-    private final DeleteRoutineUseCase deleteRoutineUseCase;
+    private final RoutineService routineService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines")
-    public GetRoutinesUseCase.Output getRoutines(
+    public RoutineListResponse getRoutines(
             @LoginUser UUID loginUserId,
             @RequestParam @Nullable Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return getRoutinesUseCase.execute(
-                new GetRoutinesUseCase.Input(loginUserId, updatedSince, page, limit));
+        return routineService.getRoutines(loginUserId, updatedSince, page, limit);
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines/{routineId}")
-    public GetRoutineUseCase.Output getRoutine(
+    public RoutineDetailResponse getRoutine(
             @LoginUser UUID loginUserId,
             @PathVariable UUID routineId
     ) {
-        return getRoutineUseCase.execute(new GetRoutineUseCase.Input(loginUserId, routineId));
+        return routineService.getRoutine(loginUserId, routineId);
     }
 
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/routines")
-    public CreateRoutineUseCase.Output createRoutine(
+    public CreateRoutineResponse createRoutine(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateRoutineRequest request
     ) {
-        return createRoutineUseCase.execute(request.toInput(loginUserId));
+        return routineService.createRoutine(loginUserId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -74,7 +67,7 @@ public class RoutineController {
             @PathVariable UUID routineId,
             @Valid @RequestBody UpdateRoutineRequest request
     ) {
-        updateRoutineUseCase.execute(request.toInput(loginUserId, routineId));
+        routineService.updateRoutine(loginUserId, routineId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -83,6 +76,6 @@ public class RoutineController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID routineId
     ) {
-        deleteRoutineUseCase.execute(new DeleteRoutineUseCase.Input(loginUserId, routineId));
+        routineService.deleteRoutine(loginUserId, routineId);
     }
 }

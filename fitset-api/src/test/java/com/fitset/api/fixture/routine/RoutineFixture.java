@@ -1,8 +1,6 @@
 package com.fitset.api.fixture.routine;
 
-import com.fitset.api.routine.CreateRoutineUseCase;
-import com.fitset.api.routine.controller.dto.CreateRoutineRequest;
-import com.fitset.api.routine.mapper.CreateRoutineMapper;
+import com.fitset.api.routine.dto.CreateRoutineRequest;
 import com.fitset.core.domain.routine.Routine;
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,9 +19,9 @@ public final class RoutineFixture {
 
     public static CreateRoutineRequest templateRequest(String name, UUID exerciseId) {
         return new CreateRoutineRequest(UUID.randomUUID(), name, false,
-                List.of(new CreateRoutineUseCase.Input.Exercise(exerciseId, List.of(
-                        new CreateRoutineUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 10, 0),
-                        new CreateRoutineUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 8, 0)))));
+                List.of(new CreateRoutineRequest.ExerciseRequest(exerciseId, List.of(
+                        new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 10, 0),
+                        new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 8, 0)))));
     }
 
     public static Routine chestTemplateEntity(UUID userId, UUID exerciseId) {
@@ -31,12 +29,12 @@ public final class RoutineFixture {
     }
 
     public static Routine templateEntity(UUID userId, UUID exerciseId, String name) {
-        return CreateRoutineMapper.toRoutine(templateRequest(name, exerciseId).toInput(userId));
+        return templateRequest(name, exerciseId).toRoutine(userId);
     }
 
     /** 저장된 것처럼 id 가 심긴 가슴 루틴. */
     public static Routine chestTemplate(UUID userId, UUID routineId, UUID exerciseId) {
-        Routine routine = CreateRoutineMapper.toRoutine(chestTemplateRequest(exerciseId).toInput(userId));
+        Routine routine = chestTemplateRequest(exerciseId).toRoutine(userId);
         ReflectionTestUtils.setField(routine, "id", routineId);
 
         return routine;

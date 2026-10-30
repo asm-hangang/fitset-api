@@ -6,7 +6,12 @@
 
 ## 적용 현황
 
-- **모든 feature 가 이 규약을 따른다**(2026-10-25 `routine` 부터 `auth` 까지 feature 별 PR 로 옮김). 새 엔드포인트와 새 feature 도 이 규약으로 만든다.
+- **2026-10-31 부터 `XxxService` + `dto/` 구조로 옮기는 중이다. `routine` 이 기준 구현이고, 나머지 feature 는 아직 아래 유스케이스 규약(§2·§7)대로다.** 옮기면서 이 문서도 새 구조로 다시 쓴다. 새 모양은 이렇다.
+  - feature(하위 패키지) 하나에 `{대상}Service` 하나(`RoutineService`). 공개 메서드가 곧 API 하나씩이고(`getRoutines`·`getRoutine`·`createRoutine`·`updateRoutine`·`deleteRoutine`), 메서드마다 `@Transactional` 을 붙인다. 리포지토리를 직접 주입하고, feature 안에서 반복되던 private 메서드(`exerciseIdsOf`·`getPageRequest`)는 서비스 한 곳에 모인다.
+  - 입·출력은 feature 의 `dto/` 에 `{동작}{대상}Request`·`{대상}Response` record 로 둔다. 본문은 Request 로 받고 로그인 사용자·경로 변수·쿼리 파라미터는 서비스 메서드 인자로 따로 받는다(`createRoutine(UUID loginUserId, CreateRoutineRequest request)`·`getRoutines(UUID loginUserId, @Nullable Instant updatedSince, int page, int limit)`). 중첩 record 는 `Inner` 없이 `{내용}Request`·`{내용}Response` 로 짓고 바깥 이름을 붙여 부른다(`CreateRoutineRequest.SetRequest`·`RoutineDetailResponse.ExerciseResponse`·`RoutineListResponse.RoutineResponse`). 접미어가 있어 엔티티(`Exercise`)와 부딪히지 않고, 바깥 이름이 중첩임을 말해 준다. 그래서 최상위 이름은 중첩 이름과 겹치지 않게 상세는 `{대상}DetailResponse`, 목록은 `{대상}ListResponse` 다.
+  - **DTO 가 자기 변환을 가진다.** Request → 엔티티는 `request.toRoutine(userId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`. 엔티티 → Response 는 Response 의 정적 팩토리다 — 하나에서 바꾸면 `from(routine)`(`CreateRoutineResponse.from`), 여럿을 맞물려 조립하면 `of(routine, exercises)`(`RoutineDetailResponse.of`·`RoutineListResponse.of`). 매퍼 클래스는 두지 않는다.
+  - feature 폴더에는 `{대상}Controller`·`{대상}Service` 와 `dto/` 만 둔다 — `controller/`·`mapper/`·`usecase/` 폴더는 없다. 컨트롤러는 서비스 하나를 주입해 위임만 하고 Response 를 그대로 돌려준다. 테스트도 같은 패키지(`com.fitset.api.routine`)에 `{대상}ServiceTest`·`{대상}ApiDocumentTest`·`{대상}ApiIntegrationTest` 로 둔다. 테스트는 서비스 하나에 `{대상}ServiceTest` 하나로, `@Nested` 유저스토리는 그대로 옮긴다.
+- 유스케이스 규약으로 남아 있는 feature 는 아래를 따른다(2026-10-25 `routine` 부터 `auth` 까지 feature 별 PR 로 옮긴 것).
 
 ## 패키지 구조
 

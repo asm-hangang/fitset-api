@@ -30,11 +30,7 @@ import com.fitset.api.ranking.GetWorkoutDurationRankingUseCase;
 import com.fitset.api.ranking.GetWorkoutVolumeRankingUseCase;
 import com.fitset.api.recovery.GetMuscleRecoveriesUseCase;
 import com.fitset.api.report.CreateReportUseCase;
-import com.fitset.api.routine.CreateRoutineUseCase;
-import com.fitset.api.routine.DeleteRoutineUseCase;
-import com.fitset.api.routine.GetRoutineUseCase;
-import com.fitset.api.routine.GetRoutinesUseCase;
-import com.fitset.api.routine.UpdateRoutineUseCase;
+import com.fitset.api.routine.RoutineService;
 import com.fitset.api.social.block.CreateBlockUseCase;
 import com.fitset.api.social.block.DeleteBlockUseCase;
 import com.fitset.api.social.block.GetBlocksUseCase;
@@ -212,15 +208,7 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected DeleteWorkoutUseCase deleteWorkoutUseCase;
     @MockitoBean
-    protected GetRoutinesUseCase getRoutinesUseCase;
-    @MockitoBean
-    protected GetRoutineUseCase getRoutineUseCase;
-    @MockitoBean
-    protected CreateRoutineUseCase createRoutineUseCase;
-    @MockitoBean
-    protected UpdateRoutineUseCase updateRoutineUseCase;
-    @MockitoBean
-    protected DeleteRoutineUseCase deleteRoutineUseCase;
+    protected RoutineService routineService;
 
     protected MockMvc mockMvc;
 

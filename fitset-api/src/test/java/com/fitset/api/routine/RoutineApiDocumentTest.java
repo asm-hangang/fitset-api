@@ -1,4 +1,4 @@
-package com.fitset.api.routine.controller;
+package com.fitset.api.routine;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,9 +17,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.routine.CreateRoutineUseCase;
-import com.fitset.api.routine.GetRoutineUseCase;
-import com.fitset.api.routine.GetRoutinesUseCase;
+import com.fitset.api.routine.dto.CreateRoutineResponse;
+import com.fitset.api.routine.dto.RoutineDetailResponse;
+import com.fitset.api.routine.dto.RoutineListResponse;
 import com.fitset.core.domain.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -73,12 +73,12 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_목록_조회() throws Exception {
-        given(getRoutinesUseCase.execute(new GetRoutinesUseCase.Input(LOGIN_USER_ID, null, 0, 20)))
-                .willReturn(new GetRoutinesUseCase.Output(
-                        List.of(new GetRoutinesUseCase.Output.Routine(
+        given(routineService.getRoutines(LOGIN_USER_ID, null, 0, 20))
+                .willReturn(new RoutineListResponse(
+                        List.of(new RoutineListResponse.RoutineResponse(
                                 ROUTINE_ID, "가슴·삼두 루틴 A", false, 1, 3,
                                 Instant.parse("2026-09-27T09:00:00Z"), Instant.parse("2026-09-20T09:00:00Z"), null,
-                                List.of(new GetRoutinesUseCase.Output.Routine.Exercise(BENCH_PRESS_ID, "벤치 프레스")))),
+                                List.of(new RoutineListResponse.ExerciseResponse(BENCH_PRESS_ID, "벤치 프레스")))),
                         false));
 
         mockMvc.perform(get("/api/v1/routines")
@@ -114,12 +114,12 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_상세_조회() throws Exception {
-        given(getRoutineUseCase.execute(new GetRoutineUseCase.Input(LOGIN_USER_ID, ROUTINE_ID)))
-                .willReturn(new GetRoutineUseCase.Output(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(
-                        new GetRoutineUseCase.Output.Exercise(
+        given(routineService.getRoutine(LOGIN_USER_ID, ROUTINE_ID))
+                .willReturn(new RoutineDetailResponse(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(
+                        new RoutineDetailResponse.ExerciseResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000301"), BENCH_PRESS_ID, "벤치 프레스",
                                 ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                                new GetRoutineUseCase.Output.Exercise.Set(
+                                new RoutineDetailResponse.SetResponse(
                                         UUID.fromString("0199a1b2-0000-7000-8000-000000000401"), 0,
                                         new BigDecimal("60.0"), 10, 0))))));
 
@@ -152,8 +152,8 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 루틴_생성() throws Exception {
-        given(createRoutineUseCase.execute(any()))
-                .willReturn(new CreateRoutineUseCase.Output(ROUTINE_ID));
+        given(routineService.createRoutine(any(), any()))
+                .willReturn(new CreateRoutineResponse(ROUTINE_ID));
 
         mockMvc.perform(post("/api/v1/routines")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
