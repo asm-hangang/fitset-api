@@ -27,6 +27,10 @@ public class GetAppConfigUseCase {
     public Output execute() {
         AppConfig config = appConfigRepository.getCurrent();
 
+        return toOutput(config);
+    }
+
+    private Output toOutput(AppConfig config) {
         return new Output(
                 config.getAndroidMinVersion(),
                 config.getIosMinVersion(),
