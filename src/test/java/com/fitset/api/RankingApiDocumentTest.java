@@ -22,9 +22,11 @@ import com.fitset.domain.ranking.RankingScope;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("랭킹 API 문서")
 class RankingApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "랭킹";
@@ -47,7 +49,8 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 기간별_운동_볼륨_랭킹_조회() throws Exception {
+    @DisplayName("기간별 운동 볼륨 랭킹 조회")
+    void getWorkoutVolumeRanking() throws Exception {
         given(rankingService.getWorkoutVolumeRanking(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20))
                 .willReturn(new WorkoutVolumeRankingResponse(List.of(
                         new WorkoutVolumeRankingResponse.UserResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
@@ -81,7 +84,8 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 기간별_운동_볼륨_내_순위_조회() throws Exception {
+    @DisplayName("기간별 운동 볼륨 내 순위 조회")
+    void getMyWorkoutVolumeRank() throws Exception {
         given(rankingService.getMyWorkoutVolumeRank(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL))
                 .willReturn(new MyWorkoutVolumeRankResponse(2, new BigDecimal("18750.50"), 37));
 
@@ -105,7 +109,8 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 기간별_운동_시간_랭킹_조회() throws Exception {
+    @DisplayName("기간별 운동 시간 랭킹 조회")
+    void getWorkoutDurationRanking() throws Exception {
         given(rankingService.getWorkoutDurationRanking(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, 0, 20))
                 .willReturn(new WorkoutDurationRankingResponse(List.of(
                         new WorkoutDurationRankingResponse.UserResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
@@ -139,7 +144,8 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 기간별_운동_시간_내_순위_조회() throws Exception {
+    @DisplayName("기간별 운동 시간 내 순위 조회")
+    void getMyWorkoutDurationRank() throws Exception {
         given(rankingService.getMyWorkoutDurationRank(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING))
                 .willReturn(new MyWorkoutDurationRankResponse(2, 43200, 8));
 

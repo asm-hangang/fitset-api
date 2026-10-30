@@ -19,17 +19,20 @@ import com.fitset.domain.report.ReportTargetType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("관리자 신고 API 문서")
 class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 신고";
     private static final UUID REPORT_ID = UUID.fromString("0199a1b2-0000-7000-8000-0000000000e1");
 
     @Test
-    void 관리자_신고_목록_조회() throws Exception {
+    @DisplayName("관리자 신고 목록 조회")
+    void getReports() throws Exception {
         given(adminReportService.getReports(ReportStatus.RECEIVED, 0, 20))
                 .willReturn(new ReportListResponse(List.of(
                 new ReportListResponse.ReportResponse(
@@ -82,7 +85,8 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_신고_처리() throws Exception {
+    @DisplayName("관리자 신고 처리")
+    void updateReport() throws Exception {
         mockMvc.perform(patch("/api/v1/admin/reports/{reportId}", REPORT_ID)
                         .header(HttpHeaders.AUTHORIZATION, adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)

@@ -6,16 +6,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("장비")
 class EquipmentCategoryTest {
 
     @Nested
-    class 관리자는_장비_이름과_설명을_255자까지_고칠_수_있다 {
+    @DisplayName("이름과 설명을 고칠 때")
+    class Update {
 
         @Test
-        void 이백오십오자면_바뀐다() {
+        @DisplayName("255자면 바뀐다")
+        void updatesAtTwoHundredFiftyFive() {
             EquipmentCategory equipment = EquipmentCategoryFixture.barbellEntity();
 
             equipment.update("가".repeat(255), "나".repeat(255));
@@ -25,7 +29,8 @@ class EquipmentCategoryTest {
         }
 
         @Test
-        void 이름이_이백오십오자를_넘으면_INVALID_REQUEST_예외() {
+        @DisplayName("이름이 255자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNameOverLimit() {
             EquipmentCategory equipment = EquipmentCategoryFixture.barbellEntity();
 
             assertThatThrownBy(() -> equipment.update("가".repeat(256), "긴 봉에 원판을 끼워 쓰는 장비"))
@@ -35,7 +40,8 @@ class EquipmentCategoryTest {
         }
 
         @Test
-        void 설명이_이백오십오자를_넘으면_INVALID_REQUEST_예외() {
+        @DisplayName("설명이 255자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenDescriptionOverLimit() {
             EquipmentCategory equipment = EquipmentCategoryFixture.barbellEntity();
 
             assertThatThrownBy(() -> equipment.update("바벨", "나".repeat(256)))

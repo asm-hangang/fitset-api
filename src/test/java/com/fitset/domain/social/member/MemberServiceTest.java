@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("회원 서비스")
 class MemberServiceTest {
 
     @Mock FollowRepository followRepository;
@@ -41,10 +43,12 @@ class MemberServiceTest {
     private final UUID bob = UUID.randomUUID();
 
     @Nested
-    class 사용자는_다른_사용자의_프로필을_볼_수_있다 {
+    @DisplayName("다른 사용자의 프로필을 조회할 때")
+    class GetProfile {
 
         @Test
-        void 프로필과_운동_횟수_팔로우_수_내_팔로우_여부를_모아_준다() {
+        @DisplayName("프로필과 운동 횟수·팔로우 수·내 팔로우 여부를 모아 준다")
+        void assemblesProfileWorkoutCountFollowCountsAndFollowing() {
             // given
             UUID other = UUID.randomUUID();
             given(userReachabilityService.getReachableProfile(me, other))
@@ -69,10 +73,12 @@ class MemberServiceTest {
     }
 
     @Nested
-    class 사용자는_닉네임으로_다른_사용자를_검색할_수_있다 {
+    @DisplayName("닉네임으로 사용자를 검색할 때")
+    class GetUsers {
 
         @Test
-        void 앞뒤_공백을_지운_닉네임으로_검색하고_결과가_없으면_빈_목록() {
+        @DisplayName("앞뒤 공백을 지운 닉네임으로 검색하고 결과가 없으면 빈 목록을 돌려준다")
+        void searchesTrimmedNicknameAndReturnsEmptyWhenNone() {
             // given
             given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
@@ -86,7 +92,8 @@ class MemberServiceTest {
         }
 
         @Test
-        void 검색된_사용자마다_팔로워_수와_내가_팔로우_중인지를_붙인다() {
+        @DisplayName("검색된 사용자마다 팔로워 수와 내가 팔로우 중인지를 붙인다")
+        void attachesFollowerCountAndFollowing() {
             // given
             given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(
@@ -112,13 +119,15 @@ class MemberServiceTest {
     }
 
     @Nested
-    class 사용자는_추천_사용자_목록을_볼_수_있다 {
+    @DisplayName("추천 사용자 목록을 조회할 때")
+    class GetRecommendedUsers {
 
         private final UUID popular = UUID.randomUUID();
         private final UUID newcomer = UUID.randomUUID();
 
         @Test
-        void 추천할_사용자가_없으면_빈_목록() {
+        @DisplayName("추천할 사용자가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoRecommendation() {
             // given
             given(followRepository.findRecommendedUserIds(eq(Set.of(me)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
@@ -132,7 +141,8 @@ class MemberServiceTest {
         }
 
         @Test
-        void 나와_이미_팔로우한_사용자와_차단_관계인_사용자를_빼고_고른다() {
+        @DisplayName("나와 이미 팔로우한 사용자와 차단 관계인 사용자를 빼고 고른다")
+        void excludesMeFollowedAndBlocked() {
             // given
             UUID followee = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
@@ -149,7 +159,8 @@ class MemberServiceTest {
         }
 
         @Test
-        void 리포지토리가_고른_팔로워_많은_순서를_그대로_유지하고_팔로우_여부는_모두_거짓() {
+        @DisplayName("리포지토리가 고른 팔로워 많은 순서를 그대로 유지하고 팔로우 여부는 모두 거짓이다")
+        void keepsRepositoryOrderAndFollowingFalse() {
             // given
             given(followRepository.findRecommendedUserIds(eq(Set.of(me)), any()))
                     .willReturn(new SliceImpl<>(List.of(popular, newcomer), PageRequest.of(0, 20), true));

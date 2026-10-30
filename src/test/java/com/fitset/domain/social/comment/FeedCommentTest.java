@@ -8,16 +8,20 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("피드 댓글")
 class FeedCommentTest {
 
     @Nested
-    class 사용자는_댓글을_삭제할_수_있다 {
+    @DisplayName("삭제할 수 있는지 확인할 때")
+    class VerifyRemovableBy {
 
         @Test
-        void 댓글_작성자는_삭제할_수_있다() {
+        @DisplayName("댓글 작성자는 삭제할 수 있다")
+        void passesWhenCommenter() {
             UUID commenterId = UUID.randomUUID();
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), commenterId, "좋아요");
@@ -26,7 +30,8 @@ class FeedCommentTest {
         }
 
         @Test
-        void 피드_작성자도_삭제할_수_있다() {
+        @DisplayName("피드 작성자도 삭제할 수 있다")
+        void passesWhenFeedOwner() {
             UUID ownerId = UUID.randomUUID();
             Feed feed = FeedFixture.benchFeed(ownerId);
             FeedComment comment = new FeedComment(feed.getId(), UUID.randomUUID(), "좋아요");
@@ -35,7 +40,8 @@ class FeedCommentTest {
         }
 
         @Test
-        void 제3자면_COMMENT_FORBIDDEN_예외() {
+        @DisplayName("제3자면 COMMENT_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenThirdParty() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), UUID.randomUUID(), "좋아요");
 
@@ -47,10 +53,12 @@ class FeedCommentTest {
     }
 
     @Nested
-    class 댓글_본문은_500자_이하다 {
+    @DisplayName("본문 길이를 검사할 때")
+    class ContentLength {
 
         @Test
-        void 오백자를_넘으면_INVALID_REQUEST_예외() {
+        @DisplayName("오백 자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOverFiveHundredChars() {
             assertThatThrownBy(() -> new FeedComment(UUID.randomUUID(), UUID.randomUUID(), "가".repeat(501)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")

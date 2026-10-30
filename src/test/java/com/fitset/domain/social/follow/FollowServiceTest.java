@@ -20,6 +20,7 @@ import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +32,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("팔로우 서비스")
 class FollowServiceTest {
 
     @Mock FollowRepository followRepository;
@@ -45,10 +47,12 @@ class FollowServiceTest {
     private final UUID bob = UUID.randomUUID();
 
     @Nested
-    class 사용자는_다른_사용자를_팔로우할_수_있다 {
+    @DisplayName("팔로우할 때")
+    class CreateFollow {
 
         @Test
-        void 처음_팔로우하면_저장하고_팔로우_이벤트를_발행한다() {
+        @DisplayName("처음 팔로우하면 저장하고 팔로우 이벤트를 발행한다")
+        void savesAndPublishesEventOnFirstFollow() {
             // given
             given(followRepository.existsByFollowerIdAndFolloweeId(me, target)).willReturn(false);
             given(followRepository.save(any(Follow.class))).willAnswer(invocation -> invocation.getArgument(0));
@@ -62,7 +66,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 이미_팔로우_중이면_다시_저장하지_않는다() {
+        @DisplayName("이미 팔로우 중이면 다시 저장하지 않는다")
+        void doesNotSaveWhenAlreadyFollowing() {
             // given
             given(followRepository.existsByFollowerIdAndFolloweeId(me, target)).willReturn(true);
 
@@ -75,7 +80,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 자기_자신이면_FOLLOW_SELF_NOT_ALLOWED_예외() {
+        @DisplayName("자기 자신이면 FOLLOW_SELF_NOT_ALLOWED 예외가 발생한다")
+        void selfNotAllowedWhenSelf() {
             assertThatThrownBy(() -> followService.createFollow(me, me))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -84,7 +90,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 차단_관계면_팔로우하지_않는다() {
+        @DisplayName("차단 관계면 팔로우하지 않는다")
+        void doesNotFollowWhenBlocked() {
             // given
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userReachabilityService).getReachableProfile(me, target);
@@ -99,7 +106,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
                     .given(userProfileRepository).verifyMyProfileExists(me);
 
@@ -112,10 +120,12 @@ class FollowServiceTest {
     }
 
     @Nested
-    class 사용자는_팔로우를_취소할_수_있다 {
+    @DisplayName("팔로우를 취소할 때")
+    class DeleteFollow {
 
         @Test
-        void 상대가_존재하면_팔로우_관계를_지운다() {
+        @DisplayName("상대가 존재하면 팔로우 관계를 지운다")
+        void deletesFollowWhenUserExists() {
             followService.deleteFollow(me, target);
 
             verify(userProfileRepository).verifyExistsByUserId(target);
@@ -123,7 +133,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 상대가_없으면_USER_NOT_FOUND_예외이고_지우지_않는다() {
+        @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 지우지 않는다")
+        void userNotFoundAndNotDeleted() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userProfileRepository).verifyExistsByUserId(target);
 
@@ -136,10 +147,12 @@ class FollowServiceTest {
     }
 
     @Nested
-    class 사용자는_팔로워_목록을_볼_수_있다 {
+    @DisplayName("팔로워 목록을 조회할 때")
+    class GetFollowers {
 
         @Test
-        void 팔로워가_없으면_빈_목록() {
+        @DisplayName("팔로워가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoFollower() {
             // given
             given(followRepository.findFollowerPage(eq(target), any(), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
@@ -153,7 +166,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 팔로워마다_프로필과_팔로워_수와_내가_팔로우_중인지를_붙인다() {
+        @DisplayName("팔로워마다 프로필과 팔로워 수와 내가 팔로우 중인지를 붙인다")
+        void attachesProfileFollowerCountAndFollowing() {
             // given
             given(followRepository.findFollowerPage(eq(target), any(), any()))
                     .willReturn(new SliceImpl<>(
@@ -181,7 +195,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 차단_관계인_사용자는_팔로워_목록에서_뺀다() {
+        @DisplayName("차단 관계인 사용자는 팔로워 목록에서 뺀다")
+        void excludesBlockedUsers() {
             // given
             given(userReachabilityService.findUnreachableUserIds(me)).willReturn(List.of(bob));
             given(followRepository.findFollowerPage(eq(target), eq(List.of(bob)), any()))
@@ -199,7 +214,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 사용자가_없거나_나와_차단_관계면_USER_NOT_FOUND_예외() {
+        @DisplayName("사용자가 없거나 나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenMissingOrBlocked() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userReachabilityService).getReachableProfile(me, target);
 
@@ -211,10 +227,12 @@ class FollowServiceTest {
     }
 
     @Nested
-    class 사용자는_팔로잉_목록을_볼_수_있다 {
+    @DisplayName("팔로잉 목록을 조회할 때")
+    class GetFollowings {
 
         @Test
-        void 팔로잉이_없으면_빈_목록() {
+        @DisplayName("팔로잉이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoFollowing() {
             // given
             given(followRepository.findFollowingPage(eq(target), any(), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
@@ -228,7 +246,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 팔로잉마다_프로필과_팔로워_수와_내가_팔로우_중인지를_붙인다() {
+        @DisplayName("팔로잉마다 프로필과 팔로워 수와 내가 팔로우 중인지를 붙인다")
+        void attachesProfileFollowerCountAndFollowing() {
             // given
             given(followRepository.findFollowingPage(eq(target), any(), any()))
                     .willReturn(new SliceImpl<>(
@@ -254,7 +273,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 차단_관계인_사용자는_팔로잉_목록에서_뺀다() {
+        @DisplayName("차단 관계인 사용자는 팔로잉 목록에서 뺀다")
+        void excludesBlockedUsers() {
             // given
             given(userReachabilityService.findUnreachableUserIds(me)).willReturn(List.of(bob));
             given(followRepository.findFollowingPage(eq(target), eq(List.of(bob)), any()))
@@ -272,7 +292,8 @@ class FollowServiceTest {
         }
 
         @Test
-        void 사용자가_없거나_나와_차단_관계면_USER_NOT_FOUND_예외() {
+        @DisplayName("사용자가 없거나 나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenMissingOrBlocked() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userReachabilityService).getReachableProfile(me, target);
 

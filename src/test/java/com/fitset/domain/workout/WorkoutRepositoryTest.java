@@ -12,9 +12,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("운동 기록 리포지토리")
 class WorkoutRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -26,25 +28,27 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         bench = saveBenchPress();
     }
 
-    private UUID 운동(UUID userId, String startedAt) {
-        return 루틴_운동(userId, null, startedAt);
+    private UUID workoutOf(UUID userId, String startedAt) {
+        return routineWorkoutOf(userId, null, startedAt);
     }
 
-    private UUID 루틴_운동(UUID userId, UUID routineId, String startedAt) {
+    private UUID routineWorkoutOf(UUID userId, UUID routineId, String startedAt) {
         Instant start = Instant.parse(startedAt);
         return workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, routineId, bench.getId(), start, start.plusSeconds(3900))).getId();
     }
 
     @Nested
-    class 여러_기록을_종목과_함께_한_번에_읽는다 {
+    @DisplayName("여러 기록을 한 번에 읽을 때")
+    class FindAllByIdIn {
 
         @Test
-        void 종목이_여럿이어도_기록은_한_번씩만_온다() {
+        @DisplayName("종목이 여럿이어도 기록은 한 번씩만 온다")
+        void returnsEachWorkoutOnceDespiteMultipleExercises() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(me, null, bench.getId());
             workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, null, 60);
             UUID twoExercises = workoutRepository.save(workout).getId();
-            UUID oneExercise = 운동(me, "2026-07-03T09:00:00Z");
-            운동(me, "2026-07-04T09:00:00Z");
+            UUID oneExercise = workoutOf(me, "2026-07-03T09:00:00Z");
+            workoutOf(me, "2026-07-04T09:00:00Z");
             em.flush();
             em.clear();
 
@@ -58,16 +62,18 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 일별_운동은_KST_날짜로_접어_기록_수와_사람_수를_센다 {
+    @DisplayName("일별 운동을 셀 때")
+    class FindDailyWorkoutsSince {
 
         @Test
-        void 지운_기록과_기준_시각_전_기록은_빠진다() {
-            운동(me, "2026-07-02T16:00:00Z");
-            운동(me, "2026-07-03T09:00:00Z");
-            운동(other, "2026-07-03T14:59:00Z");
-            운동(other, "2026-07-03T15:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(운동(other, "2026-07-03T10:00:00Z")).delete();
-            운동(me, "2026-06-30T09:00:00Z");
+        @DisplayName("지운 기록과 기준 시각 전 기록은 빠진다")
+        void excludesDeletedAndBeforeSince() {
+            workoutOf(me, "2026-07-02T16:00:00Z");
+            workoutOf(me, "2026-07-03T09:00:00Z");
+            workoutOf(other, "2026-07-03T14:59:00Z");
+            workoutOf(other, "2026-07-03T15:00:00Z");
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z")).delete();
+            workoutOf(me, "2026-06-30T09:00:00Z");
 
             assertThat(workoutRepository.findDailyWorkoutsSince(Instant.parse("2026-07-01T00:00:00Z")))
                     .containsExactlyInAnyOrder(
@@ -77,41 +83,46 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 운동한_날은_지우지_않은_내_기록의_시작_시각이다 {
+    @DisplayName("운동한 날을 조회할 때")
+    class FindStartedAtByUserId {
 
         @Test
-        void 지운_기록과_남의_기록은_빠진다() {
-            운동(me, "2026-07-03T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(운동(me, "2026-07-04T09:00:00Z")).delete();
-            운동(other, "2026-07-05T09:00:00Z");
+        @DisplayName("지운 기록과 남의 기록은 빠진다")
+        void excludesDeletedAndOthers() {
+            workoutOf(me, "2026-07-03T09:00:00Z");
+            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z")).delete();
+            workoutOf(other, "2026-07-05T09:00:00Z");
 
             assertThat(workoutRepository.findStartedAtByUserId(me)).containsExactly(Instant.parse("2026-07-03T09:00:00Z"));
         }
     }
 
     @Nested
-    class 루틴의_마지막_수행은_지우지_않은_기록_중_가장_늦게_시작한_때다 {
+    @DisplayName("루틴으로 기록을 조회할 때")
+    class FindByRoutine {
 
         @Test
-        void 고른_루틴만_지운_기록을_빼고_센다() {
+        @DisplayName("고른 루틴만 지운 기록을 빼고 센다")
+        void countsSelectedRoutinesExcludingDeleted() {
             UUID routine = UUID.randomUUID();
             UUID unselected = UUID.randomUUID();
-            루틴_운동(me, routine, "2026-07-03T09:00:00Z");
-            루틴_운동(me, routine, "2026-07-05T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(루틴_운동(me, routine, "2026-07-07T09:00:00Z")).delete();
-            루틴_운동(me, unselected, "2026-07-08T09:00:00Z");
+            routineWorkoutOf(me, routine, "2026-07-03T09:00:00Z");
+            routineWorkoutOf(me, routine, "2026-07-05T09:00:00Z");
+            workoutRepository.getByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z")).delete();
+            routineWorkoutOf(me, unselected, "2026-07-08T09:00:00Z");
 
             assertThat(workoutRepository.findLastPerformedByRoutineIdIn(List.of(routine)))
                     .containsExactly(new RoutineLastPerformed(routine, Instant.parse("2026-07-05T09:00:00Z")));
         }
 
         @Test
-        void 그_루틴으로_한_기록만_읽는다() {
+        @DisplayName("그 루틴으로 한 기록만 읽는다")
+        void readsOnlyWorkoutsOfRoutine() {
             UUID routine = UUID.randomUUID();
             UUID kept = UUID.randomUUID();
-            UUID linkedId = 루틴_운동(me, routine, "2026-07-03T09:00:00Z");
-            루틴_운동(me, kept, "2026-07-04T09:00:00Z");
-            운동(me, "2026-07-05T09:00:00Z");
+            UUID linkedId = routineWorkoutOf(me, routine, "2026-07-03T09:00:00Z");
+            routineWorkoutOf(me, kept, "2026-07-04T09:00:00Z");
+            workoutOf(me, "2026-07-05T09:00:00Z");
 
             assertThat(workoutRepository.findAllByRoutineId(routine))
                     .extracting(Workout::getId)

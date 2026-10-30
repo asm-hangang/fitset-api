@@ -8,20 +8,24 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Base64;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
+@DisplayName("RSA 키 제공자")
 class RsaKeyProviderTest {
 
     private static final Duration ACCESS_TTL = Duration.ofMinutes(15);
     private static final Duration REFRESH_TTL = Duration.ofDays(30);
 
     @Nested
-    class dev_prod_에서는_개인키와_keyId_없이_기동할_수_없다 {
+    @DisplayName("dev·prod 에서 기동할 때")
+    class Startup {
 
         @Test
-        void 개인키가_비면_예외() {
+        @DisplayName("개인키가 비면 예외가 발생한다")
+        void throwsWhenPrivateKeyBlank() {
             TokenProperties properties = new TokenProperties(null, "kid", ACCESS_TTL, REFRESH_TTL);
 
             assertThatThrownBy(() -> new RsaKeyProvider(properties, environment("dev")))
@@ -30,7 +34,8 @@ class RsaKeyProviderTest {
         }
 
         @Test
-        void keyId_가_비면_예외() throws NoSuchAlgorithmException {
+        @DisplayName("keyId 가 비면 예외가 발생한다")
+        void throwsWhenKeyIdBlank() throws NoSuchAlgorithmException {
             TokenProperties properties = new TokenProperties(privateKeyPem(), " ", ACCESS_TTL, REFRESH_TTL);
 
             assertThatThrownBy(() -> new RsaKeyProvider(properties, environment("prod")))
@@ -39,7 +44,8 @@ class RsaKeyProviderTest {
         }
 
         @Test
-        void 개인키와_keyId_가_있으면_주입한_키를_쓴다() throws NoSuchAlgorithmException {
+        @DisplayName("개인키와 keyId 가 있으면 주입한 키를 쓴다")
+        void usesInjectedKeyWhenPresent() throws NoSuchAlgorithmException {
             TokenProperties properties = new TokenProperties(privateKeyPem(), "kid", ACCESS_TTL, REFRESH_TTL);
 
             RsaKeyProvider provider = new RsaKeyProvider(properties, environment("prod"));
@@ -49,10 +55,12 @@ class RsaKeyProviderTest {
     }
 
     @Nested
-    class 로컬_테스트는_개인키가_없으면_임시_키페어로_기동한다 {
+    @DisplayName("local·test 에서 기동할 때")
+    class LocalStartup {
 
         @Test
-        void 개인키가_없어도_기동한다() {
+        @DisplayName("개인키가 없어도 임시 키페어로 기동한다")
+        void startsWithEphemeralKeyPairWithoutPrivateKey() {
             TokenProperties properties = new TokenProperties(null, null, ACCESS_TTL, REFRESH_TTL);
 
             RsaKeyProvider provider = new RsaKeyProvider(properties, environment("local"));

@@ -8,12 +8,14 @@ import com.fitset.domain.auth.account.TestLoginService;
 import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.domain.auth.token.TokenIssueService;
 import com.fitset.global.error.FitsetInitializationException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+@DisplayName("테스트 로그인 설정")
 class TestLoginConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -23,10 +25,12 @@ class TestLoginConfigTest {
             .withBean(TokenIssueService.class, () -> mock(TokenIssueService.class));
 
     @Nested
-    class 테스트_로그인은_dev_프로필에서만_뜬다 {
+    @DisplayName("테스트 로그인 빈을 띄울 때")
+    class Activation {
 
         @Test
-        void dev_면_설정과_서비스와_컨트롤러가_뜬다() {
+        @DisplayName("dev 면 설정과 서비스와 컨트롤러가 뜬다")
+        void loadsBeansOnDev() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
                     .run(context -> assertThat(context).hasNotFailed()
@@ -36,7 +40,8 @@ class TestLoginConfigTest {
         }
 
         @Test
-        void dev_가_아니면_아무것도_뜨지_않는다() {
+        @DisplayName("dev 가 아니면 아무것도 뜨지 않는다")
+        void loadsNothingWhenNotDev() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("prod"))
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
                     .run(context -> assertThat(context).hasNotFailed()
@@ -46,7 +51,8 @@ class TestLoginConfigTest {
         }
 
         @Test
-        void dev_인데_테스트_계정이_비면_기동을_막는다() {
+        @DisplayName("dev 인데 테스트 계정이 비면 기동을 막는다")
+        void failsOnDevWithoutAccount() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
                     .run(context -> assertThat(context).hasFailed()
                             .getFailure()

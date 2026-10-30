@@ -7,9 +7,11 @@ import com.fitset.domain.exercise.Exercise;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("피드 좋아요 리포지토리")
 class FeedLikeRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -22,10 +24,12 @@ class FeedLikeRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 피드별_응원_수와_내가_응원한_피드를_고른_피드_안에서_센다 {
+    @DisplayName("고른 피드 안에서 응원을 셀 때")
+    class CountAndFindInFeeds {
 
         @Test
-        void 피드마다_따로_세고_고르지_않은_피드는_빠진다() {
+        @DisplayName("피드마다 따로 세고 고르지 않은 피드는 빠진다")
+        void countsPerFeedExcludingUnselected() {
             UUID feed = saveBenchFeed(other, bench);
             UUID another = saveBenchFeed(other, bench);
             feedLikeRepository.save(new FeedLike(feed, me));
@@ -42,7 +46,8 @@ class FeedLikeRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 내가_응원한_피드만_고른다() {
+        @DisplayName("내가 응원한 피드만 고른다")
+        void findsOnlyFeedsLikedByMe() {
             UUID liked = saveBenchFeed(other, bench);
             UUID likedByOther = saveBenchFeed(other, bench);
             feedLikeRepository.save(new FeedLike(liked, me));
@@ -53,10 +58,12 @@ class FeedLikeRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 탈퇴하면_내_응원과_내_피드가_받은_응원을_지운다 {
+    @DisplayName("사용자가 얽힌 응원을 지울 때")
+    class DeleteAllInvolvingUser {
 
         @Test
-        void 남의_피드에_남이_한_응원은_남긴다() {
+        @DisplayName("남의 피드에 남이 한 응원은 남긴다")
+        void keepsUnrelatedLikes() {
             UUID myFeed = saveBenchFeed(me, bench);
             UUID otherFeed = saveBenchFeed(other, bench);
             feedLikeRepository.save(new FeedLike(myFeed, other));

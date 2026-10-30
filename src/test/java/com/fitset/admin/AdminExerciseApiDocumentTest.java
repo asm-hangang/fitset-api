@@ -21,11 +21,13 @@ import com.fitset.domain.exercise.Difficulty;
 import com.fitset.domain.exercise.ExerciseType;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 
+@DisplayName("관리자 종목 API 문서")
 class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 종목 라이브러리";
@@ -43,7 +45,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
             new MockMultipartFile("file", "thumbnail.webp", "image/webp", new byte[] {1, 2, 3});
 
     @Test
-    void 관리자_장비_목록_조회() throws Exception {
+    @DisplayName("관리자 장비 목록 조회")
+    void getEquipments() throws Exception {
         given(adminExerciseService.getEquipments()).willReturn(new EquipmentListResponse(List.of(
                 new EquipmentListResponse.EquipmentResponse(BARBELL_ID, "바벨", "긴 봉 양 끝에 원판을 끼워 쓰는 기구.",
                         MEDIA_BASE_URL + "/equipments/barbell.webp"))));
@@ -65,7 +68,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_장비_수정() throws Exception {
+    @DisplayName("관리자 장비 수정")
+    void updateEquipment() throws Exception {
         mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", BARBELL_ID)
                         .header(HttpHeaders.AUTHORIZATION, adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -87,7 +91,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_장비_썸네일_교체() throws Exception {
+    @DisplayName("관리자 장비 썸네일 교체")
+    void updateEquipmentThumbnail() throws Exception {
         mockMvc.perform(multipart("/api/v1/admin/equipments/{equipmentId}/thumbnail", BARBELL_ID)
                         .file(THUMBNAIL)
                         .with(request -> {
@@ -105,7 +110,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_근육_목록_조회() throws Exception {
+    @DisplayName("관리자 근육 목록 조회")
+    void getMuscles() throws Exception {
         given(adminExerciseService.getMuscles()).willReturn(new MuscleListResponse(List.of(
                 new MuscleListResponse.MuscleResponse(CHEST_ID, "가슴", "가슴 앞면을 덮는 대흉근.", 48,
                         MEDIA_BASE_URL + "/muscles/chest.webp"))));
@@ -129,7 +135,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_근육_수정() throws Exception {
+    @DisplayName("관리자 근육 수정")
+    void updateMuscle() throws Exception {
         mockMvc.perform(put("/api/v1/admin/muscles/{muscleId}", CHEST_ID)
                         .header(HttpHeaders.AUTHORIZATION, adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -153,7 +160,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_근육_썸네일_교체() throws Exception {
+    @DisplayName("관리자 근육 썸네일 교체")
+    void updateMuscleThumbnail() throws Exception {
         mockMvc.perform(multipart("/api/v1/admin/muscles/{muscleId}/thumbnail", CHEST_ID)
                         .file(THUMBNAIL)
                         .with(request -> {
@@ -171,7 +179,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_종목_목록_조회() throws Exception {
+    @DisplayName("관리자 종목 목록 조회")
+    void getExercises() throws Exception {
         given(adminExerciseService.getExercises()).willReturn(new ExerciseListResponse(List.of(
                 new ExerciseListResponse.ExerciseResponse(
                 BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
@@ -211,7 +220,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_종목_상세_조회() throws Exception {
+    @DisplayName("관리자 종목 상세 조회")
+    void getExercise() throws Exception {
         given(adminExerciseService.getExercise(BENCH_PRESS_ID))
                 .willReturn(new ExerciseDetailResponse(
                         BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
@@ -258,7 +268,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_종목_수정() throws Exception {
+    @DisplayName("관리자 종목 수정")
+    void updateExercise() throws Exception {
         mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", BENCH_PRESS_ID)
                         .header(HttpHeaders.AUTHORIZATION, adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -295,7 +306,8 @@ class AdminExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_종목_썸네일_교체() throws Exception {
+    @DisplayName("관리자 종목 썸네일 교체")
+    void updateExerciseThumbnail() throws Exception {
         mockMvc.perform(multipart("/api/v1/admin/exercises/{exerciseId}/thumbnail", BENCH_PRESS_ID)
                         .file(THUMBNAIL)
                         .with(request -> {

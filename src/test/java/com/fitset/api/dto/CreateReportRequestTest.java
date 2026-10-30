@@ -8,9 +8,11 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("신고 생성 요청")
 class CreateReportRequestTest {
 
     private static final Validator VALIDATOR = Validation.byDefaultProvider()
@@ -20,31 +22,36 @@ class CreateReportRequestTest {
             .getValidator();
 
     @Nested
-    class 신고_요청은_대상과_사유를_담는다 {
+    @DisplayName("대상과 사유를 검증할 때")
+    class TargetAndReason {
 
         @Test
-        void 상세_없이도_통과한다() {
+        @DisplayName("상세 없이도 통과한다")
+        void passesWithoutDetail() {
             assertThat(VALIDATOR.validate(
                     new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), ReportReason.SPAM, null)))
                     .isEmpty();
         }
 
         @Test
-        void 대상_종류가_없으면_거른다() {
+        @DisplayName("대상 종류가 없으면 거른다")
+        void rejectsMissingTargetType() {
             assertThat(VALIDATOR.validate(
                     new CreateReportRequest(null, UUID.randomUUID(), ReportReason.SPAM, null)))
                     .isNotEmpty();
         }
 
         @Test
-        void 대상_ID가_없으면_거른다() {
+        @DisplayName("대상 ID 가 없으면 거른다")
+        void rejectsMissingTargetId() {
             assertThat(VALIDATOR.validate(
                     new CreateReportRequest(ReportTargetType.FEED, null, ReportReason.SPAM, null)))
                     .isNotEmpty();
         }
 
         @Test
-        void 사유가_없으면_거른다() {
+        @DisplayName("사유가 없으면 거른다")
+        void rejectsMissingReason() {
             assertThat(VALIDATOR.validate(
                     new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), null, null)))
                     .isNotEmpty();

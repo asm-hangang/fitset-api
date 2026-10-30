@@ -5,19 +5,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("일별 지표")
 class DailyMetricsTest {
 
     private final MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.parse("2026-07-03T09:00:00Z"));
     private final List<LocalDate> dates = period.dates();
 
     @Nested
-    class 기간의_날마다_지표를_하나씩_담는다 {
+    @DisplayName("기간의 지표를 만들 때")
+    class Of {
 
         @Test
-        void 기록이_없는_날은_0으로_채운다() {
+        @DisplayName("기록이 없는 날은 0 으로 채운다")
+        void fillsZeroForDaysWithoutRecords() {
             DailyMetrics metrics = DailyMetrics.of(period,
                     List.of(new DailySignup(dates.get(13), 2)),
                     List.of(new DailyWorkout(dates.get(13), 4, 3)));
@@ -29,7 +33,8 @@ class DailyMetricsTest {
     }
 
     @Nested
-    class 오늘과_최근_7일을_답한다 {
+    @DisplayName("오늘과 최근 7일을 답할 때")
+    class TodayAndRecentWeek {
 
         private final DailyMetrics metrics = DailyMetrics.of(period,
                 List.of(new DailySignup(dates.get(22), 5), new DailySignup(dates.get(23), 2),
@@ -37,12 +42,14 @@ class DailyMetricsTest {
                 List.of(new DailyWorkout(dates.getLast(), 8, 6)));
 
         @Test
-        void 오늘은_기간의_마지막_날이다() {
+        @DisplayName("오늘은 기간의 마지막 날이다")
+        void todayIsLastDayOfPeriod() {
             assertThat(metrics.today()).isEqualTo(new DailyMetric(dates.getLast(), 3, 8, 6));
         }
 
         @Test
-        void 최근_7일_가입_수는_오늘을_포함한_7일의_합이다() {
+        @DisplayName("최근 7일 가입 수는 오늘을 포함한 7일의 합이다")
+        void recentWeekSignupSumsSevenDaysIncludingToday() {
             assertThat(metrics.recentWeekSignupCount()).isEqualTo(5);
         }
     }

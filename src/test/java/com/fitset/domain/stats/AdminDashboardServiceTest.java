@@ -12,6 +12,7 @@ import com.fitset.domain.workout.WorkoutRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 대시보드 서비스")
 class AdminDashboardServiceTest {
 
     @Mock UserRepository userRepository;
@@ -31,10 +33,12 @@ class AdminDashboardServiceTest {
     private final List<LocalDate> dates = MetricsPeriod.recentDaysUntil(Instant.now()).dates();
 
     @Nested
-    class 관리자는_대시보드에서_전체와_오늘_최근_7일_수치를_본다 {
+    @DisplayName("대시보드를 조회할 때")
+    class GetDashboard {
 
         @Test
-        void 전체_수와_일별_지표의_오늘_최근_7일_값을_모아_준다() {
+        @DisplayName("전체 수와 일별 지표의 오늘·최근 7일 값을 모아 준다")
+        void assemblesTotalsAndDailyMetrics() {
             // given
             given(userRepository.findDailySignupsSince(any())).willReturn(List.of(
                     new DailySignup(dates.get(22), 5),

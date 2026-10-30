@@ -6,16 +6,20 @@ import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("근육 리포지토리")
 class MuscleCategoryRepositoryTest extends RepositoryTestSupport {
 
     @Nested
-    class 고른_종목이_쓰는_근육만_준다 {
+    @DisplayName("종목이 쓰는 근육을 조회할 때")
+    class FindAllByExerciseIdIn {
 
         @Test
-        void 종목에_매핑되지_않은_근육은_빠진다() {
+        @DisplayName("종목에 매핑되지 않은 근육은 빠진다")
+        void excludesUnmappedMuscles() {
             Exercise bench = saveBenchPress();
             muscleCategoryRepository.save(MuscleCategoryFixture.backEntity());
 
@@ -25,7 +29,8 @@ class MuscleCategoryRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 종목_근육_매핑을_지우면_더는_오지_않는다() {
+        @DisplayName("종목 근육 매핑을 지우면 더는 오지 않는다")
+        void excludesAfterMappingDeleted() {
             Exercise bench = saveBenchPress();
 
             exerciseMuscleRepository.deleteAllByExerciseId(bench.getId());

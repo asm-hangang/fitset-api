@@ -24,16 +24,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("관리자 사용자 API 문서")
 class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 사용자";
     private static final UUID USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000002");
 
     @Test
-    void 관리자_사용자_목록_조회() throws Exception {
+    @DisplayName("관리자 사용자 목록 조회")
+    void getUsers() throws Exception {
         given(adminUserService.getUsers("진호", 0, 20)).willReturn(new UserListResponse(List.of(
                 new UserListResponse.UserResponse(
                         USER_ID, "김진호", "jinho@kakao.com", AuthProvider.KAKAO, Instant.parse("2026-09-01T03:00:00Z"))),
@@ -65,7 +68,8 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_사용자_상세_조회() throws Exception {
+    @DisplayName("관리자 사용자 상세 조회")
+    void getUser() throws Exception {
         given(adminUserService.getUser(USER_ID)).willReturn(new UserDetailResponse(
                 USER_ID,
                 AuthProvider.KAKAO,

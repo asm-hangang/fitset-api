@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.api.dto.AppConfigResponse;
 import com.fitset.fixture.auth.ConsentFixture;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,16 +16,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("앱 설정 서비스")
 class AppConfigServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
     @InjectMocks AppConfigService appConfigService;
 
     @Nested
-    class 앱은_설정을_조회할_수_있다 {
+    @DisplayName("앱 설정을 조회할 때")
+    class GetAppConfig {
 
         @Test
-        void 설정_행이_없으면_제한_없는_초기값과_동의_버전을_돌려준다() {
+        @DisplayName("설정 행이 없으면 제한 없는 초기값과 동의 버전을 돌려준다")
+        void returnsInitialWhenNoRow() {
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.empty());
 
             AppConfigResponse response = appConfigService.getAppConfig();
@@ -38,7 +42,8 @@ class AppConfigServiceTest {
         }
 
         @Test
-        void 설정_행이_있으면_저장된_값과_동의_버전을_돌려준다() {
+        @DisplayName("설정 행이 있으면 저장된 값과 동의 버전을 돌려준다")
+        void returnsSavedValuesWhenRowExists() {
             // given
             AppConfig config = AppConfig.initial();
             config.update("1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset",

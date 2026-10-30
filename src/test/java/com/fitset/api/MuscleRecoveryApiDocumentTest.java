@@ -13,15 +13,18 @@ import com.fitset.api.dto.MuscleRecoveryListResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("근육 회복도 API 문서")
 class MuscleRecoveryApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "회복도";
 
     @Test
-    void 부위별_근육_회복도_조회() throws Exception {
+    @DisplayName("부위별 근육 회복도 조회")
+    void getMuscleRecoveries() throws Exception {
         given(muscleRecoveryService.getMuscleRecoveries(LOGIN_USER_ID))
                 .willReturn(new MuscleRecoveryListResponse(List.of(
                 new MuscleRecoveryListResponse.MuscleRecoveryResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000501"), "가슴", 42,

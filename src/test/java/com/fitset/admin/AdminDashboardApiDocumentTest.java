@@ -13,13 +13,16 @@ import com.fitset.admin.dto.DashboardResponse;
 import com.fitset.domain.stats.MetricsPeriod;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("관리자 대시보드 API 문서")
 class AdminDashboardApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
-    void 관리자_대시보드_조회() throws Exception {
+    @DisplayName("관리자 대시보드 조회")
+    void getDashboard() throws Exception {
         LocalDate today = LocalDate.parse("2026-10-01");
         given(adminDashboardService.getDashboard()).willReturn(new DashboardResponse(
                 1280,

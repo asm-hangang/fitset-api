@@ -2,22 +2,27 @@ package com.fitset.domain.social.feed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("피드 공개 범위")
 class FeedVisibilityTest {
 
     @Nested
-    class 보는_사람과의_관계로_보이는_공개_범위가_정해진다 {
+    @DisplayName("보이는 공개 범위를 정할 때")
+    class VisibleTo {
 
         @Test
-        void 작성자_본인은_모든_공개_범위를_본다() {
+        @DisplayName("작성자 본인은 모든 공개 범위를 본다")
+        void authorSeesAll() {
             assertThat(FeedVisibility.visibleTo(true))
                     .containsExactly(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE);
         }
 
         @Test
-        void 그_밖의_사람은_공개만_본다() {
+        @DisplayName("그 밖의 사람은 공개만 본다")
+        void othersSeePublicOnly() {
             assertThat(FeedVisibility.visibleTo(false)).containsExactly(FeedVisibility.PUBLIC);
         }
     }

@@ -10,6 +10,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("피드 공개 범위 서비스")
 class FeedVisibilityServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
@@ -30,10 +32,12 @@ class FeedVisibilityServiceTest {
     private final UUID feedId = UUID.randomUUID();
 
     @Nested
-    class 사용자에게_보이는_피드만_돌려준다 {
+    @DisplayName("보이는 피드를 조회할 때")
+    class GetVisibleFeed {
 
         @Test
-        void 공개_피드면_그대로_돌려준다() {
+        @DisplayName("공개 피드면 그대로 돌려준다")
+        void returnsFeedWhenPublic() {
             // given
             Feed feed = FeedFixture.benchFeed(author);
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
@@ -47,7 +51,8 @@ class FeedVisibilityServiceTest {
         }
 
         @Test
-        void 피드가_없으면_FEED_NOT_FOUND_예외() {
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenMissing() {
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> feedVisibilityService.getVisibleFeed(viewer, feedId))
@@ -57,7 +62,8 @@ class FeedVisibilityServiceTest {
         }
 
         @Test
-        void 작성자와_차단_관계면_FEED_NOT_FOUND_예외() {
+        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenBlockedWithAuthor() {
             given(feedRepository.findById(feedId)).willReturn(Optional.of(FeedFixture.benchFeed(author)));
             given(blockRepository.existsBetween(viewer, author)).willReturn(true);
 
@@ -68,7 +74,8 @@ class FeedVisibilityServiceTest {
         }
 
         @Test
-        void 남의_비공개_피드면_FEED_FORBIDDEN_예외() {
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenOthersPrivate() {
             given(feedRepository.findById(feedId))
                     .willReturn(Optional.of(FeedFixture.benchFeed(author, FeedVisibility.PRIVATE, false)));
             given(blockRepository.existsBetween(viewer, author)).willReturn(false);

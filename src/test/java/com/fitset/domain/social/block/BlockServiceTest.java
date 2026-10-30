@@ -21,6 +21,7 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,7 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("차단 서비스")
 class BlockServiceTest {
 
     @Mock BlockRepository blockRepository;
@@ -43,12 +45,13 @@ class BlockServiceTest {
     private final UUID target = UUID.randomUUID();
 
     @Nested
-    class 사용자는_차단_목록을_볼_수_있다 {
+    @DisplayName("차단 목록을 조회할 때")
+    class GetBlocks {
 
         private final UUID alice = UUID.randomUUID();
         private final UUID bob = UUID.randomUUID();
 
-        private Block 차단(UUID blockedId, Instant blockedAt) {
+        private Block blockOf(UUID blockedId, Instant blockedAt) {
             Block block = new Block(me, blockedId);
             ReflectionTestUtils.setField(block, "createdAt", blockedAt);
 
@@ -56,7 +59,8 @@ class BlockServiceTest {
         }
 
         @Test
-        void 차단한_사용자가_없으면_빈_목록() {
+        @DisplayName("차단한 사용자가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoBlock() {
             // given
             given(blockRepository.findPageByBlockerId(eq(me), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
@@ -70,12 +74,13 @@ class BlockServiceTest {
         }
 
         @Test
-        void 차단한_순서대로_프로필과_차단_시각을_붙인다() {
+        @DisplayName("차단한 순서대로 프로필과 차단 시각을 붙인다")
+        void attachesProfileAndBlockedAtInOrder() {
             // given
             Instant latest = Instant.parse("2026-07-03T09:00:00Z");
             Instant earlier = Instant.parse("2026-07-01T09:00:00Z");
             given(blockRepository.findPageByBlockerId(eq(me), any()))
-                    .willReturn(new SliceImpl<>(List.of(차단(bob, latest), 차단(alice, earlier)), PageRequest.of(0, 20), true));
+                    .willReturn(new SliceImpl<>(List.of(blockOf(bob, latest), blockOf(alice, earlier)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(bob, alice)))
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "밥")));
 
@@ -94,10 +99,12 @@ class BlockServiceTest {
     }
 
     @Nested
-    class 사용자는_다른_사용자를_차단할_수_있다 {
+    @DisplayName("차단할 때")
+    class CreateBlock {
 
         @Test
-        void 처음_차단하면_저장하고_양방향_팔로우_관계를_지운다() {
+        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지운다")
+        void savesAndDeletesFollowsOnFirstBlock() {
             // given
             given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(false);
 
@@ -111,7 +118,8 @@ class BlockServiceTest {
         }
 
         @Test
-        void 이미_차단_중이면_다시_저장하지_않는다() {
+        @DisplayName("이미 차단 중이면 다시 저장하지 않는다")
+        void doesNotSaveWhenAlreadyBlocked() {
             // given
             given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(true);
 
@@ -124,7 +132,8 @@ class BlockServiceTest {
         }
 
         @Test
-        void 자기_자신이면_BLOCK_SELF_NOT_ALLOWED_예외() {
+        @DisplayName("자기 자신이면 BLOCK_SELF_NOT_ALLOWED 예외가 발생한다")
+        void selfNotAllowedWhenSelf() {
             assertThatThrownBy(() -> blockService.createBlock(me, me))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -134,7 +143,8 @@ class BlockServiceTest {
         }
 
         @Test
-        void 상대가_없으면_USER_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void userNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userProfileRepository).verifyExistsByUserId(target);
 
@@ -147,10 +157,12 @@ class BlockServiceTest {
     }
 
     @Nested
-    class 사용자는_차단을_해제할_수_있다 {
+    @DisplayName("차단을 해제할 때")
+    class DeleteBlock {
 
         @Test
-        void 요청하면_차단_관계를_지운다() {
+        @DisplayName("요청하면 차단 관계를 지운다")
+        void deletesBlock() {
             blockService.deleteBlock(me, target);
 
             verify(blockRepository).deleteByBlockerIdAndBlockedId(me, target);

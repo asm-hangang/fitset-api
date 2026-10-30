@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("근육 회복 서비스")
 class MuscleRecoveryServiceTest {
 
     @Mock MuscleCategoryRepository muscleCategoryRepository;
@@ -41,32 +43,32 @@ class MuscleRecoveryServiceTest {
     @InjectMocks MuscleRecoveryService muscleRecoveryService;
 
     private final UUID loginUserId = UUID.randomUUID();
-    private final MuscleCategory 가슴 = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
-    private final MuscleCategory 삼두 = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
+    private final MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
+    private final MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
-        given(muscleCategoryRepository.findAll()).willReturn(List.of(가슴, 삼두));
+        given(muscleCategoryRepository.findAll()).willReturn(List.of(chest, triceps));
     }
 
-    private void 운동_기록이_없다() {
+    private void noWorkout() {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any())).willReturn(List.of());
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
     }
 
-    private void 방금_끝낸_운동이_있다(UUID benchId, int setCount) {
+    private void justFinishedWorkout(UUID benchId, int setCount) {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
-                .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(benchId, 가슴.getId(), MuscleRole.PRIMARY),
-                        new ExerciseMuscle(benchId, 삼두.getId(), MuscleRole.SECONDARY))));
+                .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(benchId, chest.getId(), MuscleRole.PRIMARY),
+                        new ExerciseMuscle(benchId, triceps.getId(), MuscleRole.SECONDARY))));
     }
 
-    private void 프로필이_있다() {
+    private void profileExists() {
         given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
     }
 
-    private int 회복도(List<MuscleRecoveryListResponse.MuscleRecoveryResponse> recoveries, MuscleCategory muscle) {
+    private int recoveryRateOf(List<MuscleRecoveryListResponse.MuscleRecoveryResponse> recoveries, MuscleCategory muscle) {
         return recoveries.stream()
                 .filter(recovery -> recovery.muscleId().equals(muscle.getId()))
                 .findFirst()
@@ -75,12 +77,14 @@ class MuscleRecoveryServiceTest {
     }
 
     @Nested
-    class 사용자는_부위별_회복도를_조회할_수_있다 {
+    @DisplayName("부위별 회복도를 조회할 때")
+    class GetMuscleRecoveries {
 
         @Test
-        void 기록이_없으면_전_부위가_100_이다() {
-            운동_기록이_없다();
-            프로필이_있다();
+        @DisplayName("기록이 없으면 전 부위가 100 이다")
+        void allHundredWhenNoWorkout() {
+            noWorkout();
+            profileExists();
 
             List<MuscleRecoveryListResponse.MuscleRecoveryResponse> recoveries =
                     muscleRecoveryService.getMuscleRecoveries(loginUserId).items();
@@ -92,20 +96,22 @@ class MuscleRecoveryServiceTest {
         }
 
         @Test
-        void 방금_끝낸_운동은_친_부위의_회복도를_떨어뜨린다() {
-            방금_끝낸_운동이_있다(UUID.randomUUID(), 7);
-            프로필이_있다();
+        @DisplayName("방금 끝낸 운동은 친 부위의 회복도를 떨어뜨린다")
+        void lowersRecoveryOfTrainedMuscles() {
+            justFinishedWorkout(UUID.randomUUID(), 7);
+            profileExists();
 
             List<MuscleRecoveryListResponse.MuscleRecoveryResponse> recoveries =
                     muscleRecoveryService.getMuscleRecoveries(loginUserId).items();
 
-            assertThat(회복도(recoveries, 가슴)).isEqualTo(50);
-            assertThat(회복도(recoveries, 삼두)).isEqualTo(75);
+            assertThat(recoveryRateOf(recoveries, chest)).isEqualTo(50);
+            assertThat(recoveryRateOf(recoveries, triceps)).isEqualTo(75);
         }
 
         @Test
-        void 프로필이_없으면_PROFILE_NOT_FOUND_예외() {
-            운동_기록이_없다();
+        @DisplayName("프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생한다")
+        void profileNotFoundWhenMissing() {
+            noWorkout();
             given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> muscleRecoveryService.getMuscleRecoveries(loginUserId))

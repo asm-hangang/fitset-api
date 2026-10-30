@@ -13,9 +13,11 @@ import com.fitset.global.infra.mlmodel.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("ML 모델 서비스")
 class MlModelServiceTest {
 
     private final ModelUrlSigner signer = mock(ModelUrlSigner.class);
@@ -41,7 +43,7 @@ class MlModelServiceTest {
                             "ios/002_SQUAT/v1.0/meta.json",
                             Instant.parse("2026-09-27T01:00:00Z"))));
 
-    private LatestModelsResponse 조회(LatestModels models, String classifierVersion, List<String> phaseVersions) {
+    private LatestModelsResponse getLatestModels(LatestModels models, String classifierVersion, List<String> phaseVersions) {
         given(mlServerClient.getLatestModels(Platform.IOS)).willReturn(models);
 
         return new MlModelService(mlServerClient, signer).getLatestModels(Platform.IOS, classifierVersion, phaseVersions);
@@ -54,12 +56,14 @@ class MlModelServiceTest {
     }
 
     @Nested
-    class 모델_파일은_presigned_URL_로_바꿔_내려준다 {
+    @DisplayName("모델 파일 주소를 서명할 때")
+    class SignUrls {
 
         @Test
-        void 분류_모델_metaUrl_은_공개_주소라_그대로_두고_나머지는_서명한다() {
+        @DisplayName("분류 모델 metaUrl 은 공개 주소라 그대로 두고 나머지는 서명한다")
+        void keepsMetaUrlAndSignsOthers() {
             // when
-            LatestModelsResponse response = 조회(latestModels, null, List.of());
+            LatestModelsResponse response = getLatestModels(latestModels, null, List.of());
 
             // then
             assertThat(response.classifier().modelUrl()).isEqualTo("signed-classifier/ios/v1.3/FitSet.mlpackage.zip");
@@ -70,9 +74,10 @@ class MlModelServiceTest {
         }
 
         @Test
-        void 배포된_분류_모델이_없으면_classifier_는_null() {
+        @DisplayName("배포된 분류 모델이 없으면 classifier 는 null 이다")
+        void nullClassifierWhenNotDeployed() {
             // when
-            LatestModelsResponse response = 조회(new LatestModels(null, List.of()), "v1.2", List.of());
+            LatestModelsResponse response = getLatestModels(new LatestModels(null, List.of()), "v1.2", List.of());
 
             // then
             assertThat(response.classifier()).isNull();
@@ -81,23 +86,27 @@ class MlModelServiceTest {
     }
 
     @Nested
-    class 앱이_보낸_버전이_최신_버전과_같은지_알려준다 {
+    @DisplayName("최신 버전인지 알려줄 때")
+    class UpToDate {
 
         @Test
-        void 분류_모델_버전이_같으면_true_다르면_false() {
-            assertThat(조회(latestModels, "v1.3", List.of()).classifier().isUpToDate()).isTrue();
-            assertThat(조회(latestModels, "v1.4", List.of()).classifier().isUpToDate()).isFalse();
+        @DisplayName("분류 모델 버전이 같으면 true, 다르면 false 다")
+        void trueWhenClassifierVersionSame() {
+            assertThat(getLatestModels(latestModels, "v1.3", List.of()).classifier().isUpToDate()).isTrue();
+            assertThat(getLatestModels(latestModels, "v1.4", List.of()).classifier().isUpToDate()).isFalse();
         }
 
         @Test
-        void 분류_모델_버전을_보내지_않으면_false() {
-            assertThat(조회(latestModels, null, List.of()).classifier().isUpToDate()).isFalse();
+        @DisplayName("분류 모델 버전을 보내지 않으면 false 다")
+        void falseWhenClassifierVersionMissing() {
+            assertThat(getLatestModels(latestModels, null, List.of()).classifier().isUpToDate()).isFalse();
         }
 
         @Test
-        void 랩카운팅_모델은_종목별로_비교하고_보내지_않은_종목은_false() {
+        @DisplayName("랩카운팅 모델은 종목별로 비교하고 보내지 않은 종목은 false 다")
+        void comparesPhaseModelsPerExercise() {
             // when
-            LatestModelsResponse response = 조회(latestModels, null, List.of("PUSHUP:v1.1"));
+            LatestModelsResponse response = getLatestModels(latestModels, null, List.of("PUSHUP:v1.1"));
 
             // then
             assertThat(response.phaseModels())
@@ -109,18 +118,20 @@ class MlModelServiceTest {
         }
 
         @Test
-        void 롤백으로_최신_버전이_낮아져도_다르면_false() {
+        @DisplayName("롤백으로 최신 버전이 낮아져도 다르면 false 다")
+        void falseWhenDifferentAfterRollback() {
             // when
-            LatestModelsResponse response = 조회(latestModels, null, List.of("SQUAT:v1.1"));
+            LatestModelsResponse response = getLatestModels(latestModels, null, List.of("SQUAT:v1.1"));
 
             // then
             assertThat(response.phaseModels().get(1).isUpToDate()).isFalse();
         }
 
         @Test
-        void 형식이_틀린_항목은_보내지_않은_것으로_본다() {
+        @DisplayName("형식이 틀린 항목은 보내지 않은 것으로 본다")
+        void treatsMalformedAsMissing() {
             // when
-            LatestModelsResponse response = 조회(latestModels, null, List.of("PUSHUP", "SQUAT:v1.0"));
+            LatestModelsResponse response = getLatestModels(latestModels, null, List.of("PUSHUP", "SQUAT:v1.0"));
 
             // then
             assertThat(response.phaseModels())

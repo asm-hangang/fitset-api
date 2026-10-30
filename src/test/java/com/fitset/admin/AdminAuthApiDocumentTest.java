@@ -12,17 +12,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.dto.AdminLoginResponse;
 import com.fitset.admin.dto.AdminMeResponse;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("관리자 인증 API 문서")
 class AdminAuthApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 인증";
     private static final String ACCESS_TOKEN = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIwMTk5YTFiMi0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwYTEiLCJzY29wZSI6ImFkbWluIn0.signature";
 
     @Test
-    void 관리자_로그인() throws Exception {
+    @DisplayName("관리자 로그인")
+    void login() throws Exception {
         given(adminAuthService.login(any())).willReturn(new AdminLoginResponse(ACCESS_TOKEN, 28800));
 
         mockMvc.perform(post("/api/v1/admin/auth/login")
@@ -48,7 +51,8 @@ class AdminAuthApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_내_정보_조회() throws Exception {
+    @DisplayName("관리자 내 정보 조회")
+    void getMe() throws Exception {
         given(adminAuthService.getMe(LOGIN_ADMIN_ID)).willReturn(new AdminMeResponse(LOGIN_ADMIN_ID, "operator", "운영자"));
 
         mockMvc.perform(get("/api/v1/admin/me")

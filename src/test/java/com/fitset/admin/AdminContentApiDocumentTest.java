@@ -19,9 +19,11 @@ import com.fitset.domain.social.feed.FeedVisibility;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("관리자 콘텐츠 API 문서")
 class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 콘텐츠";
@@ -30,7 +32,8 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID AUTHOR_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000003");
 
     @Test
-    void 관리자_최근_피드_조회() throws Exception {
+    @DisplayName("관리자 최근 피드 조회")
+    void getFeeds() throws Exception {
         given(adminContentService.getFeeds(0, 20))
                 .willReturn(new FeedListResponse(List.of(
                 new FeedListResponse.FeedResponse(
@@ -66,7 +69,8 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_피드_삭제() throws Exception {
+    @DisplayName("관리자 피드 삭제")
+    void deleteFeed() throws Exception {
         mockMvc.perform(delete("/api/v1/admin/feeds/{feedId}", FEED_ID)
                         .header(HttpHeaders.AUTHORIZATION, adminBearer()))
                 .andExpect(status().isNoContent())
@@ -79,7 +83,8 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_최근_댓글_조회() throws Exception {
+    @DisplayName("관리자 최근 댓글 조회")
+    void getComments() throws Exception {
         given(adminContentService.getComments(0, 20))
                 .willReturn(new CommentListResponse(List.of(
                 new CommentListResponse.CommentResponse(
@@ -111,7 +116,8 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_댓글_삭제() throws Exception {
+    @DisplayName("관리자 댓글 삭제")
+    void deleteComment() throws Exception {
         mockMvc.perform(delete("/api/v1/admin/comments/{commentId}", COMMENT_ID)
                         .header(HttpHeaders.AUTHORIZATION, adminBearer()))
                 .andExpect(status().isNoContent())

@@ -6,9 +6,11 @@ import com.fitset.domain.exercise.ExerciseType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("운동 세트")
 class WorkoutExerciseSetTest {
 
     private static WorkoutExerciseSet set(ExerciseType exerciseType, String weight, Integer reps, Integer duration) {
@@ -24,58 +26,69 @@ class WorkoutExerciseSetTest {
     }
 
     @Nested
-    class 중량과_횟수를_한_번_들_수_있는_무게로_환산한다 {
+    @DisplayName("1RM 으로 환산할 때")
+    class OneRepMax {
 
         @Test
-        void 여러_번_들었으면_Epley_공식으로_환산한다() {
+        @DisplayName("여러 번 들었으면 Epley 공식으로 환산한다")
+        void usesEpleyFormulaForMultipleReps() {
             assertThat(oneRepMaxOf("80.00", 10)).isEqualByComparingTo("106.67");
         }
 
         @Test
-        void 한_번_들었으면_그_중량_그대로다() {
+        @DisplayName("한 번 들었으면 그 중량 그대로다")
+        void keepsWeightForSingleRep() {
             assertThat(oneRepMaxOf("100.00", 1)).isEqualByComparingTo("100.00");
         }
 
         @Test
-        void 반복이_많으면_더_가벼운_중량이_더_높게_환산된다() {
+        @DisplayName("반복이 많으면 더 가벼운 중량이 더 높게 환산된다")
+        void lighterWeightWithMoreRepsRanksHigher() {
             assertThat(oneRepMaxOf("80.00", 10)).isGreaterThan(oneRepMaxOf("100.00", 1));
         }
 
         @Test
-        void 중량이나_횟수가_비면_환산하지_않는다() {
+        @DisplayName("중량이나 횟수가 비면 환산하지 않는다")
+        void nullWhenWeightOrRepsMissing() {
             assertThat(oneRepMaxOf(null, 10)).isNull();
             assertThat(oneRepMaxOf("80.00", null)).isNull();
         }
     }
 
     @Nested
-    class 종목의_기록_방식대로_최고_기록을_비교할_값을_정한다 {
+    @DisplayName("최고 기록 비교값을 정할 때")
+    class RecordValue {
 
         @Test
-        void 중량_종목은_1RM_으로_비교한다() {
+        @DisplayName("중량 종목은 1RM 으로 비교한다")
+        void comparesByOneRepMaxForWeight() {
             assertThat(set(ExerciseType.WEIGHT_AND_REPS, "80.00", 10, 40).getRecordValue())
                     .isEqualByComparingTo("106.67");
         }
 
         @Test
-        void 맨몸_종목은_횟수로_비교한다() {
+        @DisplayName("맨몸 종목은 횟수로 비교한다")
+        void comparesByRepsForBodyweight() {
             assertThat(set(ExerciseType.REPS_ONLY, "10.00", 12, 40).getRecordValue()).isEqualByComparingTo("12");
         }
 
         @Test
-        void 시간_종목은_버틴_시간으로_비교한다() {
+        @DisplayName("시간 종목은 버틴 시간으로 비교한다")
+        void comparesByDurationForTime() {
             assertThat(set(ExerciseType.DURATION, null, null, 90).getRecordValue()).isEqualByComparingTo("90");
         }
 
         @Test
-        void 비교할_값이_0_이면_기록으로_잡히지_않는다() {
+        @DisplayName("비교할 값이 0 이면 기록으로 잡히지 않는다")
+        void noRecordWhenValueZero() {
             assertThat(set(ExerciseType.WEIGHT_AND_REPS, "0", 10, null).getRecordValue()).isNull();
             assertThat(set(ExerciseType.REPS_ONLY, null, 0, null).getRecordValue()).isNull();
             assertThat(set(ExerciseType.DURATION, null, null, 0).getRecordValue()).isNull();
         }
 
         @Test
-        void 비교할_값이_비면_기록으로_잡히지_않는다() {
+        @DisplayName("비교할 값이 비면 기록으로 잡히지 않는다")
+        void noRecordWhenValueMissing() {
             assertThat(set(ExerciseType.WEIGHT_AND_REPS, null, 10, 40).getRecordValue()).isNull();
             assertThat(set(ExerciseType.REPS_ONLY, "10.00", null, 40).getRecordValue()).isNull();
             assertThat(set(ExerciseType.DURATION, "20.00", 5, null).getRecordValue()).isNull();

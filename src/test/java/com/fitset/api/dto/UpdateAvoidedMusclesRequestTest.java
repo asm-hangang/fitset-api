@@ -7,9 +7,11 @@ import jakarta.validation.Validator;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("기피 근육 교체 요청")
 class UpdateAvoidedMusclesRequestTest {
 
     private static final Validator VALIDATOR = Validation.byDefaultProvider()
@@ -19,21 +21,25 @@ class UpdateAvoidedMusclesRequestTest {
             .getValidator();
 
     @Nested
-    class 기피_근육_교체_요청은_근육_목록을_담는다 {
+    @DisplayName("근육 목록을 검증할 때")
+    class MuscleIds {
 
         @Test
-        void 유효하면_통과한다() {
+        @DisplayName("유효하면 통과한다")
+        void passesWhenValid() {
             assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(List.of(UUID.randomUUID())))).isEmpty();
         }
 
         @Test
-        void 빈_목록도_통과한다() {
+        @DisplayName("빈 목록도 통과한다")
+        void passesWithEmptyList() {
             // 전체 해제를 빈 배열로 표현하므로 비어 있는 것은 유효하다
             assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(List.of()))).isEmpty();
         }
 
         @Test
-        void 목록이_없으면_거른다() {
+        @DisplayName("목록이 없으면 거른다")
+        void rejectsMissingList() {
             assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(null))).isNotEmpty();
         }
     }

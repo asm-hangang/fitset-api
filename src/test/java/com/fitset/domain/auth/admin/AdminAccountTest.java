@@ -6,16 +6,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("관리자 계정")
 class AdminAccountTest {
 
     @Nested
-    class 관리자는_비밀번호가_맞아야_로그인할_수_있다 {
+    @DisplayName("비밀번호를 확인할 때")
+    class VerifyPassword {
 
         @Test
-        void 비밀번호가_맞으면_통과한다() {
+        @DisplayName("비밀번호가 맞으면 통과한다")
+        void passesWhenMatches() {
             // given
             AdminAccount admin = AdminAccountFixture.admin();
 
@@ -26,7 +30,8 @@ class AdminAccountTest {
         }
 
         @Test
-        void 비밀번호가_틀리면_ADMIN_LOGIN_FAILED_예외() {
+        @DisplayName("비밀번호가 틀리면 ADMIN_LOGIN_FAILED 예외가 발생한다")
+        void loginFailedWhenMismatch() {
             // given
             AdminAccount admin = AdminAccountFixture.admin();
 

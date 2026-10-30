@@ -8,18 +8,22 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("사용자 동의 묶음")
 class UserConsentsTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Nested
-    class 가입_동의는_네_항목을_한_번에_받는다 {
+    @DisplayName("가입 동의를 만들 때")
+    class Of {
 
         @Test
-        void 네_항목을_같은_버전으로_만든다() {
+        @DisplayName("네 항목을 같은 버전으로 만든다")
+        void createsFourWithSameVersion() {
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
 
             assertThat(consents.values())
@@ -32,7 +36,8 @@ class UserConsentsTest {
         }
 
         @Test
-        void 필수_항목을_하나라도_거부하면_CONSENT_REQUIRED_예외() {
+        @DisplayName("필수 항목을 하나라도 거부하면 CONSENT_REQUIRED 예외가 발생한다")
+        void consentRequiredWhenAnyRequiredDeclined() {
             assertThatThrownBy(() -> UserConsents.of(USER_ID, "v1", true, true, false, true))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -41,10 +46,12 @@ class UserConsentsTest {
     }
 
     @Nested
-    class 지난_동의와_달라진_항목만_골라낸다 {
+    @DisplayName("지난 동의와 견줄 때")
+    class ChangedFrom {
 
         @Test
-        void 동의_여부가_바뀐_항목만_남는다() {
+        @DisplayName("동의 여부가 바뀐 항목만 남는다")
+        void keepsOnlyChangedAgreement() {
             UserConsents latest = UserConsents.of(USER_ID, "v1", true, true, true, false);
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, true);
 
@@ -54,7 +61,8 @@ class UserConsentsTest {
         }
 
         @Test
-        void 버전이_바뀌면_모든_항목이_남는다() {
+        @DisplayName("버전이 바뀌면 모든 항목이 남는다")
+        void keepsAllWhenVersionChanged() {
             UserConsents latest = UserConsents.of(USER_ID, "v1", true, true, true, false);
             UserConsents consents = UserConsents.of(USER_ID, "v2", true, true, true, false);
 
@@ -62,7 +70,8 @@ class UserConsentsTest {
         }
 
         @Test
-        void 지난_동의가_없으면_모든_항목이_남는다() {
+        @DisplayName("지난 동의가 없으면 모든 항목이 남는다")
+        void keepsAllWhenNoPrevious() {
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
 
             assertThat(consents.changedFrom(new UserConsents(List.of())).values()).hasSize(4);
@@ -70,10 +79,12 @@ class UserConsentsTest {
     }
 
     @Nested
-    class 항목별_동의_여부를_답한다 {
+    @DisplayName("항목별 동의 여부를 물을 때")
+    class IsAgreed {
 
         @Test
-        void 동의한_항목은_참_거부한_항목은_거짓() {
+        @DisplayName("동의한 항목은 참, 거부한 항목은 거짓이다")
+        void trueWhenAgreedFalseWhenDeclined() {
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
 
             assertThat(consents.isAgreed(ConsentType.TERMS)).isTrue();
@@ -81,30 +92,35 @@ class UserConsentsTest {
         }
 
         @Test
-        void 기록이_없는_항목은_거짓() {
+        @DisplayName("기록이 없는 항목은 거짓이다")
+        void falseWhenNoRecord() {
             assertThat(new UserConsents(List.of()).isAgreed(ConsentType.TERMS)).isFalse();
         }
     }
 
     @Nested
-    class 현재_버전으로_동의한_기록이_없으면_다시_동의해야_한다 {
+    @DisplayName("재동의 필요 여부를 물을 때")
+    class RequiresAgreementTo {
 
         @Test
-        void 현재_버전으로_동의했으면_다시_동의하지_않는다() {
+        @DisplayName("현재 버전으로 동의했으면 다시 동의하지 않는다")
+        void notRequiredWhenAgreedToCurrent() {
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
 
             assertThat(consents.requiresAgreementTo("v1")).isFalse();
         }
 
         @Test
-        void 예전_버전으로만_동의했으면_다시_동의해야_한다() {
+        @DisplayName("예전 버전으로만 동의했으면 다시 동의해야 한다")
+        void requiredWhenAgreedToOldOnly() {
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
 
             assertThat(consents.requiresAgreementTo("v2")).isTrue();
         }
 
         @Test
-        void 동의_기록이_없으면_다시_동의해야_한다() {
+        @DisplayName("동의 기록이 없으면 다시 동의해야 한다")
+        void requiredWhenNoRecord() {
             assertThat(new UserConsents(List.of()).requiresAgreementTo("v1")).isTrue();
         }
     }

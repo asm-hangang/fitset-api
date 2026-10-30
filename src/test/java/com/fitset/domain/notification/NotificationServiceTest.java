@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +46,7 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("알림 서비스")
 class NotificationServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) NotificationRepository notificationRepository;
@@ -60,21 +62,23 @@ class NotificationServiceTest {
     private final UUID actor = UUID.randomUUID();
 
     @Nested
-    class 사용자는_받은_알림_목록을_볼_수_있다 {
+    @DisplayName("알림 목록을 조회할 때")
+    class GetNotifications {
 
         @BeforeEach
-        void 종목_근육_매핑은_기본으로_비어_있다() {
+        void emptyExerciseMusclesByDefault() {
             lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
         }
 
-        private void 알림이_있다(List<Notification> notifications, boolean hasNext) {
+        private void notificationsExist(List<Notification> notifications, boolean hasNext) {
             given(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(eq(recipient), any()))
                     .willReturn(new SliceImpl<>(notifications, PageRequest.of(0, 20), hasNext));
         }
 
         @Test
-        void 알림이_없으면_빈_목록이다() {
-            알림이_있다(List.of(), false);
+        @DisplayName("알림이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoNotification() {
+            notificationsExist(List.of(), false);
 
             NotificationListResponse response = notificationService.getNotifications(recipient, 0, 20);
 
@@ -83,9 +87,10 @@ class NotificationServiceTest {
         }
 
         @Test
-        void 팔로우_알림에는_행위자_프로필이_붙고_피드_정보는_비어_있다() {
+        @DisplayName("팔로우 알림에는 행위자 프로필이 붙고 피드 정보는 비어 있다")
+        void attachesActorProfileWithoutFeedForFollow() {
             Notification notification = NotificationFixture.withId(Notification.follow(new Follow(actor, recipient)));
-            알림이_있다(List.of(notification), true);
+            notificationsExist(List.of(notification), true);
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor, "팔로워")));
 
@@ -106,7 +111,8 @@ class NotificationServiceTest {
         }
 
         @Test
-        void 댓글_알림에는_피드_제목과_댓글_내용이_붙는다() {
+        @DisplayName("댓글 알림에는 피드 제목과 댓글 내용이 붙는다")
+        void attachesFeedTitleAndCommentForComment() {
             CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
             Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
@@ -115,7 +121,7 @@ class NotificationServiceTest {
             FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
             Notification notification = NotificationFixture.withId(Notification.comment(feed, comment));
-            알림이_있다(List.of(notification), false);
+            notificationsExist(List.of(notification), false);
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor)));
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
@@ -135,10 +141,12 @@ class NotificationServiceTest {
     }
 
     @Nested
-    class 사용자는_안_읽은_알림_개수를_볼_수_있다 {
+    @DisplayName("안 읽은 알림 개수를 조회할 때")
+    class GetUnreadNotificationCount {
 
         @Test
-        void 본인_앞으로_온_안_읽은_알림_수를_돌려준다() {
+        @DisplayName("본인 앞으로 온 안 읽은 알림 수를 돌려준다")
+        void returnsUnreadCountOfRecipient() {
             given(notificationRepository.countByRecipientIdAndReadAtIsNull(recipient)).willReturn(3L);
 
             UnreadNotificationCountResponse response = notificationService.getUnreadNotificationCount(recipient);
@@ -148,18 +156,20 @@ class NotificationServiceTest {
     }
 
     @Nested
-    class 사용자는_받은_알림을_읽음_처리할_수_있다 {
+    @DisplayName("알림을 읽음 처리할 때")
+    class ReadNotification {
 
         private final UUID stranger = UUID.randomUUID();
         private final Notification notification =
                 NotificationFixture.withId(Notification.follow(new Follow(actor, recipient)));
 
-        private void 알림이_있다() {
+        private void notificationExists() {
             given(notificationRepository.findById(notification.getId())).willReturn(Optional.of(notification));
         }
 
         @Test
-        void 존재하지_않는_알림이면_NOTIFICATION_NOT_FOUND_예외() {
+        @DisplayName("존재하지 않는 알림이면 NOTIFICATION_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenMissing() {
             UUID unknownId = UUID.randomUUID();
             given(notificationRepository.findById(unknownId)).willReturn(Optional.empty());
 
@@ -170,8 +180,9 @@ class NotificationServiceTest {
         }
 
         @Test
-        void 수신자가_아니면_NOTIFICATION_FORBIDDEN_예외이고_읽음으로_바뀌지_않는다() {
-            알림이_있다();
+        @DisplayName("수신자가 아니면 NOTIFICATION_FORBIDDEN 예외가 발생하고 읽음으로 바뀌지 않는다")
+        void forbiddenAndUnchangedWhenNotRecipient() {
+            notificationExists();
 
             assertThatThrownBy(() -> notificationService.readNotification(stranger, notification.getId()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -181,8 +192,9 @@ class NotificationServiceTest {
         }
 
         @Test
-        void 수신자가_요청하면_읽음으로_바뀐다() {
-            알림이_있다();
+        @DisplayName("수신자가 요청하면 읽음으로 바뀐다")
+        void marksReadWhenRecipient() {
+            notificationExists();
 
             notificationService.readNotification(recipient, notification.getId());
 
@@ -190,10 +202,11 @@ class NotificationServiceTest {
         }
 
         @Test
-        void 이미_읽은_알림은_처음_읽은_시각을_유지한다() {
+        @DisplayName("이미 읽은 알림은 처음 읽은 시각을 유지한다")
+        void keepsFirstReadAt() {
             Instant firstReadAt = Instant.parse("2026-07-03T09:00:00Z");
             notification.read(firstReadAt);
-            알림이_있다();
+            notificationExists();
 
             notificationService.readNotification(recipient, notification.getId());
 
@@ -202,10 +215,12 @@ class NotificationServiceTest {
     }
 
     @Nested
-    class 사용자는_알림을_한꺼번에_읽음_처리할_수_있다 {
+    @DisplayName("알림을 모두 읽음 처리할 때")
+    class ReadAllNotifications {
 
         @Test
-        void 본인_앞으로_온_알림을_모두_읽음으로_바꾼다() {
+        @DisplayName("본인 앞으로 온 알림을 모두 읽음으로 바꾼다")
+        void marksAllReadForRecipient() {
             notificationService.readAllNotifications(recipient);
 
             verify(notificationRepository).readAllByRecipientId(eq(recipient), any());

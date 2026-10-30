@@ -29,6 +29,7 @@ import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.KakaoUnlinkClient;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("탈퇴 서비스")
 class WithdrawalServiceTest {
 
     @Mock NotificationRepository notificationRepository;
@@ -65,10 +67,12 @@ class WithdrawalServiceTest {
     private final UUID userId = UUID.randomUUID();
 
     @Nested
-    class 사용자는_탈퇴할_수_있다 {
+    @DisplayName("탈퇴할 때")
+    class Withdraw {
 
         @Test
-        void 사용자가_남긴_모든_데이터를_지우고_계정을_삭제한다() {
+        @DisplayName("사용자가 남긴 모든 데이터를 지우고 계정을 삭제한다")
+        void deletesAllUserDataAndAccount() {
             given(userRepository.findById(userId)).willReturn(Optional.of(UserFixture.userEntity()));
 
             withdrawalService.withdraw(userId);
@@ -94,7 +98,8 @@ class WithdrawalServiceTest {
         }
 
         @Test
-        void 카카오_계정이면_카카오_연결도_끊는다() {
+        @DisplayName("카카오 계정이면 카카오 연결도 끊는다")
+        void unlinksKakaoWhenKakaoAccount() {
             SocialUser kakaoUser = new SocialUser(AuthProvider.KAKAO, "kakao-123", "user@example.com");
             given(userRepository.findById(userId)).willReturn(Optional.of(kakaoUser));
 
@@ -104,7 +109,8 @@ class WithdrawalServiceTest {
         }
 
         @Test
-        void 카카오_계정이_아니면_카카오_연결_끊기를_호출하지_않는다() {
+        @DisplayName("카카오 계정이 아니면 카카오 연결 끊기를 호출하지 않는다")
+        void skipsKakaoUnlinkWhenNotKakao() {
             SocialUser appleUser = new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com");
             given(userRepository.findById(userId)).willReturn(Optional.of(appleUser));
 
@@ -114,7 +120,8 @@ class WithdrawalServiceTest {
         }
 
         @Test
-        void 계정이_이미_없어도_남은_데이터는_지우고_연결_끊기는_하지_않는다() {
+        @DisplayName("계정이 이미 없어도 남은 데이터는 지우고 연결 끊기는 하지 않는다")
+        void deletesRemainingDataWithoutUnlinkWhenAccountMissing() {
             given(userRepository.findById(userId)).willReturn(Optional.empty());
 
             withdrawalService.withdraw(userId);
@@ -124,7 +131,8 @@ class WithdrawalServiceTest {
         }
 
         @Test
-        void 애플_refresh_token_을_보관하고_있으면_revoke_하고_지운다() {
+        @DisplayName("애플 refresh token 을 보관하고 있으면 revoke 하고 지운다")
+        void revokesAndDeletesAppleToken() {
             given(userRepository.findById(userId))
                     .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(new AppleToken(userId, "apple-refresh")));
@@ -136,7 +144,8 @@ class WithdrawalServiceTest {
         }
 
         @Test
-        void 보관한_애플_토큰이_없으면_revoke_를_부르지_않는다() {
+        @DisplayName("보관한 애플 토큰이 없으면 revoke 를 부르지 않는다")
+        void skipsAppleRevokeWhenNoToken() {
             given(userRepository.findById(userId))
                     .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());

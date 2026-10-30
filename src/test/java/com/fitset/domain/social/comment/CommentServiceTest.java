@@ -21,6 +21,7 @@ import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +35,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("댓글 서비스")
 class CommentServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
@@ -49,16 +51,17 @@ class CommentServiceTest {
     private final UUID commentId = UUID.randomUUID();
 
     @Nested
-    class 사용자는_보이는_피드에_댓글을_달_수_있다 {
+    @DisplayName("댓글을 달 때")
+    class CreateComment {
 
         private final UUID writer = UUID.randomUUID();
         private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
 
-        private void 피드가_보인다() {
+        private void feedVisible() {
             given(feedVisibilityService.getVisibleFeed(writer, feedId)).willReturn(feed);
         }
 
-        private void 저장하면_id_가_생긴다() {
+        private void savedWithId() {
             given(feedCommentRepository.save(any())).willAnswer(invocation -> {
                 FeedComment comment = invocation.getArgument(0);
                 ReflectionTestUtils.setField(comment, "id", commentId);
@@ -67,9 +70,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 작성한_내용으로_댓글을_저장하고_id_를_돌려준다() {
-            피드가_보인다();
-            저장하면_id_가_생긴다();
+        @DisplayName("작성한 내용으로 댓글을 저장하고 id 를 돌려준다")
+        void savesAndReturnsId() {
+            feedVisible();
+            savedWithId();
 
             CreateCommentResponse response = commentService.createComment(writer, feedId, FeedFixture.commentRequest());
 
@@ -82,9 +86,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 피드와_댓글을_담은_댓글_작성_이벤트를_발행한다() {
-            피드가_보인다();
-            저장하면_id_가_생긴다();
+        @DisplayName("피드와 댓글을 담은 댓글 작성 이벤트를 발행한다")
+        void publishesCommentCreatedEvent() {
+            feedVisible();
+            savedWithId();
 
             commentService.createComment(writer, feedId, FeedFixture.commentRequest());
 
@@ -95,7 +100,8 @@ class CommentServiceTest {
         }
 
         @Test
-        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
                     .given(userProfileRepository).verifyMyProfileExists(writer);
 
@@ -107,7 +113,8 @@ class CommentServiceTest {
         }
 
         @Test
-        void 볼_수_없는_피드면_FEED_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("볼 수 없는 피드면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void feedNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND))
                     .given(feedVisibilityService).getVisibleFeed(writer, feedId);
 
@@ -120,7 +127,8 @@ class CommentServiceTest {
     }
 
     @Nested
-    class 사용자는_댓글을_삭제할_수_있다 {
+    @DisplayName("댓글을 삭제할 때")
+    class DeleteComment {
 
         private final UUID feedOwner = UUID.randomUUID();
         private final UUID commentWriter = UUID.randomUUID();
@@ -128,16 +136,17 @@ class CommentServiceTest {
         private final Feed feed = FeedFixture.benchFeed(feedOwner);
         private final FeedComment comment = new FeedComment(feedId, commentWriter, FeedFixture.COMMENT_CONTENT);
 
-        private void 피드가_있다() {
+        private void feedExists() {
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 
-        private void 댓글이_있다() {
+        private void commentExists() {
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.of(comment));
         }
 
         @Test
-        void 피드가_없으면_FEED_NOT_FOUND_예외() {
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생한다")
+        void feedNotFoundWhenMissing() {
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> commentService.deleteComment(commentWriter, feedId, commentId))
@@ -147,8 +156,9 @@ class CommentServiceTest {
         }
 
         @Test
-        void 그_피드에_댓글이_없으면_COMMENT_NOT_FOUND_예외() {
-            피드가_있다();
+        @DisplayName("그 피드에 댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생한다")
+        void commentNotFoundWhenMissing() {
+            feedExists();
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> commentService.deleteComment(commentWriter, feedId, commentId))
@@ -158,9 +168,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 댓글_작성자도_피드_주인도_아니면_COMMENT_FORBIDDEN_예외이고_삭제하지_않는다() {
-            피드가_있다();
-            댓글이_있다();
+        @DisplayName("댓글 작성자도 피드 주인도 아니면 COMMENT_FORBIDDEN 예외가 발생하고 삭제하지 않는다")
+        void forbiddenWhenNeitherCommenterNorFeedOwner() {
+            feedExists();
+            commentExists();
 
             assertThatThrownBy(() -> commentService.deleteComment(stranger, feedId, commentId))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -170,9 +181,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 댓글_작성자가_요청하면_댓글_좋아요와_알림을_지운_다음에_댓글을_지운다() {
-            피드가_있다();
-            댓글이_있다();
+        @DisplayName("댓글 작성자가 요청하면 댓글 좋아요와 알림을 지운 다음에 댓글을 지운다")
+        void deletesLikesAndNotificationsThenCommentWhenCommenter() {
+            feedExists();
+            commentExists();
 
             commentService.deleteComment(commentWriter, feedId, commentId);
 
@@ -183,9 +195,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 피드_주인이_요청하면_남의_댓글도_삭제한다() {
-            피드가_있다();
-            댓글이_있다();
+        @DisplayName("피드 주인이 요청하면 남의 댓글도 삭제한다")
+        void deletesOthersCommentWhenFeedOwner() {
+            feedExists();
+            commentExists();
 
             commentService.deleteComment(feedOwner, feedId, commentId);
 
@@ -194,11 +207,12 @@ class CommentServiceTest {
     }
 
     @Nested
-    class 사용자는_댓글에_좋아요를_누를_수_있다 {
+    @DisplayName("댓글에 좋아요를 누를 때")
+    class LikeComment {
 
         private final UUID liker = UUID.randomUUID();
 
-        private FeedComment 댓글이_있다() {
+        private FeedComment commentExists() {
             FeedComment comment = new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", commentId);
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.of(comment));
@@ -207,7 +221,8 @@ class CommentServiceTest {
         }
 
         @Test
-        void 그_피드에_댓글이_없으면_COMMENT_NOT_FOUND_예외() {
+        @DisplayName("그 피드에 댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생한다")
+        void commentNotFoundWhenMissing() {
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
@@ -217,9 +232,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 처음_누르면_좋아요를_저장하고_이벤트를_발행한다() {
+        @DisplayName("처음 누르면 좋아요를 저장하고 이벤트를 발행한다")
+        void savesLikeAndPublishesEventOnFirstLike() {
             // given
-            FeedComment comment = 댓글이_있다();
+            FeedComment comment = commentExists();
             given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker)).willReturn(false);
 
             // when
@@ -235,9 +251,10 @@ class CommentServiceTest {
         }
 
         @Test
-        void 이미_눌렀으면_다시_저장하지_않고_이벤트도_발행하지_않는다() {
+        @DisplayName("이미 눌렀으면 다시 저장하지 않고 이벤트도 발행하지 않는다")
+        void doesNotSaveNorPublishWhenAlreadyLiked() {
             // given
-            댓글이_있다();
+            commentExists();
             given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker)).willReturn(true);
 
             // when
@@ -249,7 +266,8 @@ class CommentServiceTest {
         }
 
         @Test
-        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
                     .given(userProfileRepository).verifyMyProfileExists(liker);
 
@@ -261,7 +279,8 @@ class CommentServiceTest {
         }
 
         @Test
-        void 볼_수_없는_피드의_댓글이면_FEED_FORBIDDEN_예외이고_저장하지_않는다() {
+        @DisplayName("볼 수 없는 피드의 댓글이면 FEED_FORBIDDEN 예외가 발생하고 저장하지 않는다")
+        void feedForbiddenAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN))
                     .given(feedVisibilityService).getVisibleFeed(liker, feedId);
 
@@ -274,12 +293,14 @@ class CommentServiceTest {
     }
 
     @Nested
-    class 사용자는_댓글_좋아요를_취소할_수_있다 {
+    @DisplayName("댓글 좋아요를 취소할 때")
+    class UnlikeComment {
 
         private final UUID liker = UUID.randomUUID();
 
         @Test
-        void 그_피드에_댓글이_없으면_COMMENT_NOT_FOUND_예외이고_지우지_않는다() {
+        @DisplayName("그 피드에 댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생하고 지우지 않는다")
+        void commentNotFoundAndNotDeleted() {
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> commentService.unlikeComment(liker, feedId, commentId))
@@ -290,7 +311,8 @@ class CommentServiceTest {
         }
 
         @Test
-        void 댓글이_있으면_내_좋아요를_지운다() {
+        @DisplayName("댓글이 있으면 내 좋아요를 지운다")
+        void deletesMyLikeWhenCommentExists() {
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId))
                     .willReturn(Optional.of(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT)));
 

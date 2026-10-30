@@ -17,6 +17,7 @@ import com.fitset.global.security.JwtProvider;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 인증 서비스")
 class AdminAuthServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) AdminAccountRepository adminAccountRepository;
@@ -41,7 +43,7 @@ class AdminAuthServiceTest {
                 adminAccountRepository, AdminAccountFixture.PASSWORD_ENCODER, jwtProvider);
     }
 
-    private AdminAccount 관리자() {
+    private AdminAccount adminAccount() {
         AdminAccount admin = AdminAccountFixture.admin();
         ReflectionTestUtils.setField(admin, "id", adminId);
 
@@ -49,28 +51,31 @@ class AdminAuthServiceTest {
     }
 
     @Nested
-    class 관리자는_아이디와_비밀번호로_로그인할_수_있다 {
+    @DisplayName("로그인할 때")
+    class Login {
 
-        private AdminLoginResponse 로그인(String password) {
+        private AdminLoginResponse login(String password) {
             return adminAuthService.login(new AdminLoginRequest(AdminAccountFixture.LOGIN_ID, password));
         }
 
         @Test
-        void 없는_아이디면_ADMIN_LOGIN_FAILED_예외() {
+        @DisplayName("없는 아이디면 ADMIN_LOGIN_FAILED 예외가 발생한다")
+        void loginFailedWhenUnknownLoginId() {
             given(adminAccountRepository.findByLoginId(AdminAccountFixture.LOGIN_ID)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> 로그인(AdminAccountFixture.PASSWORD))
+            assertThatThrownBy(() -> login(AdminAccountFixture.PASSWORD))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ADMIN_LOGIN_FAILED);
         }
 
         @Test
-        void 비밀번호가_다르면_ADMIN_LOGIN_FAILED_예외이고_토큰을_발급하지_않는다() {
+        @DisplayName("비밀번호가 다르면 ADMIN_LOGIN_FAILED 예외가 발생하고 토큰을 발급하지 않는다")
+        void loginFailedAndNoTokenWhenWrongPassword() {
             given(adminAccountRepository.findByLoginId(AdminAccountFixture.LOGIN_ID))
-                    .willReturn(Optional.of(관리자()));
+                    .willReturn(Optional.of(adminAccount()));
 
-            assertThatThrownBy(() -> 로그인("wrong-password"))
+            assertThatThrownBy(() -> login("wrong-password"))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ADMIN_LOGIN_FAILED);
@@ -78,13 +83,14 @@ class AdminAuthServiceTest {
         }
 
         @Test
-        void 비밀번호가_맞으면_Bearer_액세스_토큰을_발급한다() {
+        @DisplayName("비밀번호가 맞으면 Bearer 액세스 토큰을 발급한다")
+        void issuesBearerTokenWhenPasswordMatches() {
             given(adminAccountRepository.findByLoginId(AdminAccountFixture.LOGIN_ID))
-                    .willReturn(Optional.of(관리자()));
+                    .willReturn(Optional.of(adminAccount()));
             given(jwtProvider.createAdminAccessToken(adminId)).willReturn("admin-jwt");
             given(jwtProvider.getAdminAccessTokenTtlSeconds()).willReturn(3600L);
 
-            AdminLoginResponse response = 로그인(AdminAccountFixture.PASSWORD);
+            AdminLoginResponse response = login(AdminAccountFixture.PASSWORD);
 
             assertThat(response.tokenType()).isEqualTo("Bearer");
             assertThat(response.accessToken()).isEqualTo("admin-jwt");
@@ -93,10 +99,12 @@ class AdminAuthServiceTest {
     }
 
     @Nested
-    class 관리자는_내_정보를_조회할_수_있다 {
+    @DisplayName("내 정보를 조회할 때")
+    class GetMe {
 
         @Test
-        void 존재하지_않는_관리자면_ADMIN_NOT_FOUND_예외() {
+        @DisplayName("존재하지 않는 관리자면 ADMIN_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenMissing() {
             given(adminAccountRepository.findById(adminId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminAuthService.getMe(adminId))
@@ -106,8 +114,9 @@ class AdminAuthServiceTest {
         }
 
         @Test
-        void 아이디와_로그인_아이디와_이름을_돌려준다() {
-            given(adminAccountRepository.findById(adminId)).willReturn(Optional.of(관리자()));
+        @DisplayName("아이디와 로그인 아이디와 이름을 돌려준다")
+        void returnsIdLoginIdAndName() {
+            given(adminAccountRepository.findById(adminId)).willReturn(Optional.of(adminAccount()));
 
             AdminMeResponse response = adminAuthService.getMe(adminId);
 

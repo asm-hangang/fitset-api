@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,15 +18,18 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 @ExtendWith(OutputCaptureExtension.class)
+@DisplayName("요청 로깅 필터")
 class RequestLoggingFilterTest {
 
     private final RequestLoggingFilter filter = new RequestLoggingFilter();
 
     @Nested
-    class API_요청을_한_줄로_남기되_본문은_남기지_않는다 {
+    @DisplayName("API 요청을 남길 때")
+    class LogRequest {
 
         @Test
-        void 메서드_경로_상태_소요시간_사용자만_남긴다(CapturedOutput output) throws Exception {
+        @DisplayName("메서드·경로·상태·소요시간·사용자만 한 줄로 남긴다")
+        void logsMethodPathStatusElapsedAndUserOnly(CapturedOutput output) throws Exception {
             // given
             UUID userId = UUID.randomUUID();
             MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/workouts");
@@ -41,7 +45,8 @@ class RequestLoggingFilterTest {
         }
 
         @Test
-        void 요청_본문과_응답_본문은_로그에_남기지_않는다(CapturedOutput output) throws Exception {
+        @DisplayName("요청 본문과 응답 본문은 로그에 남기지 않는다")
+        void omitsRequestAndResponseBody(CapturedOutput output) throws Exception {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
             request.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -61,7 +66,8 @@ class RequestLoggingFilterTest {
         }
 
         @Test
-        void API_경로가_아니면_남기지_않는다(CapturedOutput output) throws Exception {
+        @DisplayName("API 경로가 아니면 남기지 않는다")
+        void skipsNonApiPath(CapturedOutput output) throws Exception {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health/liveness");
 

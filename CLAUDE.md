@@ -9,7 +9,7 @@
 
 - [API 기본 규약](docs/api-conventions.md) — 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답
 - [코드 컨벤션](docs/code-conventions.md) — Controller/Service/Domain/Repository 계층별 규칙, 예외·에러코드, Request·Response DTO, 응답 형식
-- [테스트 컨벤션](docs/test-conventions.md) — 단위·통합 테스트 전략, `@Nested` 유저스토리 구조, 한글 메서드명
+- [테스트 컨벤션](docs/test-conventions.md) — 단위·인수 테스트 전략, 영문 식별자 + `@DisplayName` 한글 문장, 단위만 `@Nested`("~할 때")
 - [Git 컨벤션](docs/git-conventions.md) — 브랜치 전략(develop 작업·main prod)·커밋 메시지·PR 규칙·라벨 체계
 
 ## 작업 흐름

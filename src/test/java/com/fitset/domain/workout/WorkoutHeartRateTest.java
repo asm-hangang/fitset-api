@@ -11,52 +11,59 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("운동 심박")
 class WorkoutHeartRateTest {
 
-    private static final List<Integer> 구간 = List.of(0, 600, 1800, 900, 300);
+    private static final List<Integer> ZONES = List.of(0, 600, 1800, 900, 300);
 
-    private static Workout 기록() {
+    private static Workout workoutOf() {
         return WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
     }
 
-    private static List<HeartRateBar> 막대(int count) {
+    private static List<HeartRateBar> barsOf(int count) {
         return Collections.nCopies(count, new HeartRateBar(120, 150));
     }
 
     @Nested
-    class 심박_요약은_막대_40개와_구간_5개로_이뤄진다 {
+    @DisplayName("막대와 구간을 검사할 때")
+    class BarsAndZones {
 
         @Test
-        void 막대_40개_구간_5개면_만들어진다() {
-            assertThatCode(() -> new WorkoutHeartRate(기록(), 135, 190, 막대(40), 구간)).doesNotThrowAnyException();
+        @DisplayName("막대 40개·구간 5개면 만들어진다")
+        void createdWithFortyBarsAndFiveZones() {
+            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), ZONES)).doesNotThrowAnyException();
         }
 
         @Test
-        void 잰_값이_없는_막대_칸은_비어_있어도_된다() {
-            List<HeartRateBar> bars = new ArrayList<>(막대(40));
+        @DisplayName("잰 값이 없는 막대 칸은 비어 있어도 된다")
+        void allowsEmptyBar() {
+            List<HeartRateBar> bars = new ArrayList<>(barsOf(40));
             bars.set(39, null);
 
-            assertThatCode(() -> new WorkoutHeartRate(기록(), 135, 190, bars, 구간)).doesNotThrowAnyException();
+            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 135, 190, bars, ZONES)).doesNotThrowAnyException();
         }
 
         @Test
-        void 막대가_40개가_아니면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> new WorkoutHeartRate(기록(), 135, 190, 막대(39), 구간))
+        @DisplayName("막대가 40개가 아니면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenBarsNotForty() {
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(39), ZONES))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-            assertThatThrownBy(() -> new WorkoutHeartRate(기록(), 135, 190, 막대(41), 구간))
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(41), ZONES))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 구간이_5개가_아니면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> new WorkoutHeartRate(기록(), 135, 190, 막대(40), List.of(0, 600, 1800, 900)))
+        @DisplayName("구간이 5개가 아니면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenZonesNotFive() {
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, 1800, 900)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -64,30 +71,34 @@ class WorkoutHeartRateTest {
     }
 
     @Nested
-    class 심박_값은_양수고_구간_시간은_음수가_아니다 {
+    @DisplayName("심박 값을 검사할 때")
+    class Values {
 
         @Test
-        void 평균_최대_심박이_0_이하면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> new WorkoutHeartRate(기록(), 0, 190, 막대(40), 구간))
+        @DisplayName("평균·최대 심박이 0 이하면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenAverageOrMaxNotPositive() {
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 0, 190, barsOf(40), ZONES))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-            assertThatThrownBy(() -> new WorkoutHeartRate(기록(), 135, 0, 막대(40), 구간))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-        }
-
-        @Test
-        void 구간_시간이_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> new WorkoutHeartRate(기록(), 135, 190, 막대(40), List.of(0, 600, -1, 900, 300)))
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 0, barsOf(40), ZONES))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 막대_칸의_최저_최고가_0_이하면_INVALID_REQUEST_예외() {
+        @DisplayName("구간 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenZoneSecondsNegative() {
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, -1, 900, 300)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        @DisplayName("막대 칸의 최저·최고가 0 이하면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenBarMinOrMaxNotPositive() {
             assertThatThrownBy(() -> new HeartRateBar(0, 150))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -100,19 +111,22 @@ class WorkoutHeartRateTest {
     }
 
     @Nested
-    class 최대_심박은_기록한_사람만_본다 {
+    @DisplayName("최대 심박을 가릴 때")
+    class MaxHeartRateHiddenFrom {
 
         @Test
-        void 기록한_사람에겐_가리지_않는다() {
-            Workout workout = 기록();
-            WorkoutHeartRate heartRate = new WorkoutHeartRate(workout, 135, 190, 막대(40), 구간);
+        @DisplayName("기록한 사람에겐 가리지 않는다")
+        void doesNotHideFromOwner() {
+            Workout workout = workoutOf();
+            WorkoutHeartRate heartRate = new WorkoutHeartRate(workout, 135, 190, barsOf(40), ZONES);
 
             assertThat(heartRate.isMaxBpmHiddenFrom(workout.getUserId())).isFalse();
         }
 
         @Test
-        void 다른_사람에겐_가린다() {
-            WorkoutHeartRate heartRate = new WorkoutHeartRate(기록(), 135, 190, 막대(40), 구간);
+        @DisplayName("다른 사람에겐 가린다")
+        void hidesFromOthers() {
+            WorkoutHeartRate heartRate = new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), ZONES);
 
             assertThat(heartRate.isMaxBpmHiddenFrom(UUID.randomUUID())).isTrue();
         }

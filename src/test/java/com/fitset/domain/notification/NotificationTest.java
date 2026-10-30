@@ -12,16 +12,20 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("알림")
 class NotificationTest {
 
     @Nested
-    class 알림은_반응을_받은_사람에게_간다 {
+    @DisplayName("알림을 만들 때")
+    class Create {
 
         @Test
-        void 응원은_피드_작성자에게_간다() {
+        @DisplayName("응원은 피드 작성자에게 간다")
+        void feedLikeGoesToFeedAuthor() {
             // given
             UUID owner = UUID.randomUUID();
             UUID actor = UUID.randomUUID();
@@ -37,7 +41,8 @@ class NotificationTest {
         }
 
         @Test
-        void 댓글은_피드_작성자에게_댓글_작성자가_보낸다() {
+        @DisplayName("댓글은 피드 작성자에게 댓글 작성자가 보낸다")
+        void commentGoesToFeedAuthorFromCommenter() {
             // given
             UUID owner = UUID.randomUUID();
             UUID commenter = UUID.randomUUID();
@@ -54,7 +59,8 @@ class NotificationTest {
         }
 
         @Test
-        void 댓글_좋아요는_댓글_작성자에게_간다() {
+        @DisplayName("댓글 좋아요는 댓글 작성자에게 간다")
+        void commentLikeGoesToCommenter() {
             // given
             UUID feedId = UUID.randomUUID();
             UUID commenter = UUID.randomUUID();
@@ -72,7 +78,8 @@ class NotificationTest {
         }
 
         @Test
-        void 팔로우는_팔로우된_사람에게_간다() {
+        @DisplayName("팔로우는 팔로우된 사람에게 간다")
+        void followGoesToFollowee() {
             // given
             UUID follower = UUID.randomUUID();
             UUID followee = UUID.randomUUID();
@@ -88,7 +95,8 @@ class NotificationTest {
         }
 
         @Test
-        void 내_피드에_내가_반응하면_자기_반응이다() {
+        @DisplayName("내 피드에 내가 반응하면 자기 반응이다")
+        void selfActionWhenReactingToOwnFeed() {
             // given
             UUID owner = UUID.randomUUID();
 
@@ -101,10 +109,12 @@ class NotificationTest {
     }
 
     @Nested
-    class 사용자는_받은_알림을_읽음으로_바꿀_수_있다 {
+    @DisplayName("알림을 읽을 때")
+    class Read {
 
         @Test
-        void 읽으면_읽은_시각이_남는다() {
+        @DisplayName("읽으면 읽은 시각이 남는다")
+        void recordsReadAt() {
             // given
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
             Instant now = Instant.parse("2026-09-24T10:00:00Z");
@@ -118,7 +128,8 @@ class NotificationTest {
         }
 
         @Test
-        void 이미_읽었으면_처음_읽은_시각을_지킨다() {
+        @DisplayName("이미 읽었으면 처음 읽은 시각을 지킨다")
+        void keepsFirstReadAt() {
             // given
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
             Instant first = Instant.parse("2026-09-24T10:00:00Z");
@@ -132,14 +143,16 @@ class NotificationTest {
         }
 
         @Test
-        void 읽기_전엔_안_읽은_알림이다() {
+        @DisplayName("읽기 전엔 안 읽은 알림이다")
+        void unreadBeforeRead() {
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
 
             assertThat(notification.isRead()).isFalse();
         }
 
         @Test
-        void 받는_사람이면_통과한다() {
+        @DisplayName("받는 사람이면 통과한다")
+        void passesWhenRecipient() {
             UUID followeeId = UUID.randomUUID();
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), followeeId));
 
@@ -147,7 +160,8 @@ class NotificationTest {
         }
 
         @Test
-        void 받는_사람이_아니면_NOTIFICATION_FORBIDDEN_예외() {
+        @DisplayName("받는 사람이 아니면 NOTIFICATION_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenNotRecipient() {
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
 
             assertThatThrownBy(() -> notification.verifyRecipient(UUID.randomUUID()))

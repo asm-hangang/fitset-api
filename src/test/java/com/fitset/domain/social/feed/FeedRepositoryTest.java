@@ -7,11 +7,13 @@ import com.fitset.domain.exercise.Exercise;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 
+@DisplayName("피드 리포지토리")
 class FeedRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -24,19 +26,21 @@ class FeedRepositoryTest extends RepositoryTestSupport {
         bench = saveBenchPress();
     }
 
-    private UUID 피드(UUID userId, FeedVisibility visibility) {
+    private UUID feedOf(UUID userId, FeedVisibility visibility) {
         return saveBenchFeed(userId, bench, visibility, false);
     }
 
     @Nested
-    class 타임라인은_고른_작성자의_볼_수_있는_피드만_최신순으로_준다 {
+    @DisplayName("타임라인을 조회할 때")
+    class FindTimelineIdPage {
 
         @Test
-        void 남의_비공개는_빼고_내_비공개는_넣는다() {
-            UUID friendPublic = 피드(friend, FeedVisibility.PUBLIC);
-            피드(friend, FeedVisibility.PRIVATE);
-            UUID myPrivate = 피드(me, FeedVisibility.PRIVATE);
-            피드(stranger, FeedVisibility.PUBLIC);
+        @DisplayName("남의 비공개는 빼고 내 비공개는 넣는다")
+        void excludesOthersPrivateIncludesMine() {
+            UUID friendPublic = feedOf(friend, FeedVisibility.PUBLIC);
+            feedOf(friend, FeedVisibility.PRIVATE);
+            UUID myPrivate = feedOf(me, FeedVisibility.PRIVATE);
+            feedOf(stranger, FeedVisibility.PUBLIC);
 
             Slice<UUID> page = feedRepository.findTimelineIdPage(
                     me, List.of(me, friend), FeedVisibility.visibleTo(false), PageRequest.of(0, 20));
@@ -45,9 +49,10 @@ class FeedRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 페이지_크기보다_많으면_hasNext_가_참이다() {
-            피드(friend, FeedVisibility.PUBLIC);
-            UUID latest = 피드(friend, FeedVisibility.PUBLIC);
+        @DisplayName("페이지 크기보다 많으면 hasNext 가 참이다")
+        void hasNextWhenMoreThanPageSize() {
+            feedOf(friend, FeedVisibility.PUBLIC);
+            UUID latest = feedOf(friend, FeedVisibility.PUBLIC);
 
             Slice<UUID> page = feedRepository.findTimelineIdPage(
                     me, List.of(friend), FeedVisibility.visibleTo(false), PageRequest.of(0, 1));
@@ -58,13 +63,15 @@ class FeedRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 사용자_피드는_그_사람이_쓴_보이는_범위의_피드만_준다 {
+    @DisplayName("사용자 피드를 조회할 때")
+    class FindPageByUserId {
 
         @Test
-        void 다른_사람이_보면_비공개는_빠진다() {
-            UUID friendPublic = 피드(friend, FeedVisibility.PUBLIC);
-            피드(friend, FeedVisibility.PRIVATE);
-            피드(stranger, FeedVisibility.PUBLIC);
+        @DisplayName("다른 사람이 보면 비공개는 빠진다")
+        void excludesPrivateWhenViewedByOthers() {
+            UUID friendPublic = feedOf(friend, FeedVisibility.PUBLIC);
+            feedOf(friend, FeedVisibility.PRIVATE);
+            feedOf(stranger, FeedVisibility.PUBLIC);
 
             Slice<Feed> page = feedRepository.findPageByUserId(friend, FeedVisibility.visibleTo(false), PageRequest.of(0, 20));
 
@@ -72,9 +79,10 @@ class FeedRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 본인이_보면_비공개도_최신순으로_온다() {
-            UUID older = 피드(me, FeedVisibility.PUBLIC);
-            UUID newer = 피드(me, FeedVisibility.PRIVATE);
+        @DisplayName("본인이 보면 비공개도 최신순으로 온다")
+        void includesPrivateLatestFirstWhenOwner() {
+            UUID older = feedOf(me, FeedVisibility.PUBLIC);
+            UUID newer = feedOf(me, FeedVisibility.PRIVATE);
 
             Slice<Feed> page = feedRepository.findPageByUserId(me, FeedVisibility.visibleTo(true), PageRequest.of(0, 20));
 
@@ -83,12 +91,14 @@ class FeedRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 관리자는_공개_범위와_상관없이_최신_피드를_본다 {
+    @DisplayName("최신 피드 페이지를 조회할 때")
+    class FindLatestPage {
 
         @Test
-        void 비공개까지_최신순으로_준다() {
-            UUID older = 피드(friend, FeedVisibility.PUBLIC);
-            UUID newer = 피드(stranger, FeedVisibility.PRIVATE);
+        @DisplayName("비공개까지 최신순으로 준다")
+        void returnsAllIncludingPrivateLatestFirst() {
+            UUID older = feedOf(friend, FeedVisibility.PUBLIC);
+            UUID newer = feedOf(stranger, FeedVisibility.PRIVATE);
 
             assertThat(feedRepository.findLatestPage(PageRequest.of(0, 20)).getContent())
                     .extracting(Feed::getId)
@@ -97,13 +107,15 @@ class FeedRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 고른_피드를_최신순으로_읽는다 {
+    @DisplayName("고른 피드를 읽을 때")
+    class FindAllByIdIn {
 
         @Test
-        void 고르지_않은_피드는_빠진다() {
-            UUID older = 피드(friend, FeedVisibility.PUBLIC);
-            피드(friend, FeedVisibility.PUBLIC);
-            UUID newer = 피드(friend, FeedVisibility.PUBLIC);
+        @DisplayName("고르지 않은 피드는 빠진다")
+        void excludesUnselectedFeeds() {
+            UUID older = feedOf(friend, FeedVisibility.PUBLIC);
+            feedOf(friend, FeedVisibility.PUBLIC);
+            UUID newer = feedOf(friend, FeedVisibility.PUBLIC);
 
             assertThat(feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(List.of(older, newer)))
                     .extracting(Feed::getId)

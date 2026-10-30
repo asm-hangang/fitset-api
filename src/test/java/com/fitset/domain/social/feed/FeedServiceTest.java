@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +46,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.SliceImpl;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("피드 서비스")
 class FeedServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
@@ -63,27 +65,28 @@ class FeedServiceTest {
     private final UUID viewer = UUID.randomUUID();
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
 
-    private void 종목_근육_매핑은_기본으로_비어_있다() {
+    private void exerciseMusclesEmptyByDefault() {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
     }
 
-    private void 좋아요_댓글_수는_기본으로_비어_있다() {
+    private void countsEmptyByDefault() {
         lenient().when(feedLikeRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
         lenient().when(feedCommentRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
     }
 
     @Nested
-    class 사용자는_나와_팔로우한_사람의_피드를_모아_볼_수_있다 {
+    @DisplayName("타임라인 피드를 조회할 때")
+    class GetFeeds {
 
         private final UUID followee = UUID.randomUUID();
 
         @BeforeEach
         void setUp() {
-            종목_근육_매핑은_기본으로_비어_있다();
-            좋아요_댓글_수는_기본으로_비어_있다();
+            exerciseMusclesEmptyByDefault();
+            countsEmptyByDefault();
         }
 
-        private void 타임라인에_피드가_있다(boolean hasNext, Feed... feeds) {
+        private void timelineFeeds(boolean hasNext, Feed... feeds) {
             List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
             given(feedRepository.findTimelineIdPage(
@@ -93,8 +96,9 @@ class FeedServiceTest {
         }
 
         @Test
-        void 피드가_없으면_빈_목록이다() {
-            타임라인에_피드가_있다(false);
+        @DisplayName("피드가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoFeed() {
+            timelineFeeds(false);
 
             FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
 
@@ -103,10 +107,11 @@ class FeedServiceTest {
         }
 
         @Test
-        void 다음_페이지_여부를_그대로_전달한다() {
+        @DisplayName("다음 페이지 여부를 그대로 전달한다")
+        void passesHasNext() {
             Workout workout = FeedFixture.benchWorkout(followee);
             Feed feed = FeedFixture.benchFeed(workout);
-            타임라인에_피드가_있다(true, feed);
+            timelineFeeds(true, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
@@ -115,14 +120,15 @@ class FeedServiceTest {
         }
 
         @Test
-        void 피드마다_좋아요_댓글_수와_내가_좋아요했는지를_붙인다() {
+        @DisplayName("피드마다 좋아요·댓글 수와 내가 좋아요했는지를 붙인다")
+        void attachesCountsAndLikedByMe() {
             // given
             Workout likedWorkout = FeedFixture.benchWorkout(followee);
             Workout untouchedWorkout = FeedFixture.benchWorkout(viewer);
             Feed likedFeed = FeedFixture.benchFeed(likedWorkout);
             Feed untouchedFeed = FeedFixture.benchFeed(untouchedWorkout);
             List<UUID> feedIds = List.of(likedFeed.getId(), untouchedFeed.getId());
-            타임라인에_피드가_있다(false, likedFeed, untouchedFeed);
+            timelineFeeds(false, likedFeed, untouchedFeed);
             given(workoutRepository.findAllByIdIn(List.of(likedWorkout.getId(), untouchedWorkout.getId())))
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee, viewer)))
@@ -145,13 +151,14 @@ class FeedServiceTest {
         }
 
         @Test
-        void 작성자_프로필과_기록_요약을_붙인다() {
+        @DisplayName("작성자 프로필과 기록 요약을 붙인다")
+        void attachesAuthorProfileAndWorkoutSummary() {
             // given
             Workout workout = FeedFixture.benchWorkout(followee);
             Feed feed = FeedFixture.benchFeed(workout);
             UUID exerciseId = workout.exerciseIds().iterator().next();
             UUID chestId = UUID.randomUUID();
-            타임라인에_피드가_있다(false, feed);
+            timelineFeeds(false, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
@@ -178,25 +185,27 @@ class FeedServiceTest {
     }
 
     @Nested
-    class 사용자는_특정_사용자의_피드_목록을_볼_수_있다 {
+    @DisplayName("사용자 피드 목록을 조회할 때")
+    class GetUserFeeds {
 
         private final UUID author = UUID.randomUUID();
 
         @BeforeEach
         void setUp() {
-            종목_근육_매핑은_기본으로_비어_있다();
-            좋아요_댓글_수는_기본으로_비어_있다();
+            exerciseMusclesEmptyByDefault();
+            countsEmptyByDefault();
         }
 
-        private void 작성자의_피드가_있다(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
+        private void authorFeeds(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
             given(userReachabilityService.getReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
             given(feedRepository.findPageByUserId(author, visibilities, pageable))
                     .willReturn(new SliceImpl<>(List.of(feeds), pageable, hasNext));
         }
 
         @Test
-        void 피드가_없으면_빈_목록이다() {
-            작성자의_피드가_있다(viewer, List.of(FeedVisibility.PUBLIC), false);
+        @DisplayName("피드가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoFeed() {
+            authorFeeds(viewer, List.of(FeedVisibility.PUBLIC), false);
 
             FeedListResponse response = feedService.getUserFeeds(viewer, author, 0, 20);
 
@@ -205,11 +214,12 @@ class FeedServiceTest {
         }
 
         @Test
-        void 남의_피드는_공개_피드만_조회하고_작성자_프로필을_붙인다() {
+        @DisplayName("남의 피드는 공개 피드만 조회하고 작성자 프로필을 붙인다")
+        void returnsPublicOnlyWithAuthorProfileForOthers() {
             // given
             Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
-            작성자의_피드가_있다(viewer, List.of(FeedVisibility.PUBLIC), true, feed);
+            authorFeeds(viewer, List.of(FeedVisibility.PUBLIC), true, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
 
             // when
@@ -225,11 +235,12 @@ class FeedServiceTest {
         }
 
         @Test
-        void 본인이면_비공개_피드까지_조회한다() {
+        @DisplayName("본인이면 비공개 피드까지 조회한다")
+        void includesPrivateWhenOwner() {
             // given
             Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
-            작성자의_피드가_있다(author, List.of(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE), false, feed);
+            authorFeeds(author, List.of(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE), false, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
 
             // when
@@ -240,12 +251,13 @@ class FeedServiceTest {
         }
 
         @Test
-        void 피드마다_좋아요_댓글_수와_내가_좋아요했는지를_붙인다() {
+        @DisplayName("피드마다 좋아요·댓글 수와 내가 좋아요했는지를 붙인다")
+        void attachesCountsAndLikedByMe() {
             // given
             Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
             List<UUID> feedIds = List.of(feed.getId());
-            작성자의_피드가_있다(viewer, List.of(FeedVisibility.PUBLIC), false, feed);
+            authorFeeds(viewer, List.of(FeedVisibility.PUBLIC), false, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 5))));
             given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 1))));
@@ -262,20 +274,22 @@ class FeedServiceTest {
     }
 
     @Nested
-    class 사용자는_보이는_피드에_좋아요를_누를_수_있다 {
+    @DisplayName("피드에 좋아요를 누를 때")
+    class LikeFeed {
 
         private final UUID liker = UUID.randomUUID();
         private final UUID feedId = UUID.randomUUID();
         private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
 
-        private void 피드가_보인다() {
+        private void feedVisible() {
             given(feedVisibilityService.getVisibleFeed(liker, feedId)).willReturn(feed);
         }
 
         @Test
-        void 처음_누르면_좋아요를_저장하고_이벤트를_발행한다() {
+        @DisplayName("처음 누르면 좋아요를 저장하고 이벤트를 발행한다")
+        void savesLikeAndPublishesEventOnFirstLike() {
             // given
-            피드가_보인다();
+            feedVisible();
             given(feedLikeRepository.existsByFeedIdAndUserId(feedId, liker)).willReturn(false);
 
             // when
@@ -290,9 +304,10 @@ class FeedServiceTest {
         }
 
         @Test
-        void 이미_눌렀으면_다시_저장하지_않고_이벤트도_발행하지_않는다() {
+        @DisplayName("이미 눌렀으면 다시 저장하지 않고 이벤트도 발행하지 않는다")
+        void doesNotSaveNorPublishWhenAlreadyLiked() {
             // given
-            피드가_보인다();
+            feedVisible();
             given(feedLikeRepository.existsByFeedIdAndUserId(feedId, liker)).willReturn(true);
 
             // when
@@ -304,7 +319,8 @@ class FeedServiceTest {
         }
 
         @Test
-        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
                     .given(userProfileRepository).verifyMyProfileExists(liker);
 
@@ -316,7 +332,8 @@ class FeedServiceTest {
         }
 
         @Test
-        void 볼_수_없는_피드면_FEED_NOT_FOUND_예외이고_저장하지_않는다() {
+        @DisplayName("볼 수 없는 피드면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void feedNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND))
                     .given(feedVisibilityService).getVisibleFeed(liker, feedId);
 
@@ -329,13 +346,15 @@ class FeedServiceTest {
     }
 
     @Nested
-    class 사용자는_피드_좋아요를_취소할_수_있다 {
+    @DisplayName("피드 좋아요를 취소할 때")
+    class UnlikeFeed {
 
         private final UUID liker = UUID.randomUUID();
         private final UUID feedId = UUID.randomUUID();
 
         @Test
-        void 피드가_없으면_FEED_NOT_FOUND_예외이고_지우지_않는다() {
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생하고 지우지 않는다")
+        void feedNotFoundAndNotDeleted() {
             given(feedRepository.existsById(feedId)).willReturn(false);
 
             assertThatThrownBy(() -> feedService.unlikeFeed(liker, feedId))
@@ -346,7 +365,8 @@ class FeedServiceTest {
         }
 
         @Test
-        void 피드가_있으면_내_좋아요를_지운다() {
+        @DisplayName("피드가 있으면 내 좋아요를 지운다")
+        void deletesMyLikeWhenFeedExists() {
             given(feedRepository.existsById(feedId)).willReturn(true);
 
             feedService.unlikeFeed(liker, feedId);

@@ -6,16 +6,19 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("푸시 토큰 API 문서")
 class PushTokenApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "알림";
 
     @Test
-    void 푸시_토큰_등록() throws Exception {
+    @DisplayName("푸시 토큰 등록")
+    void registerPushToken() throws Exception {
         mockMvc.perform(put("/api/v1/users/me/push-tokens")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)

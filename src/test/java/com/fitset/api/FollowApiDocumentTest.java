@@ -18,11 +18,12 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.FollowUserListResponse;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.restdocs.payload.FieldDescriptor;
 
+@DisplayName("팔로우 API 문서")
 class FollowApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "소셜";
@@ -44,75 +45,75 @@ class FollowApiDocumentTest extends ApiDocumentTestSupport {
             parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수 (1~100). 기본 20").optional()
     };
 
-    @Nested
-    class 팔로우 {
+    @Test
+    @DisplayName("팔로우")
+    void createFollow() throws Exception {
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", OTHER_USER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isNoContent())
+                .andDo(document("follow-create", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("팔로우")
+                        .description("사용자를 팔로우한다. 이미 팔로우했으면 그대로 둔다. 프로필이 있어야 하고, 자기 자신은 팔로우할 수 없다. 없는 사용자이거나 나와 차단 관계면 404.")
+                        .pathParameters(parameterWithName("userId").description("팔로우할 사용자 ID"))
+                        .build()));
+    }
 
-        @Test
-        void 팔로우() throws Exception {
-            mockMvc.perform(post("/api/v1/users/{userId}/followers", OTHER_USER_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNoContent())
-                    .andDo(document("follow-create", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("팔로우")
-                            .description("사용자를 팔로우한다. 이미 팔로우했으면 그대로 둔다. 프로필이 있어야 하고, 자기 자신은 팔로우할 수 없다. 없는 사용자이거나 나와 차단 관계면 404.")
-                            .pathParameters(parameterWithName("userId").description("팔로우할 사용자 ID"))
-                            .build()));
-        }
+    @Test
+    @DisplayName("팔로우 취소")
+    void deleteFollow() throws Exception {
+        mockMvc.perform(delete("/api/v1/users/{userId}/followers", OTHER_USER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isNoContent())
+                .andDo(document("follow-delete", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("팔로우 취소")
+                        .description("사용자 팔로우를 거둔다. 팔로우한 적 없으면 그대로 둔다.")
+                        .pathParameters(parameterWithName("userId").description("팔로우를 취소할 사용자 ID"))
+                        .build()));
+    }
 
-        @Test
-        void 팔로우_취소() throws Exception {
-            mockMvc.perform(delete("/api/v1/users/{userId}/followers", OTHER_USER_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNoContent())
-                    .andDo(document("follow-delete", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("팔로우 취소")
-                            .description("사용자 팔로우를 거둔다. 팔로우한 적 없으면 그대로 둔다.")
-                            .pathParameters(parameterWithName("userId").description("팔로우를 취소할 사용자 ID"))
-                            .build()));
-        }
+    @Test
+    @DisplayName("팔로워 목록")
+    void getFollowers() throws Exception {
+        given(followService.getFollowers(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
+                .willReturn(new FollowUserListResponse(
+                        List.of(new FollowUserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
 
-        @Test
-        void 팔로워_목록() throws Exception {
-            given(followService.getFollowers(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
-                    .willReturn(new FollowUserListResponse(
-                            List.of(new FollowUserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
+        mockMvc.perform(get("/api/v1/users/{userId}/followers", OTHER_USER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("page", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("follow-follower-list", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("팔로워 목록")
+                        .description("사용자를 팔로우하는 사람을 최근 팔로우한 순으로 조회한다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 나와 차단 관계인 사람은 목록에서 빠진다. 없는 사용자이거나 나와 차단 관계면 404.")
+                        .pathParameters(parameterWithName("userId").description("사용자 ID"))
+                        .queryParameters(PAGE_PARAMETERS)
+                        .responseFields(FOLLOW_USER_PAGE_FIELDS)
+                        .build()));
+    }
 
-            mockMvc.perform(get("/api/v1/users/{userId}/followers", OTHER_USER_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer())
-                            .param("page", "0")
-                            .param("limit", "20"))
-                    .andExpect(status().isOk())
-                    .andDo(document("follow-follower-list", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("팔로워 목록")
-                            .description("사용자를 팔로우하는 사람을 최근 팔로우한 순으로 조회한다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 나와 차단 관계인 사람은 목록에서 빠진다. 없는 사용자이거나 나와 차단 관계면 404.")
-                            .pathParameters(parameterWithName("userId").description("사용자 ID"))
-                            .queryParameters(PAGE_PARAMETERS)
-                            .responseFields(FOLLOW_USER_PAGE_FIELDS)
-                            .build()));
-        }
+    @Test
+    @DisplayName("팔로잉 목록")
+    void getFollowings() throws Exception {
+        given(followService.getFollowings(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
+                .willReturn(new FollowUserListResponse(
+                        List.of(new FollowUserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
 
-        @Test
-        void 팔로잉_목록() throws Exception {
-            given(followService.getFollowings(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
-                    .willReturn(new FollowUserListResponse(
-                            List.of(new FollowUserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
-
-            mockMvc.perform(get("/api/v1/users/{userId}/followings", OTHER_USER_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer())
-                            .param("page", "0")
-                            .param("limit", "20"))
-                    .andExpect(status().isOk())
-                    .andDo(document("follow-following-list", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("팔로잉 목록")
-                            .description("사용자가 팔로우하는 사람을 최근 팔로우한 순으로 조회한다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 나와 차단 관계인 사람은 목록에서 빠진다. 없는 사용자이거나 나와 차단 관계면 404.")
-                            .pathParameters(parameterWithName("userId").description("사용자 ID"))
-                            .queryParameters(PAGE_PARAMETERS)
-                            .responseFields(FOLLOW_USER_PAGE_FIELDS)
-                            .build()));
-        }
+        mockMvc.perform(get("/api/v1/users/{userId}/followings", OTHER_USER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("page", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("follow-following-list", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("팔로잉 목록")
+                        .description("사용자가 팔로우하는 사람을 최근 팔로우한 순으로 조회한다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 나와 차단 관계인 사람은 목록에서 빠진다. 없는 사용자이거나 나와 차단 관계면 404.")
+                        .pathParameters(parameterWithName("userId").description("사용자 ID"))
+                        .queryParameters(PAGE_PARAMETERS)
+                        .responseFields(FOLLOW_USER_PAGE_FIELDS)
+                        .build()));
     }
 }

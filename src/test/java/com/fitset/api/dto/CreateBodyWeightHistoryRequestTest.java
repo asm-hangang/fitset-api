@@ -7,9 +7,11 @@ import jakarta.validation.Validator;
 import java.math.BigDecimal;
 import java.time.Instant;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("체중 기록 생성 요청")
 class CreateBodyWeightHistoryRequestTest {
 
     private static final Validator VALIDATOR = Validation.byDefaultProvider()
@@ -21,16 +23,19 @@ class CreateBodyWeightHistoryRequestTest {
     private static final Instant MEASURED_AT = Instant.parse("2026-07-25T07:30:00Z");
 
     @Nested
-    class 체중_기록_요청은_체중과_측정_시각을_담는다 {
+    @DisplayName("체중과 측정 시각을 검증할 때")
+    class WeightAndMeasuredAt {
 
         @Test
-        void 유효하면_통과한다() {
+        @DisplayName("유효하면 통과한다")
+        void passesWhenValid() {
             assertThat(VALIDATOR.validate(
                     new CreateBodyWeightHistoryRequest(new BigDecimal("72.40"), MEASURED_AT))).isEmpty();
         }
 
         @Test
-        void 측정_시각이_없으면_거른다() {
+        @DisplayName("측정 시각이 없으면 거른다")
+        void rejectsMissingMeasuredAt() {
             assertThat(VALIDATOR.validate(
                     new CreateBodyWeightHistoryRequest(new BigDecimal("72.40"), null))).isNotEmpty();
         }

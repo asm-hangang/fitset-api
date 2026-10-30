@@ -2,26 +2,32 @@ package com.fitset.domain.social.feed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("피드 공유 옵션")
 class FeedSharingTest {
 
     @Nested
-    class 고르지_않은_공유_옵션은_기본값을_따른다 {
+    @DisplayName("기본값을 정할 때")
+    class Defaults {
 
         @Test
-        void 무게_숨기기를_비우면_무게를_보인다() {
+        @DisplayName("무게 숨기기를 비우면 무게를 보인다")
+        void showsWeightWhenHideWeightNull() {
             assertThat(new FeedSharing(FeedVisibility.PUBLIC, null, false).isHideWeight()).isFalse();
         }
 
         @Test
-        void 심박_숨기기를_비우면_심박을_숨긴다() {
+        @DisplayName("심박 숨기기를 비우면 심박을 숨긴다")
+        void hidesHeartRateWhenHideHeartRateNull() {
             assertThat(new FeedSharing(FeedVisibility.PUBLIC, false, null).isHideHeartRate()).isTrue();
         }
 
         @Test
-        void 고른_값은_그대로_따른다() {
+        @DisplayName("고른 값은 그대로 따른다")
+        void keepsChosenValues() {
             FeedSharing sharing = new FeedSharing(FeedVisibility.PUBLIC, true, false);
 
             assertThat(sharing.isHideWeight()).isTrue();
@@ -30,24 +36,28 @@ class FeedSharingTest {
     }
 
     @Nested
-    class 숨긴_값은_작성자_외에게만_가린다 {
+    @DisplayName("숨긴 값을 가릴 때")
+    class HiddenFrom {
 
         private final FeedSharing sharing = new FeedSharing(FeedVisibility.PUBLIC, true, true);
 
         @Test
-        void 작성자에겐_무게와_심박을_가리지_않는다() {
+        @DisplayName("작성자에겐 무게와 심박을 가리지 않는다")
+        void doesNotHideFromAuthor() {
             assertThat(sharing.isWeightHiddenFrom(true)).isFalse();
             assertThat(sharing.isHeartRateHiddenFrom(true)).isFalse();
         }
 
         @Test
-        void 다른_사람에겐_무게와_심박을_가린다() {
+        @DisplayName("다른 사람에겐 무게와 심박을 가린다")
+        void hidesFromOthers() {
             assertThat(sharing.isWeightHiddenFrom(false)).isTrue();
             assertThat(sharing.isHeartRateHiddenFrom(false)).isTrue();
         }
 
         @Test
-        void 숨기지_않았으면_다른_사람에게도_보인다() {
+        @DisplayName("숨기지 않았으면 다른 사람에게도 보인다")
+        void showsToOthersWhenNotHidden() {
             FeedSharing open = new FeedSharing(FeedVisibility.PUBLIC, false, false);
 
             assertThat(open.isWeightHiddenFrom(false)).isFalse();
@@ -56,10 +66,12 @@ class FeedSharingTest {
     }
 
     @Nested
-    class 비공개_피드는_작성자만_본다 {
+    @DisplayName("볼 수 있는지 정할 때")
+    class VisibleTo {
 
         @Test
-        void 비공개면_작성자만_볼_수_있다() {
+        @DisplayName("비공개면 작성자만 볼 수 있다")
+        void onlyAuthorSeesPrivate() {
             FeedSharing sharing = new FeedSharing(FeedVisibility.PRIVATE, false, true);
 
             assertThat(sharing.isVisibleTo(true)).isTrue();

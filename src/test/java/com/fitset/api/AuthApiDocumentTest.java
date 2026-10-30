@@ -13,10 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.dto.LoginResponse;
 import com.fitset.api.dto.TokenResponse;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("인증 API 문서")
 class AuthApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "인증";
@@ -24,7 +26,8 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
     private static final String REFRESH_TOKEN = "3f2b9c1e-7a4d-4e8b-9c2a-1d5e6f7a8b9c";
 
     @Test
-    void 소셜_로그인() throws Exception {
+    @DisplayName("소셜 로그인")
+    void login() throws Exception {
         given(loginService.login(any())).willReturn(new LoginResponse(
                 "Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900, true, false, false,
                 new LoginResponse.UserResponse(LOGIN_USER_ID, "KAKAO", "fitset.user@kakao.com")));
@@ -77,7 +80,8 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
                         .build()));
     }
     @Test
-    void 액세스_토큰_재발급() throws Exception {
+    @DisplayName("액세스 토큰 재발급")
+    void refresh() throws Exception {
         given(loginService.refresh(any()))
                 .willReturn(new TokenResponse(ACCESS_TOKEN, REFRESH_TOKEN, 900));
 
@@ -102,7 +106,8 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
                         .build()));
     }
     @Test
-    void 로그아웃() throws Exception {
+    @DisplayName("로그아웃")
+    void logout() throws Exception {
         mockMvc.perform(post("/api/v1/auth/logout")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNoContent())

@@ -26,6 +26,7 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -33,6 +34,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("Google 토큰 검증기")
 class GoogleTokenVerifierTest {
 
     private static final String CERTS_URI = "https://oauth2.test/certs";
@@ -62,10 +64,12 @@ class GoogleTokenVerifierTest {
     }
 
     @Nested
-    class dev_prod_에서는_clientId_없이_기동할_수_없다 {
+    @DisplayName("dev·prod 에서 기동할 때")
+    class Startup {
 
         @Test
-        void clientId_가_비면_예외() {
+        @DisplayName("clientId 가 비면 예외가 발생한다")
+        void throwsWhenClientIdBlank() {
             OAuthProperties properties = new OAuthProperties(
                     new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                     new OAuthProperties.Google(CERTS_URI, " "),
@@ -80,10 +84,12 @@ class GoogleTokenVerifierTest {
     }
 
     @Nested
-    class 구글_id_token을_공개키로_검증한다 {
+    @DisplayName("id token 을 공개키로 검증할 때")
+    class Verify {
 
         @Test
-        void 서명과_aud_iss가_유효하면_sub와_email을_반환한다() {
+        @DisplayName("서명과 aud·iss 가 유효하면 sub 와 email 을 반환한다")
+        void returnsSubAndEmailWhenValid() {
             // given
             String idToken = idToken("https://accounts.google.com", CLIENT_ID);
 
@@ -96,7 +102,8 @@ class GoogleTokenVerifierTest {
         }
 
         @Test
-        void aud가_클라이언트ID와_다르면_AUTH_TOKEN_INVALID_예외() {
+        @DisplayName("aud 가 클라이언트 ID 와 다르면 AUTH_TOKEN_INVALID 예외가 발생한다")
+        void tokenInvalidWhenAudMismatch() {
             // given
             String idToken = idToken("https://accounts.google.com", "another-client");
 
@@ -108,7 +115,8 @@ class GoogleTokenVerifierTest {
         }
 
         @Test
-        void 만료된_토큰이면_만료_원인을_예외에_담는다() {
+        @DisplayName("만료된 토큰이면 만료 원인을 예외에 담는다")
+        void wrapsExpirationCauseWhenExpired() {
             // given
             String idToken = idToken("https://accounts.google.com", CLIENT_ID, Instant.now().minusSeconds(300));
 
@@ -120,10 +128,12 @@ class GoogleTokenVerifierTest {
     }
 
     @Nested
-    class 구글_서버_장애는_서버_오류로_알린다 {
+    @DisplayName("구글 서버가 장애이면")
+    class WhenGoogleUnavailable {
 
         @Test
-        void 공개키_조회가_5xx면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+        @DisplayName("공개키 조회가 5xx 면 AUTH_PROVIDER_UNAVAILABLE 예외가 발생한다")
+        void providerUnavailableWhenCerts5xx() {
             // given
             server.reset();
             server.expect(requestTo(CERTS_URI)).andRespond(withServerError());

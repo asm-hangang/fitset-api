@@ -6,28 +6,34 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("인증 제공자")
 class AuthProviderTest {
 
     @Nested
-    class 요청_provider_문자열을_변환할_수_있다 {
+    @DisplayName("provider 문자열을 변환할 때")
+    class From {
 
         @Test
-        void kakao_google_apple은_해당_enum으로_변환된다() {
+        @DisplayName("kakao·google·apple 은 해당 enum 으로 변환된다")
+        void convertsKakaoGoogleApple() {
             assertThat(AuthProvider.from("kakao")).isEqualTo(AuthProvider.KAKAO);
             assertThat(AuthProvider.from("google")).isEqualTo(AuthProvider.GOOGLE);
             assertThat(AuthProvider.from("apple")).isEqualTo(AuthProvider.APPLE);
         }
 
         @Test
-        void 대문자로_보내도_변환된다() {
+        @DisplayName("대문자로 보내도 변환된다")
+        void convertsUpperCase() {
             assertThat(AuthProvider.from("KAKAO")).isEqualTo(AuthProvider.KAKAO);
         }
 
         @Test
-        void provider_가_없으면_AUTH_PROVIDER_UNSUPPORTED_예외() {
+        @DisplayName("provider 가 없으면 AUTH_PROVIDER_UNSUPPORTED 예외가 발생한다")
+        void unsupportedWhenNull() {
             assertThatThrownBy(() -> AuthProvider.from(null))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -35,7 +41,8 @@ class AuthProviderTest {
         }
 
         @Test
-        void 지원하지_않는_provider면_AUTH_PROVIDER_UNSUPPORTED_예외() {
+        @DisplayName("지원하지 않는 provider 면 AUTH_PROVIDER_UNSUPPORTED 예외가 발생한다")
+        void unsupportedWhenUnknown() {
             assertThatThrownBy(() -> AuthProvider.from("naver"))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")

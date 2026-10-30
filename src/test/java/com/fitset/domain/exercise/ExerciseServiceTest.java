@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("종목 서비스")
 class ExerciseServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
@@ -51,10 +53,12 @@ class ExerciseServiceTest {
     }
 
     @Nested
-    class 사용자는_종목_목록을_조회할_수_있다 {
+    @DisplayName("종목 목록을 조회할 때")
+    class GetExercises {
 
         @Test
-        void 종목마다_역할별_근육과_기구와_CDN_주소가_붙는다() {
+        @DisplayName("종목마다 역할별 근육과 기구와 CDN 주소가 붙는다")
+        void attachesMusclesEquipmentAndCdnPerExercise() {
             UUID squatId = UUID.randomUUID();
             given(exerciseRepository.findAll()).willReturn(List.of(
                     ExerciseFixture.benchPressEntity(benchPressId, barbellId),
@@ -86,7 +90,8 @@ class ExerciseServiceTest {
         }
 
         @Test
-        void 종목이_없으면_빈_목록이다() {
+        @DisplayName("종목이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoExercise() {
             given(exerciseRepository.findAll()).willReturn(List.of());
 
             assertThat(exerciseService.getExercises().items()).isEmpty();
@@ -94,15 +99,17 @@ class ExerciseServiceTest {
     }
 
     @Nested
-    class 사용자는_종목_상세를_조회할_수_있다 {
+    @DisplayName("종목 상세를 조회할 때")
+    class GetExercise {
 
-        private void 벤치프레스가_있다() {
+        private void benchPressExists() {
             given(exerciseRepository.findById(benchPressId))
                     .willReturn(Optional.of(ExerciseFixture.benchPressEntity(benchPressId, barbellId)));
         }
 
         @Test
-        void 존재하지_않는_종목이면_EXERCISE_NOT_FOUND_예외() {
+        @DisplayName("존재하지 않는 종목이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        void exerciseNotFoundWhenMissing() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> exerciseService.getExercise(benchPressId))
@@ -112,8 +119,9 @@ class ExerciseServiceTest {
         }
 
         @Test
-        void 종목의_기구가_없으면_EQUIPMENT_NOT_FOUND_예외() {
-            벤치프레스가_있다();
+        @DisplayName("종목의 기구가 없으면 EQUIPMENT_NOT_FOUND 예외가 발생한다")
+        void equipmentNotFoundWhenExerciseEquipmentMissing() {
+            benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> exerciseService.getExercise(benchPressId))
@@ -123,9 +131,10 @@ class ExerciseServiceTest {
         }
 
         @Test
-        void 역할별_근육과_기구와_순서대로_정렬된_설명이_붙는다() {
+        @DisplayName("역할별 근육과 기구와 순서대로 정렬된 설명이 붙는다")
+        void attachesMusclesEquipmentAndSortedInstructions() {
             // given
-            벤치프레스가_있다();
+            benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId))).willReturn(new ExerciseMuscles(List.of(
@@ -154,10 +163,12 @@ class ExerciseServiceTest {
     }
 
     @Nested
-    class 사용자는_근육_목록을_조회할_수_있다 {
+    @DisplayName("근육 목록을 조회할 때")
+    class GetMuscles {
 
         @Test
-        void 근육마다_CDN_주소가_붙은_썸네일로_나온다() {
+        @DisplayName("근육마다 CDN 주소가 붙은 썸네일로 나온다")
+        void attachesCdnThumbnailPerMuscle() {
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(chestId);
             given(muscleCategoryRepository.findAll()).willReturn(List.of(chest));
 
@@ -171,7 +182,8 @@ class ExerciseServiceTest {
         }
 
         @Test
-        void 근육이_없으면_빈_목록이다() {
+        @DisplayName("근육이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoMuscle() {
             given(muscleCategoryRepository.findAll()).willReturn(List.of());
 
             assertThat(exerciseService.getMuscles().items()).isEmpty();
@@ -179,10 +191,12 @@ class ExerciseServiceTest {
     }
 
     @Nested
-    class 사용자는_기구_목록을_조회할_수_있다 {
+    @DisplayName("기구 목록을 조회할 때")
+    class GetEquipments {
 
         @Test
-        void 기구마다_CDN_주소가_붙은_썸네일로_나온다() {
+        @DisplayName("기구마다 CDN 주소가 붙은 썸네일로 나온다")
+        void attachesCdnThumbnailPerEquipment() {
             given(equipmentCategoryRepository.findAll())
                     .willReturn(List.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
 
@@ -196,7 +210,8 @@ class ExerciseServiceTest {
         }
 
         @Test
-        void 기구가_없으면_빈_목록이다() {
+        @DisplayName("기구가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoEquipment() {
             given(equipmentCategoryRepository.findAll()).willReturn(List.of());
 
             assertThat(exerciseService.getEquipments().items()).isEmpty();

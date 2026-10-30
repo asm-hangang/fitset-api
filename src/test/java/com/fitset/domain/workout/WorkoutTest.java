@@ -18,18 +18,22 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+@DisplayName("운동 기록")
 class WorkoutTest {
 
     @Nested
-    class 소모_칼로리는_MET_과_체중과_실제_운동_시간으로_계산한다 {
+    @DisplayName("소모 칼로리를 계산할 때")
+    class Calories {
 
         @Test
-        void 체중_70kg_으로_1시간_운동하면_245kcal() {
+        @DisplayName("체중 70kg 으로 1시간 운동하면 245kcal 이다")
+        void burns245KcalFor70KgOneHour() {
             // given
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
@@ -38,7 +42,8 @@ class WorkoutTest {
         }
 
         @Test
-        void 소수점은_반올림한다() {
+        @DisplayName("소수점은 반올림한다")
+        void roundsDecimal() {
             // given
             Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3150);
@@ -49,10 +54,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 세트_수는_모든_종목의_세트를_더한다 {
+    @DisplayName("세트 수를 셀 때")
+    class SetCount {
 
         @Test
-        void 종목마다_세트를_더한다() {
+        @DisplayName("종목마다 세트를 더한다")
+        void sumsSetsAcrossExercises() {
             // given
             Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
@@ -67,18 +74,20 @@ class WorkoutTest {
     }
 
     @Nested
-    class 총_볼륨은_중량과_횟수를_곱해_모든_세트를_더한다 {
+    @DisplayName("총 볼륨을 계산할 때")
+    class TotalVolume {
 
         private final Instant startedAt = Instant.parse("2026-07-20T10:12:00Z");
 
-        private Workout 빈_운동_기록() {
+        private Workout emptyWorkout() {
             return new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
         }
 
         @Test
-        void 세트를_더할_때마다_쌓인다() {
+        @DisplayName("세트를 더할 때마다 쌓인다")
+        void accumulatesOnEachSet() {
             // given
-            Workout workout = 빈_운동_기록();
+            Workout workout = emptyWorkout();
             workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
             WorkoutExercise second = workout.addExercise(UUID.randomUUID());
             second.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("40"), 8, null, 90);
@@ -89,9 +98,10 @@ class WorkoutTest {
         }
 
         @Test
-        void 중량이나_횟수가_없는_세트는_더하지_않는다() {
+        @DisplayName("중량이나 횟수가 없는 세트는 더하지 않는다")
+        void skipsSetsWithoutWeightOrReps() {
             // given
-            Workout workout = 빈_운동_기록();
+            Workout workout = emptyWorkout();
             WorkoutExercise exercise = workout.addExercise(UUID.randomUUID());
             exercise.addSet(ExerciseType.REPS_ONLY, null, 12, null, 60);
             exercise.addSet(ExerciseType.DURATION, null, null, 45, 60);
@@ -101,11 +111,12 @@ class WorkoutTest {
         }
 
         @Test
-        void 다른_기록으로_바꾸면_바꾼_기록의_세트로_다시_센다() {
+        @DisplayName("다른 기록으로 바꾸면 바꾼 기록의 세트로 다시 센다")
+        void recountsFromReplacedSets() {
             // given
-            Workout workout = 빈_운동_기록();
+            Workout workout = emptyWorkout();
             workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60"), 10, null, 90);
-            Workout source = 빈_운동_기록();
+            Workout source = emptyWorkout();
             source.addExercise(UUID.randomUUID()).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("100"), 5, null, 90);
 
             // when
@@ -117,18 +128,20 @@ class WorkoutTest {
     }
 
     @Nested
-    class 다른_기록으로_바꿔도_세트의_최고_기록_비교값은_그대로다 {
+    @DisplayName("다른 기록으로 바꿀 때")
+    class ReplaceWith {
 
-        private Workout 빈_운동_기록() {
+        private Workout emptyWorkout() {
             return new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     WorkoutFixture.STARTED_AT, WorkoutFixture.ENDED_AT, WorkoutFixture.ACTIVE_DURATION_SECONDS);
         }
 
         @Test
-        void 바꾼_기록의_세트가_비교값을_그대로_가져온다() {
+        @DisplayName("바꾼 기록의 세트가 비교값을 그대로 가져온다")
+        void keepsRecordValueOfReplacedSets() {
             // given
-            Workout workout = 빈_운동_기록();
-            Workout source = 빈_운동_기록();
+            Workout workout = emptyWorkout();
+            Workout source = emptyWorkout();
             source.addExercise(UUID.randomUUID()).addSet(ExerciseType.REPS_ONLY, null, 12, 40, 60);
 
             // when
@@ -141,10 +154,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 지운_운동_기록은_다시_만들_수_없다 {
+    @DisplayName("지웠는지 확인할 때")
+    class VerifyNotDeleted {
 
         @Test
-        void 지웠으면_WORKOUT_DELETED_예외() {
+        @DisplayName("지웠으면 WORKOUT_DELETED 예외가 발생한다")
+        void workoutDeletedWhenDeleted() {
             // given
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
             workout.delete();
@@ -157,7 +172,8 @@ class WorkoutTest {
         }
 
         @Test
-        void 지우지_않았으면_통과한다() {
+        @DisplayName("지우지 않았으면 통과한다")
+        void passesWhenNotDeleted() {
             // given
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
@@ -167,10 +183,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 루틴을_지우면_그_루틴으로_한_기록은_루틴_연결을_푼다 {
+    @DisplayName("루틴 연결을 풀 때")
+    class UnlinkRoutine {
 
         @Test
-        void 루틴_참조가_비고_수정_시각이_찍힌다() {
+        @DisplayName("루틴 참조가 비고 수정 시각이 찍힌다")
+        void clearsRoutineAndMarksUpdatedAt() {
             // given
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"));
@@ -185,10 +203,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 근육은_종목별_근육을_주동과_보조로_접는다 {
+    @DisplayName("근육을 접을 때")
+    class Muscles {
 
         @Test
-        void 종목_순서대로_주동_근육을_모으고_주동에_있는_근육은_보조에서_뺀다() {
+        @DisplayName("종목 순서대로 주동 근육을 모으고 주동에 있는 근육은 보조에서 뺀다")
+        void collectsPrimaryInOrderAndExcludesFromSecondary() {
             // given
             UUID benchId = UUID.randomUUID();
             UUID dipsId = UUID.randomUUID();
@@ -219,10 +239,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 근육별_활성화도는_가장_많이_쓴_근육을_100으로_둔_상대값이다 {
+    @DisplayName("근육별 활성화도를 계산할 때")
+    class MuscleActivations {
 
         @Test
-        void 세트_수에_주동은_1_보조는_0_5를_곱해_근육별로_더한다() {
+        @DisplayName("세트 수에 주동은 1, 보조는 0.5 를 곱해 근육별로 더한다")
+        void weightsPrimaryOneSecondaryHalfPerMuscle() {
             // given
             UUID benchId = UUID.randomUUID();
             UUID dipsId = UUID.randomUUID();
@@ -255,13 +277,14 @@ class WorkoutTest {
     }
 
     @Nested
-    class 제목은_요일_시간대_주동근육으로_만든다 {
+    @DisplayName("제목을 만들 때")
+    class Title {
 
         private final UUID benchId = UUID.randomUUID();
         private final UUID chestId = UUID.randomUUID();
         private final UUID tricepsId = UUID.randomUUID();
 
-        private Workout 기록(Instant startedAt) {
+        private Workout workoutOf(Instant startedAt) {
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
             workout.addExercise(benchId).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
 
@@ -277,28 +300,32 @@ class WorkoutTest {
                 "2026-07-03T13:30:00Z, 금요일 밤 가슴·삼두 운동",
                 "2026-07-04T22:00:00Z, 일요일 아침 가슴·삼두 운동",
         })
-        void KST_기준_요일과_시간대를_붙인다(String startedAt, String expected) {
+        @DisplayName("KST 기준 요일과 시간대를 붙인다")
+        void attachesKstWeekdayAndTimeOfDay(String startedAt, String expected) {
             ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
                     new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
                     new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY)));
             List<MuscleCategory> muscles =
                     List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId));
 
-            assertThat(기록(Instant.parse(startedAt)).title(exerciseMuscles, muscles)).isEqualTo(expected);
+            assertThat(workoutOf(Instant.parse(startedAt)).title(exerciseMuscles, muscles)).isEqualTo(expected);
         }
 
         @Test
-        void 주동_근육이_없으면_근육_없이_만든다() {
-            assertThat(기록(Instant.parse("2026-07-03T09:00:00Z")).title(new ExerciseMuscles(List.of()), List.of()))
+        @DisplayName("주동 근육이 없으면 근육 없이 만든다")
+        void omitsMuscleWhenNoPrimary() {
+            assertThat(workoutOf(Instant.parse("2026-07-03T09:00:00Z")).title(new ExerciseMuscles(List.of()), List.of()))
                     .isEqualTo("금요일 저녁 운동");
         }
     }
 
     @Nested
-    class 운동_기록은_종목을_100개까지_담는다 {
+    @DisplayName("종목을 담을 때")
+    class AddExercise {
 
         @Test
-        void 백한_번째_종목은_INVALID_REQUEST_예외() {
+        @DisplayName("백한 번째 종목은 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestOnHundredFirstExercise() {
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
             for (int i = 0; i < 100; i++) {
@@ -313,10 +340,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 종목은_세트를_100개까지_담는다 {
+    @DisplayName("세트를 담을 때")
+    class AddSet {
 
         @Test
-        void 백한_번째_세트는_INVALID_REQUEST_예외() {
+        @DisplayName("백한 번째 세트는 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestOnHundredFirstSet() {
             WorkoutExercise exercise = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600)
                     .addExercise(UUID.randomUUID());
@@ -332,16 +361,18 @@ class WorkoutTest {
     }
 
     @Nested
-    class 기록값은_음수가_아니면_된다 {
+    @DisplayName("기록값을 정할 때")
+    class RecordValues {
 
-        private WorkoutExercise 종목() {
+        private WorkoutExercise exerciseOf() {
             return new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600)
                     .addExercise(UUID.randomUUID());
         }
 
         @Test
-        void 실제_운동_시간이_음수면_INVALID_REQUEST_예외() {
+        @DisplayName("실제 운동 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeActiveDuration() {
             assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), -1))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -350,48 +381,55 @@ class WorkoutTest {
         }
 
         @Test
-        void 무게가_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("-1.00"), 10, null, 60))
+        @DisplayName("무게가 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeWeight() {
+            assertThatThrownBy(() -> exerciseOf().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("-1.00"), 10, null, 60))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 횟수가_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), -1, null, 60))
+        @DisplayName("횟수가 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeReps() {
+            assertThatThrownBy(() -> exerciseOf().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), -1, null, 60))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 휴식_시간이_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, -1))
+        @DisplayName("휴식 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeRest() {
+            assertThatThrownBy(() -> exerciseOf().addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, -1))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 버틴_시간이_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(ExerciseType.DURATION, null, null, -1, 60))
+        @DisplayName("버틴 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeDuration() {
+            assertThatThrownBy(() -> exerciseOf().addSet(ExerciseType.DURATION, null, null, -1, 60))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 값이_없으면_통과한다() {
-            assertThatCode(() -> 종목().addSet(ExerciseType.WEIGHT_AND_REPS, null, null, null, 0)).doesNotThrowAnyException();
+        @DisplayName("값이 없으면 통과한다")
+        void passesWhenValuesMissing() {
+            assertThatCode(() -> exerciseOf().addSet(ExerciseType.WEIGHT_AND_REPS, null, null, null, 0)).doesNotThrowAnyException();
         }
     }
 
     @Nested
-    class 사용자는_본인_운동_기록만_볼_수_있다 {
+    @DisplayName("소유자를 확인할 때")
+    class VerifyOwner {
 
         @Test
-        void 소유자가_아니면_WORKOUT_FORBIDDEN_예외() {
+        @DisplayName("소유자가 아니면 WORKOUT_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenNotOwner() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
             assertThatThrownBy(() -> workout.verifyOwner(UUID.randomUUID()))
@@ -401,7 +439,8 @@ class WorkoutTest {
         }
 
         @Test
-        void 소유자가_요청하면_통과한다() {
+        @DisplayName("소유자가 요청하면 통과한다")
+        void passesWhenOwner() {
             UUID ownerId = UUID.randomUUID();
             Workout workout = WorkoutFixture.benchWorkoutEntity(ownerId, null, UUID.randomUUID());
 
@@ -410,12 +449,14 @@ class WorkoutTest {
     }
 
     @Nested
-    class 운동은_시작보다_늦게_끝나고_실제_운동_시간은_운동한_기간을_넘지_않는다 {
+    @DisplayName("운동 기간을 검사할 때")
+    class Period {
 
         private final Instant startedAt = Instant.parse("2026-07-03T09:00:00Z");
 
         @Test
-        void 끝난_시각이_시작보다_이르면_INVALID_REQUEST_예외() {
+        @DisplayName("끝난 시각이 시작보다 이르면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenEndedBeforeStarted() {
             assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     startedAt, startedAt.minusSeconds(1), 0))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -424,7 +465,8 @@ class WorkoutTest {
         }
 
         @Test
-        void 실제_운동_시간이_기간보다_길면_INVALID_REQUEST_예외() {
+        @DisplayName("실제 운동 시간이 기간보다 길면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenActiveDurationExceedsPeriod() {
             assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     startedAt, startedAt.plusSeconds(3600), 3601))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -433,7 +475,8 @@ class WorkoutTest {
         }
 
         @Test
-        void 실제_운동_시간이_기간과_같으면_통과한다() {
+        @DisplayName("실제 운동 시간이 기간과 같으면 통과한다")
+        void passesWhenActiveDurationEqualsPeriod() {
             assertThatCode(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     startedAt, startedAt.plusSeconds(3600), 3600))
                     .doesNotThrowAnyException();
@@ -441,10 +484,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 쉰_시간은_운동한_기간에서_실제_운동_시간을_뺀다 {
+    @DisplayName("쉰 시간을 계산할 때")
+    class Pause {
 
         @Test
-        void 한_시간_오_분_중_한_시간_운동했으면_오_분_쉬었다() {
+        @DisplayName("한 시간 오 분 중 한 시간 운동했으면 오 분 쉬었다")
+        void fiveMinutesPauseInHourAndFive() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
             assertThat(workout.pause()).isEqualTo(300);
@@ -452,16 +497,18 @@ class WorkoutTest {
     }
 
     @Nested
-    class 최고_중량은_모든_종목의_세트_중_가장_무거운_무게다 {
+    @DisplayName("최고 중량을 고를 때")
+    class MaxWeight {
 
-        private Workout 기록() {
+        private Workout workoutOf() {
             return new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
         }
 
         @Test
-        void 종목을_가로질러_가장_무거운_무게를_고른다() {
-            Workout workout = 기록();
+        @DisplayName("종목을 가로질러 가장 무거운 무게를 고른다")
+        void picksHeaviestAcrossExercises() {
+            Workout workout = workoutOf();
             WorkoutExercise bench = workout.addExercise(UUID.randomUUID());
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 60);
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("80.00"), 5, null, 60);
@@ -471,8 +518,9 @@ class WorkoutTest {
         }
 
         @Test
-        void 무게를_적은_세트가_없으면_비어_있다() {
-            Workout workout = 기록();
+        @DisplayName("무게를 적은 세트가 없으면 비어 있다")
+        void emptyWhenNoWeightedSet() {
+            Workout workout = workoutOf();
             workout.addExercise(UUID.randomUUID()).addSet(ExerciseType.DURATION, null, null, 60, 0);
 
             assertThat(workout.maxWeight()).isNull();
@@ -480,10 +528,12 @@ class WorkoutTest {
     }
 
     @Nested
-    class 기록의_종목은_겹치지_않게_모은다 {
+    @DisplayName("종목 id 를 모을 때")
+    class ExerciseIds {
 
         @Test
-        void 같은_종목을_두_번_했어도_한_번만_담는다() {
+        @DisplayName("같은 종목을 두 번 했어도 한 번만 담는다")
+        void containsExerciseOnceDespiteRepeat() {
             UUID benchPressId = UUID.randomUUID();
             UUID squatId = UUID.randomUUID();
             Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,

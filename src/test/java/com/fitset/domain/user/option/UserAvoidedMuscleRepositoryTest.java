@@ -4,16 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.domain.RepositoryTestSupport;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("기피 근육 리포지토리")
 class UserAvoidedMuscleRepositoryTest extends RepositoryTestSupport {
 
     @Nested
-    class 기피_근육을_다시_고르면_내_기존_선택만_지운다 {
+    @DisplayName("내 기피 근육을 지울 때")
+    class DeleteAllByUserId {
 
         @Test
-        void 남의_선택은_남긴다() {
+        @DisplayName("남의 선택은 남긴다")
+        void keepsOthersSelections() {
             UUID me = UUID.randomUUID();
             UUID other = UUID.randomUUID();
             UUID chest = UUID.randomUUID();

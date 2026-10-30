@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +42,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 종목 서비스")
 class AdminExerciseServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
@@ -65,10 +67,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_장비_목록을_조회할_수_있다 {
+    @DisplayName("장비 목록을 조회할 때")
+    class GetEquipments {
 
         @Test
-        void 장비마다_CDN_주소가_붙은_썸네일로_나온다() {
+        @DisplayName("장비마다 CDN 주소가 붙은 썸네일로 나온다")
+        void attachesCdnThumbnailPerEquipment() {
             given(equipmentCategoryRepository.findAll())
                     .willReturn(List.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
 
@@ -82,7 +86,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 장비가_없으면_빈_목록이다() {
+        @DisplayName("장비가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoEquipment() {
             given(equipmentCategoryRepository.findAll()).willReturn(List.of());
 
             assertThat(adminExerciseService.getEquipments().items()).isEmpty();
@@ -90,12 +95,14 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_장비를_수정할_수_있다 {
+    @DisplayName("장비를 수정할 때")
+    class UpdateEquipment {
 
         private final UpdateEquipmentRequest request = new UpdateEquipmentRequest("올림픽 바벨", "20kg 표준 바.");
 
         @Test
-        void 이름과_설명을_바꿔_저장한다() {
+        @DisplayName("이름과 설명을 바꿔 저장한다")
+        void updatesNameAndDescription() {
             EquipmentCategory barbell = EquipmentCategoryFixture.barbellEntity(barbellId);
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.of(barbell));
 
@@ -107,7 +114,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 없는_장비면_EQUIPMENT_NOT_FOUND_예외() {
+        @DisplayName("없는 장비면 EQUIPMENT_NOT_FOUND 예외가 발생한다")
+        void equipmentNotFoundWhenMissing() {
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminExerciseService.updateEquipment(barbellId, request))
@@ -118,10 +126,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_장비_썸네일을_교체할_수_있다 {
+    @DisplayName("장비 썸네일을 교체할 때")
+    class UpdateEquipmentThumbnail {
 
         @Test
-        void 새_키로_올려_행에_적고_이전_파일을_지운다() {
+        @DisplayName("새 키로 올려 행에 적고 이전 파일을 지운다")
+        void uploadsNewKeyAndDeletesOld() {
             EquipmentCategory barbell = EquipmentCategoryFixture.barbellEntity(barbellId);
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.of(barbell));
             given(mediaStorage.upload("equipments", ImageType.PNG, image)).willReturn("equipments/new.png");
@@ -134,7 +144,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 이미지_형식이_아니면_INVALID_REQUEST_예외이고_올리지_않는다() {
+        @DisplayName("이미지 형식이 아니면 INVALID_REQUEST 예외가 발생하고 올리지 않는다")
+        void invalidRequestAndNotUploadedWhenNotImage() {
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
 
@@ -146,7 +157,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 없는_장비면_EQUIPMENT_NOT_FOUND_예외() {
+        @DisplayName("없는 장비면 EQUIPMENT_NOT_FOUND 예외가 발생한다")
+        void equipmentNotFoundWhenMissing() {
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminExerciseService.updateEquipmentThumbnail(barbellId, "image/png", image))
@@ -157,10 +169,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_근육_목록을_조회할_수_있다 {
+    @DisplayName("근육 목록을 조회할 때")
+    class GetMuscles {
 
         @Test
-        void 근육마다_회복_반감기와_CDN_썸네일이_붙는다() {
+        @DisplayName("근육마다 회복 반감기와 CDN 썸네일이 붙는다")
+        void attachesHalfLifeAndCdnThumbnailPerMuscle() {
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(chestId);
             given(muscleCategoryRepository.findAll()).willReturn(List.of(chest));
 
@@ -174,10 +188,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_근육을_수정할_수_있다 {
+    @DisplayName("근육을 수정할 때")
+    class UpdateMuscle {
 
         @Test
-        void 이름_설명_회복_반감기를_바꿔_저장한다() {
+        @DisplayName("이름·설명·회복 반감기를 바꿔 저장한다")
+        void updatesNameDescriptionAndHalfLife() {
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(chestId);
             given(muscleCategoryRepository.findById(chestId)).willReturn(Optional.of(chest));
 
@@ -189,7 +205,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 없는_근육이면_MUSCLE_NOT_FOUND_예외() {
+        @DisplayName("없는 근육이면 MUSCLE_NOT_FOUND 예외가 발생한다")
+        void muscleNotFoundWhenMissing() {
             given(muscleCategoryRepository.findById(chestId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminExerciseService.updateMuscle(
@@ -200,7 +217,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 반감기가_0_이하면_INVALID_REQUEST_예외이고_저장하지_않는다() {
+        @DisplayName("반감기가 0 이하면 INVALID_REQUEST 예외가 발생하고 저장하지 않는다")
+        void invalidRequestAndNotSavedWhenHalfLifeNotPositive() {
             given(muscleCategoryRepository.findById(chestId))
                     .willReturn(Optional.of(MuscleCategoryFixture.chestEntity(chestId)));
 
@@ -214,10 +232,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_근육_썸네일을_교체할_수_있다 {
+    @DisplayName("근육 썸네일을 교체할 때")
+    class UpdateMuscleThumbnail {
 
         @Test
-        void muscles_디렉터리에_올려_행에_적고_이전_파일을_지운다() {
+        @DisplayName("muscles 디렉터리에 올려 행에 적고 이전 파일을 지운다")
+        void uploadsToMusclesDirAndDeletesOld() {
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(chestId);
             given(muscleCategoryRepository.findById(chestId)).willReturn(Optional.of(chest));
             given(mediaStorage.upload("muscles", ImageType.WEBP, image)).willReturn("muscles/new.webp");
@@ -230,7 +250,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 이미지_형식이_아니면_INVALID_REQUEST_예외이고_올리지_않는다() {
+        @DisplayName("이미지 형식이 아니면 INVALID_REQUEST 예외가 발생하고 올리지 않는다")
+        void invalidRequestAndNotUploadedWhenNotImage() {
             given(muscleCategoryRepository.findById(chestId))
                     .willReturn(Optional.of(MuscleCategoryFixture.chestEntity(chestId)));
 
@@ -243,10 +264,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_종목_목록을_조회할_수_있다 {
+    @DisplayName("종목 목록을 조회할 때")
+    class GetExercises {
 
         @Test
-        void 종목마다_역할별_근육과_기구와_CDN_주소가_붙는다() {
+        @DisplayName("종목마다 역할별 근육과 기구와 CDN 주소가 붙는다")
+        void attachesMusclesEquipmentAndCdnPerExercise() {
             UUID squatId = UUID.randomUUID();
             given(exerciseRepository.findAll()).willReturn(List.of(
                     ExerciseFixture.benchPressEntity(benchPressId, barbellId),
@@ -278,7 +301,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 종목이_없으면_빈_목록이다() {
+        @DisplayName("종목이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoExercise() {
             given(exerciseRepository.findAll()).willReturn(List.of());
 
             assertThat(adminExerciseService.getExercises().items()).isEmpty();
@@ -286,15 +310,17 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_종목_상세를_조회할_수_있다 {
+    @DisplayName("종목 상세를 조회할 때")
+    class GetExercise {
 
-        private void 벤치프레스가_있다() {
+        private void benchPressExists() {
             given(exerciseRepository.findById(benchPressId))
                     .willReturn(Optional.of(ExerciseFixture.benchPressEntity(benchPressId, barbellId)));
         }
 
         @Test
-        void 존재하지_않는_종목이면_EXERCISE_NOT_FOUND_예외() {
+        @DisplayName("존재하지 않는 종목이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        void exerciseNotFoundWhenMissing() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminExerciseService.getExercise(benchPressId))
@@ -304,8 +330,9 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 종목의_기구가_없으면_EQUIPMENT_NOT_FOUND_예외() {
-            벤치프레스가_있다();
+        @DisplayName("종목의 기구가 없으면 EQUIPMENT_NOT_FOUND 예외가 발생한다")
+        void equipmentNotFoundWhenExerciseEquipmentMissing() {
+            benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminExerciseService.getExercise(benchPressId))
@@ -315,9 +342,10 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 역할별_근육과_기구와_순서대로_정렬된_설명이_붙는다() {
+        @DisplayName("역할별 근육과 기구와 순서대로 정렬된 설명이 붙는다")
+        void attachesMusclesEquipmentAndSortedInstructions() {
             // given
-            벤치프레스가_있다();
+            benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId)))
@@ -347,22 +375,24 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_종목을_수정할_수_있다 {
+    @DisplayName("종목을 수정할 때")
+    class UpdateExercise {
 
         private final Exercise bench = ExerciseFixture.benchPressEntity(benchPressId, barbellId);
 
-        private UpdateExerciseRequest 요청(List<UUID> primaryIds, List<UUID> secondaryIds) {
+        private UpdateExerciseRequest updateRequest(List<UUID> primaryIds, List<UUID> secondaryIds) {
             return new UpdateExerciseRequest("인클라인 벤치프레스", Difficulty.ADVANCED, barbellId, primaryIds, secondaryIds,
                     List.of(new UpdateExerciseRequest.InstructionRequest(1, "벤치를 세우고 민다.")));
         }
 
         @Test
-        void 종목을_갱신하고_근육_매핑을_지운_뒤_다시_만든다() {
+        @DisplayName("종목을 갱신하고 근육 매핑을 지운 뒤 다시 만든다")
+        void updatesAndRebuildsMuscleMappings() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(2L);
 
-            adminExerciseService.updateExercise(benchPressId, 요청(List.of(chestId), List.of(tricepsId)));
+            adminExerciseService.updateExercise(benchPressId, updateRequest(List.of(chestId), List.of(tricepsId)));
 
             verify(exerciseRepository).save(bench);
             assertThat(bench.getName()).isEqualTo("인클라인 벤치프레스");
@@ -377,34 +407,37 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 없는_종목이면_EXERCISE_NOT_FOUND_예외() {
+        @DisplayName("없는 종목이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        void exerciseNotFoundWhenMissing() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> adminExerciseService.updateExercise(benchPressId, 요청(List.of(chestId), List.of())))
+            assertThatThrownBy(() -> adminExerciseService.updateExercise(benchPressId, updateRequest(List.of(chestId), List.of())))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
         }
 
         @Test
-        void 없는_장비면_EQUIPMENT_NOT_FOUND_예외() {
+        @DisplayName("없는 장비면 EQUIPMENT_NOT_FOUND 예외가 발생한다")
+        void equipmentNotFoundWhenMissing() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(false);
 
-            assertThatThrownBy(() -> adminExerciseService.updateExercise(benchPressId, 요청(List.of(chestId), List.of())))
+            assertThatThrownBy(() -> adminExerciseService.updateExercise(benchPressId, updateRequest(List.of(chestId), List.of())))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.EQUIPMENT_NOT_FOUND);
         }
 
         @Test
-        void 없는_근육이_섞이면_MUSCLE_NOT_FOUND_예외이고_매핑을_건드리지_않는다() {
+        @DisplayName("없는 근육이 섞이면 MUSCLE_NOT_FOUND 예외가 발생하고 매핑을 건드리지 않는다")
+        void muscleNotFoundAndMappingsUntouched() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
             given(muscleCategoryRepository.countByIdIn(anyCollection())).willReturn(1L);
 
             assertThatThrownBy(() -> adminExerciseService.updateExercise(
-                    benchPressId, 요청(List.of(chestId), List.of(tricepsId))))
+                    benchPressId, updateRequest(List.of(chestId), List.of(tricepsId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.MUSCLE_NOT_FOUND);
@@ -412,13 +445,14 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 주동근과_협력근이_겹치면_INVALID_REQUEST_예외이고_저장하지_않는다() {
+        @DisplayName("주동근과 협력근이 겹치면 INVALID_REQUEST 예외가 발생하고 저장하지 않는다")
+        void invalidRequestAndNotSavedWhenMusclesOverlap() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId))).willReturn(1L);
 
             assertThatThrownBy(() -> adminExerciseService.updateExercise(
-                    benchPressId, 요청(List.of(chestId), List.of(chestId))))
+                    benchPressId, updateRequest(List.of(chestId), List.of(chestId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -427,10 +461,12 @@ class AdminExerciseServiceTest {
     }
 
     @Nested
-    class 관리자는_종목_썸네일을_교체할_수_있다 {
+    @DisplayName("종목 썸네일을 교체할 때")
+    class UpdateExerciseThumbnail {
 
         @Test
-        void thumbnails_디렉터리에_올려_행에_적고_이전_파일을_지운다() {
+        @DisplayName("thumbnails 디렉터리에 올려 행에 적고 이전 파일을 지운다")
+        void uploadsToThumbnailsDirAndDeletesOld() {
             Exercise bench = ExerciseFixture.benchPressEntity(benchPressId, barbellId);
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(mediaStorage.upload("thumbnails", ImageType.JPEG, image)).willReturn("thumbnails/new.jpg");
@@ -443,7 +479,8 @@ class AdminExerciseServiceTest {
         }
 
         @Test
-        void 없는_종목이면_EXERCISE_NOT_FOUND_예외이고_올리지_않는다() {
+        @DisplayName("없는 종목이면 EXERCISE_NOT_FOUND 예외가 발생하고 올리지 않는다")
+        void exerciseNotFoundAndNotUploaded() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminExerciseService.updateExerciseThumbnail(benchPressId, "image/jpeg", image))

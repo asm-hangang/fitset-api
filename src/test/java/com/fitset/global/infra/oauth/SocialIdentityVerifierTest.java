@@ -10,6 +10,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +21,7 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
+@DisplayName("소셜 신원 검증기")
 class SocialIdentityVerifierTest {
 
     @Mock
@@ -28,10 +30,12 @@ class SocialIdentityVerifierTest {
     SocialIdentityVerifier socialIdentityVerifier;
 
     @Nested
-    class 공급자에_맞는_검증기를_골라_사용자를_알아낸다 {
+    @DisplayName("공급자에 맞는 검증기를 고를 때")
+    class Verify {
 
         @Test
-        void 지원하는_공급자면_검증기가_돌려준_사용자를_반환한다() {
+        @DisplayName("지원하는 공급자면 검증기가 돌려준 사용자를 반환한다")
+        void returnsIdentityFromVerifierWhenSupported() {
             // given
             socialIdentityVerifier = new SocialIdentityVerifier(List.of(kakaoVerifier));
             given(kakaoVerifier.supports(AuthProvider.KAKAO)).willReturn(true);
@@ -45,7 +49,8 @@ class SocialIdentityVerifierTest {
         }
 
         @Test
-        void 지원하는_검증기가_없으면_AUTH_PROVIDER_UNSUPPORTED_예외() {
+        @DisplayName("지원하는 검증기가 없으면 AUTH_PROVIDER_UNSUPPORTED 예외가 발생한다")
+        void providerUnsupportedWhenNoVerifier() {
             // given
             socialIdentityVerifier = new SocialIdentityVerifier(List.of(kakaoVerifier));
             given(kakaoVerifier.supports(AuthProvider.GOOGLE)).willReturn(false);

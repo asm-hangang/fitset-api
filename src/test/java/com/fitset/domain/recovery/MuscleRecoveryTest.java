@@ -6,80 +6,93 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("근육 회복도")
 class MuscleRecoveryTest {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
     private static final RecoveryCapacity CAPACITY = new RecoveryCapacity(10);
     private static final HalfLife HALF_LIFE = new HalfLife(24);
 
-    private MuscleFatigue 남은_자극(UUID muscleId, double effectiveSets) {
+    private MuscleFatigue fatigueOf(UUID muscleId, double effectiveSets) {
         return new MuscleFatigue(muscleId, HALF_LIFE, effectiveSets);
     }
 
-    private MuscleRecovery 회복도(double effectiveSets) {
-        return MuscleRecovery.ofAll(List.of(남은_자극(UUID.randomUUID(), effectiveSets)), CAPACITY, NOW).getFirst();
+    private MuscleRecovery recoveryOf(double effectiveSets) {
+        return MuscleRecovery.ofAll(List.of(fatigueOf(UUID.randomUUID(), effectiveSets)), CAPACITY, NOW).getFirst();
     }
 
     @Nested
-    class 남은_자극을_감당_한계와_견줘_매긴다 {
+    @DisplayName("회복도를 매길 때")
+    class RecoveryRate {
 
         @Test
-        void 자극이_없으면_100_이다() {
-            assertThat(회복도(0).recoveryRate()).isEqualTo(100);
+        @DisplayName("자극이 없으면 100 이다")
+        void hundredWhenNoFatigue() {
+            assertThat(recoveryOf(0).recoveryRate()).isEqualTo(100);
         }
 
         @Test
-        void 한계의_절반이_남았으면_50_이다() {
-            assertThat(회복도(5).recoveryRate()).isEqualTo(50);
+        @DisplayName("한계의 절반이 남았으면 50 이다")
+        void fiftyAtHalfCapacity() {
+            assertThat(recoveryOf(5).recoveryRate()).isEqualTo(50);
         }
 
         @Test
-        void 한계만큼_남았으면_0_이다() {
-            assertThat(회복도(10).recoveryRate()).isZero();
+        @DisplayName("한계만큼 남았으면 0 이다")
+        void zeroAtCapacity() {
+            assertThat(recoveryOf(10).recoveryRate()).isZero();
         }
 
         @Test
-        void 한계를_넘겨도_0_아래로는_가지_않는다() {
-            assertThat(회복도(30).recoveryRate()).isZero();
+        @DisplayName("한계를 넘겨도 0 아래로는 가지 않는다")
+        void notBelowZeroOverCapacity() {
+            assertThat(recoveryOf(30).recoveryRate()).isZero();
         }
     }
 
     @Nested
-    class 회복이_덜_된_부위가_먼저_온다 {
+    @DisplayName("여러 부위를 매길 때")
+    class OfAll {
 
         @Test
-        void 회복도_오름차순으로_정렬된다() {
-            UUID 가슴 = UUID.randomUUID();
-            UUID 삼두 = UUID.randomUUID();
+        @DisplayName("회복도 오름차순으로 정렬된다")
+        void sortsByRecoveryRateAsc() {
+            UUID chest = UUID.randomUUID();
+            UUID triceps = UUID.randomUUID();
 
             List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(
-                    List.of(남은_자극(가슴, 2), 남은_자극(삼두, 8)), CAPACITY, NOW);
+                    List.of(fatigueOf(chest, 2), fatigueOf(triceps, 8)), CAPACITY, NOW);
 
-            assertThat(recoveries).extracting(MuscleRecovery::muscleId).containsExactly(삼두, 가슴);
+            assertThat(recoveries).extracting(MuscleRecovery::muscleId).containsExactly(triceps, chest);
         }
     }
 
     @Nested
-    class 다시_훈련할_수_있는_시각을_되짚는다 {
+    @DisplayName("다시 훈련할 수 있는 시각을 구할 때")
+    class ReadyAt {
 
         @Test
-        void 회복도가_90_에_닿는_시각을_돌려준다() {
-            MuscleRecovery recovery = 회복도(4);
+        @DisplayName("회복도가 90 에 닿는 시각을 돌려준다")
+        void returnsWhenRateReachesNinety() {
+            MuscleRecovery recovery = recoveryOf(4);
 
             assertThat(recovery.readyAt()).isEqualTo(NOW.plus(HALF_LIFE.duration().multipliedBy(2)));
         }
 
         @Test
-        void 이미_90_이상이면_기다릴_것이_없다() {
-            assertThat(회복도(1).readyAt()).isNull();
+        @DisplayName("이미 90 이상이면 기다릴 것이 없다")
+        void nullWhenAlreadyNinety() {
+            assertThat(recoveryOf(1).readyAt()).isNull();
         }
 
         @Test
-        void 자극이_없으면_기다릴_것이_없다() {
-            assertThat(회복도(0).readyAt()).isNull();
+        @DisplayName("자극이 없으면 기다릴 것이 없다")
+        void nullWhenNoFatigue() {
+            assertThat(recoveryOf(0).readyAt()).isNull();
         }
     }
 }

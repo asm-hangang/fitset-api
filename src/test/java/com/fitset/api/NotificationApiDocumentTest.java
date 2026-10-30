@@ -20,10 +20,12 @@ import com.fitset.domain.notification.NotificationType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("알림 API 문서")
 class NotificationApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "알림";
@@ -39,7 +41,8 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
             }""";
 
     @Test
-    void 알림_목록_조회() throws Exception {
+    @DisplayName("알림 목록 조회")
+    void getNotifications() throws Exception {
         given(notificationService.getNotifications(LOGIN_USER_ID, 0, 20))
                 .willReturn(new NotificationListResponse(List.of(new NotificationListResponse.NotificationResponse(
                         NOTIFICATION_ID, NotificationType.COMMENT,
@@ -79,7 +82,8 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
                         .build()));
     }
     @Test
-    void 안_읽은_알림_개수_조회() throws Exception {
+    @DisplayName("안 읽은 알림 개수 조회")
+    void getUnreadNotificationCount() throws Exception {
         given(notificationService.getUnreadNotificationCount(LOGIN_USER_ID))
                 .willReturn(new UnreadNotificationCountResponse(3));
 
@@ -94,7 +98,8 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
                         .build()));
     }
     @Test
-    void 알림_읽음() throws Exception {
+    @DisplayName("알림 읽음")
+    void updateNotification() throws Exception {
         mockMvc.perform(patch("/api/v1/notifications/{notificationId}", NOTIFICATION_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -109,7 +114,8 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
                         .build()));
     }
     @Test
-    void 알림_모두_읽음() throws Exception {
+    @DisplayName("알림 모두 읽음")
+    void updateNotifications() throws Exception {
         mockMvc.perform(patch("/api/v1/notifications")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)

@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +43,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("신고 서비스")
 class ReportServiceTest {
 
     private static final String DETAIL = "광고 링크를 반복해서 올립니다";
@@ -61,19 +63,19 @@ class ReportServiceTest {
     private final UUID targetId = UUID.randomUUID();
 
     @BeforeEach
-    void 종목_근육_매핑은_기본으로_비어_있다() {
+    void exerciseMusclesEmptyByDefault() {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
     }
 
-    private void 신고(ReportTargetType targetType) {
+    private void report(ReportTargetType targetType) {
         reportService.createReport(reporter, new CreateReportRequest(targetType, targetId, ReportReason.SPAM, DETAIL));
     }
 
-    private void 처음_신고한다(ReportTargetType targetType) {
+    private void notReportedYet(ReportTargetType targetType) {
         given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, targetType, targetId)).willReturn(false);
     }
 
-    private Report 저장된_신고() {
+    private Report savedReport() {
         ArgumentCaptor<Report> captor = ArgumentCaptor.forClass(Report.class);
         verify(reportRepository).save(captor.capture());
 
@@ -81,9 +83,10 @@ class ReportServiceTest {
     }
 
     @Nested
-    class 사용자는_피드를_신고할_수_있다 {
+    @DisplayName("피드를 신고할 때")
+    class CreateFeedReport {
 
-        private Feed 피드가_있다() {
+        private Feed feedExists() {
             CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
             Workout workout = WorkoutFixture.toWorkout(author, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
@@ -95,62 +98,67 @@ class ReportServiceTest {
         }
 
         @Test
-        void 이미_신고한_피드면_다시_저장하지_않는다() {
+        @DisplayName("이미 신고한 피드면 다시 저장하지 않는다")
+        void doesNotSaveWhenAlreadyReported() {
             given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, ReportTargetType.FEED, targetId))
                     .willReturn(true);
 
-            신고(ReportTargetType.FEED);
+            report(ReportTargetType.FEED);
 
             verify(reportRepository, never()).save(any());
         }
 
         @Test
-        void 존재하지_않는_피드면_FEED_NOT_FOUND_예외() {
-            처음_신고한다(ReportTargetType.FEED);
+        @DisplayName("존재하지 않는 피드면 FEED_NOT_FOUND 예외가 발생한다")
+        void feedNotFoundWhenMissing() {
+            notReportedYet(ReportTargetType.FEED);
             given(feedRepository.findById(targetId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
+            assertThatThrownBy(() -> report(ReportTargetType.FEED))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
         }
 
         @Test
-        void 피드_작성자_프로필이_없으면_USER_NOT_FOUND_예외() {
-            처음_신고한다(ReportTargetType.FEED);
+        @DisplayName("피드 작성자 프로필이 없으면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenAuthorProfileMissing() {
+            notReportedYet(ReportTargetType.FEED);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(FeedFixture.benchFeed(author)));
             given(userProfileRepository.findByUserId(author)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
+            assertThatThrownBy(() -> report(ReportTargetType.FEED))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
         }
 
         @Test
-        void 피드의_운동_기록이_없으면_WORKOUT_NOT_FOUND_예외() {
-            처음_신고한다(ReportTargetType.FEED);
+        @DisplayName("피드의 운동 기록이 없으면 WORKOUT_NOT_FOUND 예외가 발생한다")
+        void workoutNotFoundWhenMissing() {
+            notReportedYet(ReportTargetType.FEED);
             Feed feed = FeedFixture.benchFeed(author);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
             given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
             given(workoutRepository.findByIdAndDeletedAtIsNull(feed.getWorkoutId())).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> 신고(ReportTargetType.FEED))
+            assertThatThrownBy(() -> report(ReportTargetType.FEED))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
         }
 
         @Test
-        void 피드_제목과_내용을_담아_접수_상태로_저장한다() {
-            처음_신고한다(ReportTargetType.FEED);
-            Feed feed = 피드가_있다();
+        @DisplayName("피드 제목과 내용을 담아 접수 상태로 저장한다")
+        void savesAsReceivedWithFeedTitleAndContent() {
+            notReportedYet(ReportTargetType.FEED);
+            Feed feed = feedExists();
             given(userProfileRepository.findByUserId(author))
                     .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
 
-            신고(ReportTargetType.FEED);
+            report(ReportTargetType.FEED);
 
-            Report saved = 저장된_신고();
+            Report saved = savedReport();
             assertThat(saved.getReporterId()).isEqualTo(reporter);
             assertThat(saved.getTargetType()).isEqualTo(ReportTargetType.FEED);
             assertThat(saved.getTargetId()).isEqualTo(targetId);
@@ -165,29 +173,32 @@ class ReportServiceTest {
     }
 
     @Nested
-    class 사용자는_댓글을_신고할_수_있다 {
+    @DisplayName("댓글을 신고할 때")
+    class CreateCommentReport {
 
         @Test
-        void 존재하지_않는_댓글이면_COMMENT_NOT_FOUND_예외() {
-            처음_신고한다(ReportTargetType.COMMENT);
+        @DisplayName("존재하지 않는 댓글이면 COMMENT_NOT_FOUND 예외가 발생한다")
+        void commentNotFoundWhenMissing() {
+            notReportedYet(ReportTargetType.COMMENT);
             given(feedCommentRepository.findById(targetId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> 신고(ReportTargetType.COMMENT))
+            assertThatThrownBy(() -> report(ReportTargetType.COMMENT))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
         }
 
         @Test
-        void 댓글_내용을_담고_제목_없이_저장한다() {
-            처음_신고한다(ReportTargetType.COMMENT);
+        @DisplayName("댓글 내용을 담고 제목 없이 저장한다")
+        void savesCommentContentWithoutTitle() {
+            notReportedYet(ReportTargetType.COMMENT);
             given(feedCommentRepository.findById(targetId))
                     .willReturn(Optional.of(new FeedComment(UUID.randomUUID(), author, FeedFixture.COMMENT_CONTENT)));
             given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
 
-            신고(ReportTargetType.COMMENT);
+            report(ReportTargetType.COMMENT);
 
-            Report saved = 저장된_신고();
+            Report saved = savedReport();
             assertThat(saved.getTargetType()).isEqualTo(ReportTargetType.COMMENT);
             assertThat(saved.getTargetUserId()).isEqualTo(author);
             assertThat(saved.getTargetTitle()).isNull();
@@ -196,21 +207,24 @@ class ReportServiceTest {
     }
 
     @Nested
-    class 사용자는_다른_사용자를_신고할_수_있다 {
+    @DisplayName("다른 사용자를 신고할 때")
+    class CreateUserReport {
 
         @Test
-        void 존재하지_않는_사용자면_USER_NOT_FOUND_예외() {
-            처음_신고한다(ReportTargetType.USER);
+        @DisplayName("존재하지 않는 사용자면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenMissing() {
+            notReportedYet(ReportTargetType.USER);
             given(userProfileRepository.findByUserId(targetId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> 신고(ReportTargetType.USER))
+            assertThatThrownBy(() -> report(ReportTargetType.USER))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
         }
 
         @Test
-        void 자기_자신을_신고하면_REPORT_SELF_NOT_ALLOWED_예외() {
+        @DisplayName("자기 자신을 신고하면 REPORT_SELF_NOT_ALLOWED 예외가 발생한다")
+        void selfNotAllowedWhenReportingSelf() {
             given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, ReportTargetType.USER, reporter))
                     .willReturn(false);
             given(userProfileRepository.findByUserId(reporter)).willReturn(Optional.of(UserProfileFixture.profile(reporter)));
@@ -224,14 +238,15 @@ class ReportServiceTest {
         }
 
         @Test
-        void 제목과_내용_없이_대상_사용자_정보만_담아_저장한다() {
-            처음_신고한다(ReportTargetType.USER);
+        @DisplayName("제목과 내용 없이 대상 사용자 정보만 담아 저장한다")
+        void savesTargetUserOnlyWithoutTitleAndContent() {
+            notReportedYet(ReportTargetType.USER);
             given(userProfileRepository.findByUserId(targetId))
                     .willReturn(Optional.of(UserProfileFixture.profile(targetId, "대상자")));
 
-            신고(ReportTargetType.USER);
+            report(ReportTargetType.USER);
 
-            Report saved = 저장된_신고();
+            Report saved = savedReport();
             assertThat(saved.getTargetType()).isEqualTo(ReportTargetType.USER);
             assertThat(saved.getTargetUserId()).isEqualTo(targetId);
             assertThat(saved.getTargetNickname()).isEqualTo("대상자");
@@ -241,10 +256,12 @@ class ReportServiceTest {
     }
 
     @Nested
-    class 운영진은_신고가_접수되면_슬랙으로_알림을_받는다 {
+    @DisplayName("신고 접수를 알릴 때")
+    class NotifyReportCreated {
 
         @Test
-        void 접수된_신고를_슬랙_웹훅으로_보낸다() {
+        @DisplayName("접수된 신고를 슬랙 웹훅으로 보낸다")
+        void sendsReportToSlackWebhook() {
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
             reportService.notifyReportCreated(report);
