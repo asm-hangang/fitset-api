@@ -25,24 +25,11 @@ import com.fitset.api.ranking.GetWorkoutVolumeRankingUseCase;
 import com.fitset.api.recovery.GetMuscleRecoveriesUseCase;
 import com.fitset.api.report.CreateReportUseCase;
 import com.fitset.api.routine.RoutineService;
-import com.fitset.api.social.block.CreateBlockUseCase;
-import com.fitset.api.social.block.DeleteBlockUseCase;
-import com.fitset.api.social.block.GetBlocksUseCase;
-import com.fitset.api.social.comment.CreateCommentUseCase;
-import com.fitset.api.social.comment.DeleteCommentUseCase;
-import com.fitset.api.social.comment.LikeCommentUseCase;
-import com.fitset.api.social.comment.UnlikeCommentUseCase;
-import com.fitset.api.social.feed.GetFeedsUseCase;
-import com.fitset.api.social.feed.GetUserFeedsUseCase;
-import com.fitset.api.social.feed.LikeFeedUseCase;
-import com.fitset.api.social.feed.UnlikeFeedUseCase;
-import com.fitset.api.social.follow.CreateFollowUseCase;
-import com.fitset.api.social.follow.DeleteFollowUseCase;
-import com.fitset.api.social.follow.GetFollowersUseCase;
-import com.fitset.api.social.follow.GetFollowingsUseCase;
-import com.fitset.api.social.member.GetRecommendedUsersUseCase;
-import com.fitset.api.social.member.GetSocialProfileUseCase;
-import com.fitset.api.social.member.GetUsersUseCase;
+import com.fitset.api.social.block.BlockService;
+import com.fitset.api.social.comment.CommentService;
+import com.fitset.api.social.feed.FeedService;
+import com.fitset.api.social.follow.FollowService;
+import com.fitset.api.social.member.MemberService;
 import com.fitset.api.user.body.BodyWeightService;
 import com.fitset.api.user.option.OptionService;
 import com.fitset.api.user.profile.ProfileService;
@@ -113,41 +100,15 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected CreateReportUseCase createReportUseCase;
     @MockitoBean
-    protected GetFeedsUseCase getFeedsUseCase;
+    protected FeedService feedService;
     @MockitoBean
-    protected GetUserFeedsUseCase getUserFeedsUseCase;
+    protected CommentService commentService;
     @MockitoBean
-    protected CreateCommentUseCase createCommentUseCase;
+    protected MemberService memberService;
     @MockitoBean
-    protected DeleteCommentUseCase deleteCommentUseCase;
+    protected FollowService followService;
     @MockitoBean
-    protected LikeFeedUseCase likeFeedUseCase;
-    @MockitoBean
-    protected UnlikeFeedUseCase unlikeFeedUseCase;
-    @MockitoBean
-    protected LikeCommentUseCase likeCommentUseCase;
-    @MockitoBean
-    protected UnlikeCommentUseCase unlikeCommentUseCase;
-    @MockitoBean
-    protected GetSocialProfileUseCase getSocialProfileUseCase;
-    @MockitoBean
-    protected GetUsersUseCase getUsersUseCase;
-    @MockitoBean
-    protected GetRecommendedUsersUseCase getRecommendedUsersUseCase;
-    @MockitoBean
-    protected CreateFollowUseCase createFollowUseCase;
-    @MockitoBean
-    protected DeleteFollowUseCase deleteFollowUseCase;
-    @MockitoBean
-    protected GetFollowersUseCase getFollowersUseCase;
-    @MockitoBean
-    protected GetFollowingsUseCase getFollowingsUseCase;
-    @MockitoBean
-    protected GetBlocksUseCase getBlocksUseCase;
-    @MockitoBean
-    protected CreateBlockUseCase createBlockUseCase;
-    @MockitoBean
-    protected DeleteBlockUseCase deleteBlockUseCase;
+    protected BlockService blockService;
     @MockitoBean
     protected ProfileService profileService;
     @MockitoBean

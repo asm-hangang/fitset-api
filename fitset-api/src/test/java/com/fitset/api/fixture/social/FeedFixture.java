@@ -1,7 +1,7 @@
 package com.fitset.api.fixture.social;
 
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.social.comment.controller.dto.CreateCommentRequest;
+import com.fitset.api.social.comment.dto.CreateCommentRequest;
 import com.fitset.api.workout.dto.CreateWorkoutRequest;
 import com.fitset.core.domain.social.feed.Feed;
 import com.fitset.core.domain.social.feed.FeedVisibility;
