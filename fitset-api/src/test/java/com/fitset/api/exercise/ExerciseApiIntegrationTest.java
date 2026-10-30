@@ -1,4 +1,4 @@
-package com.fitset.api.exercise.controller;
+package com.fitset.api.exercise;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;

@@ -1,4 +1,4 @@
-package com.fitset.api.exercise.controller;
+package com.fitset.api.exercise;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;

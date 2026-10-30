@@ -14,10 +14,7 @@ import com.fitset.api.auth.login.LoginUseCase;
 import com.fitset.api.auth.login.LogoutUseCase;
 import com.fitset.api.auth.login.RefreshTokenUseCase;
 import com.fitset.api.auth.withdrawal.WithdrawUseCase;
-import com.fitset.api.exercise.GetEquipmentsUseCase;
-import com.fitset.api.exercise.GetExerciseUseCase;
-import com.fitset.api.exercise.GetExercisesUseCase;
-import com.fitset.api.exercise.GetMusclesUseCase;
+import com.fitset.api.exercise.ExerciseService;
 import com.fitset.api.mlmodel.GetLatestModelsUseCase;
 import com.fitset.api.notification.inbox.GetNotificationsUseCase;
 import com.fitset.api.notification.inbox.GetUnreadNotificationCountUseCase;
@@ -106,13 +103,7 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected UpdateConsentsUseCase updateConsentsUseCase;
     @MockitoBean
-    protected GetExercisesUseCase getExercisesUseCase;
-    @MockitoBean
-    protected GetExerciseUseCase getExerciseUseCase;
-    @MockitoBean
-    protected GetMusclesUseCase getMusclesUseCase;
-    @MockitoBean
-    protected GetEquipmentsUseCase getEquipmentsUseCase;
+    protected ExerciseService exerciseService;
     @MockitoBean
     protected GetLatestModelsUseCase getLatestModelsUseCase;
     @MockitoBean
