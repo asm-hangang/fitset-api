@@ -1,13 +1,10 @@
-package com.fitset.api.workout.controller;
+package com.fitset.api.workout;
 
 import com.fitset.api.config.LoginUser;
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.DeleteWorkoutUseCase;
-import com.fitset.api.workout.GetWorkoutUseCase;
-import com.fitset.api.workout.GetWorkoutsUseCase;
-import com.fitset.api.workout.UpdateWorkoutUseCase;
-import com.fitset.api.workout.controller.dto.CreateWorkoutRequest;
-import com.fitset.api.workout.controller.dto.UpdateWorkoutRequest;
+import com.fitset.api.workout.dto.CreateWorkoutRequest;
+import com.fitset.api.workout.dto.UpdateWorkoutRequest;
+import com.fitset.api.workout.dto.WorkoutDetailResponse;
+import com.fitset.api.workout.dto.WorkoutListResponse;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.YearMonth;
@@ -31,15 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class WorkoutController {
 
-    private final GetWorkoutsUseCase getWorkoutsUseCase;
-    private final GetWorkoutUseCase getWorkoutUseCase;
-    private final CreateWorkoutUseCase createWorkoutUseCase;
-    private final UpdateWorkoutUseCase updateWorkoutUseCase;
-    private final DeleteWorkoutUseCase deleteWorkoutUseCase;
+    private final WorkoutService workoutService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts")
-    public GetWorkoutsUseCase.Output getWorkouts(
+    public WorkoutListResponse getWorkouts(
             @LoginUser UUID loginUserId,
             @RequestParam @Nullable YearMonth yearMonth,
             @RequestParam @Nullable UUID routineId,
@@ -47,29 +40,28 @@ public class WorkoutController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return getWorkoutsUseCase.execute(
-                new GetWorkoutsUseCase.Input(loginUserId, yearMonth, routineId, updatedSince, page, limit));
+        return workoutService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, page, limit);
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/{workoutId}")
-    public GetWorkoutUseCase.Output getWorkout(
+    public WorkoutDetailResponse getWorkout(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId
     ) {
-        return getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(loginUserId, workoutId));
+        return workoutService.getWorkout(loginUserId, workoutId);
     }
 
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/workouts")
-    public GetWorkoutUseCase.Output createWorkout(
+    public WorkoutDetailResponse createWorkout(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
-        UUID workoutId = createWorkoutUseCase.execute(request.toInput(loginUserId)).workoutId();
+        UUID workoutId = workoutService.createWorkout(loginUserId, request).workoutId();
 
-        return getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(loginUserId, workoutId));
+        return workoutService.getWorkout(loginUserId, workoutId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -79,7 +71,7 @@ public class WorkoutController {
             @PathVariable UUID workoutId,
             @Valid @RequestBody UpdateWorkoutRequest request
     ) {
-        updateWorkoutUseCase.execute(request.toInput(loginUserId, workoutId));
+        workoutService.updateWorkout(loginUserId, workoutId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -88,6 +80,6 @@ public class WorkoutController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId
     ) {
-        deleteWorkoutUseCase.execute(new DeleteWorkoutUseCase.Input(loginUserId, workoutId));
+        workoutService.deleteWorkout(loginUserId, workoutId);
     }
 }

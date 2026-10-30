@@ -1,8 +1,6 @@
 package com.fitset.api.fixture.workout;
 
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.controller.dto.CreateWorkoutRequest;
-import com.fitset.api.workout.mapper.CreateWorkoutMapper;
+import com.fitset.api.workout.dto.CreateWorkoutRequest;
 import com.fitset.core.domain.exercise.Exercise;
 import com.fitset.core.domain.fixture.exercise.ExerciseFixture;
 import com.fitset.core.domain.social.feed.FeedVisibility;
@@ -29,12 +27,12 @@ public final class WorkoutFixture {
     private WorkoutFixture() {}
 
     /** 막대 40개 중 마지막 칸은 잰 값이 없어 비어 있다. */
-    public static CreateWorkoutUseCase.Input.HeartRate heartRateRequest() {
-        List<CreateWorkoutUseCase.Input.HeartRate.Bar> bars =
-                new ArrayList<>(Collections.nCopies(40, new CreateWorkoutUseCase.Input.HeartRate.Bar(120, 150)));
+    public static CreateWorkoutRequest.HeartRateRequest heartRateRequest() {
+        List<CreateWorkoutRequest.BarRequest> bars =
+                new ArrayList<>(Collections.nCopies(40, new CreateWorkoutRequest.BarRequest(120, 150)));
         bars.set(39, null);
 
-        return new CreateWorkoutUseCase.Input.HeartRate(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+        return new CreateWorkoutRequest.HeartRateRequest(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
     }
 
     public static WorkoutHeartRate heartRate(Workout workout) {
@@ -55,7 +53,7 @@ public final class WorkoutFixture {
             Instant endedAt
     ) {
         return benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt, null,
-                new CreateWorkoutUseCase.Input.Feed(null, FeedVisibility.PUBLIC, false, null));
+                new CreateWorkoutRequest.FeedRequest(null, FeedVisibility.PUBLIC, false, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(
@@ -64,12 +62,12 @@ public final class WorkoutFixture {
             boolean hideWeight
     ) {
         return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, null,
-                new CreateWorkoutUseCase.Input.Feed(null, visibility, hideWeight, null));
+                new CreateWorkoutRequest.FeedRequest(null, visibility, hideWeight, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequestWithHeartRate(UUID exerciseId, boolean hideHeartRate) {
         return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, heartRateRequest(),
-                new CreateWorkoutUseCase.Input.Feed(null, FeedVisibility.PUBLIC, false, hideHeartRate));
+                new CreateWorkoutRequest.FeedRequest(null, FeedVisibility.PUBLIC, false, hideHeartRate));
     }
 
     private static CreateWorkoutRequest benchWorkoutRequest(
@@ -77,13 +75,13 @@ public final class WorkoutFixture {
             UUID exerciseId,
             Instant startedAt,
             Instant endedAt,
-            CreateWorkoutUseCase.Input.HeartRate heartRate,
-            CreateWorkoutUseCase.Input.Feed feed
+            CreateWorkoutRequest.HeartRateRequest heartRate,
+            CreateWorkoutRequest.FeedRequest feed
     ) {
         return new CreateWorkoutRequest(UUID.randomUUID(), routineId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
-                List.of(new CreateWorkoutUseCase.Input.Exercise(exerciseId, List.of(
-                        new CreateWorkoutUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 10, 45, 90),
-                        new CreateWorkoutUseCase.Input.Exercise.Set(new BigDecimal("60.00"), 8, 40, 0)))),
+                List.of(new CreateWorkoutRequest.ExerciseRequest(exerciseId, List.of(
+                        new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
+                        new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
     }
@@ -100,7 +98,7 @@ public final class WorkoutFixture {
             Instant startedAt,
             Instant endedAt
     ) {
-        return toWorkout(benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt).toInput(userId));
+        return toWorkout(userId, benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt));
     }
 
     public static Workout bodyweightWorkoutEntity(UUID userId, Exercise exercise, Instant startedAt, Instant endedAt) {
@@ -109,7 +107,7 @@ public final class WorkoutFixture {
 
     /** 저장된 것처럼 기록과 세트에 id 가 심긴 벤치프레스 기록. */
     public static Workout benchWorkout(UUID userId, UUID workoutId, UUID routineId, UUID exerciseId) {
-        Workout workout = toWorkout(benchWorkoutRequest(routineId, exerciseId).toInput(userId));
+        Workout workout = toWorkout(userId, benchWorkoutRequest(routineId, exerciseId));
         ReflectionTestUtils.setField(workout, "id", workoutId);
         workout.getExercises().forEach(exercise -> exercise.getSets()
                 .forEach(set -> ReflectionTestUtils.setField(set, "id", UUID.randomUUID())));
@@ -118,13 +116,11 @@ public final class WorkoutFixture {
     }
 
     /** 요청의 종목을 모두 중량·횟수 종목으로 보고 저장 직전의 기록 애그리거트로 만든다. */
-    public static Workout toWorkout(CreateWorkoutUseCase.Input input) {
-        List<Exercise> exercises = input.exercises().stream()
-                .map(CreateWorkoutUseCase.Input.Exercise::exerciseId)
-                .distinct()
+    public static Workout toWorkout(UUID userId, CreateWorkoutRequest request) {
+        List<Exercise> exercises = request.exerciseIds().stream()
                 .map(exerciseId -> ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID()))
                 .toList();
 
-        return CreateWorkoutMapper.toWorkout(input, exercises);
+        return request.toWorkout(userId, exercises);
     }
 }

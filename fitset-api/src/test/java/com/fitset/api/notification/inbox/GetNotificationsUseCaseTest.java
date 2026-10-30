@@ -8,8 +8,7 @@ import static org.mockito.Mockito.lenient;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.mapper.CreateWorkoutMapper;
+import com.fitset.api.workout.dto.CreateWorkoutRequest;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.core.domain.exercise.ExerciseMuscles;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
@@ -106,11 +105,10 @@ class GetNotificationsUseCaseTest {
 
         @Test
         void 댓글_알림에는_피드_제목과_댓글_내용이_붙는다() {
-            CreateWorkoutUseCase.Input workoutInput = WorkoutFixture
-                    .benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID()).toInput(recipient);
-            Workout workout = WorkoutFixture.toWorkout(workoutInput);
+            CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
+            Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = CreateWorkoutMapper.toFeed(workoutInput, workout);
+            Feed feed = workoutRequest.toFeed(workout);
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());

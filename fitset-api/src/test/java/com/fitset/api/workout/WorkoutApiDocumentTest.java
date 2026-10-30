@@ -1,8 +1,9 @@
-package com.fitset.api.workout.controller;
+package com.fitset.api.workout;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static java.util.function.Function.identity;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -19,9 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.ApiDocumentTestSupport;
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.GetWorkoutUseCase;
-import com.fitset.api.workout.GetWorkoutsUseCase;
+import com.fitset.api.workout.dto.CreateWorkoutResponse;
+import com.fitset.api.workout.dto.WorkoutDetailResponse;
+import com.fitset.api.workout.dto.WorkoutListResponse;
 import com.fitset.core.domain.exercise.ExerciseType;
 import com.fitset.core.domain.social.feed.FeedVisibility;
 import java.math.BigDecimal;
@@ -45,7 +46,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID BENCH_PRESS_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000201");
     private static final UUID PLANK_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000202");
     private static final UUID FEED_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000b01");
-    private static final GetWorkoutUseCase.Output.Feed.Author AUTHOR = new GetWorkoutUseCase.Output.Feed.Author(
+    private static final WorkoutDetailResponse.AuthorResponse AUTHOR = new WorkoutDetailResponse.AuthorResponse(
             UUID.fromString("0199a1b2-0000-7000-8000-000000000002"), "헬린이", "https://lh3.googleusercontent.com/a/fitset-sample");
     private static final Instant STARTED_AT = Instant.parse("2026-09-27T09:00:00Z");
     private static final Instant ENDED_AT = Instant.parse("2026-09-27T10:00:00Z");
@@ -86,8 +87,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0 이상. 생략하면 0").optional()
     };
 
-    private static final List<GetWorkoutUseCase.Output.HeartRate.Bar> HEART_RATE_BARS =
-            Collections.nCopies(40, new GetWorkoutUseCase.Output.HeartRate.Bar(118, 152));
+    private static final List<WorkoutDetailResponse.BarResponse> HEART_RATE_BARS =
+            Collections.nCopies(40, new WorkoutDetailResponse.BarResponse(118, 152));
     private static final List<Integer> ZONE_SECONDS = List.of(120, 600, 1800, 660, 120);
 
     private static final String WORKOUT_CREATE_BODY =
@@ -188,37 +189,37 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("feed.createdAt").type(STRING).description("피드가 만들어진 시각")
     };
 
-    private static GetWorkoutUseCase.Output workoutDetail() {
-        return new GetWorkoutUseCase.Output(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
-                new GetWorkoutUseCase.Output.Exercise(
+    private static WorkoutDetailResponse workoutDetail() {
+        return new WorkoutDetailResponse(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
+                new WorkoutDetailResponse.ExerciseResponse(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000601"), BENCH_PRESS_ID, "벤치 프레스",
                         ExerciseType.WEIGHT_AND_REPS, 0, List.of(
-                        new GetWorkoutUseCase.Output.Exercise.Set(
+                        new WorkoutDetailResponse.SetResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), 0,
                                 new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true))),
-                new GetWorkoutUseCase.Output.Exercise(
+                new WorkoutDetailResponse.ExerciseResponse(
                         UUID.fromString("0199a1b2-0000-7000-8000-000000000602"), PLANK_ID, "플랭크",
                         ExerciseType.DURATION, 1, List.of(
-                        new GetWorkoutUseCase.Output.Exercise.Set(
+                        new WorkoutDetailResponse.SetResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
                                 null, null, 60, 60, null, false)))),
-                new GetWorkoutUseCase.Output.HeartRate(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
-                new GetWorkoutUseCase.Output.Feed(
+                new WorkoutDetailResponse.HeartRateResponse(134, 192, HEART_RATE_BARS, ZONE_SECONDS),
+                new WorkoutDetailResponse.FeedResponse(
                         FEED_ID, AUTHOR, "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC, false, false,
-                        List.of(new GetWorkoutUseCase.Output.Feed.Muscle(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
-                        List.of(new GetWorkoutUseCase.Output.Feed.Muscle(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
+                        List.of(new WorkoutDetailResponse.MuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000901"), "가슴", 100)),
+                        List.of(new WorkoutDetailResponse.MuscleResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000902"), "삼두", 50)),
                         12, true,
-                        List.of(new GetWorkoutUseCase.Output.Feed.Comment(
+                        List.of(new WorkoutDetailResponse.CommentResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000a01"),
-                                new GetWorkoutUseCase.Output.Feed.Author(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
+                                new WorkoutDetailResponse.AuthorResponse(UUID.fromString("0199a1b2-0000-7000-8000-000000000003"), "득근왕", null),
                                 "대단해요!", 2, false, Instant.parse("2026-09-27T01:00:00Z"))),
                         Instant.parse("2026-09-27T00:40:00Z")));
     }
 
     @Test
     void 운동_기록_목록_조회() throws Exception {
-        given(getWorkoutsUseCase.execute(any()))
-                .willReturn(new GetWorkoutsUseCase.Output(List.of(new GetWorkoutsUseCase.Output.Workout(
+        given(workoutService.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), eq(0), eq(20)))
+                .willReturn(new WorkoutListResponse(List.of(new WorkoutListResponse.WorkoutResponse(
                         WORKOUT_ID, "가슴·삼두 루틴 A", STARTED_AT, ENDED_AT, 300, 3300, 2, new BigDecimal("600.00"),
                         Instant.parse("2026-09-27T10:00:05Z"), null)),
                         false));
@@ -259,7 +260,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 운동_기록_상세_조회() throws Exception {
-        given(getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(LOGIN_USER_ID, WORKOUT_ID))).willReturn(workoutDetail());
+        given(workoutService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", WORKOUT_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -279,8 +280,8 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
     void 운동_기록_저장() throws Exception {
-        given(createWorkoutUseCase.execute(any())).willReturn(new CreateWorkoutUseCase.Output(WORKOUT_ID));
-        given(getWorkoutUseCase.execute(new GetWorkoutUseCase.Input(LOGIN_USER_ID, WORKOUT_ID))).willReturn(workoutDetail());
+        given(workoutService.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(new CreateWorkoutResponse(WORKOUT_ID));
+        given(workoutService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer())

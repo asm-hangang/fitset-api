@@ -2,8 +2,7 @@ package com.fitset.api;
 
 import com.fitset.api.config.ReferenceDataEtagFilter;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.mapper.CreateWorkoutMapper;
+import com.fitset.api.workout.dto.CreateWorkoutRequest;
 import com.fitset.core.domain.appconfig.AppConfigRepository;
 import com.fitset.core.domain.auth.account.UserRepository;
 import com.fitset.core.domain.auth.admin.AdminAccountRepository;
@@ -181,19 +180,17 @@ public abstract class ApiIntegrationTestSupport {
     }
 
     protected UUID saveBenchFeed(UUID userId, Exercise bench, FeedVisibility visibility, boolean hideWeight) {
-        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight)
-                .toInput(userId);
-        Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(input));
-        return feedRepository.save(CreateWorkoutMapper.toFeed(input, workout)).getId();
+        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight);
+        Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
+        return feedRepository.save(request.toFeed(workout)).getId();
     }
 
     /** 워치 심박 요약과 공개 피드를 함께 심는다. 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든다. */
     protected UUID saveBenchWorkoutWithHeartRate(UUID userId, Exercise exercise, boolean hideHeartRate) {
-        CreateWorkoutUseCase.Input input = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate)
-                .toInput(userId);
-        Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(input));
-        CreateWorkoutMapper.toHeartRate(input, workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(CreateWorkoutMapper.toFeed(input, workout));
+        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
+        Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
+        request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
+        feedRepository.save(request.toFeed(workout));
         return workout.getId();
     }
 }

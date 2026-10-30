@@ -10,8 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.fixture.social.FeedFixture;
 import com.fitset.api.fixture.workout.WorkoutFixture;
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.mapper.CreateWorkoutMapper;
+import com.fitset.api.workout.dto.CreateWorkoutRequest;
 import com.fitset.core.domain.common.exception.custom.FitsetErrorResponseException;
 import com.fitset.core.domain.common.exception.errorcode.ClientErrorCode;
 import com.fitset.core.domain.exercise.ExerciseMuscleRepository;
@@ -86,11 +85,10 @@ class CreateReportUseCaseTest {
     class 사용자는_피드를_신고할_수_있다 {
 
         private Feed 피드가_있다() {
-            CreateWorkoutUseCase.Input workoutInput = WorkoutFixture
-                    .benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID()).toInput(author);
-            Workout workout = WorkoutFixture.toWorkout(workoutInput);
+            CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
+            Workout workout = WorkoutFixture.toWorkout(author, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = CreateWorkoutMapper.toFeed(workoutInput, workout);
+            Feed feed = workoutRequest.toFeed(workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
             given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
 

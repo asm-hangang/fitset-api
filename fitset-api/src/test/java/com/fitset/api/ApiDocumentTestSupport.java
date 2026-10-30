@@ -59,11 +59,7 @@ import com.fitset.api.user.option.UpdateSettingUseCase;
 import com.fitset.api.user.profile.CreateProfileUseCase;
 import com.fitset.api.user.profile.GetProfileUseCase;
 import com.fitset.api.user.profile.UpdateProfileUseCase;
-import com.fitset.api.workout.CreateWorkoutUseCase;
-import com.fitset.api.workout.DeleteWorkoutUseCase;
-import com.fitset.api.workout.GetWorkoutUseCase;
-import com.fitset.api.workout.GetWorkoutsUseCase;
-import com.fitset.api.workout.UpdateWorkoutUseCase;
+import com.fitset.api.workout.WorkoutService;
 import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import com.fitset.core.infra.jwt.JwtProvider;
 import java.util.UUID;
@@ -198,15 +194,7 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected UpdateSettingUseCase updateSettingUseCase;
     @MockitoBean
-    protected GetWorkoutsUseCase getWorkoutsUseCase;
-    @MockitoBean
-    protected GetWorkoutUseCase getWorkoutUseCase;
-    @MockitoBean
-    protected CreateWorkoutUseCase createWorkoutUseCase;
-    @MockitoBean
-    protected UpdateWorkoutUseCase updateWorkoutUseCase;
-    @MockitoBean
-    protected DeleteWorkoutUseCase deleteWorkoutUseCase;
+    protected WorkoutService workoutService;
     @MockitoBean
     protected RoutineService routineService;
 
