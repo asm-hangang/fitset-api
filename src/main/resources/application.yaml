@@ -1,0 +1,114 @@
+server:
+  # SIGTERM 을 받으면 진행 중인 요청을 마치고 종료한다.
+  # 롤링 업데이트마다 처리 중이던 요청이 끊기는 것을 막는다.
+  shutdown: graceful
+
+  # ALB 가 TLS 를 끊고 여기까지는 평문 HTTP 로 온다. 이 설정이 없으면 앱이 자기 스킴을
+  # http 로 알아, 생성하는 절대 URL 이 전부 http 가 된다 — Swagger UI 가 https 페이지에서
+  # http 요청을 쏴 브라우저가 Mixed Content 로 차단한다.
+  #
+  # X-Forwarded-* 를 무조건 신뢰하는 설정이라, 앱에 프록시를 거치지 않고 닿을 수 있으면
+  # 클라이언트가 스킴을 속일 수 있다. 여기서는 보안그룹이 8080 을 ALB 보안그룹에서 온
+  # 것만 받으므로 프록시 말고는 도달 경로가 없다.
+  forward-headers-strategy: framework
+
+  # 응답을 gzip 으로 내린다. 종목 목록(206개)이 비압축 129KB 인데 압축하면 8KB 로 줄고,
+  # ALB 는 압축을 하지 않으므로 여기서 하지 않으면 압축 지점이 없다.
+  # 참조 데이터에 붙는 ETag 를 약한 것으로 쓰는 이유도 이 설정 때문이다(ReferenceDataEtagFilter).
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 1KB
+
+spring:
+  application:
+    name: fitset-api
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
+  servlet:
+    multipart:
+      # 관리자 썸네일 업로드 상한. 넘으면 413.
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+  lifecycle:
+    # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
+    timeout-per-shutdown-phase: 20s
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        # 시각 컬럼을 JVM 기본 시간대가 아니라 항상 UTC 로 읽고 쓴다.
+        # 달력 집계가 SQL 에서 started_at 에 KST 오프셋을 더하므로, 저장된 값이 UTC 여야 서버 시간대와 무관하게 같은 날짜로 묶인다.
+        jdbc:
+          time_zone: UTC
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
+
+fitset:
+  media:
+    base-url: ${MEDIA_BASE_URL:}   # 종목 미디어 CDN. 미설정 시 기동을 막는다(로컬은 application-local.yaml 기본값).
+    bucket: fitset-exercise-media   # 위 CDN 의 원본 버킷. 관리자가 올린 썸네일을 여기에 새 키로 넣는다(dev·prod 공용이라 덮어쓰지 않는다).
+  jwt:
+    # RS256 서명용 개인키(PKCS#8 PEM)·keyId. prod는 배포 환경이 시크릿으로 주입.
+    # 미주입 시 로컬·테스트는 기동 시 키페어를 생성하고, dev·prod 는 기동을 막는다.
+    private-key: ${JWT_PRIVATE_KEY:}
+    key-id: ${JWT_KEY_ID:}
+    access-token-ttl: PT15M
+    refresh-token-ttl: P30D
+  oauth:
+    kakao:
+      user-info-uri: https://kapi.kakao.com/v2/user/me
+      unlink-uri: https://kapi.kakao.com/v1/user/unlink
+      admin-key: ${KAKAO_ADMIN_KEY:}   # 탈퇴 시 연결 끊기용. 미설정 시 로컬·테스트는 연결 끊기 생략, dev·prod 는 기동을 막는다.
+    google:
+      certs-uri: https://www.googleapis.com/oauth2/v3/certs
+      client-id: ${GOOGLE_CLIENT_ID:}   # id token aud 검증용(공개 식별자). 미설정 시 로컬·테스트는 aud 검증 생략, dev·prod 는 기동을 막는다.
+    apple:
+      certs-uri: https://appleid.apple.com/auth/keys
+      token-uri: https://appleid.apple.com/auth/token
+      revoke-uri: https://appleid.apple.com/auth/revoke
+      client-ids: ${APPLE_CLIENT_IDS:}   # identity token aud 검증용. iOS 번들 id(안드로이드면 Services ID)를 쉼표로 나열. 첫 항목이 authorization code 교환·revoke 의 client_id. 미설정 시 로컬·테스트는 aud 검증 생략, dev·prod 는 기동을 막는다.
+      team-id: ${APPLE_TEAM_ID:}   # Sign in with Apple 키의 Team ID. 탈퇴 시 revoke 용 client_secret(ES256) 서명에 쓴다.
+      key-id: ${APPLE_KEY_ID:}   # 같은 키의 Key ID.
+      private-key: ${APPLE_PRIVATE_KEY:}   # 같은 키의 .p8 내용(PKCS#8 PEM). 셋 중 하나라도 비면 로컬·테스트는 코드 교환·revoke 생략, dev·prod 는 기동을 막는다.
+  slack:
+    error-webhook-url: ${SLACK_ERROR_WEBHOOK_URL:}   # 500 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
+    report-webhook-url: ${SLACK_REPORT_WEBHOOK_URL:}   # 신고 접수 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
+  firebase:
+    service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략.
+  ml-model:
+    server-base-url: ${ML_SERVER_BASE_URL:}   # 최신 모델을 묻는 ml-server. 미설정 시 기동을 막는다(로컬은 application-local.yaml).
+    env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다.
+    classifier-bucket: fitset-models
+    phase-bucket: fitset-phase-models
+
+# Swagger UI 는 문서 테스트가 만든 정적 스펙(static/api/docs/openapi3.yaml)만 보여 준다.
+# UI 설정(/api/v3/api-docs/swagger-config)이 api-docs 아래 있어 끄지 못하므로, 자동 생성 스펙은 어떤 경로도 담지 않게 둔다.
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  paths-to-match: /api/docs
+  swagger-ui:
+    path: /api/swagger-ui.html
+    url: /api/docs/openapi3.yaml
+
+management:
+  # API 와 같은 8080 에 둔다. ALB 리스너 규칙이 /actuator 를 404 로 끊으므로
+  # 밖으로 나가지 않는다 — 포트를 가르면 배포 구성만 복잡해진다.
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      # /actuator/health/liveness · /actuator/health/readiness 를 나눠 노출한다.
+      # 두 그룹 모두 애플리케이션 상태만 보고 DB 는 보지 않는다 — DB 는 모든 인스턴스가
+      # 같은 대상을 보므로, readiness 에 넣으면 순단에 전체가 한꺼번에 트래픽에서 빠진다.
+      probes:
+        enabled: true

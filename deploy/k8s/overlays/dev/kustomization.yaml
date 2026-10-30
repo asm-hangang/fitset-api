@@ -3,19 +3,12 @@ kind: Kustomization
 namespace: fitset-dev
 resources:
   - ../../base
-  - ../../admin
   - externalsecret.yaml
-  - externalsecret-admin.yaml
   - ingress.yaml
 patches:
   - path: patch-deployment.yaml
-  - path: patch-admin-deployment.yaml
-# IMAGE_TAG 는 CD 가 커밋 SHA 로 치환한다(patch-*.yaml 의 DD_VERSION 도 같이).
-# 관리자 이미지는 같은 ECR 저장소에 admin- 접두어 태그로 올린다.
+# IMAGE_TAG 는 CD 가 커밋 SHA 로 치환한다(patch-deployment.yaml 의 DD_VERSION 도 같이).
 images:
   - name: fitset-api
     newName: 729743892772.dkr.ecr.ap-northeast-2.amazonaws.com/fitset-api
     newTag: IMAGE_TAG
-  - name: fitset-admin
-    newName: 729743892772.dkr.ecr.ap-northeast-2.amazonaws.com/fitset-api
-    newTag: admin-IMAGE_TAG
