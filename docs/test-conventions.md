@@ -141,7 +141,7 @@ class ExerciseApiIntegrationTest {
 
 ### 리포지토리 쿼리 (슬라이스)
 
-리포지토리 쿼리는 `fitset-core:domain` 에서 `@DataJpaTest` 로 따로 검증한다. 앱 컨텍스트 없이 JPA 만 띄우고, DB 는 운영과 같은 **MySQL 8.4.10 컨테이너**(Testcontainers)다.
+리포지토리 쿼리는 `@DataJpaTest` 로 따로 검증한다. 앱 컨텍스트 없이 JPA 만 띄우고, DB 는 운영과 같은 **MySQL 8.4.10 컨테이너**(Testcontainers)다.
 
 - `RepositoryTestSupport` 를 상속한다(`@DataJpaTest` + QueryDSL 리포지토리·`JPAQueryFactory` `@Import`, `em` 주입). 테스트마다 트랜잭션 롤백으로 격리된다.
 - 컨테이너는 JDBC URL(`jdbc:tc:mysql:8.4.10:///fitset?TC_DAEMON=true&TC_TMPFS=...`)로 띄운다. 한 테스트 JVM 이 컨테이너 하나를 나눠 쓴다. 로컬에서 돌리려면 Docker 가 켜져 있어야 한다.
@@ -159,10 +159,10 @@ class ExerciseApiIntegrationTest {
 
 - 클래스명: 단위·리포지토리 슬라이스 `{대상}Test`, 통합 `{대상}IntegrationTest`, 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 단위·통합: 엔티티·리포지토리는 `com.fitset.core.domain.<feature>[.<하위 패키지>]`(`social.feed`), 나머지는 프로덕션 패키지 그대로 — 서비스·컨트롤러(통합·문서) 테스트는 feature 패키지(`com.fitset.api.routine`, 하위 패키지가 있으면 `com.fitset.api.social.feed`, 관리자는 `com.fitset.admin.report`), 요청 record 테스트는 그 아래 `dto`, 공유 규칙 서비스 테스트는 `service`
-  - 모듈도 대상 클래스를 따른다. 엔티티 단위·리포지토리 슬라이스 테스트는 `fitset-core:domain`, infra 단위 테스트는 `fitset-core:infra`, 컨텍스트를 띄우는 통합·문서 테스트는 그 API 가 사는 실행 모듈(`fitset-api`·`fitset-admin`)에 둔다. 두 실행 모듈은 각자 `ApiIntegrationTestSupport`·`ApiDocumentTestSupport` 를 갖는다
-- 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 실행 모듈을 넘나드는 테스트는 만들 수 없다. 읽는 쪽 테스트가 리포지토리로 상태를 직접 심는다(`appConfigRepository.save(AppConfigFixture.config(...))`)
-  - 픽스처: 엔티티만 만들면 `com.fitset.core.domain.fixture.<feature>`, 요청 record 를 쓰면 `com.fitset.api.fixture.<feature>` (§5)
+  - 엔티티·서비스·공유 규칙 서비스·리포지토리 테스트는 `com.fitset.domain.<도메인>[.<하위 패키지>]`(`domain.routine`·`domain.social.feed`), 컨트롤러(통합·문서) 테스트는 진입점 패키지(`com.fitset.api`·`com.fitset.admin`), 요청 record 테스트는 그 아래 `dto`, 설정·인증·외부 연동 테스트는 `com.fitset.global.*`
+  - 앱과 관리자는 각자 `ApiIntegrationTestSupport`·`ApiDocumentTestSupport` 를 갖는다(`com.fitset.api`·`com.fitset.admin`). 같은 애플리케이션(`FitsetApplication`)을 띄우지만 문서 테스트가 목으로 바꾸는 서비스가 다르다
+- 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 진입점을 넘나드는 테스트는 만들지 않는다. 읽는 쪽 테스트가 리포지토리로 상태를 직접 심는다(`appConfigRepository.save(AppConfigFixture.config(...))`)
+  - 픽스처: 도메인마다 `com.fitset.fixture.<도메인>` 한 곳 (§5)
 - **`@DisplayName`은 쓰지 않는다.** 대신 **메서드명·중첩 클래스명을 한글**로 적어 의도를 드러낸다(공백 대신 `_`).
 - **`@Nested`로 유저스토리를 묶는다.** 중첩 클래스명은 `사용자는_..._할_수_있다`(관리자는 `관리자는_...`), 그 하위 `@Test`는 각 케이스(성공·실패)를 한글 메서드명으로 둔다. 서비스 테스트는 공개 메서드 하나가 `@Nested` 하나이고, 그 메서드만 쓰는 준비 헬퍼(`같은_clientId_로_이미_저장된_루틴이_있다`)와 요청 record 는 `@Nested` 안에 둔다. 여러 `@Nested` 가 쓰는 것만 클래스 필드·메서드로 올린다.
 - 테스트 메서드명은 **조건과 기대결과**가 드러나게: `존재하지_않는_루틴이면_ROUTINE_NOT_FOUND_예외`.
@@ -199,8 +199,7 @@ class RoutineServiceTest {
 
 반복되는 테스트 데이터는 픽스처로 모아 재사용한다. **엔티티를 만드는 일은 픽스처가, 저장은 리포지토리의 `save` 가 맡는다.**
 
-- **위치**: 엔티티만 만드는 픽스처는 `fitset-core:domain` 의 `testFixtures` 소스셋(`com.fitset.core.domain.fixture.<도메인>`)에, 요청 record 를 쓰는 픽스처는 그 실행 모듈의 `src/test`(`com.fitset.api.fixture.<도메인>`·`com.fitset.admin.fixture.<도메인>`)에 둔다. core 모듈은 실행 모듈의 클래스를, 실행 모듈은 서로의 클래스를 볼 수 없어서다. core 픽스처는 앱의 요청 record 대신 엔티티 생성자와 루트의 `addXxx(...)` 로 같은 상태를 만들고(`WorkoutFixture.benchWorkout`), `fitset-admin` 테스트도 이것을 쓴다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
-- **`fitset-api` 테스트는 `testFixtures(project(':fitset-core:domain'))` 로 엔티티 픽스처를 함께 쓴다.** 같은 픽스처를 두 소스셋에 복사하지 않는다.
+- **위치**: 도메인마다 `com.fitset.fixture.<도메인>` 에 `XxxFixture` 하나. 요청 record(`benchWorkoutRequest`)와 저장 전 엔티티(`benchWorkoutEntity`)와 id 가 심긴 엔티티(`benchWorkout`)를 한 클래스가 만든다. 엔티티·리포지토리·서비스·통합·관리자 테스트가 같은 픽스처를 쓴다. 단위·통합 어느 쪽에서도 쓰므로 `unit`·`integration` 아래 두지 않는다.
 - **`XxxFixture`는 저장하지 않는다.** `EntityManager`·리포지토리를 받지 않는다. 엔티티나 요청 record 를 만들어 돌려주므로 컨텍스트를 띄우지 않는 단위 테스트에서도 그대로 쓸 수 있다. 저장 전 엔티티를 돌려주는 메서드는 `xxxEntity`(`ExerciseFixture.benchPressEntity`·`RoutineFixture.chestTemplateEntity`)로 이름 짓는다.
 - **시드는 리포지토리로 저장한다.** `UUID feedId = feedRepository.save(...).getId()`, `followRepository.save(new Follow(me, other))`. 타입이 맞지 않으면 컴파일러가 잡고, 엔티티·연관이 바뀌면 시드도 같이 따라온다. 테스트 본문에서 `em.persist(...)` 를 쓰지 않고, 저장만 하는 `XxxPersister` 도 두지 않는다.
 - **저장할 리포지토리는 테스트 기반 클래스가 주입해 둔다.** `RepositoryTestSupport`(core 슬라이스)·`ApiIntegrationTestSupport`(앱·관리자 통합)가 시드에 쓰는 리포지토리를 `protected` 로 갖는다. 테스트 클래스가 같은 리포지토리를 다시 `@Autowired` 하지 않는다.
@@ -235,28 +234,25 @@ followRepository.save(new Follow(ownerId, friendId));
 ```
 
 ```
-fitset-core/domain/src/
-├── test/java/com/fitset/core/domain/workout/
-│   └── WorkoutExerciseSetTest.java              // 엔티티 단위(1RM 환산)
-└── testFixtures/java/com/fitset/core/domain/fixture/  // 엔티티만 만드는 픽스처 — 실행 모듈 테스트도 쓴다
-    └── exercise/
-        └── ExerciseFixture.java                 // 만들기만 — EntityManager·리포지토리를 받지 않는다
-
-fitset-api/src/test/java/com/fitset/api/
-├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer·시드용 리포지토리·saveBenchPress
-├── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 모든 서비스 @MockitoBean
-├── workout/                                     // 대상 클래스와 같은 패키지 — 컨트롤러·서비스·통합·문서가 한 폴더
-│   ├── WorkoutServiceTest.java                  // 서비스 단위 — 목 + 흐름 분기, API 마다 @Nested
-│   ├── WorkoutApiIntegrationTest.java           // 통합
-│   ├── WorkoutApiDocumentTest.java              // 문서
+src/test/java/com/fitset
+├── api/
+│   ├── ApiIntegrationTestSupport.java               // @SpringBootTest 셋업·MockMvc·bearer·시드용 리포지토리·saveBenchPress
+│   ├── ApiDocumentTestSupport.java                  // 문서 테스트 셋업 — 앱 서비스 전부 @MockitoBean
+│   ├── WorkoutApiIntegrationTest.java               // 통합 — 컨트롤러와 같은 패키지
+│   ├── WorkoutApiDocumentTest.java                  // 문서
 │   └── dto/
-│       └── CreateWorkoutRequestTest.java        // 요청 계약
-├── social/feed/
-│   └── service/
-│       └── FeedVisibilityServiceTest.java       // 공유 규칙 서비스 단위
-└── fixture/                                     // 요청 record 를 쓰는 픽스처
-    └── workout/
-        └── WorkoutFixture.java
+│       └── CreateWorkoutRequestTest.java            // 요청 계약
+├── admin/                                           // 관리자 — 같은 모양
+├── domain/workout/
+│   ├── WorkoutServiceTest.java                      // 서비스 단위 — 목 + 흐름 분기, API 마다 @Nested
+│   ├── WorkoutExerciseSetTest.java                  // 엔티티 단위(1RM 환산)
+│   └── WorkoutRepositoryTest.java                   // 리포지토리 슬라이스(@DataJpaTest)
+├── domain/social/feed/
+│   └── FeedVisibilityServiceTest.java               // 공유 규칙 서비스 단위
+├── fixture/workout/
+│   └── WorkoutFixture.java                          // 요청 record·엔티티를 만드는 픽스처 — EntityManager·리포지토리를 받지 않는다
+└── global/security/
+    └── JwtProviderTest.java                         // 설정·인증·외부 연동 단위
 ```
 
 **테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration` 으로 먼저 나누지 않는다 — 종류는 클래스 이름(`XxxTest`·`XxxApiIntegrationTest`)이 이미 말해준다. 픽스처만 도메인별 `fixture/` 에 따로 모인다.
