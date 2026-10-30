@@ -1,0 +1,129 @@
+package com.fitset.api.user.profile;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put;
+import static org.springframework.restdocs.payload.JsonFieldType.NUMBER;
+import static org.springframework.restdocs.payload.JsonFieldType.STRING;
+import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.epages.restdocs.apispec.ResourceSnippetParameters;
+import com.fitset.api.ApiDocumentTestSupport;
+import com.fitset.api.user.profile.dto.CreateUserProfileResponse;
+import com.fitset.api.user.profile.dto.UserProfileResponse;
+import com.fitset.core.domain.user.profile.Gender;
+import com.fitset.core.domain.user.profile.Level;
+import com.fitset.core.domain.user.profile.WorkoutGoal;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+class ProfileApiDocumentTest extends ApiDocumentTestSupport {
+
+    private static final String TAG = "사용자";
+    private static final UUID PROFILE_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000801");
+
+    private static final String GENDER_DESCRIPTION = "성별 (MALE·FEMALE)";
+    private static final String WORKOUT_GOAL_DESCRIPTION = "운동 목표 (HYPERTROPHY·STRENGTH·WEIGHT_LOSS·ENDURANCE)";
+    private static final String LEVEL_DESCRIPTION = "운동 수준 (BEGINNER·INTERMEDIATE·ADVANCED)";
+
+    @Test
+    void 내_프로필_조회() throws Exception {
+        given(profileService.getProfile(LOGIN_USER_ID))
+                .willReturn(new UserProfileResponse(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
+                        Gender.MALE, LocalDate.parse("1998-03-15"), new BigDecimal("175.5"),
+                        WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
+
+        mockMvc.perform(get("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("user-profile-get", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("내 프로필 조회")
+                        .description("로그인 사용자의 프로필을 반환한다. 없으면 404(온보딩 미완료).")
+                        .responseFields(
+                                fieldWithPath("id").type(STRING).description("프로필 ID"),
+                                fieldWithPath("nickname").type(STRING).description("닉네임"),
+                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL"),
+                                fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION),
+                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd)"),
+                                fieldWithPath("height").type(NUMBER).description("키(cm)"),
+                                fieldWithPath("workoutGoal").type(STRING).description(WORKOUT_GOAL_DESCRIPTION),
+                                fieldWithPath("level").type(STRING).description(LEVEL_DESCRIPTION))
+                        .build()));
+    }
+
+    @Test
+    void 프로필_생성() throws Exception {
+        given(profileService.createProfile(eq(LOGIN_USER_ID), any())).willReturn(new CreateUserProfileResponse(PROFILE_ID));
+
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nickname": "인화",
+                                  "profileImageUrl": "https://example.com/profile/inhwa.jpg",
+                                  "gender": "MALE",
+                                  "birthDate": "1998-03-15",
+                                  "height": 175.5,
+                                  "weight": 72.3,
+                                  "workoutGoal": "HYPERTROPHY",
+                                  "level": "INTERMEDIATE"
+                                }"""))
+                .andExpect(status().isCreated())
+                .andDo(document("user-profile-create", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("프로필 생성(온보딩)")
+                        .description("온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 함께 받은 체중은 지금 시각의 체중 기록으로 남긴다. 1:1 이므로 이미 존재하면 409.")
+                        .requestFields(
+                                fieldWithPath("nickname").type(STRING).description("닉네임. 필수(공백 불가)"),
+                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
+                                fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
+                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수"),
+                                fieldWithPath("height").type(NUMBER).description("키(cm). 필수"),
+                                fieldWithPath("weight").type(NUMBER).description("체중(kg). 필수, 0 초과"),
+                                fieldWithPath("workoutGoal").type(STRING).description(WORKOUT_GOAL_DESCRIPTION + ". 필수"),
+                                fieldWithPath("level").type(STRING).description(LEVEL_DESCRIPTION + ". 필수"))
+                        .responseFields(fieldWithPath("profileId").type(STRING).description("만들어진 프로필 ID"))
+                        .build()));
+    }
+
+    @Test
+    void 프로필_수정() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nickname": "인화",
+                                  "profileImageUrl": "https://example.com/profile/inhwa.jpg",
+                                  "gender": "MALE",
+                                  "birthDate": "1998-03-15",
+                                  "height": 176.0,
+                                  "workoutGoal": "STRENGTH",
+                                  "level": "ADVANCED"
+                                }"""))
+                .andExpect(status().isNoContent())
+                .andDo(document("user-profile-update", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("프로필 수정")
+                        .description("프로필 전체를 교체한다. 체중은 받지 않는다(체중 기록 API 로 남긴다). 본문 없이 204 로 답한다.")
+                        .requestFields(
+                                fieldWithPath("nickname").type(STRING).description("닉네임. 필수(공백 불가)"),
+                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
+                                fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
+                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수"),
+                                fieldWithPath("height").type(NUMBER).description("키(cm). 필수"),
+                                fieldWithPath("workoutGoal").type(STRING).description(WORKOUT_GOAL_DESCRIPTION + ". 필수"),
+                                fieldWithPath("level").type(STRING).description(LEVEL_DESCRIPTION + ". 필수"))
+                        .build()));
+    }
+}

@@ -46,16 +46,9 @@ import com.fitset.api.social.follow.GetFollowingsUseCase;
 import com.fitset.api.social.member.GetRecommendedUsersUseCase;
 import com.fitset.api.social.member.GetSocialProfileUseCase;
 import com.fitset.api.social.member.GetUsersUseCase;
-import com.fitset.api.user.body.CreateBodyWeightHistoryUseCase;
-import com.fitset.api.user.body.DeleteBodyWeightHistoryUseCase;
-import com.fitset.api.user.body.GetBodyWeightHistoriesUseCase;
-import com.fitset.api.user.option.GetAvoidedMusclesUseCase;
-import com.fitset.api.user.option.GetSettingUseCase;
-import com.fitset.api.user.option.UpdateAvoidedMusclesUseCase;
-import com.fitset.api.user.option.UpdateSettingUseCase;
-import com.fitset.api.user.profile.CreateProfileUseCase;
-import com.fitset.api.user.profile.GetProfileUseCase;
-import com.fitset.api.user.profile.UpdateProfileUseCase;
+import com.fitset.api.user.body.BodyWeightService;
+import com.fitset.api.user.option.OptionService;
+import com.fitset.api.user.profile.ProfileService;
 import com.fitset.api.workout.WorkoutService;
 import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import com.fitset.core.infra.jwt.JwtProvider;
@@ -165,25 +158,11 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected DeleteBlockUseCase deleteBlockUseCase;
     @MockitoBean
-    protected GetProfileUseCase getProfileUseCase;
+    protected ProfileService profileService;
     @MockitoBean
-    protected CreateProfileUseCase createProfileUseCase;
+    protected BodyWeightService bodyWeightService;
     @MockitoBean
-    protected UpdateProfileUseCase updateProfileUseCase;
-    @MockitoBean
-    protected CreateBodyWeightHistoryUseCase createBodyWeightHistoryUseCase;
-    @MockitoBean
-    protected GetBodyWeightHistoriesUseCase getBodyWeightHistoriesUseCase;
-    @MockitoBean
-    protected DeleteBodyWeightHistoryUseCase deleteBodyWeightHistoryUseCase;
-    @MockitoBean
-    protected GetAvoidedMusclesUseCase getAvoidedMusclesUseCase;
-    @MockitoBean
-    protected UpdateAvoidedMusclesUseCase updateAvoidedMusclesUseCase;
-    @MockitoBean
-    protected GetSettingUseCase getSettingUseCase;
-    @MockitoBean
-    protected UpdateSettingUseCase updateSettingUseCase;
+    protected OptionService optionService;
     @MockitoBean
     protected WorkoutService workoutService;
     @MockitoBean
