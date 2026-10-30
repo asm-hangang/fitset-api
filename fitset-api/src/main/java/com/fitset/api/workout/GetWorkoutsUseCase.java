@@ -59,12 +59,9 @@ public class GetWorkoutsUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         PageQuery pageQuery = PageQuery.of(input.page(), input.limit());
-        WorkoutMonth month = monthOf(input.yearMonth());
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
-                input.loginUserId(), month, input.routineId(), input.updatedSince(), pageQuery);
-
-        List<UUID> routineIds = linkedRoutineIdsOf(workouts);
-        List<Routine> routines = routineRepository.findAllByIdIn(routineIds);
+                input.loginUserId(), monthOf(input.yearMonth()), input.routineId(), input.updatedSince(), pageQuery);
+        List<Routine> routines = routineRepository.findAllByIdIn(linkedRoutineIdsOf(workouts));
 
         return GetWorkoutsMapper.toOutput(workouts, routines);
     }

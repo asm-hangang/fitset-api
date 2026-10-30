@@ -56,8 +56,7 @@ public class GetMuscleRecoveriesUseCase {
 
         List<ExerciseLoad> loads = workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
                 input.loginUserId(), window.from(), window.to());
-        List<UUID> exerciseIds = exerciseIdsOf(loads);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(loads));
 
         UserProfile profile = userProfileRepository.getMyProfile(input.loginUserId());
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());

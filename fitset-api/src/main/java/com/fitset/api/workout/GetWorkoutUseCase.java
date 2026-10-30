@@ -171,8 +171,6 @@ public class GetWorkoutUseCase {
 
         Output.Feed feedOutput = feedOf(feed, workout, input.loginUserId());
 
-        boolean weightHidden = weightHiddenFrom(feed, input.loginUserId());
-
         return GetWorkoutMapper.toOutput(
                 workout,
                 exercises,
@@ -180,7 +178,7 @@ public class GetWorkoutUseCase {
                 bodyWeight,
                 heartRate,
                 feedOutput,
-                weightHidden,
+                weightHiddenFrom(feed, input.loginUserId()),
                 input.loginUserId());
     }
 

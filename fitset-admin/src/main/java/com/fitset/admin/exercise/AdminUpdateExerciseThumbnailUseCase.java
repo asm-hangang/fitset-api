@@ -30,9 +30,9 @@ public class AdminUpdateExerciseThumbnailUseCase {
     public void execute(Input input) {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
 
-        ImageType type = ImageType.fromContentType(input.contentType());
         String previousKey = exercise.getThumbnailKey();
-        String thumbnailKey = mediaStorage.upload(DIRECTORY, type, input.content());
+        String thumbnailKey = mediaStorage.upload(
+                DIRECTORY, ImageType.fromContentType(input.contentType()), input.content());
         exercise.changeThumbnail(thumbnailKey);
 
         exerciseRepository.save(exercise);

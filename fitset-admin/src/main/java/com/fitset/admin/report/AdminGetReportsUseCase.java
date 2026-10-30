@@ -58,13 +58,14 @@ public class AdminGetReportsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Report> reports = reportRepository.findPageByStatus(input.status(), pageRequest);
-
-        List<UUID> reporterIds = reporterIdsOf(reports);
-        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
+        Slice<Report> reports = reportRepository.findPageByStatus(input.status(), getPageRequest(input));
+        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIdsOf(reports));
 
         return AdminGetReportsMapper.toOutput(reports, reporterProfiles);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> reporterIdsOf(Slice<Report> reports) {

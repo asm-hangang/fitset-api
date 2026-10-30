@@ -48,16 +48,19 @@ public class GetUsersUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(input.loginUserId());
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameContaining(
-                input.nickname().strip(), input.loginUserId(), unreachableUserIds, pageRequest);
+                input.nickname().strip(), input.loginUserId(), unreachableUserIds, getPageRequest(input));
 
         List<UUID> userIds = userIdsOf(profiles);
         FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(userIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), userIds);
 
         return GetUsersMapper.toOutput(userIds, profiles.getContent(), followerCounts, followedUserIds, profiles.hasNext());
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> userIdsOf(Slice<UserProfile> profiles) {

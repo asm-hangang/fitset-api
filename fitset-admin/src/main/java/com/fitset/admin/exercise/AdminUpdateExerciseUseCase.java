@@ -51,13 +51,12 @@ public class AdminUpdateExerciseUseCase {
         Exercise exercise = exerciseRepository.getById(input.exerciseId());
 
         equipmentCategoryRepository.verifyExistsById(input.equipmentId());
-        Set<UUID> muscleIds = targetMuscleIdsOf(input.primaryMuscleIds(), input.secondaryMuscleIds());
-        muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
+        muscleCategoryRepository.verifyAllExistByIdIn(
+                targetMuscleIdsOf(input.primaryMuscleIds(), input.secondaryMuscleIds()));
 
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.of(
                 exercise.getId(), input.primaryMuscleIds(), input.secondaryMuscleIds());
-        List<Instruction> instructions = toInstructions(input.instructions());
-        exercise.update(input.name(), input.difficulty(), input.equipmentId(), instructions);
+        exercise.update(input.name(), input.difficulty(), input.equipmentId(), toInstructions(input.instructions()));
 
         exerciseRepository.save(exercise);
         exerciseMuscleRepository.deleteAllByExerciseId(exercise.getId());

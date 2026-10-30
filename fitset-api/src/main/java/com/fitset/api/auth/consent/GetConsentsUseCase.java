@@ -37,11 +37,15 @@ public class GetConsentsUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         AppConfig appConfig = appConfigRepository.getCurrent();
-        List<UserConsent> latest = userConsentRepository.findLatestByUserId(input.loginUserId());
-        UserConsents latestConsents = new UserConsents(latest);
+        UserConsents latestConsents = latestConsentsOf(input.loginUserId());
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
         return toOutput(appConfig, latestConsents, consentRequired);
+    }
+
+    private UserConsents latestConsentsOf(UUID userId) {
+        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
+        return new UserConsents(latest);
     }
 
     private Output toOutput(AppConfig appConfig, UserConsents latestConsents, boolean consentRequired) {

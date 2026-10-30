@@ -17,8 +17,6 @@ public class PurgeExpiredReportsUseCase {
     @Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")
     @Transactional
     public void execute() {
-        Instant now = Instant.now();
-        Instant expiredBefore = Report.expiredBefore(now);
-        reportRepository.deleteAllByCreatedAtBefore(expiredBefore);
+        reportRepository.deleteAllByCreatedAtBefore(Report.expiredBefore(Instant.now()));
     }
 }

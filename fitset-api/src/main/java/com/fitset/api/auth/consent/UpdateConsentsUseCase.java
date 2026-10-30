@@ -35,10 +35,14 @@ public class UpdateConsentsUseCase {
         UserConsents consents = UserConsents.of(input.loginUserId(), input.version(),
                 input.ageOver14(), input.terms(), input.sensitiveHealth(), input.analytics());
 
-        List<UserConsent> latest = userConsentRepository.findLatestByUserId(input.loginUserId());
-        UserConsents latestConsents = new UserConsents(latest);
+        UserConsents latestConsents = latestConsentsOf(input.loginUserId());
         UserConsents changedConsents = consents.changedFrom(latestConsents);
 
         userConsentRepository.saveAll(changedConsents.values());
+    }
+
+    private UserConsents latestConsentsOf(UUID userId) {
+        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
+        return new UserConsents(latest);
     }
 }

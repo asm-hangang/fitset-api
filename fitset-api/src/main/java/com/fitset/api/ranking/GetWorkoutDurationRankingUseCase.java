@@ -62,8 +62,7 @@ public class GetWorkoutDurationRankingUseCase {
                 audience,
                 pageQuery);
 
-        List<UUID> userIds = userIdsOf(durations);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIdsOf(durations));
 
         return GetWorkoutDurationRankingMapper.toOutput(durations, profiles, pageQuery.firstRank());
     }

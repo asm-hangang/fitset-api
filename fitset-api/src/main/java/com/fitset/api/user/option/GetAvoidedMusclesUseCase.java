@@ -36,8 +36,7 @@ public class GetAvoidedMusclesUseCase {
     @Transactional(readOnly = true)
     public Output execute(Input input) {
         List<UserAvoidedMuscle> avoidedMuscles = userAvoidedMuscleRepository.findAllByUserId(input.loginUserId());
-        List<UUID> muscleIds = muscleIdsOf(avoidedMuscles);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIdsOf(avoidedMuscles));
 
         return toOutput(muscles);
     }

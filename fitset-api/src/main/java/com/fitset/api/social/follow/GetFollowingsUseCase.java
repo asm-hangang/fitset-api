@@ -51,9 +51,9 @@ public class GetFollowingsUseCase {
     public Output execute(Input input) {
         userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
 
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(input.loginUserId());
-        Slice<Follow> follows = followRepository.findFollowingPage(input.userId(), unreachableUserIds, pageRequest);
+        Slice<Follow> follows = followRepository.findFollowingPage(
+                input.userId(), unreachableUserIds, getPageRequest(input));
 
         List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
@@ -61,6 +61,10 @@ public class GetFollowingsUseCase {
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(input.loginUserId(), followeeIds);
 
         return GetFollowingsMapper.toOutput(followeeIds, profiles, followerCounts, followedUserIds, follows.hasNext());
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> followeeIdsOf(Slice<Follow> follows) {

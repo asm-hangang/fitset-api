@@ -63,8 +63,7 @@ public class GetWorkoutVolumeRankingUseCase {
                 audience,
                 pageQuery);
 
-        List<UUID> userIds = userIdsOf(volumes);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIdsOf(volumes));
 
         return GetWorkoutVolumeRankingMapper.toOutput(volumes, profiles, pageQuery.firstRank());
     }

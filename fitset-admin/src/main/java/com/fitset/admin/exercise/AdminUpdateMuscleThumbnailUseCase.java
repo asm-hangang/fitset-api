@@ -30,9 +30,9 @@ public class AdminUpdateMuscleThumbnailUseCase {
     public void execute(Input input) {
         MuscleCategory muscle = muscleCategoryRepository.getById(input.muscleId());
 
-        ImageType type = ImageType.fromContentType(input.contentType());
         String previousKey = muscle.getThumbnailKey();
-        String thumbnailKey = mediaStorage.upload(DIRECTORY, type, input.content());
+        String thumbnailKey = mediaStorage.upload(
+                DIRECTORY, ImageType.fromContentType(input.contentType()), input.content());
         muscle.changeThumbnail(thumbnailKey);
 
         muscleCategoryRepository.save(muscle);

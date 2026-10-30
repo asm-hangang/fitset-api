@@ -62,10 +62,7 @@ public class GetExercisesUseCase {
     @Transactional(readOnly = true)
     public Output execute() {
         List<Exercise> exercises = exerciseRepository.findAll();
-
-        List<UUID> exerciseIds = exerciseIdsOf(exercises);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
-
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(exercises));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 

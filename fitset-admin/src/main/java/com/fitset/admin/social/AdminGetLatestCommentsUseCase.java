@@ -47,13 +47,14 @@ public class AdminGetLatestCommentsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageRequest);
-
-        List<UUID> authorIds = authorIdsOf(comments);
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
+        Slice<FeedComment> comments = feedCommentRepository.findLatestPage(getPageRequest(input));
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(comments));
 
         return AdminGetLatestCommentsMapper.toOutput(comments, authors);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> authorIdsOf(Slice<FeedComment> comments) {

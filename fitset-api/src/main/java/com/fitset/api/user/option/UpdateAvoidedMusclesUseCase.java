@@ -29,8 +29,7 @@ public class UpdateAvoidedMusclesUseCase {
         muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
 
         userAvoidedMuscleRepository.deleteAllByUserId(input.loginUserId());
-        List<UserAvoidedMuscle> avoidedMuscles = toAvoidedMuscles(input.loginUserId(), muscleIds);
-        userAvoidedMuscleRepository.saveAll(avoidedMuscles);
+        userAvoidedMuscleRepository.saveAll(toAvoidedMuscles(input.loginUserId(), muscleIds));
     }
 
     private List<UserAvoidedMuscle> toAvoidedMuscles(UUID userId, Set<UUID> muscleIds) {

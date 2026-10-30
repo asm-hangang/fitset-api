@@ -46,16 +46,14 @@ public class GetMyWorkoutVolumeRankUseCase {
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(input.loginUserId(), window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
         if (volume == null) {
-            BigDecimal unrankedVolume = scaled(BigDecimal.ZERO);
-            return new Output(null, unrankedVolume, participantCount);
+            return new Output(null, scaled(BigDecimal.ZERO), participantCount);
         }
 
         int rank = rankOf(input.loginUserId(), volume, window, audience);
-        BigDecimal scaledVolume = scaled(volume);
 
         return new Output(
                 rank,
-                scaledVolume,
+                scaled(volume),
                 participantCount);
     }
 

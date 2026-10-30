@@ -15,7 +15,6 @@ import com.fitset.core.domain.exercise.muscle.MuscleCategory;
 import com.fitset.core.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.core.infra.media.MediaProperties;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -75,8 +74,7 @@ public class AdminGetExerciseUseCase {
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
 
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(input.exerciseId()));
-        Set<UUID> muscleIds = exerciseMuscles.muscleIds();
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
 
         return AdminGetExerciseMapper.toOutput(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
     }

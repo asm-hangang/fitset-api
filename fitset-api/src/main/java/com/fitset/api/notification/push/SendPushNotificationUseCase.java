@@ -62,9 +62,8 @@ public class SendPushNotificationUseCase {
         FeedComment comment = commentOf(notification);
         Workout workout = workoutOf(notification);
 
-        UUID workoutId = idOf(workout);
         String workoutTitle = titleOf(workout);
-        PushMessage message = PushMessage.of(notification, actor, workoutId, workoutTitle, comment);
+        PushMessage message = PushMessage.of(notification, actor, idOf(workout), workoutTitle, comment);
 
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 

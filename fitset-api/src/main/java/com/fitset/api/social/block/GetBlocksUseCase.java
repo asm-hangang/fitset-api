@@ -45,13 +45,14 @@ public class GetBlocksUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Block> blocks = blockRepository.findPageByBlockerId(input.loginUserId(), pageRequest);
-
-        List<UUID> blockedIds = blockedIdsOf(blocks);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
+        Slice<Block> blocks = blockRepository.findPageByBlockerId(input.loginUserId(), getPageRequest(input));
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIdsOf(blocks));
 
         return GetBlocksMapper.toOutput(blocks, profiles);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> blockedIdsOf(Slice<Block> blocks) {

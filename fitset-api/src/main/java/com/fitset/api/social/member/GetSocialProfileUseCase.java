@@ -43,8 +43,7 @@ public class GetSocialProfileUseCase {
         UserProfile profile = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(input.userId());
-        Instant now = Instant.now();
-        WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, now);
+        WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
 
         long followerCount = followRepository.countByFolloweeId(input.userId());
         long followingCount = followRepository.countByFollowerId(input.userId());

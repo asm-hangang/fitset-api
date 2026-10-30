@@ -91,11 +91,15 @@ public class LoginUseCase {
         AuthToken token = tokenIssueService.issue(userId);
 
         boolean hasProfile = userProfileRepository.existsByUserId(userId);
-        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
-        UserConsents latestConsents = new UserConsents(latest);
+        UserConsents latestConsents = latestConsentsOf(userId);
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
         return toOutput(token, registeredUser, hasProfile, consentRequired);
+    }
+
+    private UserConsents latestConsentsOf(UUID userId) {
+        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
+        return new UserConsents(latest);
     }
 
     private Output toOutput(

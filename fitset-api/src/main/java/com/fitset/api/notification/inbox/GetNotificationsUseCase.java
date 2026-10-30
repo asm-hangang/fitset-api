@@ -79,25 +79,18 @@ public class GetNotificationsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
         Slice<Notification> notifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
-                input.loginUserId(), pageRequest);
+                input.loginUserId(), getPageRequest(input));
 
-        List<UUID> feedIds = referencedFeedIdsOf(notifications);
-        List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
-
-        List<UUID> workoutIds = workoutIdsOf(feeds);
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+        List<Feed> feeds = feedRepository.findAllByIdIn(referencedFeedIdsOf(notifications));
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
-        List<UUID> actorIds = actorIdsOf(notifications);
-        List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIds);
-
-        List<UUID> commentIds = referencedCommentIdsOf(notifications);
-        List<FeedComment> comments = feedCommentRepository.findAllByIdIn(commentIds);
+        List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIdsOf(notifications));
+        List<FeedComment> comments = feedCommentRepository.findAllByIdIn(referencedCommentIdsOf(notifications));
 
         return GetNotificationsMapper.toOutput(
                 notifications,
@@ -107,6 +100,10 @@ public class GetNotificationsUseCase {
                 exerciseMuscles,
                 muscles,
                 comments);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> referencedFeedIdsOf(Slice<Notification> notifications) {

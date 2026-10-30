@@ -98,24 +98,18 @@ public class GetFeedsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(input.loginUserId());
-        List<UUID> authorIds = timelineAuthorIdsOf(input.loginUserId(), followeeIds);
-
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        List<FeedVisibility> visibilities = FeedVisibility.visibleTo(false);
+        List<UUID> authorIds = timelineAuthorIdsOf(input.loginUserId());
         Slice<UUID> feedIds = feedRepository.findTimelineIdPage(
-                input.loginUserId(), authorIds, visibilities, pageRequest);
+                input.loginUserId(), authorIds, FeedVisibility.visibleTo(false), getPageRequest(input));
         List<Feed> feeds = feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds.getContent());
 
-        List<UUID> workoutIds = workoutIdsOf(feeds);
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
-        Set<UUID> feedAuthorIds = authorIdsOf(feeds);
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(feedAuthorIds);
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(feeds));
 
         FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
         FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
@@ -134,8 +128,13 @@ public class GetFeedsUseCase {
                 feedIds.hasNext());
     }
 
-    private List<UUID> timelineAuthorIdsOf(UUID loginUserId, List<UUID> followeeIds) {
+    private List<UUID> timelineAuthorIdsOf(UUID loginUserId) {
+        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
         return Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> workoutIdsOf(List<Feed> feeds) {

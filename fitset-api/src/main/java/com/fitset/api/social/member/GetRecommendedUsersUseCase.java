@@ -51,11 +51,8 @@ public class GetRecommendedUsersUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(input.loginUserId());
-        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(input.loginUserId());
-        Set<UUID> excludedUserIds = excludedUserIdsOf(input.loginUserId(), followeeIds, unreachableUserIds);
-        Slice<UUID> userIds = followRepository.findRecommendedUserIds(excludedUserIds, pageRequest);
+        Set<UUID> excludedUserIds = excludedUserIdsOf(input.loginUserId());
+        Slice<UUID> userIds = followRepository.findRecommendedUserIds(excludedUserIds, getPageRequest(input));
 
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds.getContent());
         FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(userIds.getContent());
@@ -63,9 +60,15 @@ public class GetRecommendedUsersUseCase {
         return GetRecommendedUsersMapper.toOutput(userIds.getContent(), profiles, followerCounts, userIds.hasNext());
     }
 
-    private Set<UUID> excludedUserIdsOf(UUID loginUserId, List<UUID> followeeIds, List<UUID> unreachableUserIds) {
+    private Set<UUID> excludedUserIdsOf(UUID loginUserId) {
+        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
         return Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 }

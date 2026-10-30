@@ -106,8 +106,7 @@ public class CreateWorkoutUseCase {
     private Output create(Input input) {
         userProfileRepository.verifyMyProfileExists(input.loginUserId());
         verifyLinkedRoutineExists(input.routineId());
-        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(exerciseIds);
+        List<Exercise> exercises = exerciseRepository.getAllByIdIn(exerciseIdsOf(input.exercises()));
 
         Workout newWorkout = CreateWorkoutMapper.toWorkout(input, exercises);
         Workout workout = workoutRepository.save(newWorkout);

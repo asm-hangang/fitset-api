@@ -60,8 +60,7 @@ public class UpdateWorkoutUseCase {
         workout.verifyOwner(input.loginUserId());
 
         verifyLinkedRoutineExists(input.routineId());
-        Set<UUID> exerciseIds = exerciseIdsOf(input.exercises());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(exerciseIds);
+        List<Exercise> exercises = exerciseRepository.getAllByIdIn(exerciseIdsOf(input.exercises()));
 
         Workout replacement = UpdateWorkoutMapper.toWorkout(
                 input, workout.getUserId(), workout.getClientId(), exercises);

@@ -68,18 +68,14 @@ public class AdminGetLatestFeedsUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<Feed> feeds = feedRepository.findLatestPage(pageRequest);
-
-        List<UUID> workoutIds = workoutIdsOf(feeds);
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+        Slice<Feed> feeds = feedRepository.findLatestPage(getPageRequest(input));
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
-        List<UUID> authorIds = authorIdsOf(feeds);
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(feeds));
 
         List<UUID> feedIds = feedIdsOf(feeds);
         FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
@@ -87,6 +83,10 @@ public class AdminGetLatestFeedsUseCase {
 
         return AdminGetLatestFeedsMapper.toOutput(
                 feeds, workouts, exerciseMuscles, muscles, authors, likeCounts, commentCounts);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> feedIdsOf(Slice<Feed> feeds) {

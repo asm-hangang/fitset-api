@@ -48,13 +48,14 @@ public class AdminGetUsersUseCase {
 
     @Transactional(readOnly = true)
     public Output execute(Input input) {
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        Slice<SocialUser> users = userRepository.findPageByKeyword(input.keyword(), pageRequest);
-
-        List<UUID> userIds = userIdsOf(users);
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
+        Slice<SocialUser> users = userRepository.findPageByKeyword(input.keyword(), getPageRequest(input));
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIdsOf(users));
 
         return AdminGetUsersMapper.toOutput(users, profiles);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> userIdsOf(Slice<SocialUser> users) {

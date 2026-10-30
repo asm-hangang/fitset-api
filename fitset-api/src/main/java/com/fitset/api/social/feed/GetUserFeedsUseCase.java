@@ -98,13 +98,10 @@ public class GetUserFeedsUseCase {
     public Output execute(Input input) {
         UserProfile author = userReachabilityService.getReachableProfile(input.loginUserId(), input.userId());
 
-        PageRequest pageRequest = PageQuery.of(input.page(), input.limit()).toPageRequest();
-        boolean mine = input.userId().equals(input.loginUserId());
-        List<FeedVisibility> visibilities = FeedVisibility.visibleTo(mine);
-        Slice<Feed> feeds = feedRepository.findPageByUserId(input.userId(), visibilities, pageRequest);
+        Slice<Feed> feeds = feedRepository.findPageByUserId(
+                input.userId(), visibilitiesOf(input), getPageRequest(input));
 
-        List<UUID> workoutIds = workoutIdsOf(feeds);
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
@@ -126,6 +123,15 @@ public class GetUserFeedsUseCase {
                 commentCounts,
                 likedFeedIds,
                 feeds.hasNext());
+    }
+
+    private List<FeedVisibility> visibilitiesOf(Input input) {
+        boolean mine = input.userId().equals(input.loginUserId());
+        return FeedVisibility.visibleTo(mine);
+    }
+
+    private static PageRequest getPageRequest(Input input) {
+        return PageQuery.of(input.page(), input.limit()).toPageRequest();
     }
 
     private List<UUID> feedIdsOf(Slice<Feed> feeds) {
