@@ -3,8 +3,8 @@ package com.fitset.api.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.api.auth.login.TestLoginUseCase;
-import com.fitset.api.auth.login.controller.TestLoginController;
+import com.fitset.api.auth.login.TestLoginController;
+import com.fitset.api.auth.login.TestLoginService;
 import com.fitset.api.auth.login.service.TokenIssueService;
 import com.fitset.core.domain.auth.account.UserRepository;
 import com.fitset.core.domain.common.exception.custom.FitsetInitializationException;
@@ -18,7 +18,7 @@ class TestLoginConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
-            .withUserConfiguration(TestLoginConfig.class, TestLoginUseCase.class, TestLoginController.class)
+            .withUserConfiguration(TestLoginConfig.class, TestLoginService.class, TestLoginController.class)
             .withBean(UserRepository.class, () -> mock(UserRepository.class))
             .withBean(TokenIssueService.class, () -> mock(TokenIssueService.class));
 
@@ -31,7 +31,7 @@ class TestLoginConfigTest {
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
                     .run(context -> assertThat(context).hasNotFailed()
                             .hasSingleBean(TestLoginProperties.class)
-                            .hasSingleBean(TestLoginUseCase.class)
+                            .hasSingleBean(TestLoginService.class)
                             .hasSingleBean(TestLoginController.class));
         }
 
@@ -41,7 +41,7 @@ class TestLoginConfigTest {
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
                     .run(context -> assertThat(context).hasNotFailed()
                             .doesNotHaveBean(TestLoginProperties.class)
-                            .doesNotHaveBean(TestLoginUseCase.class)
+                            .doesNotHaveBean(TestLoginService.class)
                             .doesNotHaveBean(TestLoginController.class));
         }
 

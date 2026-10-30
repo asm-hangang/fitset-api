@@ -1,6 +1,6 @@
 package com.fitset.api.fixture.auth;
 
-import com.fitset.api.auth.consent.controller.dto.ConsentRequest;
+import com.fitset.api.auth.consent.dto.ConsentRequest;
 import com.fitset.core.domain.auth.consent.ConsentType;
 import com.fitset.core.domain.auth.consent.UserConsent;
 import java.util.List;

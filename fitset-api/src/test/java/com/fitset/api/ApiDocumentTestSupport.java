@@ -8,12 +8,9 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.appconfig.GetAppConfigUseCase;
-import com.fitset.api.auth.consent.GetConsentsUseCase;
-import com.fitset.api.auth.consent.UpdateConsentsUseCase;
-import com.fitset.api.auth.login.LoginUseCase;
-import com.fitset.api.auth.login.LogoutUseCase;
-import com.fitset.api.auth.login.RefreshTokenUseCase;
-import com.fitset.api.auth.withdrawal.WithdrawUseCase;
+import com.fitset.api.auth.consent.ConsentService;
+import com.fitset.api.auth.login.LoginService;
+import com.fitset.api.auth.withdrawal.WithdrawalService;
 import com.fitset.api.exercise.ExerciseService;
 import com.fitset.api.mlmodel.GetLatestModelsUseCase;
 import com.fitset.api.notification.inbox.GetNotificationsUseCase;
@@ -84,17 +81,11 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected GetAppConfigUseCase getAppConfigUseCase;
     @MockitoBean
-    protected LoginUseCase loginUseCase;
+    protected LoginService loginService;
     @MockitoBean
-    protected RefreshTokenUseCase refreshTokenUseCase;
+    protected WithdrawalService withdrawalService;
     @MockitoBean
-    protected LogoutUseCase logoutUseCase;
-    @MockitoBean
-    protected WithdrawUseCase withdrawUseCase;
-    @MockitoBean
-    protected GetConsentsUseCase getConsentsUseCase;
-    @MockitoBean
-    protected UpdateConsentsUseCase updateConsentsUseCase;
+    protected ConsentService consentService;
     @MockitoBean
     protected ExerciseService exerciseService;
     @MockitoBean
