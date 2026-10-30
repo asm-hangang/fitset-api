@@ -8,16 +8,20 @@ import com.fitset.domain.notification.NotificationType;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("사용자 설정")
 class UserSettingTest {
 
     @Nested
-    class 사용자는_소셜_푸시_알림을_종류별로_켜고_끈다 {
+    @DisplayName("푸시 알림 허용을 볼 때")
+    class AllowsPush {
 
         @Test
-        void 좋아요_알림은_피드_좋아요와_댓글_좋아요를_함께_결정한다() {
+        @DisplayName("좋아요 알림은 피드 좋아요와 댓글 좋아요를 함께 결정한다")
+        void likeSettingControlsFeedAndCommentLikes() {
             // given
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
@@ -32,7 +36,8 @@ class UserSettingTest {
         }
 
         @Test
-        void 댓글_알림은_댓글만_결정한다() {
+        @DisplayName("댓글 알림은 댓글만 결정한다")
+        void commentSettingControlsCommentOnly() {
             // given
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
@@ -46,7 +51,8 @@ class UserSettingTest {
         }
 
         @Test
-        void 팔로우_알림은_팔로우만_결정한다() {
+        @DisplayName("팔로우 알림은 팔로우만 결정한다")
+        void followSettingControlsFollowOnly() {
             // given
             UserSetting setting = UserSetting.defaultOf(UUID.randomUUID());
 
@@ -61,16 +67,19 @@ class UserSettingTest {
     }
 
     @Nested
-    class 기본_휴식_시간은_0초에서_600초_사이다 {
+    @DisplayName("기본 휴식 시간을 바꿀 때")
+    class Apply {
 
         @Test
-        void 범위_안이면_바뀐다() {
+        @DisplayName("범위 안이면 바뀐다")
+        void changesWhenInRange() {
             assertThatCode(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, 600))
                     .doesNotThrowAnyException();
         }
 
         @Test
-        void 범위_밖이면_INVALID_REQUEST_예외() {
+        @DisplayName("범위 밖이면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOutOfRange() {
             assertThatThrownBy(() -> UserSetting.defaultOf(UUID.randomUUID()).apply(true, true, true, true, -1))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")

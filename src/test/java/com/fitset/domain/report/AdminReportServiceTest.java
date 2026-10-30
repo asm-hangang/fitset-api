@@ -29,6 +29,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +43,7 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 신고 서비스")
 class AdminReportServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) ReportRepository reportRepository;
@@ -56,7 +58,7 @@ class AdminReportServiceTest {
     private final UUID targetUser = UUID.randomUUID();
     private final UUID targetId = UUID.randomUUID();
 
-    private Report 신고(UUID reporterId, ReportTargetType targetType) {
+    private Report reportOf(UUID reporterId, ReportTargetType targetType) {
         Report report = ReportFixture.report(reporterId, targetType, targetId, targetUser);
         ReflectionTestUtils.setField(report, "id", UUID.randomUUID());
 
@@ -64,16 +66,18 @@ class AdminReportServiceTest {
     }
 
     @Nested
-    class 관리자는_신고_목록을_상태별로_볼_수_있다 {
+    @DisplayName("신고 목록을 조회할 때")
+    class GetReports {
 
-        private void 신고가_있다(ReportStatus status, List<Report> reports, boolean hasNext) {
+        private void reportsExist(ReportStatus status, List<Report> reports, boolean hasNext) {
             given(reportRepository.findPageByStatus(eq(status), any()))
                     .willReturn(new SliceImpl<>(reports, PageRequest.of(0, 20), hasNext));
         }
 
         @Test
-        void 신고가_없으면_빈_목록이다() {
-            신고가_있다(ReportStatus.RESOLVED, List.of(), false);
+        @DisplayName("신고가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoReport() {
+            reportsExist(ReportStatus.RESOLVED, List.of(), false);
 
             ReportListResponse response = adminReportService.getReports(ReportStatus.RESOLVED, 0, 20);
 
@@ -82,9 +86,10 @@ class AdminReportServiceTest {
         }
 
         @Test
-        void 신고마다_신고자_닉네임이_붙고_다음_페이지_여부를_전달한다() {
-            Report report = 신고(reporter, ReportTargetType.FEED);
-            신고가_있다(ReportStatus.RECEIVED, List.of(report), true);
+        @DisplayName("신고마다 신고자 닉네임이 붙고 다음 페이지 여부를 전달한다")
+        void attachesReporterNicknameAndHasNext() {
+            Report report = reportOf(reporter, ReportTargetType.FEED);
+            reportsExist(ReportStatus.RECEIVED, List.of(report), true);
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter)))
                     .willReturn(List.of(UserProfileFixture.profile(reporter, "신고자")));
 
@@ -102,9 +107,10 @@ class AdminReportServiceTest {
         }
 
         @Test
-        void 신고자_프로필이_없으면_닉네임은_비어_있다() {
-            Report report = 신고(reporter, ReportTargetType.FEED);
-            신고가_있다(null, List.of(report), false);
+        @DisplayName("신고자 프로필이 없으면 닉네임은 비어 있다")
+        void emptyNicknameWhenReporterProfileMissing() {
+            Report report = reportOf(reporter, ReportTargetType.FEED);
+            reportsExist(null, List.of(report), false);
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter))).willReturn(List.of());
 
             ReportListResponse response = adminReportService.getReports(null, 0, 20);
@@ -114,26 +120,28 @@ class AdminReportServiceTest {
     }
 
     @Nested
-    class 관리자는_신고를_처리할_수_있다 {
+    @DisplayName("신고를 처리할 때")
+    class UpdateReport {
 
-        private Report 접수된_신고(UUID reporterId, ReportTargetType targetType) {
-            Report report = 신고(reporterId, targetType);
+        private Report receivedReport(UUID reporterId, ReportTargetType targetType) {
+            Report report = reportOf(reporterId, targetType);
             given(reportRepository.findById(report.getId())).willReturn(Optional.of(report));
 
             return report;
         }
 
-        private void 같은_대상의_접수_신고가_있다(ReportTargetType targetType, List<Report> reports) {
+        private void receivedReportsOfSameTarget(ReportTargetType targetType, List<Report> reports) {
             given(reportRepository.findAllByTargetTypeAndTargetIdAndStatus(targetType, targetId, ReportStatus.RECEIVED))
                     .willReturn(reports);
         }
 
-        private void 처리(Report report, ReportStatus status) {
+        private void handle(Report report, ReportStatus status) {
             adminReportService.updateReport(report.getId(), new UpdateReportRequest(status));
         }
 
         @Test
-        void 존재하지_않는_신고면_REPORT_NOT_FOUND_예외() {
+        @DisplayName("존재하지 않는 신고면 REPORT_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenMissing() {
             UUID unknownId = UUID.randomUUID();
             given(reportRepository.findById(unknownId)).willReturn(Optional.empty());
 
@@ -145,11 +153,12 @@ class AdminReportServiceTest {
         }
 
         @Test
-        void 이미_처리된_신고면_REPORT_ALREADY_HANDLED_예외() {
-            Report report = 접수된_신고(reporter, ReportTargetType.FEED);
+        @DisplayName("이미 처리된 신고면 REPORT_ALREADY_HANDLED 예외가 발생한다")
+        void alreadyHandledWhenHandled() {
+            Report report = receivedReport(reporter, ReportTargetType.FEED);
             report.handle(ReportStatus.DISMISSED);
 
-            assertThatThrownBy(() -> 처리(report, ReportStatus.RESOLVED))
+            assertThatThrownBy(() -> handle(report, ReportStatus.RESOLVED))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
@@ -157,81 +166,88 @@ class AdminReportServiceTest {
         }
 
         @Test
-        void 접수_상태로_되돌리려_하면_INVALID_REQUEST_예외() {
-            Report report = 접수된_신고(reporter, ReportTargetType.FEED);
-            같은_대상의_접수_신고가_있다(ReportTargetType.FEED, List.of(report));
+        @DisplayName("접수 상태로 되돌리려 하면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenRevertingToReceived() {
+            Report report = receivedReport(reporter, ReportTargetType.FEED);
+            receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
 
-            assertThatThrownBy(() -> 처리(report, ReportStatus.RECEIVED))
+            assertThatThrownBy(() -> handle(report, ReportStatus.RECEIVED))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 같은_대상의_접수_신고를_모두_같은_상태로_바꾼다() {
-            Report report = 접수된_신고(reporter, ReportTargetType.USER);
+        @DisplayName("같은 대상의 접수 신고를 모두 같은 상태로 바꾼다")
+        void updatesAllReceivedReportsOfSameTarget() {
+            Report report = receivedReport(reporter, ReportTargetType.USER);
             Report sameTargetReport = ReportFixture.report(anotherReporter, ReportTargetType.USER, targetId, targetUser);
-            같은_대상의_접수_신고가_있다(ReportTargetType.USER, List.of(report, sameTargetReport));
+            receivedReportsOfSameTarget(ReportTargetType.USER, List.of(report, sameTargetReport));
 
-            처리(report, ReportStatus.DISMISSED);
+            handle(report, ReportStatus.DISMISSED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.DISMISSED);
             assertThat(sameTargetReport.getStatus()).isEqualTo(ReportStatus.DISMISSED);
         }
 
         @Test
-        void 기각하면_대상을_삭제하지_않는다() {
-            Report report = 접수된_신고(reporter, ReportTargetType.FEED);
-            같은_대상의_접수_신고가_있다(ReportTargetType.FEED, List.of(report));
+        @DisplayName("기각하면 대상을 삭제하지 않는다")
+        void keepsTargetWhenDismissed() {
+            Report report = receivedReport(reporter, ReportTargetType.FEED);
+            receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
 
-            처리(report, ReportStatus.DISMISSED);
+            handle(report, ReportStatus.DISMISSED);
 
             verifyNoInteractions(feedRepository, feedCommentRepository, feedDeletionService);
         }
 
         @Test
-        void 피드_신고를_해결하면_피드를_삭제한다() {
-            Report report = 접수된_신고(reporter, ReportTargetType.FEED);
-            같은_대상의_접수_신고가_있다(ReportTargetType.FEED, List.of(report));
+        @DisplayName("피드 신고를 해결하면 피드를 삭제한다")
+        void deletesFeedWhenFeedReportResolved() {
+            Report report = receivedReport(reporter, ReportTargetType.FEED);
+            receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
             Feed feed = FeedFixture.benchFeed(targetUser);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
 
-            처리(report, ReportStatus.RESOLVED);
+            handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
             verify(feedDeletionService).deleteFeed(feed);
         }
 
         @Test
-        void 피드_신고를_해결할_때_피드가_이미_없으면_상태만_바꾼다() {
-            Report report = 접수된_신고(reporter, ReportTargetType.FEED);
-            같은_대상의_접수_신고가_있다(ReportTargetType.FEED, List.of(report));
+        @DisplayName("피드 신고를 해결할 때 피드가 이미 없으면 상태만 바꾼다")
+        void updatesStatusOnlyWhenFeedAlreadyGone() {
+            Report report = receivedReport(reporter, ReportTargetType.FEED);
+            receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
             given(feedRepository.findById(targetId)).willReturn(Optional.empty());
 
-            처리(report, ReportStatus.RESOLVED);
+            handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
             verify(feedDeletionService, never()).deleteFeed(any());
         }
 
         @Test
-        void 댓글_신고를_해결하면_댓글을_삭제한다() {
-            Report report = 접수된_신고(reporter, ReportTargetType.COMMENT);
-            같은_대상의_접수_신고가_있다(ReportTargetType.COMMENT, List.of(report));
+        @DisplayName("댓글 신고를 해결하면 댓글을 삭제한다")
+        void deletesCommentWhenCommentReportResolved() {
+            Report report = receivedReport(reporter, ReportTargetType.COMMENT);
+            receivedReportsOfSameTarget(ReportTargetType.COMMENT, List.of(report));
             FeedComment comment = new FeedComment(UUID.randomUUID(), targetUser, FeedFixture.COMMENT_CONTENT);
             given(feedCommentRepository.findById(targetId)).willReturn(Optional.of(comment));
 
-            처리(report, ReportStatus.RESOLVED);
+            handle(report, ReportStatus.RESOLVED);
 
             verify(feedDeletionService).deleteComment(comment);
         }
 
         @Test
-        void 사용자_신고를_해결하면_아무것도_삭제하지_않는다() {
-            Report report = 접수된_신고(reporter, ReportTargetType.USER);
-            같은_대상의_접수_신고가_있다(ReportTargetType.USER, List.of(report));
+        @DisplayName("사용자 신고를 해결하면 아무것도 삭제하지 않는다")
+        void deletesNothingWhenUserReportResolved() {
+            Report report = receivedReport(reporter, ReportTargetType.USER);
+            receivedReportsOfSameTarget(ReportTargetType.USER, List.of(report));
 
-            처리(report, ReportStatus.RESOLVED);
+            handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
             verifyNoInteractions(feedRepository, feedCommentRepository, feedDeletionService);
@@ -239,10 +255,12 @@ class AdminReportServiceTest {
     }
 
     @Nested
-    class 신고_기록은_접수_1년이_지나면_지운다 {
+    @DisplayName("만료된 신고를 지울 때")
+    class PurgeExpiredReports {
 
         @Test
-        void 접수_시각이_1년_전보다_이른_신고를_모두_지운다() {
+        @DisplayName("접수 시각이 1년 전보다 이른 신고를 모두 지운다")
+        void purgesReportsReceivedBeforeOneYear() {
             // when
             adminReportService.purgeExpiredReports();
 

@@ -20,17 +20,20 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("체중 기록 API 문서")
 class BodyWeightApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "사용자";
     private static final UUID BODY_WEIGHT_HISTORY_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000901");
 
     @Test
-    void 체중_기록_생성() throws Exception {
+    @DisplayName("체중 기록 생성")
+    void createBodyWeightHistory() throws Exception {
         given(bodyWeightService.createBodyWeightHistory(eq(LOGIN_USER_ID), any()))
                 .willReturn(new CreateBodyWeightHistoryResponse(BODY_WEIGHT_HISTORY_ID));
 
@@ -55,7 +58,8 @@ class BodyWeightApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 체중_기록_목록_조회() throws Exception {
+    @DisplayName("체중 기록 목록 조회")
+    void getBodyWeightHistories() throws Exception {
         given(bodyWeightService.getBodyWeightHistories(LOGIN_USER_ID))
                 .willReturn(new BodyWeightHistoryListResponse(List.of(new BodyWeightHistoryListResponse.BodyWeightHistoryResponse(
                         BODY_WEIGHT_HISTORY_ID, new BigDecimal("72.3"), Instant.parse("2026-09-27T07:30:00Z")))));
@@ -76,7 +80,8 @@ class BodyWeightApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 체중_기록_삭제() throws Exception {
+    @DisplayName("체중 기록 삭제")
+    void deleteBodyWeightHistory() throws Exception {
         mockMvc.perform(delete("/api/v1/body-weight-logs/{bodyWeightHistoryId}", BODY_WEIGHT_HISTORY_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNoContent())

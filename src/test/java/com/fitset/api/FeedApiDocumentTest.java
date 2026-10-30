@@ -22,11 +22,12 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.restdocs.payload.FieldDescriptor;
 
+@DisplayName("피드 API 문서")
 class FeedApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "소셜";
@@ -85,76 +86,72 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
             parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수 (1~100). 기본 20").optional()
     };
 
-    @Nested
-    class 피드 {
+    @Test
+    @DisplayName("피드 목록 조회")
+    void getFeeds() throws Exception {
+        given(feedService.getFeeds(LOGIN_USER_ID, 0, 20))
+                .willReturn(new FeedListResponse(List.of(FEED), false));
 
-        @Test
-        void 피드_목록_조회() throws Exception {
-            given(feedService.getFeeds(LOGIN_USER_ID, 0, 20))
-                    .willReturn(new FeedListResponse(List.of(FEED), false));
-
-            mockMvc.perform(get("/api/v1/feeds")
-                            .header(HttpHeaders.AUTHORIZATION, bearer())
-                            .param("page", "0")
-                            .param("limit", "20"))
-                    .andExpect(status().isOk())
-                    .andDo(document("feed-list", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("피드 목록 조회")
-                            .description("내 피드와 내가 팔로우한 사용자의 피드를 최신순으로 조회한다. 팔로우한 사용자의 나만 보기 피드는 빠진다. 무게 숨기기 피드는 작성자가 아니면 totalVolume·maxWeight 가 null 이다. page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
-                            .queryParameters(PAGE_PARAMETERS)
-                            .responseFields(FEED_SUMMARY_PAGE_FIELDS)
-                            .build()));
-        }
-
-        @Test
-        void 사용자_피드_목록_조회() throws Exception {
-            given(feedService.getUserFeeds(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
-                    .willReturn(new FeedListResponse(List.of(FEED), false));
-
-            mockMvc.perform(get("/api/v1/users/{userId}/feeds", OTHER_USER_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer())
-                            .param("page", "0")
-                            .param("limit", "20"))
-                    .andExpect(status().isOk())
-                    .andDo(document("feed-user-list", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("사용자 피드 목록 조회")
-                            .description("한 사용자가 공유한 운동 기록 중 내게 보이는 것을 최신순으로 조회한다. 본인이면 전부, 그 밖에는 공개만 보인다. 항목 모양은 피드 목록과 같다. 없는 사용자이거나 나와 차단 관계면 404.")
-                            .pathParameters(parameterWithName("userId").description("사용자 ID"))
-                            .queryParameters(PAGE_PARAMETERS)
-                            .responseFields(FEED_SUMMARY_PAGE_FIELDS)
-                            .build()));
-        }
+        mockMvc.perform(get("/api/v1/feeds")
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("page", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("feed-list", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("피드 목록 조회")
+                        .description("내 피드와 내가 팔로우한 사용자의 피드를 최신순으로 조회한다. 팔로우한 사용자의 나만 보기 피드는 빠진다. 무게 숨기기 피드는 작성자가 아니면 totalVolume·maxWeight 가 null 이다. page 를 올려 가며 다음 페이지를 잇고, hasNext 가 false 면 끝이다.")
+                        .queryParameters(PAGE_PARAMETERS)
+                        .responseFields(FEED_SUMMARY_PAGE_FIELDS)
+                        .build()));
     }
 
-    @Nested
-    class 좋아요 {
+    @Test
+    @DisplayName("사용자 피드 목록 조회")
+    void getUserFeeds() throws Exception {
+        given(feedService.getUserFeeds(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
+                .willReturn(new FeedListResponse(List.of(FEED), false));
 
-        @Test
-        void 좋아요() throws Exception {
-            mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", FEED_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNoContent())
-                    .andDo(document("feed-like", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("좋아요")
-                            .description("피드에 좋아요를 남긴다. 이미 눌렀으면 그대로 둔다. 프로필이 있어야 하고, 피드가 공개 범위 안이어야 한다.")
-                            .pathParameters(parameterWithName("feedId").description("피드 ID"))
-                            .build()));
-        }
+        mockMvc.perform(get("/api/v1/users/{userId}/feeds", OTHER_USER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer())
+                        .param("page", "0")
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("feed-user-list", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("사용자 피드 목록 조회")
+                        .description("한 사용자가 공유한 운동 기록 중 내게 보이는 것을 최신순으로 조회한다. 본인이면 전부, 그 밖에는 공개만 보인다. 항목 모양은 피드 목록과 같다. 없는 사용자이거나 나와 차단 관계면 404.")
+                        .pathParameters(parameterWithName("userId").description("사용자 ID"))
+                        .queryParameters(PAGE_PARAMETERS)
+                        .responseFields(FEED_SUMMARY_PAGE_FIELDS)
+                        .build()));
+    }
 
-        @Test
-        void 좋아요_취소() throws Exception {
-            mockMvc.perform(delete("/api/v1/feeds/{feedId}/likes", FEED_ID)
-                            .header(HttpHeaders.AUTHORIZATION, bearer()))
-                    .andExpect(status().isNoContent())
-                    .andDo(document("feed-unlike", ResourceSnippetParameters.builder()
-                            .tag(TAG)
-                            .summary("좋아요 취소")
-                            .description("피드에 남긴 좋아요를 거둔다. 누른 적 없으면 그대로 둔다.")
-                            .pathParameters(parameterWithName("feedId").description("피드 ID"))
-                            .build()));
-        }
+    @Test
+    @DisplayName("좋아요")
+    void likeFeed() throws Exception {
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", FEED_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isNoContent())
+                .andDo(document("feed-like", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("좋아요")
+                        .description("피드에 좋아요를 남긴다. 이미 눌렀으면 그대로 둔다. 프로필이 있어야 하고, 피드가 공개 범위 안이어야 한다.")
+                        .pathParameters(parameterWithName("feedId").description("피드 ID"))
+                        .build()));
+    }
+
+    @Test
+    @DisplayName("좋아요 취소")
+    void unlikeFeed() throws Exception {
+        mockMvc.perform(delete("/api/v1/feeds/{feedId}/likes", FEED_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isNoContent())
+                .andDo(document("feed-unlike", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("좋아요 취소")
+                        .description("피드에 남긴 좋아요를 거둔다. 누른 적 없으면 그대로 둔다.")
+                        .pathParameters(parameterWithName("feedId").description("피드 ID"))
+                        .build()));
     }
 }

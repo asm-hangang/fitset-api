@@ -5,25 +5,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.fixture.report.ReportFixture;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("신고 리포지토리")
 class ReportRepositoryTest extends RepositoryTestSupport {
 
     private final UUID feedId = UUID.randomUUID();
 
-    private UUID 신고(UUID targetId, ReportTargetType targetType, ReportStatus status) {
+    private UUID reportOf(UUID targetId, ReportTargetType targetType, ReportStatus status) {
         return reportRepository.save(ReportFixture.report(UUID.randomUUID(), targetType, targetId, UUID.randomUUID(), status)).getId();
     }
 
     @Nested
-    class 관리자는_처리_상태로_신고를_거른다 {
+    @DisplayName("상태로 신고 페이지를 조회할 때")
+    class FindPageByStatus {
 
         @Test
-        void 상태를_고르지_않으면_모두_최신순으로_준다() {
-            UUID older = 신고(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
-            UUID newer = 신고(feedId, ReportTargetType.FEED, ReportStatus.RESOLVED);
+        @DisplayName("상태를 고르지 않으면 모두 최신순으로 준다")
+        void returnsAllLatestFirstWhenNoStatus() {
+            UUID older = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
+            UUID newer = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RESOLVED);
 
             assertThat(reportRepository.findPageByStatus(null, PageRequest.of(0, 20)).getContent())
                     .extracting(Report::getId)
@@ -31,9 +35,10 @@ class ReportRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 상태를_고르면_그_상태만_준다() {
-            UUID received = 신고(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
-            신고(feedId, ReportTargetType.FEED, ReportStatus.DISMISSED);
+        @DisplayName("상태를 고르면 그 상태만 준다")
+        void returnsOnlySelectedStatus() {
+            UUID received = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
+            reportOf(feedId, ReportTargetType.FEED, ReportStatus.DISMISSED);
 
             assertThat(reportRepository.findPageByStatus(ReportStatus.RECEIVED, PageRequest.of(0, 20)).getContent())
                     .extracting(Report::getId)
@@ -42,14 +47,16 @@ class ReportRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 같은_대상의_같은_상태_신고를_모은다 {
+    @DisplayName("같은 대상의 같은 상태 신고를 모을 때")
+    class FindAllByTargetAndStatus {
 
         @Test
-        void 대상_종류_대상_상태가_모두_같아야_모인다() {
-            UUID matched = 신고(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
-            신고(feedId, ReportTargetType.FEED, ReportStatus.RESOLVED);
-            신고(feedId, ReportTargetType.COMMENT, ReportStatus.RECEIVED);
-            신고(UUID.randomUUID(), ReportTargetType.FEED, ReportStatus.RECEIVED);
+        @DisplayName("대상 종류·대상·상태가 모두 같아야 모인다")
+        void matchesOnlyWhenTypeTargetAndStatusEqual() {
+            UUID matched = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
+            reportOf(feedId, ReportTargetType.FEED, ReportStatus.RESOLVED);
+            reportOf(feedId, ReportTargetType.COMMENT, ReportStatus.RECEIVED);
+            reportOf(UUID.randomUUID(), ReportTargetType.FEED, ReportStatus.RECEIVED);
 
             assertThat(reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
                     ReportTargetType.FEED, feedId, ReportStatus.RECEIVED))

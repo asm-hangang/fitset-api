@@ -13,21 +13,23 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+@DisplayName("운동 볼륨 랭킹 리포지토리")
 class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
 
     // KST 2026-06-29(월) 00:00 ~ 2026-07-06(월) 00:00.
-    private static final RankingWindow 칠월_첫째주 =
+    private static final RankingWindow JULY_FIRST_WEEK =
             new RankingWindow(Instant.parse("2026-06-28T15:00:00Z"), Instant.parse("2026-07-05T15:00:00Z"));
 
     // 동점 정렬을 확인하려면 userId 의 앞뒤가 정해져 있어야 한다.
-    private static final UUID 앞선_아이디 = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final UUID 뒤선_아이디 = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID EARLIER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID LATER_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
-    private static final BigDecimal 한_번의_볼륨 = new BigDecimal("1080.00");
+    private static final BigDecimal ONE_WORKOUT_VOLUME = new BigDecimal("1080.00");
 
     @Autowired
     WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
@@ -41,160 +43,178 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         pullUp = exerciseRepository.save(ExerciseFixture.pullUpEntity(bench.getEquipmentId()));
     }
 
-    private void 운동을_남긴다(UUID userId, String startedAt) {
+    private void saveWorkout(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
         workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900)));
     }
 
-    private void 맨몸_운동을_남긴다(UUID userId, String startedAt) {
+    private void saveBodyweightWorkout(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
         workoutRepository.save(WorkoutFixture.bodyweightWorkoutEntity(userId, pullUp, start, start.plusSeconds(3900)));
     }
 
-    private PaginationResponse<UserVolume> 랭킹을_읽는다(int page, int limit) {
-        return workoutVolumeRankingQueryDslRepository.findPage(칠월_첫째주, RankingAudience.everyone(), PageQuery.of(page, limit));
+    private PaginationResponse<UserVolume> findPage(int page, int limit) {
+        return workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, RankingAudience.everyone(), PageQuery.of(page, limit));
     }
 
     @Nested
-    class 기간_안_볼륨으로_전체_사용자를_줄_세운다 {
+    @DisplayName("기간 안 볼륨으로 줄 세울 때")
+    class FindPage {
 
         @Test
-        void 사용자별로_접어_볼륨_내림차순으로_준다() {
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-07-02T09:00:00Z");
+        @DisplayName("사용자별로 접어 볼륨 내림차순으로 준다")
+        void foldsByUserOrderByVolumeDesc() {
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-07-02T09:00:00Z");
 
-            PaginationResponse<UserVolume> page = 랭킹을_읽는다(0, 20);
+            PaginationResponse<UserVolume> page = findPage(0, 20);
 
-            assertThat(page.items()).extracting(UserVolume::userId).containsExactly(뒤선_아이디, 앞선_아이디);
+            assertThat(page.items()).extracting(UserVolume::userId).containsExactly(LATER_ID, EARLIER_ID);
             assertThat(page.items().getFirst().volume()).isEqualByComparingTo("2160.00");
-            assertThat(page.items().getLast().volume()).isEqualByComparingTo(한_번의_볼륨);
+            assertThat(page.items().getLast().volume()).isEqualByComparingTo(ONE_WORKOUT_VOLUME);
         }
 
         @Test
-        void 볼륨이_같으면_userId_가_앞선_사람이_먼저_온다() {
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
+        @DisplayName("볼륨이 같으면 userId 가 앞선 사람이 먼저 온다")
+        void earlierUserIdFirstWhenTied() {
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(랭킹을_읽는다(0, 20).items())
+            assertThat(findPage(0, 20).items())
                     .extracting(UserVolume::userId)
-                    .containsExactly(앞선_아이디, 뒤선_아이디);
+                    .containsExactly(EARLIER_ID, LATER_ID);
         }
 
         @Test
-        void 기록이_없으면_빈_목록이다() {
-            assertThat(랭킹을_읽는다(0, 20).items()).isEmpty();
+        @DisplayName("기록이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoWorkout() {
+            assertThat(findPage(0, 20).items()).isEmpty();
         }
 
         @Test
-        void 맨몸_기록만_있으면_줄에_서지_않는다() {
-            맨몸_운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
+        @DisplayName("맨몸 기록만 있으면 줄에 서지 않는다")
+        void excludesBodyweightOnly() {
+            saveBodyweightWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(랭킹을_읽는다(0, 20).items()).isEmpty();
-        }
-    }
-
-    @Nested
-    class 기간의_경계는_KST_로_끊는다 {
-
-        @Test
-        void UTC_로_일요일_밤이어도_KST_로_월요일이면_센다() {
-            운동을_남긴다(앞선_아이디, "2026-06-28T15:30:00Z");
-
-            assertThat(랭킹을_읽는다(0, 20).items()).hasSize(1);
-        }
-
-        @Test
-        void KST_로_다음_주_월요일이면_세지_않는다() {
-            운동을_남긴다(앞선_아이디, "2026-07-05T15:00:00Z");
-
-            assertThat(랭킹을_읽는다(0, 20).items()).isEmpty();
+            assertThat(findPage(0, 20).items()).isEmpty();
         }
     }
 
     @Nested
-    class 페이지를_나눠도_같은_사람이_두_번_나오지_않는다 {
+    @DisplayName("기간 경계를 따질 때")
+    class WindowBoundary {
 
         @Test
-        void 다음_페이지가_남아_있으면_hasNext_가_참이다() {
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
+        @DisplayName("UTC 로 일요일 밤이어도 KST 로 월요일이면 센다")
+        void countsWhenKstMondayThoughUtcSunday() {
+            saveWorkout(EARLIER_ID, "2026-06-28T15:30:00Z");
 
-            PaginationResponse<UserVolume> first = 랭킹을_읽는다(0, 1);
-            PaginationResponse<UserVolume> second = 랭킹을_읽는다(1, 1);
+            assertThat(findPage(0, 20).items()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("KST 로 다음 주 월요일이면 세지 않는다")
+        void excludesKstNextMonday() {
+            saveWorkout(EARLIER_ID, "2026-07-05T15:00:00Z");
+
+            assertThat(findPage(0, 20).items()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("페이지를 나눌 때")
+    class Paging {
+
+        @Test
+        @DisplayName("다음 페이지가 남아 있으면 hasNext 가 참이다")
+        void hasNextWhenMorePages() {
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
+
+            PaginationResponse<UserVolume> first = findPage(0, 1);
+            PaginationResponse<UserVolume> second = findPage(1, 1);
 
             assertThat(first.hasNext()).isTrue();
-            assertThat(first.items()).extracting(UserVolume::userId).containsExactly(앞선_아이디);
+            assertThat(first.items()).extracting(UserVolume::userId).containsExactly(EARLIER_ID);
             assertThat(second.hasNext()).isFalse();
-            assertThat(second.items()).extracting(UserVolume::userId).containsExactly(뒤선_아이디);
+            assertThat(second.items()).extracting(UserVolume::userId).containsExactly(LATER_ID);
         }
     }
 
     @Nested
-    class 내_순위를_세기_위해_내_볼륨과_앞선_사람을_센다 {
+    @DisplayName("내 순위를 셀 때")
+    class CountForMyRank {
 
         @Test
-        void 내_볼륨은_기간_안_기록을_접은_값이다() {
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(앞선_아이디, "2026-07-02T09:00:00Z");
+        @DisplayName("내 볼륨은 기간 안 기록을 접은 값이다")
+        void myVolumeIsSumInWindow() {
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(EARLIER_ID, "2026-07-02T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(앞선_아이디, 칠월_첫째주))
+            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(EARLIER_ID, JULY_FIRST_WEEK))
                     .isEqualByComparingTo("2160.00");
         }
 
         @Test
-        void 기간_안_중량_기록이_없으면_null_이다() {
-            맨몸_운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
+        @DisplayName("기간 안 중량 기록이 없으면 null 이다")
+        void nullWhenNoWeightedWorkout() {
+            saveBodyweightWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(앞선_아이디, 칠월_첫째주)).isNull();
+            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(EARLIER_ID, JULY_FIRST_WEEK)).isNull();
         }
 
         @Test
-        void 참가자는_기간_안_중량_기록을_남긴_사람_수다() {
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(앞선_아이디, "2026-07-02T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
-            맨몸_운동을_남긴다(UUID.randomUUID(), "2026-06-30T09:00:00Z");
+        @DisplayName("참가자는 기간 안 중량 기록을 남긴 사람 수다")
+        void participantsAreUsersWithWeightedWorkout() {
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(EARLIER_ID, "2026-07-02T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
+            saveBodyweightWorkout(UUID.randomUUID(), "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(칠월_첫째주, RankingAudience.everyone())).isEqualTo(2);
+            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, RankingAudience.everyone())).isEqualTo(2);
         }
 
         @Test
-        void 볼륨이_더_큰_사람을_앞선_사람으로_센다() {
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(앞선_아이디, "2026-07-02T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
+        @DisplayName("볼륨이 더 큰 사람을 앞선 사람으로 센다")
+        void countsHigherVolumeAsAhead() {
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(EARLIER_ID, "2026-07-02T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(앞선_아이디, new BigDecimal("2160.00"), 칠월_첫째주, RankingAudience.everyone())).isZero();
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(LATER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone())).isEqualTo(1);
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(EARLIER_ID, new BigDecimal("2160.00"), JULY_FIRST_WEEK, RankingAudience.everyone())).isZero();
         }
 
         @Test
-        void 동점이면_userId_가_앞선_사람만_앞선_사람으로_센다() {
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
+        @DisplayName("동점이면 userId 가 앞선 사람만 앞선 사람으로 센다")
+        void countsOnlyEarlierUserIdAsAheadWhenTied() {
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(뒤선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isEqualTo(1);
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(앞선_아이디, 한_번의_볼륨, 칠월_첫째주, RankingAudience.everyone())).isZero();
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(LATER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone())).isEqualTo(1);
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(EARLIER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone())).isZero();
         }
     }
 
     @Nested
-    class 팔로잉_랭킹은_나와_팔로잉만_세고_지운_기록은_세지_않는다 {
+    @DisplayName("팔로잉 범위로 조회할 때")
+    class FindPageWithFollowing {
 
         @Test
-        void 고른_사람_밖과_지운_기록은_빠진다() {
+        @DisplayName("고른 사람 밖과 지운 기록은 빠진다")
+        void excludesOutsideAudienceAndDeleted() {
             UUID followee = UUID.randomUUID();
-            운동을_남긴다(앞선_아이디, "2026-06-30T09:00:00Z");
-            운동을_남긴다(followee, "2026-06-30T09:00:00Z");
-            운동을_남긴다(뒤선_아이디, "2026-06-30T09:00:00Z");
+            saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
+            saveWorkout(followee, "2026-06-30T09:00:00Z");
+            saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             workoutRepository.getByIdAndDeletedAtIsNull(workoutRepository.save(WorkoutFixture.benchWorkoutEntity(followee, null, bench.getId(), Instant.parse("2026-07-01T09:00:00Z"), Instant.parse("2026-07-01T10:05:00Z"))).getId()).delete();
-            RankingAudience audience = RankingAudience.followingOf(앞선_아이디, List.of(followee));
+            RankingAudience audience = RankingAudience.followingOf(EARLIER_ID, List.of(followee));
 
-            assertThat(workoutVolumeRankingQueryDslRepository.findPage(칠월_첫째주, audience, PageQuery.of(0, 20)).items())
+            assertThat(workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, audience, PageQuery.of(0, 20)).items())
                     .extracting(UserVolume::userId)
-                    .containsExactly(앞선_아이디, followee);
-            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(칠월_첫째주, audience)).isEqualTo(2);
+                    .containsExactly(EARLIER_ID, followee);
+            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience)).isEqualTo(2);
         }
     }
 }

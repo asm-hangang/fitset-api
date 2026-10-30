@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -33,6 +34,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
+@DisplayName("Apple 토큰 클라이언트")
 class AppleTokenClientTest {
 
     private static final String TOKEN_URI = "https://appleid.test/auth/token";
@@ -72,10 +74,12 @@ class AppleTokenClientTest {
     }
 
     @Nested
-    class 로그인_때_받은_authorization_code_를_refresh_token_으로_바꾼다 {
+    @DisplayName("authorization code 를 refresh token 으로 바꿀 때")
+    class ExchangeCode {
 
         @Test
-        void 번들_id_와_ES256_client_secret_으로_교환을_요청하고_refresh_token_을_돌려준다() {
+        @DisplayName("번들 id 와 ES256 client secret 으로 교환을 요청하고 refresh token 을 돌려준다")
+        void requestsWithBundleIdAndClientSecretAndReturnsRefreshToken() {
             // given
             server.expect(requestTo(TOKEN_URI))
                     .andExpect(method(HttpMethod.POST))
@@ -103,7 +107,8 @@ class AppleTokenClientTest {
         }
 
         @Test
-        void 애플이_실패로_답하면_비어_있고_예외는_던지지_않는다() {
+        @DisplayName("애플이 실패로 답하면 비어 있고 예외는 던지지 않는다")
+        void returnsEmptyWithoutThrowingOnAppleFailure() {
             server.expect(requestTo(TOKEN_URI)).andRespond(withBadRequest());
 
             assertThat(client(PRIVATE_KEY_PEM, new MockEnvironment()).exchange(AuthProvider.APPLE, "auth-code"))
@@ -111,7 +116,8 @@ class AppleTokenClientTest {
         }
 
         @Test
-        void 애플_로그인이_아니거나_코드가_없으면_요청하지_않는다() {
+        @DisplayName("애플 로그인이 아니거나 코드가 없으면 요청하지 않는다")
+        void skipsWhenNotAppleOrNoCode() {
             server.expect(never(), requestTo(TOKEN_URI));
             AppleTokenClient client = client(PRIVATE_KEY_PEM, new MockEnvironment());
 
@@ -121,7 +127,8 @@ class AppleTokenClientTest {
         }
 
         @Test
-        void 키가_없으면_요청하지_않는다() {
+        @DisplayName("키가 없으면 요청하지 않는다")
+        void skipsWithoutKey() {
             server.expect(never(), requestTo(TOKEN_URI));
 
             assertThat(client(null, new MockEnvironment()).exchange(AuthProvider.APPLE, "auth-code")).isEmpty();
@@ -130,10 +137,12 @@ class AppleTokenClientTest {
     }
 
     @Nested
-    class 탈퇴한_사용자의_애플_refresh_token_을_revoke_한다 {
+    @DisplayName("refresh token 을 revoke 할 때")
+    class RevokeToken {
 
         @Test
-        void refresh_token_힌트와_client_secret_으로_revoke_를_요청한다() {
+        @DisplayName("refresh token 힌트와 client secret 으로 revoke 를 요청한다")
+        void requestsRevokeWithTokenHintAndClientSecret() {
             // given
             server.expect(requestTo(REVOKE_URI))
                     .andExpect(method(HttpMethod.POST))
@@ -154,7 +163,8 @@ class AppleTokenClientTest {
         }
 
         @Test
-        void 애플이_실패로_답해도_예외를_던지지_않는다() {
+        @DisplayName("애플이 실패로 답해도 예외를 던지지 않는다")
+        void doesNotThrowOnAppleFailure() {
             server.expect(requestTo(REVOKE_URI)).andRespond(withBadRequest());
 
             assertThatCode(() -> client(PRIVATE_KEY_PEM, new MockEnvironment()).revoke("apple-refresh"))
@@ -162,7 +172,8 @@ class AppleTokenClientTest {
         }
 
         @Test
-        void 키가_없으면_요청하지_않는다() {
+        @DisplayName("키가 없으면 요청하지 않는다")
+        void skipsWithoutKey() {
             server.expect(never(), requestTo(REVOKE_URI));
 
             client(null, new MockEnvironment()).revoke("apple-refresh");
@@ -172,10 +183,12 @@ class AppleTokenClientTest {
     }
 
     @Nested
-    class dev_prod_에서는_키_없이_기동할_수_없다 {
+    @DisplayName("dev·prod 에서 기동할 때")
+    class Startup {
 
         @Test
-        void 개인키가_비면_예외() {
+        @DisplayName("개인키가 비면 예외가 발생한다")
+        void throwsWhenPrivateKeyBlank() {
             MockEnvironment environment = new MockEnvironment();
             environment.setActiveProfiles("dev");
 
@@ -185,7 +198,8 @@ class AppleTokenClientTest {
         }
 
         @Test
-        void 개인키가_PKCS8_EC_키가_아니면_예외() {
+        @DisplayName("개인키가 PKCS8 EC 키가 아니면 예외가 발생한다")
+        void throwsWhenPrivateKeyNotPkcs8Ec() {
             assertThatThrownBy(() -> client("-----BEGIN PRIVATE KEY-----\nbm90LWEta2V5\n-----END PRIVATE KEY-----",
                     new MockEnvironment()))
                     .isInstanceOf(IllegalStateException.class);

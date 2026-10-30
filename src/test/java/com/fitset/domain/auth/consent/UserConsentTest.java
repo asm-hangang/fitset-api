@@ -3,58 +3,69 @@ package com.fitset.domain.auth.consent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("사용자 동의")
 class UserConsentTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Nested
-    class 필수_항목은_거부할_수_없다 {
+    @DisplayName("필수 항목 거부 여부를 물을 때")
+    class DeclinesRequired {
 
         @Test
-        void 필수_항목을_거부하면_declinesRequired_가_참() {
+        @DisplayName("필수 항목을 거부하면 declinesRequired 가 참이다")
+        void trueWhenRequiredDeclined() {
             assertThat(new UserConsent(USER_ID, ConsentType.TERMS, false, "v1").declinesRequired()).isTrue();
         }
 
         @Test
-        void 필수_항목에_동의하면_거짓() {
+        @DisplayName("필수 항목에 동의하면 거짓이다")
+        void falseWhenRequiredAgreed() {
             assertThat(new UserConsent(USER_ID, ConsentType.TERMS, true, "v1").declinesRequired()).isFalse();
         }
 
         @Test
-        void 선택_항목은_거부해도_거짓() {
+        @DisplayName("선택 항목은 거부해도 거짓이다")
+        void falseWhenOptionalDeclined() {
             assertThat(new UserConsent(USER_ID, ConsentType.ANALYTICS, false, "v1").declinesRequired()).isFalse();
         }
     }
 
     @Nested
-    class 동의_여부와_버전이_같으면_같은_동의다 {
+    @DisplayName("같은 동의인지 견줄 때")
+    class SameAs {
 
         @Test
-        void 동의_여부와_버전이_같으면_참() {
+        @DisplayName("동의 여부와 버전이 같으면 참이다")
+        void trueWhenAgreementAndVersionSame() {
             UserConsent consent = new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1");
 
             assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1"))).isTrue();
         }
 
         @Test
-        void 동의_여부가_다르면_거짓() {
+        @DisplayName("동의 여부가 다르면 거짓이다")
+        void falseWhenAgreementDiffers() {
             UserConsent consent = new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1");
 
             assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, false, "v1"))).isFalse();
         }
 
         @Test
-        void 버전이_다르면_거짓() {
+        @DisplayName("버전이 다르면 거짓이다")
+        void falseWhenVersionDiffers() {
             UserConsent consent = new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1");
 
             assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v2"))).isFalse();
         }
 
         @Test
-        void 비교_대상이_없으면_거짓() {
+        @DisplayName("비교 대상이 없으면 거짓이다")
+        void falseWhenNull() {
             assertThat(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1").sameAs(null)).isFalse();
         }
     }

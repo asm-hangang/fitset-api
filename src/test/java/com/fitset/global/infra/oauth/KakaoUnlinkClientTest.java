@@ -14,6 +14,7 @@ import com.fitset.global.error.FitsetInitializationException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +24,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("Kakao 연결 끊기 클라이언트")
 class KakaoUnlinkClientTest {
 
     private static final String UNLINK_URI = "https://kapi.kakao.com/v1/user/unlink";
@@ -45,10 +47,12 @@ class KakaoUnlinkClientTest {
     }
 
     @Nested
-    class 탈퇴한_사용자의_카카오_연결을_끊는다 {
+    @DisplayName("카카오 연결을 끊을 때")
+    class Unlink {
 
         @Test
-        void 어드민_키와_카카오_회원번호로_연결_끊기를_요청한다() {
+        @DisplayName("어드민 키와 카카오 회원번호로 연결 끊기를 요청한다")
+        void requestsUnlinkWithAdminKeyAndKakaoId() {
             // given
             server.expect(requestTo(UNLINK_URI))
                     .andExpect(method(HttpMethod.POST))
@@ -66,7 +70,8 @@ class KakaoUnlinkClientTest {
         }
 
         @Test
-        void 카카오가_실패로_답해도_예외를_던지지_않는다() {
+        @DisplayName("카카오가 실패로 답해도 예외를 던지지 않는다")
+        void doesNotThrowOnKakaoFailure() {
             // given
             server.expect(requestTo(UNLINK_URI)).andRespond(withBadRequest());
 
@@ -76,7 +81,8 @@ class KakaoUnlinkClientTest {
         }
 
         @Test
-        void 어드민_키가_없으면_요청하지_않는다() {
+        @DisplayName("어드민 키가 없으면 요청하지 않는다")
+        void skipsWithoutAdminKey() {
             // given
             server.expect(never(), requestTo(UNLINK_URI));
 
@@ -89,10 +95,12 @@ class KakaoUnlinkClientTest {
     }
 
     @Nested
-    class dev_prod_에서는_어드민_키_없이_기동할_수_없다 {
+    @DisplayName("dev·prod 에서 기동할 때")
+    class Startup {
 
         @Test
-        void 어드민_키가_비면_예외() {
+        @DisplayName("어드민 키가 비면 예외가 발생한다")
+        void throwsWhenAdminKeyBlank() {
             MockEnvironment environment = new MockEnvironment();
             environment.setActiveProfiles("dev");
 

@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("프로필 서비스")
 class ProfileServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
@@ -40,10 +42,12 @@ class ProfileServiceTest {
     private final UUID loginUserId = UUID.randomUUID();
 
     @Nested
-    class 사용자는_자기_프로필을_조회할_수_있다 {
+    @DisplayName("프로필을 조회할 때")
+    class GetProfile {
 
         @Test
-        void 저장된_프로필의_값이_그대로_붙는다() {
+        @DisplayName("저장된 프로필의 값이 그대로 붙는다")
+        void returnsSavedProfileValues() {
             // given
             UUID profileId = UUID.randomUUID();
             UserProfile profile = UserProfileFixture.profile(loginUserId);
@@ -66,21 +70,23 @@ class ProfileServiceTest {
     }
 
     @Nested
-    class 사용자는_프로필을_처음_한_번_만들_수_있다 {
+    @DisplayName("프로필을 만들 때")
+    class CreateProfile {
 
         private final BigDecimal weight = new BigDecimal("72.50");
 
-        private CreateUserProfileRequest 요청() {
+        private CreateUserProfileRequest createRequest() {
             return new CreateUserProfileRequest(UserProfileFixture.NICKNAME,
                     UserProfileFixture.PROFILE_IMAGE_URL, Gender.MALE, UserProfileFixture.BIRTH_DATE,
                     UserProfileFixture.HEIGHT, weight, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
         }
 
         @Test
-        void 이미_프로필이_있으면_PROFILE_ALREADY_EXISTS_예외이고_아무것도_저장하지_않는다() {
+        @DisplayName("이미 프로필이 있으면 PROFILE_ALREADY_EXISTS 예외가 발생하고 아무것도 저장하지 않는다")
+        void alreadyExistsAndNothingSaved() {
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(true);
 
-            assertThatThrownBy(() -> profileService.createProfile(loginUserId, 요청()))
+            assertThatThrownBy(() -> profileService.createProfile(loginUserId, createRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.PROFILE_ALREADY_EXISTS);
@@ -89,7 +95,8 @@ class ProfileServiceTest {
         }
 
         @Test
-        void 처음이면_첫_체중_기록과_함께_저장하고_프로필_id_를_돌려준다() {
+        @DisplayName("처음이면 첫 체중 기록과 함께 저장하고 프로필 id 를 돌려준다")
+        void savesWithFirstBodyWeightAndReturnsId() {
             // given
             UUID profileId = UUID.randomUUID();
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
@@ -100,7 +107,7 @@ class ProfileServiceTest {
             });
 
             // when
-            CreateUserProfileResponse response = profileService.createProfile(loginUserId, 요청());
+            CreateUserProfileResponse response = profileService.createProfile(loginUserId, createRequest());
 
             // then
             assertThat(response.profileId()).isEqualTo(profileId);
@@ -116,10 +123,12 @@ class ProfileServiceTest {
     }
 
     @Nested
-    class 사용자는_자기_프로필을_수정할_수_있다 {
+    @DisplayName("프로필을 수정할 때")
+    class UpdateProfile {
 
         @Test
-        void 조회한_프로필에_새_값이_적용된다() {
+        @DisplayName("조회한 프로필에 새 값이 적용된다")
+        void appliesNewValuesToProfile() {
             // given
             UserProfile profile = UserProfileFixture.profile(loginUserId);
             given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(profile));

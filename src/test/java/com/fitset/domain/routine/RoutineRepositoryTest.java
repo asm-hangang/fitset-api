@@ -6,19 +6,23 @@ import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.fixture.routine.RoutineFixture;
 import java.time.Instant;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("루틴 리포지토리")
 class RoutineRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
 
     @Nested
-    class 지운_루틴은_조회와_목록에서_빠진다 {
+    @DisplayName("지우지 않은 루틴을 조회할 때")
+    class FindNotDeleted {
 
         @Test
-        void 지웠으면_id_로도_찾지_못한다() {
+        @DisplayName("지웠으면 id 로도 찾지 못한다")
+        void excludesDeletedById() {
             UUID deleted = routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
             routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
 
@@ -26,7 +30,8 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 내_루틴만_최근에_고친_순으로_준다() {
+        @DisplayName("내 루틴만 최근에 고친 순으로 준다")
+        void returnsMineOrderByUpdatedDesc() {
             UUID older = routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
             UUID deleted = routineRepository.save(RoutineFixture.routine(me, "등 루틴")).getId();
             UUID newer = routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
@@ -40,10 +45,12 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 동기화는_기준_시각보다_나중에_바뀐_내_루틴을_지운_것까지_오래된_순으로_준다 {
+    @DisplayName("기준 시각 이후 바뀐 루틴을 조회할 때")
+    class FindUpdatedSince {
 
         @Test
-        void 기준_시각에_바뀐_루틴은_빠지고_지운_루틴은_온다() {
+        @DisplayName("기준 시각에 바뀐 루틴은 빠지고 지운 루틴은 오래된 순으로 온다")
+        void excludesBoundaryAndIncludesDeleted() {
             UUID boundary = routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
             em.flush();
             em.clear();

@@ -8,18 +8,22 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("회복 구간")
 class RecoveryWindowTest {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
 
     @Nested
-    class 구간은_가장_느린_부위에_맞춘다 {
+    @DisplayName("구간을 정할 때")
+    class Of {
 
         @Test
-        void 가장_긴_반감기의_여덟_배만큼_거슬러_올라간다() {
+        @DisplayName("가장 긴 반감기의 여덟 배만큼 거슬러 올라간다")
+        void goesBackEightTimesLongestHalfLife() {
             List<MuscleCategory> muscles = List.of(
                     MuscleCategoryFixture.chestEntity(), MuscleCategoryFixture.tricepsEntity());
 
@@ -31,7 +35,8 @@ class RecoveryWindowTest {
         }
 
         @Test
-        void 부위가_없으면_거슬러_올라가지_않는다() {
+        @DisplayName("부위가 없으면 거슬러 올라가지 않는다")
+        void noLookbackWhenNoMuscle() {
             RecoveryWindow window = RecoveryWindow.of(List.of(), NOW);
 
             assertThat(window.from()).isEqualTo(NOW);

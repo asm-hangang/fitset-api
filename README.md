@@ -172,23 +172,23 @@ graph LR;
 
 ```
 src/test/java/com/fitset
-├── api/                   통합 — @SpringBootTest + MockMvc             {대상}ApiIntegrationTest · ApiIntegrationTestSupport
+├── api/                   인수 — @SpringBootTest + MockMvc, @Nested 없음  {기능}AcceptanceTest · AcceptanceTestSupport
 │                          문서 — 서비스 목 + REST Docs                  {대상}ApiDocumentTest · ApiDocumentTestSupport
 │   └── dto/               단위 — 요청 계약(Validator)                   XxxRequestTest
-├── admin/                 관리자 API — 위와 같은 모양(ApiIntegrationTestSupport·ApiDocumentTestSupport 를 따로 가진다)
+├── admin/                 관리자 API — 위와 같은 모양(AcceptanceTestSupport·ApiDocumentTestSupport 를 따로 가진다)
 ├── domain/<도메인>/        단위 — 엔티티 규칙 · 리포지토리 슬라이스(@DataJpaTest, RepositoryTestSupport)   XxxTest · XxxRepositoryTest
-│                          단위 — 리포지토리·공유 규칙 서비스 목 + 서비스   {대상}ServiceTest (API 마다 @Nested) · {대상}{목적}ServiceTest
+│                          단위 — 리포지토리·공유 규칙 서비스 목 + 서비스   {대상}ServiceTest (API 마다 @Nested "~할 때") · {대상}{목적}ServiceTest
 ├── fixture/<도메인>/       요청 record·엔티티를 만드는 픽스처               XxxFixture
 └── global/                단위 — JWT · 슬랙 · 필터 · OAuth · ML 서버 · 전역 예외 핸들러
 ```
 
-- 리포지토리 쿼리는 `XxxRepositoryTest`(`@DataJpaTest`·MySQL 컨테이너)가, API 흐름은 통합 테스트가 같은 MySQL 컨테이너로 검증한다
+- 리포지토리 쿼리는 `XxxRepositoryTest`(`@DataJpaTest`·MySQL 컨테이너)가, API 흐름은 인수 테스트가 같은 MySQL 컨테이너로 검증한다
 
-- 서비스마다 `{대상}ServiceTest` 가 하나씩 있고 공개 메서드마다 `@Nested` 유저스토리를 둔다. `@Mock` 리포지토리·공유 규칙 서비스 + `@InjectMocks` 서비스로 분기(소유권·중복·조건부 저장)와 `Response` 조립을 검증한다
-- `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 단위·통합 어느 쪽에서도 쓴다
+- 서비스마다 `{대상}ServiceTest` 가 하나씩 있고 공개 메서드마다 `@Nested`("~할 때")를 둔다. 클래스·메서드 이름은 영어, 설명은 `@DisplayName` 한글 문장이다. `@Mock` 리포지토리·공유 규칙 서비스 + `@InjectMocks` 서비스로 분기(소유권·중복·조건부 저장)와 `Response` 조립을 검증한다
+- `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 단위·인수 어느 쪽에서도 쓴다
 - 시드는 리포지토리 `save` 로 심는다(`followRepository.save(new Follow(a, b))`). 여러 애그리거트 묶음만 기반 클래스 헬퍼(`saveBenchPress()`·`saveBenchFeed(...)`)로 둔다
-- 통합 테스트는 대상 컨트롤러와 같은 패키지에 두고, `ApiIntegrationTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다
-- 실패 분기는 단위 테스트가 덮고, 통합 테스트에는 인증·검증 연결·롤백·여러 API 시나리오처럼 컨텍스트를 띄워야 보이는 실패만 둔다
+- 인수 테스트는 대상 컨트롤러와 같은 패키지에 두고, `AcceptanceTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다. `@Nested` 없이 메서드 하나가 시나리오 하나다
+- 실패 분기는 단위 테스트가 덮고, 인수 테스트에는 인증·검증 연결·롤백·여러 API 시나리오처럼 컨텍스트를 띄워야 보이는 실패만 둔다
 - 문서 테스트는 `ApiDocumentTestSupport`를 상속해 모든 서비스를 `@MockitoBean` 으로 받고, 통과하면 OpenAPI 스펙을 만든다. `bootJar` 가 스펙을 jar 에 담는다(커밋하지 않음, Swagger UI `/api/swagger-ui.html`)
 
 ---
@@ -199,7 +199,7 @@ src/test/java/com/fitset
 | --- | --- |
 | [API 기본 규약](docs/api-conventions.md) | 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답 |
 | [코드 컨벤션](docs/code-conventions.md) | Controller/Service/Port/Domain 규칙, Request·Response DTO, 예외·에러코드 |
-| [테스트 컨벤션](docs/test-conventions.md) | 서비스·도메인 단위, 통합·문서 테스트, `@Nested` 유저스토리 구조, 리포지토리 슬라이스, 픽스처·시드 |
+| [테스트 컨벤션](docs/test-conventions.md) | 서비스·도메인 단위, 인수·문서 테스트, 영문 식별자·`@DisplayName` 한글, 리포지토리 슬라이스, 픽스처·시드 |
 | [Git 컨벤션](docs/git-conventions.md) | 브랜치 전략·커밋 메시지·PR 규칙 |
 
 ---

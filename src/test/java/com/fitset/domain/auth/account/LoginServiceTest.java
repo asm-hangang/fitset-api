@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +52,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
+@DisplayName("로그인 서비스")
 class LoginServiceTest {
 
     @Mock SocialIdentityVerifier socialIdentityVerifier;
@@ -78,30 +80,30 @@ class LoginServiceTest {
                 .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
     }
 
-    private LoginRequest 카카오_로그인() {
+    private LoginRequest kakaoLoginRequest() {
         return new LoginRequest("kakao", "token", null, null);
     }
 
-    private void 가입된_애플_사용자가_있다() {
+    private void registeredAppleUser() {
         SocialUser user = new SocialUser(AuthProvider.APPLE, "apple-123", "user@privaterelay.appleid.com");
         ReflectionTestUtils.setField(user, "id", userId);
         given(userRepository.findByProviderAndProviderUserId(AuthProvider.APPLE, "apple-123"))
                 .willReturn(Optional.of(user));
     }
 
-    private SocialUser 사용자() {
+    private SocialUser user() {
         SocialUser user = new SocialUser(AuthProvider.KAKAO, "kakao-123", "user@example.com");
         ReflectionTestUtils.setField(user, "id", userId);
 
         return user;
     }
 
-    private void 가입된_사용자가_있다() {
+    private void registeredUser() {
         given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "kakao-123"))
-                .willReturn(Optional.of(사용자()));
+                .willReturn(Optional.of(user()));
     }
 
-    private void 처음_보는_사용자다() {
+    private void unknownUser() {
         given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "kakao-123"))
                 .willReturn(Optional.empty());
         given(userRepository.save(any())).willAnswer(invocation -> {
@@ -112,13 +114,15 @@ class LoginServiceTest {
     }
 
     @Nested
-    class 처음_보는_소셜_계정은_동의해야_가입된다 {
+    @DisplayName("처음 보는 소셜 계정으로 로그인할 때")
+    class LoginNewUser {
 
         @Test
-        void 동의가_없으면_CONSENT_REQUIRED_예외이고_가입시키지_않는다() {
-            처음_보는_사용자다();
+        @DisplayName("동의가 없으면 CONSENT_REQUIRED 예외가 발생하고 가입시키지 않는다")
+        void consentRequiredAndNotRegisteredWhenNoConsent() {
+            unknownUser();
 
-            assertThatThrownBy(() -> loginService.login(카카오_로그인()))
+            assertThatThrownBy(() -> loginService.login(kakaoLoginRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -126,8 +130,9 @@ class LoginServiceTest {
         }
 
         @Test
-        void 동의가_있으면_가입시키고_동의를_기록하고_신규로_표시한다() {
-            처음_보는_사용자다();
+        @DisplayName("동의가 있으면 가입시키고 동의를 기록하고 신규로 표시한다")
+        void registersRecordsConsentAndMarksNew() {
+            unknownUser();
 
             LoginResponse response = loginService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
 
@@ -146,8 +151,9 @@ class LoginServiceTest {
         }
 
         @Test
-        void 동의_버전이_현재와_다르면_CONSENT_VERSION_OUTDATED_예외이고_가입시키지_않는다() {
-            처음_보는_사용자다();
+        @DisplayName("동의 버전이 현재와 다르면 CONSENT_VERSION_OUTDATED 예외가 발생하고 가입시키지 않는다")
+        void consentVersionOutdatedAndNotRegistered() {
+            unknownUser();
             LoginRequest request = new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed("2026-01-01"));
 
             assertThatThrownBy(() -> loginService.login(request))
@@ -158,8 +164,9 @@ class LoginServiceTest {
         }
 
         @Test
-        void 필수_항목을_거부하면_CONSENT_REQUIRED_예외이고_동의를_남기지_않는다() {
-            처음_보는_사용자다();
+        @DisplayName("필수 항목을 거부하면 CONSENT_REQUIRED 예외가 발생하고 동의를 남기지 않는다")
+        void consentRequiredAndNoConsentSavedWhenRequiredDeclined() {
+            unknownUser();
             LoginRequest request = new LoginRequest("kakao", "token", null, ConsentFixture.withoutSensitiveHealth());
 
             assertThatThrownBy(() -> loginService.login(request))
@@ -179,13 +186,15 @@ class LoginServiceTest {
     }
 
     @Nested
-    class 이미_가입한_계정은_그대로_로그인한다 {
+    @DisplayName("이미 가입한 계정으로 로그인할 때")
+    class LoginRegisteredUser {
 
         @Test
-        void 동의_없이도_로그인되고_신규로_표시하지_않는다() {
-            가입된_사용자가_있다();
+        @DisplayName("동의 없이도 로그인되고 신규로 표시하지 않는다")
+        void logsInWithoutConsentAndNotNew() {
+            registeredUser();
 
-            LoginResponse response = loginService.login(카카오_로그인());
+            LoginResponse response = loginService.login(kakaoLoginRequest());
 
             assertThat(response.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
@@ -193,39 +202,44 @@ class LoginServiceTest {
         }
 
         @Test
-        void 프로필_보유_여부를_함께_알려준다() {
-            가입된_사용자가_있다();
+        @DisplayName("프로필 보유 여부를 함께 알려준다")
+        void tellsHasProfile() {
+            registeredUser();
             given(userProfileRepository.existsByUserId(userId)).willReturn(true);
 
-            assertThat(loginService.login(카카오_로그인()).hasProfile()).isTrue();
+            assertThat(loginService.login(kakaoLoginRequest()).hasProfile()).isTrue();
         }
 
         @Test
-        void 현재_버전에_동의한_기록이_없으면_재동의가_필요하다고_알려준다() {
-            가입된_사용자가_있다();
+        @DisplayName("현재 버전에 동의한 기록이 없으면 재동의가 필요하다고 알려준다")
+        void requiresConsentWhenNotAgreedToCurrentVersion() {
+            registeredUser();
             given(userConsentRepository.findLatestByUserId(userId)).willReturn(List.of());
 
-            assertThat(loginService.login(카카오_로그인()).consentRequired()).isTrue();
+            assertThat(loginService.login(kakaoLoginRequest()).consentRequired()).isTrue();
         }
 
         @Test
-        void 현재_버전에_동의했으면_재동의가_필요하지_않다() {
-            가입된_사용자가_있다();
+        @DisplayName("현재 버전에 동의했으면 재동의가 필요하지 않다")
+        void noConsentRequiredWhenAgreedToCurrentVersion() {
+            registeredUser();
             given(userConsentRepository.findLatestByUserId(userId))
                     .willReturn(List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION)));
 
-            assertThat(loginService.login(카카오_로그인()).consentRequired()).isFalse();
+            assertThat(loginService.login(kakaoLoginRequest()).consentRequired()).isFalse();
         }
     }
 
     @Nested
-    class 애플_로그인은_authorization_code_를_교환해_refresh_token_을_보관한다 {
+    @DisplayName("애플로 로그인할 때")
+    class LoginWithApple {
 
         private final LoginRequest appleRequest = new LoginRequest("apple", "identity-token", "auth-code", null);
 
         @Test
-        void 교환에_성공하면_새_토큰을_저장한다() {
-            가입된_애플_사용자가_있다();
+        @DisplayName("교환에 성공하면 새 토큰을 저장한다")
+        void savesTokenWhenExchangeSucceeds() {
+            registeredAppleUser();
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.of("apple-refresh"));
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
             given(appleTokenRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
@@ -239,8 +253,9 @@ class LoginServiceTest {
         }
 
         @Test
-        void 이미_보관한_토큰이_있으면_새_값으로_덮어쓴다() {
-            가입된_애플_사용자가_있다();
+        @DisplayName("이미 보관한 토큰이 있으면 새 값으로 덮어쓴다")
+        void overwritesExistingToken() {
+            registeredAppleUser();
             AppleToken existing = new AppleToken(userId, "old-refresh");
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.of("new-refresh"));
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
@@ -252,8 +267,9 @@ class LoginServiceTest {
         }
 
         @Test
-        void 교환_결과가_없으면_아무것도_저장하지_않고_로그인은_된다() {
-            가입된_애플_사용자가_있다();
+        @DisplayName("교환 결과가 없으면 아무것도 저장하지 않고 로그인은 된다")
+        void logsInWithoutSavingWhenNoExchangeResult() {
+            registeredAppleUser();
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.empty());
 
             LoginResponse response = loginService.login(appleRequest);
@@ -263,7 +279,8 @@ class LoginServiceTest {
         }
 
         @Test
-        void 동의가_없어_가입이_막히면_코드를_교환하지_않는다() {
+        @DisplayName("동의가 없어 가입이 막히면 코드를 교환하지 않는다")
+        void skipsExchangeWhenSignupBlocked() {
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.APPLE, "apple-123"))
                     .willReturn(Optional.empty());
 
@@ -276,10 +293,12 @@ class LoginServiceTest {
     }
 
     @Nested
-    class 사용자는_액세스_토큰을_재발급받을_수_있다 {
+    @DisplayName("액세스 토큰을 재발급할 때")
+    class Refresh {
 
         @Test
-        void 저장되지_않은_refresh_토큰이면_AUTH_REFRESH_TOKEN_INVALID_예외() {
+        @DisplayName("저장되지 않은 refresh 토큰이면 AUTH_REFRESH_TOKEN_INVALID 예외가 발생한다")
+        void refreshTokenInvalidWhenNotStored() {
             given(refreshTokenRepository.findByTokenValue("bad-token")).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> loginService.refresh(new TokenRefreshRequest("bad-token")))
@@ -289,7 +308,8 @@ class LoginServiceTest {
         }
 
         @Test
-        void 만료된_refresh_토큰이면_AUTH_REFRESH_TOKEN_EXPIRED_예외() {
+        @DisplayName("만료된 refresh 토큰이면 AUTH_REFRESH_TOKEN_EXPIRED 예외가 발생한다")
+        void refreshTokenExpiredWhenExpired() {
             RefreshToken expired = new RefreshToken(
                     UUID.randomUUID(), "refresh-opaque", Instant.now().minus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
@@ -301,7 +321,8 @@ class LoginServiceTest {
         }
 
         @Test
-        void 유효하면_저장된_토큰을_새_값으로_교체하고_새_액세스_토큰과_함께_Bearer_로_돌려준다() {
+        @DisplayName("유효하면 저장된 토큰을 새 값으로 교체하고 새 액세스 토큰과 함께 Bearer 로 돌려준다")
+        void rotatesTokenAndReturnsBearer() {
             Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
             RefreshToken stored = new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
@@ -322,10 +343,12 @@ class LoginServiceTest {
     }
 
     @Nested
-    class 사용자는_로그아웃할_수_있다 {
+    @DisplayName("로그아웃할 때")
+    class Logout {
 
         @Test
-        void 로그아웃하면_refresh_토큰을_폐기하고_푸시_토큰을_모두_지운다() {
+        @DisplayName("로그아웃하면 refresh 토큰을 폐기하고 푸시 토큰을 모두 지운다")
+        void revokesRefreshTokenAndDeletesPushTokens() {
             loginService.logout(userId);
 
             verify(refreshTokenRepository).deleteByUserId(userId);

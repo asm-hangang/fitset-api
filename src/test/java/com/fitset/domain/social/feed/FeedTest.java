@@ -10,23 +10,28 @@ import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("피드")
 class FeedTest {
 
     @Nested
-    class 피드는_공개_범위_안의_사람에게만_보인다 {
+    @DisplayName("볼 수 있는지 확인할 때")
+    class VerifyVisibleTo {
 
         @Test
-        void 공개면_누구에게나_보인다() {
+        @DisplayName("공개면 누구에게나 보인다")
+        void passesWhenPublic() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false);
 
             assertThatCode(() -> feed.verifyVisibleTo(UUID.randomUUID(), false)).doesNotThrowAnyException();
         }
 
         @Test
-        void 비공개면_작성자가_아니면_FEED_FORBIDDEN_예외() {
+        @DisplayName("비공개면 작성자가 아니면 FEED_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenPrivateAndNotAuthor() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, false);
 
             assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), false))
@@ -36,7 +41,8 @@ class FeedTest {
         }
 
         @Test
-        void 비공개도_작성자에게는_보인다() {
+        @DisplayName("비공개도 작성자에게는 보인다")
+        void passesWhenPrivateAndAuthor() {
             UUID ownerId = UUID.randomUUID();
             Feed feed = FeedFixture.benchFeed(ownerId, FeedVisibility.PRIVATE, false);
 
@@ -44,7 +50,8 @@ class FeedTest {
         }
 
         @Test
-        void 차단_관계면_공개여도_FEED_NOT_FOUND_예외() {
+        @DisplayName("차단 관계면 공개여도 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenBlockedEvenIfPublic() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false);
 
             assertThatThrownBy(() -> feed.verifyVisibleTo(UUID.randomUUID(), true))
@@ -55,17 +62,20 @@ class FeedTest {
     }
 
     @Nested
-    class 무게_숨기기면_작성자_말고는_중량을_볼_수_없다 {
+    @DisplayName("무게를 가리는지 볼 때")
+    class IsWeightHiddenFrom {
 
         @Test
-        void 작성자가_아니면_숨긴다() {
+        @DisplayName("작성자가 아니면 숨긴다")
+        void hidesFromNonAuthor() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, true);
 
             assertThat(feed.isWeightHiddenFrom(UUID.randomUUID())).isTrue();
         }
 
         @Test
-        void 작성자에게는_보인다() {
+        @DisplayName("작성자에게는 보인다")
+        void showsToAuthor() {
             UUID ownerId = UUID.randomUUID();
             Feed feed = FeedFixture.benchFeed(ownerId, FeedVisibility.PUBLIC, true);
 
@@ -73,7 +83,8 @@ class FeedTest {
         }
 
         @Test
-        void 숨기지_않았으면_누구에게나_보인다() {
+        @DisplayName("숨기지 않았으면 누구에게나 보인다")
+        void showsToAnyoneWhenNotHidden() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false);
 
             assertThat(feed.isWeightHiddenFrom(UUID.randomUUID())).isFalse();
@@ -81,17 +92,20 @@ class FeedTest {
     }
 
     @Nested
-    class 심박_숨기기면_작성자_말고는_심박_요약을_볼_수_없다 {
+    @DisplayName("심박을 가리는지 볼 때")
+    class IsHeartRateHiddenFrom {
 
         @Test
-        void 작성자가_아니면_숨긴다() {
+        @DisplayName("작성자가 아니면 숨긴다")
+        void hidesFromNonAuthor() {
             Feed feed = FeedFixture.benchFeedWithHeartRate(UUID.randomUUID(), true);
 
             assertThat(feed.isHeartRateHiddenFrom(UUID.randomUUID())).isTrue();
         }
 
         @Test
-        void 작성자에게는_보인다() {
+        @DisplayName("작성자에게는 보인다")
+        void showsToAuthor() {
             UUID ownerId = UUID.randomUUID();
             Feed feed = FeedFixture.benchFeedWithHeartRate(ownerId, true);
 
@@ -99,7 +113,8 @@ class FeedTest {
         }
 
         @Test
-        void 숨기지_않았으면_누구에게나_보인다() {
+        @DisplayName("숨기지 않았으면 누구에게나 보인다")
+        void showsToAnyoneWhenNotHidden() {
             Feed feed = FeedFixture.benchFeedWithHeartRate(UUID.randomUUID(), false);
 
             assertThat(feed.isHeartRateHiddenFrom(UUID.randomUUID())).isFalse();
@@ -107,10 +122,12 @@ class FeedTest {
     }
 
     @Nested
-    class 피드_한마디는_500자_이하다 {
+    @DisplayName("한마디 길이를 검사할 때")
+    class ContentLength {
 
         @Test
-        void 오백자면_만들어진다() {
+        @DisplayName("오백 자면 만들어진다")
+        void createdWithFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
             assertThatCode(() -> new Feed(workout, "가".repeat(500), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
@@ -118,7 +135,8 @@ class FeedTest {
         }
 
         @Test
-        void 오백자를_넘으면_INVALID_REQUEST_예외() {
+        @DisplayName("오백 자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOverFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
             assertThatThrownBy(() -> new Feed(workout, "가".repeat(501), new FeedSharing(FeedVisibility.PUBLIC, false, false)))

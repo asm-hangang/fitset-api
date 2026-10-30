@@ -10,16 +10,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.dto.ConsentResponse;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("동의 API 문서")
 class ConsentApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "인증";
 
     @Test
-    void 동의_상태_조회() throws Exception {
+    @DisplayName("동의 상태 조회")
+    void getConsents() throws Exception {
         given(consentService.getConsents(LOGIN_USER_ID))
                 .willReturn(new ConsentResponse("2026-10-23", false, true, true, true, false));
 
@@ -41,7 +44,8 @@ class ConsentApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 동의_변경() throws Exception {
+    @DisplayName("동의 변경")
+    void updateConsents() throws Exception {
         mockMvc.perform(put("/api/v1/users/me/consents")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)

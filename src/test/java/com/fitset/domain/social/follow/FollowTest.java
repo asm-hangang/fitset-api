@@ -6,16 +6,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("팔로우")
 class FollowTest {
 
     @Nested
-    class 사용자는_다른_사용자를_팔로우할_수_있다 {
+    @DisplayName("팔로우를 만들 때")
+    class Create {
 
         @Test
-        void 다른_사용자면_팔로우가_만들어진다() {
+        @DisplayName("다른 사용자면 팔로우가 만들어진다")
+        void createdWhenOtherUser() {
             // given
             UUID followerId = UUID.randomUUID();
             UUID followeeId = UUID.randomUUID();
@@ -29,7 +33,8 @@ class FollowTest {
         }
 
         @Test
-        void 자기_자신이면_FOLLOW_SELF_NOT_ALLOWED_예외() {
+        @DisplayName("자기 자신이면 FOLLOW_SELF_NOT_ALLOWED 예외가 발생한다")
+        void selfNotAllowedWhenSelf() {
             UUID userId = UUID.randomUUID();
 
             assertThatThrownBy(() -> new Follow(userId, userId))

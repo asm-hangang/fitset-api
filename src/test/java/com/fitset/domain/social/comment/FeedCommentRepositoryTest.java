@@ -8,10 +8,12 @@ import com.fitset.fixture.social.FeedFixture;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("피드 댓글 리포지토리")
 class FeedCommentRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -24,10 +26,12 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 피드_댓글은_차단한_사람을_빼고_오래된_순으로_준다 {
+    @DisplayName("피드 댓글을 조회할 때")
+    class FindAllByFeedIdAndUserIdNotIn {
 
         @Test
-        void 고른_사람의_댓글과_다른_피드_댓글은_빠진다() {
+        @DisplayName("고른 사람의 댓글과 다른 피드 댓글은 빠진다")
+        void excludesSelectedUsersAndOtherFeeds() {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
             UUID blocked = UUID.randomUUID();
@@ -43,10 +47,12 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 관리자는_피드와_상관없이_최신_댓글을_본다 {
+    @DisplayName("최신 댓글 페이지를 조회할 때")
+    class FindLatestPage {
 
         @Test
-        void 최신순으로_준다() {
+        @DisplayName("최신순으로 준다")
+        void returnsLatestFirst() {
             UUID feed = saveBenchFeed(me, bench);
             UUID older = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
             UUID newer = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
@@ -58,10 +64,12 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 피드별_댓글_수는_고른_피드_안에서_센다 {
+    @DisplayName("피드별 댓글 수를 셀 때")
+    class CountAllByFeedIdIn {
 
         @Test
-        void 피드마다_따로_세고_고르지_않은_피드는_빠진다() {
+        @DisplayName("피드마다 따로 세고 고르지 않은 피드는 빠진다")
+        void countsPerFeedExcludingUnselected() {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
             feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT));
@@ -78,10 +86,12 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 탈퇴하면_내_댓글과_내_피드에_달린_댓글을_지운다 {
+    @DisplayName("사용자가 얽힌 댓글을 지울 때")
+    class DeleteAllInvolvingUser {
 
         @Test
-        void 남의_피드에_남이_단_댓글은_남긴다() {
+        @DisplayName("남의 피드에 남이 단 댓글은 남긴다")
+        void keepsUnrelatedComments() {
             UUID myFeed = saveBenchFeed(me, bench);
             UUID otherFeed = saveBenchFeed(other, bench);
             feedCommentRepository.save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT));

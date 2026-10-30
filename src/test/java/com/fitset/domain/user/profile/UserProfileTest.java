@@ -10,16 +10,20 @@ import com.fitset.global.error.FitsetClientErrorException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("사용자 프로필")
 class UserProfileTest {
 
     @Nested
-    class 만_14세_미만은_프로필을_만들거나_고칠_수_없다 {
+    @DisplayName("나이 제한을 검사할 때")
+    class AgeLimit {
 
         @Test
-        void 생일이_14년_전_오늘이면_만든다() {
+        @DisplayName("생일이 14년 전 오늘이면 만든다")
+        void createdWhenBirthdayFourteenYearsAgoToday() {
             // given
             LocalDate birthDate = LocalDate.now().minusYears(14);
 
@@ -28,7 +32,8 @@ class UserProfileTest {
         }
 
         @Test
-        void 생일이_14년_전_내일이면_PROFILE_UNDER_AGE() {
+        @DisplayName("생일이 14년 전 내일이면 PROFILE_UNDER_AGE 예외가 발생한다")
+        void underAgeWhenBirthdayFourteenYearsAgoTomorrow() {
             // given
             LocalDate birthDate = LocalDate.now().minusYears(14).plusDays(1);
 
@@ -39,7 +44,8 @@ class UserProfileTest {
         }
 
         @Test
-        void 수정으로도_14세_미만_생년월일을_넣을_수_없다() {
+        @DisplayName("수정으로도 14세 미만 생년월일을 넣을 수 없다")
+        void underAgeOnUpdateToo() {
             // given
             UserProfile profile = profileOf(UserProfileFixture.BIRTH_DATE);
             LocalDate underAge = LocalDate.now().minusYears(13);
@@ -52,7 +58,8 @@ class UserProfileTest {
         }
 
         @Test
-        void 수정하면_새_값으로_바뀐다() {
+        @DisplayName("수정하면 새 값으로 바뀐다")
+        void appliesNewValuesOnUpdate() {
             // given
             UserProfile profile = profileOf(UserProfileFixture.BIRTH_DATE);
             LocalDate birthDate = LocalDate.now().minusYears(20);

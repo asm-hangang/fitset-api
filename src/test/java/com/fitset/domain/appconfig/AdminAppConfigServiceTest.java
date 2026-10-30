@@ -13,6 +13,7 @@ import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 앱 설정 서비스")
 class AdminAppConfigServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
@@ -33,10 +35,12 @@ class AdminAppConfigServiceTest {
             "2026-11-01");
 
     @Nested
-    class 관리자는_앱_설정을_조회할_수_있다 {
+    @DisplayName("앱 설정을 조회할 때")
+    class GetAppConfig {
 
         @Test
-        void 설정_행이_없으면_제한_없는_초기값과_동의_버전을_돌려준다() {
+        @DisplayName("설정 행이 없으면 제한 없는 초기값과 동의 버전을 돌려준다")
+        void returnsInitialWhenNoRow() {
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.empty());
 
             AppConfigResponse response = adminAppConfigService.getAppConfig();
@@ -50,7 +54,8 @@ class AdminAppConfigServiceTest {
         }
 
         @Test
-        void 설정_행이_있으면_저장된_값과_동의_버전을_돌려준다() {
+        @DisplayName("설정 행이 있으면 저장된 값과 동의 버전을 돌려준다")
+        void returnsSavedValuesWhenRowExists() {
             // given
             AppConfig config = AppConfig.initial();
             config.update("1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset",
@@ -71,10 +76,12 @@ class AdminAppConfigServiceTest {
     }
 
     @Nested
-    class 관리자는_앱_설정을_바꿀_수_있다 {
+    @DisplayName("앱 설정을 바꿀 때")
+    class UpdateAppConfig {
 
         @Test
-        void 설정_행이_없으면_새로_만들어_저장한다() {
+        @DisplayName("설정 행이 없으면 새로 만들어 저장한다")
+        void createsAndSavesWhenNoRow() {
             // given
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.empty());
 
@@ -93,7 +100,8 @@ class AdminAppConfigServiceTest {
         }
 
         @Test
-        void 설정_행이_있으면_그_행을_갱신해_저장한다() {
+        @DisplayName("설정 행이 있으면 그 행을 갱신해 저장한다")
+        void updatesExistingRow() {
             // given
             AppConfig existing = AppConfig.initial();
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(existing));
@@ -109,7 +117,8 @@ class AdminAppConfigServiceTest {
         }
 
         @Test
-        void 버전_형식이_틀리면_INVALID_REQUEST_예외이고_저장하지_않는다() {
+        @DisplayName("버전 형식이 틀리면 INVALID_REQUEST 예외가 발생하고 저장하지 않는다")
+        void invalidRequestAndNotSavedWhenBadVersionFormat() {
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(AppConfig.initial()));
 
             assertThatThrownBy(() -> adminAppConfigService.updateAppConfig(new UpdateAppConfigRequest(

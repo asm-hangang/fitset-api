@@ -3,6 +3,7 @@ package com.fitset.global.infra.mlmodel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -10,6 +11,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
+@DisplayName("모델 URL 서명기")
 class ModelUrlSignerTest {
 
     private final S3Presigner presigner = S3Presigner.builder()
@@ -26,10 +28,12 @@ class ModelUrlSignerTest {
     }
 
     @Nested
-    class 모델_파일의_S3_키를_1시간짜리_presigned_URL_로_바꾼다 {
+    @DisplayName("S3 키를 1 시간짜리 presigned URL 로 바꿀 때")
+    class Sign {
 
         @Test
-        void 분류_모델은_분류_모델_버킷으로_서명한다() {
+        @DisplayName("분류 모델은 분류 모델 버킷으로 서명한다")
+        void signsClassifierWithClassifierBucket() {
             // when
             String url = signer.classifierUrl("ios/v1.3/FitSet.mlpackage.zip");
 
@@ -41,7 +45,8 @@ class ModelUrlSignerTest {
         }
 
         @Test
-        void 랩카운팅_모델은_랩카운팅_모델_버킷으로_서명한다() {
+        @DisplayName("랩카운팅 모델은 랩카운팅 모델 버킷으로 서명한다")
+        void signsRepCounterWithRepCounterBucket() {
             // when
             String url = signer.phaseUrl("ios/001_PUSHUP/v1.1/meta.json");
 

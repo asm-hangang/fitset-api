@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.global.infra.slack.SlackErrorNotifier;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("전역 예외 처리기")
 class GlobalExceptionHandlerTest {
 
     @Mock
@@ -24,10 +26,12 @@ class GlobalExceptionHandlerTest {
     GlobalExceptionHandler globalExceptionHandler;
 
     @Nested
-    class 서버_오류만_슬랙으로_알린다 {
+    @DisplayName("슬랙으로 알릴 때")
+    class NotifySlack {
 
         @Test
-        void 처리하지_못한_예외면_INTERNAL_ERROR_로_알린다() {
+        @DisplayName("처리하지 못한 예외면 INTERNAL_ERROR 로 알린다")
+        void notifiesInternalErrorWhenUnhandled() {
             // given
             IllegalStateException e = new IllegalStateException("boom");
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/workouts");
@@ -40,7 +44,8 @@ class GlobalExceptionHandlerTest {
         }
 
         @Test
-        void 클라이언트_오류면_알리지_않는다() {
+        @DisplayName("클라이언트 오류면 알리지 않는다")
+        void skipsClientError() {
             // when
             globalExceptionHandler.handleClientError(
                     new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST));

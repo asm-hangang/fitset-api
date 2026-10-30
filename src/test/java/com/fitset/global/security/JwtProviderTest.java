@@ -9,10 +9,12 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import io.jsonwebtoken.JwtException;
 import java.time.Duration;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
+@DisplayName("JwtProvider")
 class JwtProviderTest {
 
     private static final TokenProperties PROPERTIES = new TokenProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
@@ -20,10 +22,12 @@ class JwtProviderTest {
     private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES, new MockEnvironment()), PROPERTIES);
 
     @Nested
-    class 토큰을_발급하고_사용자_식별자를_복원할_수_있다 {
+    @DisplayName("토큰을 발급하고 파싱할 때")
+    class IssueAndParse {
 
         @Test
-        void access_토큰을_파싱하면_원래_사용자_식별자가_나온다() {
+        @DisplayName("access 토큰을 파싱하면 원래 사용자 식별자가 나온다")
+        void parsesUserIdFromAccessToken() {
             // given
             UUID userId = UUID.randomUUID();
 
@@ -35,7 +39,8 @@ class JwtProviderTest {
         }
 
         @Test
-        void 위조된_토큰이면_AUTH_TOKEN_INVALID_예외() {
+        @DisplayName("위조된 토큰이면 AUTH_TOKEN_INVALID 예외가 발생한다")
+        void tokenInvalidWhenForged() {
             // when & then
             assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -44,7 +49,8 @@ class JwtProviderTest {
         }
 
         @Test
-        void 위조된_토큰이면_파싱_실패_원인을_예외에_담는다() {
+        @DisplayName("위조된 토큰이면 파싱 실패 원인을 예외에 담는다")
+        void wrapsParseFailureCauseWhenForged() {
             // when & then
             assertThatThrownBy(() -> jwtProvider.parseUserId("not-a-valid-jwt"))
                     .isInstanceOf(FitsetClientErrorException.class)
@@ -53,10 +59,12 @@ class JwtProviderTest {
     }
 
     @Nested
-    class 관리자_토큰과_사용자_토큰은_서로_통하지_않는다 {
+    @DisplayName("관리자 토큰과 사용자 토큰을 구분할 때")
+    class AdminAndUserToken {
 
         @Test
-        void 관리자_토큰을_파싱하면_원래_관리자_식별자가_나온다() {
+        @DisplayName("관리자 토큰을 파싱하면 원래 관리자 식별자가 나온다")
+        void parsesAdminIdFromAdminToken() {
             // given
             UUID adminId = UUID.randomUUID();
 
@@ -68,7 +76,8 @@ class JwtProviderTest {
         }
 
         @Test
-        void 관리자_토큰을_사용자_토큰으로_읽으면_AUTH_TOKEN_INVALID_예외() {
+        @DisplayName("관리자 토큰을 사용자 토큰으로 읽으면 AUTH_TOKEN_INVALID 예외가 발생한다")
+        void tokenInvalidWhenAdminTokenReadAsUser() {
             // given
             String adminToken = jwtProvider.createAdminAccessToken(UUID.randomUUID());
 
@@ -80,7 +89,8 @@ class JwtProviderTest {
         }
 
         @Test
-        void 사용자_토큰을_관리자_토큰으로_읽으면_AUTH_TOKEN_INVALID_예외() {
+        @DisplayName("사용자 토큰을 관리자 토큰으로 읽으면 AUTH_TOKEN_INVALID 예외가 발생한다")
+        void tokenInvalidWhenUserTokenReadAsAdmin() {
             // given
             String userToken = jwtProvider.createAccessToken(UUID.randomUUID());
 
@@ -93,10 +103,12 @@ class JwtProviderTest {
     }
 
     @Nested
-    class access_만료를_초로_제공한다 {
+    @DisplayName("access 만료를 초로 제공할 때")
+    class AccessExpiresIn {
 
         @Test
-        void 설정된_만료가_초로_반환된다() {
+        @DisplayName("설정된 만료가 초로 반환된다")
+        void returnsConfiguredExpiryInSeconds() {
             assertThat(jwtProvider.getAccessTokenTtlSeconds()).isEqualTo(900L);
         }
     }

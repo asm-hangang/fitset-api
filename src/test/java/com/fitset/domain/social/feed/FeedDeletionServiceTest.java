@@ -9,6 +9,7 @@ import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("피드 삭제 서비스")
 class FeedDeletionServiceTest {
 
     @Mock
@@ -39,10 +41,12 @@ class FeedDeletionServiceTest {
     FeedDeletionService feedDeletionService;
 
     @Nested
-    class 피드를_지우면_딸린_데이터를_먼저_지운다 {
+    @DisplayName("피드를 지울 때")
+    class DeleteFeed {
 
         @Test
-        void 알림_댓글_좋아요_댓글_피드_좋아요를_지운_다음에_피드를_지운다() {
+        @DisplayName("알림·댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지운다")
+        void deletesDependentsThenFeed() {
             // given
             UUID feedId = UUID.randomUUID();
             Feed feed = mock(Feed.class);
@@ -63,10 +67,12 @@ class FeedDeletionServiceTest {
     }
 
     @Nested
-    class 댓글을_지우면_딸린_데이터를_먼저_지운다 {
+    @DisplayName("댓글을 지울 때")
+    class DeleteComment {
 
         @Test
-        void 댓글_좋아요와_알림을_지운_다음에_댓글을_지운다() {
+        @DisplayName("댓글 좋아요와 알림을 지운 다음에 댓글을 지운다")
+        void deletesLikesAndNotificationsThenComment() {
             // given
             UUID commentId = UUID.randomUUID();
             FeedComment comment = mock(FeedComment.class);

@@ -4,21 +4,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("랭킹 범위")
 class RankingAudienceTest {
 
     @Nested
-    class 랭킹_범위는_전체이거나_나와_팔로잉이다 {
+    @DisplayName("범위를 정할 때")
+    class Restrict {
 
         @Test
-        void 전체면_사람을_거르지_않는다() {
+        @DisplayName("전체면 사람을 거르지 않는다")
+        void noRestrictionWhenEveryone() {
             assertThat(RankingAudience.everyone().restricted()).isFalse();
         }
 
         @Test
-        void 팔로잉이면_나와_내가_팔로우한_사람으로_거른다() {
+        @DisplayName("팔로잉이면 나와 내가 팔로우한 사람으로 거른다")
+        void restrictsToMeAndFollowingsWhenFollowing() {
             // given
             UUID me = UUID.randomUUID();
             UUID friend = UUID.randomUUID();

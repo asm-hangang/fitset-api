@@ -10,12 +10,14 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
  * 요청 계약은 값이 비었는지만 본다. 값 범위·개수는 도메인 규칙이라 RoutineTest 가 덮는다.
  */
+@DisplayName("루틴 생성 요청")
 class CreateRoutineRequestTest {
 
     // 메시지 보간은 확인 대상이 아니라 EL 구현 없이 돌린다.
@@ -25,68 +27,78 @@ class CreateRoutineRequestTest {
             .buildValidatorFactory()
             .getValidator();
 
-    private static CreateRoutineRequest 요청(List<CreateRoutineRequest.ExerciseRequest> exercises) {
+    private static CreateRoutineRequest request(List<CreateRoutineRequest.ExerciseRequest> exercises) {
         return new CreateRoutineRequest(UUID.randomUUID(), "가슴·삼두 루틴 A", false, exercises);
     }
 
-    private static CreateRoutineRequest.ExerciseRequest 종목(List<CreateRoutineRequest.SetRequest> sets) {
+    private static CreateRoutineRequest.ExerciseRequest exercise(List<CreateRoutineRequest.SetRequest> sets) {
         return new CreateRoutineRequest.ExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private static CreateRoutineRequest.SetRequest 세트(String weight, Integer reps, Integer duration) {
+    private static CreateRoutineRequest.SetRequest set(String weight, Integer reps, Integer duration) {
         return new CreateRoutineRequest.SetRequest(weight == null ? null : new BigDecimal(weight), reps, duration);
     }
 
     @Nested
-    class 루틴은_종목을_1개_이상_가진다 {
+    @DisplayName("종목을 검증할 때")
+    class Exercises {
 
         @Test
-        void 종목이_비면_거른다() {
-            assertThat(VALIDATOR.validate(요청(List.of()))).isNotEmpty();
+        @DisplayName("종목이 비면 거른다")
+        void rejectsEmptyExercises() {
+            assertThat(VALIDATOR.validate(request(List.of()))).isNotEmpty();
         }
 
         @Test
-        void 한_개면_통과한다() {
-            assertThat(VALIDATOR.validate(요청(List.of(종목(List.of(세트("60.00", 10, null))))))).isEmpty();
+        @DisplayName("한 개면 통과한다")
+        void passesWithOneExercise() {
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(set("60.00", 10, null))))))).isEmpty();
         }
     }
 
     @Nested
-    class 종목은_세트를_1개_이상_가진다 {
+    @DisplayName("세트를 검증할 때")
+    class Sets {
 
         @Test
-        void 세트가_비면_거른다() {
-            assertThat(VALIDATOR.validate(요청(List.of(종목(List.of()))))).isNotEmpty();
+        @DisplayName("세트가 비면 거른다")
+        void rejectsEmptySets() {
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of()))))).isNotEmpty();
         }
 
         @Test
-        void 종목_ID가_없으면_거른다() {
-            CreateRoutineRequest request = 요청(List.of(
-                    new CreateRoutineRequest.ExerciseRequest(null, List.of(세트("60.00", 10, null)))));
+        @DisplayName("종목 ID 가 없으면 거른다")
+        void rejectsMissingExerciseId() {
+            CreateRoutineRequest request = request(List.of(
+                    new CreateRoutineRequest.ExerciseRequest(null, List.of(set("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
         }
     }
 
     @Nested
-    class 루틴_이름은_비어있을_수_없다 {
+    @DisplayName("이름을 검증할 때")
+    class Name {
 
         @Test
-        void 이름이_비면_거른다() {
+        @DisplayName("이름이 비면 거른다")
+        void rejectsBlankName() {
             CreateRoutineRequest request = new CreateRoutineRequest(UUID.randomUUID(),
-                    " ", false, List.of(종목(List.of(세트("60.00", 10, null)))));
+                    " ", false, List.of(exercise(List.of(set("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
         }
     }
 
     @Nested
-    class 생략된_값은_루틴으로_옮길_때_채운다 {
+    @DisplayName("루틴으로 옮길 때")
+    class ToRoutine {
 
         @Test
-        void 보내지_않은_계획값은_0으로_채운다() {
+        @DisplayName("보내지 않은 계획값은 0 으로 채운다")
+        void fillsMissingPlanValuesWithZero() {
             // given
-            CreateRoutineRequest request = 요청(List.of(종목(List.of(세트(null, null, null)))));
+            CreateRoutineRequest request = request(List.of(exercise(List.of(set(null, null, null)))));
 
             // when
             Routine routine = request.toRoutine(UUID.randomUUID());
@@ -99,10 +111,11 @@ class CreateRoutineRequestTest {
         }
 
         @Test
-        void isAiGenerated가_null이면_false로_채운다() {
+        @DisplayName("isAiGenerated 가 null 이면 false 로 채운다")
+        void fillsNullAiGeneratedWithFalse() {
             // given
             CreateRoutineRequest request = new CreateRoutineRequest(UUID.randomUUID(),
-                    "가슴·삼두 루틴 A", null, List.of(종목(List.of(세트("60.00", 10, null)))));
+                    "가슴·삼두 루틴 A", null, List.of(exercise(List.of(set("60.00", 10, null)))));
 
             // when & then
             assertThat(request.toRoutine(UUID.randomUUID()).isAiGenerated()).isFalse();

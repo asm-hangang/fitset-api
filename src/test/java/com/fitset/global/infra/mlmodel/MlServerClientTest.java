@@ -7,6 +7,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fitset.domain.mlmodel.Platform;
 import java.time.Instant;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -14,13 +15,16 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("ML 서버 클라이언트")
 class MlServerClientTest {
 
     @Nested
-    class ml_server_에_플랫폼별_최신_모델을_묻는다 {
+    @DisplayName("플랫폼별 최신 모델을 물을 때")
+    class GetLatestModel {
 
         @Test
-        void 소문자_플랫폼_경로와_배포_환경으로_물어_data_를_꺼낸다() {
+        @DisplayName("소문자 플랫폼 경로와 배포 환경으로 물어 data 를 꺼낸다")
+        void requestsWithLowercasePlatformAndEnvAndUnwrapsData() {
             // given
             RestClient.Builder builder = RestClient.builder().baseUrl("https://ml.test");
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

@@ -13,6 +13,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,7 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
+@DisplayName("토큰 발급 서비스")
 class TokenIssueServiceTest {
 
     @Mock
@@ -48,10 +50,12 @@ class TokenIssueServiceTest {
     }
 
     @Nested
-    class 사용자당_refresh_토큰은_하나만_유지한다 {
+    @DisplayName("토큰을 발급할 때")
+    class Issue {
 
         @Test
-        void 처음_발급이면_새로_저장한다() {
+        @DisplayName("처음 발급이면 새로 저장한다")
+        void savesNewWhenFirstIssue() {
             // given
             UUID userId = UUID.randomUUID();
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
@@ -69,7 +73,8 @@ class TokenIssueServiceTest {
         }
 
         @Test
-        void 이미_있으면_저장하지_않고_회전한다() {
+        @DisplayName("이미 있으면 저장하지 않고 회전한다")
+        void rotatesWithoutSavingWhenExists() {
             // given
             UUID userId = UUID.randomUUID();
             RefreshToken existing =

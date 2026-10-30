@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fitset.global.error.ServerErrorCode;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
@@ -16,15 +17,18 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("슬랙 오류 알림")
 class SlackErrorNotifierTest {
 
     private static final String WEBHOOK_URL = "https://hooks.slack.test/services/T/B/X";
 
     @Nested
-    class 서버_오류를_슬랙으로_알린다 {
+    @DisplayName("서버 오류를 알릴 때")
+    class Notify {
 
         @Test
-        void 에러_코드와_요청_경로와_예외를_웹훅으로_보낸다() {
+        @DisplayName("에러 코드와 요청 경로와 예외를 웹훅으로 보낸다")
+        void sendsErrorCodePathAndException() {
             // given
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -47,7 +51,8 @@ class SlackErrorNotifierTest {
         }
 
         @Test
-        void 웹훅이_설정되지_않으면_보내지_않는다() {
+        @DisplayName("웹훅이 설정되지 않으면 보내지 않는다")
+        void skipsWithoutWebhook() {
             // given
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -63,7 +68,8 @@ class SlackErrorNotifierTest {
         }
 
         @Test
-        void 슬랙이_실패해도_예외를_밖으로_던지지_않는다() {
+        @DisplayName("슬랙이 실패해도 예외를 밖으로 던지지 않는다")
+        void doesNotThrowOnSlackFailure() {
             // given
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

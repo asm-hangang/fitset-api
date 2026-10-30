@@ -8,6 +8,7 @@ import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("사용자 도달 가능 서비스")
 class UserReachabilityServiceTest {
 
     @Mock UserProfileRepository userProfileRepository;
@@ -25,10 +27,12 @@ class UserReachabilityServiceTest {
     private final UUID me = UUID.randomUUID();
 
     @Nested
-    class 차단_관계인_사용자는_서로_닿을_수_없다 {
+    @DisplayName("닿을 수 없는 사용자를 찾을 때")
+    class FindUnreachableUserIds {
 
         @Test
-        void 내가_차단한_사용자와_나를_차단한_사용자를_모두_돌려준다() {
+        @DisplayName("내가 차단한 사용자와 나를 차단한 사용자를 모두 돌려준다")
+        void returnsBlockedAndBlockingUsers() {
             // given
             UUID blockedByMe = UUID.randomUUID();
             UUID blockingMe = UUID.randomUUID();
@@ -43,7 +47,8 @@ class UserReachabilityServiceTest {
         }
 
         @Test
-        void 차단_관계가_없으면_빈_목록이다() {
+        @DisplayName("차단 관계가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoBlock() {
             given(blockRepository.findAllByBlockerIdOrBlockedId(me, me)).willReturn(List.of());
 
             assertThat(userReachabilityService.findUnreachableUserIds(me)).isEmpty();

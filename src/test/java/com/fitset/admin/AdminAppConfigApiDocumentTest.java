@@ -9,16 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.admin.dto.AppConfigResponse;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("관리자 앱 설정 API 문서")
 class AdminAppConfigApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 앱 설정";
 
     @Test
-    void 관리자_앱_설정_조회() throws Exception {
+    @DisplayName("관리자 앱 설정 조회")
+    void getAppConfig() throws Exception {
         given(adminAppConfigService.getAppConfig()).willReturn(new AppConfigResponse(
                 "1.2.0", "1.2.0",
                 "https://play.google.com/store/apps/details?id=com.fitset.app",
@@ -44,7 +47,8 @@ class AdminAppConfigApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 관리자_앱_설정_변경() throws Exception {
+    @DisplayName("관리자 앱 설정 변경")
+    void updateAppConfig() throws Exception {
         mockMvc.perform(put("/api/v1/admin/app-config")
                         .header(HttpHeaders.AUTHORIZATION, adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)

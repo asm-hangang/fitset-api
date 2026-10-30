@@ -10,9 +10,11 @@ import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("푸시 메시지")
 class PushMessageTest {
 
     private final UUID owner = UUID.randomUUID();
@@ -20,10 +22,12 @@ class PushMessageTest {
     private final UserProfile actor = UserProfileFixture.profile(actorId, "이주한");
 
     @Nested
-    class 푸시_문구는_알림_종류마다_다르다 {
+    @DisplayName("문구를 만들 때")
+    class TitleAndBody {
 
         @Test
-        void 응원은_피드_제목을_본문에_담는다() {
+        @DisplayName("응원은 피드 제목을 본문에 담는다")
+        void feedLikeBodyHasFeedTitle() {
             // given
             Feed feed = FeedFixture.benchFeed(owner);
             Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));
@@ -37,7 +41,8 @@ class PushMessageTest {
         }
 
         @Test
-        void 댓글은_댓글_내용을_본문에_담는다() {
+        @DisplayName("댓글은 댓글 내용을 본문에 담는다")
+        void commentBodyHasCommentContent() {
             // given
             Feed feed = FeedFixture.benchFeed(owner);
             FeedComment comment = new FeedComment(UUID.randomUUID(), actorId, FeedFixture.COMMENT_CONTENT);
@@ -52,7 +57,8 @@ class PushMessageTest {
         }
 
         @Test
-        void 댓글_좋아요는_좋아한_댓글_내용을_본문에_담는다() {
+        @DisplayName("댓글 좋아요는 좋아한 댓글 내용을 본문에 담는다")
+        void commentLikeBodyHasLikedComment() {
             // given
             FeedComment comment = new FeedComment(UUID.randomUUID(), owner, FeedFixture.COMMENT_CONTENT);
             Notification notification = NotificationFixture.withId(Notification.commentLike(comment, actorId));
@@ -66,7 +72,8 @@ class PushMessageTest {
         }
 
         @Test
-        void 팔로우는_프로필로_안내한다() {
+        @DisplayName("팔로우는 프로필로 안내한다")
+        void followGuidesToProfile() {
             // given
             Notification notification = NotificationFixture.withId(Notification.follow(new Follow(actorId, owner)));
 
@@ -80,10 +87,12 @@ class PushMessageTest {
     }
 
     @Nested
-    class 푸시_데이터로_눌렀을_때_이동할_곳을_알려_준다 {
+    @DisplayName("데이터를 만들 때")
+    class Data {
 
         @Test
-        void 알림_식별자와_종류_반응한_사람과_있는_대상만_담는다() {
+        @DisplayName("알림 식별자와 종류, 반응한 사람과 있는 대상만 담는다")
+        void containsIdTypeActorAndPresentTargets() {
             // given
             UUID feedId = UUID.randomUUID();
             FeedComment comment = new FeedComment(feedId, owner, FeedFixture.COMMENT_CONTENT);
@@ -102,7 +111,8 @@ class PushMessageTest {
         }
 
         @Test
-        void 피드_알림은_운동_기록_식별자도_담는다() {
+        @DisplayName("피드 알림은 운동 기록 식별자도 담는다")
+        void feedNotificationContainsWorkoutId() {
             // given
             Feed feed = FeedFixture.benchFeed(owner);
             Notification notification = NotificationFixture.withId(Notification.feedLike(feed, actorId));

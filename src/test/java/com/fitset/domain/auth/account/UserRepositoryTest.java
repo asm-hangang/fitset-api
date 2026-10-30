@@ -11,17 +11,21 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("사용자 리포지토리")
 class UserRepositoryTest extends RepositoryTestSupport {
 
     @Nested
-    class 관리자는_닉네임이나_이메일로_사용자를_찾는다 {
+    @DisplayName("검색어로 사용자를 찾을 때")
+    class FindPageByKeyword {
 
         @Test
-        void 검색어가_없으면_모두_최근_가입순으로_준다() {
+        @DisplayName("검색어가 없으면 모두 최근 가입순으로 준다")
+        void returnsAllByRecentWhenNoKeyword() {
             UUID older = userRepository.save(UserFixture.userEntity("old@fitset.app")).getId();
             UUID newer = userRepository.save(UserFixture.userEntity("new@fitset.app")).getId();
 
@@ -31,7 +35,8 @@ class UserRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 닉네임이나_이메일에_검색어가_들어간_사람만_준다() {
+        @DisplayName("닉네임이나 이메일에 검색어가 들어간 사람만 준다")
+        void returnsOnlyMatchingNicknameOrEmail() {
             UUID byNickname = userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
             userProfileRepository.save(UserProfileFixture.profile(byNickname, "득근왕"));
             UUID byEmailWithoutProfile = userRepository.save(UserFixture.userEntity("득근@fitset.app")).getId();
@@ -45,10 +50,12 @@ class UserRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 일별_가입자는_KST_날짜로_접어_센다 {
+    @DisplayName("일별 가입자를 셀 때")
+    class FindDailySignupsSince {
 
         @Test
-        void 기준_시각_이후_가입자만_오늘_날짜로_센다() {
+        @DisplayName("기준 시각 이후 가입자만 KST 오늘 날짜로 센다")
+        void countsSignupsSinceAsToday() {
             Instant since = Instant.now().minus(1, ChronoUnit.HOURS);
             userRepository.save(UserFixture.userEntity("a@fitset.app"));
             userRepository.save(UserFixture.userEntity("b@fitset.app"));

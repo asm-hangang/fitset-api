@@ -13,14 +13,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+@DisplayName("운동 세트 리포지토리")
 class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
 
     private static final Instant NOW = Instant.parse("2026-09-20T09:00:00Z");
-    private static final RecoveryWindow 최근_여드레 =
+    private static final RecoveryWindow LAST_EIGHT_DAYS =
             new RecoveryWindow(Instant.parse("2026-09-12T09:00:00Z"), NOW);
 
     @Autowired
@@ -35,24 +37,26 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         bench = saveBenchPress();
     }
 
-    private void 운동을_마친다(UUID userId, String endedAt) {
+    private void finishWorkout(UUID userId, String endedAt) {
         Instant end = Instant.parse(endedAt);
         workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), end.minusSeconds(3900), end));
     }
 
-    private List<ExerciseLoad> 운동별_세트_수() {
+    private List<ExerciseLoad> exerciseLoads() {
         return workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
-                ownerId, 최근_여드레.from(), 최근_여드레.to());
+                ownerId, LAST_EIGHT_DAYS.from(), LAST_EIGHT_DAYS.to());
     }
 
     @Nested
-    class 구간_안_세트를_운동별로_접는다 {
+    @DisplayName("구간 안 세트를 운동별로 접을 때")
+    class FindExerciseLoads {
 
         @Test
-        void 종목의_세트_수를_운동_종료_시각과_함께_돌려준다() {
-            운동을_마친다(ownerId, "2026-09-19T10:00:00Z");
+        @DisplayName("종목의 세트 수를 운동 종료 시각과 함께 돌려준다")
+        void returnsSetCountWithEndedAt() {
+            finishWorkout(ownerId, "2026-09-19T10:00:00Z");
 
-            List<ExerciseLoad> loads = 운동별_세트_수();
+            List<ExerciseLoad> loads = exerciseLoads();
 
             assertThat(loads).singleElement()
                     .satisfies(load -> {
@@ -63,11 +67,12 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 운동이_여럿이면_시각마다_따로_온다() {
-            운동을_마친다(ownerId, "2026-09-19T10:00:00Z");
-            운동을_마친다(ownerId, "2026-09-17T10:00:00Z");
+        @DisplayName("운동이 여럿이면 시각마다 따로 온다")
+        void returnsPerWorkoutWhenMultiple() {
+            finishWorkout(ownerId, "2026-09-19T10:00:00Z");
+            finishWorkout(ownerId, "2026-09-17T10:00:00Z");
 
-            List<ExerciseLoad> loads = 운동별_세트_수();
+            List<ExerciseLoad> loads = exerciseLoads();
 
             assertThat(loads).hasSize(2)
                     .extracting(ExerciseLoad::endedAt)
@@ -76,36 +81,41 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 기록이_없으면_빈_목록이다() {
-            assertThat(운동별_세트_수()).isEmpty();
+        @DisplayName("기록이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoWorkout() {
+            assertThat(exerciseLoads()).isEmpty();
         }
     }
 
     @Nested
-    class 구간_밖_기록은_읽지_않는다 {
+    @DisplayName("구간 밖 기록을 거를 때")
+    class ExcludeOutsideWindow {
 
         @Test
-        void 구간보다_먼저_끝난_운동은_빠진다() {
-            운동을_마친다(ownerId, "2026-09-11T10:00:00Z");
+        @DisplayName("구간보다 먼저 끝난 운동은 빠진다")
+        void excludesWorkoutsEndedBeforeWindow() {
+            finishWorkout(ownerId, "2026-09-11T10:00:00Z");
 
-            assertThat(운동별_세트_수()).isEmpty();
+            assertThat(exerciseLoads()).isEmpty();
         }
 
         @Test
-        void 남의_기록은_섞이지_않는다() {
-            운동을_마친다(UUID.randomUUID(), "2026-09-19T10:00:00Z");
+        @DisplayName("남의 기록은 섞이지 않는다")
+        void excludesOthersWorkouts() {
+            finishWorkout(UUID.randomUUID(), "2026-09-19T10:00:00Z");
 
-            assertThat(운동별_세트_수()).isEmpty();
+            assertThat(exerciseLoads()).isEmpty();
         }
     }
 
     @Nested
-    class 종목_최고_기록은_지우지_않은_내_세트_중_비교값이_가장_큰_세트다 {
+    @DisplayName("종목 최고 기록을 조회할 때")
+    class FindPersonalRecord {
 
         @Autowired
         WorkoutRepository workoutRepository;
 
-        private Workout 한_세트_기록(UUID userId, String weight, int reps) {
+        private Workout oneSetWorkout(UUID userId, String weight, int reps) {
             Workout workout = new Workout(userId, UUID.randomUUID(), null,
                     Instant.parse("2026-09-19T09:00:00Z"), Instant.parse("2026-09-19T10:05:00Z"), 3600);
             workout.addExercise(bench.getId())
@@ -113,7 +123,7 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
             return workoutRepository.save(workout);
         }
 
-        private Optional<WorkoutExerciseSet> 최고_기록() {
+        private Optional<WorkoutExerciseSet> personalRecord() {
             em.flush();
             em.clear();
             return workoutExerciseSetRepository
@@ -122,12 +132,13 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 지운_기록과_남의_기록이_더_커도_내_기록에서_고른다() {
-            UUID mine = 한_세트_기록(ownerId, "60.00", 10).getId();
-            workoutRepository.getByIdAndDeletedAtIsNull(한_세트_기록(ownerId, "100.00", 10).getId()).delete();
-            한_세트_기록(UUID.randomUUID(), "120.00", 10);
+        @DisplayName("지운 기록과 남의 기록이 더 커도 내 기록에서 고른다")
+        void picksMineEvenIfDeletedOrOthersBigger() {
+            UUID mine = oneSetWorkout(ownerId, "60.00", 10).getId();
+            workoutRepository.getByIdAndDeletedAtIsNull(oneSetWorkout(ownerId, "100.00", 10).getId()).delete();
+            oneSetWorkout(UUID.randomUUID(), "120.00", 10);
 
-            assertThat(최고_기록()).get()
+            assertThat(personalRecord()).get()
                     .satisfies(set -> {
                         assertThat(set.getRecordValue()).isEqualByComparingTo("80.00");
                         assertThat(set.getWorkoutExercise().getWorkout().getId()).isEqualTo(mine);
@@ -135,11 +146,12 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 비교값이_같으면_먼저_세운_기록을_고른다() {
-            UUID first = 한_세트_기록(ownerId, "60.00", 10).getId();
-            한_세트_기록(ownerId, "60.00", 10);
+        @DisplayName("비교값이 같으면 먼저 세운 기록을 고른다")
+        void picksEarlierWhenTied() {
+            UUID first = oneSetWorkout(ownerId, "60.00", 10).getId();
+            oneSetWorkout(ownerId, "60.00", 10);
 
-            assertThat(최고_기록()).get()
+            assertThat(personalRecord()).get()
                     .extracting(set -> set.getWorkoutExercise().getWorkout().getId())
                     .isEqualTo(first);
         }

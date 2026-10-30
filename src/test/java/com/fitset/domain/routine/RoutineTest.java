@@ -10,21 +10,25 @@ import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("루틴")
 class RoutineTest {
 
-    private Routine 루틴(UUID ownerId) {
+    private Routine routine(UUID ownerId) {
         return new Routine(ownerId, UUID.randomUUID(), "가슴·삼두 루틴 A", false);
     }
 
     @Nested
-    class 사용자는_본인_루틴만_조회할_수_있다 {
+    @DisplayName("소유자를 확인할 때")
+    class VerifyOwner {
 
         @Test
-        void 소유자가_아니면_ROUTINE_FORBIDDEN_예외() {
-            Routine routine = 루틴(UUID.randomUUID());
+        @DisplayName("소유자가 아니면 ROUTINE_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenNotOwner() {
+            Routine routine = routine(UUID.randomUUID());
 
             assertThatThrownBy(() -> routine.verifyOwner(UUID.randomUUID()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -33,19 +37,22 @@ class RoutineTest {
         }
 
         @Test
-        void 소유자가_요청하면_통과한다() {
+        @DisplayName("소유자가 요청하면 통과한다")
+        void passesWhenOwner() {
             UUID ownerId = UUID.randomUUID();
-            Routine routine = 루틴(ownerId);
+            Routine routine = routine(ownerId);
 
             assertThatCode(() -> routine.verifyOwner(ownerId)).doesNotThrowAnyException();
         }
     }
 
     @Nested
-    class 루틴은_종목을_100개까지_담는다 {
+    @DisplayName("종목을 담을 때")
+    class AddExercise {
 
         @Test
-        void 백_개까지는_담긴다() {
+        @DisplayName("백 개까지는 담긴다")
+        void acceptsUpToHundred() {
             Routine routine = new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false);
 
             assertThatCode(() -> {
@@ -56,7 +63,8 @@ class RoutineTest {
         }
 
         @Test
-        void 백한_번째_종목은_INVALID_REQUEST_예외() {
+        @DisplayName("백한 번째 종목은 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestOnHundredFirstExercise() {
             Routine routine = new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false);
             for (int i = 0; i < 100; i++) {
                 routine.addExercise(UUID.randomUUID());
@@ -70,10 +78,12 @@ class RoutineTest {
     }
 
     @Nested
-    class 종목은_세트를_100개까지_담는다 {
+    @DisplayName("세트를 담을 때")
+    class AddSet {
 
         @Test
-        void 백한_번째_세트는_INVALID_REQUEST_예외() {
+        @DisplayName("백한 번째 세트는 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestOnHundredFirstSet() {
             RoutineExercise exercise = new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false)
                     .addExercise(UUID.randomUUID());
             for (int i = 0; i < 100; i++) {
@@ -88,49 +98,56 @@ class RoutineTest {
     }
 
     @Nested
-    class 세트_계획값은_음수가_아니면_된다 {
+    @DisplayName("세트 계획값을 정할 때")
+    class SetPlanValues {
 
-        private RoutineExercise 종목() {
+        private RoutineExercise exercise() {
             return new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false)
                     .addExercise(UUID.randomUUID());
         }
 
         @Test
-        void 무게가_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(new BigDecimal("-1.00"), 10, 0))
+        @DisplayName("무게가 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeWeight() {
+            assertThatThrownBy(() -> exercise().addSet(new BigDecimal("-1.00"), 10, 0))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 횟수가_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(BigDecimal.ZERO, -1, 0))
+        @DisplayName("횟수가 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeReps() {
+            assertThatThrownBy(() -> exercise().addSet(BigDecimal.ZERO, -1, 0))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 목표_시간이_음수면_INVALID_REQUEST_예외() {
-            assertThatThrownBy(() -> 종목().addSet(BigDecimal.ZERO, 10, -1))
+        @DisplayName("목표 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNegativeDuration() {
+            assertThatThrownBy(() -> exercise().addSet(BigDecimal.ZERO, 10, -1))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
-        void 전부_0이면_통과한다() {
-            assertThatCode(() -> 종목().addSet(BigDecimal.ZERO, 0, 0)).doesNotThrowAnyException();
+        @DisplayName("전부 0 이면 통과한다")
+        void passesWhenAllZero() {
+            assertThatCode(() -> exercise().addSet(BigDecimal.ZERO, 0, 0)).doesNotThrowAnyException();
         }
     }
 
     @Nested
-    class 지운_루틴은_다시_만들_수_없다 {
+    @DisplayName("지웠는지 확인할 때")
+    class VerifyNotDeleted {
 
         @Test
-        void 지웠으면_ROUTINE_DELETED_예외() {
-            Routine routine = 루틴(UUID.randomUUID());
+        @DisplayName("지웠으면 ROUTINE_DELETED 예외가 발생한다")
+        void routineDeletedWhenDeleted() {
+            Routine routine = routine(UUID.randomUUID());
             routine.delete();
 
             assertThatThrownBy(routine::verifyNotDeleted)
@@ -140,18 +157,21 @@ class RoutineTest {
         }
 
         @Test
-        void 지우지_않았으면_통과한다() {
-            Routine routine = 루틴(UUID.randomUUID());
+        @DisplayName("지우지 않았으면 통과한다")
+        void passesWhenNotDeleted() {
+            Routine routine = routine(UUID.randomUUID());
 
             assertThatCode(routine::verifyNotDeleted).doesNotThrowAnyException();
         }
     }
 
     @Nested
-    class 루틴을_고치면_이름과_종목_세트를_새_내용으로_바꾼다 {
+    @DisplayName("루틴을 고칠 때")
+    class ReplaceWith {
 
         @Test
-        void 새_루틴의_이름_AI_생성_여부_종목_세트를_그대로_옮긴다() {
+        @DisplayName("새 루틴의 이름·AI 생성 여부·종목·세트를 그대로 옮긴다")
+        void copiesNameAiFlagExercisesAndSets() {
             // given
             Routine routine = new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false);
             routine.addExercise(UUID.randomUUID()).addSet(new BigDecimal("60.00"), 10, 0);

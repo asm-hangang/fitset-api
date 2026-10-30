@@ -9,16 +9,20 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("신고")
 class ReportTest {
 
     @Nested
-    class 사용자는_다른_사용자의_콘텐츠를_신고할_수_있다 {
+    @DisplayName("신고를 만들 때")
+    class Create {
 
         @Test
-        void 다른_사용자면_접수_상태로_만들어진다() {
+        @DisplayName("다른 사용자면 접수 상태로 만들어진다")
+        void createdAsReceivedWhenOtherUser() {
             // given
             UUID reporterId = UUID.randomUUID();
             UUID targetUserId = UUID.randomUUID();
@@ -33,7 +37,8 @@ class ReportTest {
         }
 
         @Test
-        void 대상이_자기_자신이면_REPORT_SELF_NOT_ALLOWED_예외() {
+        @DisplayName("대상이 자기 자신이면 REPORT_SELF_NOT_ALLOWED 예외가 발생한다")
+        void selfNotAllowedWhenTargetIsSelf() {
             UUID userId = UUID.randomUUID();
 
             assertThatThrownBy(() -> ReportFixture.commentReport(userId, userId))
@@ -44,10 +49,12 @@ class ReportTest {
     }
 
     @Nested
-    class 관리자는_접수된_신고를_처리할_수_있다 {
+    @DisplayName("신고를 처리할 때")
+    class Handle {
 
         @Test
-        void 접수_상태면_요청한_상태로_바뀐다() {
+        @DisplayName("접수 상태면 요청한 상태로 바뀐다")
+        void changesToRequestedStatusWhenReceived() {
             // given
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
@@ -59,7 +66,8 @@ class ReportTest {
         }
 
         @Test
-        void 이미_처리된_신고면_REPORT_ALREADY_HANDLED_예외() {
+        @DisplayName("이미 처리된 신고면 REPORT_ALREADY_HANDLED 예외가 발생한다")
+        void alreadyHandledWhenHandled() {
             // given
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
             report.handle(ReportStatus.DISMISSED);
@@ -72,7 +80,8 @@ class ReportTest {
         }
 
         @Test
-        void 접수_상태로_되돌리면_INVALID_REQUEST_예외() {
+        @DisplayName("접수 상태로 되돌리면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenRevertingToReceived() {
             // given
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
@@ -85,24 +94,28 @@ class ReportTest {
     }
 
     @Nested
-    class 신고_상세는_500자_이하다 {
+    @DisplayName("상세 길이를 검사할 때")
+    class DetailLength {
 
         @Test
-        void 오백자면_만들어진다() {
+        @DisplayName("오백 자면 만들어진다")
+        void createdWithFiveHundredChars() {
             assertThatCode(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
                     UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "가".repeat(500)))
                     .doesNotThrowAnyException();
         }
 
         @Test
-        void 상세는_비워도_된다() {
+        @DisplayName("상세는 비워도 된다")
+        void allowsEmptyDetail() {
             assertThatCode(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
                     UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.SPAM, null))
                     .doesNotThrowAnyException();
         }
 
         @Test
-        void 오백자를_넘으면_INVALID_REQUEST_예외() {
+        @DisplayName("오백 자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOverFiveHundredChars() {
             assertThatThrownBy(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
                     UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "가".repeat(501)))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -112,10 +125,12 @@ class ReportTest {
     }
 
     @Nested
-    class 신고는_접수하고_1년이_지나면_지운다 {
+    @DisplayName("보관 기한을 정할 때")
+    class ExpiredBefore {
 
         @Test
-        void 지금으로부터_한국_시간_기준_1년_전이_보관_기한이다() {
+        @DisplayName("지금으로부터 한국 시간 기준 1년 전이 보관 기한이다")
+        void oneYearAgoInKst() {
             Instant now = Instant.parse("2026-03-01T00:00:00Z");
 
             assertThat(Report.expiredBefore(now)).isEqualTo(Instant.parse("2025-03-01T00:00:00Z"));

@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +47,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.SliceImpl;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 콘텐츠 서비스")
 class AdminContentServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
@@ -61,15 +63,17 @@ class AdminContentServiceTest {
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
 
     @BeforeEach
-    void 종목_근육_매핑은_기본으로_비어_있다() {
+    void exerciseMusclesEmptyByDefault() {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
     }
 
     @Nested
-    class 관리자는_최신_피드를_볼_수_있다 {
+    @DisplayName("피드 목록을 조회할 때")
+    class GetFeeds {
 
         @Test
-        void 피드가_없으면_빈_목록이다() {
+        @DisplayName("피드가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoFeed() {
             given(feedRepository.findLatestPage(pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
 
             FeedListResponse response = adminContentService.getFeeds(0, 20);
@@ -79,7 +83,8 @@ class AdminContentServiceTest {
         }
 
         @Test
-        void 피드마다_작성자_닉네임과_좋아요_댓글_수를_붙이고_다음_페이지_여부를_전달한다() {
+        @DisplayName("피드마다 작성자 닉네임과 좋아요·댓글 수를 붙이고 다음 페이지 여부를 전달한다")
+        void attachesAuthorNicknameCountsAndHasNext() {
             // given
             UUID author = UUID.randomUUID();
             Workout popularWorkout = FeedFixture.benchWorkout(author);
@@ -119,12 +124,14 @@ class AdminContentServiceTest {
     }
 
     @Nested
-    class 관리자는_누구의_피드든_삭제할_수_있다 {
+    @DisplayName("피드를 삭제할 때")
+    class DeleteFeed {
 
         private final UUID feedId = UUID.randomUUID();
 
         @Test
-        void 피드가_없으면_FEED_NOT_FOUND_예외이고_삭제하지_않는다() {
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생하고 삭제하지 않는다")
+        void feedNotFoundAndNotDeleted() {
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminContentService.deleteFeed(feedId))
@@ -135,7 +142,8 @@ class AdminContentServiceTest {
         }
 
         @Test
-        void 피드가_있으면_삭제한다() {
+        @DisplayName("피드가 있으면 삭제한다")
+        void deletesWhenFeedExists() {
             Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
 
@@ -146,10 +154,12 @@ class AdminContentServiceTest {
     }
 
     @Nested
-    class 관리자는_최신_댓글을_볼_수_있다 {
+    @DisplayName("댓글 목록을 조회할 때")
+    class GetComments {
 
         @Test
-        void 댓글이_없으면_빈_목록이다() {
+        @DisplayName("댓글이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoComment() {
             given(feedCommentRepository.findLatestPage(pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
 
             CommentListResponse response = adminContentService.getComments(0, 20);
@@ -159,7 +169,8 @@ class AdminContentServiceTest {
         }
 
         @Test
-        void 댓글마다_작성자_닉네임을_붙이고_다음_페이지_여부를_전달한다() {
+        @DisplayName("댓글마다 작성자 닉네임을 붙이고 다음 페이지 여부를 전달한다")
+        void attachesAuthorNicknameAndHasNext() {
             // given
             UUID writer = UUID.randomUUID();
             UUID withdrawn = UUID.randomUUID();
@@ -186,12 +197,14 @@ class AdminContentServiceTest {
     }
 
     @Nested
-    class 관리자는_누구의_댓글이든_삭제할_수_있다 {
+    @DisplayName("댓글을 삭제할 때")
+    class DeleteComment {
 
         private final UUID commentId = UUID.randomUUID();
 
         @Test
-        void 댓글이_없으면_COMMENT_NOT_FOUND_예외이고_삭제하지_않는다() {
+        @DisplayName("댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생하고 삭제하지 않는다")
+        void commentNotFoundAndNotDeleted() {
             given(feedCommentRepository.findById(commentId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminContentService.deleteComment(commentId))
@@ -202,7 +215,8 @@ class AdminContentServiceTest {
         }
 
         @Test
-        void 댓글이_있으면_삭제한다() {
+        @DisplayName("댓글이 있으면 삭제한다")
+        void deletesWhenCommentExists() {
             FeedComment comment = new FeedComment(UUID.randomUUID(), UUID.randomUUID(), FeedFixture.COMMENT_CONTENT);
             given(feedCommentRepository.findById(commentId)).willReturn(Optional.of(comment));
 

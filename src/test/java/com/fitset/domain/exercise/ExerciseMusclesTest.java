@@ -8,9 +8,11 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("종목 근육 묶음")
 class ExerciseMusclesTest {
 
     private final UUID benchId = UUID.randomUUID();
@@ -20,10 +22,12 @@ class ExerciseMusclesTest {
     private final UUID shoulderId = UUID.randomUUID();
 
     @Nested
-    class 종목은_주동근과_협력근을_겹치지_않게_가진다 {
+    @DisplayName("주동근과 협력근으로 만들 때")
+    class Of {
 
         @Test
-        void 주동근과_협력근으로_매핑을_만든다() {
+        @DisplayName("주동근과 협력근으로 매핑을 만든다")
+        void createsMappingsFromPrimaryAndSecondary() {
             ExerciseMuscles exerciseMuscles = ExerciseMuscles.of(benchId, List.of(chestId), List.of(tricepsId));
 
             assertThat(exerciseMuscles.values())
@@ -34,7 +38,8 @@ class ExerciseMusclesTest {
         }
 
         @Test
-        void 같은_근육이_주동근과_협력근에_함께_있으면_INVALID_REQUEST_예외() {
+        @DisplayName("같은 근육이 주동근과 협력근에 함께 있으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenMuscleInBothRoles() {
             assertThatThrownBy(() -> ExerciseMuscles.of(benchId, List.of(chestId), List.of(chestId, tricepsId)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -43,7 +48,8 @@ class ExerciseMusclesTest {
     }
 
     @Nested
-    class 종목별_역할별로_근육을_찾는다 {
+    @DisplayName("종목별·역할별로 근육을 찾을 때")
+    class Lookup {
 
         private final ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
                 new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
@@ -52,25 +58,29 @@ class ExerciseMusclesTest {
                 new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY)));
 
         @Test
-        void 한_종목의_매핑만_고른다() {
+        @DisplayName("한 종목의 매핑만 고른다")
+        void picksMappingsOfOneExercise() {
             assertThat(exerciseMuscles.ofExercise(dipsId))
                     .extracting(ExerciseMuscle::getMuscleId)
                     .containsExactly(tricepsId);
         }
 
         @Test
-        void 한_종목의_역할별_근육_id_를_고른다() {
+        @DisplayName("한 종목의 역할별 근육 id 를 고른다")
+        void picksMuscleIdsByRole() {
             assertThat(exerciseMuscles.muscleIdsOf(benchId, MuscleRole.PRIMARY)).containsExactly(chestId);
             assertThat(exerciseMuscles.muscleIdsOf(benchId, MuscleRole.SECONDARY)).containsExactly(tricepsId, shoulderId);
         }
 
         @Test
-        void 매핑된_근육_id_를_겹치지_않게_모은다() {
+        @DisplayName("매핑된 근육 id 를 겹치지 않게 모은다")
+        void collectsDistinctMuscleIds() {
             assertThat(exerciseMuscles.muscleIds()).containsExactlyInAnyOrder(chestId, tricepsId, shoulderId);
         }
 
         @Test
-        void 매핑이_없는_종목이면_비어_있다() {
+        @DisplayName("매핑이 없는 종목이면 비어 있다")
+        void emptyWhenNoMapping() {
             assertThat(exerciseMuscles.ofExercise(UUID.randomUUID())).isEmpty();
         }
     }

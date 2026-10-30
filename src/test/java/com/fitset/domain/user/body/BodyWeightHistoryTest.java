@@ -10,16 +10,20 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("체중 기록")
 class BodyWeightHistoryTest {
 
     @Nested
-    class 사용자는_본인_체중_기록만_다룰_수_있다 {
+    @DisplayName("소유자를 확인할 때")
+    class VerifyOwner {
 
         @Test
-        void 소유자가_아니면_BODY_WEIGHT_LOG_FORBIDDEN_예외() {
+        @DisplayName("소유자가 아니면 BODY_WEIGHT_LOG_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenNotOwner() {
             // given
             BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
 
@@ -31,7 +35,8 @@ class BodyWeightHistoryTest {
         }
 
         @Test
-        void 소유자가_요청하면_통과한다() {
+        @DisplayName("소유자가 요청하면 통과한다")
+        void passesWhenOwner() {
             // given
             UUID ownerId = UUID.randomUUID();
             BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(ownerId, "72.40", "2026-07-25T07:30:00Z");
@@ -42,10 +47,12 @@ class BodyWeightHistoryTest {
     }
 
     @Nested
-    class 체중은_양수여야_한다 {
+    @DisplayName("체중 기록을 만들 때")
+    class Create {
 
         @Test
-        void 체중이_0_이하면_INVALID_REQUEST_예외() {
+        @DisplayName("체중이 0 이하면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenWeightNotPositive() {
             assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), BigDecimal.ZERO, Instant.now()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -57,7 +64,8 @@ class BodyWeightHistoryTest {
         }
 
         @Test
-        void 양수면_만들어진다() {
+        @DisplayName("양수면 만들어진다")
+        void createdWhenPositive() {
             assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now()))
                     .doesNotThrowAnyException();
         }

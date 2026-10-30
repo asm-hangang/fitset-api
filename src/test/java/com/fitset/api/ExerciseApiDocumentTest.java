@@ -19,8 +19,10 @@ import com.fitset.domain.exercise.Difficulty;
 import com.fitset.domain.exercise.ExerciseType;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("운동 종목 API 문서")
 class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "종목 라이브러리";
@@ -31,7 +33,8 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
     private static final UUID BARBELL_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000601");
 
     @Test
-    void 운동_종목_목록_조회() throws Exception {
+    @DisplayName("운동 종목 목록 조회")
+    void getExercises() throws Exception {
         given(exerciseService.getExercises()).willReturn(new ExerciseListResponse(List.of(new ExerciseListResponse.ExerciseResponse(
                 BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
                 List.of(new ExerciseListResponse.MuscleResponse(CHEST_ID, "가슴")),
@@ -68,7 +71,8 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 운동_종목_상세_조회() throws Exception {
+    @DisplayName("운동 종목 상세 조회")
+    void getExercise() throws Exception {
         given(exerciseService.getExercise(BENCH_PRESS_ID)).willReturn(new ExerciseDetailResponse(
                 BENCH_PRESS_ID, "벤치 프레스", Difficulty.INTERMEDIATE, ExerciseType.WEIGHT_AND_REPS,
                 List.of(new ExerciseDetailResponse.MuscleResponse(CHEST_ID, "가슴")),
@@ -110,7 +114,8 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 근육_그룹_목록_조회() throws Exception {
+    @DisplayName("근육 그룹 목록 조회")
+    void getMuscles() throws Exception {
         given(exerciseService.getMuscles()).willReturn(new MuscleListResponse(List.of(new MuscleListResponse.MuscleResponse(
                 CHEST_ID, "가슴", "대흉근과 소흉근으로 이루어진 상체 앞쪽 근육", MEDIA_BASE_URL + "/muscles/chest.png"))));
 
@@ -130,7 +135,8 @@ class ExerciseApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 운동_장비_목록_조회() throws Exception {
+    @DisplayName("운동 장비 목록 조회")
+    void getEquipments() throws Exception {
         given(exerciseService.getEquipments()).willReturn(new EquipmentListResponse(List.of(new EquipmentListResponse.EquipmentResponse(
                 BARBELL_ID, "바벨", "양쪽에 원판을 끼워 쓰는 긴 봉", MEDIA_BASE_URL + "/equipments/barbell.png"))));
 

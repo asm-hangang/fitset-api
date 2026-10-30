@@ -15,6 +15,7 @@ import com.fitset.global.error.ServerErrorCode;
 import java.net.SocketTimeoutException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("Kakao 토큰 검증기")
 class KakaoTokenVerifierTest {
 
     private static final String USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
@@ -44,10 +46,12 @@ class KakaoTokenVerifierTest {
     }
 
     @Nested
-    class 카카오_사용자_정보로_사용자를_알아낸다 {
+    @DisplayName("사용자 정보로 사용자를 알아낼 때")
+    class Verify {
 
         @Test
-        void 이메일이_있으면_카카오_이메일을_쓴다() {
+        @DisplayName("이메일이 있으면 카카오 이메일을 쓴다")
+        void usesKakaoEmailWhenPresent() {
             // given
             server.expect(requestTo(USER_INFO_URI)).andRespond(withSuccess(
                     "{\"id\":123,\"kakao_account\":{\"email\":\"user@kakao.com\"}}", MediaType.APPLICATION_JSON));
@@ -61,7 +65,8 @@ class KakaoTokenVerifierTest {
         }
 
         @Test
-        void 이메일이_없으면_카카오_id로_만든_대체_이메일을_쓴다() {
+        @DisplayName("이메일이 없으면 카카오 id 로 만든 대체 이메일을 쓴다")
+        void usesFallbackEmailFromKakaoId() {
             // given
             server.expect(requestTo(USER_INFO_URI)).andRespond(withSuccess(
                     "{\"id\":123,\"kakao_account\":{\"profile\":{\"nickname\":\"핏셋\"}}}", MediaType.APPLICATION_JSON));
@@ -74,7 +79,8 @@ class KakaoTokenVerifierTest {
         }
 
         @Test
-        void 카카오가_토큰을_거절하면_거절_응답을_원인으로_담는다() {
+        @DisplayName("카카오가 토큰을 거절하면 거절 응답을 원인으로 담는다")
+        void wrapsRejectionAsCause() {
             // given
             server.expect(requestTo(USER_INFO_URI)).andRespond(withUnauthorizedRequest());
 
@@ -86,10 +92,12 @@ class KakaoTokenVerifierTest {
     }
 
     @Nested
-    class 카카오_서버_장애는_서버_오류로_알린다 {
+    @DisplayName("카카오 서버가 장애이면")
+    class WhenKakaoUnavailable {
 
         @Test
-        void 카카오가_5xx로_응답하면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+        @DisplayName("카카오가 5xx 로 응답하면 AUTH_PROVIDER_UNAVAILABLE 예외가 발생한다")
+        void providerUnavailableOn5xx() {
             // given
             server.expect(requestTo(USER_INFO_URI)).andRespond(withServerError());
 
@@ -101,7 +109,8 @@ class KakaoTokenVerifierTest {
         }
 
         @Test
-        void 카카오_응답이_시간_초과되면_AUTH_PROVIDER_UNAVAILABLE_예외() {
+        @DisplayName("카카오 응답이 시간 초과되면 AUTH_PROVIDER_UNAVAILABLE 예외가 발생한다")
+        void providerUnavailableOnTimeout() {
             // given
             server.expect(requestTo(USER_INFO_URI)).andRespond(withException(new SocketTimeoutException()));
 

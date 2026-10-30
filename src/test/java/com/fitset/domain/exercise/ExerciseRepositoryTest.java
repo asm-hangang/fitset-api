@@ -9,9 +9,11 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("종목 리포지토리")
 class ExerciseRepositoryTest extends RepositoryTestSupport {
 
     private Exercise bench;
@@ -22,15 +24,18 @@ class ExerciseRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 종목을_여럿_한꺼번에_확인하면_하나라도_없을_때_EXERCISE_NOT_FOUND_예외 {
+    @DisplayName("종목이 모두 있는지 확인할 때")
+    class VerifyAllExistByIdIn {
 
         @Test
-        void 모두_있으면_예외_없이_지나간다() {
+        @DisplayName("모두 있으면 예외 없이 지나간다")
+        void passesWhenAllExist() {
             assertThatCode(() -> exerciseRepository.verifyAllExistByIdIn(Set.of(bench.getId()))).doesNotThrowAnyException();
         }
 
         @Test
-        void 없는_종목이_섞이면_EXERCISE_NOT_FOUND_예외() {
+        @DisplayName("없는 종목이 섞이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenAnyMissing() {
             assertThatThrownBy(() -> exerciseRepository.verifyAllExistByIdIn(Set.of(bench.getId(), UUID.randomUUID())))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -38,7 +43,8 @@ class ExerciseRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 엔티티로_받을_때도_없는_종목이_섞이면_EXERCISE_NOT_FOUND_예외() {
+        @DisplayName("엔티티로 받을 때도 없는 종목이 섞이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenAnyMissingByEntities() {
             assertThatThrownBy(() -> exerciseRepository.getAllByIdIn(Set.of(bench.getId(), UUID.randomUUID())))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")

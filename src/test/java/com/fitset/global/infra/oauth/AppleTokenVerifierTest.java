@@ -21,6 +21,7 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -28,6 +29,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("Apple 토큰 검증기")
 class AppleTokenVerifierTest {
 
     private static final String CERTS_URI = "https://appleid.test/auth/keys";
@@ -61,10 +63,12 @@ class AppleTokenVerifierTest {
     }
 
     @Nested
-    class dev_prod_에서는_clientIds_없이_기동할_수_없다 {
+    @DisplayName("dev·prod 에서 기동할 때")
+    class Startup {
 
         @Test
-        void clientIds_가_비면_예외() {
+        @DisplayName("clientIds 가 비면 예외가 발생한다")
+        void throwsWhenClientIdsBlank() {
             MockEnvironment environment = new MockEnvironment();
             environment.setActiveProfiles("prod");
 
@@ -75,10 +79,12 @@ class AppleTokenVerifierTest {
     }
 
     @Nested
-    class 애플_identity_token을_공개키로_검증한다 {
+    @DisplayName("identity token 을 공개키로 검증할 때")
+    class Verify {
 
         @Test
-        void 서명과_aud_iss가_유효하면_sub와_email을_반환한다() {
+        @DisplayName("서명과 aud·iss 가 유효하면 sub 와 email 을 반환한다")
+        void returnsSubAndEmailWhenValid() {
             // given
             String identityToken = identityToken(APPLE_ISSUER, IOS_BUNDLE_ID);
 
@@ -91,7 +97,8 @@ class AppleTokenVerifierTest {
         }
 
         @Test
-        void 허용한_clientIds_중_어느_것이_aud여도_통과한다() {
+        @DisplayName("허용한 clientIds 중 어느 것이 aud 여도 통과한다")
+        void passesWithAnyAllowedClientId() {
             // given
             String identityToken = identityToken(APPLE_ISSUER, ANDROID_SERVICE_ID);
 
@@ -103,7 +110,8 @@ class AppleTokenVerifierTest {
         }
 
         @Test
-        void aud가_허용한_clientIds_에_없으면_AUTH_TOKEN_INVALID_예외() {
+        @DisplayName("aud 가 허용한 clientIds 에 없으면 AUTH_TOKEN_INVALID 예외가 발생한다")
+        void tokenInvalidWhenAudNotAllowed() {
             // given
             String identityToken = identityToken(APPLE_ISSUER, "com.other.app");
 
@@ -115,7 +123,8 @@ class AppleTokenVerifierTest {
         }
 
         @Test
-        void iss가_애플이_아니면_AUTH_TOKEN_INVALID_예외() {
+        @DisplayName("iss 가 애플이 아니면 AUTH_TOKEN_INVALID 예외가 발생한다")
+        void tokenInvalidWhenIssNotApple() {
             // given
             String identityToken = identityToken("https://accounts.google.com", IOS_BUNDLE_ID);
 

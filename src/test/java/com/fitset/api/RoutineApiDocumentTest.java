@@ -25,11 +25,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.restdocs.payload.FieldDescriptor;
 
+@DisplayName("루틴 API 문서")
 class RoutineApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "루틴";
@@ -71,7 +73,8 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
             .toArray(FieldDescriptor[]::new);
 
     @Test
-    void 루틴_목록_조회() throws Exception {
+    @DisplayName("루틴 목록 조회")
+    void getRoutines() throws Exception {
         given(routineService.getRoutines(LOGIN_USER_ID, null, 0, 20))
                 .willReturn(new RoutineListResponse(
                         List.of(new RoutineListResponse.RoutineResponse(
@@ -112,7 +115,8 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 루틴_상세_조회() throws Exception {
+    @DisplayName("루틴 상세 조회")
+    void getRoutine() throws Exception {
         given(routineService.getRoutine(LOGIN_USER_ID, ROUTINE_ID))
                 .willReturn(new RoutineDetailResponse(ROUTINE_ID, "가슴·삼두 루틴 A", false, List.of(
                         new RoutineDetailResponse.ExerciseResponse(
@@ -150,7 +154,8 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 루틴_생성() throws Exception {
+    @DisplayName("루틴 생성")
+    void createRoutine() throws Exception {
         given(routineService.createRoutine(any(), any()))
                 .willReturn(new CreateRoutineResponse(ROUTINE_ID));
 
@@ -171,7 +176,8 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 루틴_전체_수정() throws Exception {
+    @DisplayName("루틴 전체 수정")
+    void updateRoutine() throws Exception {
         mockMvc.perform(put("/api/v1/routines/{routineId}", ROUTINE_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -187,7 +193,8 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 루틴_삭제() throws Exception {
+    @DisplayName("루틴 삭제")
+    void deleteRoutine() throws Exception {
         mockMvc.perform(delete("/api/v1/routines/{routineId}", ROUTINE_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNoContent())

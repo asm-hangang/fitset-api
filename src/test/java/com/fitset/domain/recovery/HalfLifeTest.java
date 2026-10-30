@@ -4,55 +4,66 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.time.Duration;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("반감기")
 class HalfLifeTest {
 
-    private final HalfLife 하루 = new HalfLife(24);
+    private final HalfLife oneDay = new HalfLife(24);
 
     @Nested
-    class 피로는_반감기를_두고_줄어든다 {
+    @DisplayName("남은 비율을 구할 때")
+    class RemainingAfter {
 
         @Test
-        void 끝난_직후에는_그대로_남아_있다() {
-            assertThat(하루.remainingAfter(Duration.ZERO)).isEqualTo(1);
+        @DisplayName("끝난 직후에는 그대로 남아 있다")
+        void fullRightAfter() {
+            assertThat(oneDay.remainingAfter(Duration.ZERO)).isEqualTo(1);
         }
 
         @Test
-        void 반감기가_지나면_절반이_남는다() {
-            assertThat(하루.remainingAfter(Duration.ofHours(24))).isCloseTo(0.5, within(1e-9));
+        @DisplayName("반감기가 지나면 절반이 남는다")
+        void halfAfterOneHalfLife() {
+            assertThat(oneDay.remainingAfter(Duration.ofHours(24))).isCloseTo(0.5, within(1e-9));
         }
 
         @Test
-        void 반감기_세_번이_지나면_팔분의_일이_남는다() {
-            assertThat(하루.remainingAfter(Duration.ofHours(72))).isCloseTo(0.125, within(1e-9));
+        @DisplayName("반감기 세 번이 지나면 팔분의 일이 남는다")
+        void eighthAfterThreeHalfLives() {
+            assertThat(oneDay.remainingAfter(Duration.ofHours(72))).isCloseTo(0.125, within(1e-9));
         }
 
         @Test
-        void 반감기가_길수록_천천히_준다() {
-            double 이틀 = new HalfLife(48).remainingAfter(Duration.ofHours(24));
+        @DisplayName("반감기가 길수록 천천히 준다")
+        void decaysSlowerWithLongerHalfLife() {
+            double twoDays = new HalfLife(48).remainingAfter(Duration.ofHours(24));
 
-            assertThat(이틀).isGreaterThan(하루.remainingAfter(Duration.ofHours(24)));
+            assertThat(twoDays).isGreaterThan(oneDay.remainingAfter(Duration.ofHours(24)));
         }
     }
 
     @Nested
-    class 목표치까지_걸리는_시간을_되짚는다 {
+    @DisplayName("목표치까지 걸리는 시간을 구할 때")
+    class TimeToFall {
 
         @Test
-        void 절반이_되려면_반감기만큼_걸린다() {
-            assertThat(하루.timeToFall(8, 4)).isEqualTo(Duration.ofHours(24));
+        @DisplayName("절반이 되려면 반감기만큼 걸린다")
+        void oneHalfLifeToHalve() {
+            assertThat(oneDay.timeToFall(8, 4)).isEqualTo(Duration.ofHours(24));
         }
 
         @Test
-        void 사분의_일이_되려면_반감기_두_번이_걸린다() {
-            assertThat(하루.timeToFall(8, 2)).isEqualTo(Duration.ofHours(48));
+        @DisplayName("사분의 일이 되려면 반감기 두 번이 걸린다")
+        void twoHalfLivesToQuarter() {
+            assertThat(oneDay.timeToFall(8, 2)).isEqualTo(Duration.ofHours(48));
         }
 
         @Test
-        void 이미_목표치면_기다릴_시간이_없다() {
-            assertThat(하루.timeToFall(4, 4)).isZero();
+        @DisplayName("이미 목표치면 기다릴 시간이 없다")
+        void zeroWhenAlreadyAtTarget() {
+            assertThat(oneDay.timeToFall(4, 4)).isZero();
         }
     }
 }

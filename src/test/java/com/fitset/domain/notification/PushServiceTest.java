@@ -22,6 +22,7 @@ import com.fitset.global.infra.firebase.FcmClient;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("푸시 서비스")
 class PushServiceTest {
 
     private static final String TOKEN = "fcm-token";
@@ -45,12 +47,14 @@ class PushServiceTest {
     @InjectMocks PushService pushService;
 
     @Nested
-    class 사용자는_기기의_푸시_토큰을_등록할_수_있다 {
+    @DisplayName("푸시 토큰을 등록할 때")
+    class RegisterPushToken {
 
         private final UUID loginUserId = UUID.randomUUID();
 
         @Test
-        void 처음_보는_토큰이면_본인_것으로_저장한다() {
+        @DisplayName("처음 보는 토큰이면 본인 것으로 저장한다")
+        void savesAsMineWhenNewToken() {
             given(pushTokenRepository.findByToken(TOKEN)).willReturn(Optional.empty());
 
             pushService.registerPushToken(loginUserId, new RegisterPushTokenRequest(TOKEN));
@@ -62,7 +66,8 @@ class PushServiceTest {
         }
 
         @Test
-        void 같은_토큰이_다른_사용자에게_있으면_본인에게_옮기고_새로_저장하지_않는다() {
+        @DisplayName("같은 토큰이 다른 사용자에게 있으면 본인에게 옮기고 새로 저장하지 않는다")
+        void movesTokenWithoutSavingWhenOwnedByOther() {
             UUID previousOwner = UUID.randomUUID();
             PushToken existing = new PushToken(previousOwner, TOKEN);
             given(pushTokenRepository.findByToken(TOKEN)).willReturn(Optional.of(existing));
@@ -75,7 +80,8 @@ class PushServiceTest {
     }
 
     @Nested
-    class 사용자는_받은_소셜_알림을_푸시로_받는다 {
+    @DisplayName("푸시를 보낼 때")
+    class SendPushNotification {
 
         private final UUID follower = UUID.randomUUID();
         private final UUID followee = UUID.randomUUID();
@@ -83,7 +89,8 @@ class PushServiceTest {
                 NotificationFixture.withId(Notification.follow(new Follow(follower, followee)));
 
         @Test
-        void 팔로우_알림을_꺼_두면_팔로우_알림을_보내지_않는다() {
+        @DisplayName("팔로우 알림을 꺼 두면 팔로우 알림을 보내지 않는다")
+        void skipsFollowWhenFollowDisabled() {
             // given
             UserSetting setting = UserSetting.defaultOf(followee);
             setting.apply(true, true, true, false, 90);
@@ -97,7 +104,8 @@ class PushServiceTest {
         }
 
         @Test
-        void 등록된_기기가_없으면_보내지_않는다() {
+        @DisplayName("등록된 기기가 없으면 보내지 않는다")
+        void skipsWhenNoDevice() {
             // given
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.empty());
             given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of());
@@ -111,7 +119,8 @@ class PushServiceTest {
         }
 
         @Test
-        void 설정이_없으면_기본값대로_모든_기기에_보내고_무효_토큰은_지운다() {
+        @DisplayName("설정이 없으면 기본값대로 모든 기기에 보내고 무효 토큰은 지운다")
+        void sendsToAllByDefaultAndDeletesInvalidTokens() {
             // given
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.empty());
             given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of(

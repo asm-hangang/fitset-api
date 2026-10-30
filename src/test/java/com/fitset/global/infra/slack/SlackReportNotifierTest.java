@@ -11,6 +11,7 @@ import com.fitset.domain.report.ReportReason;
 import com.fitset.domain.report.ReportTargetType;
 import java.util.UUID;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
@@ -18,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+@DisplayName("슬랙 신고 알림")
 class SlackReportNotifierTest {
 
     private static final String WEBHOOK_URL = "https://hooks.slack.test/services/T/B/R";
@@ -28,10 +30,12 @@ class SlackReportNotifierTest {
     }
 
     @Nested
-    class 신고가_들어오면_운영자_슬랙으로_알린다 {
+    @DisplayName("신고를 알릴 때")
+    class Notify {
 
         @Test
-        void 대상_종류와_사유와_신고_ID만_보내고_대상_id와_닉네임과_본문은_싣지_않는다() {
+        @DisplayName("대상 종류와 사유와 신고 ID 만 보내고 대상 id 와 닉네임과 본문은 싣지 않는다")
+        void sendsOnlyTargetTypeReasonAndReportId() {
             // given
             Report report = commentReport();
             RestClient.Builder builder = RestClient.builder();
@@ -58,7 +62,8 @@ class SlackReportNotifierTest {
         }
 
         @Test
-        void 웹훅이_설정되지_않으면_보내지_않는다() {
+        @DisplayName("웹훅이 설정되지 않으면 보내지 않는다")
+        void skipsWithoutWebhook() {
             // given
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -73,7 +78,8 @@ class SlackReportNotifierTest {
         }
 
         @Test
-        void 슬랙이_실패해도_예외를_밖으로_던지지_않는다() {
+        @DisplayName("슬랙이 실패해도 예외를 밖으로 던지지 않는다")
+        void doesNotThrowOnSlackFailure() {
             // given
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

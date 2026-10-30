@@ -20,10 +20,12 @@ import com.fitset.domain.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("프로필 API 문서")
 class ProfileApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "사용자";
@@ -34,7 +36,8 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     private static final String LEVEL_DESCRIPTION = "운동 수준 (BEGINNER·INTERMEDIATE·ADVANCED)";
 
     @Test
-    void 내_프로필_조회() throws Exception {
+    @DisplayName("내 프로필 조회")
+    void getProfile() throws Exception {
         given(profileService.getProfile(LOGIN_USER_ID))
                 .willReturn(new UserProfileResponse(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
                         Gender.MALE, LocalDate.parse("1998-03-15"), new BigDecimal("175.5"),
@@ -60,7 +63,8 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 프로필_생성() throws Exception {
+    @DisplayName("프로필 생성")
+    void createProfile() throws Exception {
         given(profileService.createProfile(eq(LOGIN_USER_ID), any())).willReturn(new CreateUserProfileResponse(PROFILE_ID));
 
         mockMvc.perform(post("/api/v1/users/me/profile")
@@ -96,7 +100,8 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 프로필_수정() throws Exception {
+    @DisplayName("프로필 수정")
+    void updateProfile() throws Exception {
         mockMvc.perform(put("/api/v1/users/me/profile")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)

@@ -15,6 +15,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("동의 서비스")
 class ConsentServiceTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
@@ -34,10 +36,12 @@ class ConsentServiceTest {
     @InjectMocks ConsentService consentService;
 
     @Nested
-    class 항목별_최신_동의로_현재_상태를_조립한다 {
+    @DisplayName("동의 현황을 조회할 때")
+    class GetConsents {
 
         @Test
-        void 기록이_없는_항목은_거짓이다() {
+        @DisplayName("기록이 없는 항목은 거짓이다")
+        void falseWhenNoRecord() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
                     .willReturn(List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION)));
@@ -53,7 +57,8 @@ class ConsentServiceTest {
         }
 
         @Test
-        void 현재_버전과_재동의_필요_여부를_그대로_담는다() {
+        @DisplayName("현재 버전과 재동의 필요 여부를 그대로 담는다")
+        void containsCurrentVersionAndConsentRequired() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
@@ -67,10 +72,12 @@ class ConsentServiceTest {
     }
 
     @Nested
-    class 사용자는_현재_버전의_동의_화면에_동의할_수_있다 {
+    @DisplayName("동의를 갱신할 때")
+    class UpdateConsents {
 
         @Test
-        void 버전이_현재와_다르면_CONSENT_VERSION_OUTDATED_예외() {
+        @DisplayName("버전이 현재와 다르면 CONSENT_VERSION_OUTDATED 예외가 발생한다")
+        void consentVersionOutdatedWhenDifferent() {
             assertThatThrownBy(() -> consentService.updateConsents(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -80,7 +87,8 @@ class ConsentServiceTest {
         }
 
         @Test
-        void 필수_항목을_거부하면_CONSENT_REQUIRED_예외() {
+        @DisplayName("필수 항목을 거부하면 CONSENT_REQUIRED 예외가 발생한다")
+        void consentRequiredWhenRequiredDeclined() {
             assertThatThrownBy(() -> consentService.updateConsents(USER_ID, ConsentFixture.withoutSensitiveHealth()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -90,7 +98,8 @@ class ConsentServiceTest {
         }
 
         @Test
-        void 동의_기록이_없으면_네_항목을_모두_남긴다() {
+        @DisplayName("동의 기록이 없으면 네 항목을 모두 남긴다")
+        void savesAllFourWhenNoRecord() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
@@ -107,7 +116,8 @@ class ConsentServiceTest {
         }
 
         @Test
-        void 바뀐_항목만_이력에_더한다() {
+        @DisplayName("바뀐 항목만 이력에 더한다")
+        void appendsOnlyChanged() {
             // given — 같은 버전에서 선택 항목만 끈다
             given(userConsentRepository.findLatestByUserId(USER_ID))
                     .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed()));
@@ -121,7 +131,8 @@ class ConsentServiceTest {
         }
 
         @Test
-        void 버전이_올라가면_값이_같아도_모두_다시_남긴다() {
+        @DisplayName("버전이 올라가면 값이 같아도 모두 다시 남긴다")
+        void savesAllAgainWhenVersionBumped() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
                     .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01")));

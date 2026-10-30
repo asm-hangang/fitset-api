@@ -5,18 +5,22 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitset.domain.RepositoryTestSupport;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("사용자 동의 리포지토리")
 class UserConsentRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
 
     @Nested
-    class 동의_현황은_항목마다_가장_최근_기록이다 {
+    @DisplayName("최신 동의를 조회할 때")
+    class FindLatestByUserId {
 
         @Test
-        void 같은_항목을_다시_동의하면_마지막_기록만_준다() {
+        @DisplayName("같은 항목을 다시 동의하면 마지막 기록만 준다")
+        void returnsOnlyLatestPerType() {
             userConsentRepository.save(new UserConsent(me, ConsentType.TERMS, true, "2026-09-01"));
             userConsentRepository.save(new UserConsent(me, ConsentType.ANALYTICS, true, "2026-09-01"));
             userConsentRepository.save(new UserConsent(me, ConsentType.ANALYTICS, false, "2026-10-23"));
@@ -31,10 +35,12 @@ class UserConsentRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 탈퇴하면_내_동의_기록만_지운다 {
+    @DisplayName("내 동의 기록을 지울 때")
+    class DeleteAllByUserId {
 
         @Test
-        void 남의_기록은_남긴다() {
+        @DisplayName("남의 기록은 남긴다")
+        void keepsOthersRecords() {
             UUID other = UUID.randomUUID();
             userConsentRepository.save(new UserConsent(me, ConsentType.TERMS, true, "2026-09-01"));
             userConsentRepository.save(new UserConsent(other, ConsentType.TERMS, true, "2026-09-01"));

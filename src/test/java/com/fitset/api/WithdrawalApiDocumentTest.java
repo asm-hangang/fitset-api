@@ -4,15 +4,18 @@ import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuild
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("회원 탈퇴 API 문서")
 class WithdrawalApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "인증";
 
     @Test
-    void 회원_탈퇴() throws Exception {
+    @DisplayName("회원 탈퇴")
+    void withdraw() throws Exception {
         mockMvc.perform(delete("/api/v1/users/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNoContent())

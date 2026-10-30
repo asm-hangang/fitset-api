@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitset.domain.RepositoryTestSupport;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("차단 리포지토리")
 class BlockRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -16,10 +18,12 @@ class BlockRepositoryTest extends RepositoryTestSupport {
     private final UUID b = UUID.randomUUID();
 
     @Nested
-    class 차단_목록은_내가_차단한_사람만_최신순으로_준다 {
+    @DisplayName("차단 목록을 조회할 때")
+    class FindPageByBlockerId {
 
         @Test
-        void 나를_차단한_사람은_빠진다() {
+        @DisplayName("나를 차단한 사람은 빠진다")
+        void excludesWhoBlockedMe() {
             blockRepository.save(new Block(me, a));
             blockRepository.save(new Block(me, b));
             blockRepository.save(new Block(a, me));
@@ -31,10 +35,12 @@ class BlockRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 차단은_어느_쪽이_했든_양방향으로_본다 {
+    @DisplayName("양방향 차단 관계를 볼 때")
+    class BidirectionalBlocks {
 
         @Test
-        void 내가_했든_당했든_차단_관계다() {
+        @DisplayName("내가 했든 당했든 차단 관계다")
+        void existsWhetherBlockerOrBlocked() {
             blockRepository.save(new Block(me, a));
             blockRepository.save(new Block(b, me));
 
@@ -44,7 +50,8 @@ class BlockRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 내가_하거나_당한_차단만_모은다() {
+        @DisplayName("내가 하거나 당한 차단만 모은다")
+        void collectsOnlyBlocksInvolvingMe() {
             blockRepository.save(new Block(me, a));
             blockRepository.save(new Block(b, me));
             blockRepository.save(new Block(a, b));
@@ -57,10 +64,12 @@ class BlockRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 탈퇴하면_내가_한_차단과_당한_차단을_지운다 {
+    @DisplayName("사용자가 얽힌 차단을 지울 때")
+    class DeleteAllInvolvingUser {
 
         @Test
-        void 나와_상관없는_차단은_남긴다() {
+        @DisplayName("나와 상관없는 차단은 남긴다")
+        void keepsUnrelatedBlocks() {
             blockRepository.save(new Block(me, a));
             blockRepository.save(new Block(b, me));
             blockRepository.save(new Block(a, b));

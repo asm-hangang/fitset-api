@@ -8,16 +8,20 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("종목")
 class ExerciseTest {
 
     @Nested
-    class 관리자는_종목_이름을_255자까지_고칠_수_있다 {
+    @DisplayName("종목을 고칠 때")
+    class Update {
 
         @Test
-        void 이백오십오자면_바뀐다() {
+        @DisplayName("255자면 바뀐다")
+        void updatesAtTwoHundredFiftyFive() {
             Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
             UUID equipmentId = UUID.randomUUID();
             List<Instruction> instructions = List.of(new Instruction(1, "가슴을 펴고 바를 내린다."));
@@ -31,7 +35,8 @@ class ExerciseTest {
         }
 
         @Test
-        void 이백오십오자를_넘으면_INVALID_REQUEST_예외() {
+        @DisplayName("255자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNameOverLimit() {
             Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
 
             assertThatThrownBy(() -> exercise.update(

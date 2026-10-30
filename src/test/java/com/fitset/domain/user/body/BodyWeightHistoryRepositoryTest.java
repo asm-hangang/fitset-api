@@ -7,9 +7,11 @@ import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("체중 기록 리포지토리")
 class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -23,10 +25,12 @@ class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 그_시각의_체중은_그때까지_잰_마지막_값이다 {
+    @DisplayName("그 시각의 체중을 조회할 때")
+    class FindFirstMeasuredUntil {
 
         @Test
-        void 잰_시각과_같으면_그_값을_쓴다() {
+        @DisplayName("잰 시각과 같으면 그 값을 쓴다")
+        void usesValueMeasuredAtSameInstant() {
             assertThat(bodyWeightHistoryRepository.findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
                     me, Instant.parse("2026-07-10T00:00:00Z")))
                     .get()
@@ -35,7 +39,8 @@ class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 사이_시각이면_직전_값을_쓰고_남의_값은_보지_않는다() {
+        @DisplayName("사이 시각이면 직전 값을 쓰고 남의 값은 보지 않는다")
+        void usesPreviousValueExcludingOthers() {
             assertThat(bodyWeightHistoryRepository.findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
                     me, Instant.parse("2026-07-16T00:00:00Z")))
                     .get()
@@ -44,7 +49,8 @@ class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 처음_잰_시각보다_이르면_없다() {
+        @DisplayName("처음 잰 시각보다 이르면 없다")
+        void emptyWhenBeforeFirstMeasurement() {
             assertThat(bodyWeightHistoryRepository.findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
                     me, Instant.parse("2026-06-30T00:00:00Z")))
                     .isEmpty();
@@ -52,10 +58,12 @@ class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 체중_기록은_잰_시각순으로_본다 {
+    @DisplayName("잰 시각순으로 조회할 때")
+    class FindOrderByMeasuredAt {
 
         @Test
-        void 처음_잰_기록을_고른다() {
+        @DisplayName("처음 잰 기록을 고른다")
+        void findsFirstMeasured() {
             assertThat(bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(me))
                     .get()
                     .extracting(BodyWeightHistory::getMeasuredAt)
@@ -63,7 +71,8 @@ class BodyWeightHistoryRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 내_기록만_최근에_잰_순으로_준다() {
+        @DisplayName("내 기록만 최근에 잰 순으로 준다")
+        void returnsMineLatestFirst() {
             assertThat(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(me))
                     .extracting(BodyWeightHistory::getMeasuredAt)
                     .containsExactly(

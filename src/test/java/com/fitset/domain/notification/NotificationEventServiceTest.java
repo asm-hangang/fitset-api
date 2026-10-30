@@ -14,6 +14,7 @@ import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("알림 이벤트 서비스")
 class NotificationEventServiceTest {
 
     @Mock NotificationRepository notificationRepository;
@@ -32,7 +34,7 @@ class NotificationEventServiceTest {
     private final UUID author = UUID.randomUUID();
     private final UUID actor = UUID.randomUUID();
 
-    private Notification 저장된_알림() {
+    private Notification savedNotification() {
         ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
         verify(notificationRepository).save(captor.capture());
 
@@ -40,11 +42,12 @@ class NotificationEventServiceTest {
     }
 
     @Nested
-    class 피드_작성자는_댓글이_달리면_알림을_받는다 {
+    @DisplayName("댓글이 달렸을 때")
+    class NotifyCommentCreated {
 
         private final Feed feed = FeedFixture.benchFeed(author);
 
-        private FeedComment 댓글(UUID userId) {
+        private FeedComment commentBy(UUID userId) {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), userId, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
@@ -53,12 +56,13 @@ class NotificationEventServiceTest {
         }
 
         @Test
-        void 다른_사용자의_댓글이면_작성자_앞으로_댓글_알림을_저장한다() {
-            FeedComment comment = 댓글(actor);
+        @DisplayName("다른 사용자의 댓글이면 작성자 앞으로 댓글 알림을 저장한다")
+        void savesCommentNotificationForAuthor() {
+            FeedComment comment = commentBy(actor);
 
             notificationEventService.notifyCommentCreated(new CommentCreatedEvent(feed, comment));
 
-            Notification saved = 저장된_알림();
+            Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
             assertThat(saved.getActorId()).isEqualTo(actor);
             assertThat(saved.getType()).isEqualTo(NotificationType.COMMENT);
@@ -67,8 +71,9 @@ class NotificationEventServiceTest {
         }
 
         @Test
-        void 자기_피드에_자기가_단_댓글이면_알림을_만들지_않는다() {
-            FeedComment comment = 댓글(author);
+        @DisplayName("자기 피드에 자기가 단 댓글이면 알림을 만들지 않는다")
+        void skipsWhenSelfComment() {
+            FeedComment comment = commentBy(author);
 
             notificationEventService.notifyCommentCreated(new CommentCreatedEvent(feed, comment));
 
@@ -77,18 +82,20 @@ class NotificationEventServiceTest {
     }
 
     @Nested
-    class 댓글_작성자는_댓글에_좋아요가_눌리면_알림을_받는다 {
+    @DisplayName("댓글에 좋아요가 눌렸을 때")
+    class NotifyCommentLiked {
 
         private final UUID feedId = UUID.randomUUID();
         private final FeedComment comment = new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT);
 
         @Test
-        void 다른_사용자가_누르면_댓글_작성자_앞으로_댓글_좋아요_알림을_저장한다() {
+        @DisplayName("다른 사용자가 누르면 댓글 작성자 앞으로 댓글 좋아요 알림을 저장한다")
+        void savesCommentLikeNotificationForCommenter() {
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
 
             notificationEventService.notifyCommentLiked(new CommentLikedEvent(comment, actor));
 
-            Notification saved = 저장된_알림();
+            Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
             assertThat(saved.getActorId()).isEqualTo(actor);
             assertThat(saved.getType()).isEqualTo(NotificationType.COMMENT_LIKE);
@@ -97,7 +104,8 @@ class NotificationEventServiceTest {
         }
 
         @Test
-        void 자기_댓글에_자기가_누르면_알림을_만들지_않는다() {
+        @DisplayName("자기 댓글에 자기가 누르면 알림을 만들지 않는다")
+        void skipsWhenSelfCommentLike() {
             notificationEventService.notifyCommentLiked(new CommentLikedEvent(comment, author));
 
             verify(notificationRepository, never()).save(any());
@@ -105,17 +113,19 @@ class NotificationEventServiceTest {
     }
 
     @Nested
-    class 피드_작성자는_피드에_좋아요가_눌리면_알림을_받는다 {
+    @DisplayName("피드에 좋아요가 눌렸을 때")
+    class NotifyFeedLiked {
 
         private final Feed feed = FeedFixture.benchFeed(author);
 
         @Test
-        void 다른_사용자가_누르면_작성자_앞으로_피드_좋아요_알림을_저장한다() {
+        @DisplayName("다른 사용자가 누르면 작성자 앞으로 피드 좋아요 알림을 저장한다")
+        void savesFeedLikeNotificationForAuthor() {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
 
             notificationEventService.notifyFeedLiked(new FeedLikedEvent(feed, actor));
 
-            Notification saved = 저장된_알림();
+            Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
             assertThat(saved.getActorId()).isEqualTo(actor);
             assertThat(saved.getType()).isEqualTo(NotificationType.FEED_LIKE);
@@ -124,7 +134,8 @@ class NotificationEventServiceTest {
         }
 
         @Test
-        void 자기_피드에_자기가_누르면_알림을_만들지_않는다() {
+        @DisplayName("자기 피드에 자기가 누르면 알림을 만들지 않는다")
+        void skipsWhenSelfFeedLike() {
             notificationEventService.notifyFeedLiked(new FeedLikedEvent(feed, author));
 
             verify(notificationRepository, never()).save(any());
@@ -132,13 +143,15 @@ class NotificationEventServiceTest {
     }
 
     @Nested
-    class 사용자는_누가_팔로우하면_알림을_받는다 {
+    @DisplayName("팔로우됐을 때")
+    class NotifyFollowed {
 
         @Test
-        void 팔로우당한_사용자_앞으로_팔로워를_행위자로_한_팔로우_알림을_저장한다() {
+        @DisplayName("팔로우당한 사용자 앞으로 팔로워를 행위자로 한 팔로우 알림을 저장한다")
+        void savesFollowNotificationForFollowee() {
             notificationEventService.notifyFollowed(new FollowedEvent(new Follow(actor, author)));
 
-            Notification saved = 저장된_알림();
+            Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
             assertThat(saved.getActorId()).isEqualTo(actor);
             assertThat(saved.getType()).isEqualTo(NotificationType.FOLLOW);

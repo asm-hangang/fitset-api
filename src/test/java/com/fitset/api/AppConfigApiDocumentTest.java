@@ -8,12 +8,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.dto.AppConfigResponse;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("앱 설정 API 문서")
 class AppConfigApiDocumentTest extends ApiDocumentTestSupport {
 
     @Test
-    void 앱_설정_조회() throws Exception {
+    @DisplayName("앱 설정 조회")
+    void getAppConfig() throws Exception {
         given(appConfigService.getAppConfig()).willReturn(new AppConfigResponse(
                 "1.2.0", "1.2.0",
                 "https://play.google.com/store/apps/details?id=com.fitset.app",

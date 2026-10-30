@@ -10,19 +10,23 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("사용자 프로필 리포지토리")
 class UserProfileRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
 
     @Nested
-    class 닉네임_검색은_나와_닿을_수_없는_사람을_빼고_닉네임순으로_준다 {
+    @DisplayName("닉네임으로 검색할 때")
+    class FindPageByNicknameContaining {
 
         @Test
-        void 닉네임에_검색어가_들어간_사람만_가나다순으로_온다() {
+        @DisplayName("닉네임에 검색어가 들어간 사람만 가나다순으로 온다")
+        void returnsMatchingNicknamesInOrder() {
             UUID second = UUID.randomUUID();
             UUID first = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
@@ -38,7 +42,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 닿을_수_없는_사람이_없어도_검색된다() {
+        @DisplayName("닿을 수 없는 사람이 없어도 검색된다")
+        void searchesWhenNoUnreachableUser() {
             UUID other = UUID.randomUUID();
             userProfileRepository.save(UserProfileFixture.profile(other, "득근왕"));
 
@@ -49,10 +54,12 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 없는_사람을_찾으면_누구를_찾았는지에_따라_다른_예외를_던진다 {
+    @DisplayName("없으면 예외를 던지는 조회를 할 때")
+    class GetAndVerify {
 
         @Test
-        void 내_프로필이_없으면_PROFILE_NOT_FOUND_예외() {
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생한다")
+        void profileNotFoundWhenMineMissing() {
             assertThatThrownBy(() -> userProfileRepository.getMyProfile(me))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -60,7 +67,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 상대가_없으면_USER_NOT_FOUND_예외() {
+        @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenOtherMissing() {
             assertThatThrownBy(() -> userProfileRepository.verifyExistsByUserId(UUID.randomUUID()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -68,7 +76,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 있으면_예외_없이_지나간다() {
+        @DisplayName("있으면 예외 없이 지나간다")
+        void passesWhenExists() {
             userProfileRepository.save(UserProfileFixture.profile(me, "득근왕"));
 
             assertThatCode(() -> userProfileRepository.verifyExistsByUserId(me)).doesNotThrowAnyException();

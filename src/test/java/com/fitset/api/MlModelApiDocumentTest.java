@@ -15,16 +15,19 @@ import com.fitset.api.dto.LatestModelsResponse;
 import com.fitset.domain.mlmodel.Platform;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+@DisplayName("ML 모델 API 문서")
 class MlModelApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "운동 인식 모델";
     private static final String PRESIGNED_QUERY = "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&X-Amz-Signature=abc123";
 
     @Test
-    void 최신_모델_조회() throws Exception {
+    @DisplayName("최신 모델 조회")
+    void getLatestModels() throws Exception {
         given(mlModelService.getLatestModels(Platform.IOS, "v1.2", List.of("PUSHUP:v1.0", "SQUAT:v1.0")))
                 .willReturn(new LatestModelsResponse(
                         new LatestModelsResponse.ClassifierResponse(

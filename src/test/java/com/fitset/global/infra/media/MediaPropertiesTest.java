@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.global.error.FitsetInitializationException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -11,27 +12,32 @@ import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAut
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+@DisplayName("미디어 설정값")
 class MediaPropertiesTest {
 
     @Nested
-    class 미디어_base_url_이나_bucket_이_비면_기동을_막는다 {
+    @DisplayName("base-url 과 bucket 을 검증할 때")
+    class Validation {
 
         @Test
-        void base_url_이_없으면_예외() {
+        @DisplayName("base-url 이 없으면 예외가 발생한다")
+        void throwsWhenBaseUrlMissing() {
             assertThatThrownBy(() -> new MediaProperties(null, "media-test"))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("미디어 base-url·bucket 이 입력되지 않았습니다");
         }
 
         @Test
-        void base_url_이_공백이면_예외() {
+        @DisplayName("base-url 이 공백이면 예외가 발생한다")
+        void throwsWhenBaseUrlBlank() {
             assertThatThrownBy(() -> new MediaProperties(" ", "media-test"))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("미디어 base-url·bucket 이 입력되지 않았습니다");
         }
 
         @Test
-        void bucket_이_없으면_예외() {
+        @DisplayName("bucket 이 없으면 예외가 발생한다")
+        void throwsWhenBucketMissing() {
             assertThatThrownBy(() -> new MediaProperties("https://cdn.test", null))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("미디어 base-url·bucket 이 입력되지 않았습니다");
@@ -39,10 +45,12 @@ class MediaPropertiesTest {
     }
 
     @Nested
-    class 키를_붙여_전체_url_을_만든다 {
+    @DisplayName("전체 url 을 만들 때")
+    class Url {
 
         @Test
-        void base_url_뒤에_키를_이어_붙인다() {
+        @DisplayName("base-url 뒤에 키를 이어 붙인다")
+        void appendsKeyToBaseUrl() {
             MediaProperties properties = new MediaProperties("https://cdn.test", "media-test");
 
             assertThat(properties.url("muscle/chest.png")).isEqualTo("https://cdn.test/muscle/chest.png");
@@ -50,10 +58,12 @@ class MediaPropertiesTest {
     }
 
     @Nested
-    class 설정이_비면_스프링_기동_자체가_실패한다 {
+    @DisplayName("스프링 컨텍스트를 띄울 때")
+    class ContextStartup {
 
         @Test
-        void base_url_이_비면_컨텍스트가_뜨지_않는다() {
+        @DisplayName("base-url 이 비면 컨텍스트가 뜨지 않는다")
+        void failsContextWhenBaseUrlBlank() {
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                     .withUserConfiguration(MediaPropertiesConfig.class)
@@ -66,7 +76,8 @@ class MediaPropertiesTest {
         }
 
         @Test
-        void base_url_이_있으면_컨텍스트가_뜬다() {
+        @DisplayName("base-url 이 있으면 컨텍스트가 뜬다")
+        void loadsContextWithBaseUrl() {
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                     .withUserConfiguration(MediaPropertiesConfig.class)

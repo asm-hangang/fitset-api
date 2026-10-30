@@ -9,39 +9,45 @@ import com.fitset.domain.social.follow.Follow;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
+@DisplayName("알림 리포지토리")
 class NotificationRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
 
-    private List<Notification> 내_알림() {
+    private List<Notification> myNotifications() {
         em.flush();
         em.clear();
         return notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(me, PageRequest.of(0, 20)).getContent();
     }
 
     @Nested
-    class 받은_알림은_최신순으로_준다 {
+    @DisplayName("받은 알림을 조회할 때")
+    class FindAllByRecipientId {
 
         @Test
-        void 남이_받은_알림은_빠진다() {
+        @DisplayName("남이 받은 알림은 빠진다")
+        void excludesOthersNotifications() {
             UUID older = notificationRepository.save(Notification.follow(new Follow(other, me))).getId();
             UUID newer = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), me))).getId();
             notificationRepository.save(Notification.follow(new Follow(me, other)));
 
-            assertThat(내_알림()).extracting(Notification::getId).containsExactly(newer, older);
+            assertThat(myNotifications()).extracting(Notification::getId).containsExactly(newer, older);
         }
     }
 
     @Nested
-    class 모두_읽으면_안_읽은_내_알림에만_읽은_시각을_남긴다 {
+    @DisplayName("모두 읽음 처리할 때")
+    class ReadAllByRecipientId {
 
         @Test
-        void 이미_읽은_알림과_남의_알림은_그대로다() {
+        @DisplayName("이미 읽은 알림과 남의 알림은 그대로다")
+        void keepsAlreadyReadAndOthers() {
             Instant first = Instant.parse("2026-10-01T00:00:00Z");
             Instant second = Instant.parse("2026-10-02T00:00:00Z");
             UUID readBefore = notificationRepository.save(Notification.follow(new Follow(other, me))).getId();
@@ -51,7 +57,7 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
 
             notificationRepository.readAllByRecipientId(me, second);
 
-            assertThat(내_알림())
+            assertThat(myNotifications())
                     .extracting(Notification::getId, Notification::getReadAt)
                     .containsExactly(
                             tuple(unread, second),
@@ -62,10 +68,12 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 탈퇴하면_내가_받거나_보낸_알림과_내_피드_알림을_지운다 {
+    @DisplayName("나와 관련된 알림을 지울 때")
+    class DeleteAllInvolvingUser {
 
         @Test
-        void 나와_상관없는_알림은_남긴다() {
+        @DisplayName("나와 상관없는 알림은 남긴다")
+        void keepsUnrelatedNotifications() {
             Exercise bench = saveBenchPress();
             UUID stranger = UUID.randomUUID();
             UUID myFeed = saveBenchFeed(me, bench);
@@ -81,7 +89,7 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
             assertThat(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(other, PageRequest.of(0, 20)))
                     .extracting(Notification::getId)
                     .containsExactly(kept);
-            assertThat(내_알림()).isEmpty();
+            assertThat(myNotifications()).isEmpty();
         }
     }
 }

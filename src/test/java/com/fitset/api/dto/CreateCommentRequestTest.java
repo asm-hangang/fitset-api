@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("댓글 생성 요청")
 class CreateCommentRequestTest {
 
     private static final Validator VALIDATOR = Validation.byDefaultProvider()
@@ -17,15 +19,18 @@ class CreateCommentRequestTest {
             .getValidator();
 
     @Nested
-    class 댓글_요청은_본문을_담는다 {
+    @DisplayName("본문을 검증할 때")
+    class Content {
 
         @Test
-        void 유효하면_통과한다() {
+        @DisplayName("유효하면 통과한다")
+        void passesWhenValid() {
             assertThat(VALIDATOR.validate(new CreateCommentRequest("축하해요"))).isEmpty();
         }
 
         @Test
-        void 본문이_비면_거른다() {
+        @DisplayName("본문이 비면 거른다")
+        void rejectsBlankContent() {
             assertThat(VALIDATOR.validate(new CreateCommentRequest(""))).isNotEmpty();
         }
     }

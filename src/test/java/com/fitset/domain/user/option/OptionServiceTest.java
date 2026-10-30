@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("옵션 서비스")
 class OptionServiceTest {
 
     @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
@@ -41,10 +43,12 @@ class OptionServiceTest {
     private final UUID tricepsId = UUID.randomUUID();
 
     @Nested
-    class 사용자는_기피_근육_목록을_조회할_수_있다 {
+    @DisplayName("기피 근육 목록을 조회할 때")
+    class GetAvoidedMuscles {
 
         @Test
-        void 등록한_기피_근육이_없으면_빈_목록이다() {
+        @DisplayName("등록한 기피 근육이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoAvoidedMuscle() {
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of());
             given(muscleCategoryRepository.findAllByIdIn(List.of())).willReturn(List.of());
 
@@ -54,7 +58,8 @@ class OptionServiceTest {
         }
 
         @Test
-        void 등록한_근육의_id_와_이름이_붙는다() {
+        @DisplayName("등록한 근육의 id 와 이름이 붙는다")
+        void attachesMuscleIdAndName() {
             // given
             given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of(
                     new UserAvoidedMuscle(loginUserId, chestId), new UserAvoidedMuscle(loginUserId, tricepsId)));
@@ -73,10 +78,11 @@ class OptionServiceTest {
     }
 
     @Nested
-    class 사용자는_기피_근육을_통째로_바꿀_수_있다 {
+    @DisplayName("기피 근육을 통째로 바꿀 때")
+    class UpdateAvoidedMuscles {
 
         @SuppressWarnings("unchecked")
-        private List<UserAvoidedMuscle> 저장된_기피_근육() {
+        private List<UserAvoidedMuscle> savedAvoidedMuscles() {
             ArgumentCaptor<Iterable<UserAvoidedMuscle>> captor = ArgumentCaptor.forClass(Iterable.class);
             verify(userAvoidedMuscleRepository).saveAll(captor.capture());
 
@@ -84,7 +90,8 @@ class OptionServiceTest {
         }
 
         @Test
-        void 존재하지_않는_근육이_섞여_있으면_MUSCLE_NOT_FOUND_예외이고_기존_목록을_건드리지_않는다() {
+        @DisplayName("존재하지 않는 근육이 섞여 있으면 MUSCLE_NOT_FOUND 예외가 발생하고 기존 목록을 건드리지 않는다")
+        void muscleNotFoundAndUnchanged() {
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(1L);
 
             assertThatThrownBy(() -> optionService.updateAvoidedMuscles(
@@ -97,42 +104,47 @@ class OptionServiceTest {
         }
 
         @Test
-        void 전부_존재하면_기존_목록을_지우고_새_목록을_저장한다() {
+        @DisplayName("전부 존재하면 기존 목록을 지우고 새 목록을 저장한다")
+        void replacesWhenAllExist() {
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(2L);
 
             optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId)));
 
             verify(userAvoidedMuscleRepository).deleteAllByUserId(loginUserId);
-            assertThat(저장된_기피_근육()).extracting(UserAvoidedMuscle::getMuscleId)
+            assertThat(savedAvoidedMuscles()).extracting(UserAvoidedMuscle::getMuscleId)
                     .containsExactlyInAnyOrder(chestId, tricepsId);
-            assertThat(저장된_기피_근육()).extracting(UserAvoidedMuscle::getUserId).containsOnly(loginUserId);
+            assertThat(savedAvoidedMuscles()).extracting(UserAvoidedMuscle::getUserId).containsOnly(loginUserId);
         }
 
         @Test
-        void 같은_근육을_여러_번_보내도_한_번만_저장한다() {
+        @DisplayName("같은 근육을 여러 번 보내도 한 번만 저장한다")
+        void savesDuplicateOnce() {
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId))).willReturn(1L);
 
             optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, chestId)));
 
-            assertThat(저장된_기피_근육()).extracting(UserAvoidedMuscle::getMuscleId).containsExactly(chestId);
+            assertThat(savedAvoidedMuscles()).extracting(UserAvoidedMuscle::getMuscleId).containsExactly(chestId);
         }
 
         @Test
-        void 빈_목록을_보내면_기존_목록만_지운다() {
+        @DisplayName("빈 목록을 보내면 기존 목록만 지운다")
+        void deletesOnlyWhenEmpty() {
             given(muscleCategoryRepository.countByIdIn(Set.of())).willReturn(0L);
 
             optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of()));
 
             verify(userAvoidedMuscleRepository).deleteAllByUserId(loginUserId);
-            assertThat(저장된_기피_근육()).isEmpty();
+            assertThat(savedAvoidedMuscles()).isEmpty();
         }
     }
 
     @Nested
-    class 사용자는_설정을_조회할_수_있다 {
+    @DisplayName("설정을 조회할 때")
+    class GetSetting {
 
         @Test
-        void 설정이_없으면_기본값을_돌려주고_저장하지_않는다() {
+        @DisplayName("설정이 없으면 기본값을 돌려주고 저장하지 않는다")
+        void returnsDefaultWithoutSavingWhenMissing() {
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.empty());
 
             UserSettingResponse response = optionService.getSetting(loginUserId);
@@ -146,7 +158,8 @@ class OptionServiceTest {
         }
 
         @Test
-        void 설정이_있으면_저장된_값이_그대로_붙는다() {
+        @DisplayName("설정이 있으면 저장된 값이 그대로 붙는다")
+        void returnsSavedValues() {
             // given
             UserSetting setting = UserSetting.defaultOf(loginUserId);
             setting.apply(false, true, false, true, 120);
@@ -165,20 +178,22 @@ class OptionServiceTest {
     }
 
     @Nested
-    class 사용자는_설정을_바꿀_수_있다 {
+    @DisplayName("설정을 바꿀 때")
+    class UpdateSetting {
 
-        private UpdateUserSettingRequest 요청(int defaultRest) {
+        private UpdateUserSettingRequest requestOf(int defaultRest) {
             return new UpdateUserSettingRequest(false, true, false, true, defaultRest);
         }
 
         @Test
-        void 설정이_없으면_기본_설정을_만들어_저장한_뒤_새_값을_적용한다() {
+        @DisplayName("설정이 없으면 기본 설정을 만들어 저장한 뒤 새 값을 적용한다")
+        void createsDefaultThenAppliesWhenMissing() {
             // given
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.empty());
             given(userSettingRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
 
             // when
-            optionService.updateSetting(loginUserId, 요청(120));
+            optionService.updateSetting(loginUserId, requestOf(120));
 
             // then
             ArgumentCaptor<UserSetting> captor = ArgumentCaptor.forClass(UserSetting.class);
@@ -193,13 +208,14 @@ class OptionServiceTest {
         }
 
         @Test
-        void 설정이_있으면_그_설정에_새_값을_적용하고_따로_저장하지_않는다() {
+        @DisplayName("설정이 있으면 그 설정에 새 값을 적용하고 따로 저장하지 않는다")
+        void appliesWithoutSavingWhenExists() {
             // given
             UserSetting setting = UserSetting.defaultOf(loginUserId);
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.of(setting));
 
             // when
-            optionService.updateSetting(loginUserId, 요청(120));
+            optionService.updateSetting(loginUserId, requestOf(120));
 
             // then
             assertThat(setting.isRestEndNotificationEnabled()).isFalse();
@@ -209,10 +225,11 @@ class OptionServiceTest {
         }
 
         @Test
-        void 기본_휴식_시간이_범위를_벗어나면_INVALID_REQUEST_예외() {
+        @DisplayName("기본 휴식 시간이 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenRestOutOfRange() {
             given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.of(UserSetting.defaultOf(loginUserId)));
 
-            assertThatThrownBy(() -> optionService.updateSetting(loginUserId, 요청(601)))
+            assertThatThrownBy(() -> optionService.updateSetting(loginUserId, requestOf(601)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

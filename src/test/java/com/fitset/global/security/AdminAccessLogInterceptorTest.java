@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.auth.admin.AdminAccessLogService;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,16 +18,19 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("관리자 접속기록 인터셉터")
 class AdminAccessLogInterceptorTest {
 
     @Mock AdminAccessLogService adminAccessLogService;
     @InjectMocks AdminAccessLogInterceptor interceptor;
 
     @Nested
-    class 관리자_API_호출이_끝나면_접속기록을_남긴다 {
+    @DisplayName("관리자 API 호출이 끝날 때")
+    class AfterCompletion {
 
         @Test
-        void 인증된_관리자의_호출은_쿼리와_접속_IP_까지_포함해_기록한다() {
+        @DisplayName("인증된 관리자의 호출은 쿼리와 접속 IP 까지 포함해 기록한다")
+        void logsWithQueryAndIpWhenAuthenticated() {
             // given
             UUID adminId = UUID.randomUUID();
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/admin/users");
@@ -45,7 +49,8 @@ class AdminAccessLogInterceptorTest {
         }
 
         @Test
-        void 관리자_인증이_없는_호출은_기록하지_않는다() {
+        @DisplayName("관리자 인증이 없는 호출은 기록하지 않는다")
+        void skipsWhenNotAuthenticated() {
             // given
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/admin/users");
 

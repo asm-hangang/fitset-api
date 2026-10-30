@@ -5,6 +5,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,15 +16,18 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 @ExtendWith(OutputCaptureExtension.class)
+@DisplayName("외부 호출 로깅 인터셉터")
 class ClientLoggingInterceptorTest {
 
     private static final String USER_INFO_URI = "https://kapi.test/v2/user/me";
 
     @Nested
-    class 외부_공급자_호출을_남긴다 {
+    @DisplayName("외부 공급자 호출을 남길 때")
+    class LogCall {
 
         @Test
-        void 성공하면_메서드_주소_상태를_남긴다(CapturedOutput output) {
+        @DisplayName("성공하면 메서드·주소·상태를 남긴다")
+        void logsMethodUriAndStatusOnSuccess(CapturedOutput output) {
             // given
             RestClient.Builder builder = RestClient.builder().requestInterceptor(new ClientLoggingInterceptor());
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -37,7 +41,8 @@ class ClientLoggingInterceptorTest {
         }
 
         @Test
-        void 공급자가_오류로_답해도_상태를_남긴다(CapturedOutput output) {
+        @DisplayName("공급자가 오류로 답해도 상태를 남긴다")
+        void logsStatusOnProviderError(CapturedOutput output) {
             // given
             RestClient.Builder builder = RestClient.builder().requestInterceptor(new ClientLoggingInterceptor());
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

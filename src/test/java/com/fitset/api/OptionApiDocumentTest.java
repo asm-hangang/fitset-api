@@ -15,17 +15,20 @@ import com.fitset.api.dto.AvoidedMuscleListResponse;
 import com.fitset.api.dto.UserSettingResponse;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
+@DisplayName("옵션 API 문서")
 class OptionApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "사용자";
     private static final UUID CHEST_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000001001");
 
     @Test
-    void 기피_근육_조회() throws Exception {
+    @DisplayName("기피 근육 조회")
+    void getAvoidedMuscles() throws Exception {
         given(optionService.getAvoidedMuscles(LOGIN_USER_ID))
                 .willReturn(new AvoidedMuscleListResponse(List.of(new AvoidedMuscleListResponse.MuscleResponse(CHEST_ID, "대흉근"))));
 
@@ -44,7 +47,8 @@ class OptionApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 기피_근육_설정() throws Exception {
+    @DisplayName("기피 근육 설정")
+    void updateAvoidedMuscles() throws Exception {
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -62,7 +66,8 @@ class OptionApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 내_설정_조회() throws Exception {
+    @DisplayName("내 설정 조회")
+    void getSetting() throws Exception {
         given(optionService.getSetting(LOGIN_USER_ID))
                 .willReturn(new UserSettingResponse(true, true, true, true, 90));
 
@@ -83,7 +88,8 @@ class OptionApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
-    void 내_설정_수정() throws Exception {
+    @DisplayName("내 설정 수정")
+    void updateSetting() throws Exception {
         mockMvc.perform(put("/api/v1/users/me/settings")
                         .header(HttpHeaders.AUTHORIZATION, bearer())
                         .contentType(MediaType.APPLICATION_JSON)

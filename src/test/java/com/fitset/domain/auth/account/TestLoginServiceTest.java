@@ -12,6 +12,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("테스트 로그인 서비스")
 class TestLoginServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
@@ -34,10 +36,12 @@ class TestLoginServiceTest {
     }
 
     @Nested
-    class dev_에서는_테스트_계정으로_토큰을_발급한다 {
+    @DisplayName("테스트 계정으로 로그인할 때")
+    class Login {
 
         @Test
-        void 테스트_계정이_있으면_그_사용자의_토큰을_반환한다() {
+        @DisplayName("테스트 계정이 있으면 그 사용자의 토큰을 돌려준다")
+        void returnsTokenOfTestAccount() {
             UUID userId = UUID.randomUUID();
             SocialUser user = new SocialUser(AuthProvider.KAKAO, "seed-00", "seed00@fitset.invalid");
             ReflectionTestUtils.setField(user, "id", userId);
@@ -52,7 +56,8 @@ class TestLoginServiceTest {
         }
 
         @Test
-        void 테스트_계정이_없으면_USER_NOT_FOUND_예외() {
+        @DisplayName("테스트 계정이 없으면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenNoTestAccount() {
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00")).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> testLoginService().login())

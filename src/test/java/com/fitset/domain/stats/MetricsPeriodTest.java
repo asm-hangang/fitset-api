@@ -4,16 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("지표 기간")
 class MetricsPeriodTest {
 
     @Nested
-    class 지표_기간은_KST_오늘까지_30일이다 {
+    @DisplayName("KST 오늘까지 30일 기간을 만들 때")
+    class RecentDaysUntil {
 
         @Test
-        void UTC_로_전날_밤이어도_KST_날짜로_끊는다() {
+        @DisplayName("UTC 로 전날 밤이어도 KST 날짜로 끊는다")
+        void cutsByKstDateEvenWhenUtcPreviousNight() {
             // given
             Instant now = Instant.parse("2026-09-30T16:00:00Z");
 
@@ -26,7 +30,8 @@ class MetricsPeriodTest {
         }
 
         @Test
-        void 시작일_KST_자정부터_오늘까지_하루씩_30개() {
+        @DisplayName("시작일 KST 자정부터 오늘까지 하루씩 30개를 담는다")
+        void thirtyDatesFromStartKstMidnightToToday() {
             // given
             MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.parse("2026-10-01T03:00:00Z"));
 

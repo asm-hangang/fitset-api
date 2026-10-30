@@ -7,9 +7,11 @@ import com.fitset.domain.exercise.Exercise;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("피드 댓글 좋아요 리포지토리")
 class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
 
     private final UUID me = UUID.randomUUID();
@@ -22,10 +24,12 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 댓글_좋아요는_피드_안에서_댓글별로_센다 {
+    @DisplayName("피드 안에서 댓글 좋아요를 셀 때")
+    class CountAndFindInFeed {
 
         @Test
-        void 댓글마다_따로_세고_다른_피드_댓글은_빠진다() {
+        @DisplayName("댓글마다 따로 세고 다른 피드 댓글은 빠진다")
+        void countsPerCommentExcludingOtherFeeds() {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
             UUID comment = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
@@ -44,7 +48,8 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        void 피드_안에서_내가_좋아요한_댓글만_고른다() {
+        @DisplayName("피드 안에서 내가 좋아요한 댓글만 고른다")
+        void findsOnlyCommentsLikedByMeInFeed() {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
             UUID liked = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
@@ -59,10 +64,12 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    class 탈퇴하면_내_좋아요와_내_피드_내_댓글이_받은_좋아요를_지운다 {
+    @DisplayName("사용자가 얽힌 좋아요를 지울 때")
+    class DeleteAllInvolvingUser {
 
         @Test
-        void 남의_피드_남의_댓글에_남이_한_좋아요는_남긴다() {
+        @DisplayName("남의 피드 남의 댓글에 남이 한 좋아요는 남긴다")
+        void keepsUnrelatedLikes() {
             UUID myFeed = saveBenchFeed(me, bench);
             UUID otherFeed = saveBenchFeed(other, bench);
             UUID onMyFeed = feedCommentRepository.save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT)).getId();

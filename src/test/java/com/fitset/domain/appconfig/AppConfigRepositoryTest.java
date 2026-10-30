@@ -4,16 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.fixture.appconfig.AppConfigFixture;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("앱 설정 리포지토리")
 class AppConfigRepositoryTest extends RepositoryTestSupport {
 
     @Nested
-    class 앱_설정은_처음_만든_한_행을_쓴다 {
+    @DisplayName("현재 설정을 조회할 때")
+    class GetCurrent {
 
         @Test
-        void 여러_행이_있어도_처음_만든_행을_고른다() {
+        @DisplayName("여러 행이 있어도 처음 만든 행을 고른다")
+        void picksFirstCreatedRow() {
             appConfigRepository.save(AppConfigFixture.config("1.0.0", "1.0.0"));
             appConfigRepository.save(AppConfigFixture.config("2.0.0", "2.0.0"));
 

@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("주간 스트릭")
 class WeeklyStreakTest {
 
     // KST 2026-07-03(금) 18:00. 이번 주 월요일은 6/29, 지난주 월요일은 6/22 다.
@@ -18,10 +20,12 @@ class WeeklyStreakTest {
     }
 
     @Nested
-    class 사용자는_몇_주_연속_운동했는지_볼_수_있다 {
+    @DisplayName("연속 주를 셀 때")
+    class Weeks {
 
         @Test
-        void 이번_주부터_거슬러_운동한_주가_이어진_만큼_센다() {
+        @DisplayName("이번 주부터 거슬러 운동한 주가 이어진 만큼 센다")
+        void countsConsecutiveWeeksBackFromThisWeek() {
             int weeklyStreak = weeklyStreakOf(
                     "2026-07-01T09:00:00Z", "2026-06-24T09:00:00Z", "2026-06-17T09:00:00Z");
 
@@ -29,28 +33,32 @@ class WeeklyStreakTest {
         }
 
         @Test
-        void 이번_주에_아직_운동이_없으면_지난주부터_센다() {
+        @DisplayName("이번 주에 아직 운동이 없으면 지난주부터 센다")
+        void countsFromLastWeekWhenNoneThisWeek() {
             int weeklyStreak = weeklyStreakOf("2026-06-24T09:00:00Z", "2026-06-17T09:00:00Z");
 
             assertThat(weeklyStreak).isEqualTo(2);
         }
 
         @Test
-        void 운동이_없는_주가_있으면_그_앞은_세지_않는다() {
+        @DisplayName("운동이 없는 주가 있으면 그 앞은 세지 않는다")
+        void stopsAtGapWeek() {
             int weeklyStreak = weeklyStreakOf("2026-07-01T09:00:00Z", "2026-06-17T09:00:00Z");
 
             assertThat(weeklyStreak).isEqualTo(1);
         }
 
         @Test
-        void 이번_주와_지난주_모두_운동이_없으면_0() {
+        @DisplayName("이번 주와 지난주 모두 운동이 없으면 0 이다")
+        void zeroWhenNoneThisAndLastWeek() {
             int weeklyStreak = weeklyStreakOf("2026-06-17T09:00:00Z");
 
             assertThat(weeklyStreak).isZero();
         }
 
         @Test
-        void 한_주에_여러_번_운동해도_한_주로_센다() {
+        @DisplayName("한 주에 여러 번 운동해도 한 주로 센다")
+        void countsWeekOnceDespiteMultipleWorkouts() {
             int weeklyStreak = weeklyStreakOf(
                     "2026-06-29T09:00:00Z", "2026-07-01T09:00:00Z", "2026-07-03T08:00:00Z");
 
@@ -58,7 +66,8 @@ class WeeklyStreakTest {
         }
 
         @Test
-        void UTC_로_일요일이어도_KST_로_월요일이면_이번_주로_센다() {
+        @DisplayName("UTC 로 일요일이어도 KST 로 월요일이면 이번 주로 센다")
+        void countsAsThisWeekWhenKstMonday() {
             int weeklyStreak = weeklyStreakOf("2026-06-28T15:30:00Z", "2026-06-24T09:00:00Z");
 
             assertThat(weeklyStreak).isEqualTo(2);
