@@ -1,6 +1,6 @@
 package com.fitset.admin.config;
 
-import com.fitset.admin.auth.RecordAdminAccessUseCase;
+import com.fitset.admin.auth.AdminAccessLogService;
 import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -14,7 +14,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @RequiredArgsConstructor
 public class AdminAccessLogInterceptor implements HandlerInterceptor {
 
-    private final RecordAdminAccessUseCase recordAdminAccessUseCase;
+    private final AdminAccessLogService adminAccessLogService;
 
     @Override
     public void afterCompletion(
@@ -24,8 +24,7 @@ public class AdminAccessLogInterceptor implements HandlerInterceptor {
         }
         String query = request.getQueryString();
         String uri = query == null ? request.getRequestURI() : request.getRequestURI() + "?" + query;
-        recordAdminAccessUseCase.execute(
-                new RecordAdminAccessUseCase.Input(
-                        adminId, request.getMethod(), uri, response.getStatus(), request.getRemoteAddr()));
+        adminAccessLogService.record(
+                adminId, request.getMethod(), uri, response.getStatus(), request.getRemoteAddr());
     }
 }

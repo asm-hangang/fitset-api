@@ -1,0 +1,62 @@
+package com.fitset.admin.stats;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+
+import com.fitset.admin.stats.dto.DashboardResponse;
+import com.fitset.core.domain.auth.account.UserRepository;
+import com.fitset.core.domain.report.ReportRepository;
+import com.fitset.core.domain.social.feed.FeedRepository;
+import com.fitset.core.domain.stats.DailySignup;
+import com.fitset.core.domain.stats.DailyWorkout;
+import com.fitset.core.domain.stats.MetricsPeriod;
+import com.fitset.core.domain.workout.WorkoutRepository;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class AdminDashboardServiceTest {
+
+    @Mock UserRepository userRepository;
+    @Mock WorkoutRepository workoutRepository;
+    @Mock FeedRepository feedRepository;
+    @Mock ReportRepository reportRepository;
+    @InjectMocks AdminDashboardService adminDashboardService;
+
+    private final List<LocalDate> dates = MetricsPeriod.recentDaysUntil(Instant.now()).dates();
+
+    @Nested
+    class 관리자는_대시보드에서_전체와_오늘_최근_7일_수치를_본다 {
+
+        @Test
+        void 전체_수와_일별_지표의_오늘_최근_7일_값을_모아_준다() {
+            // given
+            given(userRepository.findDailySignupsSince(any())).willReturn(List.of(
+                    new DailySignup(dates.get(22), 5),
+                    new DailySignup(dates.get(23), 2),
+                    new DailySignup(dates.getLast(), 3)));
+            given(workoutRepository.findDailyWorkoutsSince(any()))
+                    .willReturn(List.of(new DailyWorkout(dates.getLast(), 8, 6)));
+            given(userRepository.count()).willReturn(100L);
+
+            // when
+            DashboardResponse response = adminDashboardService.getDashboard();
+
+            // then
+            assertThat(response.todaySignupCount()).isEqualTo(3);
+            assertThat(response.weekSignupCount()).isEqualTo(5);
+            assertThat(response.todayWorkoutCount()).isEqualTo(8);
+            assertThat(response.todayWorkoutUserCount()).isEqualTo(6);
+            assertThat(response.totalUserCount()).isEqualTo(100);
+            assertThat(response.daily()).hasSize(30);
+        }
+    }
+}

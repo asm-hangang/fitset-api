@@ -7,29 +7,13 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.admin.appconfig.AdminGetAppConfigUseCase;
-import com.fitset.admin.appconfig.AdminUpdateAppConfigUseCase;
-import com.fitset.admin.auth.AdminGetMeUseCase;
-import com.fitset.admin.auth.AdminLoginUseCase;
-import com.fitset.admin.exercise.AdminGetEquipmentsUseCase;
-import com.fitset.admin.exercise.AdminGetExerciseUseCase;
-import com.fitset.admin.exercise.AdminGetExercisesUseCase;
-import com.fitset.admin.exercise.AdminGetMusclesUseCase;
-import com.fitset.admin.exercise.AdminUpdateEquipmentThumbnailUseCase;
-import com.fitset.admin.exercise.AdminUpdateEquipmentUseCase;
-import com.fitset.admin.exercise.AdminUpdateExerciseThumbnailUseCase;
-import com.fitset.admin.exercise.AdminUpdateExerciseUseCase;
-import com.fitset.admin.exercise.AdminUpdateMuscleThumbnailUseCase;
-import com.fitset.admin.exercise.AdminUpdateMuscleUseCase;
-import com.fitset.admin.report.AdminGetReportsUseCase;
-import com.fitset.admin.report.AdminUpdateReportUseCase;
-import com.fitset.admin.social.AdminDeleteCommentUseCase;
-import com.fitset.admin.social.AdminDeleteFeedUseCase;
-import com.fitset.admin.social.AdminGetLatestCommentsUseCase;
-import com.fitset.admin.social.AdminGetLatestFeedsUseCase;
-import com.fitset.admin.stats.AdminGetDashboardUseCase;
-import com.fitset.admin.user.AdminGetUserUseCase;
-import com.fitset.admin.user.AdminGetUsersUseCase;
+import com.fitset.admin.appconfig.AdminAppConfigService;
+import com.fitset.admin.auth.AdminAuthService;
+import com.fitset.admin.exercise.AdminExerciseService;
+import com.fitset.admin.report.AdminReportService;
+import com.fitset.admin.social.AdminContentService;
+import com.fitset.admin.stats.AdminDashboardService;
+import com.fitset.admin.user.AdminUserService;
 import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import com.fitset.core.infra.jwt.JwtProvider;
 import java.util.UUID;
@@ -62,51 +46,19 @@ public abstract class ApiDocumentTestSupport {
     private JwtProvider jwtProvider;
 
     @MockitoBean
-    protected AdminLoginUseCase adminLoginUseCase;
+    protected AdminAuthService adminAuthService;
     @MockitoBean
-    protected AdminGetMeUseCase adminGetMeUseCase;
+    protected AdminAppConfigService adminAppConfigService;
     @MockitoBean
-    protected AdminGetAppConfigUseCase adminGetAppConfigUseCase;
+    protected AdminExerciseService adminExerciseService;
     @MockitoBean
-    protected AdminUpdateAppConfigUseCase adminUpdateAppConfigUseCase;
+    protected AdminReportService adminReportService;
     @MockitoBean
-    protected AdminGetExercisesUseCase adminGetExercisesUseCase;
+    protected AdminContentService adminContentService;
     @MockitoBean
-    protected AdminGetExerciseUseCase adminGetExerciseUseCase;
+    protected AdminDashboardService adminDashboardService;
     @MockitoBean
-    protected AdminGetEquipmentsUseCase adminGetEquipmentsUseCase;
-    @MockitoBean
-    protected AdminGetMusclesUseCase adminGetMusclesUseCase;
-    @MockitoBean
-    protected AdminUpdateEquipmentUseCase adminUpdateEquipmentUseCase;
-    @MockitoBean
-    protected AdminUpdateEquipmentThumbnailUseCase adminUpdateEquipmentThumbnailUseCase;
-    @MockitoBean
-    protected AdminUpdateMuscleUseCase adminUpdateMuscleUseCase;
-    @MockitoBean
-    protected AdminUpdateMuscleThumbnailUseCase adminUpdateMuscleThumbnailUseCase;
-    @MockitoBean
-    protected AdminUpdateExerciseUseCase adminUpdateExerciseUseCase;
-    @MockitoBean
-    protected AdminUpdateExerciseThumbnailUseCase adminUpdateExerciseThumbnailUseCase;
-    @MockitoBean
-    protected AdminGetReportsUseCase adminGetReportsUseCase;
-    @MockitoBean
-    protected AdminUpdateReportUseCase adminUpdateReportUseCase;
-    @MockitoBean
-    protected AdminGetLatestFeedsUseCase adminGetLatestFeedsUseCase;
-    @MockitoBean
-    protected AdminDeleteFeedUseCase adminDeleteFeedUseCase;
-    @MockitoBean
-    protected AdminGetLatestCommentsUseCase adminGetLatestCommentsUseCase;
-    @MockitoBean
-    protected AdminDeleteCommentUseCase adminDeleteCommentUseCase;
-    @MockitoBean
-    protected AdminGetDashboardUseCase adminGetDashboardUseCase;
-    @MockitoBean
-    protected AdminGetUsersUseCase adminGetUsersUseCase;
-    @MockitoBean
-    protected AdminGetUserUseCase adminGetUserUseCase;
+    protected AdminUserService adminUserService;
 
     protected MockMvc mockMvc;
 

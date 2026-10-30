@@ -1,11 +1,12 @@
 package com.fitset.admin.config;
 
-import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.admin.auth.RecordAdminAccessUseCase;
+import com.fitset.admin.auth.AdminAccessLogService;
+import com.fitset.core.infra.jwt.JwtAuthenticationFilter;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 @ExtendWith(MockitoExtension.class)
 class AdminAccessLogInterceptorTest {
 
-    @Mock RecordAdminAccessUseCase recordAdminAccessUseCase;
+    @Mock AdminAccessLogService adminAccessLogService;
     @InjectMocks AdminAccessLogInterceptor interceptor;
 
     @Nested
@@ -40,9 +41,8 @@ class AdminAccessLogInterceptorTest {
             interceptor.afterCompletion(request, response, new Object(), null);
 
             // then
-            verify(recordAdminAccessUseCase).execute(
-                    new RecordAdminAccessUseCase.Input(
-                    adminId, "GET", "/api/v1/admin/users?keyword=kim", 200, "203.0.113.7"));
+            verify(adminAccessLogService).record(
+                    adminId, "GET", "/api/v1/admin/users?keyword=kim", 200, "203.0.113.7");
         }
 
         @Test
@@ -54,7 +54,7 @@ class AdminAccessLogInterceptorTest {
             interceptor.afterCompletion(request, new MockHttpServletResponse(), new Object(), null);
 
             // then
-            verify(recordAdminAccessUseCase, never()).execute(any());
+            verify(adminAccessLogService, never()).record(any(), any(), any(), anyInt(), any());
         }
     }
 }
