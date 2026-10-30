@@ -83,18 +83,25 @@ public class LoginUseCase {
         SocialIdentity identity = socialIdentityVerifier.verify(provider, input.providerToken());
         AppConfig appConfig = appConfigRepository.getCurrent();
         RegisteredUser registeredUser = findOrRegister(provider, identity, input.consent(), appConfig);
-        UUID userId = registeredUser.user().getId();
+        UUID userId = registeredUser.userId();
 
-        appleTokenClient.exchange(provider, input.authorizationCode())
-                .ifPresent(refreshToken -> saveAppleToken(userId, refreshToken));
+        saveAppleTokenIfPresent(provider, input.authorizationCode(), userId);
 
         AuthToken token = tokenIssueService.issue(userId);
-
         boolean hasProfile = userProfileRepository.existsByUserId(userId);
-        UserConsents latestConsents = latestConsentsOf(userId);
-        boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
+        boolean consentRequired = isConsentRequired(userId, appConfig);
 
         return toOutput(token, registeredUser, hasProfile, consentRequired);
+    }
+
+    private void saveAppleTokenIfPresent(AuthProvider provider, @Nullable String authorizationCode, UUID userId) {
+        appleTokenClient.exchange(provider, authorizationCode)
+                .ifPresent(refreshToken -> saveAppleToken(userId, refreshToken));
+    }
+
+    private boolean isConsentRequired(UUID userId, AppConfig appConfig) {
+        UserConsents latestConsents = latestConsentsOf(userId);
+        return latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
     }
 
     private UserConsents latestConsentsOf(UUID userId) {

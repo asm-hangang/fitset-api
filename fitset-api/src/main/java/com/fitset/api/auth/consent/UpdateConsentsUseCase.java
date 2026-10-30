@@ -32,13 +32,17 @@ public class UpdateConsentsUseCase {
     public void execute(Input input) {
         AppConfig appConfig = appConfigRepository.getCurrent();
         appConfig.verifyCurrentConsentVersion(input.version());
-        UserConsents consents = UserConsents.of(input.loginUserId(), input.version(),
-                input.ageOver14(), input.terms(), input.sensitiveHealth(), input.analytics());
+        UserConsents consents = toConsents(input);
 
         UserConsents latestConsents = latestConsentsOf(input.loginUserId());
         UserConsents changedConsents = consents.changedFrom(latestConsents);
 
         userConsentRepository.saveAll(changedConsents.values());
+    }
+
+    private UserConsents toConsents(Input input) {
+        return UserConsents.of(input.loginUserId(), input.version(),
+                input.ageOver14(), input.terms(), input.sensitiveHealth(), input.analytics());
     }
 
     private UserConsents latestConsentsOf(UUID userId) {
