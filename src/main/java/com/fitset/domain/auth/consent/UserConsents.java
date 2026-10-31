@@ -5,14 +5,25 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.data.util.Streamable;
 
-public record UserConsents(List<UserConsent> values) {
+public record UserConsents(List<UserConsent> values) implements Streamable<UserConsent> {
 
     public UserConsents {
         values = List.copyOf(values);
+    }
+
+    public static UserConsents valueOf(Streamable<UserConsent> consents) {
+        return new UserConsents(consents.toList());
+    }
+
+    @Override
+    public Iterator<UserConsent> iterator() {
+        return values.iterator();
     }
 
     public static UserConsents of(

@@ -16,6 +16,7 @@ import com.fitset.domain.appconfig.AppConfigRepository;
 import com.fitset.domain.auth.consent.ConsentType;
 import com.fitset.domain.auth.consent.UserConsent;
 import com.fitset.domain.auth.consent.UserConsentRepository;
+import com.fitset.domain.auth.consent.UserConsents;
 import com.fitset.domain.auth.token.AppleToken;
 import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.AuthToken;
@@ -76,6 +77,7 @@ class LoginServiceTest {
         given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
         given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
+        given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
         given(socialIdentityVerifier.verify(AuthProvider.APPLE, "identity-token"))
                 .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
     }
@@ -214,7 +216,7 @@ class LoginServiceTest {
         @DisplayName("현재 버전에 동의한 기록이 없으면 재동의가 필요하다고 알려준다")
         void requiresConsentWhenNotAgreedToCurrentVersion() {
             registeredUser();
-            given(userConsentRepository.findLatestByUserId(userId)).willReturn(List.of());
+            given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
 
             assertThat(loginService.login(kakaoLoginRequest()).consentRequired()).isTrue();
         }
@@ -224,7 +226,8 @@ class LoginServiceTest {
         void noConsentRequiredWhenAgreedToCurrentVersion() {
             registeredUser();
             given(userConsentRepository.findLatestByUserId(userId))
-                    .willReturn(List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION)));
+                    .willReturn(new UserConsents(
+                            List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION))));
 
             assertThat(loginService.login(kakaoLoginRequest()).consentRequired()).isFalse();
         }
