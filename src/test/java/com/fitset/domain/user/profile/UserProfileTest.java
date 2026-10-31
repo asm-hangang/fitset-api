@@ -44,6 +44,15 @@ class UserProfileTest {
         }
 
         @Test
+        @DisplayName("만 120세까지는 만들고 121세면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOlderThanHundredTwenty() {
+            assertThatCode(() -> profileOf(LocalDate.now().minusYears(120))).doesNotThrowAnyException();
+            assertThatThrownBy(() -> profileOf(LocalDate.now().minusYears(121)))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
         @DisplayName("수정으로도 14세 미만 생년월일을 넣을 수 없다")
         void underAgeOnUpdateToo() {
             // given
@@ -79,6 +88,45 @@ class UserProfileTest {
         private UserProfile profileOf(LocalDate birthDate) {
             return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE, birthDate,
                     new BigDecimal("175.0"), WorkoutGoal.STRENGTH, Level.BEGINNER);
+        }
+    }
+
+    @Nested
+    @DisplayName("키를 검사할 때")
+    class HeightRange {
+
+        @Test
+        @DisplayName("100cm·250cm 경계값은 만든다")
+        void createdAtBounds() {
+            assertThatCode(() -> profileOf(new BigDecimal("100.0"))).doesNotThrowAnyException();
+            assertThatCode(() -> profileOf(new BigDecimal("250.0"))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("100cm 미만이거나 250cm 을 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOutOfRange() {
+            assertThatThrownBy(() -> profileOf(new BigDecimal("99.9")))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> profileOf(new BigDecimal("250.1")))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        @DisplayName("수정으로도 범위 밖 키를 넣을 수 없다")
+        void outOfRangeOnUpdateToo() {
+            UserProfile profile = profileOf(new BigDecimal("175.0"));
+
+            assertThatThrownBy(() -> profile.apply(new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE,
+                    UserProfileFixture.BIRTH_DATE, new BigDecimal("99.9"), WorkoutGoal.STRENGTH, Level.BEGINNER))
+                    .isInstanceOf(FitsetClientErrorException.class)
+                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        private UserProfile profileOf(BigDecimal height) {
+            return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE,
+                    UserProfileFixture.BIRTH_DATE, height, WorkoutGoal.STRENGTH, Level.BEGINNER);
         }
     }
 }

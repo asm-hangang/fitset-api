@@ -54,14 +54,14 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
             }""".formatted(BENCH_PRESS_ID);
 
     private static final FieldDescriptor[] ROUTINE_REQUEST_FIELDS = {
-            fieldWithPath("name").type(STRING).description("루틴 이름"),
+            fieldWithPath("name").type(STRING).description("루틴 이름. 필수, 50자 이하"),
             fieldWithPath("isAiGenerated").type(BOOLEAN).description("AI 가 만든 루틴 여부. 생략하면 false").optional(),
             fieldWithPath("exercises").type(ARRAY).description("담을 종목(순서대로)"),
             fieldWithPath("exercises[].exerciseId").type(STRING).description("종목 ID"),
             fieldWithPath("exercises[].sets").type(ARRAY).description("세트(순서대로)"),
-            fieldWithPath("exercises[].sets[].defaultWeight").type(NUMBER).description("목표 무게(kg). 생략하면 0").optional(),
-            fieldWithPath("exercises[].sets[].targetReps").type(NUMBER).description("목표 횟수. 생략하면 0").optional(),
-            fieldWithPath("exercises[].sets[].targetDuration").type(NUMBER).description("목표 시간(초). 생략하면 0").optional()
+            fieldWithPath("exercises[].sets[].defaultWeight").type(NUMBER).description("목표 무게(kg). 0~1000. 생략하면 0").optional(),
+            fieldWithPath("exercises[].sets[].targetReps").type(NUMBER).description("목표 횟수. 0~1000. 생략하면 0").optional(),
+            fieldWithPath("exercises[].sets[].targetDuration").type(NUMBER).description("목표 시간(초). 0~86400. 생략하면 0").optional()
     };
 
     private static final String ROUTINE_CREATE_BODY =

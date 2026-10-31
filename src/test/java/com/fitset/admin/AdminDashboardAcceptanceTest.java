@@ -30,7 +30,7 @@ class AdminDashboardAcceptanceTest extends AcceptanceTestSupport {
         Exercise bench = saveBenchPress();
         saveBenchFeed(author, bench);
         Instant now = Instant.now();
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), now, now.plus(2, ChronoUnit.HOURS)));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), now.minus(2, ChronoUnit.HOURS), now));
         reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author));
 
         // when & then

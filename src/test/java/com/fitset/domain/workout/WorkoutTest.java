@@ -14,6 +14,7 @@ import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -480,6 +481,34 @@ class WorkoutTest {
             assertThatCode(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
                     startedAt, startedAt.plusSeconds(3600), 3600))
                     .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("기간이 24시간이면 통과하고 1초라도 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenPeriodOverTwentyFourHours() {
+            assertThatCode(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    startedAt, startedAt.plus(Duration.ofHours(24)), 3600))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    startedAt, startedAt.plus(Duration.ofHours(24)).plusSeconds(1), 3600))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        @DisplayName("끝난 시각이 지금보다 5분 넘게 뒤면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenEndedInFuture() {
+            Instant now = Instant.now();
+
+            assertThatCode(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    now.minusSeconds(3600), now.plus(Duration.ofMinutes(4)), 3600))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
+                    now.minusSeconds(3600), now.plus(Duration.ofMinutes(6)), 3600))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 

@@ -115,9 +115,9 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
                                 fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
                                 fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
-                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수"),
-                                fieldWithPath("height").type(NUMBER).description("키(cm). 필수"),
-                                fieldWithPath("weight").type(NUMBER).description("체중(kg). 필수, 0 초과"),
+                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수, 만 14세 이상(아니면 400 PROFILE_UNDER_AGE)·120세 이하"),
+                                fieldWithPath("height").type(NUMBER).description("키(cm). 필수, 100~250"),
+                                fieldWithPath("weight").type(NUMBER).description("체중(kg). 필수, 20~300"),
                                 fieldWithPath("workoutGoal").type(STRING).description(WORKOUT_GOAL_DESCRIPTION + ". 필수"),
                                 fieldWithPath("level").type(STRING).description(LEVEL_DESCRIPTION + ". 필수"))
                         .responseFields(fieldWithPath("profileId").type(STRING).description("만들어진 프로필 ID"))
@@ -149,8 +149,8 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                                 fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
                                 fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
                                 fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
-                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수"),
-                                fieldWithPath("height").type(NUMBER).description("키(cm). 필수"),
+                                fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수, 만 14세 이상(아니면 400 PROFILE_UNDER_AGE)·120세 이하"),
+                                fieldWithPath("height").type(NUMBER).description("키(cm). 필수, 100~250"),
                                 fieldWithPath("workoutGoal").type(STRING).description(WORKOUT_GOAL_DESCRIPTION + ". 필수"),
                                 fieldWithPath("level").type(STRING).description(LEVEL_DESCRIPTION + ". 필수"))
                         .build()));

@@ -77,15 +77,15 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     private static final FieldDescriptor[] WORKOUT_REQUEST_FIELDS = {
             fieldWithPath("routineId").type(STRING).description("이 운동에 쓴 루틴 ID. 루틴 없이 했으면 생략하거나 null").optional(),
             fieldWithPath("startedAt").type(STRING).description("운동 시작 시각 (ISO-8601). 필수"),
-            fieldWithPath("endedAt").type(STRING).description("운동 종료 시각 (ISO-8601). 필수, startedAt 보다 앞설 수 없다"),
+            fieldWithPath("endedAt").type(STRING).description("운동 종료 시각 (ISO-8601). 필수, startedAt 보다 앞설 수 없고 startedAt 부터 24시간 이내, 지금보다 5분 넘게 뒤일 수 없다"),
             fieldWithPath("activeDuration").type(NUMBER).description("실제 운동한 시간(초). 필수, 0 이상이며 endedAt - startedAt 을 넘을 수 없다"),
             fieldWithPath("exercises").type(ARRAY).description("한 종목(순서대로). 1~100개"),
             fieldWithPath("exercises[].exerciseId").type(STRING).description("종목 ID. 필수"),
             fieldWithPath("exercises[].sets").type(ARRAY).description("세트(순서대로). 1~100개"),
-            fieldWithPath("exercises[].sets[].weight").type(NUMBER).description("무게(kg). 0 이상. 무게를 쓰지 않는 종목은 생략하거나 null").optional(),
-            fieldWithPath("exercises[].sets[].reps").type(NUMBER).description("횟수. 0 이상. 시간으로 기록하는 종목은 생략하거나 null").optional(),
-            fieldWithPath("exercises[].sets[].duration").type(NUMBER).description("수행 시간(초). 0 이상. 시간으로 기록하지 않는 종목은 생략하거나 null").optional(),
-            fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0 이상. 생략하면 0").optional()
+            fieldWithPath("exercises[].sets[].weight").type(NUMBER).description("무게(kg). 0~1000. 무게를 쓰지 않는 종목은 생략하거나 null").optional(),
+            fieldWithPath("exercises[].sets[].reps").type(NUMBER).description("횟수. 0~1000. 시간으로 기록하는 종목은 생략하거나 null").optional(),
+            fieldWithPath("exercises[].sets[].duration").type(NUMBER).description("수행 시간(초). 0~86400. 시간으로 기록하지 않는 종목은 생략하거나 null").optional(),
+            fieldWithPath("exercises[].sets[].rest").type(NUMBER).description("세트 뒤 휴식 시간(초). 0~86400. 생략하면 0").optional()
     };
 
     private static final List<WorkoutDetailResponse.BarResponse> HEART_RATE_BARS =
@@ -112,11 +112,11 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                     Stream.of(WORKOUT_REQUEST_FIELDS),
                     Stream.of(
                             fieldWithPath("heartRate").type(OBJECT).description("워치가 잰 심박 요약. 앱이 운동을 끝낼 때 계산한 값을 그대로 저장한다. 워치 없이 한 운동이면 생략하거나 null").optional(),
-                            fieldWithPath("heartRate.averageBpm").type(NUMBER).description("평균 심박(bpm). 필수, 1 이상"),
-                            fieldWithPath("heartRate.maxBpm").type(NUMBER).description("그때의 최대 심박(bpm, 220 − 나이). 필수, 1 이상. 다른 사람의 글에도 구간을 같은 기준으로 보이려고 기록에 함께 둔다"),
+                            fieldWithPath("heartRate.averageBpm").type(NUMBER).description("평균 심박(bpm). 필수, 1~250 이고 maxBpm 이하"),
+                            fieldWithPath("heartRate.maxBpm").type(NUMBER).description("그때의 최대 심박(bpm, 220 − 나이). 필수, 1~250. 다른 사람의 글에도 구간을 같은 기준으로 보이려고 기록에 함께 둔다"),
                             fieldWithPath("heartRate.bars").type(ARRAY).description("차트 막대 40개. 운동 시간을 40칸으로 나눈 칸마다 최저·최고 bpm. 잰 값이 없는 칸은 null. 정확히 40개"),
-                            fieldWithPath("heartRate.bars[].min").type(NUMBER).description("그 칸의 최저 심박(bpm). 1 이상"),
-                            fieldWithPath("heartRate.bars[].max").type(NUMBER).description("그 칸의 최고 심박(bpm). 1 이상"),
+                            fieldWithPath("heartRate.bars[].min").type(NUMBER).description("그 칸의 최저 심박(bpm). 1 이상, max 이하"),
+                            fieldWithPath("heartRate.bars[].max").type(NUMBER).description("그 칸의 최고 심박(bpm). 250 이하"),
                             fieldWithPath("heartRate.zoneSeconds").type(ARRAY).description("심박 구간 1~5에 머문 시간(초) 5개. 정확히 5개, 각 0 이상"),
                             fieldWithPath("feed").type(OBJECT).description("함께 만들 피드. 필수"),
                             fieldWithPath("feed.content").type(STRING).description("피드 본문 (최대 500자). 생략하면 null").optional(),

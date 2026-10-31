@@ -66,7 +66,7 @@ public class WorkoutHeartRate extends BaseEntity {
     }
 
     private static void verifyBpm(int averageBpm, int maxBpm) {
-        if (averageBpm <= 0 || maxBpm <= 0) {
+        if (averageBpm <= 0 || maxBpm > HeartRateBar.MAX_BPM || averageBpm > maxBpm) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

@@ -52,6 +52,8 @@ public class Workout extends BaseEntity {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final int FULL_ACTIVATION = 100;
     private static final int MAX_EXERCISES = 100;
+    private static final Duration MAX_PERIOD = Duration.ofHours(24);
+    private static final Duration CLOCK_SKEW_TOLERANCE = Duration.ofMinutes(5);
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -103,7 +105,10 @@ public class Workout extends BaseEntity {
         if (activeDuration < 0) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-        if (endedAt.isBefore(startedAt)) {
+        if (endedAt.isBefore(startedAt) || Duration.between(startedAt, endedAt).compareTo(MAX_PERIOD) > 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        if (endedAt.isAfter(Instant.now().plus(CLOCK_SKEW_TOLERANCE))) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
         if (activeDuration > Duration.between(startedAt, endedAt).toSeconds()) {

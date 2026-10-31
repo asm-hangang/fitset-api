@@ -26,6 +26,9 @@ public class WorkoutExerciseSet extends BaseEntity {
 
     private static final int EPLEY_REP_BASE = 30;
     private static final int ONE_REP_MAX_SCALE = 2;
+    private static final BigDecimal MAX_WEIGHT = BigDecimal.valueOf(1000);
+    private static final int MAX_REPS = 1000;
+    private static final int MAX_SECONDS = 86_400;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_exercise_history_id", nullable = false)
@@ -66,7 +69,7 @@ public class WorkoutExerciseSet extends BaseEntity {
             @Nullable Integer duration,
             int rest
     ) {
-        verifyNotNegative(weight, reps, duration, rest);
+        verifyRange(weight, reps, duration, rest);
         this.workoutExercise = workoutExercise;
         this.userId = userId;
         this.exerciseId = exerciseId;
@@ -90,9 +93,11 @@ public class WorkoutExerciseSet extends BaseEntity {
         this.recordValue = source.recordValue;
     }
 
-    private static void verifyNotNegative(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
-        if ((weight != null && weight.signum() < 0) || (reps != null && reps < 0)
-                || (duration != null && duration < 0) || rest < 0) {
+    private static void verifyRange(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
+        if ((weight != null && (weight.signum() < 0 || weight.compareTo(MAX_WEIGHT) > 0))
+                || (reps != null && (reps < 0 || reps > MAX_REPS))
+                || (duration != null && (duration < 0 || duration > MAX_SECONDS))
+                || rest < 0 || rest > MAX_SECONDS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

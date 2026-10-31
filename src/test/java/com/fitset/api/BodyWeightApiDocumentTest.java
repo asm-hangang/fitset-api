@@ -51,8 +51,8 @@ class BodyWeightApiDocumentTest extends ApiDocumentTestSupport {
                         .summary("체중 기록 생성")
                         .description("체중 측정값을 기록하고 만들어진 식별자를 돌려준다.")
                         .requestFields(
-                                fieldWithPath("weight").type(NUMBER).description("체중(kg). 필수, 0 초과"),
-                                fieldWithPath("measuredAt").type(STRING).description("측정 시각 (ISO-8601). 필수"))
+                                fieldWithPath("weight").type(NUMBER).description("체중(kg). 필수, 20~300"),
+                                fieldWithPath("measuredAt").type(STRING).description("측정 시각 (ISO-8601). 필수, 지금보다 5분 넘게 뒤일 수 없다"))
                         .responseFields(fieldWithPath("bodyWeightHistoryId").type(STRING).description("만들어진 체중 기록 ID"))
                         .build()));
     }

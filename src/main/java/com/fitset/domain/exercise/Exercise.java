@@ -10,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -57,6 +58,7 @@ public class Exercise extends BaseEntity {
             UUID equipmentId,
             List<Instruction> instructions
     ) {
+        verifyInstructions(instructions);
         this.name = name;
         this.thumbnailKey = thumbnailKey;
         this.videoKey = videoKey;
@@ -73,6 +75,7 @@ public class Exercise extends BaseEntity {
             List<Instruction> instructions
     ) {
         verifyName(name);
+        verifyInstructions(instructions);
         this.name = name;
         this.difficulty = difficulty;
         this.equipmentId = equipmentId;
@@ -82,6 +85,12 @@ public class Exercise extends BaseEntity {
 
     private static void verifyName(String name) {
         if (name.length() > MAX_NAME_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyInstructions(List<Instruction> instructions) {
+        if (IntStream.range(0, instructions.size()).anyMatch(i -> instructions.get(i).stepOrder() != i + 1)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
