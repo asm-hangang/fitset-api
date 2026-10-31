@@ -2,11 +2,13 @@ package com.fitset.api;
 
 import com.fitset.api.dto.CreateUserProfileRequest;
 import com.fitset.api.dto.CreateUserProfileResponse;
+import com.fitset.api.dto.NicknameAvailabilityResponse;
 import com.fitset.api.dto.UpdateUserProfileRequest;
 import com.fitset.api.dto.UserProfileResponse;
 import com.fitset.domain.user.profile.ProfileService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +30,15 @@ public class ProfileController {
     @GetMapping("/api/v1/users/me/profile")
     public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
         return profileService.getProfile(loginUserId);
+    }
+
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/users/nickname-availability")
+    public NicknameAvailabilityResponse getNicknameAvailability(
+            @LoginUser UUID loginUserId,
+            @RequestParam @NotBlank String nickname
+    ) {
+        return profileService.getNicknameAvailability(loginUserId, nickname);
     }
 
     @ResponseStatus(HttpStatus.CREATED)

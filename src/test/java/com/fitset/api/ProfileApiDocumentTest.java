@@ -1,11 +1,13 @@
 package com.fitset.api;
 
+import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put;
+import static org.springframework.restdocs.payload.JsonFieldType.BOOLEAN;
 import static org.springframework.restdocs.payload.JsonFieldType.NUMBER;
 import static org.springframework.restdocs.payload.JsonFieldType.STRING;
 import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
@@ -13,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.dto.CreateUserProfileResponse;
+import com.fitset.api.dto.NicknameAvailabilityResponse;
 import com.fitset.api.dto.UserProfileResponse;
 import com.fitset.domain.user.profile.Gender;
 import com.fitset.domain.user.profile.Level;
@@ -64,6 +67,27 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     @Test
+    @DisplayName("닉네임 중복확인")
+    void getNicknameAvailability() throws Exception {
+        given(profileService.getNicknameAvailability(LOGIN_USER_ID, "인화")).willReturn(NicknameAvailabilityResponse.of(true));
+
+        mockMvc.perform(get("/api/v1/users/nickname-availability")
+                        .param("nickname", "인화")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("user-nickname-availability", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("닉네임 중복확인")
+                        .description("닉네임을 쓸 수 있는지 답한다. 다른 사용자가 프로필에 쓰고 있거나(대소문자 구분 없음) 다른 사용자가 중복확인으로 선점한 닉네임이면 false. "
+                                + "true 를 받으면 그 닉네임을 로그인 사용자 몫으로 10분 선점한다 — 그동안 다른 사용자에게는 false 이고, 본인은 프로필 생성·수정에 쓸 수 있다. "
+                                + "한 사용자의 선점은 하나뿐이라 새 닉네임을 확인하면 이전 선점은 풀린다. 지금 내 닉네임은 항상 true. "
+                                + "닉네임 규칙(한글·영문·숫자 2~12자, 사칭 단어 금지)에 어긋나면 400.")
+                        .queryParameters(parameterWithName("nickname").description(NICKNAME_DESCRIPTION))
+                        .responseFields(fieldWithPath("available").type(BOOLEAN).description("사용 가능 여부. true 면 10분 선점됨"))
+                        .build()));
+    }
+
+    @Test
     @DisplayName("프로필 생성")
     void createProfile() throws Exception {
         given(profileService.createProfile(eq(LOGIN_USER_ID), any())).willReturn(new CreateUserProfileResponse(PROFILE_ID));
@@ -86,7 +110,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("user-profile-create", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("프로필 생성(온보딩)")
-                        .description("온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 함께 받은 체중은 지금 시각의 체중 기록으로 남긴다. 1:1 이므로 이미 존재하면 409.")
+                        .description("온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 함께 받은 체중은 지금 시각의 체중 기록으로 남긴다. 1:1 이므로 이미 존재하면 409 PROFILE_ALREADY_EXISTS, 다른 사용자가 쓰거나 중복확인으로 선점한 닉네임이면 409 NICKNAME_DUPLICATED. 성공하면 그 닉네임의 선점을 푼다.")
                         .requestFields(
                                 fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
                                 fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
@@ -120,7 +144,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("user-profile-update", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("프로필 수정")
-                        .description("프로필 전체를 교체한다. 체중은 받지 않는다(체중 기록 API 로 남긴다). 본문 없이 204 로 답한다.")
+                        .description("프로필 전체를 교체한다. 체중은 받지 않는다(체중 기록 API 로 남긴다). 본문 없이 204 로 답한다. 다른 사용자가 쓰거나 중복확인으로 선점한 닉네임이면 409 NICKNAME_DUPLICATED(지금 내 닉네임은 그대로 둘 수 있다).")
                         .requestFields(
                                 fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
                                 fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),

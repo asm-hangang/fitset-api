@@ -43,7 +43,7 @@ src/main/java/com/fitset
 │   │   ├── consent/  ConsentService · UserConsent · UserConsents · ConsentType · UserConsentRepository
 │   │   └── admin/    AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminAccount · AdminAccessLog · 리포지토리
 │   ├── user/         AdminUserService(사용자 목록·상세 — 하위 패키지를 가로질러 도메인 바로 아래)
-│   │   ├── profile/  ProfileService · UserProfile · Gender · Level · WorkoutGoal · UserProfileRepository
+│   │   ├── profile/  ProfileService · UserProfile · Nickname · Gender · Level · WorkoutGoal · UserProfileRepository · NicknameReservationRepository(Redis 선점)
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/       AdminContentService(최근 피드·댓글 조회와 삭제 — 도메인 바로 아래)

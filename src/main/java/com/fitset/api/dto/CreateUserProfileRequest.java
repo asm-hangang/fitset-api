@@ -22,7 +22,11 @@ public record CreateUserProfileRequest(
         @NotNull Level level
 ) {
 
+    public Nickname toNickname() {
+        return new Nickname(nickname);
+    }
+
     public UserProfile toProfile(UUID userId) {
-        return new UserProfile(userId, new Nickname(nickname), profileImageUrl, gender, birthDate, height, workoutGoal, level);
+        return new UserProfile(userId, toNickname(), profileImageUrl, gender, birthDate, height, workoutGoal, level);
     }
 }

@@ -36,6 +36,7 @@ import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.global.config.RedisTestContainerConfig;
 import com.fitset.global.config.ReferenceDataEtagFilter;
 import com.fitset.global.security.JwtAuthenticationFilter;
 import com.fitset.global.security.JwtProvider;
@@ -44,12 +45,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest(classes = FitsetApplication.class)
+@Import(RedisTestContainerConfig.class)
 @Transactional
 public abstract class AcceptanceTestSupport {
 

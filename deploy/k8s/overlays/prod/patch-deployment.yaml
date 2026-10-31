@@ -26,6 +26,8 @@ spec:
               value: "http://fitset-ml-admin.fitset-ml:8000"
             - name: ML_MODEL_ENV
               value: prod
+            - name: REDIS_HOST
+              value: fitset-prod-redis.cfpa1r.0001.apn2.cache.amazonaws.com
             - name: APPLE_TEAM_ID
               value: 76Q3QSNMS4
             - name: APPLE_KEY_ID

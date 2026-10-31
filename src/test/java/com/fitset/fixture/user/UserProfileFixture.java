@@ -18,8 +18,13 @@ public final class UserProfileFixture {
 
     private UserProfileFixture() {}
 
+    /** 한 테스트가 여러 사용자를 심어도 유일 제약에 걸리지 않게 사용자마다 다른 닉네임을 준다. */
+    public static String nicknameOf(UUID userId) {
+        return NICKNAME + userId.toString().substring(0, 6);
+    }
+
     public static UserProfile profile(UUID userId) {
-        return profile(userId, NICKNAME);
+        return profile(userId, nicknameOf(userId));
     }
 
     public static UserProfile profile(UUID userId, String nickname) {

@@ -4,17 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.CreateUserProfileRequest;
 import com.fitset.api.dto.CreateUserProfileResponse;
+import com.fitset.api.dto.NicknameAvailabilityResponse;
 import com.fitset.api.dto.UpdateUserProfileRequest;
 import com.fitset.api.dto.UserProfileResponse;
 import com.fitset.domain.user.body.BodyWeightHistory;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -37,9 +40,11 @@ class ProfileServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
     @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
+    @Mock NicknameReservationRepository nicknameReservationRepository;
     @InjectMocks ProfileService profileService;
 
     private final UUID loginUserId = UUID.randomUUID();
+    private final Nickname nickname = new Nickname(UserProfileFixture.NICKNAME);
 
     @Nested
     @DisplayName("프로필을 조회할 때")
@@ -59,13 +64,63 @@ class ProfileServiceTest {
 
             // then
             assertThat(response.id()).isEqualTo(profileId);
-            assertThat(response.nickname()).isEqualTo(UserProfileFixture.NICKNAME);
+            assertThat(response.nickname()).isEqualTo(UserProfileFixture.nicknameOf(loginUserId));
             assertThat(response.profileImageUrl()).isEqualTo(UserProfileFixture.PROFILE_IMAGE_URL);
             assertThat(response.gender()).isEqualTo(Gender.MALE);
             assertThat(response.birthDate()).isEqualTo(UserProfileFixture.BIRTH_DATE);
             assertThat(response.height()).isEqualByComparingTo(UserProfileFixture.HEIGHT);
             assertThat(response.workoutGoal()).isEqualTo(WorkoutGoal.HYPERTROPHY);
             assertThat(response.level()).isEqualTo(Level.INTERMEDIATE);
+        }
+    }
+
+    @Nested
+    @DisplayName("닉네임 사용 가능 여부를 확인할 때")
+    class GetNicknameAvailability {
+
+        @Test
+        @DisplayName("다른 사람이 프로필에 쓰는 닉네임이면 사용 불가이고 선점하지 않는다")
+        void unavailableWhenUsedByOther() {
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+
+            NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+
+            assertThat(response.available()).isFalse();
+            verify(nicknameReservationRepository, never()).reserve(any(), any());
+        }
+
+        @Test
+        @DisplayName("다른 사람이 선점한 닉네임이면 사용 불가이고 선점하지 않는다")
+        void unavailableWhenReservedByOther() {
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            given(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+
+            NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+
+            assertThat(response.available()).isFalse();
+            verify(nicknameReservationRepository, never()).reserve(any(), any());
+        }
+
+        @Test
+        @DisplayName("아무도 쓰지 않으면 사용 가능이고 로그인 사용자 몫으로 선점한다")
+        void availableAndReservedWhenFree() {
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            given(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+
+            NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+
+            assertThat(response.available()).isTrue();
+            verify(nicknameReservationRepository).reserve(nickname, loginUserId);
+        }
+
+        @Test
+        @DisplayName("규칙에 어긋나는 닉네임이면 INVALID_REQUEST 예외가 발생하고 아무것도 조회하지 않는다")
+        void invalidWhenOutOfFormat() {
+            assertThatThrownBy(() -> profileService.getNicknameAvailability(loginUserId, "헬"))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            verify(userProfileRepository, never()).existsByNicknameAndUserIdNot(any(), any());
         }
     }
 
@@ -95,11 +150,41 @@ class ProfileServiceTest {
         }
 
         @Test
-        @DisplayName("처음이면 첫 체중 기록과 함께 저장하고 프로필 id 를 돌려준다")
+        @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 아무것도 저장하지 않는다")
+        void duplicatedWhenNicknameUsedByOther() {
+            given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+
+            assertThatThrownBy(() -> profileService.createProfile(loginUserId, createRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+            verify(userProfileRepository, never()).save(any());
+            verify(bodyWeightHistoryRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("다른 사람이 선점한 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 아무것도 저장하지 않는다")
+        void duplicatedWhenNicknameReservedByOther() {
+            given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            willThrow(new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED))
+                    .given(nicknameReservationRepository).verifyNotReservedByOther(nickname, loginUserId);
+
+            assertThatThrownBy(() -> profileService.createProfile(loginUserId, createRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+            verify(userProfileRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("처음이면 첫 체중 기록과 함께 저장하고 선점을 풀고 프로필 id 를 돌려준다")
         void savesWithFirstBodyWeightAndReturnsId() {
             // given
             UUID profileId = UUID.randomUUID();
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
             given(userProfileRepository.save(any())).willAnswer(invocation -> {
                 UserProfile profile = invocation.getArgument(0);
                 ReflectionTestUtils.setField(profile, "id", profileId);
@@ -114,11 +199,12 @@ class ProfileServiceTest {
             ArgumentCaptor<UserProfile> profileCaptor = ArgumentCaptor.forClass(UserProfile.class);
             verify(userProfileRepository).save(profileCaptor.capture());
             assertThat(profileCaptor.getValue().getUserId()).isEqualTo(loginUserId);
-            assertThat(profileCaptor.getValue().getNickname().getValue()).isEqualTo(UserProfileFixture.NICKNAME);
+            assertThat(profileCaptor.getValue().getNickname()).isEqualTo(nickname);
             ArgumentCaptor<BodyWeightHistory> historyCaptor = ArgumentCaptor.forClass(BodyWeightHistory.class);
             verify(bodyWeightHistoryRepository).save(historyCaptor.capture());
             assertThat(historyCaptor.getValue().getUserId()).isEqualTo(loginUserId);
             assertThat(historyCaptor.getValue().getWeight()).isEqualByComparingTo(weight);
+            verify(nicknameReservationRepository).release(nickname);
         }
     }
 
@@ -126,28 +212,47 @@ class ProfileServiceTest {
     @DisplayName("프로필을 수정할 때")
     class UpdateProfile {
 
+        private final Nickname newNickname = new Nickname("새닉네임");
+
+        private UpdateUserProfileRequest updateRequest() {
+            return new UpdateUserProfileRequest(newNickname.getValue(), "https://cdn.fitset.app/profiles/p2.webp",
+                    Gender.FEMALE, LocalDate.of(2000, 1, 1), new BigDecimal("180.0"), WorkoutGoal.STRENGTH, Level.ADVANCED);
+        }
+
         @Test
-        @DisplayName("조회한 프로필에 새 값이 적용된다")
+        @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 프로필은 그대로다")
+        void duplicatedWhenNicknameUsedByOther() {
+            UserProfile profile = UserProfileFixture.profile(loginUserId);
+            given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(profile));
+            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(true);
+
+            assertThatThrownBy(() -> profileService.updateProfile(loginUserId, updateRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+            assertThat(profile.getNickname()).isEqualTo(new Nickname(UserProfileFixture.nicknameOf(loginUserId)));
+        }
+
+        @Test
+        @DisplayName("조회한 프로필에 새 값이 적용되고 선점을 푼다")
         void appliesNewValuesToProfile() {
             // given
             UserProfile profile = UserProfileFixture.profile(loginUserId);
             given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(profile));
-            LocalDate newBirthDate = LocalDate.of(2000, 1, 1);
-            BigDecimal newHeight = new BigDecimal("180.0");
+            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(false);
 
             // when
-            profileService.updateProfile(loginUserId, new UpdateUserProfileRequest("새닉네임",
-                    "https://cdn.fitset.app/profiles/p2.webp", Gender.FEMALE, newBirthDate, newHeight,
-                    WorkoutGoal.STRENGTH, Level.ADVANCED));
+            profileService.updateProfile(loginUserId, updateRequest());
 
             // then
-            assertThat(profile.getNickname().getValue()).isEqualTo("새닉네임");
+            assertThat(profile.getNickname()).isEqualTo(newNickname);
             assertThat(profile.getProfileImageUrl()).isEqualTo("https://cdn.fitset.app/profiles/p2.webp");
             assertThat(profile.getGender()).isEqualTo(Gender.FEMALE);
-            assertThat(profile.getBirthDate()).isEqualTo(newBirthDate);
-            assertThat(profile.getHeight()).isEqualByComparingTo(newHeight);
+            assertThat(profile.getBirthDate()).isEqualTo(LocalDate.of(2000, 1, 1));
+            assertThat(profile.getHeight()).isEqualByComparingTo("180.0");
             assertThat(profile.getWorkoutGoal()).isEqualTo(WorkoutGoal.STRENGTH);
             assertThat(profile.getLevel()).isEqualTo(Level.ADVANCED);
+            verify(nicknameReservationRepository).release(newNickname);
         }
     }
 }
