@@ -39,7 +39,7 @@ public record BlockListResponse(
         return new UserResponse(
                 block.getBlockedId(),
                 profile.getNickname().getValue(),
-                profile.getProfileImageUrl(),
+                profile.getProfileImageUrl().getValue(),
                 block.getCreatedAt());
     }
 }

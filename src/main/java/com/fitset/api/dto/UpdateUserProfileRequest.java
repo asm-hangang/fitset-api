@@ -3,6 +3,7 @@ package com.fitset.api.dto;
 import com.fitset.domain.user.profile.Gender;
 import com.fitset.domain.user.profile.Level;
 import com.fitset.domain.user.profile.Nickname;
+import com.fitset.domain.user.profile.ProfileImageUrl;
 import com.fitset.domain.user.profile.WorkoutGoal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,5 +22,9 @@ public record UpdateUserProfileRequest(
 
     public Nickname toNickname() {
         return new Nickname(nickname);
+    }
+
+    public ProfileImageUrl toProfileImageUrl() {
+        return new ProfileImageUrl(profileImageUrl);
     }
 }

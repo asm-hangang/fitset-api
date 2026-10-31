@@ -46,7 +46,7 @@ public record NotificationListResponse(
     ) {
 
         public static ActorResponse from(UserProfile profile) {
-            return new ActorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl());
+            return new ActorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
         }
     }
 

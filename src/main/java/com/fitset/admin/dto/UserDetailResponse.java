@@ -38,7 +38,7 @@ public record UserDetailResponse(
         public static ProfileResponse from(UserProfile profile) {
             return new ProfileResponse(
                     profile.getNickname().getValue(),
-                    profile.getProfileImageUrl(),
+                    profile.getProfileImageUrl().getValue(),
                     profile.getGender(),
                     profile.getBirthDate(),
                     profile.getHeight(),

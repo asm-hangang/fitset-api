@@ -30,8 +30,8 @@ public class UserProfile extends BaseEntity {
     @Embedded
     private Nickname nickname;
 
-    @Column(name = "profile_image_url", nullable = false)
-    private String profileImageUrl;
+    @Embedded
+    private ProfileImageUrl profileImageUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -59,7 +59,7 @@ public class UserProfile extends BaseEntity {
     public UserProfile(
             UUID userId,
             Nickname nickname,
-            String profileImageUrl,
+            ProfileImageUrl profileImageUrl,
             Gender gender,
             LocalDate birthDate,
             BigDecimal height,
@@ -80,7 +80,7 @@ public class UserProfile extends BaseEntity {
 
     public void apply(
             Nickname nickname,
-            String profileImageUrl,
+            ProfileImageUrl profileImageUrl,
             Gender gender,
             LocalDate birthDate,
             BigDecimal height,

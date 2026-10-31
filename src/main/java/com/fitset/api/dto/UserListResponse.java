@@ -49,7 +49,7 @@ public record UserListResponse(
         return new UserResponse(
                 profile.getUserId(),
                 profile.getNickname().getValue(),
-                profile.getProfileImageUrl(),
+                profile.getProfileImageUrl().getValue(),
                 followerCount,
                 followedByMe);
     }

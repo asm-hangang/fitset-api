@@ -52,7 +52,7 @@ public record WorkoutVolumeRankingResponse(
                 rank,
                 profile.getUserId(),
                 profile.getNickname().getValue(),
-                profile.getProfileImageUrl(),
+                profile.getProfileImageUrl().getValue(),
                 volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP));
     }
 }
