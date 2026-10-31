@@ -135,6 +135,16 @@ class FeedTest {
         }
 
         @Test
+        @DisplayName("공백만 있는 본문은 null 로 저장한다")
+        void storesNullWhenContentBlank() {
+            Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
+
+            Feed feed = new Feed(workout, "   ", new FeedSharing(FeedVisibility.PUBLIC, false, false));
+
+            assertThat(feed.getContent()).isNull();
+        }
+
+        @Test
         @DisplayName("오백 자를 넘으면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenOverFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());

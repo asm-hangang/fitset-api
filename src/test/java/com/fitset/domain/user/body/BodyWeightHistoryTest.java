@@ -64,6 +64,39 @@ class BodyWeightHistoryTest {
         }
 
         @Test
+        @DisplayName("20kg 미만이거나 300kg 을 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenWeightOutOfRange() {
+            assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("19.99"), Instant.now()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("300.01"), Instant.now()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        @DisplayName("20kg·300kg 경계값은 만들어진다")
+        void createdAtBounds() {
+            assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("20.00"), Instant.now()))
+                    .doesNotThrowAnyException();
+            assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("300.00"), Instant.now()))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("측정 시각이 지금보다 5분 넘게 뒤면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenMeasuredInFuture() {
+            assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now().plusSeconds(240)))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now().plusSeconds(360)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
         @DisplayName("양수면 만들어진다")
         void createdWhenPositive() {
             assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now()))

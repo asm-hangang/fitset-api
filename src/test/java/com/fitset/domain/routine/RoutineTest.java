@@ -134,6 +134,29 @@ class RoutineTest {
         }
 
         @Test
+        @DisplayName("무게 1000kg·횟수 1000·시간 86400초까지는 담긴다")
+        void acceptsUpperBounds() {
+            assertThatCode(() -> exercise().addSet(new BigDecimal("1000.00"), 1000, 86_400)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("무게·횟수·시간이 상한을 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenOverUpperBounds() {
+            assertThatThrownBy(() -> exercise().addSet(new BigDecimal("1000.01"), 10, 0))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> exercise().addSet(BigDecimal.ZERO, 1001, 0))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> exercise().addSet(BigDecimal.ZERO, 10, 86_401))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
         @DisplayName("전부 0 이면 통과한다")
         void passesWhenAllZero() {
             assertThatCode(() -> exercise().addSet(BigDecimal.ZERO, 0, 0)).doesNotThrowAnyException();
@@ -194,6 +217,27 @@ class RoutineTest {
             assertThat(routine.getExercises().getFirst().getSets())
                     .extracting(RoutineSet::getDefaultWeight, RoutineSet::getTargetReps)
                     .containsExactly(tuple(new BigDecimal("100.00"), 5), tuple(new BigDecimal("90.00"), 8));
+        }
+    }
+
+    @Nested
+    @DisplayName("이름을 정할 때")
+    class Name {
+
+        @Test
+        @DisplayName("50자면 만들어진다")
+        void createdAtFifty() {
+            assertThatCode(() -> new Routine(UUID.randomUUID(), UUID.randomUUID(), "가".repeat(50), false))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("50자를 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenNameOverLimit() {
+            assertThatThrownBy(() -> new Routine(UUID.randomUUID(), UUID.randomUUID(), "가".repeat(51), false))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

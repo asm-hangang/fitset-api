@@ -32,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 public class Routine extends BaseEntity {
 
     private static final int MAX_EXERCISES = 100;
+    private static final int MAX_NAME_LENGTH = 50;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -54,10 +55,17 @@ public class Routine extends BaseEntity {
     private final List<RoutineExercise> exercises = new ArrayList<>();
 
     public Routine(UUID userId, UUID clientId, String name, boolean aiGenerated) {
+        verifyName(name);
         this.userId = userId;
         this.clientId = clientId;
         this.name = name;
         this.aiGenerated = aiGenerated;
+    }
+
+    private static void verifyName(String name) {
+        if (name.length() > MAX_NAME_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
     }
 
     public void verifyOwner(UUID userId) {

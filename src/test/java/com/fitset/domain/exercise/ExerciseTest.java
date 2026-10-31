@@ -35,6 +35,23 @@ class ExerciseTest {
         }
 
         @Test
+        @DisplayName("설명 단계 순서가 1부터 이어지지 않으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenStepOrderNotSequential() {
+            Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
+            List<Instruction> skipped = List.of(new Instruction(1, "첫 단계"), new Instruction(3, "셋째 단계"));
+            List<Instruction> fromZero = List.of(new Instruction(0, "첫 단계"));
+
+            assertThatThrownBy(() -> exercise.update("벤치프레스", Difficulty.INTERMEDIATE, UUID.randomUUID(), skipped))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> exercise.update("벤치프레스", Difficulty.INTERMEDIATE, UUID.randomUUID(), fromZero))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
         @DisplayName("255자를 넘으면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenNameOverLimit() {
             Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());

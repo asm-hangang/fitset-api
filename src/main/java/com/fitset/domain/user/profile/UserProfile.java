@@ -48,6 +48,9 @@ public class UserProfile extends BaseEntity {
     private WorkoutGoal workoutGoal;
 
     private static final int MINIMUM_AGE = 14;
+    private static final int MAXIMUM_AGE = 120;
+    private static final BigDecimal MIN_HEIGHT = new BigDecimal("100.0");
+    private static final BigDecimal MAX_HEIGHT = new BigDecimal("250.0");
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -64,6 +67,7 @@ public class UserProfile extends BaseEntity {
             Level level
     ) {
         verifyAge(birthDate);
+        verifyHeight(height);
         this.userId = userId;
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
@@ -84,6 +88,7 @@ public class UserProfile extends BaseEntity {
             Level level
     ) {
         verifyAge(birthDate);
+        verifyHeight(height);
         this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
         this.gender = gender;
@@ -94,8 +99,18 @@ public class UserProfile extends BaseEntity {
     }
 
     private static void verifyAge(LocalDate birthDate) {
-        if (Period.between(birthDate, LocalDate.now()).getYears() < MINIMUM_AGE) {
+        int age = Period.between(birthDate, LocalDate.now()).getYears();
+        if (age < MINIMUM_AGE) {
             throw new FitsetClientErrorException(ClientErrorCode.PROFILE_UNDER_AGE);
+        }
+        if (age > MAXIMUM_AGE) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyHeight(BigDecimal height) {
+        if (height.compareTo(MIN_HEIGHT) < 0 || height.compareTo(MAX_HEIGHT) > 0) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

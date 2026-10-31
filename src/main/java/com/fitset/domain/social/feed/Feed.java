@@ -38,8 +38,12 @@ public class Feed extends BaseEntity {
         verifyContentLength(content);
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
-        this.content = content;
+        this.content = blankToNull(content);
         this.sharing = sharing;
+    }
+
+    private static @Nullable String blankToNull(@Nullable String content) {
+        return content != null && content.isBlank() ? null : content;
     }
 
     private static void verifyContentLength(@Nullable String content) {

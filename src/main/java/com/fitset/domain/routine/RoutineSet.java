@@ -20,6 +20,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RoutineSet extends BaseEntity {
 
+    private static final BigDecimal MAX_WEIGHT = BigDecimal.valueOf(1000);
+    private static final int MAX_REPS = 1000;
+    private static final int MAX_SECONDS = 86_400;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workout_exercise_template_id", nullable = false)
     private RoutineExercise routineExercise;
@@ -43,7 +47,7 @@ public class RoutineSet extends BaseEntity {
             int targetReps,
             int targetDuration
     ) {
-        verifyNotNegative(defaultWeight, targetReps, targetDuration);
+        verifyRange(defaultWeight, targetReps, targetDuration);
         this.routineExercise = routineExercise;
         this.sortOrder = sortOrder;
         this.defaultWeight = defaultWeight;
@@ -51,8 +55,10 @@ public class RoutineSet extends BaseEntity {
         this.targetDuration = targetDuration;
     }
 
-    private static void verifyNotNegative(BigDecimal defaultWeight, int targetReps, int targetDuration) {
-        if (defaultWeight.signum() < 0 || targetReps < 0 || targetDuration < 0) {
+    private static void verifyRange(BigDecimal defaultWeight, int targetReps, int targetDuration) {
+        if (defaultWeight.signum() < 0 || defaultWeight.compareTo(MAX_WEIGHT) > 0
+                || targetReps < 0 || targetReps > MAX_REPS
+                || targetDuration < 0 || targetDuration > MAX_SECONDS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

@@ -8,12 +8,14 @@ public record HeartRateBar(
         int max
 ) {
 
+    public static final int MAX_BPM = 250;
+
     public HeartRateBar {
-        verifyPositive(min, max);
+        verifyRange(min, max);
     }
 
-    private static void verifyPositive(int min, int max) {
-        if (min <= 0 || max <= 0) {
+    private static void verifyRange(int min, int max) {
+        if (min <= 0 || max > MAX_BPM || min > max) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

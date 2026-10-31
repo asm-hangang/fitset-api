@@ -88,6 +88,34 @@ class WorkoutHeartRateTest {
         }
 
         @Test
+        @DisplayName("최대 심박이 250 을 넘거나 평균이 최대보다 크면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenBpmOutOfRange() {
+            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 250, 250, barsOf(40), ZONES)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 251, barsOf(40), ZONES))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 191, 190, barsOf(40), ZONES))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        @DisplayName("막대의 최소가 최대보다 크거나 최대가 250 을 넘으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidRequestWhenBarOutOfRange() {
+            assertThatCode(() -> new HeartRateBar(120, 120)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> new HeartRateBar(151, 150))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThatThrownBy(() -> new HeartRateBar(120, 251))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
         @DisplayName("구간 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenZoneSecondsNegative() {
             assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, -1, 900, 300)))
