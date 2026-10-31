@@ -23,7 +23,7 @@ public record UserProfileResponse(
         return new UserProfileResponse(
                 profile.getId(),
                 profile.getNickname().getValue(),
-                profile.getProfileImageUrl(),
+                profile.getProfileImageUrl().getValue(),
                 profile.getGender(),
                 profile.getBirthDate(),
                 profile.getHeight(),

@@ -64,7 +64,7 @@ public class ProfileService {
 
         profile.apply(
                 nickname,
-                request.profileImageUrl(),
+                request.toProfileImageUrl(),
                 request.gender(),
                 request.birthDate(),
                 request.height(),

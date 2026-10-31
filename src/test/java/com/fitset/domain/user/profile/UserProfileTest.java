@@ -60,7 +60,7 @@ class UserProfileTest {
             LocalDate underAge = LocalDate.now().minusYears(13);
 
             // when & then
-            assertThatThrownBy(() -> profile.apply(new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE, underAge,
+            assertThatThrownBy(() -> profile.apply(new Nickname("헬린이"), new ProfileImageUrl("https://placehold.co/200x200?text=P"), Gender.MALE, underAge,
                     new BigDecimal("175.0"), WorkoutGoal.STRENGTH, Level.BEGINNER))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .extracting("errorCode").isEqualTo(ClientErrorCode.PROFILE_UNDER_AGE);
@@ -74,7 +74,7 @@ class UserProfileTest {
             LocalDate birthDate = LocalDate.now().minusYears(20);
 
             // when
-            profile.apply(new Nickname("득근러"), "https://img.test/q.png", Gender.FEMALE, birthDate,
+            profile.apply(new Nickname("득근러"), new ProfileImageUrl("https://placehold.co/200x200?text=Q"), Gender.FEMALE, birthDate,
                     new BigDecimal("162.5"), WorkoutGoal.STRENGTH, Level.INTERMEDIATE);
 
             // then
@@ -86,7 +86,7 @@ class UserProfileTest {
         }
 
         private UserProfile profileOf(LocalDate birthDate) {
-            return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE, birthDate,
+            return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), new ProfileImageUrl("https://placehold.co/200x200?text=P"), Gender.MALE, birthDate,
                     new BigDecimal("175.0"), WorkoutGoal.STRENGTH, Level.BEGINNER);
         }
     }
@@ -118,14 +118,14 @@ class UserProfileTest {
         void outOfRangeOnUpdateToo() {
             UserProfile profile = profileOf(new BigDecimal("175.0"));
 
-            assertThatThrownBy(() -> profile.apply(new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE,
+            assertThatThrownBy(() -> profile.apply(new Nickname("헬린이"), new ProfileImageUrl("https://placehold.co/200x200?text=P"), Gender.MALE,
                     UserProfileFixture.BIRTH_DATE, new BigDecimal("99.9"), WorkoutGoal.STRENGTH, Level.BEGINNER))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         private UserProfile profileOf(BigDecimal height) {
-            return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE,
+            return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), new ProfileImageUrl("https://placehold.co/200x200?text=P"), Gender.MALE,
                     UserProfileFixture.BIRTH_DATE, height, WorkoutGoal.STRENGTH, Level.BEGINNER);
         }
     }

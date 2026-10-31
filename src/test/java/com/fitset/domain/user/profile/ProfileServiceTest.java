@@ -215,7 +215,7 @@ class ProfileServiceTest {
         private final Nickname newNickname = new Nickname("새닉네임");
 
         private UpdateUserProfileRequest updateRequest() {
-            return new UpdateUserProfileRequest(newNickname.getValue(), "https://cdn.fitset.app/profiles/p2.webp",
+            return new UpdateUserProfileRequest(newNickname.getValue(), "https://placehold.co/200x200?text=P2",
                     Gender.FEMALE, LocalDate.of(2000, 1, 1), new BigDecimal("180.0"), WorkoutGoal.STRENGTH, Level.ADVANCED);
         }
 
@@ -246,7 +246,7 @@ class ProfileServiceTest {
 
             // then
             assertThat(profile.getNickname()).isEqualTo(newNickname);
-            assertThat(profile.getProfileImageUrl()).isEqualTo("https://cdn.fitset.app/profiles/p2.webp");
+            assertThat(profile.getProfileImageUrl().getValue()).isEqualTo("https://placehold.co/200x200?text=P2");
             assertThat(profile.getGender()).isEqualTo(Gender.FEMALE);
             assertThat(profile.getBirthDate()).isEqualTo(LocalDate.of(2000, 1, 1));
             assertThat(profile.getHeight()).isEqualByComparingTo("180.0");

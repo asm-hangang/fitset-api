@@ -21,7 +21,7 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
         return """
                 {
                   "nickname": "헬창러",
-                  "profileImageUrl": "https://cdn.fitset.app/profiles/p1.webp",
+                  "profileImageUrl": "https://placehold.co/200x200?text=FitSet",
                   "gender": "MALE",
                   "birthDate": "1998-03-21",
                   "height": 175.5,
@@ -35,7 +35,7 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
         return """
                 {
                   "nickname": "헬창러",
-                  "profileImageUrl": "https://cdn.fitset.app/profiles/p1.webp",
+                  "profileImageUrl": "https://placehold.co/200x200?text=FitSet",
                   "gender": "MALE",
                   "birthDate": "1998-03-21",
                   "height": 175.5,
@@ -56,7 +56,7 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.nickname").value(UserProfileFixture.nicknameOf(userId)))
-                .andExpect(jsonPath("$.profileImageUrl").value("https://cdn.fitset.app/profiles/p1.webp"))
+                .andExpect(jsonPath("$.profileImageUrl").value("https://placehold.co/200x200?text=FitSet"))
                 .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(jsonPath("$.birthDate").value("1998-03-21"))
                 .andExpect(jsonPath("$.height").value(175.5))
@@ -125,6 +125,23 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(profileBody().replace("\"헬창러\"", "\"헬창러!\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    @DisplayName("프로필 사진 URL 이 http 이거나 허용하지 않는 호스트면 400 INVALID_REQUEST 를 응답한다")
+    void createProfileWithDisallowedImageUrl() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody().replace("https://placehold.co", "http://placehold.co")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody().replace("https://placehold.co", "https://evil.example.com")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }

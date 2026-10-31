@@ -55,7 +55,7 @@ public record FeedListResponse(
     ) {
 
         public static AuthorResponse from(UserProfile profile) {
-            return new AuthorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl());
+            return new AuthorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
         }
     }
 

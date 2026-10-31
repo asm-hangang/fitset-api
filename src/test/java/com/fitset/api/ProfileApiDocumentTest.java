@@ -43,7 +43,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     @DisplayName("내 프로필 조회")
     void getProfile() throws Exception {
         given(profileService.getProfile(LOGIN_USER_ID))
-                .willReturn(new UserProfileResponse(PROFILE_ID, "인화", "https://example.com/profile/inhwa.jpg",
+                .willReturn(new UserProfileResponse(PROFILE_ID, "인화", "https://t1.kakaocdn.net/account_images/inhwa.jpg",
                         Gender.MALE, LocalDate.parse("1998-03-15"), new BigDecimal("175.5"),
                         WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE));
 
@@ -98,7 +98,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                         .content("""
                                 {
                                   "nickname": "인화",
-                                  "profileImageUrl": "https://example.com/profile/inhwa.jpg",
+                                  "profileImageUrl": "https://t1.kakaocdn.net/account_images/inhwa.jpg",
                                   "gender": "MALE",
                                   "birthDate": "1998-03-15",
                                   "height": 175.5,
@@ -113,7 +113,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                         .description("온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 함께 받은 체중은 지금 시각의 체중 기록으로 남긴다. 1:1 이므로 이미 존재하면 409 PROFILE_ALREADY_EXISTS, 다른 사용자가 쓰거나 중복확인으로 선점한 닉네임이면 409 NICKNAME_DUPLICATED. 성공하면 그 닉네임의 선점을 푼다.")
                         .requestFields(
                                 fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
-                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
+                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL. 필수, https 이고 500자 이하, 허용 호스트(placehold.co·k.kakaocdn.net·img1.kakaocdn.net·t1.kakaocdn.net)만"),
                                 fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
                                 fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수, 만 14세 이상(아니면 400 PROFILE_UNDER_AGE)·120세 이하"),
                                 fieldWithPath("height").type(NUMBER).description("키(cm). 필수, 100~250"),
@@ -133,7 +133,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                         .content("""
                                 {
                                   "nickname": "인화",
-                                  "profileImageUrl": "https://example.com/profile/inhwa.jpg",
+                                  "profileImageUrl": "https://t1.kakaocdn.net/account_images/inhwa.jpg",
                                   "gender": "MALE",
                                   "birthDate": "1998-03-15",
                                   "height": 176.0,
@@ -147,7 +147,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                         .description("프로필 전체를 교체한다. 체중은 받지 않는다(체중 기록 API 로 남긴다). 본문 없이 204 로 답한다. 다른 사용자가 쓰거나 중복확인으로 선점한 닉네임이면 409 NICKNAME_DUPLICATED(지금 내 닉네임은 그대로 둘 수 있다).")
                         .requestFields(
                                 fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
-                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
+                                fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL. 필수, https 이고 500자 이하, 허용 호스트(placehold.co·k.kakaocdn.net·img1.kakaocdn.net·t1.kakaocdn.net)만"),
                                 fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
                                 fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수, 만 14세 이상(아니면 400 PROFILE_UNDER_AGE)·120세 이하"),
                                 fieldWithPath("height").type(NUMBER).description("키(cm). 필수, 100~250"),

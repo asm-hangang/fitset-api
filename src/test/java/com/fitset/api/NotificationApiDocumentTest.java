@@ -46,7 +46,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
         given(notificationService.getNotifications(LOGIN_USER_ID, 0, 20))
                 .willReturn(new NotificationListResponse(List.of(new NotificationListResponse.NotificationResponse(
                         NOTIFICATION_ID, NotificationType.COMMENT,
-                        new NotificationListResponse.ActorResponse(ACTOR_ID, "철수", "https://example.com/profile/chulsoo.jpg"),
+                        new NotificationListResponse.ActorResponse(ACTOR_ID, "철수", "https://t1.kakaocdn.net/account_images/chulsoo.jpg"),
                         FEED_ID, WORKOUT_ID, "오늘 가슴 운동", COMMENT_ID, "벤치 무게 많이 늘었네요!", false,
                         Instant.parse("2026-09-27T09:00:00Z"))),
                         false));

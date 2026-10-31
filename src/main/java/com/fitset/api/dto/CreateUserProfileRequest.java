@@ -3,6 +3,7 @@ package com.fitset.api.dto;
 import com.fitset.domain.user.profile.Gender;
 import com.fitset.domain.user.profile.Level;
 import com.fitset.domain.user.profile.Nickname;
+import com.fitset.domain.user.profile.ProfileImageUrl;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.WorkoutGoal;
 import jakarta.validation.constraints.NotBlank;
@@ -26,7 +27,11 @@ public record CreateUserProfileRequest(
         return new Nickname(nickname);
     }
 
+    public ProfileImageUrl toProfileImageUrl() {
+        return new ProfileImageUrl(profileImageUrl);
+    }
+
     public UserProfile toProfile(UUID userId) {
-        return new UserProfile(userId, toNickname(), profileImageUrl, gender, birthDate, height, workoutGoal, level);
+        return new UserProfile(userId, toNickname(), toProfileImageUrl(), gender, birthDate, height, workoutGoal, level);
     }
 }

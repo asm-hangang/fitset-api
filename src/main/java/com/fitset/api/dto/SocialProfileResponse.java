@@ -26,7 +26,7 @@ public record SocialProfileResponse(
         return new SocialProfileResponse(
                 profile.getUserId(),
                 profile.getNickname().getValue(),
-                profile.getProfileImageUrl(),
+                profile.getProfileImageUrl().getValue(),
                 workoutCount,
                 weeklyStreak.weeks(),
                 followerCount,
