@@ -7,7 +7,6 @@ import com.fitset.api.dto.TokenRefreshRequest;
 import com.fitset.api.dto.TokenResponse;
 import com.fitset.domain.appconfig.AppConfig;
 import com.fitset.domain.appconfig.AppConfigRepository;
-import com.fitset.domain.auth.consent.UserConsent;
 import com.fitset.domain.auth.consent.UserConsentRepository;
 import com.fitset.domain.auth.consent.UserConsents;
 import com.fitset.domain.auth.token.AppleToken;
@@ -25,7 +24,6 @@ import com.fitset.global.infra.oauth.SocialIdentityVerifier;
 import com.fitset.global.security.JwtProvider;
 import com.fitset.global.security.RefreshTokenGenerator;
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -116,12 +114,7 @@ public class LoginService {
     }
 
     private boolean isConsentRequired(UUID userId, AppConfig appConfig) {
-        UserConsents latestConsents = latestConsentsOf(userId);
+        UserConsents latestConsents = userConsentRepository.findLatestByUserId(userId);
         return latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
-    }
-
-    private UserConsents latestConsentsOf(UUID userId) {
-        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
-        return new UserConsents(latest);
     }
 }

@@ -44,7 +44,8 @@ class ConsentServiceTest {
         void falseWhenNoRecord() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION)));
+                    .willReturn(new UserConsents(
+                            List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION))));
 
             // when
             ConsentResponse response = consentService.getConsents(USER_ID);
@@ -60,7 +61,7 @@ class ConsentServiceTest {
         @DisplayName("현재 버전과 재동의 필요 여부를 그대로 담는다")
         void containsCurrentVersionAndConsentRequired() {
             // given
-            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
 
             // when
             ConsentResponse response = consentService.getConsents(USER_ID);
@@ -101,7 +102,7 @@ class ConsentServiceTest {
         @DisplayName("동의 기록이 없으면 네 항목을 모두 남긴다")
         void savesAllFourWhenNoRecord() {
             // given
-            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
 
             // when
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
@@ -120,7 +121,7 @@ class ConsentServiceTest {
         void appendsOnlyChanged() {
             // given — 같은 버전에서 선택 항목만 끈다
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed()));
+                    .willReturn(new UserConsents(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed())));
 
             // when
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
@@ -135,7 +136,8 @@ class ConsentServiceTest {
         void savesAllAgainWhenVersionBumped() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01")));
+                    .willReturn(new UserConsents(
+                            ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01"))));
 
             // when
             consentService.updateConsents(USER_ID, ConsentFixture.allAgreed());

@@ -4,7 +4,6 @@ import com.fitset.api.dto.ConsentRequest;
 import com.fitset.api.dto.ConsentResponse;
 import com.fitset.domain.appconfig.AppConfig;
 import com.fitset.domain.appconfig.AppConfigRepository;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,7 @@ public class ConsentService {
     @Transactional(readOnly = true)
     public ConsentResponse getConsents(UUID loginUserId) {
         AppConfig appConfig = appConfigRepository.getCurrent();
-        UserConsents latestConsents = latestConsentsOf(loginUserId);
+        UserConsents latestConsents = userConsentRepository.findLatestByUserId(loginUserId);
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
         return ConsentResponse.of(appConfig, latestConsents, consentRequired);
@@ -32,14 +31,9 @@ public class ConsentService {
         appConfig.verifyCurrentConsentVersion(request.version());
         UserConsents consents = request.toConsents(loginUserId);
 
-        UserConsents latestConsents = latestConsentsOf(loginUserId);
+        UserConsents latestConsents = userConsentRepository.findLatestByUserId(loginUserId);
         UserConsents changedConsents = consents.changedFrom(latestConsents);
 
         userConsentRepository.saveAll(changedConsents.values());
-    }
-
-    private UserConsents latestConsentsOf(UUID userId) {
-        List<UserConsent> latest = userConsentRepository.findLatestByUserId(userId);
-        return new UserConsents(latest);
     }
 }
