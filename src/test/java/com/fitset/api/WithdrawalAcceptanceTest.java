@@ -49,7 +49,7 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
         me = userRepository.save(UserFixture.userEntity()).getId();
         other = userRepository.save(UserFixture.userEntity()).getId();
         UUID third = userRepository.save(UserFixture.userEntity()).getId();
-        userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+        userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
         userProfileRepository.save(UserProfileFixture.profile(other, "친구"));
         userProfileRepository.save(UserProfileFixture.profile(third, "이웃"));
         Exercise bench = saveBenchPress();

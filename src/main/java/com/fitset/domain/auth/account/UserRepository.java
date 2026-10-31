@@ -25,7 +25,7 @@ public interface UserRepository extends JpaRepository<SocialUser, UUID> {
             select u
             from SocialUser u left join UserProfile p on p.userId = u.id
             where :keyword is null
-               or p.nickname like concat('%', :keyword, '%')
+               or p.nickname.value like concat('%', :keyword, '%')
                or u.email like concat('%', :keyword, '%')
             order by u.createdAt desc, u.id desc""")
     Slice<SocialUser> findPageByKeyword(@Param("keyword") @Nullable String keyword, Pageable pageable);

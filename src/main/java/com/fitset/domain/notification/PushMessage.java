@@ -22,7 +22,7 @@ public record PushMessage(
             @Nullable String feedTitle,
             @Nullable FeedComment comment
     ) {
-        String who = actor.getNickname() + "님이";
+        String who = actor.getNickname().getValue() + "님이";
         Map<String, String> data = new HashMap<>();
         data.put("notificationId", notification.getId().toString());
         data.put("type", notification.getType().name());

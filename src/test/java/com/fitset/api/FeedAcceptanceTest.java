@@ -153,8 +153,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID me = UUID.randomUUID();
         UUID other = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me, "나"));
-        userProfileRepository.save(UserProfileFixture.profile(other, "남"));
+        userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
+        userProfileRepository.save(UserProfileFixture.profile(other, "타인"));
         followRepository.save(new Follow(me, other));
         Exercise bench = saveBenchPress();
         UUID olderId = saveBenchFeed(other, bench);
@@ -168,7 +168,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].id").value(newerId.toString()))
-                .andExpect(jsonPath("$.items[0].author.nickname").value("나"))
+                .andExpect(jsonPath("$.items[0].author.nickname").value("본인"))
                 .andExpect(jsonPath("$.items[0].title").value(FeedFixture.BENCH_FEED_TITLE))
                 .andExpect(jsonPath("$.items[0].totalVolume").value(1080.0))
                 .andExpect(jsonPath("$.items[0].primaryMuscles[0].name").value("가슴"))
@@ -176,7 +176,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.items[0].likedByMe").value(false))
                 .andExpect(jsonPath("$.items[0].commentCount").value(0))
                 .andExpect(jsonPath("$.items[1].id").value(olderId.toString()))
-                .andExpect(jsonPath("$.items[1].author.nickname").value("남"))
+                .andExpect(jsonPath("$.items[1].author.nickname").value("타인"))
                 .andExpect(jsonPath("$.items[1].likeCount").value(2))
                 .andExpect(jsonPath("$.items[1].likedByMe").value(true))
                 .andExpect(jsonPath("$.items[1].commentCount").value(1))
@@ -255,7 +255,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID owner = UUID.randomUUID();
         UUID me = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(owner, "작성자"));
-        userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+        userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
         UUID feedId = saveBenchFeed(owner);
 
         // when & then
@@ -315,7 +315,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID me = UUID.randomUUID();
         UUID target = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+        userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
         userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
         Exercise bench = saveBenchPress();
         UUID olderId = saveBenchFeed(target, bench);

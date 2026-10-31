@@ -114,7 +114,7 @@ class ProfileServiceTest {
             ArgumentCaptor<UserProfile> profileCaptor = ArgumentCaptor.forClass(UserProfile.class);
             verify(userProfileRepository).save(profileCaptor.capture());
             assertThat(profileCaptor.getValue().getUserId()).isEqualTo(loginUserId);
-            assertThat(profileCaptor.getValue().getNickname()).isEqualTo(UserProfileFixture.NICKNAME);
+            assertThat(profileCaptor.getValue().getNickname().getValue()).isEqualTo(UserProfileFixture.NICKNAME);
             ArgumentCaptor<BodyWeightHistory> historyCaptor = ArgumentCaptor.forClass(BodyWeightHistory.class);
             verify(bodyWeightHistoryRepository).save(historyCaptor.capture());
             assertThat(historyCaptor.getValue().getUserId()).isEqualTo(loginUserId);
@@ -141,7 +141,7 @@ class ProfileServiceTest {
                     WorkoutGoal.STRENGTH, Level.ADVANCED));
 
             // then
-            assertThat(profile.getNickname()).isEqualTo("새닉네임");
+            assertThat(profile.getNickname().getValue()).isEqualTo("새닉네임");
             assertThat(profile.getProfileImageUrl()).isEqualTo("https://cdn.fitset.app/profiles/p2.webp");
             assertThat(profile.getGender()).isEqualTo(Gender.FEMALE);
             assertThat(profile.getBirthDate()).isEqualTo(newBirthDate);

@@ -637,7 +637,7 @@ public record MediaProperties(String baseUrl) {
   - **`Request` 의 `toXxx(...)` 가 만든다.** 서비스가 가진 값(로그인 사용자 id·`clientId`)은 인자로 받는다 — `request.toRoutine(loginUserId)`·`request.toWorkout(userId, clientId)`·`request.toReport(reporterId, targetUser, title, content)`. 종목 → 세트 트리도 여기서 루트의 `addXxx(...)` 로 조립한다. 커맨드 record(`NewXxx`)를 중간에 두지 않는다.
   - **같은 요청에서 나오는 다른 엔티티도 각각 `toXxx` 다**(`CreateWorkoutRequest.toWorkout`·`toHeartRate`·`toFeed`).
   - **요청에서 뽑는 조회 키·보정 값도 `Request` 의 메서드다**(`exerciseIds()`·`distinctMuscleIds()`·`targetMuscleIds()`·`toInstructions()`). 서비스는 `request.exerciseIds()` 로 부른다.
-  - **수정도 같은 길로 만든다.** 전체 교체는 `routine.replaceWith(request.toRoutine(routine.getUserId(), routine.getClientId()))` 로, 만든 것을 엔티티가 받아 갈아 끼운다. 필드 몇 개를 바꾸는 수정은 엔티티 메서드에 값을 넘긴다(`profile.apply(request.nickname(), …)`).
+  - **수정도 같은 길로 만든다.** 전체 교체는 `routine.replaceWith(request.toRoutine(routine.getUserId(), routine.getClientId()))` 로, 만든 것을 엔티티가 받아 갈아 끼운다. 필드 몇 개를 바꾸는 수정은 엔티티 메서드에 값을 넘긴다(`profile.apply(request.toNickname(), …)`).
   - **생략된 값의 널 보정은 만드는 자리에서 끝난다.** 요청이 비워 둘 수 있다는 사실이 엔티티까지 넘어가지 않는다(`set.defaultWeight() == null ? BigDecimal.ZERO : set.defaultWeight()` 는 `toRoutine` 안).
 - **조회 결과 → `Response`**
   - **`Response` 의 정적 팩토리가 만든다.** 하나에서 바꾸면 `from(routine)`(`CreateRoutineResponse.from`·`AppConfigResponse.from`), 여럿을 맞물려 조립하면 `of(routine, exercises)`(`RoutineDetailResponse.of`·`RoutineListResponse.of(routines, lastPerformed, exercises)`). 인자는 서비스가 읽은 결과(엔티티·`Slice`·목록·값)와 설정(`MediaProperties`)이다 — 리포지토리를 받지 않는다.

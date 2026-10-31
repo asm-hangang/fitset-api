@@ -38,7 +38,7 @@ public record BlockListResponse(
     private static UserResponse toUser(Block block, UserProfile profile) {
         return new UserResponse(
                 block.getBlockedId(),
-                profile.getNickname(),
+                profile.getNickname().getValue(),
                 profile.getProfileImageUrl(),
                 block.getCreatedAt());
     }

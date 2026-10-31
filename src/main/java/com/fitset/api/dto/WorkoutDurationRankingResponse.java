@@ -47,7 +47,7 @@ public record WorkoutDurationRankingResponse(
         return new UserResponse(
                 rank,
                 profile.getUserId(),
-                profile.getNickname(),
+                profile.getNickname().getValue(),
                 profile.getProfileImageUrl(),
                 duration);
     }

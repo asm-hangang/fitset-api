@@ -108,6 +108,28 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("닉네임이 1자면 400 INVALID_REQUEST 를 응답한다")
+    void createProfileWithOneCharacterNickname() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody().replace("\"헬창러\"", "\"헬\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    @DisplayName("닉네임에 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED 를 응답한다")
+    void createProfileWithReservedWordNickname() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody().replace("\"헬창러\"", "\"FitSet공식\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NICKNAME_NOT_ALLOWED"));
+    }
+
+    @Test
     @DisplayName("프로필을 생성하면 201과 만들어진 식별자만 응답한다")
     void createProfile() throws Exception {
         mockMvc.perform(post("/api/v1/users/me/profile")
@@ -169,6 +191,23 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("벌크왕"));
+    }
+
+    @Test
+    @DisplayName("닉네임이 13자면 400 INVALID_REQUEST 를 응답한다")
+    void updateProfileWithThirteenCharacterNickname() throws Exception {
+        // given
+        UUID userId = UUID.randomUUID();
+        userProfileRepository.save(UserProfileFixture.profile(userId));
+        String body = updateBody().replace("\"헬창러\"", "\"열세글자가넘는닉네임열세글자\"");
+
+        // when & then
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
     @Test

@@ -34,6 +34,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     private static final String GENDER_DESCRIPTION = "성별 (MALE·FEMALE)";
     private static final String WORKOUT_GOAL_DESCRIPTION = "운동 목표 (HYPERTROPHY·STRENGTH·WEIGHT_LOSS·ENDURANCE)";
     private static final String LEVEL_DESCRIPTION = "운동 수준 (BEGINNER·INTERMEDIATE·ADVANCED)";
+    private static final String NICKNAME_DESCRIPTION = "닉네임. 필수, 2~12자·공백 불가. fitset·admin·공식·운영자 등 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED";
 
     @Test
     @DisplayName("내 프로필 조회")
@@ -87,7 +88,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                         .summary("프로필 생성(온보딩)")
                         .description("온보딩 시 프로필을 만들고 만들어진 식별자를 돌려준다. 함께 받은 체중은 지금 시각의 체중 기록으로 남긴다. 1:1 이므로 이미 존재하면 409.")
                         .requestFields(
-                                fieldWithPath("nickname").type(STRING).description("닉네임. 필수(공백 불가)"),
+                                fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
                                 fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
                                 fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
                                 fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수"),
@@ -121,7 +122,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
                         .summary("프로필 수정")
                         .description("프로필 전체를 교체한다. 체중은 받지 않는다(체중 기록 API 로 남긴다). 본문 없이 204 로 답한다.")
                         .requestFields(
-                                fieldWithPath("nickname").type(STRING).description("닉네임. 필수(공백 불가)"),
+                                fieldWithPath("nickname").type(STRING).description(NICKNAME_DESCRIPTION),
                                 fieldWithPath("profileImageUrl").type(STRING).description("프로필 사진 URL(소셜 계정 사진). 필수(공백 불가)"),
                                 fieldWithPath("gender").type(STRING).description(GENDER_DESCRIPTION + ". 필수"),
                                 fieldWithPath("birthDate").type(STRING).description("생년월일 (yyyy-MM-dd). 필수"),

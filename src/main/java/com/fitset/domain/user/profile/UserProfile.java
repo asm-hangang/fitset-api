@@ -4,6 +4,7 @@ import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -25,8 +26,8 @@ public class UserProfile extends BaseEntity {
     @Column(name = "user_id", nullable = false, unique = true)
     private UUID userId;
 
-    @Column(nullable = false)
-    private String nickname;
+    @Embedded
+    private Nickname nickname;
 
     @Column(name = "profile_image_url", nullable = false)
     private String profileImageUrl;
@@ -53,7 +54,7 @@ public class UserProfile extends BaseEntity {
 
     public UserProfile(
             UUID userId,
-            String nickname,
+            Nickname nickname,
             String profileImageUrl,
             Gender gender,
             LocalDate birthDate,
@@ -73,7 +74,7 @@ public class UserProfile extends BaseEntity {
     }
 
     public void apply(
-            String nickname,
+            Nickname nickname,
             String profileImageUrl,
             Gender gender,
             LocalDate birthDate,

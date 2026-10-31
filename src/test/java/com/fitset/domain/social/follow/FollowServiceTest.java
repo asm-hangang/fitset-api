@@ -173,7 +173,7 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(
                             List.of(new Follow(alice, target), new Follow(bob, target)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice, bob)))
-                    .willReturn(List.of(UserProfileFixture.profile(bob, "밥"), UserProfileFixture.profile(alice, "앨리스")));
+                    .willReturn(List.of(UserProfileFixture.profile(bob, "바비"), UserProfileFixture.profile(alice, "앨리스")));
             given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
                     .willReturn(new FollowerCounts(List.of(new FollowerCount(alice, 3L))));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
@@ -188,7 +188,7 @@ class FollowServiceTest {
                             FollowUserListResponse.UserResponse::followerCount, FollowUserListResponse.UserResponse::followedByMe)
                     .containsExactly(
                             tuple(alice, "앨리스", 3L, false),
-                            tuple(bob, "밥", 0L, true));
+                            tuple(bob, "바비", 0L, true));
             assertThat(response.items()).extracting(FollowUserListResponse.UserResponse::profileImageUrl)
                     .containsOnly(UserProfileFixture.PROFILE_IMAGE_URL);
             assertThat(response.hasNext()).isTrue();
@@ -253,7 +253,7 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(
                             List.of(new Follow(target, alice), new Follow(target, bob)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice, bob)))
-                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "밥")));
+                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
             given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
                     .willReturn(new FollowerCounts(List.of(new FollowerCount(bob, 5L))));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
@@ -268,7 +268,7 @@ class FollowServiceTest {
                             FollowUserListResponse.UserResponse::followerCount, FollowUserListResponse.UserResponse::followedByMe)
                     .containsExactly(
                             tuple(alice, "앨리스", 0L, true),
-                            tuple(bob, "밥", 5L, false));
+                            tuple(bob, "바비", 5L, false));
             assertThat(response.hasNext()).isTrue();
         }
 

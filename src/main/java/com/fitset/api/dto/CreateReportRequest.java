@@ -16,7 +16,7 @@ public record CreateReportRequest(
 ) {
 
     public Report toReport(UUID reporterId, UserProfile targetUser, @Nullable String title, @Nullable String content) {
-        return new Report(reporterId, targetType, targetId, targetUser.getUserId(), targetUser.getNickname(),
+        return new Report(reporterId, targetType, targetId, targetUser.getUserId(), targetUser.getNickname().getValue(),
                 title, content, reason, detail);
     }
 }

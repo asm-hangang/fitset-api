@@ -48,7 +48,7 @@ public record FollowUserListResponse(
     private static UserResponse toUser(UserProfile profile, long followerCount, boolean followedByMe) {
         return new UserResponse(
                 profile.getUserId(),
-                profile.getNickname(),
+                profile.getNickname().getValue(),
                 profile.getProfileImageUrl(),
                 followerCount,
                 followedByMe);
