@@ -145,7 +145,7 @@ class AdminUserServiceTest {
             assertThat(response.id()).isEqualTo(userId);
             assertThat(response.provider()).isEqualTo(AuthProvider.KAKAO);
             assertThat(response.email()).isEqualTo("tester@fitset.app");
-            assertThat(response.profile().nickname()).isEqualTo(UserProfileFixture.NICKNAME);
+            assertThat(response.profile().nickname()).isEqualTo(UserProfileFixture.nicknameOf(userId));
             assertThat(response.workoutCount()).isEqualTo(12L);
             assertThat(response.feedCount()).isEqualTo(5L);
             assertThat(response.followerCount()).isEqualTo(30L);

@@ -35,6 +35,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // 요청 검증 (Bean Validation · @Valid)
     implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // 닉네임 중복확인 뒤 10분 선점(만료 키). dev 는 클러스터 안 Redis 파드, prod 는 ElastiCache
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.0'
     annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.0:jpa'
     annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
@@ -78,6 +80,10 @@ dependencies {
     testImplementation 'com.epages:restdocs-api-spec-mockmvc:0.20.1'
     // 통합·문서·리포지토리 테스트 DB. 운영과 같은 MySQL 컨테이너를 JDBC URL 로 띄운다
     testImplementation 'org.testcontainers:testcontainers-mysql'
+    // Redis 슬라이스(@DataRedisTest)·선점 저장소 테스트용 Redis 컨테이너(@ServiceConnection)
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-redis-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     errorprone 'com.google.errorprone:error_prone_core:2.51.0'

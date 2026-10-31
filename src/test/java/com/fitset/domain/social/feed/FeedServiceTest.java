@@ -172,7 +172,7 @@ class FeedServiceTest {
 
             // then
             assertThat(item.author().userId()).isEqualTo(followee);
-            assertThat(item.author().nickname()).isEqualTo(UserProfileFixture.NICKNAME);
+            assertThat(item.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(followee));
             assertThat(item.workoutId()).isEqualTo(workout.getId());
             assertThat(item.title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(item.exerciseCount()).isEqualTo(1);
@@ -230,7 +230,7 @@ class FeedServiceTest {
             assertThat(response.items()).singleElement().satisfies(item -> {
                 assertThat(item.id()).isEqualTo(feed.getId());
                 assertThat(item.author().userId()).isEqualTo(author);
-                assertThat(item.author().nickname()).isEqualTo(UserProfileFixture.NICKNAME);
+                assertThat(item.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
             });
         }
 

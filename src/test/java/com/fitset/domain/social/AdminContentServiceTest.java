@@ -112,7 +112,7 @@ class AdminContentServiceTest {
                     .containsExactly(popularFeed.getId(), quietFeed.getId());
             assertThat(response.items()).allSatisfy(item -> {
                 assertThat(item.userId()).isEqualTo(author);
-                assertThat(item.nickname()).isEqualTo(UserProfileFixture.NICKNAME);
+                assertThat(item.nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
                 assertThat(item.visibility()).isEqualTo(FeedVisibility.PUBLIC);
                 assertThat(item.title()).isEqualTo("금요일 저녁 운동");
             });
@@ -191,7 +191,7 @@ class AdminContentServiceTest {
                             CommentListResponse.CommentResponse::nickname,
                             CommentListResponse.CommentResponse::content)
                     .containsExactly(
-                            tuple(writer, UserProfileFixture.NICKNAME, FeedFixture.COMMENT_CONTENT),
+                            tuple(writer, UserProfileFixture.nicknameOf(writer), FeedFixture.COMMENT_CONTENT),
                             tuple(withdrawn, null, FeedFixture.COMMENT_CONTENT));
         }
     }

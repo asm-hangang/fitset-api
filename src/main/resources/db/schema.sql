@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS user_profile (
     updated_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_profile_user (user_id),
+    UNIQUE KEY uk_user_profile_nickname (nickname),
     CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 

@@ -83,4 +83,45 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             assertThatCode(() -> userProfileRepository.verifyExistsByUserId(me)).doesNotThrowAnyException();
         }
     }
+
+    @Nested
+    @DisplayName("닉네임을 다른 사람이 쓰는지 확인할 때")
+    class ExistsByNicknameAndUserIdNot {
+
+        @Test
+        @DisplayName("다른 사람이 같은 닉네임을 쓰면 참이다")
+        void trueWhenOtherUsesSameNickname() {
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
+
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me)).isTrue();
+        }
+
+        @Test
+        @DisplayName("대소문자만 다른 닉네임도 같은 닉네임으로 본다")
+        void trueWhenOnlyCaseDiffers() {
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "Lifter01"));
+
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("lifter01"), me)).isTrue();
+        }
+
+        @Test
+        @DisplayName("내가 쓰는 닉네임이거나 아무도 쓰지 않으면 거짓이다")
+        void falseWhenMineOrUnused() {
+            userProfileRepository.save(UserProfileFixture.profile(me, "득근왕"));
+
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me)).isFalse();
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("헬린이"), me)).isFalse();
+        }
+
+        @Test
+        @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생한다")
+        void duplicatedWhenOtherUsesNickname() {
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
+
+            assertThatThrownBy(() -> userProfileRepository.verifyNicknameNotTaken(new Nickname("득근왕"), me))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+        }
+    }
 }

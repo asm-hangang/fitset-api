@@ -21,6 +21,8 @@ spec:
               value: "http://fitset-ml-admin.fitset-ml:8000"
             - name: ML_MODEL_ENV
               value: dev
+            - name: REDIS_HOST
+              value: redis
             - name: APPLE_TEAM_ID
               value: 76Q3QSNMS4
             - name: APPLE_KEY_ID

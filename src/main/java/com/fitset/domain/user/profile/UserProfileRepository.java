@@ -42,6 +42,14 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
 
     boolean existsByUserId(UUID userId);
 
+    boolean existsByNicknameAndUserIdNot(Nickname nickname, UUID userId);
+
+    default void verifyNicknameNotTaken(Nickname nickname, UUID loginUserId) {
+        if (existsByNicknameAndUserIdNot(nickname, loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED);
+        }
+    }
+
     default void verifyExistsByUserId(UUID userId) {
         if (!existsByUserId(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);

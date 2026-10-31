@@ -55,7 +55,7 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").exists())
-                .andExpect(jsonPath("$.nickname").value("헬창러"))
+                .andExpect(jsonPath("$.nickname").value(UserProfileFixture.nicknameOf(userId)))
                 .andExpect(jsonPath("$.profileImageUrl").value("https://cdn.fitset.app/profiles/p1.webp"))
                 .andExpect(jsonPath("$.gender").value("MALE"))
                 .andExpect(jsonPath("$.birthDate").value("1998-03-21"))
@@ -141,6 +141,37 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("다른 사람이 쓰는 닉네임으로 프로필을 만들면 409 NICKNAME_DUPLICATED 를 응답한다")
+    void createProfileWithNicknameUsedByOther() throws Exception {
+        userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "헬창러"));
+
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATED"));
+    }
+
+    @Test
+    @DisplayName("다른 사람이 중복확인으로 선점한 닉네임으로 프로필을 만들면 409 NICKNAME_DUPLICATED 를 응답한다")
+    void createProfileWithNicknameReservedByOther() throws Exception {
+        // given
+        mockMvc.perform(get("/api/v1/users/nickname-availability")
+                        .param("nickname", "먼저찜한닉네임")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                .andExpect(jsonPath("$.available").value(true));
+
+        // when & then
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody().replace("\"헬창러\"", "\"먼저찜한닉네임\"")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATED"));
+    }
+
+    @Test
     @DisplayName("프로필을 생성하면 201과 만들어진 식별자만 응답한다")
     void createProfile() throws Exception {
         mockMvc.perform(post("/api/v1/users/me/profile")
@@ -184,6 +215,38 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("닉네임을 그대로 두고 수정하면 204 를 응답한다")
+    void updateProfileKeepingOwnNickname() throws Exception {
+        // given
+        UUID userId = UUID.randomUUID();
+        userProfileRepository.save(UserProfileFixture.profile(userId, "헬창러"));
+
+        // when & then
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("다른 사람이 쓰는 닉네임으로 수정하면 409 NICKNAME_DUPLICATED 를 응답한다")
+    void updateProfileWithNicknameUsedByOther() throws Exception {
+        // given
+        UUID userId = UUID.randomUUID();
+        userProfileRepository.save(UserProfileFixture.profile(userId));
+        userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "벌크왕"));
+
+        // when & then
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody().replace("\"헬창러\"", "\"벌크왕\"")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATED"));
     }
 
     @Test
