@@ -79,7 +79,7 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             UUID popular = UUID.randomUUID();
             UUID quiet = UUID.randomUUID();
             UUID noProfile = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(me, "나"));
+            userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
             userProfileRepository.save(UserProfileFixture.profile(popular, "인기인"));
             userProfileRepository.save(UserProfileFixture.profile(quiet, "조용한사람"));
             followRepository.save(new Follow(a, popular));

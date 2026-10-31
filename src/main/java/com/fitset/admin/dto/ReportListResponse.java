@@ -50,7 +50,7 @@ public record ReportListResponse(
     }
 
     private static @Nullable String nicknameOf(Map<UUID, UserProfile> profileByUserId, UUID userId) {
-        return Optional.ofNullable(profileByUserId.get(userId)).map(UserProfile::getNickname).orElse(null);
+        return Optional.ofNullable(profileByUserId.get(userId)).map(profile -> profile.getNickname().getValue()).orElse(null);
     }
 
     private static ReportResponse toReport(Report report, @Nullable String reporterNickname) {

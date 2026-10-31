@@ -42,7 +42,7 @@ public class ProfileService {
         UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
 
         profile.apply(
-                request.nickname(),
+                request.toNickname(),
                 request.profileImageUrl(),
                 request.gender(),
                 request.birthDate(),

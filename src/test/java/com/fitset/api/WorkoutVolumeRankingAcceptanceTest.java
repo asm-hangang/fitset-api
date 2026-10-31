@@ -52,7 +52,7 @@ class WorkoutVolumeRankingAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("지운 운동 기록은 랭킹에 잡히지 않는다")
     void rankingExcludesDeletedWorkout() throws Exception {
         // given
-        userProfileRepository.save(UserProfileFixture.profile(ownerId, "나"));
+        userProfileRepository.save(UserProfileFixture.profile(ownerId, "본인"));
         Instant now = Instant.now();
         UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), now, now.plusSeconds(3600))).getId();
         workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
@@ -133,9 +133,9 @@ class WorkoutVolumeRankingAcceptanceTest extends AcceptanceTestSupport {
     void getRankingInFollowingScope() throws Exception {
         // given
         UUID stranger = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(ownerId, "나"));
+        userProfileRepository.save(UserProfileFixture.profile(ownerId, "본인"));
         userProfileRepository.save(UserProfileFixture.profile(otherId, "친구"));
-        userProfileRepository.save(UserProfileFixture.profile(stranger, "모르는 사람"));
+        userProfileRepository.save(UserProfileFixture.profile(stranger, "모르는사람"));
         followRepository.save(new Follow(ownerId, otherId));
         saveWorkoutJustNow(stranger);
         saveWorkoutJustNow(stranger);
@@ -152,7 +152,7 @@ class WorkoutVolumeRankingAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].nickname").value("친구"))
-                .andExpect(jsonPath("$.items[1].nickname").value("나"));
+                .andExpect(jsonPath("$.items[1].nickname").value("본인"));
         mockMvc.perform(get("/api/v1/rankings/workout-volume/me")
                         .param("period", "WEEKLY")
                         .param("scope", "FOLLOWING")

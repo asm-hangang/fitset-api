@@ -82,7 +82,7 @@ class BlockServiceTest {
             given(blockRepository.findPageByBlockerId(eq(me), any()))
                     .willReturn(new SliceImpl<>(List.of(blockOf(bob, latest), blockOf(alice, earlier)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(bob, alice)))
-                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "밥")));
+                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
 
             // when
             BlockListResponse response = blockService.getBlocks(me, 0, 20);
@@ -92,7 +92,7 @@ class BlockServiceTest {
                     .extracting(BlockListResponse.UserResponse::userId, BlockListResponse.UserResponse::nickname,
                             BlockListResponse.UserResponse::profileImageUrl, BlockListResponse.UserResponse::blockedAt)
                     .containsExactly(
-                            tuple(bob, "밥", UserProfileFixture.PROFILE_IMAGE_URL, latest),
+                            tuple(bob, "바비", UserProfileFixture.PROFILE_IMAGE_URL, latest),
                             tuple(alice, "앨리스", UserProfileFixture.PROFILE_IMAGE_URL, earlier));
             assertThat(response.hasNext()).isTrue();
         }

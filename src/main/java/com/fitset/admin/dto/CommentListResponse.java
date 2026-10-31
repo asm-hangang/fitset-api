@@ -39,7 +39,7 @@ public record CommentListResponse(
     }
 
     private static @Nullable String nicknameOf(Map<UUID, UserProfile> authorByUserId, UUID userId) {
-        return Optional.ofNullable(authorByUserId.get(userId)).map(UserProfile::getNickname).orElse(null);
+        return Optional.ofNullable(authorByUserId.get(userId)).map(profile -> profile.getNickname().getValue()).orElse(null);
     }
 
     private static CommentResponse toComment(FeedComment comment, @Nullable String nickname) {

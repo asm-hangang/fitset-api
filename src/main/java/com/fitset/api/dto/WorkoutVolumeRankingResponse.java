@@ -51,7 +51,7 @@ public record WorkoutVolumeRankingResponse(
         return new UserResponse(
                 rank,
                 profile.getUserId(),
-                profile.getNickname(),
+                profile.getNickname().getValue(),
                 profile.getProfileImageUrl(),
                 volume.setScale(VOLUME_SCALE, RoundingMode.HALF_UP));
     }

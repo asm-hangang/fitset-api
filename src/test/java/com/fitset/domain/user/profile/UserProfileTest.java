@@ -51,7 +51,7 @@ class UserProfileTest {
             LocalDate underAge = LocalDate.now().minusYears(13);
 
             // when & then
-            assertThatThrownBy(() -> profile.apply("헬린이", "https://img.test/p.png", Gender.MALE, underAge,
+            assertThatThrownBy(() -> profile.apply(new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE, underAge,
                     new BigDecimal("175.0"), WorkoutGoal.STRENGTH, Level.BEGINNER))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .extracting("errorCode").isEqualTo(ClientErrorCode.PROFILE_UNDER_AGE);
@@ -65,11 +65,11 @@ class UserProfileTest {
             LocalDate birthDate = LocalDate.now().minusYears(20);
 
             // when
-            profile.apply("득근러", "https://img.test/q.png", Gender.FEMALE, birthDate,
+            profile.apply(new Nickname("득근러"), "https://img.test/q.png", Gender.FEMALE, birthDate,
                     new BigDecimal("162.5"), WorkoutGoal.STRENGTH, Level.INTERMEDIATE);
 
             // then
-            assertThat(profile.getNickname()).isEqualTo("득근러");
+            assertThat(profile.getNickname().getValue()).isEqualTo("득근러");
             assertThat(profile.getGender()).isEqualTo(Gender.FEMALE);
             assertThat(profile.getBirthDate()).isEqualTo(birthDate);
             assertThat(profile.getHeight()).isEqualByComparingTo("162.5");
@@ -77,7 +77,7 @@ class UserProfileTest {
         }
 
         private UserProfile profileOf(LocalDate birthDate) {
-            return new UserProfile(UUID.randomUUID(), "헬린이", "https://img.test/p.png", Gender.MALE, birthDate,
+            return new UserProfile(UUID.randomUUID(), new Nickname("헬린이"), "https://img.test/p.png", Gender.MALE, birthDate,
                     new BigDecimal("175.0"), WorkoutGoal.STRENGTH, Level.BEGINNER);
         }
     }

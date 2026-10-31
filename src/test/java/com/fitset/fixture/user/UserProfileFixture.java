@@ -2,6 +2,7 @@ package com.fitset.fixture.user;
 
 import com.fitset.domain.user.profile.Gender;
 import com.fitset.domain.user.profile.Level;
+import com.fitset.domain.user.profile.Nickname;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.WorkoutGoal;
 import java.math.BigDecimal;
@@ -22,7 +23,7 @@ public final class UserProfileFixture {
     }
 
     public static UserProfile profile(UUID userId, String nickname) {
-        return new UserProfile(userId, nickname, PROFILE_IMAGE_URL, Gender.MALE,
+        return new UserProfile(userId, new Nickname(nickname), PROFILE_IMAGE_URL, Gender.MALE,
                 BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
     }
 }

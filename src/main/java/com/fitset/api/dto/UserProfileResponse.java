@@ -22,7 +22,7 @@ public record UserProfileResponse(
     public static UserProfileResponse from(UserProfile profile) {
         return new UserProfileResponse(
                 profile.getId(),
-                profile.getNickname(),
+                profile.getNickname().getValue(),
                 profile.getProfileImageUrl(),
                 profile.getGender(),
                 profile.getBirthDate(),
