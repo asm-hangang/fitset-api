@@ -6,6 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,13 +16,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Nickname {
 
-    private static final int MIN_LENGTH = 2;
-    private static final int MAX_LENGTH = 12;
+    private static final Pattern FORMAT = Pattern.compile("^[가-힣a-zA-Z0-9]{2,12}$");
     private static final List<String> RESERVED_WORDS = List.of(
             "fitset", "핏셋", "피트셋",
             "admin", "관리자", "운영자", "운영팀",
             "official", "공식",
-            "staff", "support", "operator", "moderator", "manager", "system", "고객센터",
+            "moderator", "고객센터",
             "test", "테스트");
 
     @Column(name = "nickname", nullable = false)
@@ -34,13 +34,9 @@ public class Nickname {
     }
 
     private static void verifyFormat(String value) {
-        if (value.length() < MIN_LENGTH || value.length() > MAX_LENGTH || containsWhitespace(value)) {
+        if (!FORMAT.matcher(value).matches()) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-    }
-
-    private static boolean containsWhitespace(String value) {
-        return value.chars().anyMatch(Character::isWhitespace);
     }
 
     private static void verifyNotReserved(String value) {

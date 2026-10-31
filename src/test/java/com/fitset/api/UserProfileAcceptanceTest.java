@@ -119,6 +119,17 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("닉네임에 기호가 들어가면 400 INVALID_REQUEST 를 응답한다")
+    void createProfileWithSymbolNickname() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileBody().replace("\"헬창러\"", "\"헬창러!\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
     @DisplayName("닉네임에 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED 를 응답한다")
     void createProfileWithReservedWordNickname() throws Exception {
         mockMvc.perform(post("/api/v1/users/me/profile")

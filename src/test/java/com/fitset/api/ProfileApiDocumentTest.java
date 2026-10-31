@@ -34,7 +34,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     private static final String GENDER_DESCRIPTION = "성별 (MALE·FEMALE)";
     private static final String WORKOUT_GOAL_DESCRIPTION = "운동 목표 (HYPERTROPHY·STRENGTH·WEIGHT_LOSS·ENDURANCE)";
     private static final String LEVEL_DESCRIPTION = "운동 수준 (BEGINNER·INTERMEDIATE·ADVANCED)";
-    private static final String NICKNAME_DESCRIPTION = "닉네임. 필수, 2~12자·공백 불가. fitset·admin·공식·운영자 등 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED";
+    private static final String NICKNAME_DESCRIPTION = "닉네임. 필수, 한글(완성형)·영문·숫자 2~12자(공백·기호·이모지 불가). fitset·admin·공식·운영자 등 운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED";
 
     @Test
     @DisplayName("내 프로필 조회")
