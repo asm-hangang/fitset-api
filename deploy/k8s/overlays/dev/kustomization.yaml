@@ -8,6 +8,9 @@ resources:
   - redis.yaml
 patches:
   - path: patch-deployment.yaml
+  - path: patch-cronjob.yaml
+    target:
+      kind: CronJob
 # IMAGE_TAG 는 CD 가 커밋 SHA 로 치환한다(patch-deployment.yaml 의 DD_VERSION 도 같이).
 images:
   - name: fitset-api
