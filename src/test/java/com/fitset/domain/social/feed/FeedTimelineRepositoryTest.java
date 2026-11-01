@@ -3,6 +3,7 @@ package com.fitset.domain.social.feed;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.global.config.RedisTestContainerConfig;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -105,7 +106,7 @@ class FeedTimelineRepositoryTest {
             assertThat(feedIds).hasSize(FeedTimelineRepository.CAPACITY)
                     .doesNotContain(entries.getFirst().feedId())
                     .startsWith(entries.getLast().feedId());
-            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.DAYS)).isEqualTo(6);
+            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.SECONDS)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
         }
 
         @Test
@@ -164,7 +165,7 @@ class FeedTimelineRepositoryTest {
             assertThat(feedTimelineRepository.isReady(owner)).isTrue();
             assertThat(feedTimelineRepository.findFeedIds(owner, 0, 10))
                     .containsExactly(createdMeanwhile.feedId(), readFromDatabase.feedId());
-            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.DAYS)).isEqualTo(6);
+            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.SECONDS)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
         }
 
         @Test

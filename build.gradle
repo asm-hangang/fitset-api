@@ -65,6 +65,9 @@ dependencies {
     // 운동 인식 모델 파일 presigned URL 발급 · 종목·근육·장비 썸네일 업로드
     implementation platform('software.amazon.awssdk:bom:2.55.6')
     implementation 'software.amazon.awssdk:s3'
+    // 홈 피드 fan-out 작업 큐 (@SqsListener · SqsTemplate)
+    implementation platform('io.awspring.cloud:spring-cloud-aws-dependencies:4.2.0')
+    implementation 'io.awspring.cloud:spring-cloud-aws-starter-sqs'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

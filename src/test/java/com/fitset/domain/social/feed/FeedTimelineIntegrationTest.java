@@ -27,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,12 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
     @Autowired
     JsonMapper jsonMapper;
 
+    @Autowired
+    FeedFanOutOutboxRepository feedFanOutOutboxRepository;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
     private final UUID author = UUID.randomUUID();
     private final UUID follower = UUID.randomUUID();
     private EquipmentCategory barbell;
@@ -69,6 +76,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
     @AfterEach
     void cleanUp() {
+        transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteAllInBatch());
         withdrawalService.withdraw(author);
         withdrawalService.withdraw(follower);
         transactionTemplate.executeWithoutResult(status -> {
@@ -99,8 +107,10 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         UUID secondFeedId = createWorkoutFeed();
 
         // then
-        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
-                assertThat(feedTimelineRepository.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId));
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            assertThat(feedTimelineRepository.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId);
+            assertThat(feedFanOutOutboxRepository.findAll()).extracting(FeedFanOutOutbox::getFeedId).doesNotContain(secondFeedId);
+        });
         assertThat(feedTimelineRepository.isReady(follower)).isTrue();
 
         mockMvc.perform(delete("/api/v1/users/{userId}/followers", author)
@@ -149,6 +159,28 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
                 .andExpect(jsonPath("$.items").isEmpty());
+    }
+
+    @Test
+    @DisplayName("커밋 뒤 fan-out 이 안 된 채 남은 아웃박스는 CronJob 의 재전송이 팔로워 타임라인에 넣고 지운다")
+    void relaysLeftOutbox() throws Exception {
+        // given
+        UUID firstFeedId = createWorkoutFeed();
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", author)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(jsonPath("$.items[0].id").value(firstFeedId.toString()));
+        UUID lostFeedId = transactionTemplate.execute(status -> saveBenchFeed(author, bench));
+        transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.save(new FeedFanOutOutbox(lostFeedId)));
+        jdbcTemplate.update("update feed_fan_out_outbox set created_at = created_at - interval 1 minute");
+
+        // when
+        mockMvc.perform(post("/internal/v1/feed-fan-out-relays")).andExpect(status().isNoContent());
+
+        // then
+        assertThat(feedTimelineRepository.findFeedIds(follower, 0, 10)).containsExactly(lostFeedId, firstFeedId);
+        assertThat(feedFanOutOutboxRepository.findAll()).extracting(FeedFanOutOutbox::getFeedId).doesNotContain(lostFeedId);
     }
 
     private UUID createWorkoutFeed() throws Exception {

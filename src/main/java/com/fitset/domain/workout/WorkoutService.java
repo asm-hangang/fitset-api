@@ -24,6 +24,8 @@ import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
+import com.fitset.domain.social.feed.FeedFanOutOutbox;
+import com.fitset.domain.social.feed.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedReactionCountService;
 import com.fitset.domain.social.feed.FeedRepository;
@@ -64,6 +66,7 @@ public class WorkoutService {
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
+    private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
@@ -237,6 +240,7 @@ public class WorkoutService {
 
         request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
         Feed feed = feedRepository.save(request.toFeed(workout));
+        feedFanOutOutboxRepository.save(new FeedFanOutOutbox(feed.getId()));
         eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
 
         return CreateWorkoutResponse.from(workout);
