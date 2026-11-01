@@ -2,12 +2,14 @@ package com.fitset.domain.social.block;
 
 import com.fitset.api.dto.BlockListResponse;
 import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.domain.social.follow.UnfollowedEvent;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ public class BlockService {
     private final BlockRepository blockRepository;
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public BlockListResponse getBlocks(UUID loginUserId, int page, int limit) {
@@ -40,6 +43,8 @@ public class BlockService {
         blockRepository.save(new Block(loginUserId, userId));
         followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
         followRepository.deleteByFollowerIdAndFolloweeId(userId, loginUserId);
+        eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
+        eventPublisher.publishEvent(new UnfollowedEvent(userId, loginUserId));
     }
 
     @Transactional

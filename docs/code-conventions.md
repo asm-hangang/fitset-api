@@ -49,8 +49,9 @@ src/main/java/com/fitset
 │   ├── social/       AdminContentService(최근 피드·댓글 조회와 삭제 — 도메인 바로 아래)
 │   │   ├── feed/     FeedService · FeedVisibilityService(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedDeletionService(연쇄 삭제 — 관리자 삭제·신고 처리가 함께 씀)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedRepository · FeedLikeRepository
+│   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write) · FeedTimelineRepository(Redis 홈 타임라인) · TimelineEntry · FeedCreatedEvent
 │   │   ├── comment/  CommentService · FeedComment · FeedCommentLike · CommentLikeCount · CommentLikeCounts · CommentCreatedEvent · CommentLikedEvent · 리포지토리
-│   │   ├── follow/   FollowService · Follow · FollowerCount · FollowerCounts · FollowedEvent · FollowRepository
+│   │   ├── follow/   FollowService · Follow · FollowerCount · FollowerCounts · FollowedEvent · UnfollowedEvent(언팔로우·차단 — 홈 타임라인 초기화) · FollowRepository
 │   │   ├── block/    BlockService · Block · BlockRepository
 │   │   └── member/   MemberService(다른 사용자 프로필·닉네임 검색·추천) · UserReachabilityService(차단을 확인한 상대 프로필 조회 — feed·follow·workout 도 쓴다). 제 엔티티 없음
 │   ├── notification/ NotificationService(목록·안 읽은 개수·읽음) · PushService(토큰 등록·발송) · NotificationEventService(social 이벤트 → 알림, @EventListener) · PushMessage(푸시 문구)

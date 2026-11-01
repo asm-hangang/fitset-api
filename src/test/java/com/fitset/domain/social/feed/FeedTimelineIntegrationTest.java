@@ -1,0 +1,133 @@
+package com.fitset.domain.social.feed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fitset.api.AcceptanceTestSupport;
+import com.fitset.domain.auth.account.WithdrawalService;
+import com.fitset.domain.exercise.Exercise;
+import com.fitset.domain.exercise.equipment.EquipmentCategory;
+import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.fixture.exercise.EquipmentCategoryFixture;
+import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.fixture.user.UserProfileFixture;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@DisplayName("홈 피드 타임라인 fan-out")
+class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
+
+    @Autowired
+    FeedTimelineRepository feedTimelineRepository;
+
+    @Autowired
+    WithdrawalService withdrawalService;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
+
+    @Autowired
+    JsonMapper jsonMapper;
+
+    private final UUID author = UUID.randomUUID();
+    private final UUID follower = UUID.randomUUID();
+    private EquipmentCategory barbell;
+    private MuscleCategory chest;
+    private MuscleCategory triceps;
+    private Exercise bench;
+
+    @BeforeEach
+    void seed() {
+        userProfileRepository.save(UserProfileFixture.profile(author, "작성자"));
+        userProfileRepository.save(UserProfileFixture.profile(follower, "팔로워"));
+        barbell = equipmentCategoryRepository.save(EquipmentCategoryFixture.barbellEntity());
+        chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
+        triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
+        bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
+        exerciseMuscleRepository.saveAll(ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+    }
+
+    @AfterEach
+    void cleanUp() {
+        withdrawalService.withdraw(author);
+        withdrawalService.withdraw(follower);
+        transactionTemplate.executeWithoutResult(status -> {
+            exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
+                    .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))
+                    .toList());
+            exerciseRepository.delete(bench);
+            muscleCategoryRepository.deleteAll(List.of(chest, triceps));
+            equipmentCategoryRepository.delete(barbell);
+        });
+        feedTimelineRepository.deleteByUserId(author);
+        feedTimelineRepository.deleteByUserId(follower);
+    }
+
+    @Test
+    @DisplayName("팔로워 타임라인이 있으면 새 공개 피드는 커밋 뒤 비동기로 맨 앞에 들어가고, 언팔로우하면 타임라인이 지워진다")
+    void fansOutNewFeedAndResetsOnUnfollow() throws Exception {
+        // given
+        UUID firstFeedId = createWorkoutFeed();
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", author)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(firstFeedId.toString()));
+
+        // when
+        UUID secondFeedId = createWorkoutFeed();
+
+        // then
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(feedTimelineRepository.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId));
+        assertThat(feedTimelineRepository.isReady(follower)).isTrue();
+
+        mockMvc.perform(delete("/api/v1/users/{userId}/followers", author)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(status().isNoContent());
+        assertThat(feedTimelineRepository.isReady(follower)).isFalse();
+    }
+
+    private UUID createWorkoutFeed() throws Exception {
+        String body = """
+                {
+                  "clientId": "%s",
+                  "startedAt": "2026-07-03T09:00:00Z",
+                  "endedAt": "2026-07-03T10:05:00Z",
+                  "activeDuration": 3600,
+                  "exercises": [
+                    { "exerciseId": "%s", "sets": [ { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 } ] }
+                  ],
+                  "feed": { "content": "오운완", "visibility": "PUBLIC", "hideWeight": false }
+                }""".formatted(UUID.randomUUID(), bench.getId());
+        String response = mockMvc.perform(post("/api/v1/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(author))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID workoutId = UUID.fromString(jsonMapper.readTree(response).get("id").asString());
+
+        return feedRepository.findByWorkoutId(workoutId).orElseThrow().getId();
+    }
+}

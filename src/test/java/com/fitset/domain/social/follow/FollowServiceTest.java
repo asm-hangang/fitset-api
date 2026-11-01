@@ -130,6 +130,7 @@ class FollowServiceTest {
 
             verify(userProfileRepository).verifyExistsByUserId(target);
             verify(followRepository).deleteByFollowerIdAndFolloweeId(me, target);
+            verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
         }
 
         @Test

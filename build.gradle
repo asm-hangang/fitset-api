@@ -37,6 +37,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     // 닉네임 중복확인 뒤 10분 선점(만료 키). dev 는 클러스터 안 Redis 파드, prod 는 ElastiCache
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    // 홈 피드 fan-out 은 파이프라인이라 공유 연결을 못 쓴다. 풀이 없으면 fan-out 마다 새 연결을 맺고 닫는다
+    implementation 'org.apache.commons:commons-pool2'
     implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.0'
     annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.0:jpa'
     annotationProcessor 'jakarta.annotation:jakarta.annotation-api'

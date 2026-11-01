@@ -3,8 +3,12 @@ package com.fitset.domain.social.feed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -28,6 +32,7 @@ import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -38,12 +43,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.SliceImpl;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("피드 서비스")
@@ -57,6 +66,7 @@ class FeedServiceTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
+    @Mock FeedTimelineRepository feedTimelineRepository;
     @Mock FeedVisibilityService feedVisibilityService;
     @Mock UserReachabilityService userReachabilityService;
     @Mock ApplicationEventPublisher eventPublisher;
@@ -78,6 +88,8 @@ class FeedServiceTest {
     @DisplayName("타임라인 피드를 조회할 때")
     class GetFeeds {
 
+        private static final String REBUILD_TOKEN = "rebuild-token";
+
         private final UUID followee = UUID.randomUUID();
 
         @BeforeEach
@@ -86,19 +98,30 @@ class FeedServiceTest {
             countsEmptyByDefault();
         }
 
-        private void timelineFeeds(boolean hasNext, Feed... feeds) {
-            List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
+        private void timelineFeeds(List<UUID> timelineFeedIds, Feed... feeds) {
+            given(feedTimelineRepository.isReady(viewer)).willReturn(true);
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
-            given(feedRepository.findTimelineIdPage(
-                    viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
-                    .willReturn(new SliceImpl<>(feedIds, pageable, hasNext));
-            given(feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds)).willReturn(List.of(feeds));
+            given(feedTimelineRepository.findFeedIds(eq(viewer), eq(0L), anyInt())).willReturn(timelineFeedIds);
+            given(feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(any())).willReturn(List.of(feeds));
+        }
+
+        private void missingTimelineRebuiltWith(List<TimelineEntry> entries, boolean finished) {
+            given(feedTimelineRepository.isReady(viewer)).willReturn(false);
+            given(feedTimelineRepository.startRebuild(viewer)).willReturn(REBUILD_TOKEN);
+            given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
+            given(feedRepository.findTimelineEntries(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC),
+                    PageRequest.of(0, FeedTimelineRepository.CAPACITY))).willReturn(entries);
+            given(feedTimelineRepository.finishRebuild(viewer, REBUILD_TOKEN, entries)).willReturn(finished);
+        }
+
+        private void timelineFeeds(Feed... feeds) {
+            timelineFeeds(List.of(feeds).stream().map(Feed::getId).toList(), feeds);
         }
 
         @Test
         @DisplayName("피드가 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoFeed() {
-            timelineFeeds(false);
+            timelineFeeds();
 
             FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
 
@@ -107,16 +130,21 @@ class FeedServiceTest {
         }
 
         @Test
-        @DisplayName("다음 페이지 여부를 그대로 전달한다")
+        @DisplayName("타임라인에 한 개 더 있으면 다음 페이지가 있다고 알린다")
         void passesHasNext() {
             Workout workout = FeedFixture.benchWorkout(followee);
             Feed feed = FeedFixture.benchFeed(workout);
-            timelineFeeds(true, feed);
+            timelineFeeds(List.of(feed.getId(), UUID.randomUUID()), feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
-            assertThat(feedService.getFeeds(viewer, 0, 20).hasNext()).isTrue();
+            FeedListResponse response = feedService.getFeeds(viewer, 0, 1);
+
+            assertThat(response.items()).singleElement().extracting(FeedListResponse.FeedResponse::id).isEqualTo(feed.getId());
+            assertThat(response.hasNext()).isTrue();
+            verify(feedTimelineRepository).findFeedIds(viewer, 0, 2);
+            verify(feedRepository).findAllByIdInOrderByCreatedAtDescIdDesc(List.of(feed.getId()));
         }
 
         @Test
@@ -128,7 +156,7 @@ class FeedServiceTest {
             Feed likedFeed = FeedFixture.benchFeed(likedWorkout);
             Feed untouchedFeed = FeedFixture.benchFeed(untouchedWorkout);
             List<UUID> feedIds = List.of(likedFeed.getId(), untouchedFeed.getId());
-            timelineFeeds(false, likedFeed, untouchedFeed);
+            timelineFeeds(likedFeed, untouchedFeed);
             given(workoutRepository.findAllByIdIn(List.of(likedWorkout.getId(), untouchedWorkout.getId())))
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
             given(userProfileRepository.findAllByUserIdIn(Set.of(followee, viewer)))
@@ -158,7 +186,7 @@ class FeedServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             UUID exerciseId = workout.exerciseIds().iterator().next();
             UUID chestId = UUID.randomUUID();
-            timelineFeeds(false, feed);
+            timelineFeeds(feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
@@ -181,6 +209,101 @@ class FeedServiceTest {
                 assertThat(muscle.muscleId()).isEqualTo(chestId);
                 assertThat(muscle.activation()).isEqualTo(100);
             });
+        }
+
+        @Test
+        @DisplayName("타임라인이 준비돼 있으면 Redis 의 순서대로 조회하고 DB 타임라인 쿼리를 쓰지 않는다")
+        void readsReadyTimelineFromRedis() {
+            timelineFeeds();
+
+            feedService.getFeeds(viewer, 0, 20);
+
+            verify(feedTimelineRepository).findFeedIds(viewer, 0, 21);
+            verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
+            verify(feedTimelineRepository, never()).startRebuild(any());
+        }
+
+        @Test
+        @DisplayName("타임라인이 없으면 DB 를 읽기 전에 재구축 표시를 남기고 최신 100개로 채운 뒤 조회한다")
+        void rebuildsMissingTimelineBeforeReadingDatabase() {
+            // given
+            List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), Instant.now()));
+            missingTimelineRebuiltWith(entries, true);
+            given(feedTimelineRepository.findFeedIds(viewer, 0, 21)).willReturn(List.of());
+
+            // when
+            feedService.getFeeds(viewer, 0, 20);
+
+            // then
+            InOrder inOrder = inOrder(feedTimelineRepository, followRepository, feedRepository);
+            inOrder.verify(feedTimelineRepository).startRebuild(viewer);
+            inOrder.verify(followRepository).findFolloweeIdsByFollowerId(viewer);
+            inOrder.verify(feedRepository).findTimelineEntries(any(), any(), any(), any());
+            inOrder.verify(feedTimelineRepository).finishRebuild(viewer, REBUILD_TOKEN, entries);
+            inOrder.verify(feedTimelineRepository).findFeedIds(viewer, 0, 21);
+        }
+
+        @Test
+        @DisplayName("더 늦게 시작한 재구축이나 팔로우 변경에 밀려 다시 채우지 못하면 이번 요청은 DB 타임라인 쿼리로 조회한다")
+        void readsDatabaseWhenRebuildIsSuperseded() {
+            missingTimelineRebuiltWith(List.of(), false);
+            given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
+                    .willReturn(new SliceImpl<>(List.of(), pageable, false));
+
+            feedService.getFeeds(viewer, 0, 20);
+
+            verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+        }
+
+        @Test
+        @DisplayName("Redis 에 닿지 않으면 DB 타임라인 쿼리로 조회한다")
+        void readsDatabaseWhenRedisIsDown() {
+            given(feedTimelineRepository.isReady(viewer)).willThrow(new RedisConnectionFailureException("down"));
+            given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
+            given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
+                    .willReturn(new SliceImpl<>(List.of(), pageable, false));
+
+            FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
+
+            assertThat(response.items()).isEmpty();
+            verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+        }
+
+        @Test
+        @DisplayName("타임라인 100개를 넘어서는 페이지는 Redis 를 보지 않고 DB 타임라인 쿼리로 조회한다")
+        void readsPagesBeyondCapacityFromDatabase() {
+            PageRequest fifthPage = PageQuery.of(4, 20).toPageRequest();
+            given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
+            given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), fifthPage))
+                    .willReturn(new SliceImpl<>(List.of(), fifthPage, false));
+
+            feedService.getFeeds(viewer, 4, 20);
+
+            verify(feedTimelineRepository, never()).isReady(any());
+            verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+        }
+
+        @Test
+        @DisplayName("팔로우를 끊은 사용자의 피드·남의 비공개 피드·지워진 피드는 보여주지 않되 타임라인은 건드리지 않는다")
+        void hidesStaleFeedsWithoutTouchingTimeline() {
+            // given
+            Workout keptWorkout = FeedFixture.benchWorkout(followee);
+            Feed kept = FeedFixture.benchFeed(keptWorkout);
+            Feed unfollowed = FeedFixture.benchFeed(FeedFixture.benchWorkout(UUID.randomUUID()));
+            Feed hidden = FeedFixture.feedOf(FeedFixture.benchWorkout(followee), FeedVisibility.PRIVATE, false);
+            ReflectionTestUtils.setField(hidden, "id", UUID.randomUUID());
+            UUID deletedFeedId = UUID.randomUUID();
+            timelineFeeds(List.of(kept.getId(), unfollowed.getId(), hidden.getId(), deletedFeedId), kept, unfollowed, hidden);
+            given(workoutRepository.findAllByIdIn(List.of(keptWorkout.getId()))).willReturn(List.of(keptWorkout));
+            given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
+                    .willReturn(List.of(UserProfileFixture.profile(followee)));
+
+            // when
+            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, 0, 20).items();
+
+            // then
+            assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(kept.getId());
+            verify(feedTimelineRepository, never()).deleteByUserId(any());
         }
     }
 

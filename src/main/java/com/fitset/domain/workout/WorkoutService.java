@@ -22,6 +22,7 @@ import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.member.UserReachabilityService;
@@ -41,6 +42,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +68,7 @@ public class WorkoutService {
     private final NotificationRepository notificationRepository;
     private final BlockRepository blockRepository;
     private final UserReachabilityService userReachabilityService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public WorkoutListResponse getWorkouts(
@@ -228,7 +231,8 @@ public class WorkoutService {
         Workout workout = workoutRepository.save(newWorkout);
 
         request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(request.toFeed(workout));
+        Feed feed = feedRepository.save(request.toFeed(workout));
+        eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
 
         return CreateWorkoutResponse.from(workout);
     }
