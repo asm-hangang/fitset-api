@@ -30,6 +30,8 @@ import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedReactionCountService;
+import com.fitset.domain.social.feed.FeedReactionCounts;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedSharing;
 import com.fitset.domain.social.feed.FeedVisibility;
@@ -48,6 +50,7 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -87,6 +90,7 @@ class WorkoutServiceTest {
     @Mock NotificationRepository notificationRepository;
     @Mock BlockRepository blockRepository;
     @Mock UserReachabilityService userReachabilityService;
+    @Mock FeedReactionCountService feedReactionCountService;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks WorkoutService workoutService;
 
@@ -171,8 +175,9 @@ class WorkoutServiceTest {
         private final Exercise bench = ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID());
 
         @BeforeEach
-        void exerciseMusclesEmptyByDefault() {
+        void emptyByDefault() {
             lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+            lenient().when(feedReactionCountService.getReactionCounts(any())).thenReturn(new FeedReactionCounts(Map.of()));
         }
 
         private WorkoutDetailResponse getWorkout(UUID viewer) {
@@ -189,6 +194,7 @@ class WorkoutServiceTest {
 
         private Feed feedExists(FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
             Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
+            ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
 
             return feed;

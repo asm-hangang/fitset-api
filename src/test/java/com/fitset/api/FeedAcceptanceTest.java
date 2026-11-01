@@ -1,5 +1,6 @@
 package com.fitset.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,6 +13,7 @@ import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedLike;
+import com.fitset.domain.social.feed.FeedReactionCountService;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.social.FeedFixture;
@@ -19,14 +21,19 @@ import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 @DisplayName("피드 관련 기능")
 class FeedAcceptanceTest extends AcceptanceTestSupport {
+
+    @Autowired
+    FeedReactionCountService feedReactionCountService;
 
     private UUID workoutIdOf(UUID feedId) {
         return em.find(Feed.class, feedId).getWorkoutId();
@@ -162,6 +169,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         feedLikeRepository.save(new FeedLike(olderId, other));
         feedLikeRepository.save(new FeedLike(olderId, me));
         feedCommentRepository.save(new FeedComment(olderId, me, FeedFixture.COMMENT_CONTENT));
+        // 좋아요·댓글 수는 커밋 뒤 Redis 에 쌓였다가 컬럼에 반영된다. 시드는 원본으로 다시 세어 반영된 상태로 맞춘다
+        feedReactionCountService.reconcileReactionCounts(true);
 
         // when & then
         mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -231,6 +240,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID firstCommentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
         UUID secondCommentId = feedCommentRepository.save(new FeedComment(feedId, owner, FeedFixture.COMMENT_CONTENT)).getId();
         feedLikeRepository.save(new FeedLike(feedId, commenter));
+        // 좋아요·댓글 수는 커밋 뒤 Redis 에 쌓였다가 컬럼에 반영된다. 시드는 원본으로 다시 세어 반영된 상태로 맞춘다
+        feedReactionCountService.reconcileReactionCounts(true);
 
         // when & then
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
@@ -249,7 +260,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("좋아요를 누르면 204 이고 상세에 반영된다")
+    @DisplayName("좋아요를 누르면 204 이고 상세에 내가 누른 것으로 보인다")
     void likeFeed() throws Exception {
         // given
         UUID owner = UUID.randomUUID();
@@ -264,8 +275,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(jsonPath("$.feed.likeCount").value(1))
                 .andExpect(jsonPath("$.feed.likedByMe").value(true));
+        assertThat(feedLikeRepository.existsByFeedIdAndUserId(feedId, me)).isTrue();
     }
 
     @Test
@@ -283,9 +294,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
-                .andExpect(jsonPath("$.feed.likeCount").value(1));
+        assertThat(feedLikeRepository.countAllByFeedIdIn(List.of(feedId)).countOf(feedId)).isEqualTo(1);
     }
 
     @Test
@@ -322,6 +331,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         saveBenchFeed(me, bench);
         UUID newerId = saveBenchFeed(target, bench);
         feedLikeRepository.save(new FeedLike(olderId, me));
+        // 좋아요·댓글 수는 커밋 뒤 Redis 에 쌓였다가 컬럼에 반영된다. 시드는 원본으로 다시 세어 반영된 상태로 맞춘다
+        feedReactionCountService.reconcileReactionCounts(true);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)

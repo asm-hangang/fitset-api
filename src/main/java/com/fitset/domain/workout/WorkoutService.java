@@ -25,6 +25,7 @@ import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedReactionCountService;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.member.UserReachabilityService;
 import com.fitset.domain.user.body.BodyWeightHistory;
@@ -69,6 +70,7 @@ public class WorkoutService {
     private final NotificationRepository notificationRepository;
     private final BlockRepository blockRepository;
     private final UserReachabilityService userReachabilityService;
+    private final FeedReactionCountService feedReactionCountService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -202,7 +204,7 @@ public class WorkoutService {
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIdsOf(feed, comments));
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-        long likeCount = feedLikeRepository.countByFeedId(feed.getId());
+        long likeCount = feedReactionCountService.getReactionCounts(List.of(feed.getId())).likeCountOf(feed.getId());
         boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId);
         CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
         List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId);

@@ -32,5 +32,6 @@ public class FeedDeletionService {
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
         notificationRepository.deleteAllByCommentId(comment.getId());
         feedCommentRepository.delete(comment);
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
     }
 }

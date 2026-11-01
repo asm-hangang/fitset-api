@@ -31,6 +31,31 @@ class FeedRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
+    @DisplayName("좋아요·댓글 수 컬럼을 다룰 때")
+    class ReactionCounts {
+
+        @Test
+        @DisplayName("증감은 컬럼에 더하고, 보정은 값으로 덮어쓰며, 피드별로 읽힌다")
+        void addsUpdatesAndReads() {
+            UUID feedId = feedOf(me, FeedVisibility.PUBLIC);
+            UUID untouched = feedOf(me, FeedVisibility.PUBLIC);
+
+            feedRepository.addReactionCounts(feedId, 3, 1);
+            feedRepository.addReactionCounts(feedId, -1, 1);
+            em.clear();
+            List<FeedReactionCount> added = feedRepository.findReactionCountsByIdIn(List.of(feedId, untouched));
+            feedRepository.updateReactionCounts(feedId, 10, 0);
+            em.clear();
+
+            assertThat(added).containsExactlyInAnyOrder(
+                    new FeedReactionCount(feedId, 2, 2),
+                    new FeedReactionCount(untouched, 0, 0));
+            assertThat(feedRepository.findReactionCountsByIdIn(List.of(feedId)))
+                    .containsExactly(new FeedReactionCount(feedId, 10, 0));
+        }
+    }
+
+    @Nested
     @DisplayName("타임라인을 조회할 때")
     class FindTimelineIdPage {
 

@@ -4,6 +4,8 @@ import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateCommentResponse;
 import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedReaction;
+import com.fitset.domain.social.feed.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedVisibilityService;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -32,6 +34,7 @@ public class CommentService {
 
         FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
         eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, 1));
 
         return CreateCommentResponse.from(comment);
     }
@@ -45,6 +48,7 @@ public class CommentService {
         feedCommentLikeRepository.deleteAllByCommentId(commentId);
         notificationRepository.deleteAllByCommentId(commentId);
         feedCommentRepository.delete(comment);
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
     }
 
     @Transactional

@@ -31,3 +31,64 @@ spec:
                   memory: 16Mi
                 limits:
                   memory: 32Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fitset-api-feed-reaction-count-flush
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 50
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              args: ["-fsS", "-X", "POST", "--max-time", "45", "http://fitset-api:8080/internal/v1/feed-reaction-count-flushes"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fitset-api-feed-reaction-count-reconcile
+spec:
+  schedule: "30 4 * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              args: ["-fsS", "-X", "PUT", "--max-time", "540", "http://fitset-api:8080/internal/v1/feed-reaction-counts"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi

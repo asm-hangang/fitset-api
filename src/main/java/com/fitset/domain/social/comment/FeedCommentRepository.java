@@ -1,5 +1,6 @@
 package com.fitset.domain.social.comment;
 
+import com.fitset.domain.social.feed.FeedCount;
 import com.fitset.domain.social.feed.FeedCounts;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
@@ -49,6 +50,16 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
             where c.feedId in :feedIds
             group by c.feedId""")
     FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
+
+    @Query("""
+            select new com.fitset.domain.social.feed.FeedCount(c.feedId, count(c))
+            from FeedComment c
+            where c.userId = :userId
+            group by c.feedId""")
+    List<FeedCount> countAllByUserIdGroupByFeedId(@Param("userId") UUID userId);
+
+    @Query("select distinct c.feedId from FeedComment c")
+    List<UUID> findDistinctFeedIds();
 
     void deleteAllByFeedId(UUID feedId);
 

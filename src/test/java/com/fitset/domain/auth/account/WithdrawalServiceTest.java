@@ -16,6 +16,9 @@ import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.FeedChangedEvent;
+import com.fitset.domain.social.feed.FeedCount;
+import com.fitset.domain.social.feed.FeedReaction;
+import com.fitset.domain.social.feed.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
@@ -112,6 +115,20 @@ class WithdrawalServiceTest {
 
             verify(eventPublisher).publishEvent(new FeedChangedEvent(feedIds));
             verify(eventPublisher).publishEvent(new UserProfileChangedEvent(userId));
+        }
+
+        @Test
+        @DisplayName("남의 피드에 남긴 좋아요·댓글만큼 그 피드의 반응 수를 줄이는 이벤트를 발행한다")
+        void publishesReactionDecrements() {
+            UUID likedFeed = UUID.randomUUID();
+            UUID commentedFeed = UUID.randomUUID();
+            given(feedLikeRepository.findFeedIdsLikedBy(userId)).willReturn(List.of(likedFeed));
+            given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId)).willReturn(List.of(new FeedCount(commentedFeed, 3)));
+
+            withdrawalService.withdraw(userId);
+
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(likedFeed, FeedReaction.LIKE, -1));
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(commentedFeed, FeedReaction.COMMENT, -3));
         }
 
         @Test

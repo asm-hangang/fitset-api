@@ -77,12 +77,14 @@ class FeedDeletionServiceTest {
     class DeleteComment {
 
         @Test
-        @DisplayName("댓글 좋아요와 알림을 지운 다음에 댓글을 지운다")
+        @DisplayName("댓글 좋아요와 알림을 지운 다음에 댓글을 지우고 댓글 수를 하나 줄인다")
         void deletesLikesAndNotificationsThenComment() {
             // given
             UUID commentId = UUID.randomUUID();
+            UUID feedId = UUID.randomUUID();
             FeedComment comment = mock(FeedComment.class);
             given(comment.getId()).willReturn(commentId);
+            given(comment.getFeedId()).willReturn(feedId);
 
             // when
             feedDeletionService.deleteComment(comment);
@@ -92,6 +94,7 @@ class FeedDeletionServiceTest {
             order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
             order.verify(notificationRepository).deleteAllByCommentId(commentId);
             order.verify(feedCommentRepository).delete(comment);
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
         }
     }
 }
