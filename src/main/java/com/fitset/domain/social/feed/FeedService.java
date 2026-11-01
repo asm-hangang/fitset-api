@@ -1,5 +1,8 @@
 package com.fitset.domain.social.feed;
 
+import static java.util.Objects.requireNonNull;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.dto.FeedListResponse;
@@ -15,9 +18,13 @@ import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.Workout;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +51,8 @@ public class FeedService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final FeedTimelineRepository feedTimelineRepository;
+    private final FeedCardRepository feedCardRepository;
+    private final FeedAuthorRepository feedAuthorRepository;
     private final FeedVisibilityService feedVisibilityService;
     private final UserReachabilityService userReachabilityService;
     private final ApplicationEventPublisher eventPublisher;
@@ -54,27 +63,18 @@ public class FeedService {
         TimelinePlan plan = prepareTimeline(loginUserId, pageQuery);
         List<UUID> authorIds = timelineAuthorIdsOf(loginUserId);
         Slice<UUID> feedIds = timelineFeedIdPageOf(loginUserId, authorIds, pageQuery, plan);
-        List<Feed> feeds = feedsOnTimelineOf(loginUserId, authorIds, feedIds.getContent());
+        List<FeedCard> cards = cardsOnTimelineOf(loginUserId, authorIds, feedCardsOf(existingFeedIdsOf(feedIds.getContent())));
 
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
+        List<FeedAuthor> authors = feedAuthorsOf(authorIdsOf(cards));
 
-        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(feeds));
-
-        List<UUID> visibleFeedIds = feedIdsOf(feeds);
+        List<UUID> visibleFeedIds = feedIdsOf(cards);
         FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(visibleFeedIds);
         FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
                 loginUserId,
-                feeds,
-                workouts,
-                exerciseMuscles,
-                muscles,
+                cards,
                 authors,
                 likeCounts,
                 commentCounts,
@@ -86,31 +86,23 @@ public class FeedService {
     public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, int page, int limit) {
         UserProfile author = userReachabilityService.getReachableProfile(loginUserId, userId);
 
-        Slice<Feed> feeds = feedRepository.findPageByUserId(
+        Slice<UUID> feedIds = feedRepository.findIdPageByUserId(
                 userId, visibilitiesOf(loginUserId, userId), getPageRequest(page, limit));
+        List<FeedCard> cards = feedCardsOf(feedIds.getContent());
 
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds.getContent()));
-
-        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
-        List<UUID> feedIds = feedIdsOf(feeds);
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
-        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds);
+        List<UUID> visibleFeedIds = feedIdsOf(cards);
+        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(visibleFeedIds);
+        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(visibleFeedIds);
+        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
                 loginUserId,
-                feeds.getContent(),
-                workouts,
-                exerciseMuscles,
-                muscles,
-                List.of(author),
+                cards,
+                List.of(FeedAuthor.from(author)),
                 likeCounts,
                 commentCounts,
                 likedFeedIds,
-                feeds.hasNext());
+                feedIds.hasNext());
     }
 
     @Transactional
@@ -182,11 +174,69 @@ public class FeedService {
         return feedTimelineRepository.finishRebuild(loginUserId, rebuildToken, entries);
     }
 
-    private List<Feed> feedsOnTimelineOf(UUID loginUserId, List<UUID> authorIds, List<UUID> timelineFeedIds) {
+    private List<FeedCard> cardsOnTimelineOf(UUID loginUserId, List<UUID> authorIds, List<FeedCard> cards) {
         Set<UUID> authorIdSet = Set.copyOf(authorIds);
-        return feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(timelineFeedIds).stream()
-                .filter(feed -> feed.isOnTimelineOf(loginUserId, authorIdSet))
+        return cards.stream()
+                .filter(card -> card.isOnTimelineOf(loginUserId, authorIdSet))
                 .toList();
+    }
+
+    private List<UUID> existingFeedIdsOf(List<UUID> feedIds) {
+        Set<UUID> existingIds = Set.copyOf(feedRepository.findIdsByIdIn(feedIds));
+        return feedIds.stream().filter(existingIds::contains).toList();
+    }
+
+    private List<FeedCard> feedCardsOf(List<UUID> feedIds) {
+        List<FeedCard> cachedCards = feedCardRepository.findAllByFeedIdIn(feedIds);
+        List<UUID> missingFeedIds = missingIdsOf(feedIds, idsOf(cachedCards, FeedCard::feedId));
+        if (missingFeedIds.isEmpty()) {
+            return cachedCards;
+        }
+        List<FeedCard> builtCards = buildFeedCards(missingFeedIds);
+        feedCardRepository.saveAllIfAbsent(builtCards);
+
+        return inOrderOf(feedIds, Stream.concat(cachedCards.stream(), builtCards.stream()).toList());
+    }
+
+    private List<FeedCard> buildFeedCards(List<UUID> feedIds) {
+        List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
+        Map<UUID, Workout> workoutById = workoutRepository.findAllByIdIn(workoutIdsOf(feeds)).stream()
+                .collect(toMap(Workout::getId, identity()));
+
+        Set<UUID> exerciseIds = exerciseIdsOf(workoutById.values());
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+
+        return feeds.stream()
+                .map(feed -> FeedCard.of(feed, requireNonNull(workoutById.get(feed.getWorkoutId())), exerciseMuscles, muscles))
+                .toList();
+    }
+
+    private List<FeedAuthor> feedAuthorsOf(List<UUID> userIds) {
+        List<FeedAuthor> cachedAuthors = feedAuthorRepository.findAllByUserIdIn(userIds);
+        List<UUID> missingUserIds = missingIdsOf(userIds, idsOf(cachedAuthors, FeedAuthor::userId));
+        if (missingUserIds.isEmpty()) {
+            return cachedAuthors;
+        }
+        List<FeedAuthor> loadedAuthors = userProfileRepository.findAllByUserIdIn(missingUserIds).stream()
+                .map(FeedAuthor::from)
+                .toList();
+        feedAuthorRepository.saveAllIfAbsent(loadedAuthors);
+
+        return Stream.concat(cachedAuthors.stream(), loadedAuthors.stream()).toList();
+    }
+
+    private static <T> Set<UUID> idsOf(List<T> values, Function<T, UUID> idOf) {
+        return values.stream().map(idOf).collect(toUnmodifiableSet());
+    }
+
+    private static List<UUID> missingIdsOf(List<UUID> ids, Set<UUID> foundIds) {
+        return ids.stream().filter(id -> !foundIds.contains(id)).toList();
+    }
+
+    private static List<FeedCard> inOrderOf(List<UUID> feedIds, List<FeedCard> cards) {
+        Map<UUID, FeedCard> cardById = cards.stream().collect(toMap(FeedCard::feedId, identity()));
+        return feedIds.stream().map(cardById::get).filter(Objects::nonNull).toList();
     }
 
     private List<FeedVisibility> visibilitiesOf(UUID loginUserId, UUID userId) {
@@ -198,26 +248,22 @@ public class FeedService {
         return PageQuery.of(page, limit).toPageRequest();
     }
 
-    private List<UUID> feedIdsOf(Slice<Feed> feeds) {
-        return feedIdsOf(feeds.getContent());
-    }
-
-    private List<UUID> feedIdsOf(List<Feed> feeds) {
-        return feeds.stream().map(Feed::getId).toList();
+    private List<UUID> feedIdsOf(List<FeedCard> cards) {
+        return cards.stream().map(FeedCard::feedId).toList();
     }
 
     private List<UUID> workoutIdsOf(List<Feed> feeds) {
         return feeds.stream().map(Feed::getWorkoutId).toList();
     }
 
-    private Set<UUID> exerciseIdsOf(List<Workout> workouts) {
+    private Set<UUID> exerciseIdsOf(Collection<Workout> workouts) {
         return workouts.stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
                 .collect(toUnmodifiableSet());
     }
 
-    private Set<UUID> authorIdsOf(List<Feed> feeds) {
-        return feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet());
+    private List<UUID> authorIdsOf(List<FeedCard> cards) {
+        return cards.stream().map(FeedCard::userId).distinct().toList();
     }
 
     private record TimelinePlan(@Nullable String rebuildToken, boolean fromRedis) {

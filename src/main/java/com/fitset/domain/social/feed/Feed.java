@@ -8,7 +8,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -64,10 +63,6 @@ public class Feed extends BaseEntity {
 
     public boolean isVisibleToFollowers() {
         return sharing.isVisibleTo(false);
-    }
-
-    public boolean isOnTimelineOf(UUID ownerId, Set<UUID> authorIds) {
-        return authorIds.contains(userId) && sharing.isVisibleTo(userId.equals(ownerId));
     }
 
     public boolean isWeightHiddenFrom(UUID viewerId) {

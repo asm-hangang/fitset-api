@@ -39,10 +39,10 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     );
 
     @Query("""
-            select f from Feed f
+            select f.id from Feed f
             where f.userId = :userId and f.sharing.visibility in :visibilities
             order by f.createdAt desc, f.id desc""")
-    Slice<Feed> findPageByUserId(
+    Slice<UUID> findIdPageByUserId(
             @Param("userId") UUID userId,
             @Param("visibilities") Collection<FeedVisibility> visibilities,
             Pageable pageable
@@ -71,6 +71,12 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     }
 
     Optional<Feed> findByWorkoutId(UUID workoutId);
+
+    @Query("select f.id from Feed f where f.id in :ids")
+    List<UUID> findIdsByIdIn(@Param("ids") Collection<UUID> ids);
+
+    @Query("select f.id from Feed f where f.userId = :userId")
+    List<UUID> findIdsByUserId(@Param("userId") UUID userId);
 
     void deleteAllByUserId(UUID userId);
 }

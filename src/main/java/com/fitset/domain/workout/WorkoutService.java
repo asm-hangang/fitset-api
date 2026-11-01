@@ -22,6 +22,7 @@ import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
@@ -128,6 +129,8 @@ public class WorkoutService {
         Workout replacement = request.toWorkout(workout.getUserId(), workout.getClientId(), exercises);
 
         workout.replaceWith(replacement);
+        feedRepository.findByWorkoutId(workoutId)
+                .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
     }
 
     @Transactional
@@ -249,5 +252,6 @@ public class WorkoutService {
         feedCommentRepository.deleteAllByFeedId(feed.getId());
         feedLikeRepository.deleteAllByFeedId(feed.getId());
         feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 }

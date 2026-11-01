@@ -33,6 +33,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -67,6 +68,8 @@ class FeedServiceTest {
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
     @Mock FeedTimelineRepository feedTimelineRepository;
+    @Mock FeedCardRepository feedCardRepository;
+    @Mock FeedAuthorRepository feedAuthorRepository;
     @Mock FeedVisibilityService feedVisibilityService;
     @Mock UserReachabilityService userReachabilityService;
     @Mock ApplicationEventPublisher eventPublisher;
@@ -102,7 +105,8 @@ class FeedServiceTest {
             given(feedTimelineRepository.isReady(viewer)).willReturn(true);
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
             given(feedTimelineRepository.findFeedIds(eq(viewer), eq(0L), anyInt())).willReturn(timelineFeedIds);
-            given(feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(any())).willReturn(List.of(feeds));
+            lenient().when(feedRepository.findAllByIdIn(any())).thenReturn(List.of(feeds));
+            lenient().when(feedRepository.findIdsByIdIn(any())).thenAnswer(invocation -> List.copyOf(invocation.<Collection<UUID>>getArgument(0)));
         }
 
         private void missingTimelineRebuiltWith(List<TimelineEntry> entries, boolean finished) {
@@ -136,7 +140,7 @@ class FeedServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             timelineFeeds(List.of(feed.getId(), UUID.randomUUID()), feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
+            given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             FeedListResponse response = feedService.getFeeds(viewer, 0, 1);
@@ -144,7 +148,7 @@ class FeedServiceTest {
             assertThat(response.items()).singleElement().extracting(FeedListResponse.FeedResponse::id).isEqualTo(feed.getId());
             assertThat(response.hasNext()).isTrue();
             verify(feedTimelineRepository).findFeedIds(viewer, 0, 2);
-            verify(feedRepository).findAllByIdInOrderByCreatedAtDescIdDesc(List.of(feed.getId()));
+            verify(feedRepository).findAllByIdIn(List.of(feed.getId()));
         }
 
         @Test
@@ -159,7 +163,7 @@ class FeedServiceTest {
             timelineFeeds(likedFeed, untouchedFeed);
             given(workoutRepository.findAllByIdIn(List.of(likedWorkout.getId(), untouchedWorkout.getId())))
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
-            given(userProfileRepository.findAllByUserIdIn(Set.of(followee, viewer)))
+            given(userProfileRepository.findAllByUserIdIn(List.of(followee, viewer)))
                     .willReturn(List.of(UserProfileFixture.profile(followee), UserProfileFixture.profile(viewer)));
             given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(likedFeed.getId(), 3))));
             given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(likedFeed.getId(), 2))));
@@ -192,7 +196,7 @@ class FeedServiceTest {
                     .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
-            given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
+            given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             // when
@@ -209,6 +213,73 @@ class FeedServiceTest {
                 assertThat(muscle.muscleId()).isEqualTo(chestId);
                 assertThat(muscle.activation()).isEqualTo(100);
             });
+        }
+
+        @Test
+        @DisplayName("캐시에 카드와 작성자가 있으면 피드·기록·근육·프로필을 DB 에서 읽지 않는다")
+        void readsCachedCardsAndAuthorsWithoutDatabase() {
+            // given
+            Workout workout = FeedFixture.benchWorkout(followee);
+            Feed feed = FeedFixture.benchFeed(workout);
+            FeedCard card = FeedCard.of(feed, workout, new ExerciseMuscles(List.of()), List.of());
+            timelineFeeds(List.of(feed.getId()));
+            given(feedCardRepository.findAllByFeedIdIn(List.of(feed.getId()))).willReturn(List.of(card));
+            given(feedAuthorRepository.findAllByUserIdIn(List.of(followee)))
+                    .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
+
+            // when
+            FeedListResponse.FeedResponse item = feedService.getFeeds(viewer, 0, 20).items().getFirst();
+
+            // then
+            assertThat(item.id()).isEqualTo(feed.getId());
+            assertThat(item.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(followee));
+            verify(feedRepository, never()).findAllByIdIn(any());
+            verify(workoutRepository, never()).findAllByIdIn(any());
+            verify(userProfileRepository, never()).findAllByUserIdIn(any());
+        }
+
+        @Test
+        @DisplayName("지워진 피드는 캐시에 카드가 남아 있어도 보여주지 않는다")
+        void hidesDeletedFeedEvenIfCardIsCached() {
+            // given
+            Workout workout = FeedFixture.benchWorkout(followee);
+            Feed deleted = FeedFixture.benchFeed(workout);
+            timelineFeeds(List.of(deleted.getId()));
+            given(feedRepository.findIdsByIdIn(List.of(deleted.getId()))).willReturn(List.of());
+
+            // when
+            FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
+
+            // then
+            assertThat(response.items()).isEmpty();
+            verify(feedCardRepository, never()).findAllByFeedIdIn(List.of(deleted.getId()));
+        }
+
+        @Test
+        @DisplayName("캐시에 없는 카드·작성자만 DB 로 만들어 캐시에 채우고 타임라인 순서를 지킨다")
+        void buildsOnlyMissingCardsAndKeepsTimelineOrder() {
+            // given
+            Workout cachedWorkout = FeedFixture.benchWorkout(followee);
+            Feed cachedFeed = FeedFixture.benchFeed(cachedWorkout);
+            Workout missingWorkout = FeedFixture.benchWorkout(followee);
+            Feed missingFeed = FeedFixture.benchFeed(missingWorkout);
+            FeedCard cachedCard = FeedCard.of(cachedFeed, cachedWorkout, new ExerciseMuscles(List.of()), List.of());
+            timelineFeeds(List.of(missingFeed.getId(), cachedFeed.getId()), missingFeed);
+            given(feedCardRepository.findAllByFeedIdIn(List.of(missingFeed.getId(), cachedFeed.getId()))).willReturn(List.of(cachedCard));
+            given(workoutRepository.findAllByIdIn(List.of(missingWorkout.getId()))).willReturn(List.of(missingWorkout));
+            given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
+                    .willReturn(List.of(UserProfileFixture.profile(followee)));
+
+            // when
+            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, 0, 20).items();
+
+            // then
+            assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(missingFeed.getId(), cachedFeed.getId());
+            verify(feedRepository).findAllByIdIn(List.of(missingFeed.getId()));
+            ArgumentCaptor<List<FeedCard>> savedCards = ArgumentCaptor.captor();
+            verify(feedCardRepository).saveAllIfAbsent(savedCards.capture());
+            assertThat(savedCards.getValue()).extracting(FeedCard::feedId).containsExactly(missingFeed.getId());
+            verify(feedAuthorRepository).saveAllIfAbsent(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
         }
 
         @Test
@@ -288,14 +359,17 @@ class FeedServiceTest {
         void hidesStaleFeedsWithoutTouchingTimeline() {
             // given
             Workout keptWorkout = FeedFixture.benchWorkout(followee);
+            Workout unfollowedWorkout = FeedFixture.benchWorkout(UUID.randomUUID());
+            Workout hiddenWorkout = FeedFixture.benchWorkout(followee);
             Feed kept = FeedFixture.benchFeed(keptWorkout);
-            Feed unfollowed = FeedFixture.benchFeed(FeedFixture.benchWorkout(UUID.randomUUID()));
-            Feed hidden = FeedFixture.feedOf(FeedFixture.benchWorkout(followee), FeedVisibility.PRIVATE, false);
+            Feed unfollowed = FeedFixture.benchFeed(unfollowedWorkout);
+            Feed hidden = FeedFixture.feedOf(hiddenWorkout, FeedVisibility.PRIVATE, false);
             ReflectionTestUtils.setField(hidden, "id", UUID.randomUUID());
             UUID deletedFeedId = UUID.randomUUID();
             timelineFeeds(List.of(kept.getId(), unfollowed.getId(), hidden.getId(), deletedFeedId), kept, unfollowed, hidden);
-            given(workoutRepository.findAllByIdIn(List.of(keptWorkout.getId()))).willReturn(List.of(keptWorkout));
-            given(userProfileRepository.findAllByUserIdIn(Set.of(followee)))
+            given(workoutRepository.findAllByIdIn(List.of(keptWorkout.getId(), unfollowedWorkout.getId(), hiddenWorkout.getId())))
+                    .willReturn(List.of(keptWorkout, unfollowedWorkout, hiddenWorkout));
+            given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             // when
@@ -321,8 +395,10 @@ class FeedServiceTest {
 
         private void authorFeeds(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
             given(userReachabilityService.getReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
-            given(feedRepository.findPageByUserId(author, visibilities, pageable))
-                    .willReturn(new SliceImpl<>(List.of(feeds), pageable, hasNext));
+            List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
+            given(feedRepository.findIdPageByUserId(author, visibilities, pageable))
+                    .willReturn(new SliceImpl<>(feedIds, pageable, hasNext));
+            lenient().when(feedRepository.findAllByIdIn(feedIds)).thenReturn(List.of(feeds));
         }
 
         @Test

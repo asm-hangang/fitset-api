@@ -27,6 +27,7 @@ import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
@@ -562,6 +563,19 @@ class WorkoutServiceTest {
         }
 
         @Test
+        @DisplayName("피드가 있으면 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
+        void publishesFeedChangedWhenFeedExists() {
+            workoutExists(workout);
+            exercisesExist(newExerciseId);
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
+
+            workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
+
+            verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+        }
+
+        @Test
         @DisplayName("교체 전에 루틴과 종목이 있는지 확인한다")
         void verifiesRoutineAndExercisesBeforeReplace() {
             workoutExists(workout);
@@ -631,7 +645,7 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("피드가 있으면 알림·댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지운다")
+        @DisplayName("피드가 있으면 알림·댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
         void deletesFeedDependentsThenFeedWhenFeedExists() {
             workoutExists(workout);
             Feed feed = FeedFixture.benchFeed(workout);
@@ -646,6 +660,7 @@ class WorkoutServiceTest {
             order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
             order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
             order.verify(feedRepository).delete(feed);
+            verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
 
         @Test

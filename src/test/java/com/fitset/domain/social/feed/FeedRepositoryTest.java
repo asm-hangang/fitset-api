@@ -73,9 +73,9 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             feedOf(friend, FeedVisibility.PRIVATE);
             feedOf(stranger, FeedVisibility.PUBLIC);
 
-            Slice<Feed> page = feedRepository.findPageByUserId(friend, FeedVisibility.visibleTo(false), PageRequest.of(0, 20));
+            Slice<UUID> page = feedRepository.findIdPageByUserId(friend, FeedVisibility.visibleTo(false), PageRequest.of(0, 20));
 
-            assertThat(page.getContent()).extracting(Feed::getId).containsExactly(friendPublic);
+            assertThat(page.getContent()).containsExactly(friendPublic);
         }
 
         @Test
@@ -84,9 +84,9 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             UUID older = feedOf(me, FeedVisibility.PUBLIC);
             UUID newer = feedOf(me, FeedVisibility.PRIVATE);
 
-            Slice<Feed> page = feedRepository.findPageByUserId(me, FeedVisibility.visibleTo(true), PageRequest.of(0, 20));
+            Slice<UUID> page = feedRepository.findIdPageByUserId(me, FeedVisibility.visibleTo(true), PageRequest.of(0, 20));
 
-            assertThat(page.getContent()).extracting(Feed::getId).containsExactly(newer, older);
+            assertThat(page.getContent()).containsExactly(newer, older);
         }
     }
 
