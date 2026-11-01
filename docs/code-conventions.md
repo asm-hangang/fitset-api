@@ -21,11 +21,12 @@
 
 ```
 src/main/java/com/fitset
-├── FitsetApplication   @EnableAsync · @EnableScheduling(신고 1년 삭제) · @EnableResilientMethods
-├── api/              앱 API 진입점. 컨트롤러 22개가 평평하게
+├── FitsetApplication   @EnableAsync · @EnableResilientMethods
+├── api/              앱 API 진입점. 컨트롤러 23개가 평평하게
 │   ├── RoutineController · WorkoutController · AuthController · TestLoginController(dev 프로필) · ProfileController · BodyWeightController · OptionController
 │   │   · ExerciseController · FeedController · CommentController · FollowController · BlockController · MemberController · NotificationController
 │   │   · PushTokenController · ReportController · AppConfigController · MlModelController · MuscleRecoveryController · RankingController · ConsentController · WithdrawalController
+│   │   · InternalReportController(CronJob 이 부르는 /internal/v1/**)
 │   └── dto/          CreateRoutineRequest · UpdateRoutineRequest · CreateRoutineResponse · RoutineDetailResponse · RoutineListResponse
 │                     · CreateWorkoutRequest(toWorkout·toHeartRate·toFeed) · WorkoutDetailResponse … 앱 API 의 요청·응답 record 50개
 ├── admin/            관리자 API 진입점. 컨트롤러 7개가 평평하게
@@ -223,7 +224,8 @@ public class RoutineController {
   - **`Response` 를 돌려준다.** 응답이 없는 API 는 `void`. 생성은 `{동작}{대상}Response`(식별자만), 상세는 `{대상}DetailResponse`, 목록은 `{대상}ListResponse`(§7).
   - **변환은 DTO 가 한다.** 요청 → 엔티티는 `request.toRoutine(loginUserId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`, 조회 결과 → 응답은 `RoutineDetailResponse.of(routine, exercises)`·`CreateRoutineResponse.from(routine)`(§7). 서비스에는 `new XxxResponse(...)` 가 남지 않는다. 그래서 서비스의 private 메서드는 흐름의 한 문장을 설명하는 것(조회 키 뽑기·쿼리 고르기·조건부 조립)뿐이다.
   - **트랜잭션 경계다.** 읽기 메서드는 `@Transactional(readOnly = true)`, 쓰기 메서드는 `@Transactional`. 클래스가 아니라 메서드에 붙여 메서드를 읽을 때 경계가 함께 보이게 한다. 공유 규칙 서비스·리포지토리에는 두지 않는다.
-  - **이벤트 리스너·스케줄러도 서비스 메서드다.** 컨트롤러 대신 프레임워크가 부르는 진입점이라 같은 자리에 둔다 — `NotificationEventService.notifyFeedLiked(FeedLikedEvent event)`(`@EventListener`), `PushService.sendPushNotification`(`@Async @TransactionalEventListener`), `ReportService.notifyReportCreated`(`@TransactionalEventListener`), `AdminReportService.purgeExpiredReports`(`@Scheduled`). 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
+  - **이벤트 리스너·스케줄러도 서비스 메서드다.** 컨트롤러 대신 프레임워크가 부르는 진입점이라 같은 자리에 둔다 — `NotificationEventService.notifyFeedLiked(FeedLikedEvent event)`(`@EventListener`), `PushService.sendPushNotification`(`@Async @TransactionalEventListener`), `ReportService.notifyReportCreated`(`@TransactionalEventListener`), `AdminReportService.purgeExpiredReports`(CronJob 이 부르는 내부 API). 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
+  - **주기 작업은 `@Scheduled` 로 돌리지 않는다.** 파드마다 따로 돌아 replicas·롤링 배포에서 중복 실행되기 때문이다. 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, ALB 가 404 로 막음)로 열고, `deploy/k8s/base/cronjob.yaml` 의 CronJob(curl, `concurrencyPolicy: Forbid`)이 Service 로 한 번 부른다. 응답은 `204`.
   - **지역 변수는 의존 객체에서 가져온 값에만 둔다.** 리포지토리·공유 규칙 서비스·클라이언트 호출 결과(`followRepository.countByFolloweeId(...)`·`rankingAudienceService.audienceOf(...)`)와 그 호출을 품은 private 메서드의 결과(`getTitle(workout)`·`feedOf(feed, workout, loginUserId)`·`latestConsentsOf(userId)`)는 이름 있는 지역 변수로 먼저 받는다. 무엇을 읽었는지가 흐름이기 때문이다. 반면 지역 값만 가공하는 private 메서드(`exerciseIdsOf(routines)`·`getPageRequest(page, limit)`·`monthOf(yearMonth)`·`scaled(volume)`)·인자 없는 접근자(`request.exerciseIds()`·`exerciseMuscles.muscleIds()`)·정적 팩토리(`ImageType.fromContentType(...)`·`FeedVisibility.visibleTo(false)`)·`Instant.now()`·`new X(...)`·람다는 호출 인자에 바로 넣는다 — 이미 메서드로 이름을 붙였으니 변수로 한 번 더 이름 붙이지 않는다. 같은 값을 두 번 이상 쓰면(`exerciseIds` 로 근육 둘 읽기·`feedIds` 로 카운트 셋·`pageQuery` 의 `findPage`·`firstRank()`) 지역 변수다.
   - **메서드의 문장은 같은 높이로 적는다.** 처음 보는 사람도 "무엇을 읽고, 무엇을 확인하고, 무엇을 저장하는지" 순서만 읽히게 한다. 세부 구현은 이름을 붙여 private 메서드로 내린다.
     - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다). 요청에서 뽑는 키는 `Request` 의 메서드다(`request.exerciseIds()`).

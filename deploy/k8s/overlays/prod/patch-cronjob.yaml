@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: any
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          nodeSelector:
+            pool: prod
+          tolerations:
+            - key: workload
+              operator: Equal
+              value: prod
+              effect: NoSchedule
