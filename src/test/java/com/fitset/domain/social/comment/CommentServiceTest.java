@@ -7,11 +7,14 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.CreateCommentResponse;
 import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedReaction;
+import com.fitset.domain.social.feed.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedVisibilityService;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -93,10 +96,23 @@ class CommentServiceTest {
 
             commentService.createComment(writer, feedId, FeedFixture.commentRequest());
 
-            ArgumentCaptor<CommentCreatedEvent> captor = ArgumentCaptor.forClass(CommentCreatedEvent.class);
-            verify(eventPublisher).publishEvent(captor.capture());
-            assertThat(captor.getValue().feed()).isSameAs(feed);
-            assertThat(captor.getValue().comment().getId()).isEqualTo(commentId);
+            ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+            verify(eventPublisher, times(2)).publishEvent(captor.capture());
+            assertThat(captor.getAllValues()).first().isInstanceOfSatisfying(CommentCreatedEvent.class, event -> {
+                assertThat(event.feed()).isSameAs(feed);
+                assertThat(event.comment().getId()).isEqualTo(commentId);
+            });
+        }
+
+        @Test
+        @DisplayName("댓글 수를 하나 늘리는 이벤트를 발행한다")
+        void publishesCommentCountIncrement() {
+            feedVisible();
+            savedWithId();
+
+            commentService.createComment(writer, feedId, FeedFixture.commentRequest());
+
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, 1));
         }
 
         @Test
@@ -181,7 +197,7 @@ class CommentServiceTest {
         }
 
         @Test
-        @DisplayName("댓글 작성자가 요청하면 댓글 좋아요와 알림을 지운 다음에 댓글을 지운다")
+        @DisplayName("댓글 작성자가 요청하면 댓글 좋아요와 알림을 지운 다음에 댓글을 지우고 댓글 수를 하나 줄인다")
         void deletesLikesAndNotificationsThenCommentWhenCommenter() {
             feedExists();
             commentExists();
@@ -192,6 +208,7 @@ class CommentServiceTest {
             order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
             order.verify(notificationRepository).deleteAllByCommentId(commentId);
             order.verify(feedCommentRepository).delete(comment);
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
         }
 
         @Test

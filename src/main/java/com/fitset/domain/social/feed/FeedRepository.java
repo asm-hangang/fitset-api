@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -71,6 +72,34 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     }
 
     Optional<Feed> findByWorkoutId(UUID workoutId);
+
+    @Query("""
+            select new com.fitset.domain.social.feed.FeedReactionCount(f.id, f.likeCount, f.commentCount)
+            from Feed f
+            where f.id in :ids""")
+    List<FeedReactionCount> findReactionCountsByIdIn(@Param("ids") Collection<UUID> ids);
+
+    @Modifying
+    @Query("""
+            update Feed f
+            set f.likeCount = f.likeCount + :likeDelta, f.commentCount = f.commentCount + :commentDelta
+            where f.id = :id""")
+    void addReactionCounts(
+            @Param("id") UUID id,
+            @Param("likeDelta") long likeDelta,
+            @Param("commentDelta") long commentDelta
+    );
+
+    @Modifying
+    @Query("update Feed f set f.likeCount = :likeCount, f.commentCount = :commentCount where f.id = :id")
+    void updateReactionCounts(
+            @Param("id") UUID id,
+            @Param("likeCount") long likeCount,
+            @Param("commentCount") long commentCount
+    );
+
+    @Query("select f.id from Feed f where f.likeCount <> 0 or f.commentCount <> 0")
+    List<UUID> findIdsWithReactionCounts();
 
     @Query("select f.id from Feed f where f.id in :ids")
     List<UUID> findIdsByIdIn(@Param("ids") Collection<UUID> ids);

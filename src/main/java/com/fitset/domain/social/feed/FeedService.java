@@ -10,7 +10,6 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.social.member.UserReachabilityService;
 import com.fitset.domain.user.profile.UserProfile;
@@ -43,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class FeedService {
 
     private final FeedRepository feedRepository;
-    private final FeedCommentRepository feedCommentRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
@@ -54,6 +52,7 @@ public class FeedService {
     private final FeedCardRepository feedCardRepository;
     private final FeedAuthorRepository feedAuthorRepository;
     private final FeedVisibilityService feedVisibilityService;
+    private final FeedReactionCountService feedReactionCountService;
     private final UserReachabilityService userReachabilityService;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -68,16 +67,14 @@ public class FeedService {
         List<FeedAuthor> authors = feedAuthorsOf(authorIdsOf(cards));
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(visibleFeedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(visibleFeedIds);
+        FeedReactionCounts reactionCounts = feedReactionCountService.getReactionCounts(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
                 loginUserId,
                 cards,
                 authors,
-                likeCounts,
-                commentCounts,
+                reactionCounts,
                 likedFeedIds,
                 feedIds.hasNext());
     }
@@ -91,16 +88,14 @@ public class FeedService {
         List<FeedCard> cards = feedCardsOf(feedIds.getContent());
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(visibleFeedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(visibleFeedIds);
+        FeedReactionCounts reactionCounts = feedReactionCountService.getReactionCounts(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
                 loginUserId,
                 cards,
                 List.of(FeedAuthor.from(author)),
-                likeCounts,
-                commentCounts,
+                reactionCounts,
                 likedFeedIds,
                 feedIds.hasNext());
     }
@@ -116,13 +111,16 @@ public class FeedService {
 
         feedLikeRepository.save(new FeedLike(feedId, loginUserId));
         eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
     }
 
     @Transactional
     public void unlikeFeed(UUID loginUserId, UUID feedId) {
         feedRepository.verifyExistsById(feedId);
 
-        feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId);
+        if (feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId) > 0) {
+            eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1));
+        }
     }
 
     private List<UUID> timelineAuthorIdsOf(UUID loginUserId) {

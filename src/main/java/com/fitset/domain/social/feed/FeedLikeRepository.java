@@ -12,8 +12,6 @@ public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
 
     boolean existsByFeedIdAndUserId(UUID feedId, UUID userId);
 
-    long countByFeedId(UUID feedId);
-
     @Query("""
             select new com.fitset.domain.social.feed.FeedCount(l.feedId, count(l))
             from FeedLike l
@@ -21,10 +19,16 @@ public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
             group by l.feedId""")
     FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
 
+    @Query("select l.feedId from FeedLike l where l.userId = :userId")
+    List<UUID> findFeedIdsLikedBy(@Param("userId") UUID userId);
+
+    @Query("select distinct l.feedId from FeedLike l")
+    List<UUID> findDistinctFeedIds();
+
     @Query("select l.feedId from FeedLike l where l.userId = :userId and l.feedId in :feedIds")
     List<UUID> findFeedIdsLikedBy(@Param("userId") UUID userId, @Param("feedIds") Collection<UUID> feedIds);
 
-    void deleteByFeedIdAndUserId(UUID feedId, UUID userId);
+    long deleteByFeedIdAndUserId(UUID feedId, UUID userId);
 
     void deleteAllByFeedId(UUID feedId);
 

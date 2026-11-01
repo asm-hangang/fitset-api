@@ -12,6 +12,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 import org.jspecify.annotations.Nullable;
 
 @Entity
@@ -33,6 +34,16 @@ public class Feed extends BaseEntity {
 
     @Embedded
     private FeedSharing sharing;
+
+    @Getter(AccessLevel.NONE)
+    @ColumnDefault("0")
+    @Column(name = "like_count", nullable = false, insertable = false, updatable = false)
+    private long likeCount;
+
+    @Getter(AccessLevel.NONE)
+    @ColumnDefault("0")
+    @Column(name = "comment_count", nullable = false, insertable = false, updatable = false)
+    private long commentCount;
 
     public Feed(Workout workout, @Nullable String content, FeedSharing sharing) {
         verifyContentLength(content);

@@ -19,7 +19,6 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleRole;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.social.member.UserReachabilityService;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -35,6 +34,7 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +60,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 class FeedServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock FollowRepository followRepository;
     @Mock UserProfileRepository userProfileRepository;
@@ -71,6 +70,7 @@ class FeedServiceTest {
     @Mock FeedCardRepository feedCardRepository;
     @Mock FeedAuthorRepository feedAuthorRepository;
     @Mock FeedVisibilityService feedVisibilityService;
+    @Mock FeedReactionCountService feedReactionCountService;
     @Mock UserReachabilityService userReachabilityService;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks FeedService feedService;
@@ -83,8 +83,12 @@ class FeedServiceTest {
     }
 
     private void countsEmptyByDefault() {
-        lenient().when(feedLikeRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
-        lenient().when(feedCommentRepository.countAllByFeedIdIn(any())).thenReturn(new FeedCounts(List.of()));
+        lenient().when(feedReactionCountService.getReactionCounts(any())).thenReturn(new FeedReactionCounts(Map.of()));
+    }
+
+    private void reactionCounts(UUID feedId, long likeCount, long commentCount) {
+        given(feedReactionCountService.getReactionCounts(List.of(feedId)))
+                .willReturn(new FeedReactionCounts(Map.of(feedId, new FeedReactionCount(feedId, likeCount, commentCount))));
     }
 
     @Nested
@@ -165,8 +169,8 @@ class FeedServiceTest {
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(followee, viewer)))
                     .willReturn(List.of(UserProfileFixture.profile(followee), UserProfileFixture.profile(viewer)));
-            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(likedFeed.getId(), 3))));
-            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(likedFeed.getId(), 2))));
+            given(feedReactionCountService.getReactionCounts(feedIds)).willReturn(new FeedReactionCounts(
+                    Map.of(likedFeed.getId(), new FeedReactionCount(likedFeed.getId(), 3, 2))));
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedFeed.getId()));
 
             // when
@@ -458,8 +462,7 @@ class FeedServiceTest {
             List<UUID> feedIds = List.of(feed.getId());
             authorFeeds(viewer, List.of(FeedVisibility.PUBLIC), false, feed);
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(feedLikeRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 5))));
-            given(feedCommentRepository.countAllByFeedIdIn(feedIds)).willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 1))));
+            reactionCounts(feed.getId(), 5, 1);
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
             // when
@@ -500,6 +503,7 @@ class FeedServiceTest {
             assertThat(likeCaptor.getValue().getFeedId()).isEqualTo(feedId);
             assertThat(likeCaptor.getValue().getUserId()).isEqualTo(liker);
             verify(eventPublisher).publishEvent(new FeedLikedEvent(feed, liker));
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
         }
 
         @Test
@@ -564,13 +568,26 @@ class FeedServiceTest {
         }
 
         @Test
-        @DisplayName("피드가 있으면 내 좋아요를 지운다")
+        @DisplayName("피드가 있으면 내 좋아요를 지우고 좋아요 수를 하나 줄이는 이벤트를 발행한다")
         void deletesMyLikeWhenFeedExists() {
             given(feedRepository.existsById(feedId)).willReturn(true);
+            given(feedLikeRepository.deleteByFeedIdAndUserId(feedId, liker)).willReturn(1L);
 
             feedService.unlikeFeed(liker, feedId);
 
             verify(feedLikeRepository).deleteByFeedIdAndUserId(feedId, liker);
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1));
+        }
+
+        @Test
+        @DisplayName("누른 적이 없어 지운 좋아요가 없으면 좋아요 수를 바꾸지 않는다")
+        void doesNotPublishWhenNothingDeleted() {
+            given(feedRepository.existsById(feedId)).willReturn(true);
+            given(feedLikeRepository.deleteByFeedIdAndUserId(feedId, liker)).willReturn(0L);
+
+            feedService.unlikeFeed(liker, feedId);
+
+            verify(eventPublisher, never()).publishEvent(any());
         }
     }
 }

@@ -12,6 +12,8 @@ import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedReaction;
+import com.fitset.domain.social.feed.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
@@ -26,6 +28,7 @@ import com.fitset.global.infra.oauth.KakaoUnlinkClient;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -64,10 +67,12 @@ public class WithdrawalService {
         Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(loginUserId);
 
         List<UUID> feedIds = feedRepository.findIdsByUserId(loginUserId);
+        List<FeedReactionChangedEvent> withdrawnReactions = reactionsOf(loginUserId);
 
         deleteAllDataOf(loginUserId);
         eventPublisher.publishEvent(new FeedChangedEvent(feedIds));
         eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
+        withdrawnReactions.forEach(eventPublisher::publishEvent);
 
         user.ifPresent(this::unlinkIfKakao);
         appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
@@ -93,6 +98,15 @@ public class WithdrawalService {
         appleTokenRepository.deleteByUserId(userId);
         userConsentRepository.deleteAllByUserId(userId);
         userRepository.deleteById(userId);
+    }
+
+    private List<FeedReactionChangedEvent> reactionsOf(UUID userId) {
+        return Stream.concat(
+                        feedLikeRepository.findFeedIdsLikedBy(userId).stream()
+                                .map(feedId -> new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1)),
+                        feedCommentRepository.countAllByUserIdGroupByFeedId(userId).stream()
+                                .map(count -> new FeedReactionChangedEvent(count.feedId(), FeedReaction.COMMENT, -count.count())))
+                .toList();
     }
 
     private void unlinkIfKakao(SocialUser user) {

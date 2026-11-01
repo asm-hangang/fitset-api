@@ -6,7 +6,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.social.feed.FeedAuthor;
 import com.fitset.domain.social.feed.FeedCard;
-import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.domain.social.feed.FeedReactionCounts;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.social.feed.FeedWorkoutCard;
 import java.math.BigDecimal;
@@ -72,8 +72,7 @@ public record FeedListResponse(
             UUID viewerId,
             List<FeedCard> cards,
             List<FeedAuthor> authors,
-            FeedCounts likeCounts,
-            FeedCounts commentCounts,
+            FeedReactionCounts reactionCounts,
             List<UUID> likedFeedIds,
             boolean hasNext
     ) {
@@ -86,9 +85,9 @@ public record FeedListResponse(
                         viewerId,
                         card,
                         requireNonNull(authorByUserId.get(card.userId())),
-                        likeCounts.countOf(card.feedId()),
+                        reactionCounts.likeCountOf(card.feedId()),
                         likedFeedIdSet.contains(card.feedId()),
-                        commentCounts.countOf(card.feedId())))
+                        reactionCounts.commentCountOf(card.feedId())))
                 .toList(),
                 hasNext);
     }
