@@ -41,6 +41,7 @@ public class FollowService {
         userProfileRepository.verifyExistsByUserId(userId);
 
         followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
+        eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
     }
 
     @Transactional(readOnly = true)

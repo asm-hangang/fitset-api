@@ -20,12 +20,17 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FeedService {
@@ -38,16 +43,18 @@ public class FeedService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
+    private final FeedTimelineRepository feedTimelineRepository;
     private final FeedVisibilityService feedVisibilityService;
     private final UserReachabilityService userReachabilityService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(UUID loginUserId, int page, int limit) {
+        PageQuery pageQuery = PageQuery.of(page, limit);
+        TimelinePlan plan = prepareTimeline(loginUserId, pageQuery);
         List<UUID> authorIds = timelineAuthorIdsOf(loginUserId);
-        Slice<UUID> feedIds = feedRepository.findTimelineIdPage(
-                loginUserId, authorIds, FeedVisibility.visibleTo(false), getPageRequest(page, limit));
-        List<Feed> feeds = feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(feedIds.getContent());
+        Slice<UUID> feedIds = timelineFeedIdPageOf(loginUserId, authorIds, pageQuery, plan);
+        List<Feed> feeds = feedsOnTimelineOf(loginUserId, authorIds, feedIds.getContent());
 
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
@@ -57,9 +64,10 @@ public class FeedService {
 
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(feeds));
 
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds.getContent());
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds.getContent());
-        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, feedIds.getContent());
+        List<UUID> visibleFeedIds = feedIdsOf(feeds);
+        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(visibleFeedIds);
+        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(visibleFeedIds);
+        List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
                 loginUserId,
@@ -130,6 +138,57 @@ public class FeedService {
         return Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
     }
 
+    private TimelinePlan prepareTimeline(UUID loginUserId, PageQuery pageQuery) {
+        if (pageQuery.offset() + pageQuery.limit() >= FeedTimelineRepository.CAPACITY) {
+            return TimelinePlan.DATABASE;
+        }
+        try {
+            if (feedTimelineRepository.isReady(loginUserId)) {
+                return TimelinePlan.REDIS;
+            }
+            return TimelinePlan.rebuild(feedTimelineRepository.startRebuild(loginUserId));
+        } catch (DataAccessException e) {
+            log.warn("홈 타임라인 Redis 를 쓸 수 없어 DB 로 조회한다: {}", e.getMessage());
+            return TimelinePlan.DATABASE;
+        }
+    }
+
+    private Slice<UUID> timelineFeedIdPageOf(
+            UUID loginUserId,
+            List<UUID> authorIds,
+            PageQuery pageQuery,
+            TimelinePlan plan
+    ) {
+        if (!plan.fromRedis() || !rebuildIfPlanned(loginUserId, authorIds, plan)) {
+            return feedRepository.findTimelineIdPage(
+                    loginUserId, authorIds, FeedVisibility.visibleTo(false), pageQuery.toPageRequest());
+        }
+        List<UUID> feedIds = feedTimelineRepository.findFeedIds(loginUserId, pageQuery.offset(), pageQuery.limit() + 1);
+
+        return new SliceImpl<>(
+                feedIds.stream().limit(pageQuery.limit()).toList(),
+                pageQuery.toPageRequest(),
+                feedIds.size() > pageQuery.limit());
+    }
+
+    private boolean rebuildIfPlanned(UUID loginUserId, List<UUID> authorIds, TimelinePlan plan) {
+        String rebuildToken = plan.rebuildToken();
+        if (rebuildToken == null) {
+            return true;
+        }
+        List<TimelineEntry> entries = feedRepository.findTimelineEntries(
+                loginUserId, authorIds, FeedVisibility.visibleTo(false),
+                PageRequest.of(0, FeedTimelineRepository.CAPACITY));
+        return feedTimelineRepository.finishRebuild(loginUserId, rebuildToken, entries);
+    }
+
+    private List<Feed> feedsOnTimelineOf(UUID loginUserId, List<UUID> authorIds, List<UUID> timelineFeedIds) {
+        Set<UUID> authorIdSet = Set.copyOf(authorIds);
+        return feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(timelineFeedIds).stream()
+                .filter(feed -> feed.isOnTimelineOf(loginUserId, authorIdSet))
+                .toList();
+    }
+
     private List<FeedVisibility> visibilitiesOf(UUID loginUserId, UUID userId) {
         boolean mine = userId.equals(loginUserId);
         return FeedVisibility.visibleTo(mine);
@@ -140,7 +199,11 @@ public class FeedService {
     }
 
     private List<UUID> feedIdsOf(Slice<Feed> feeds) {
-        return feeds.getContent().stream().map(Feed::getId).toList();
+        return feedIdsOf(feeds.getContent());
+    }
+
+    private List<UUID> feedIdsOf(List<Feed> feeds) {
+        return feeds.stream().map(Feed::getId).toList();
     }
 
     private List<UUID> workoutIdsOf(List<Feed> feeds) {
@@ -155,5 +218,15 @@ public class FeedService {
 
     private Set<UUID> authorIdsOf(List<Feed> feeds) {
         return feeds.stream().map(Feed::getUserId).collect(toUnmodifiableSet());
+    }
+
+    private record TimelinePlan(@Nullable String rebuildToken, boolean fromRedis) {
+
+        static final TimelinePlan REDIS = new TimelinePlan(null, true);
+        static final TimelinePlan DATABASE = new TimelinePlan(null, false);
+
+        static TimelinePlan rebuild(String rebuildToken) {
+            return new TimelinePlan(rebuildToken, true);
+        }
     }
 }

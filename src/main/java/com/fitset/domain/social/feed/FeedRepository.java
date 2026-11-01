@@ -27,6 +27,18 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     );
 
     @Query("""
+            select new com.fitset.domain.social.feed.TimelineEntry(f.id, f.createdAt) from Feed f
+            where f.userId in :authorIds
+              and (f.userId = :userId or f.sharing.visibility in :visibilities)
+            order by f.createdAt desc, f.id desc""")
+    List<TimelineEntry> findTimelineEntries(
+            @Param("userId") UUID userId,
+            @Param("authorIds") Collection<UUID> authorIds,
+            @Param("visibilities") Collection<FeedVisibility> visibilities,
+            Pageable pageable
+    );
+
+    @Query("""
             select f from Feed f
             where f.userId = :userId and f.sharing.visibility in :visibilities
             order by f.createdAt desc, f.id desc""")

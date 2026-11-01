@@ -40,10 +40,24 @@ spring:
       port: ${REDIS_PORT:6379}
       # Redis 가 안 닿을 때 중복확인·프로필 생성이 Lettuce 기본값 60초 동안 매달리지 않게 한다.
       timeout: 2s
+      # 파이프라인(홈 피드 fan-out)은 공유 연결을 못 써서 풀이 없으면 매번 새 연결을 맺고 닫는다. 풀에서 빌린다.
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 16
+          max-idle: 16
+          min-idle: 2
 
   lifecycle:
     # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
     timeout-per-shutdown-phase: 20s
+
+  task:
+    execution:
+      # 종료 때 큐에 남은 @Async 작업(홈 피드 fan-out·푸시)을 버리지 않고 끝낸다. 파드 유예 시간(40초) 안에 들어와야 한다.
+      shutdown:
+        await-termination: true
+        await-termination-period: 15s
 
   jpa:
     open-in-view: false

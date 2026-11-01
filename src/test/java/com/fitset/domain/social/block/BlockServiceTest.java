@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.BlockListResponse;
 import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.domain.social.follow.UnfollowedEvent;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -39,6 +41,7 @@ class BlockServiceTest {
     @Mock BlockRepository blockRepository;
     @Mock FollowRepository followRepository;
     @Mock UserProfileRepository userProfileRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks BlockService blockService;
 
     private final UUID me = UUID.randomUUID();
@@ -115,6 +118,8 @@ class BlockServiceTest {
             verify(blockRepository).save(any(Block.class));
             verify(followRepository).deleteByFollowerIdAndFolloweeId(me, target);
             verify(followRepository).deleteByFollowerIdAndFolloweeId(target, me);
+            verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
+            verify(eventPublisher).publishEvent(new UnfollowedEvent(target, me));
         }
 
         @Test

@@ -9,6 +9,7 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,6 +17,58 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("피드")
 class FeedTest {
+
+    @Nested
+    @DisplayName("타임라인에 보일지 판단할 때")
+    class IsOnTimelineOf {
+
+        private final UUID owner = UUID.randomUUID();
+        private final UUID followee = UUID.randomUUID();
+
+        @Test
+        @DisplayName("팔로잉의 공개 피드는 보인다")
+        void showsFolloweePublicFeed() {
+            Feed feed = FeedFixture.benchFeed(followee, FeedVisibility.PUBLIC, false);
+
+            assertThat(feed.isOnTimelineOf(owner, Set.of(owner, followee))).isTrue();
+        }
+
+        @Test
+        @DisplayName("팔로잉의 비공개 피드는 보이지 않는다")
+        void hidesFolloweePrivateFeed() {
+            Feed feed = FeedFixture.benchFeed(followee, FeedVisibility.PRIVATE, false);
+
+            assertThat(feed.isOnTimelineOf(owner, Set.of(owner, followee))).isFalse();
+        }
+
+        @Test
+        @DisplayName("내 비공개 피드는 보인다")
+        void showsOwnPrivateFeed() {
+            Feed feed = FeedFixture.benchFeed(owner, FeedVisibility.PRIVATE, false);
+
+            assertThat(feed.isOnTimelineOf(owner, Set.of(owner))).isTrue();
+        }
+
+        @Test
+        @DisplayName("팔로우를 끊은 사용자의 피드는 공개여도 보이지 않는다")
+        void hidesUnfollowedAuthorFeed() {
+            Feed feed = FeedFixture.benchFeed(followee, FeedVisibility.PUBLIC, false);
+
+            assertThat(feed.isOnTimelineOf(owner, Set.of(owner))).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("팔로워에게 보이는지 판단할 때")
+    class IsVisibleToFollowers {
+
+        @Test
+        @DisplayName("공개 피드만 팔로워에게 보인다")
+        void onlyPublicIsVisibleToFollowers() {
+            assertThat(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false).isVisibleToFollowers()).isTrue();
+            assertThat(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, false).isVisibleToFollowers()).isFalse();
+        }
+    }
 
     @Nested
     @DisplayName("볼 수 있는지 확인할 때")

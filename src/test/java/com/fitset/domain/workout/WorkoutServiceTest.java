@@ -27,6 +27,7 @@ import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedSharing;
@@ -59,6 +60,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -84,6 +86,7 @@ class WorkoutServiceTest {
     @Mock NotificationRepository notificationRepository;
     @Mock BlockRepository blockRepository;
     @Mock UserReachabilityService userReachabilityService;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks WorkoutService workoutService;
 
     private final UUID owner = UUID.randomUUID();
@@ -393,6 +396,7 @@ class WorkoutServiceTest {
     class CreateWorkout {
 
         private final CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId);
+        private final UUID feedId = UUID.randomUUID();
 
         private void firstRequest(CreateWorkoutRequest request) {
             given(workoutRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
@@ -401,6 +405,11 @@ class WorkoutServiceTest {
                 Workout workout = invocation.getArgument(0);
                 ReflectionTestUtils.setField(workout, "id", workoutId);
                 return workout;
+            });
+            given(feedRepository.save(any())).willAnswer(invocation -> {
+                Feed feed = invocation.getArgument(0);
+                ReflectionTestUtils.setField(feed, "id", feedId);
+                return feed;
             });
         }
 
@@ -420,6 +429,16 @@ class WorkoutServiceTest {
 
             assertThat(response.workoutId()).isEqualTo(workoutId);
             verify(feedRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("피드를 만들면 팔로워 타임라인에 넣도록 피드 생성 이벤트를 발행한다")
+        void publishesFeedCreatedEvent() {
+            firstRequest(request);
+
+            workoutService.createWorkout(owner, request);
+
+            verify(eventPublisher).publishEvent(new FeedCreatedEvent(feedId));
         }
 
         @Test
