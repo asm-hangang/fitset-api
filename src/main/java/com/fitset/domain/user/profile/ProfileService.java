@@ -10,6 +10,7 @@ import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ public class ProfileService {
     private final UserProfileRepository userProfileRepository;
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
     private final NicknameReservationRepository nicknameReservationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID loginUserId) {
@@ -71,6 +73,7 @@ public class ProfileService {
                 request.workoutGoal(),
                 request.level());
         nicknameReservationRepository.release(nickname);
+        eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
     }
 
     private boolean isTaken(Nickname nickname, UUID loginUserId) {

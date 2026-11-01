@@ -10,20 +10,24 @@ import com.fitset.domain.routine.RoutineRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
+import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
 import com.fitset.domain.user.option.UserSettingRepository;
+import com.fitset.domain.user.profile.UserProfileChangedEvent;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WorkoutHeartRateRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.KakaoUnlinkClient;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,13 +56,18 @@ public class WithdrawalService {
     private final UserRepository userRepository;
     private final KakaoUnlinkClient kakaoUnlinkClient;
     private final AppleTokenClient appleTokenClient;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void withdraw(UUID loginUserId) {
         Optional<SocialUser> user = userRepository.findById(loginUserId);
         Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(loginUserId);
 
+        List<UUID> feedIds = feedRepository.findIdsByUserId(loginUserId);
+
         deleteAllDataOf(loginUserId);
+        eventPublisher.publishEvent(new FeedChangedEvent(feedIds));
+        eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
 
         user.ifPresent(this::unlinkIfKakao);
         appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));

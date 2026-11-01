@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@DisplayName("홈 피드 타임라인 fan-out")
+@DisplayName("홈 피드 타임라인·카드 캐시 (실제 커밋)")
 class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
@@ -106,6 +107,48 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
                 .andExpect(status().isNoContent());
         assertThat(feedTimelineRepository.isReady(follower)).isFalse();
+    }
+
+    @Test
+    @DisplayName("팔로워가 본 카드는 캐시되지만, 기록을 고치면 바로 새 요약이 보이고 지우면 홈 피드에서 사라진다")
+    void cardCacheFollowsUpdateAndDelete() throws Exception {
+        // given
+        UUID feedId = createWorkoutFeed();
+        UUID workoutId = feedRepository.findById(feedId).orElseThrow().getWorkoutId();
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", author)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(jsonPath("$.items[0].setCount").value(1));
+
+        // when
+        mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(author))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "routineId": null,
+                                  "startedAt": "2026-07-03T09:00:00Z",
+                                  "endedAt": "2026-07-03T10:05:00Z",
+                                  "activeDuration": 3600,
+                                  "exercises": [
+                                    { "exerciseId": "%s", "sets": [
+                                      { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 },
+                                      { "weight": 70.0, "reps": 8, "duration": 40, "rest": 90 } ] }
+                                  ]
+                                }""".formatted(bench.getId())))
+                .andExpect(status().isNoContent());
+
+        // then
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(jsonPath("$.items[0].id").value(feedId.toString()))
+                .andExpect(jsonPath("$.items[0].setCount").value(2));
+
+        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(author)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+                .andExpect(jsonPath("$.items").isEmpty());
     }
 
     private UUID createWorkoutFeed() throws Exception {

@@ -15,18 +15,21 @@ import com.fitset.domain.routine.RoutineRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
+import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
 import com.fitset.domain.user.option.UserSettingRepository;
+import com.fitset.domain.user.profile.UserProfileChangedEvent;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WorkoutHeartRateRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.KakaoUnlinkClient;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +39,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("탈퇴 서비스")
@@ -62,6 +66,7 @@ class WithdrawalServiceTest {
     @Mock UserRepository userRepository;
     @Mock KakaoUnlinkClient kakaoUnlinkClient;
     @Mock AppleTokenClient appleTokenClient;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks WithdrawalService withdrawalService;
 
     private final UUID userId = UUID.randomUUID();
@@ -95,6 +100,18 @@ class WithdrawalServiceTest {
             verify(refreshTokenRepository).deleteByUserId(userId);
             verify(userConsentRepository).deleteAllByUserId(userId);
             verify(userRepository).deleteById(userId);
+        }
+
+        @Test
+        @DisplayName("지운 피드의 카드와 작성자 캐시를 무효화하는 이벤트를 발행한다")
+        void publishesCacheInvalidationEvents() {
+            List<UUID> feedIds = List.of(UUID.randomUUID());
+            given(feedRepository.findIdsByUserId(userId)).willReturn(feedIds);
+
+            withdrawalService.withdraw(userId);
+
+            verify(eventPublisher).publishEvent(new FeedChangedEvent(feedIds));
+            verify(eventPublisher).publishEvent(new UserProfileChangedEvent(userId));
         }
 
         @Test

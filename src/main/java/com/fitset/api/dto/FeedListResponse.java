@@ -4,13 +4,11 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
-import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedAuthor;
+import com.fitset.domain.social.feed.FeedCard;
 import com.fitset.domain.social.feed.FeedCounts;
 import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.workout.Workout;
+import com.fitset.domain.social.feed.FeedWorkoutCard;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -54,8 +52,8 @@ public record FeedListResponse(
             String profileImageUrl
     ) {
 
-        public static AuthorResponse from(UserProfile profile) {
-            return new AuthorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
+        public static AuthorResponse from(FeedAuthor author) {
+            return new AuthorResponse(author.userId(), author.nickname(), author.profileImageUrl());
         }
     }
 
@@ -64,85 +62,68 @@ public record FeedListResponse(
             String name,
             int activation
     ) {
+
+        public static MuscleResponse from(FeedWorkoutCard.Muscle muscle) {
+            return new MuscleResponse(muscle.muscleId(), muscle.name(), muscle.activation());
+        }
     }
 
     public static FeedListResponse of(
             UUID viewerId,
-            List<Feed> feeds,
-            List<Workout> workouts,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
-            List<UserProfile> authors,
+            List<FeedCard> cards,
+            List<FeedAuthor> authors,
             FeedCounts likeCounts,
             FeedCounts commentCounts,
             List<UUID> likedFeedIds,
             boolean hasNext
     ) {
-        Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
-        Map<UUID, UserProfile> profileByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
+        Map<UUID, FeedAuthor> authorByUserId = authors.stream().collect(toMap(FeedAuthor::userId, identity()));
         Set<UUID> likedFeedIdSet = Set.copyOf(likedFeedIds);
 
-        return new FeedListResponse(feeds.stream()
-                .map(feed -> toFeed(
+        return new FeedListResponse(cards.stream()
+                .filter(card -> authorByUserId.containsKey(card.userId()))
+                .map(card -> toFeed(
                         viewerId,
-                        feed,
-                        requireNonNull(workoutById.get(feed.getWorkoutId())),
-                        requireNonNull(profileByUserId.get(feed.getUserId())),
-                        exerciseMuscles,
-                        muscles,
-                        likeCounts.countOf(feed.getId()),
-                        likedFeedIdSet.contains(feed.getId()),
-                        commentCounts.countOf(feed.getId())))
+                        card,
+                        requireNonNull(authorByUserId.get(card.userId())),
+                        likeCounts.countOf(card.feedId()),
+                        likedFeedIdSet.contains(card.feedId()),
+                        commentCounts.countOf(card.feedId())))
                 .toList(),
                 hasNext);
     }
 
     private static FeedResponse toFeed(
             UUID viewerId,
-            Feed feed,
-            Workout workout,
-            UserProfile author,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
+            FeedCard card,
+            FeedAuthor author,
             long likeCount,
             boolean likedByMe,
             long commentCount
     ) {
-        Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
-        boolean weightHidden = feed.isWeightHiddenFrom(viewerId);
+        FeedWorkoutCard workout = card.workout();
+        boolean weightHidden = card.isWeightHiddenFrom(viewerId);
 
         return new FeedResponse(
-                feed.getId(),
-                feed.getWorkoutId(),
+                card.feedId(),
+                workout.workoutId(),
                 AuthorResponse.from(author),
-                workout.title(exerciseMuscles, muscles),
-                feed.getContent(),
-                feed.getSharing().getVisibility(),
-                workout.getStartedAt(),
-                workout.getActiveDuration(),
-                workout.getExercises().size(),
+                workout.title(),
+                card.content(),
+                card.visibility(),
+                workout.startedAt(),
+                workout.activeDuration(),
+                workout.exerciseCount(),
                 workout.setCount(),
-                feed.getSharing().isHideWeight(),
-                feed.getSharing().isHideHeartRate(),
-                weightHidden ? null : workout.getTotalVolume(),
+                card.hideWeight(),
+                card.hideHeartRate(),
+                weightHidden ? null : workout.totalVolume(),
                 weightHidden ? null : workout.maxWeight(),
-                toMuscles(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                toMuscles(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
+                workout.primaryMuscles().stream().map(MuscleResponse::from).toList(),
+                workout.secondaryMuscles().stream().map(MuscleResponse::from).toList(),
                 likeCount,
                 likedByMe,
                 commentCount,
-                feed.getCreatedAt());
-    }
-
-    private static List<MuscleResponse> toMuscles(
-            List<MuscleCategory> muscles,
-            Map<UUID, Integer> activationByMuscleId
-    ) {
-        return muscles.stream()
-                .map(muscle -> new MuscleResponse(
-                        muscle.getId(),
-                        muscle.getName(),
-                        requireNonNull(activationByMuscleId.get(muscle.getId()))))
-                .toList();
+                card.createdAt());
     }
 }

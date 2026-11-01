@@ -32,6 +32,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +42,7 @@ class ProfileServiceTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
     @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
     @Mock NicknameReservationRepository nicknameReservationRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks ProfileService profileService;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -234,7 +236,7 @@ class ProfileServiceTest {
         }
 
         @Test
-        @DisplayName("조회한 프로필에 새 값이 적용되고 선점을 푼다")
+        @DisplayName("조회한 프로필에 새 값이 적용되고 선점을 풀고 피드 작성자 캐시 무효화 이벤트를 발행한다")
         void appliesNewValuesToProfile() {
             // given
             UserProfile profile = UserProfileFixture.profile(loginUserId);
@@ -253,6 +255,7 @@ class ProfileServiceTest {
             assertThat(profile.getWorkoutGoal()).isEqualTo(WorkoutGoal.STRENGTH);
             assertThat(profile.getLevel()).isEqualTo(Level.ADVANCED);
             verify(nicknameReservationRepository).release(newNickname);
+            verify(eventPublisher).publishEvent(new UserProfileChangedEvent(loginUserId));
         }
     }
 }

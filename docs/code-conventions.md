@@ -51,6 +51,7 @@ src/main/java/com/fitset
 │   │   ├── feed/     FeedService · FeedVisibilityService(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedDeletionService(연쇄 삭제 — 관리자 삭제·신고 처리가 함께 씀)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedRepository · FeedLikeRepository
 │   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write) · FeedTimelineRepository(Redis 홈 타임라인) · TimelineEntry · FeedCreatedEvent
+│   │   │             · FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRepository·FeedAuthorRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedCacheEventService(커밋 뒤 무효화) · FeedChangedEvent
 │   │   ├── comment/  CommentService · FeedComment · FeedCommentLike · CommentLikeCount · CommentLikeCounts · CommentCreatedEvent · CommentLikedEvent · 리포지토리
 │   │   ├── follow/   FollowService · Follow · FollowerCount · FollowerCounts · FollowedEvent · UnfollowedEvent(언팔로우·차단 — 홈 타임라인 초기화) · FollowRepository
 │   │   ├── block/    BlockService · Block · BlockRepository

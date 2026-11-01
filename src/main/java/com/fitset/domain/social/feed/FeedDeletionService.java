@@ -5,6 +5,7 @@ import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,6 +17,7 @@ public class FeedDeletionService {
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final FeedLikeRepository feedLikeRepository;
     private final NotificationRepository notificationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void deleteFeed(Feed feed) {
         notificationRepository.deleteAllByFeedId(feed.getId());
@@ -23,6 +25,7 @@ public class FeedDeletionService {
         feedCommentRepository.deleteAllByFeedId(feed.getId());
         feedLikeRepository.deleteAllByFeedId(feed.getId());
         feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 
     public void deleteComment(FeedComment comment) {
