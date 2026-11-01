@@ -467,6 +467,20 @@ CREATE TABLE IF NOT EXISTS feed_like (
     CONSTRAINT fk_feed_like_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- feed_fan_out_outbox: 새 피드를 팔로워 타임라인에 넣을 일. 피드와 같은 트랜잭션에 넣어, 커밋되면 이 일도 반드시 남는다.
+--   커밋 뒤 큐(SQS)로 보낸 다음 지우고(보내기에 실패하면 남김), 그 사이 파드가 죽어 남은 행은 CronJob 이 1분마다 다시 보낸다.
+--   잠그지 않고 고른다 — 두 번 보내도 타임라인 넣기는 같은 피드·같은 점수라 결과가 같다.
+--   idx_feed_fan_out_outbox_created_at: 10초 넘게 남은 행을 오래된 순으로 고른다.
+CREATE TABLE IF NOT EXISTS feed_fan_out_outbox (
+    id         BINARY(16)  NOT NULL,
+    feed_id    BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_feed_fan_out_outbox_feed (feed_id),
+    KEY idx_feed_fan_out_outbox_created_at (created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 -- 기기마다 FCM 토큰 한 행. 한 사용자는 기기 수만큼 가진다.
 -- uk_push_token: 한 기기의 토큰은 한 사용자에게만 붙는다. 다른 사용자로 로그인하면 그 사용자로 옮긴다.
 CREATE TABLE IF NOT EXISTS push_token (

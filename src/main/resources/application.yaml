@@ -50,6 +50,11 @@ spring:
           # 풀이 바닥나면 무한정 기다리지 않고 실패해 캐시 없이 DB 로 응답한다
           max-wait: 2s
 
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
+
   lifecycle:
     # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
     timeout-per-shutdown-phase: 20s
@@ -105,6 +110,8 @@ fitset:
     report-webhook-url: ${SLACK_REPORT_WEBHOOK_URL:}   # 신고 접수 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
   firebase:
     service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략.
+  feed-fan-out:
+    queue-url: ${FEED_FAN_OUT_QUEUE_URL:}   # 새 피드를 팔로워 타임라인에 넣는 작업 큐(SQS). 미설정 시(로컬·테스트) 큐 없이 같은 프로세스에서 바로 넣는다.
   ml-model:
     server-base-url: ${ML_SERVER_BASE_URL:}   # 최신 모델을 묻는 ml-server. 미설정 시 기동을 막는다(로컬은 application-local.yaml).
     env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다.

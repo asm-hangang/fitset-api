@@ -3,6 +3,7 @@ package com.fitset.domain.workout;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -29,6 +30,7 @@ import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
+import com.fitset.domain.social.feed.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedReactionCountService;
 import com.fitset.domain.social.feed.FeedReactionCounts;
@@ -84,6 +86,7 @@ class WorkoutServiceTest {
     @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
+    @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
@@ -439,12 +442,13 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("피드를 만들면 팔로워 타임라인에 넣도록 피드 생성 이벤트를 발행한다")
+        @DisplayName("피드를 만들면 같은 트랜잭션에 fan-out 아웃박스를 남기고 피드 생성 이벤트를 발행한다")
         void publishesFeedCreatedEvent() {
             firstRequest(request);
 
             workoutService.createWorkout(owner, request);
 
+            verify(feedFanOutOutboxRepository).save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
             verify(eventPublisher).publishEvent(new FeedCreatedEvent(feedId));
         }
 

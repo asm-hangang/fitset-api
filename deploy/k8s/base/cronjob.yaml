@@ -92,3 +92,33 @@ spec:
                   memory: 16Mi
                 limits:
                   memory: 32Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fitset-api-feed-fan-out-relay
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 50
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              args: ["-fsS", "-X", "POST", "--max-time", "45", "http://fitset-api:8080/internal/v1/feed-fan-out-relays"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi

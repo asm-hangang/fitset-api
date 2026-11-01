@@ -22,11 +22,11 @@
 ```
 src/main/java/com/fitset
 ├── FitsetApplication   @EnableAsync · @EnableResilientMethods
-├── api/              앱 API 진입점. 컨트롤러 24개가 평평하게
+├── api/              앱 API 진입점. 컨트롤러 25개가 평평하게
 │   ├── RoutineController · WorkoutController · AuthController · TestLoginController(dev 프로필) · ProfileController · BodyWeightController · OptionController
 │   │   · ExerciseController · FeedController · CommentController · FollowController · BlockController · MemberController · NotificationController
 │   │   · PushTokenController · ReportController · AppConfigController · MlModelController · MuscleRecoveryController · RankingController · ConsentController · WithdrawalController
-│   │   · InternalReportController · InternalFeedController(CronJob 이 부르는 /internal/v1/**)
+│   │   · InternalReportController · InternalFeedController · InternalFeedTimelineController(CronJob 이 부르는 /internal/v1/**)
 │   └── dto/          CreateRoutineRequest · UpdateRoutineRequest · CreateRoutineResponse · RoutineDetailResponse · RoutineListResponse
 │                     · CreateWorkoutRequest(toWorkout·toHeartRate·toFeed) · WorkoutDetailResponse … 앱 API 의 요청·응답 record 50개
 ├── admin/            관리자 API 진입점. 컨트롤러 7개가 평평하게
@@ -50,7 +50,7 @@ src/main/java/com/fitset
 │   ├── social/       AdminContentService(최근 피드·댓글 조회와 삭제 — 도메인 바로 아래)
 │   │   ├── feed/     FeedService · FeedVisibilityService(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedDeletionService(연쇄 삭제 — 관리자 삭제·신고 처리가 함께 씀)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedRepository · FeedLikeRepository
-│   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write) · FeedTimelineRepository(Redis 홈 타임라인) · TimelineEntry · FeedCreatedEvent
+│   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일) · FeedTimelineRepository(Redis 홈 타임라인) · TimelineEntry · FeedCreatedEvent
 │   │   │             · FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRepository·FeedAuthorRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedCacheEventService(커밋 뒤 무효화) · FeedChangedEvent
 │   │   │             · FeedReactionCountService(좋아요·댓글 수 write-back: 읽기 = 컬럼 + Redis 증감, 1분 반영·하루 보정) · FeedReactionDeltaRepository(Redis 증감) · FeedReactionCount(s) · FeedReaction · FeedReactionChangedEvent
 │   │   ├── comment/  CommentService · FeedComment · FeedCommentLike · CommentLikeCount · CommentLikeCounts · CommentCreatedEvent · CommentLikedEvent · 리포지토리
@@ -80,6 +80,7 @@ src/main/java/com/fitset
         ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)
         ├── media/    MediaStorageConfig · MediaStorage · MediaProperties — 썸네일을 미디어 버킷에 올리고 지운다(AWS SDK S3Client)
         ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackProperties — 5xx 와 신고 접수를 슬랙으로
+        ├── sqs/      FeedFanOutQueueConfig · FeedFanOutQueue(보내기) · FeedFanOutListener(@SqsListener 받기) · FeedFanOutQueueProperties — 홈 피드 fan-out 작업 큐(Spring Cloud AWS SQS)
         └── client/   ClientLoggingInterceptor — 외부 호출 RestClient 의 요청 로그
 ```
 

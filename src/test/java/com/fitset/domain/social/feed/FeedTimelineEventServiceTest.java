@@ -1,7 +1,11 @@
 package com.fitset.domain.social.feed;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -10,6 +14,7 @@ import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.domain.social.follow.UnfollowedEvent;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.global.infra.sqs.FeedFanOutQueue;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -20,8 +25,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("피드 타임라인 이벤트 서비스")
@@ -30,6 +38,9 @@ class FeedTimelineEventServiceTest {
     @Mock FeedTimelineRepository feedTimelineRepository;
     @Mock FeedRepository feedRepository;
     @Mock FollowRepository followRepository;
+    @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
+    @Mock FeedFanOutQueue feedFanOutQueue;
+    @Spy TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
     @InjectMocks FeedTimelineEventService feedTimelineEventService;
 
     private final UUID author = UUID.randomUUID();
@@ -53,7 +64,7 @@ class FeedTimelineEventServiceTest {
             Feed feed = savedFeed(FeedVisibility.PUBLIC);
             given(followRepository.findFollowerIdsByFolloweeId(author)).willReturn(List.of(follower));
 
-            feedTimelineEventService.fanOut(new FeedCreatedEvent(feed.getId()));
+            feedTimelineEventService.fanOut(feed.getId());
 
             verify(feedTimelineRepository).pushToAll(
                     List.of(author, follower), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
@@ -64,7 +75,7 @@ class FeedTimelineEventServiceTest {
         void pushesPrivateFeedOnlyToAuthor() {
             Feed feed = savedFeed(FeedVisibility.PRIVATE);
 
-            feedTimelineEventService.fanOut(new FeedCreatedEvent(feed.getId()));
+            feedTimelineEventService.fanOut(feed.getId());
 
             verify(feedTimelineRepository).pushToAll(
                     List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
@@ -77,9 +88,90 @@ class FeedTimelineEventServiceTest {
             UUID feedId = UUID.randomUUID();
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
-            feedTimelineEventService.fanOut(new FeedCreatedEvent(feedId));
+            feedTimelineEventService.fanOut(feedId);
 
             verify(feedTimelineRepository, never()).pushToAll(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("아웃박스의 fan-out 을 보낼 때")
+    class Relay {
+
+        @Test
+        @DisplayName("커밋 직후에는 아웃박스를 지우고 큐가 있으면 큐로 보낸다")
+        void relaysToQueueAfterCommit() {
+            UUID feedId = UUID.randomUUID();
+            given(feedFanOutQueue.isEnabled()).willReturn(true);
+
+            feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feedId));
+
+            verify(feedFanOutOutboxRepository).deleteByFeedId(feedId);
+            verify(feedFanOutQueue).send(feedId);
+            verify(feedTimelineRepository, never()).pushToAll(any(), any());
+        }
+
+        @Test
+        @DisplayName("큐가 없으면 같은 프로세스에서 바로 타임라인에 넣는다")
+        void fansOutInProcessWithoutQueue() {
+            Feed feed = savedFeed(FeedVisibility.PRIVATE);
+            given(feedFanOutQueue.isEnabled()).willReturn(false);
+
+            feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feed.getId()));
+
+            verify(feedFanOutOutboxRepository).deleteByFeedId(feed.getId());
+            verify(feedTimelineRepository).pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
+        }
+
+        @Test
+        @DisplayName("큐로 보내지 못하면 아웃박스를 지우지 않아 재전송이 다시 보낸다")
+        void keepsOutboxWhenSendFails() {
+            UUID feedId = UUID.randomUUID();
+            given(feedFanOutQueue.isEnabled()).willReturn(true);
+            willThrow(new IllegalStateException("sqs down")).given(feedFanOutQueue).send(feedId);
+
+            assertThatThrownBy(() -> feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feedId)))
+                    .isInstanceOf(IllegalStateException.class);
+
+            verify(feedFanOutOutboxRepository, never()).deleteByFeedId(any());
+        }
+
+        @Test
+        @DisplayName("10초 넘게 남은 아웃박스는 다시 보내고 지운다")
+        void relaysLeftOutboxes() {
+            FeedFanOutOutbox left = outboxWithId();
+            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(any(), any())).willReturn(List.of(left));
+            given(feedFanOutQueue.isEnabled()).willReturn(true);
+
+            feedTimelineEventService.relayLeftFanOuts();
+
+            verify(feedFanOutQueue).send(left.getFeedId());
+            verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(left.getId()));
+        }
+
+        @Test
+        @DisplayName("재전송 중 하나가 실패하면 그 앞까지 보낸 것만 지우고 나머지는 남긴다")
+        void deletesOnlyRelayedOnFailure() {
+            FeedFanOutOutbox sent = outboxWithId();
+            FeedFanOutOutbox failed = outboxWithId();
+            given(feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(any(), any())).willReturn(List.of(sent, failed));
+            given(feedFanOutQueue.isEnabled()).willReturn(true);
+            willAnswer(invocation -> {
+                if (failed.getFeedId().equals(invocation.getArgument(0))) {
+                    throw new IllegalStateException("sqs down");
+                }
+                return null;
+            }).given(feedFanOutQueue).send(any());
+
+            assertThatThrownBy(() -> feedTimelineEventService.relayLeftFanOuts()).isInstanceOf(IllegalStateException.class);
+
+            verify(feedFanOutOutboxRepository).deleteAllByIdInBatch(List.of(sent.getId()));
+        }
+
+        private FeedFanOutOutbox outboxWithId() {
+            FeedFanOutOutbox outbox = new FeedFanOutOutbox(UUID.randomUUID());
+            ReflectionTestUtils.setField(outbox, "id", UUID.randomUUID());
+            return outbox;
         }
     }
 

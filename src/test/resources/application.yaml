@@ -19,6 +19,11 @@ spring:
         type:
           preferred_instant_jdbc_type: TIMESTAMP
 
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
+
   test:
     database:
       # @DataJpaTest 가 내장 DB 로 바꾸지 않고 위 MySQL 컨테이너를 그대로 쓴다

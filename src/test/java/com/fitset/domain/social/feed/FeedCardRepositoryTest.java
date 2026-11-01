@@ -7,6 +7,7 @@ import com.fitset.domain.workout.Workout;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.config.RedisTestContainerConfig;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -93,7 +94,7 @@ class FeedCardRepositoryTest {
             feedCardRepository.saveAllIfAbsent(List.of(later));
 
             assertThat(feedCardRepository.findAllByFeedIdIn(List.of(first.feedId()))).containsExactly(first);
-            assertThat(redisTemplate.getExpire("feed-card:v1:" + first.feedId(), TimeUnit.HOURS)).isEqualTo(23);
+            assertThat(redisTemplate.getExpire("feed-card:v1:" + first.feedId(), TimeUnit.SECONDS)).isBetween(Duration.ofDays(1).minusMinutes(1).toSeconds(), Duration.ofDays(1).toSeconds());
         }
     }
 
