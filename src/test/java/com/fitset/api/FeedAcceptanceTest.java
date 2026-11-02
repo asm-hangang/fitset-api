@@ -15,7 +15,6 @@ import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedLike;
 import com.fitset.domain.social.feed.FeedReactionCountService;
 import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -162,7 +161,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID other = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
         userProfileRepository.save(UserProfileFixture.profile(other, "타인"));
-        followRepository.save(new Follow(me, other));
+        saveFollow(me, other);
         Exercise bench = saveBenchPress();
         UUID olderId = saveBenchFeed(other, bench);
         UUID newerId = saveBenchFeed(me, bench);
@@ -384,7 +383,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID friend = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(friend));
-        followRepository.save(new Follow(me, friend));
+        saveFollow(me, friend);
         Exercise bench = saveBenchPress();
         saveBenchFeed(friend, bench, FeedVisibility.PRIVATE, false);
         UUID friendPublic = saveBenchFeed(friend, bench, FeedVisibility.PUBLIC, false);
@@ -425,7 +424,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID friend = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(friend));
-        followRepository.save(new Follow(me, friend));
+        saveFollow(me, friend);
         Exercise bench = saveBenchPress();
         UUID feedId = saveBenchFeed(friend, bench, FeedVisibility.PUBLIC, true);
 
@@ -455,7 +454,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID author = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(author));
-        followRepository.save(new Follow(me, author));
+        saveFollow(me, author);
         Exercise bench = saveBenchPress();
         UUID feedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
 
@@ -486,7 +485,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(author));
         userProfileRepository.save(UserProfileFixture.profile(follower));
         userProfileRepository.save(UserProfileFixture.profile(stranger));
-        followRepository.save(new Follow(follower, author));
+        saveFollow(follower, author);
         Exercise bench = saveBenchPress();
         saveBenchFeed(author, bench, FeedVisibility.PUBLIC, false);
         saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);

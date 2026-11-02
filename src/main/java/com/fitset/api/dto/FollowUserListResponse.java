@@ -4,7 +4,6 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.social.follow.FollowerCounts;
 import com.fitset.domain.user.profile.UserProfile;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +27,6 @@ public record FollowUserListResponse(
     public static FollowUserListResponse of(
             List<UUID> userIds,
             List<UserProfile> profiles,
-            FollowerCounts followerCounts,
             List<UUID> followedUserIds,
             boolean hasNext
     ) {
@@ -39,18 +37,17 @@ public record FollowUserListResponse(
                 userIds.stream()
                         .map(userId -> toUser(
                                 requireNonNull(profileByUserId.get(userId)),
-                                followerCounts.countOf(userId),
                                 followedUserIdSet.contains(userId)))
                         .toList(),
                 hasNext);
     }
 
-    private static UserResponse toUser(UserProfile profile, long followerCount, boolean followedByMe) {
+    private static UserResponse toUser(UserProfile profile, boolean followedByMe) {
         return new UserResponse(
                 profile.getUserId(),
                 profile.getNickname().getValue(),
                 profile.getProfileImageUrl().getValue(),
-                followerCount,
+                profile.getFollowerCount(),
                 followedByMe);
     }
 }

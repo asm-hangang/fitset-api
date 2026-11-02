@@ -2,11 +2,14 @@ package com.fitset.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.report.Report;
+import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.report.ReportTargetType;
 import com.fitset.fixture.report.ReportFixture;
+import com.fitset.fixture.user.UserProfileFixture;
 import java.nio.ByteBuffer;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -41,6 +44,26 @@ class InternalAcceptanceTest extends AcceptanceTestSupport {
 
         // then
         assertThat(reportRepository.findAll()).extracting(Report::getId).containsExactly(kept.getId());
+    }
+
+    @Test
+    @DisplayName("팔로워 수를 보정하면 204 이고 follow 와 어긋난 팔로워 수가 실제 팔로우 수로 맞춰진다")
+    void reconcileFollowerCounts() throws Exception {
+        // given
+        UUID follower = UUID.randomUUID();
+        UUID followee = UUID.randomUUID();
+        userProfileRepository.save(UserProfileFixture.profile(follower, "팔로워"));
+        userProfileRepository.save(UserProfileFixture.profile(followee, "팔로이"));
+        followRepository.save(new Follow(follower, followee));
+        userProfileRepository.addFollowerCount(follower, 3);
+
+        // when
+        mockMvc.perform(put("/internal/v1/follower-counts"))
+                .andExpect(status().isNoContent());
+
+        // then
+        assertThat(userProfileRepository.getByUserId(follower).getFollowerCount()).isZero();
+        assertThat(userProfileRepository.getByUserId(followee).getFollowerCount()).isEqualTo(1);
     }
 
     private static byte[] uuidBytesOf(UUID id) {

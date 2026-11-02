@@ -5,7 +5,6 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.follow.FollowerCounts;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WeeklyStreak;
@@ -38,12 +37,11 @@ public class MemberService {
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(userId);
         WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
 
-        long followerCount = followRepository.countByFolloweeId(userId);
         long followingCount = followRepository.countByFollowerId(userId);
         boolean followedByMe = followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId);
 
         return SocialProfileResponse.of(
-                profile, workoutStartedAts.size(), weeklyStreak, followerCount, followingCount, followedByMe);
+                profile, workoutStartedAts.size(), weeklyStreak, followingCount, followedByMe);
     }
 
     @Transactional(readOnly = true)
@@ -53,21 +51,17 @@ public class MemberService {
                 nickname.strip(), loginUserId, unreachableUserIds, getPageRequest(page, limit));
 
         List<UUID> userIds = userIdsOf(profiles);
-        FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(userIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
 
-        return UserListResponse.of(userIds, profiles.getContent(), followerCounts, followedUserIds, profiles.hasNext());
+        return UserListResponse.of(profiles.getContent(), followedUserIds, profiles.hasNext());
     }
 
     @Transactional(readOnly = true)
     public UserListResponse getRecommendedUsers(UUID loginUserId, int page, int limit) {
         Set<UUID> excludedUserIds = excludedUserIdsOf(loginUserId);
-        Slice<UUID> userIds = followRepository.findRecommendedUserIds(excludedUserIds, getPageRequest(page, limit));
+        Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, getPageRequest(page, limit));
 
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds.getContent());
-        FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(userIds.getContent());
-
-        return UserListResponse.of(userIds.getContent(), profiles, followerCounts, List.of(), userIds.hasNext());
+        return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
     }
 
     private static PageRequest getPageRequest(int page, int limit) {

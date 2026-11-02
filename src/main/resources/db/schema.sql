@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS app_config (
     PRIMARY KEY (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- follower_count: 팔로워 수. 팔로우·언팔로우·차단·탈퇴 때 follow 와 같은 트랜잭션에서 함께 고치고, 하루 한 번 follow 집계로 보정한다.
+-- idx_user_profile_follower_count: 추천 사용자를 팔로워 많은 순(같으면 user_id 순)으로 읽는다.
 CREATE TABLE IF NOT EXISTS user_profile (
     id                BINARY(16)     NOT NULL,
     user_id           BINARY(16)     NOT NULL,
@@ -77,11 +79,13 @@ CREATE TABLE IF NOT EXISTS user_profile (
     height            DECIMAL(5, 1)  NOT NULL,
     workout_goal      ENUM ('HYPERTROPHY', 'STRENGTH', 'WEIGHT_LOSS', 'ENDURANCE') NOT NULL,
     level             ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED') NOT NULL,
+    follower_count    BIGINT         NOT NULL DEFAULT 0,
     created_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_profile_user (user_id),
     UNIQUE KEY uk_user_profile_nickname (nickname),
+    KEY idx_user_profile_follower_count (follower_count DESC, user_id),
     CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 

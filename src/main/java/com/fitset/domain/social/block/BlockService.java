@@ -41,8 +41,10 @@ public class BlockService {
         }
 
         blockRepository.save(new Block(loginUserId, userId));
-        followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
-        followRepository.deleteByFollowerIdAndFolloweeId(userId, loginUserId);
+        int unfollowed = followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
+        int unfollowedBy = followRepository.deleteByFollowerIdAndFolloweeId(userId, loginUserId);
+        userProfileRepository.addFollowerCount(userId, -unfollowed);
+        userProfileRepository.addFollowerCount(loginUserId, -unfollowedBy);
         eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
         eventPublisher.publishEvent(new UnfollowedEvent(userId, loginUserId));
     }

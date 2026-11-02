@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.domain.social.block.Block;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -47,11 +46,11 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("차단하면 204 이고 서로의 팔로우가 끊긴다")
+    @DisplayName("차단하면 204 이고 서로의 팔로우가 끊기며 팔로워 수도 줄어든다")
     void blockUser() throws Exception {
         // given
-        followRepository.save(new Follow(me, target));
-        followRepository.save(new Follow(target, me));
+        saveFollow(me, target);
+        saveFollow(target, me);
 
         // when
         mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target)
@@ -66,6 +65,8 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
                     assertThat(block.getBlockedId()).isEqualTo(target);
                 });
         assertThat(em.createQuery("select count(f) from Follow f", Long.class).getSingleResult()).isZero();
+        assertThat(userProfileRepository.getByUserId(me).getFollowerCount()).isZero();
+        assertThat(userProfileRepository.getByUserId(target).getFollowerCount()).isZero();
     }
 
     @Test

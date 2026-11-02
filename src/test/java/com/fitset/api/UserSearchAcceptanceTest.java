@@ -4,7 +4,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class UserSearchAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(juhan, "이주한"));
         userProfileRepository.save(UserProfileFixture.profile(juyoung, "박주영"));
         userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "최유리"));
-        followRepository.save(new Follow(me, juhan));
+        saveFollow(me, juhan);
 
         // when & then
         mockMvc.perform(get("/api/v1/users")
@@ -80,11 +79,11 @@ class UserSearchAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(known, "정하늘"));
         userProfileRepository.save(UserProfileFixture.profile(newcomer, "한지민"));
         userProfileRepository.save(UserProfileFixture.profile(alreadyFollowed, "이주한"));
-        followRepository.save(new Follow(me, alreadyFollowed));
-        followRepository.save(new Follow(known, popular));
-        followRepository.save(new Follow(newcomer, popular));
-        followRepository.save(new Follow(popular, known));
-        followRepository.save(new Follow(popular, alreadyFollowed));
+        saveFollow(me, alreadyFollowed);
+        saveFollow(known, popular);
+        saveFollow(newcomer, popular);
+        saveFollow(popular, known);
+        saveFollow(popular, alreadyFollowed);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/recommendations")
@@ -111,7 +110,7 @@ class UserSearchAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(popular, "박서준"));
         userProfileRepository.save(UserProfileFixture.profile(other, "정하늘"));
-        followRepository.save(new Follow(other, popular));
+        saveFollow(other, popular);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/recommendations")

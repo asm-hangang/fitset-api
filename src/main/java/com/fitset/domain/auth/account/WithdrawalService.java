@@ -85,6 +85,7 @@ public class WithdrawalService {
         feedCommentLikeRepository.deleteAllInvolvingUser(userId);
         feedCommentRepository.deleteAllInvolvingUser(userId);
         feedLikeRepository.deleteAllInvolvingUser(userId);
+        userProfileRepository.subtractFollowerCountOfFolloweesOf(userId);
         followRepository.deleteAllInvolvingUser(userId);
         blockRepository.deleteAllInvolvingUser(userId);
         feedRepository.deleteAllByUserId(userId);
