@@ -35,6 +35,7 @@ public record WorkoutDurationRankingResponse(
 
         return new WorkoutDurationRankingResponse(
                 IntStream.range(0, durations.items().size())
+                        .filter(index -> profileByUserId.containsKey(durations.items().get(index).userId()))
                         .mapToObj(index -> toUser(
                                 firstRank + index,
                                 requireNonNull(profileByUserId.get(durations.items().get(index).userId())),

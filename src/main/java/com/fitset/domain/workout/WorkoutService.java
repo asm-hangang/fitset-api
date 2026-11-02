@@ -136,6 +136,7 @@ public class WorkoutService {
         workout.replaceWith(replacement);
         feedRepository.findByWorkoutId(workoutId)
                 .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
+        eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
     @Transactional
@@ -146,6 +147,7 @@ public class WorkoutService {
         workout.delete();
         workoutHeartRateRepository.deleteByWorkoutId(workoutId);
         feedRepository.findByWorkoutId(workoutId).ifPresent(this::deleteFeed);
+        eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
     private @Nullable WorkoutMonth monthOf(@Nullable YearMonth yearMonth) {
@@ -242,6 +244,7 @@ public class WorkoutService {
         Feed feed = feedRepository.save(request.toFeed(workout));
         feedFanOutOutboxRepository.save(new FeedFanOutOutbox(feed.getId()));
         eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
+        eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
 
         return CreateWorkoutResponse.from(workout);
     }

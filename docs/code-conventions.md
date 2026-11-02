@@ -61,6 +61,7 @@ src/main/java/com/fitset
 │   │                 · Notification · NotificationType · PushToken · 리포지토리
 │   ├── report/       ReportService(신고 — 커밋 뒤 SlackReportNotifier 로 종류·사유·신고 ID 만) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제) · Report · ReportReason · ReportStatus · ReportTargetType · ReportRepository
 │   ├── ranking/      RankingService · RankingAudienceService(비교 대상 선택) · WorkoutVolumeRankingQueryDslRepository · WorkoutDurationRankingQueryDslRepository · RankingPeriod · RankingScope · RankingWindow · UserVolume · UserDuration
+│   │                 · RankingBoardService(Redis 랭킹 보드: 기록이 바뀐 사용자만 커밋 뒤 반영, 5분마다 재구축) · RankingBoardRepository(지금 주·달 ZSET, 없거나 장애면 DB 집계) · RankingBoard · RankingEntry · RankingStanding
 │   ├── recovery/     MuscleRecoveryService · MuscleRecovery · MuscleFatigue · ExerciseLoad · HalfLife · RecoveryCapacity · RecoveryWindow — 집계는 workout/WorkoutExerciseSetRepository
 │   ├── stats/        AdminDashboardService · DailyMetric · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod
 │   ├── appconfig/    AppConfigService · AdminAppConfigService(조회·수정 — 관리자 기준 구현) · AppConfig · AppConfigRepository

@@ -21,6 +21,7 @@ import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
 import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.domain.user.profile.UserProfileChangedEvent;
 import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.domain.workout.WorkoutChangedEvent;
 import com.fitset.domain.workout.WorkoutHeartRateRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.global.infra.oauth.AppleTokenClient;
@@ -72,6 +73,7 @@ public class WithdrawalService {
         deleteAllDataOf(loginUserId);
         eventPublisher.publishEvent(new FeedChangedEvent(feedIds));
         eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
+        eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
         withdrawnReactions.forEach(eventPublisher::publishEvent);
 
         user.ifPresent(this::unlinkIfKakao);

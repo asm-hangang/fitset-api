@@ -122,3 +122,34 @@ spec:
                   memory: 16Mi
                 limits:
                   memory: 32Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fitset-api-ranking-board-rebuild
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              args: ["-fsS", "-X", "PUT", "--max-time", "230", "http://fitset-api:8080/internal/v1/ranking-boards"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 32Mi
