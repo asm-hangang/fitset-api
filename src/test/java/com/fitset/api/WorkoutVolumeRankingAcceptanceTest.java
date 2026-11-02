@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import java.time.Instant;
@@ -136,7 +135,7 @@ class WorkoutVolumeRankingAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(ownerId, "본인"));
         userProfileRepository.save(UserProfileFixture.profile(otherId, "친구"));
         userProfileRepository.save(UserProfileFixture.profile(stranger, "모르는사람"));
-        followRepository.save(new Follow(ownerId, otherId));
+        saveFollow(ownerId, otherId);
         saveWorkoutJustNow(stranger);
         saveWorkoutJustNow(stranger);
         saveWorkoutJustNow(stranger);

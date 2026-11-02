@@ -24,6 +24,7 @@ import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
@@ -154,6 +155,12 @@ public abstract class AcceptanceTestSupport {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(jwtAuthenticationFilter, referenceDataEtagFilter)
                 .build();
+    }
+
+    /** 팔로워 수 컬럼도 함께 올려 서비스가 팔로우할 때와 같은 상태로 심는다. */
+    protected void saveFollow(UUID followerId, UUID followeeId) {
+        followRepository.save(new Follow(followerId, followeeId));
+        userProfileRepository.addFollowerCount(followeeId, 1);
     }
 
     protected String bearer(UUID userId) {

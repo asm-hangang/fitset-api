@@ -19,7 +19,6 @@ public record SocialProfileResponse(
             UserProfile profile,
             long workoutCount,
             WeeklyStreak weeklyStreak,
-            long followerCount,
             long followingCount,
             boolean followedByMe
     ) {
@@ -29,7 +28,7 @@ public record SocialProfileResponse(
                 profile.getProfileImageUrl().getValue(),
                 workoutCount,
                 weeklyStreak.weeks(),
-                followerCount,
+                profile.getFollowerCount(),
                 followingCount,
                 followedByMe);
     }

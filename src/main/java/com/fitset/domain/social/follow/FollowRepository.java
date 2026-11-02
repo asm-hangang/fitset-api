@@ -30,24 +30,6 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
             @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
             Pageable pageable);
 
-    @Query("""
-            select p.userId from UserProfile p
-            left join Follow f on f.followeeId = p.userId
-            where p.userId not in :excludedUserIds
-            group by p.userId
-            order by count(f) desc, p.userId asc""")
-    Slice<UUID> findRecommendedUserIds(
-            @Param("excludedUserIds") Collection<UUID> excludedUserIds,
-            Pageable pageable
-    );
-
-    @Query("""
-            select new com.fitset.domain.social.follow.FollowerCount(f.followeeId, count(f))
-            from Follow f
-            where f.followeeId in :userIds
-            group by f.followeeId""")
-    FollowerCounts countFollowersByUserIdIn(@Param("userIds") Collection<UUID> userIds);
-
     @Query("select f.followeeId from Follow f where f.followerId = :followerId and f.followeeId in :userIds")
     List<UUID> findFolloweeIdsFollowedBy(
             @Param("followerId") UUID followerId,
@@ -66,7 +48,9 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
     boolean existsByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
 
-    void deleteByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
+    @Modifying
+    @Query("delete from Follow f where f.followerId = :followerId and f.followeeId = :followeeId")
+    int deleteByFollowerIdAndFolloweeId(@Param("followerId") UUID followerId, @Param("followeeId") UUID followeeId);
 
     @Modifying
     @Query("delete from Follow f where f.followerId = :userId or f.followeeId = :userId")

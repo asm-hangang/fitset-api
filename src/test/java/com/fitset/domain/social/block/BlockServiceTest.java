@@ -106,18 +106,20 @@ class BlockServiceTest {
     class CreateBlock {
 
         @Test
-        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지운다")
+        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지워 지운 만큼 서로의 팔로워 수를 줄인다")
         void savesAndDeletesFollowsOnFirstBlock() {
             // given
             given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(false);
+            given(followRepository.deleteByFollowerIdAndFolloweeId(me, target)).willReturn(1);
+            given(followRepository.deleteByFollowerIdAndFolloweeId(target, me)).willReturn(0);
 
             // when
             blockService.createBlock(me, target);
 
             // then
             verify(blockRepository).save(any(Block.class));
-            verify(followRepository).deleteByFollowerIdAndFolloweeId(me, target);
-            verify(followRepository).deleteByFollowerIdAndFolloweeId(target, me);
+            verify(userProfileRepository).addFollowerCount(target, -1);
+            verify(userProfileRepository).addFollowerCount(me, 0);
             verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
             verify(eventPublisher).publishEvent(new UnfollowedEvent(target, me));
         }
