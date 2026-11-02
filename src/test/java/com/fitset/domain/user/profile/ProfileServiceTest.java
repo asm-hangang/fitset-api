@@ -19,6 +19,7 @@ import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
+import com.fitset.global.infra.slack.SlackSignupNotifier;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -43,6 +44,7 @@ class ProfileServiceTest {
     @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
     @Mock NicknameReservationRepository nicknameReservationRepository;
     @Mock ApplicationEventPublisher eventPublisher;
+    @Mock SlackSignupNotifier slackSignupNotifier;
     @InjectMocks ProfileService profileService;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -207,6 +209,20 @@ class ProfileServiceTest {
             assertThat(historyCaptor.getValue().getUserId()).isEqualTo(loginUserId);
             assertThat(historyCaptor.getValue().getWeight()).isEqualByComparingTo(weight);
             verify(nicknameReservationRepository).release(nickname);
+            verify(eventPublisher).publishEvent(new UserProfileCreatedEvent(nickname.getValue()));
+        }
+    }
+
+    @Nested
+    @DisplayName("프로필 생성이 커밋됐을 때")
+    class NotifySignedUp {
+
+        @Test
+        @DisplayName("가입한 닉네임을 슬랙으로 알린다")
+        void notifiesNickname() {
+            profileService.notifySignedUp(new UserProfileCreatedEvent("헬린이"));
+
+            verify(slackSignupNotifier).notify("헬린이");
         }
     }
 
