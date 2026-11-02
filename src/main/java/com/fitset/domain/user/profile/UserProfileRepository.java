@@ -31,10 +31,11 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
 
     @Query("""
             select p from UserProfile p
-            where p.nickname.value like concat('%', :nickname, '%') and p.userId <> :excludedUserId
+            where p.nickname.value like concat(:#{escape(#nickname)}, '%') escape :#{escapeCharacter()}
+              and p.userId <> :excludedUserId
               and p.userId not in :unreachableUserIds
             order by p.nickname.value asc, p.id asc""")
-    Slice<UserProfile> findPageByNicknameContaining(
+    Slice<UserProfile> findPageByNicknameStartingWith(
             @Param("nickname") String nickname,
             @Param("excludedUserId") UUID excludedUserId,
             @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,

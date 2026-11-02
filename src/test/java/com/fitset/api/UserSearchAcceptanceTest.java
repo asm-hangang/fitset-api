@@ -14,15 +14,16 @@ import org.springframework.http.HttpHeaders;
 class UserSearchAcceptanceTest extends AcceptanceTestSupport {
 
     @Test
-    @DisplayName("닉네임으로 검색하면 검색어가 들어간 사용자를 닉네임순으로 팔로워 수와 내 팔로우 여부와 함께 준다")
+    @DisplayName("닉네임으로 검색하면 검색어로 시작하는 사용자를 닉네임순으로 팔로워 수와 내 팔로우 여부와 함께 준다")
     void searchUsers() throws Exception {
         // given
         UUID me = UUID.randomUUID();
         UUID juhan = UUID.randomUUID();
         UUID juyoung = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
-        userProfileRepository.save(UserProfileFixture.profile(juhan, "이주한"));
-        userProfileRepository.save(UserProfileFixture.profile(juyoung, "박주영"));
+        userProfileRepository.save(UserProfileFixture.profile(juhan, "주한이"));
+        userProfileRepository.save(UserProfileFixture.profile(juyoung, "주영이"));
+        userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "이주원"));
         userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "최유리"));
         saveFollow(me, juhan);
 
@@ -32,10 +33,10 @@ class UserSearchAcceptanceTest extends AcceptanceTestSupport {
                         .param("nickname", "주"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].nickname").value("박주영"))
+                .andExpect(jsonPath("$.items[0].nickname").value("주영이"))
                 .andExpect(jsonPath("$.items[0].followerCount").value(0))
                 .andExpect(jsonPath("$.items[0].followedByMe").value(false))
-                .andExpect(jsonPath("$.items[1].nickname").value("이주한"))
+                .andExpect(jsonPath("$.items[1].nickname").value("주한이"))
                 .andExpect(jsonPath("$.items[1].followerCount").value(1))
                 .andExpect(jsonPath("$.items[1].followedByMe").value(true))
                 .andExpect(jsonPath("$.hasNext").value(false));
@@ -49,7 +50,7 @@ class UserSearchAcceptanceTest extends AcceptanceTestSupport {
 
         mockMvc.perform(get("/api/v1/users")
                         .header(HttpHeaders.AUTHORIZATION, bearer(me))
-                        .param("nickname", "진호"))
+                        .param("nickname", "김진"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
     }

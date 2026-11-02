@@ -77,7 +77,7 @@ class MemberServiceTest {
         @DisplayName("앞뒤 공백을 지운 닉네임으로 검색하고 결과가 없으면 빈 목록을 돌려준다")
         void searchesTrimmedNicknameAndReturnsEmptyWhenNone() {
             // given
-            given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
+            given(userProfileRepository.findPageByNicknameStartingWith(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
@@ -92,7 +92,7 @@ class MemberServiceTest {
         @DisplayName("검색된 사용자마다 팔로워 수와 내가 팔로우 중인지를 붙인다")
         void attachesFollowerCountAndFollowing() {
             // given
-            given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
+            given(userProfileRepository.findPageByNicknameStartingWith(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(
                             List.of(UserProfileFixture.profile(alice, "헬창러"), UserProfileFixture.profileWithFollowers(bob, "헬창왕", 7L)),
                             PageRequest.of(0, 20), true));
