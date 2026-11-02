@@ -47,7 +47,7 @@ public class MemberService {
     @Transactional(readOnly = true)
     public UserListResponse getUsers(UUID loginUserId, String nickname, int page, int limit) {
         List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
-        Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameContaining(
+        Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, getPageRequest(page, limit));
 
         List<UUID> userIds = userIdsOf(profiles);

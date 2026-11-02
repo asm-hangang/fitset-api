@@ -86,9 +86,9 @@ class MemberApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("social-user-search", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("사용자 검색")
-                        .description("닉네임에 검색어가 들어간 사용자를 닉네임순으로 조회한다. 나 자신과 나와 차단 관계인 사용자는 빠진다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 검색어가 비면 400.")
+                        .description("닉네임이 검색어로 시작하는 사용자를 닉네임순으로 조회한다. 나 자신과 나와 차단 관계인 사용자는 빠진다. 항목마다 팔로워 수와 내가 팔로우 중인지를 함께 준다. 검색어가 비면 400.")
                         .queryParameters(
-                                parameterWithName("nickname").description("닉네임 검색어 (앞뒤 공백은 떼고 부분 일치). 필수"),
+                                parameterWithName("nickname").description("닉네임 검색어 (앞뒤 공백은 떼고 앞부분 일치). 필수"),
                                 PAGE_PARAMETERS[0],
                                 PAGE_PARAMETERS[1])
                         .responseFields(FOLLOW_USER_PAGE_FIELDS)

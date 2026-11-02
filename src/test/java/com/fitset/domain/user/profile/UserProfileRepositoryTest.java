@@ -23,23 +23,33 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
 
     @Nested
     @DisplayName("닉네임으로 검색할 때")
-    class FindPageByNicknameContaining {
+    class FindPageByNicknameStartingWith {
 
         @Test
-        @DisplayName("닉네임에 검색어가 들어간 사람만 가나다순으로 온다")
-        void returnsMatchingNicknamesInOrder() {
+        @DisplayName("닉네임이 검색어로 시작하는 사람만 가나다순으로 오고 중간에 들어간 사람은 빠진다")
+        void returnsNicknamesStartingWithKeywordInOrder() {
             UUID second = UUID.randomUUID();
             UUID first = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
             userProfileRepository.save(UserProfileFixture.profile(me, "득근나"));
             userProfileRepository.save(UserProfileFixture.profile(second, "득근왕"));
-            userProfileRepository.save(UserProfileFixture.profile(first, "강득근"));
+            userProfileRepository.save(UserProfileFixture.profile(first, "득근단"));
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "강득근"));
             userProfileRepository.save(UserProfileFixture.profile(blocked, "득근맨"));
             userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "헬린이"));
 
-            assertThat(userProfileRepository.findPageByNicknameContaining("득근", me, List.of(blocked), PageRequest.of(0, 20)))
+            assertThat(userProfileRepository.findPageByNicknameStartingWith("득근", me, List.of(blocked), PageRequest.of(0, 20)))
                     .extracting(UserProfile::getUserId)
                     .containsExactly(first, second);
+        }
+
+        @Test
+        @DisplayName("검색어의 % 와 _ 는 와일드카드가 아니라 글자로 찾는다")
+        void treatsWildcardsAsLiterals() {
+            userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
+
+            assertThat(userProfileRepository.findPageByNicknameStartingWith("득_", me, List.of(), PageRequest.of(0, 20))).isEmpty();
+            assertThat(userProfileRepository.findPageByNicknameStartingWith("%근", me, List.of(), PageRequest.of(0, 20))).isEmpty();
         }
 
         @Test
@@ -48,7 +58,7 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             UUID other = UUID.randomUUID();
             userProfileRepository.save(UserProfileFixture.profile(other, "득근왕"));
 
-            assertThat(userProfileRepository.findPageByNicknameContaining("득근", me, List.of(), PageRequest.of(0, 20)))
+            assertThat(userProfileRepository.findPageByNicknameStartingWith("득근", me, List.of(), PageRequest.of(0, 20)))
                     .extracting(UserProfile::getUserId)
                     .containsExactly(other);
         }
