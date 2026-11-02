@@ -8,12 +8,14 @@ import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FollowService {
@@ -33,6 +35,7 @@ public class FollowService {
         }
 
         Follow follow = followRepository.save(new Follow(loginUserId, userId));
+        userProfileRepository.addFollowerCount(userId, 1);
         eventPublisher.publishEvent(new FollowedEvent(follow));
     }
 
@@ -40,7 +43,8 @@ public class FollowService {
     public void deleteFollow(UUID loginUserId, UUID userId) {
         userProfileRepository.verifyExistsByUserId(userId);
 
-        followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
+        int unfollowed = followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
+        userProfileRepository.addFollowerCount(userId, -unfollowed);
         eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
     }
 
@@ -54,10 +58,9 @@ public class FollowService {
 
         List<UUID> followerIds = followerIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
-        FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(followerIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followerIds);
 
-        return FollowUserListResponse.of(followerIds, profiles, followerCounts, followedUserIds, follows.hasNext());
+        return FollowUserListResponse.of(followerIds, profiles, followedUserIds, follows.hasNext());
     }
 
     @Transactional(readOnly = true)
@@ -70,10 +73,17 @@ public class FollowService {
 
         List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
-        FollowerCounts followerCounts = followRepository.countFollowersByUserIdIn(followeeIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followeeIds);
 
-        return FollowUserListResponse.of(followeeIds, profiles, followerCounts, followedUserIds, follows.hasNext());
+        return FollowUserListResponse.of(followeeIds, profiles, followedUserIds, follows.hasNext());
+    }
+
+    @Transactional
+    public void reconcileFollowerCounts() {
+        int reconciledCount = userProfileRepository.reconcileFollowerCounts();
+        if (reconciledCount > 0) {
+            log.warn("팔로워 수가 follow 와 어긋난 프로필 {}개를 맞췄다", reconciledCount);
+        }
     }
 
     private static PageRequest getPageRequest(int page, int limit) {

@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.social.block.Block;
-import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +37,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].userId").value(me.toString()))
                 .andExpect(jsonPath("$.items[0].nickname").value("김진호"));
+        expectFollowerCount(me, target, 1);
     }
 
     @Test
@@ -48,7 +48,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         UUID target = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(target));
-        followRepository.save(new Follow(me, target));
+        saveFollow(me, target);
 
         // when
         mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
@@ -59,6 +59,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.items.length()").value(1));
+        expectFollowerCount(me, target, 1);
     }
 
     @Test
@@ -76,7 +77,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         UUID target = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(target));
-        followRepository.save(new Follow(me, target));
+        saveFollow(me, target);
 
         // when
         mockMvc.perform(delete("/api/v1/users/{userId}/followers", target)
@@ -87,10 +88,11 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.items.length()").value(0));
+        expectFollowerCount(me, target, 0);
     }
 
     @Test
-    @DisplayName("팔로우한 적 없으면 그대로 204 를 응답한다")
+    @DisplayName("팔로우한 적 없으면 그대로 204 를 응답하고 팔로워 수도 그대로다")
     void unfollowUserNotFollowed() throws Exception {
         UUID me = UUID.randomUUID();
         UUID target = UUID.randomUUID();
@@ -100,6 +102,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(delete("/api/v1/users/{userId}/followers", target)
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
+        expectFollowerCount(me, target, 0);
     }
 
     @Test
@@ -114,10 +117,10 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target));
         userProfileRepository.save(UserProfileFixture.profile(older, "최유리"));
         userProfileRepository.save(UserProfileFixture.profile(newer, "박서준"));
-        followRepository.save(new Follow(older, target));
-        followRepository.save(new Follow(newer, target));
-        followRepository.save(new Follow(me, older));
-        followRepository.save(new Follow(target, older));
+        saveFollow(older, target);
+        saveFollow(newer, target);
+        saveFollow(me, older);
+        saveFollow(target, older);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
@@ -145,8 +148,8 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target));
         userProfileRepository.save(UserProfileFixture.profile(older, "최유리"));
         userProfileRepository.save(UserProfileFixture.profile(newer, "박서준"));
-        followRepository.save(new Follow(older, target));
-        followRepository.save(new Follow(newer, target));
+        saveFollow(older, target);
+        saveFollow(newer, target);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
@@ -175,9 +178,9 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(blockedByMe, "내가차단한사람"));
         userProfileRepository.save(UserProfileFixture.profile(blockingMe, "나를차단한사람"));
         userProfileRepository.save(UserProfileFixture.profile(other, "최유리"));
-        followRepository.save(new Follow(blockedByMe, target));
-        followRepository.save(new Follow(blockingMe, target));
-        followRepository.save(new Follow(other, target));
+        saveFollow(blockedByMe, target);
+        saveFollow(blockingMe, target);
+        saveFollow(other, target);
         blockRepository.save(new Block(me, blockedByMe));
         blockRepository.save(new Block(blockingMe, me));
 
@@ -201,9 +204,9 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target));
         userProfileRepository.save(UserProfileFixture.profile(older, "최유리"));
         userProfileRepository.save(UserProfileFixture.profile(newer, "박서준"));
-        followRepository.save(new Follow(target, older));
-        followRepository.save(new Follow(target, newer));
-        followRepository.save(new Follow(me, newer));
+        saveFollow(target, older);
+        saveFollow(target, newer);
+        saveFollow(me, newer);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/{userId}/followings", target)
@@ -232,9 +235,9 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(blockedByMe, "내가차단한사람"));
         userProfileRepository.save(UserProfileFixture.profile(blockingMe, "나를차단한사람"));
         userProfileRepository.save(UserProfileFixture.profile(other, "최유리"));
-        followRepository.save(new Follow(target, blockedByMe));
-        followRepository.save(new Follow(target, blockingMe));
-        followRepository.save(new Follow(target, other));
+        saveFollow(target, blockedByMe);
+        saveFollow(target, blockingMe);
+        saveFollow(target, other);
         blockRepository.save(new Block(me, blockedByMe));
         blockRepository.save(new Block(blockingMe, me));
 
@@ -244,5 +247,12 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].nickname").value("최유리"));
+    }
+
+    private void expectFollowerCount(UUID viewerId, UUID userId, long followerCount) throws Exception {
+        mockMvc.perform(get("/api/v1/users/{userId}/profile", userId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(viewerId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.followerCount").value(followerCount));
     }
 }

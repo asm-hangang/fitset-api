@@ -17,6 +17,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "user_profile", uniqueConstraints = @UniqueConstraint(name = "uk_user_profile_nickname", columnNames = "nickname"))
@@ -55,6 +56,10 @@ public class UserProfile extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Level level;
+
+    @ColumnDefault("0")
+    @Column(name = "follower_count", nullable = false, insertable = false, updatable = false)
+    private long followerCount;
 
     public UserProfile(
             UUID userId,

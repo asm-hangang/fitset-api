@@ -9,8 +9,6 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.follow.FollowerCount;
-import com.fitset.domain.social.follow.FollowerCounts;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -52,10 +50,9 @@ class MemberServiceTest {
             // given
             UUID other = UUID.randomUUID();
             given(userReachabilityService.getReachableProfile(me, other))
-                    .willReturn(UserProfileFixture.profile(other, "헬창"));
+                    .willReturn(UserProfileFixture.profileWithFollowers(other, "헬창", 12L));
             given(workoutRepository.findStartedAtByUserId(other))
                     .willReturn(List.of(Instant.parse("2026-06-17T09:00:00Z"), Instant.parse("2026-06-10T09:00:00Z")));
-            given(followRepository.countByFolloweeId(other)).willReturn(12L);
             given(followRepository.countByFollowerId(other)).willReturn(3L);
             given(followRepository.existsByFollowerIdAndFolloweeId(me, other)).willReturn(true);
 
@@ -97,10 +94,8 @@ class MemberServiceTest {
             // given
             given(userProfileRepository.findPageByNicknameContaining(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(
-                            List.of(UserProfileFixture.profile(alice, "헬창러"), UserProfileFixture.profile(bob, "헬창왕")),
+                            List.of(UserProfileFixture.profile(alice, "헬창러"), UserProfileFixture.profileWithFollowers(bob, "헬창왕", 7L)),
                             PageRequest.of(0, 20), true));
-            given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
-                    .willReturn(new FollowerCounts(List.of(new FollowerCount(bob, 7L))));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
                     .willReturn(List.of(alice));
 
@@ -129,7 +124,7 @@ class MemberServiceTest {
         @DisplayName("추천할 사용자가 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoRecommendation() {
             // given
-            given(followRepository.findRecommendedUserIds(eq(Set.of(me)), any()))
+            given(userProfileRepository.findRecommendedPage(eq(Set.of(me)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
@@ -148,7 +143,7 @@ class MemberServiceTest {
             UUID blocked = UUID.randomUUID();
             given(followRepository.findFolloweeIdsByFollowerId(me)).willReturn(List.of(followee));
             given(userReachabilityService.findUnreachableUserIds(me)).willReturn(List.of(blocked));
-            given(followRepository.findRecommendedUserIds(eq(Set.of(me, followee, blocked)), any()))
+            given(userProfileRepository.findRecommendedPage(eq(Set.of(me, followee, blocked)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
@@ -162,12 +157,10 @@ class MemberServiceTest {
         @DisplayName("리포지토리가 고른 팔로워 많은 순서를 그대로 유지하고 팔로우 여부는 모두 거짓이다")
         void keepsRepositoryOrderAndFollowingFalse() {
             // given
-            given(followRepository.findRecommendedUserIds(eq(Set.of(me)), any()))
-                    .willReturn(new SliceImpl<>(List.of(popular, newcomer), PageRequest.of(0, 20), true));
-            given(userProfileRepository.findAllByUserIdIn(List.of(popular, newcomer)))
-                    .willReturn(List.of(UserProfileFixture.profile(newcomer, "신입"), UserProfileFixture.profile(popular, "인기인")));
-            given(followRepository.countFollowersByUserIdIn(List.of(popular, newcomer)))
-                    .willReturn(new FollowerCounts(List.of(new FollowerCount(popular, 120L))));
+            given(userProfileRepository.findRecommendedPage(eq(Set.of(me)), any()))
+                    .willReturn(new SliceImpl<>(
+                            List.of(UserProfileFixture.profileWithFollowers(popular, "인기인", 120L), UserProfileFixture.profile(newcomer, "신입")),
+                            PageRequest.of(0, 20), true));
 
             // when
             UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);

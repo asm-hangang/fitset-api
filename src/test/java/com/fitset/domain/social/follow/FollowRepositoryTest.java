@@ -3,7 +3,6 @@ package com.fitset.domain.social.follow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.fixture.user.UserProfileFixture;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -70,43 +69,22 @@ class FollowRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    @DisplayName("추천 사용자를 조회할 때")
-    class FindRecommendedUserIds {
+    @DisplayName("한 팔로우를 지울 때")
+    class DeleteByFollowerIdAndFolloweeId {
 
         @Test
-        @DisplayName("제외한 사람과 프로필 없는 사람은 빠지고 팔로워 0 명도 온다")
-        void excludesExcludedAndNoProfileIncludesZeroFollowers() {
-            UUID popular = UUID.randomUUID();
-            UUID quiet = UUID.randomUUID();
-            UUID noProfile = UUID.randomUUID();
-            userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
-            userProfileRepository.save(UserProfileFixture.profile(popular, "인기인"));
-            userProfileRepository.save(UserProfileFixture.profile(quiet, "조용한사람"));
-            followRepository.save(new Follow(a, popular));
-            followRepository.save(new Follow(b, popular));
-            followRepository.save(new Follow(a, noProfile));
+        @DisplayName("지운 행 수를 돌려주고 없으면 0 이다")
+        void returnsDeletedCount() {
+            followRepository.save(new Follow(me, a));
 
-            assertThat(followRepository.findRecommendedUserIds(List.of(me), PageRequest.of(0, 20)).getContent())
-                    .containsExactly(popular, quiet);
+            assertThat(followRepository.deleteByFollowerIdAndFolloweeId(me, a)).isEqualTo(1);
+            assertThat(followRepository.deleteByFollowerIdAndFolloweeId(me, a)).isZero();
         }
     }
 
     @Nested
-    @DisplayName("고른 사람 안에서 팔로워 수와 팔로우 여부를 볼 때")
-    class CountAndFindFollowedIn {
-
-        @Test
-        @DisplayName("고른 사람별 팔로워 수를 센다")
-        void countsFollowersPerSelectedUser() {
-            followRepository.save(new Follow(me, a));
-            followRepository.save(new Follow(b, a));
-            followRepository.save(new Follow(me, b));
-
-            FollowerCounts counts = followRepository.countFollowersByUserIdIn(List.of(a));
-
-            assertThat(counts).hasSize(1);
-            assertThat(counts.countOf(a)).isEqualTo(2);
-        }
+    @DisplayName("고른 사람 안에서 팔로우 여부를 볼 때")
+    class FindFollowedIn {
 
         @Test
         @DisplayName("고른 사람 중 내가 팔로우한 사람만 준다")

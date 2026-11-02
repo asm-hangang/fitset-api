@@ -3,6 +3,7 @@ package com.fitset.domain.auth.account;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.auth.consent.UserConsentRepository;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -89,7 +91,9 @@ class WithdrawalServiceTest {
             verify(feedCommentLikeRepository).deleteAllInvolvingUser(userId);
             verify(feedCommentRepository).deleteAllInvolvingUser(userId);
             verify(feedLikeRepository).deleteAllInvolvingUser(userId);
-            verify(followRepository).deleteAllInvolvingUser(userId);
+            InOrder followOrder = inOrder(userProfileRepository, followRepository);
+            followOrder.verify(userProfileRepository).subtractFollowerCountOfFolloweesOf(userId);
+            followOrder.verify(followRepository).deleteAllInvolvingUser(userId);
             verify(blockRepository).deleteAllInvolvingUser(userId);
             verify(feedRepository).deleteAllByUserId(userId);
             verify(workoutHeartRateRepository).deleteAllByUserId(userId);

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
@@ -122,6 +123,104 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+        }
+    }
+
+    @Nested
+    @DisplayName("추천 사용자를 조회할 때")
+    class FindRecommendedPage {
+
+        @Test
+        @DisplayName("팔로워 많은 순, 같으면 사용자 id 순으로 오고 제외한 사람은 빠진다")
+        void ordersByFollowerCountThenUserId() {
+            UUID popular = UUID.fromString("f0000000-0000-0000-0000-000000000000");
+            UUID tiedSmaller = UUID.fromString("00000000-0000-0000-0000-000000000001");
+            UUID tiedLarger = UUID.fromString("00000000-0000-0000-0000-000000000002");
+            userProfileRepository.save(UserProfileFixture.profile(me, "본인"));
+            userProfileRepository.save(UserProfileFixture.profile(popular, "인기인"));
+            userProfileRepository.save(UserProfileFixture.profile(tiedSmaller, "동점작은"));
+            userProfileRepository.save(UserProfileFixture.profile(tiedLarger, "동점큰"));
+            userProfileRepository.addFollowerCount(popular, 5);
+            userProfileRepository.addFollowerCount(me, 9);
+
+            assertThat(userProfileRepository.findRecommendedPage(List.of(me), PageRequest.of(0, 20)))
+                    .extracting(UserProfile::getUserId)
+                    .containsExactly(popular, tiedSmaller, tiedLarger);
+        }
+    }
+
+    @Nested
+    @DisplayName("팔로워 수를 고칠 때")
+    class FollowerCount {
+
+        private long followerCountOf(UUID userId) {
+            em.flush();
+            em.clear();
+            return userProfileRepository.getByUserId(userId).getFollowerCount();
+        }
+
+        @Test
+        @DisplayName("새 프로필은 0 에서 시작하고 더하고 뺀 만큼 바뀐다")
+        void addsDelta() {
+            userProfileRepository.save(UserProfileFixture.profile(me));
+
+            userProfileRepository.addFollowerCount(me, 1);
+            userProfileRepository.addFollowerCount(me, 1);
+            userProfileRepository.addFollowerCount(me, -1);
+
+            assertThat(followerCountOf(me)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("읽어 둔 프로필을 고쳐 저장해도 그사이 바뀐 팔로워 수를 덮어쓰지 않는다")
+        void profileUpdateKeepsFollowerCount() {
+            userProfileRepository.saveAndFlush(UserProfileFixture.profile(me, "본인"));
+            UserProfile loaded = userProfileRepository.getByUserId(me);
+
+            userProfileRepository.addFollowerCount(me, 3);
+            loaded.apply(new Nickname("새이름"), loaded.getProfileImageUrl(), loaded.getGender(), loaded.getBirthDate(),
+                    loaded.getHeight(), loaded.getWorkoutGoal(), loaded.getLevel());
+
+            assertThat(followerCountOf(me)).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("탈퇴하는 사람이 팔로우하던 사람들만 하나씩 줄인다")
+        void subtractsFolloweesOfWithdrawingUser() {
+            UUID followee = UUID.randomUUID();
+            UUID stranger = UUID.randomUUID();
+            List.of(followee, stranger).forEach(userId -> {
+                userProfileRepository.save(UserProfileFixture.profile(userId));
+                userProfileRepository.addFollowerCount(userId, 2);
+            });
+            followRepository.save(new Follow(me, followee));
+
+            userProfileRepository.subtractFollowerCountOfFolloweesOf(me);
+
+            assertThat(followerCountOf(followee)).isEqualTo(1);
+            assertThat(followerCountOf(stranger)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("보정하면 follow 집계와 어긋난 프로필만 맞추고 그 수를 돌려준다")
+        void reconcilesOnlyMismatched() {
+            UUID drifted = UUID.randomUUID();
+            UUID stale = UUID.randomUUID();
+            UUID correct = UUID.randomUUID();
+            List.of(drifted, stale, correct).forEach(userId -> userProfileRepository.save(UserProfileFixture.profile(userId)));
+            followRepository.save(new Follow(me, drifted));
+            followRepository.save(new Follow(stale, drifted));
+            followRepository.save(new Follow(me, correct));
+            userProfileRepository.addFollowerCount(drifted, 5);
+            userProfileRepository.addFollowerCount(stale, 4);
+            userProfileRepository.addFollowerCount(correct, 1);
+
+            int reconciled = userProfileRepository.reconcileFollowerCounts();
+
+            assertThat(reconciled).isEqualTo(2);
+            assertThat(followerCountOf(drifted)).isEqualTo(2);
+            assertThat(followerCountOf(stale)).isZero();
+            assertThat(followerCountOf(correct)).isEqualTo(1);
         }
     }
 }

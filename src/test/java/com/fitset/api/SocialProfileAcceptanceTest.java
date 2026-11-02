@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
 import java.time.Instant;
@@ -31,9 +30,9 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
         Exercise bench = saveBenchPress();
         workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId()));
         workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId()));
-        followRepository.save(new Follow(me, target));
-        followRepository.save(new Follow(other, target));
-        followRepository.save(new Follow(target, other));
+        saveFollow(me, target);
+        saveFollow(other, target);
+        saveFollow(target, other);
 
         // when & then
         mockMvc.perform(get("/api/v1/users/{userId}/profile", target)

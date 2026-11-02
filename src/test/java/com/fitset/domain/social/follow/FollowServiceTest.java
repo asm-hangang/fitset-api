@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -62,6 +63,7 @@ class FollowServiceTest {
 
             // then
             verify(followRepository).save(any(Follow.class));
+            verify(userProfileRepository).addFollowerCount(target, 1);
             verify(eventPublisher).publishEvent(any(FollowedEvent.class));
         }
 
@@ -76,6 +78,7 @@ class FollowServiceTest {
 
             // then
             verify(followRepository, never()).save(any());
+            verify(userProfileRepository, never()).addFollowerCount(any(), anyLong());
             verifyNoInteractions(eventPublisher);
         }
 
@@ -124,12 +127,14 @@ class FollowServiceTest {
     class DeleteFollow {
 
         @Test
-        @DisplayName("상대가 존재하면 팔로우 관계를 지운다")
+        @DisplayName("상대가 존재하면 팔로우 관계를 지우고 지운 만큼 상대 팔로워 수를 줄인다")
         void deletesFollowWhenUserExists() {
+            given(followRepository.deleteByFollowerIdAndFolloweeId(me, target)).willReturn(1);
+
             followService.deleteFollow(me, target);
 
             verify(userProfileRepository).verifyExistsByUserId(target);
-            verify(followRepository).deleteByFollowerIdAndFolloweeId(me, target);
+            verify(userProfileRepository).addFollowerCount(target, -1);
             verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
         }
 
@@ -174,9 +179,7 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(
                             List.of(new Follow(alice, target), new Follow(bob, target)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice, bob)))
-                    .willReturn(List.of(UserProfileFixture.profile(bob, "바비"), UserProfileFixture.profile(alice, "앨리스")));
-            given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
-                    .willReturn(new FollowerCounts(List.of(new FollowerCount(alice, 3L))));
+                    .willReturn(List.of(UserProfileFixture.profile(bob, "바비"), UserProfileFixture.profileWithFollowers(alice, "앨리스", 3L)));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
                     .willReturn(List.of(bob));
 
@@ -204,8 +207,6 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(List.of(new Follow(alice, target)), PageRequest.of(0, 20), false));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice)))
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스")));
-            given(followRepository.countFollowersByUserIdIn(List.of(alice)))
-                    .willReturn(new FollowerCounts(List.of()));
 
             // when
             FollowUserListResponse response = followService.getFollowers(me, target, 0, 20);
@@ -254,9 +255,7 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(
                             List.of(new Follow(target, alice), new Follow(target, bob)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice, bob)))
-                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
-            given(followRepository.countFollowersByUserIdIn(List.of(alice, bob)))
-                    .willReturn(new FollowerCounts(List.of(new FollowerCount(bob, 5L))));
+                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profileWithFollowers(bob, "바비", 5L)));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
                     .willReturn(List.of(alice));
 
@@ -282,8 +281,6 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(List.of(new Follow(target, alice)), PageRequest.of(0, 20), false));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice)))
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스")));
-            given(followRepository.countFollowersByUserIdIn(List.of(alice)))
-                    .willReturn(new FollowerCounts(List.of()));
 
             // when
             FollowUserListResponse response = followService.getFollowings(me, target, 0, 20);
