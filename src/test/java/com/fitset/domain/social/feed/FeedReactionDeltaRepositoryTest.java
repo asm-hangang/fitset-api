@@ -145,5 +145,13 @@ class FeedReactionDeltaRepositoryTest {
             assertThat(feedReactionDeltaRepository.popTouched(10)).containsExactlyInAnyOrder(feed, other);
             assertThat(feedReactionDeltaRepository.popTouched(10)).isEmpty();
         }
+
+        @Test
+        @DisplayName("보정 대상으로 넣을 피드가 없으면 아무 일도 하지 않는다")
+        void ignoresEmptyTouch() {
+            feedReactionDeltaRepository.touchAll(List.of());
+
+            assertThat(feedReactionDeltaRepository.popTouched(10)).isEmpty();
+        }
     }
 }

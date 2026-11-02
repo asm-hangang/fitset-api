@@ -117,6 +117,9 @@ public class FeedReactionDeltaRepository {
     }
 
     public void touchAll(Collection<UUID> feedIds) {
+        if (feedIds.isEmpty()) {
+            return;
+        }
         redisTemplate.opsForSet().add(TOUCHED_KEY, feedIds.stream().map(UUID::toString).toArray(String[]::new));
     }
 
