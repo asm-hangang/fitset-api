@@ -44,6 +44,18 @@ public class WorkoutVolumeRankingQueryDslRepository {
                 rows.size() > pageQuery.limit());
     }
 
+    public List<UserVolume> findAll(RankingWindow window) {
+        return queryFactory
+                .select(workout.userId, VOLUME)
+                .from(workout)
+                .where(startedIn(window), workout.deletedAt.isNull(), weighted())
+                .groupBy(workout.userId)
+                .fetch()
+                .stream()
+                .map(this::toUserVolume)
+                .toList();
+    }
+
     public BigDecimal findVolumeOwnedBy(UUID userId, RankingWindow window) {
         return queryFactory
                 .select(VOLUME)

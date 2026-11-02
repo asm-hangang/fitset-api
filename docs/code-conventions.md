@@ -44,7 +44,7 @@ src/main/java/com/fitset
 │   │   ├── consent/  ConsentService · UserConsent · UserConsents · ConsentType · UserConsentRepository
 │   │   └── admin/    AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminAccount · AdminAccessLog · 리포지토리
 │   ├── user/         AdminUserService(사용자 목록·상세 — 하위 패키지를 가로질러 도메인 바로 아래)
-│   │   ├── profile/  ProfileService · UserProfile · Nickname · Gender · Level · WorkoutGoal · UserProfileRepository · NicknameReservationRepository(Redis 선점)
+│   │   ├── profile/  ProfileService(프로필 생성 커밋 뒤 SlackSignupNotifier 로 가입 알림) · UserProfile · Nickname · Gender · Level · WorkoutGoal · UserProfileRepository · NicknameReservationRepository(Redis 선점)
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/       AdminContentService(최근 피드·댓글 조회와 삭제 — 도메인 바로 아래)
@@ -61,6 +61,7 @@ src/main/java/com/fitset
 │   │                 · Notification · NotificationType · PushToken · 리포지토리
 │   ├── report/       ReportService(신고 — 커밋 뒤 SlackReportNotifier 로 종류·사유·신고 ID 만) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제) · Report · ReportReason · ReportStatus · ReportTargetType · ReportRepository
 │   ├── ranking/      RankingService · RankingAudienceService(비교 대상 선택) · WorkoutVolumeRankingQueryDslRepository · WorkoutDurationRankingQueryDslRepository · RankingPeriod · RankingScope · RankingWindow · UserVolume · UserDuration
+│   │                 · RankingBoardService(Redis 랭킹 보드: 기록이 바뀐 사용자만 커밋 뒤 반영, 5분마다 재구축) · RankingBoardRepository(지금 주·달 ZSET, 없거나 장애면 DB 집계) · RankingBoard · RankingEntry · RankingStanding
 │   ├── recovery/     MuscleRecoveryService · MuscleRecovery · MuscleFatigue · ExerciseLoad · HalfLife · RecoveryCapacity · RecoveryWindow — 집계는 workout/WorkoutExerciseSetRepository
 │   ├── stats/        AdminDashboardService · DailyMetric · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod
 │   ├── appconfig/    AppConfigService · AdminAppConfigService(조회·수정 — 관리자 기준 구현) · AppConfig · AppConfigRepository
@@ -79,7 +80,7 @@ src/main/java/com/fitset
         ├── firebase/ FcmConfig · FcmClient · FirebaseProperties — firebase-admin
         ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)
         ├── media/    MediaStorageConfig · MediaStorage · MediaProperties — 썸네일을 미디어 버킷에 올리고 지운다(AWS SDK S3Client)
-        ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackProperties — 5xx 와 신고 접수를 슬랙으로
+        ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackSignupNotifier · SlackProperties — 5xx·신고 접수·신규 가입을 슬랙으로
         ├── sqs/      FeedFanOutQueueConfig · FeedFanOutQueue(보내기) · FeedFanOutListener(@SqsListener 받기) · FeedFanOutQueueProperties — 홈 피드 fan-out 작업 큐(Spring Cloud AWS SQS)
         └── client/   ClientLoggingInterceptor — 외부 호출 RestClient 의 요청 로그
 ```

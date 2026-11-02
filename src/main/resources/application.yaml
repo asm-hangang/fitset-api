@@ -108,6 +108,7 @@ fitset:
   slack:
     error-webhook-url: ${SLACK_ERROR_WEBHOOK_URL:}   # 500 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
     report-webhook-url: ${SLACK_REPORT_WEBHOOK_URL:}   # 신고 접수 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
+    signup-webhook-url: ${SLACK_SIGNUP_WEBHOOK_URL:}   # 신규 가입(프로필 생성) 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
   firebase:
     service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략.
   feed-fan-out:

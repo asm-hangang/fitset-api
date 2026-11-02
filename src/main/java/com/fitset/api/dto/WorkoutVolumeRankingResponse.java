@@ -39,6 +39,7 @@ public record WorkoutVolumeRankingResponse(
 
         return new WorkoutVolumeRankingResponse(
                 IntStream.range(0, volumes.items().size())
+                        .filter(index -> profileByUserId.containsKey(volumes.items().get(index).userId()))
                         .mapToObj(index -> toUser(
                                 firstRank + index,
                                 requireNonNull(profileByUserId.get(volumes.items().get(index).userId())),

@@ -22,6 +22,7 @@ public class RankingService {
 
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
+    private final RankingBoardRepository rankingBoardRepository;
     private final UserProfileRepository userProfileRepository;
     private final RankingAudienceService rankingAudienceService;
 
@@ -37,10 +38,7 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
 
-        PaginationResponse<UserVolume> volumes = workoutVolumeRankingQueryDslRepository.findPage(
-                window,
-                audience,
-                pageQuery);
+        PaginationResponse<UserVolume> volumes = volumePageOf(window, audience, pageQuery);
 
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(volumeUserIdsOf(volumes));
 
@@ -56,15 +54,11 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
 
-        BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(loginUserId, window);
-        int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
-        if (volume == null) {
-            return MyWorkoutVolumeRankResponse.unranked(participantCount);
-        }
+        RankingStanding standing = rankingBoardRepository
+                .findStanding(RankingBoard.WORKOUT_VOLUME, window, audience, loginUserId)
+                .orElseGet(() -> volumeStandingOf(loginUserId, window, audience));
 
-        int rank = volumeRankOf(loginUserId, volume, window, audience);
-
-        return MyWorkoutVolumeRankResponse.of(rank, volume, participantCount);
+        return MyWorkoutVolumeRankResponse.from(standing);
     }
 
     @Transactional(readOnly = true)
@@ -79,10 +73,7 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
 
-        PaginationResponse<UserDuration> durations = workoutDurationRankingQueryDslRepository.findPage(
-                window,
-                audience,
-                pageQuery);
+        PaginationResponse<UserDuration> durations = durationPageOf(window, audience, pageQuery);
 
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(durationUserIdsOf(durations));
 
@@ -98,15 +89,55 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
 
+        RankingStanding standing = rankingBoardRepository
+                .findStanding(RankingBoard.WORKOUT_DURATION, window, audience, loginUserId)
+                .orElseGet(() -> durationStandingOf(loginUserId, window, audience));
+
+        return MyWorkoutDurationRankResponse.from(standing);
+    }
+
+    private PaginationResponse<UserVolume> volumePageOf(
+            RankingWindow window,
+            RankingAudience audience,
+            PageQuery pageQuery
+    ) {
+        return rankingBoardRepository.findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
+                .map(entries -> entries.map(UserVolume::from))
+                .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
+    }
+
+    private PaginationResponse<UserDuration> durationPageOf(
+            RankingWindow window,
+            RankingAudience audience,
+            PageQuery pageQuery
+    ) {
+        return rankingBoardRepository.findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
+                .map(entries -> entries.map(UserDuration::from))
+                .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
+    }
+
+    private RankingStanding volumeStandingOf(UUID loginUserId, RankingWindow window, RankingAudience audience) {
+        BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(loginUserId, window);
+        int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
+        if (volume == null) {
+            return RankingStanding.unranked(participantCount);
+        }
+
+        int aheadCount = workoutVolumeRankingQueryDslRepository.countAhead(loginUserId, volume, window, audience);
+
+        return RankingStanding.ranked(UserVolume.scoreOf(volume), aheadCount + 1, participantCount);
+    }
+
+    private RankingStanding durationStandingOf(UUID loginUserId, RankingWindow window, RankingAudience audience) {
         Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(loginUserId, window);
         int participantCount = workoutDurationRankingQueryDslRepository.countParticipants(window, audience);
         if (duration == null) {
-            return MyWorkoutDurationRankResponse.unranked(participantCount);
+            return RankingStanding.unranked(participantCount);
         }
 
-        int rank = durationRankOf(loginUserId, duration, window, audience);
+        int aheadCount = workoutDurationRankingQueryDslRepository.countAhead(loginUserId, duration, window, audience);
 
-        return new MyWorkoutDurationRankResponse(rank, duration.intValue(), participantCount);
+        return RankingStanding.ranked(duration, aheadCount + 1, participantCount);
     }
 
     private List<UUID> volumeUserIdsOf(PaginationResponse<UserVolume> volumes) {
@@ -115,13 +146,5 @@ public class RankingService {
 
     private List<UUID> durationUserIdsOf(PaginationResponse<UserDuration> durations) {
         return durations.items().stream().map(UserDuration::userId).toList();
-    }
-
-    private int volumeRankOf(UUID loginUserId, BigDecimal volume, RankingWindow window, RankingAudience audience) {
-        return workoutVolumeRankingQueryDslRepository.countAhead(loginUserId, volume, window, audience) + 1;
-    }
-
-    private int durationRankOf(UUID loginUserId, Long duration, RankingWindow window, RankingAudience audience) {
-        return workoutDurationRankingQueryDslRepository.countAhead(loginUserId, duration, window, audience) + 1;
     }
 }

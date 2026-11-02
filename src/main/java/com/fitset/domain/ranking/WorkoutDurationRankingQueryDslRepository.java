@@ -42,6 +42,18 @@ public class WorkoutDurationRankingQueryDslRepository {
                 rows.size() > pageQuery.limit());
     }
 
+    public List<UserDuration> findAll(RankingWindow window) {
+        return queryFactory
+                .select(workout.userId, DURATION)
+                .from(workout)
+                .where(startedIn(window), workout.deletedAt.isNull())
+                .groupBy(workout.userId)
+                .fetch()
+                .stream()
+                .map(this::toUserDuration)
+                .toList();
+    }
+
     public Long findDurationOwnedBy(UUID userId, RankingWindow window) {
         return queryFactory
                 .select(DURATION)

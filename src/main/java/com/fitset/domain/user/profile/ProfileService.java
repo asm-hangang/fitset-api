@@ -7,12 +7,14 @@ import com.fitset.api.dto.UpdateUserProfileRequest;
 import com.fitset.api.dto.UserProfileResponse;
 import com.fitset.domain.user.body.BodyWeightHistory;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
+import com.fitset.global.infra.slack.SlackSignupNotifier;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +24,7 @@ public class ProfileService {
     private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
     private final NicknameReservationRepository nicknameReservationRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final SlackSignupNotifier slackSignupNotifier;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID loginUserId) {
@@ -53,8 +56,14 @@ public class ProfileService {
         UserProfile newProfile = request.toProfile(loginUserId);
         UserProfile profile = userProfileRepository.save(newProfile);
         nicknameReservationRepository.release(nickname);
+        eventPublisher.publishEvent(new UserProfileCreatedEvent(nickname.getValue()));
 
         return CreateUserProfileResponse.from(profile);
+    }
+
+    @TransactionalEventListener
+    public void notifySignedUp(UserProfileCreatedEvent event) {
+        slackSignupNotifier.notify(event.nickname());
     }
 
     @Transactional
