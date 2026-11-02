@@ -3,10 +3,9 @@ spring:
     name: fitset-api
 
   datasource:
-    url: jdbc:h2:mem:fitset;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+    url: jdbc:tc:mysql:8.4.10:///fitset?TC_DAEMON=true&TC_TMPFS=/var/lib/mysql:rw
+    username: test
+    password: test
 
   jpa:
     open-in-view: false
@@ -20,6 +19,16 @@ spring:
         type:
           preferred_instant_jdbc_type: TIMESTAMP
 
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
+
+  test:
+    database:
+      # @DataJpaTest 가 내장 DB 로 바꾸지 않고 위 MySQL 컨테이너를 그대로 쓴다
+      replace: none
+
 fitset:
   media:
     base-url: https://cdn.test
@@ -27,8 +36,6 @@ fitset:
   jwt:
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
-  consent:
-    version: "2026-10-23"
   oauth:
     kakao:
       user-info-uri: https://kapi.kakao.com/v2/user/me

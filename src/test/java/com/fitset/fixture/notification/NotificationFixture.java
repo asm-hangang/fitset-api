@@ -1,6 +1,6 @@
 package com.fitset.fixture.notification;
 
-import com.fitset.notification.domain.Notification;
+import com.fitset.domain.notification.Notification;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
 

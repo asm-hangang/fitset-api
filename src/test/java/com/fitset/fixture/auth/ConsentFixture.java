@@ -1,7 +1,10 @@
 package com.fitset.fixture.auth;
 
-import com.fitset.auth.controller.dto.ConsentRequest;
-import com.fitset.auth.usecase.input.ConsentInput;
+import com.fitset.api.dto.ConsentRequest;
+import com.fitset.domain.auth.consent.ConsentType;
+import com.fitset.domain.auth.consent.UserConsent;
+import java.util.List;
+import java.util.UUID;
 
 public final class ConsentFixture {
 
@@ -9,23 +12,27 @@ public final class ConsentFixture {
 
     private ConsentFixture() {}
 
-    public static ConsentInput allAgreed() {
+    public static ConsentRequest allAgreed() {
         return allAgreed(VERSION);
     }
 
-    public static ConsentInput allAgreed(String version) {
-        return new ConsentInput(version, true, true, true, true);
+    public static ConsentRequest allAgreed(String version) {
+        return new ConsentRequest(version, true, true, true, true);
     }
 
-    public static ConsentInput requiredOnly() {
-        return new ConsentInput(VERSION, true, true, true, false);
+    public static ConsentRequest requiredOnly() {
+        return new ConsentRequest(VERSION, true, true, true, false);
     }
 
-    public static ConsentInput withoutSensitiveHealth() {
-        return new ConsentInput(VERSION, true, true, false, true);
+    public static ConsentRequest withoutSensitiveHealth() {
+        return new ConsentRequest(VERSION, true, true, false, true);
     }
 
-    public static ConsentRequest allAgreedRequest() {
-        return new ConsentRequest(VERSION, true, true, true, true);
+    public static List<UserConsent> consents(UUID userId, ConsentRequest request) {
+        return List.of(
+                new UserConsent(userId, ConsentType.AGE_OVER_14, request.ageOver14(), request.version()),
+                new UserConsent(userId, ConsentType.TERMS, request.terms(), request.version()),
+                new UserConsent(userId, ConsentType.SENSITIVE_HEALTH, request.sensitiveHealth(), request.version()),
+                new UserConsent(userId, ConsentType.ANALYTICS, request.analytics(), request.version()));
     }
 }

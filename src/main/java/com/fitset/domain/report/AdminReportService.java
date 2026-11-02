@@ -1,0 +1,75 @@
+package com.fitset.domain.report;
+
+import com.fitset.admin.dto.ReportListResponse;
+import com.fitset.admin.dto.UpdateReportRequest;
+import com.fitset.domain.social.comment.FeedCommentRepository;
+import com.fitset.domain.social.feed.FeedDeletionService;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.global.common.PageQuery;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AdminReportService {
+
+    private final ReportRepository reportRepository;
+    private final UserProfileRepository userProfileRepository;
+    private final FeedRepository feedRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedDeletionService feedDeletionService;
+
+    @Transactional(readOnly = true)
+    public ReportListResponse getReports(@Nullable ReportStatus status, int page, int limit) {
+        Slice<Report> reports = reportRepository.findPageByStatus(status, getPageRequest(page, limit));
+        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIdsOf(reports));
+
+        return ReportListResponse.of(reports, reporterProfiles);
+    }
+
+    @Transactional
+    public void updateReport(UUID reportId, UpdateReportRequest request) {
+        Report report = reportRepository.getById(reportId);
+        report.verifyReceived();
+
+        List<Report> sameTargetReports = reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
+                report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED);
+
+        sameTargetReports.forEach(sameTargetReport -> sameTargetReport.handle(request.status()));
+        if (request.status() == ReportStatus.RESOLVED) {
+            deleteTargetOf(report);
+        }
+    }
+
+    @Transactional
+    public void purgeExpiredReports() {
+        reportRepository.deleteAllByCreatedAtBefore(Report.expiredBefore(Instant.now()));
+    }
+
+    private static PageRequest getPageRequest(int page, int limit) {
+        return PageQuery.of(page, limit).toPageRequest();
+    }
+
+    private List<UUID> reporterIdsOf(Slice<Report> reports) {
+        return reports.getContent().stream().map(Report::getReporterId).toList();
+    }
+
+    private void deleteTargetOf(Report report) {
+        switch (report.getTargetType()) {
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedDeletionService::deleteFeed);
+            case COMMENT -> feedCommentRepository.findById(report.getTargetId())
+                    .ifPresent(feedDeletionService::deleteComment);
+            case USER -> {
+            }
+        }
+    }
+}

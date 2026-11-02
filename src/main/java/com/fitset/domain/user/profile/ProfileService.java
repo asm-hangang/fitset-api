@@ -1,0 +1,83 @@
+package com.fitset.domain.user.profile;
+
+import com.fitset.api.dto.CreateUserProfileRequest;
+import com.fitset.api.dto.CreateUserProfileResponse;
+import com.fitset.api.dto.NicknameAvailabilityResponse;
+import com.fitset.api.dto.UpdateUserProfileRequest;
+import com.fitset.api.dto.UserProfileResponse;
+import com.fitset.domain.user.body.BodyWeightHistory;
+import com.fitset.domain.user.body.BodyWeightHistoryRepository;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileService {
+
+    private final UserProfileRepository userProfileRepository;
+    private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
+    private final NicknameReservationRepository nicknameReservationRepository;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional(readOnly = true)
+    public UserProfileResponse getProfile(UUID loginUserId) {
+        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
+
+        return UserProfileResponse.from(profile);
+    }
+
+    @Transactional(readOnly = true)
+    public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
+        Nickname candidate = new Nickname(nickname);
+        if (isTaken(candidate, loginUserId)) {
+            return NicknameAvailabilityResponse.of(false);
+        }
+
+        nicknameReservationRepository.reserve(candidate, loginUserId);
+
+        return NicknameAvailabilityResponse.of(true);
+    }
+
+    @Transactional
+    public CreateUserProfileResponse createProfile(UUID loginUserId, CreateUserProfileRequest request) {
+        userProfileRepository.verifyMyProfileNotExists(loginUserId);
+        Nickname nickname = request.toNickname();
+        userProfileRepository.verifyNicknameNotTaken(nickname, loginUserId);
+        nicknameReservationRepository.verifyNotReservedByOther(nickname, loginUserId);
+
+        bodyWeightHistoryRepository.save(new BodyWeightHistory(loginUserId, request.weight(), Instant.now()));
+        UserProfile newProfile = request.toProfile(loginUserId);
+        UserProfile profile = userProfileRepository.save(newProfile);
+        nicknameReservationRepository.release(nickname);
+
+        return CreateUserProfileResponse.from(profile);
+    }
+
+    @Transactional
+    public void updateProfile(UUID loginUserId, UpdateUserProfileRequest request) {
+        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
+        Nickname nickname = request.toNickname();
+        userProfileRepository.verifyNicknameNotTaken(nickname, loginUserId);
+        nicknameReservationRepository.verifyNotReservedByOther(nickname, loginUserId);
+
+        profile.apply(
+                nickname,
+                request.toProfileImageUrl(),
+                request.gender(),
+                request.birthDate(),
+                request.height(),
+                request.workoutGoal(),
+                request.level());
+        nicknameReservationRepository.release(nickname);
+        eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
+    }
+
+    private boolean isTaken(Nickname nickname, UUID loginUserId) {
+        return userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)
+                || nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, loginUserId);
+    }
+}

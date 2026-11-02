@@ -1,6 +1,6 @@
 package com.fitset.fixture.auth;
 
-import com.fitset.auth.domain.AdminAccount;
+import com.fitset.domain.auth.admin.AdminAccount;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 

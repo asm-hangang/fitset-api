@@ -33,9 +33,38 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
+  data:
+    redis:
+      # 닉네임 중복확인 뒤 10분 선점을 담는 만료 키 저장소. dev 는 클러스터 안 redis Service, prod 는 ElastiCache, 로컬·테스트는 localhost(테스트는 컨테이너가 덮어쓴다).
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Redis 가 안 닿을 때 중복확인·프로필 생성이 Lettuce 기본값 60초 동안 매달리지 않게 한다.
+      timeout: 2s
+      # 파이프라인(홈 피드 fan-out·피드 카드 캐시)은 공유 연결을 못 써서 풀이 없으면 매번 새 연결을 맺고 닫는다. 풀에서 빌린다.
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 16
+          max-idle: 16
+          min-idle: 2
+          # 풀이 바닥나면 무한정 기다리지 않고 실패해 캐시 없이 DB 로 응답한다
+          max-wait: 2s
+
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
+
   lifecycle:
     # graceful 종료를 기다리는 상한. 오케스트레이터의 유예 시간보다 짧아야 강제 종료로 넘어가지 않는다.
     timeout-per-shutdown-phase: 20s
+
+  task:
+    execution:
+      # 종료 때 큐에 남은 @Async 작업(홈 피드 fan-out·푸시)을 버리지 않고 끝낸다. 파드 유예 시간(40초) 안에 들어와야 한다.
+      shutdown:
+        await-termination: true
+        await-termination-period: 15s
 
   jpa:
     open-in-view: false
@@ -60,9 +89,6 @@ fitset:
     key-id: ${JWT_KEY_ID:}
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
-  consent:
-    # 가입 동의 화면(이용약관·처리방침) 버전. 약관이 바뀌면 올린다 — 이 버전에 동의한 기록이 없는 사용자는 로그인 응답에 consentRequired 가 붙는다.
-    version: "2026-10-23"
   oauth:
     kakao:
       user-info-uri: https://kapi.kakao.com/v2/user/me
@@ -84,6 +110,8 @@ fitset:
     report-webhook-url: ${SLACK_REPORT_WEBHOOK_URL:}   # 신고 접수 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
   firebase:
     service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략.
+  feed-fan-out:
+    queue-url: ${FEED_FAN_OUT_QUEUE_URL:}   # 새 피드를 팔로워 타임라인에 넣는 작업 큐(SQS). 미설정 시(로컬·테스트) 큐 없이 같은 프로세스에서 바로 넣는다.
   ml-model:
     server-base-url: ${ML_SERVER_BASE_URL:}   # 최신 모델을 묻는 ml-server. 미설정 시 기동을 막는다(로컬은 application-local.yaml).
     env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다.

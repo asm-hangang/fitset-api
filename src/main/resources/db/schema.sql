@@ -45,14 +45,15 @@ CREATE TABLE IF NOT EXISTS admin_access_log (
     method     VARCHAR(10)  NOT NULL,
     uri        VARCHAR(500) NOT NULL,
     status     INT          NOT NULL,
+    ip_address VARCHAR(45)  NULL,
     created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_admin_access_log_admin_created (admin_id, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 앱 설정 한 행. 관리자 API 로만 바꾸고(배포 없이), 행이 없으면 최소 버전 0.0.0 으로 본다.
--- 약관 판(fitset.consent.version)은 서버 검증과 묶여야 해서 여기 두지 않고 application.yaml 에 둔다.
+-- 앱 설정 한 행. 관리자 API 로만 바꾸고(배포 없이), 행이 없으면 최소 버전 0.0.0·동의 화면 버전 2026-10-23 으로 본다.
+-- consent_version: 가입 동의 화면(이용약관·처리방침) 버전. 앱이 보낸 동의 버전이 이와 다르면 409, 이 버전으로 동의한 기록이 없으면 다시 동의해야 한다.
 CREATE TABLE IF NOT EXISTS app_config (
     id                  BINARY(16)   NOT NULL,
     android_min_version VARCHAR(20)  NOT NULL,
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS app_config (
     android_store_url   VARCHAR(500),
     ios_store_url       VARCHAR(500),
     update_message      VARCHAR(200) NOT NULL,
+    consent_version     VARCHAR(20)  NOT NULL,
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id)
@@ -79,6 +81,7 @@ CREATE TABLE IF NOT EXISTS user_profile (
     updated_at        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_profile_user (user_id),
+    UNIQUE KEY uk_user_profile_nickname (nickname),
     CONSTRAINT fk_user_profile_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -336,7 +339,8 @@ CREATE TABLE IF NOT EXISTS workout_exercise_history (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록을 조인 없이 한 인덱스로 찾으려고 둔다.
--- one_rep_max 는 weight/reps 를 Epley 공식으로 환산한 추정치다. 종목 유형별 기록 조회가 인덱스를 타도록 셋을 나눠 건다.
+-- record_value 는 종목 유형대로 최고 기록을 비교할 값이다(중량·횟수=Epley 1RM, 맨몸=reps, 시간=duration). 0 이하이거나 없으면 NULL.
+--   세트를 저장할 때 엔티티가 계산해 넣는다. 종목 유형은 바꾸지 않으므로 다시 계산할 일이 없다.
 -- weight/reps/duration 은 그 종목에 해당하는 것만 채운다. 비워 둔 것과 0 을 기록한 것은 다르다.
 CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     id                  BINARY(16)   NOT NULL,
@@ -348,13 +352,11 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_history (
     reps                INTEGER,
     duration    INTEGER,
     rest        INTEGER      NOT NULL,
-    one_rep_max DECIMAL(10,2),
+    record_value DECIMAL(10,2),
     created_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at          DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY idx_workout_exercise_set_history_one_rep_max (user_id, exercise_id, one_rep_max),
-    KEY idx_workout_exercise_set_history_reps (user_id, exercise_id, reps),
-    KEY idx_workout_exercise_set_history_duration (user_id, exercise_id, duration),
+    KEY idx_workout_exercise_set_history_record (user_id, exercise_id, record_value),
     CONSTRAINT fk_workout_exercise_set_history_parent FOREIGN KEY (workout_exercise_history_id) REFERENCES workout_exercise_history (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -387,6 +389,11 @@ CREATE TABLE IF NOT EXISTS workout_heart_rate (
 --   팔로잉이 많으면 후보가 수만 개라 후보마다 행을 읽으면 그만큼 느려진다.
 --   created_at 단독 인덱스는 두지 않는다. 있으면 옵티마이저가 LIMIT 를 보고 홈 피드를 그 인덱스 역순 스캔으로 풀어,
 --   팔로잉의 글이 오래됐으면 맞는 글이 나올 때까지 피드 전체를 읽는다. 관리자 피드 목록(전체 최신순)은 정렬을 감수한다.
+-- like_count·comment_count: 좋아요·댓글 수. 요청마다 COUNT 하지 않도록 둔다(카운터 write-back).
+--   좋아요·댓글 행은 그대로 바로 저장하고, 커밋 뒤 개수 증감만 Redis 에 쌓는다(feed-reaction:{delta}:pending). CronJob 이 1분마다 이 컬럼에 더한다.
+--   읽을 때는 컬럼 + 아직 반영 안 된 증감. 요청마다 이 행을 고치지 않으니 인기 피드에 좋아요가 몰려도 행 잠금을 기다리지 않는다.
+--   JPA 는 이 두 컬럼을 쓰지 않는다(insertable·updatable false) — 반영·보정 쿼리만 고친다.
+--   하루 한 번 반응이 있던 피드(feed-reaction:{delta}:touched)를 원본(feed_like·feed_comment)으로 다시 세어 맞춘다.
 CREATE TABLE IF NOT EXISTS feed (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
@@ -395,6 +402,8 @@ CREATE TABLE IF NOT EXISTS feed (
     visibility  VARCHAR(20)  NOT NULL,
     hide_weight BIT(1)       NOT NULL,
     hide_heart_rate BIT(1)   NOT NULL DEFAULT b'1',
+    like_count  BIGINT       NOT NULL DEFAULT 0,
+    comment_count BIGINT     NOT NULL DEFAULT 0,
     created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
@@ -402,6 +411,17 @@ CREATE TABLE IF NOT EXISTS feed (
     KEY idx_feed_user_created_visibility (user_id, created_at, visibility),
     CONSTRAINT fk_feed_user   FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- feed_reaction_flush: 반응 수 반영 묶음을 한 번만 더하기 위한 멱등 키. 반영 트랜잭션에서 batch_id 를 함께 넣어,
+--   커밋 뒤 Redis 정리가 실패해 같은 묶음을 다시 반영하려 하면 건너뛴다. 하루 지난 행은 보정 때 지운다.
+CREATE TABLE IF NOT EXISTS feed_reaction_flush (
+    id         BINARY(16)   NOT NULL,
+    batch_id   BINARY(16)   NOT NULL,
+    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_feed_reaction_flush_batch (batch_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS feed_comment (
@@ -445,6 +465,20 @@ CREATE TABLE IF NOT EXISTS feed_like (
     UNIQUE KEY uk_feed_like (feed_id, user_id),
     CONSTRAINT fk_feed_like_feed FOREIGN KEY (feed_id) REFERENCES feed (id),
     CONSTRAINT fk_feed_like_user FOREIGN KEY (user_id) REFERENCES social_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- feed_fan_out_outbox: 새 피드를 팔로워 타임라인에 넣을 일. 피드와 같은 트랜잭션에 넣어, 커밋되면 이 일도 반드시 남는다.
+--   커밋 뒤 큐(SQS)로 보낸 다음 지우고(보내기에 실패하면 남김), 그 사이 파드가 죽어 남은 행은 CronJob 이 1분마다 다시 보낸다.
+--   잠그지 않고 고른다 — 두 번 보내도 타임라인 넣기는 같은 피드·같은 점수라 결과가 같다.
+--   idx_feed_fan_out_outbox_created_at: 10초 넘게 남은 행을 오래된 순으로 고른다.
+CREATE TABLE IF NOT EXISTS feed_fan_out_outbox (
+    id         BINARY(16)  NOT NULL,
+    feed_id    BINARY(16)  NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_feed_fan_out_outbox_feed (feed_id),
+    KEY idx_feed_fan_out_outbox_created_at (created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 기기마다 FCM 토큰 한 행. 한 사용자는 기기 수만큼 가진다.

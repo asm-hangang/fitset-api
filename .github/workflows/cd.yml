@@ -51,8 +51,7 @@ jobs:
       - name: Check image exists
         id: exists
         run: |
-          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
-               --image-ids imageTag=${{ github.sha }} >/dev/null 2>&1; then
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="${{ github.sha }}" >/dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "이미 올라간 이미지다 — 빌드를 건너뛴다"
           else
@@ -98,7 +97,7 @@ jobs:
 
           # 레포의 매니페스트는 IMAGE_TAG 자리표시자로 두고, 배포할 때만 커밋 SHA 로 채운다.
           OVERLAY=deploy/k8s/overlays/$DEPLOY_ENV
-          sed -i "s/IMAGE_TAG/${{ github.sha }}/g" "$OVERLAY/kustomization.yaml" "$OVERLAY/patch-deployment.yaml"
+          sed -i "s/IMAGE_TAG/${{ github.sha }}/g" "$OVERLAY"/kustomization.yaml "$OVERLAY"/patch-deployment.yaml
           kubectl apply -k "$OVERLAY"
 
       - name: Wait for rollout
@@ -126,8 +125,11 @@ jobs:
           #
           # DNS 대신 Ingress 가 받은 ALB 주소로 직접 붙는다. 도메인 레코드가 아직 없어도 확인된다.
           ALB=$(kubectl -n "$K8S_NAMESPACE" get ingress fitset-api -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          code() {
+            curl -s -o /dev/null -w '%{http_code}' --max-time 10 --connect-to "$HOST:443:$ALB:443" "https://$HOST$1" || echo 000
+          }
           for i in $(seq 1 20); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --connect-to "$HOST:443:$ALB:443" "https://$HOST/api/v3/api-docs" || echo 000)
+            CODE=$(code /api/v3/api-docs)
             echo "시도 $i: $CODE"
             case "$CODE" in
               000|5*) sleep 10 ;;
@@ -144,7 +146,7 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           START_TS: ${{ steps.timer.outputs.start }}
           BUILT_TS: ${{ steps.timer-build.outputs.built }}
-          SERVICE: fitset-api (${{ github.ref_name == 'main' && 'prod' || 'dev' }})
+          SERVICE: fitset-api (${{ env.DEPLOY_ENV }})
           TARGET_URL: https://${{ env.HOST }}
           FAILED_STEP: ${{ steps.deploy.outcome == 'failure' && 'EKS 배포' || steps.rollout.outcome == 'failure' && '롤아웃(자동 롤백됨)' || steps.exists.outcome == 'failure' && '이미지 확인' || '이미지 빌드·검증' }}
         run: |

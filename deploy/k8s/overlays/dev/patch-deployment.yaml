@@ -21,6 +21,11 @@ spec:
               value: "http://fitset-ml-admin.fitset-ml:8000"
             - name: ML_MODEL_ENV
               value: dev
+            - name: REDIS_HOST
+              value: redis
+            # 새 피드를 팔로워 타임라인에 넣는 작업 큐. 5번 실패하면 fitset-dev-feed-fan-out-dlq 로 간다.
+            - name: FEED_FAN_OUT_QUEUE_URL
+              value: https://sqs.ap-northeast-2.amazonaws.com/729743892772/fitset-dev-feed-fan-out
             - name: APPLE_TEAM_ID
               value: 76Q3QSNMS4
             - name: APPLE_KEY_ID

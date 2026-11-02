@@ -1,0 +1,176 @@
+package com.fitset.domain.social.block;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import com.fitset.api.dto.BlockListResponse;
+import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.domain.social.follow.UnfollowedEvent;
+import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.error.FitsetErrorResponseException;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.SliceImpl;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("차단 서비스")
+class BlockServiceTest {
+
+    @Mock BlockRepository blockRepository;
+    @Mock FollowRepository followRepository;
+    @Mock UserProfileRepository userProfileRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
+    @InjectMocks BlockService blockService;
+
+    private final UUID me = UUID.randomUUID();
+    private final UUID target = UUID.randomUUID();
+
+    @Nested
+    @DisplayName("차단 목록을 조회할 때")
+    class GetBlocks {
+
+        private final UUID alice = UUID.randomUUID();
+        private final UUID bob = UUID.randomUUID();
+
+        private Block blockOf(UUID blockedId, Instant blockedAt) {
+            Block block = new Block(me, blockedId);
+            ReflectionTestUtils.setField(block, "createdAt", blockedAt);
+
+            return block;
+        }
+
+        @Test
+        @DisplayName("차단한 사용자가 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoBlock() {
+            // given
+            given(blockRepository.findPageByBlockerId(eq(me), any()))
+                    .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
+
+            // when
+            BlockListResponse response = blockService.getBlocks(me, 0, 20);
+
+            // then
+            assertThat(response.items()).isEmpty();
+            assertThat(response.hasNext()).isFalse();
+        }
+
+        @Test
+        @DisplayName("차단한 순서대로 프로필과 차단 시각을 붙인다")
+        void attachesProfileAndBlockedAtInOrder() {
+            // given
+            Instant latest = Instant.parse("2026-07-03T09:00:00Z");
+            Instant earlier = Instant.parse("2026-07-01T09:00:00Z");
+            given(blockRepository.findPageByBlockerId(eq(me), any()))
+                    .willReturn(new SliceImpl<>(List.of(blockOf(bob, latest), blockOf(alice, earlier)), PageRequest.of(0, 20), true));
+            given(userProfileRepository.findAllByUserIdIn(List.of(bob, alice)))
+                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
+
+            // when
+            BlockListResponse response = blockService.getBlocks(me, 0, 20);
+
+            // then
+            assertThat(response.items())
+                    .extracting(BlockListResponse.UserResponse::userId, BlockListResponse.UserResponse::nickname,
+                            BlockListResponse.UserResponse::profileImageUrl, BlockListResponse.UserResponse::blockedAt)
+                    .containsExactly(
+                            tuple(bob, "바비", UserProfileFixture.PROFILE_IMAGE_URL, latest),
+                            tuple(alice, "앨리스", UserProfileFixture.PROFILE_IMAGE_URL, earlier));
+            assertThat(response.hasNext()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("차단할 때")
+    class CreateBlock {
+
+        @Test
+        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지운다")
+        void savesAndDeletesFollowsOnFirstBlock() {
+            // given
+            given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(false);
+
+            // when
+            blockService.createBlock(me, target);
+
+            // then
+            verify(blockRepository).save(any(Block.class));
+            verify(followRepository).deleteByFollowerIdAndFolloweeId(me, target);
+            verify(followRepository).deleteByFollowerIdAndFolloweeId(target, me);
+            verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
+            verify(eventPublisher).publishEvent(new UnfollowedEvent(target, me));
+        }
+
+        @Test
+        @DisplayName("이미 차단 중이면 다시 저장하지 않는다")
+        void doesNotSaveWhenAlreadyBlocked() {
+            // given
+            given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(true);
+
+            // when
+            blockService.createBlock(me, target);
+
+            // then
+            verify(blockRepository, never()).save(any());
+            verifyNoInteractions(followRepository);
+        }
+
+        @Test
+        @DisplayName("자기 자신이면 BLOCK_SELF_NOT_ALLOWED 예외가 발생한다")
+        void selfNotAllowedWhenSelf() {
+            assertThatThrownBy(() -> blockService.createBlock(me, me))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.BLOCK_SELF_NOT_ALLOWED);
+            verify(blockRepository, never()).save(any());
+            verifyNoInteractions(followRepository);
+        }
+
+        @Test
+        @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void userNotFoundAndNotSaved() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
+                    .given(userProfileRepository).verifyExistsByUserId(target);
+
+            assertThatThrownBy(() -> blockService.createBlock(me, target))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+            verify(blockRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("차단을 해제할 때")
+    class DeleteBlock {
+
+        @Test
+        @DisplayName("요청하면 차단 관계를 지운다")
+        void deletesBlock() {
+            blockService.deleteBlock(me, target);
+
+            verify(blockRepository).deleteByBlockerIdAndBlockedId(me, target);
+        }
+    }
+}
