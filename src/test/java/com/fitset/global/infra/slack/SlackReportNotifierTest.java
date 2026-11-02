@@ -52,7 +52,7 @@ class SlackReportNotifierTest {
                             Matchers.not(Matchers.containsString("같은 댓글을 여러 피드에 남김")))))
                     .andRespond(withSuccess());
             SlackReportNotifier notifier = new SlackReportNotifier(
-                    new SlackProperties(null, WEBHOOK_URL), builder.build(), new SyncTaskExecutor());
+                    new SlackProperties(null, WEBHOOK_URL, null), builder.build(), new SyncTaskExecutor());
 
             // when
             notifier.notify(report);
@@ -68,7 +68,7 @@ class SlackReportNotifierTest {
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             SlackReportNotifier notifier = new SlackReportNotifier(
-                    new SlackProperties(null, ""), builder.build(), new SyncTaskExecutor());
+                    new SlackProperties(null, "", null), builder.build(), new SyncTaskExecutor());
 
             // when
             notifier.notify(commentReport());
@@ -85,7 +85,7 @@ class SlackReportNotifierTest {
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             server.expect(requestTo(WEBHOOK_URL)).andRespond(withServerError());
             SlackReportNotifier notifier = new SlackReportNotifier(
-                    new SlackProperties(null, WEBHOOK_URL), builder.build(), new SyncTaskExecutor());
+                    new SlackProperties(null, WEBHOOK_URL, null), builder.build(), new SyncTaskExecutor());
 
             // when
             notifier.notify(commentReport());
