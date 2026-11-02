@@ -4,6 +4,8 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.List;
 
 public record RankingWindow(
         Instant startInclusive,
@@ -24,6 +26,10 @@ public record RankingWindow(
         };
 
         return new RankingWindow(atStartOfDay(from), atStartOfDay(to));
+    }
+
+    public static List<RankingWindow> allOf(Instant now) {
+        return Arrays.stream(RankingPeriod.values()).map(period -> of(period, now)).toList();
     }
 
     private static Instant atStartOfDay(LocalDate date) {
