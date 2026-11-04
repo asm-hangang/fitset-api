@@ -5,6 +5,7 @@ import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.feed.FeedLikedEvent;
 import com.fitset.domain.social.follow.FollowedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationEventService {
 
     private final NotificationRepository notificationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @EventListener
     @Transactional
@@ -44,12 +46,17 @@ public class NotificationEventService {
     public void notifyFollowed(FollowedEvent event) {
         Notification notification = Notification.follow(event.follow());
 
-        notificationRepository.save(notification);
+        save(notification);
     }
 
     private void saveUnlessSelfAction(Notification notification) {
         if (!notification.isSelfAction()) {
-            notificationRepository.save(notification);
+            save(notification);
         }
+    }
+
+    private void save(Notification notification) {
+        notificationRepository.save(notification);
+        eventPublisher.publishEvent(new NotificationCreatedEvent(notification));
     }
 }

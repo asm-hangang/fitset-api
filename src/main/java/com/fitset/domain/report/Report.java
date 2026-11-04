@@ -11,13 +11,11 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.DomainEvents;
 
 @Entity
 @Table(
@@ -99,11 +97,6 @@ public class Report extends BaseEntity {
 
     public static Instant expiredBefore(Instant now) {
         return now.atZone(KST).minusYears(RETENTION_YEARS).toInstant();
-    }
-
-    @DomainEvents
-    public List<Report> domainEvents() {
-        return List.of(this);
     }
 
     public void verifyReceived() {
