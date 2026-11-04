@@ -12,6 +12,11 @@ server:
   # 것만 받으므로 프록시 말고는 도달 경로가 없다.
   forward-headers-strategy: framework
 
+  # 요청 스레드 지표(tomcat.threads.*)는 Tomcat MBean 에서 읽는다.
+  tomcat:
+    mbeanregistry:
+      enabled: true
+
   # 응답을 gzip 으로 내린다. 종목 목록(206개)이 비압축 129KB 인데 압축하면 8KB 로 줄고,
   # ALB 는 압축을 하지 않으므로 여기서 하지 않으면 압축 지점이 없다.
   # 참조 데이터에 붙는 ETag 를 약한 것으로 쓰는 이유도 이 설정 때문이다(ReferenceDataEtagFilter).
@@ -144,3 +149,20 @@ management:
       # 같은 대상을 보므로, readiness 에 넣으면 순단에 전체가 한꺼번에 트래픽에서 빠진다.
       probes:
         enabled: true
+  # JVM·요청 지표는 Datadog Java 에이전트가 보내므로, 에이전트가 못 보는 커넥션 풀(hikaricp)·요청 스레드(tomcat)만 내보낸다.
+  metrics:
+    enable:
+      all: false
+      hikaricp: true
+      tomcat: true
+    # 같은 노드의 파드들이 한 Agent 로 보내므로 파드 이름(k8s 의 HOSTNAME)을 붙여야 게이지가 서로 덮어쓰지 않는다.
+    tags:
+      env: ${DD_ENV:local}
+      service: ${DD_SERVICE:fitset-api}
+      pod_name: ${HOSTNAME:local}
+  # dev·prod 프로필에서만 켠다. 노드마다 뜨는 Datadog Agent 의 DogStatsD 로 보낸다.
+  statsd:
+    metrics:
+      export:
+        enabled: false
+        host: ${DD_AGENT_HOST:localhost}

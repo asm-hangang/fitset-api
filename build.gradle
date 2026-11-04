@@ -31,6 +31,8 @@ dependencies {
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
     // 헬스체크 (/actuator/health/liveness · /actuator/health/readiness)
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // 커넥션 풀·요청 스레드 지표를 노드의 Datadog Agent(DogStatsD)로 보낸다
+    runtimeOnly 'io.micrometer:micrometer-registry-statsd'
     // JPA · Hibernate 영속성
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // 요청 검증 (Bean Validation · @Valid)

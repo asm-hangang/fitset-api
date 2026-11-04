@@ -16,3 +16,9 @@ logging:
   structured:
     format:
       console: ecs
+
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true
