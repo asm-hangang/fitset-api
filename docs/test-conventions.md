@@ -166,8 +166,8 @@ class ExerciseAcceptanceTest extends AcceptanceTestSupport {
 
 - 클래스명: 단위·리포지토리 슬라이스 `{대상}Test`, 인수 `{기능}AcceptanceTest`(기능 시나리오가 아닌 컨텍스트 테스트는 `{대상}IntegrationTest`), 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 엔티티·서비스·재사용 컴포넌트·리포지토리 테스트는 `com.fitset.domain.<도메인>[.<하위 패키지>]`(`domain.routine`·`domain.social.feed`), 컨트롤러(인수·문서) 테스트는 진입점 패키지(`com.fitset.api`·`com.fitset.admin`), 요청 record 테스트는 그 아래 `dto`, 설정·인증·외부 연동 테스트는 `com.fitset.global.*`
-  - 앱과 관리자는 각자 `AcceptanceTestSupport`·`ApiDocumentTestSupport` 를 갖는다(`com.fitset.api`·`com.fitset.admin`). 같은 애플리케이션(`FitsetApplication`)을 띄우지만 문서 테스트가 목으로 바꾸는 서비스가 다르다
+  - 엔티티·서비스·재사용 컴포넌트·리포지토리 테스트는 `com.fitset.domain.<도메인>[.<하위 패키지>]`(`domain.routine`·`domain.social.feed`), 컨트롤러(인수·문서) 테스트는 진입점 패키지(`com.fitset.api`·`com.fitset.admin.controller`), 관리자 서비스·엔티티 테스트는 `com.fitset.admin.service`·`com.fitset.admin.domain`, 요청 record 테스트는 그 아래 `dto`, 설정·인증·외부 연동 테스트는 `com.fitset.global.*`
+  - 앱과 관리자는 각자 `AcceptanceTestSupport`·`ApiDocumentTestSupport` 를 갖는다(`com.fitset.api`·`com.fitset.admin.controller`). 같은 애플리케이션(`FitsetApplication`)을 띄우지만 문서 테스트가 목으로 바꾸는 서비스가 다르다
 - 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 진입점을 넘나드는 테스트는 만들지 않는다. 읽는 쪽 테스트가 리포지토리로 상태를 직접 심는다(`appConfigRepository.save(AppConfigFixture.config(...))`)
   - 픽스처: 도메인마다 `com.fitset.fixture.<도메인>` 한 곳 (§5)
 - **클래스·메서드 이름은 영어, 사람이 읽는 설명은 `@DisplayName` 으로 한글.** 테스트 결과(IDE·Gradle 리포트)가 한글 문장으로 읽히도록 쓴다. 식별자에 한글·`_` 를 쓰지 않는다. 준비 헬퍼(`savedRoutine()`·`noRoutine()`·`exercisesExist()`)도 영어다.
@@ -256,7 +256,7 @@ src/test/java/com/fitset
 │   ├── WorkoutApiDocumentTest.java                  // 문서
 │   └── dto/
 │       └── CreateWorkoutRequestTest.java            // 요청 계약
-├── admin/                                           // 관리자 — 같은 모양
+├── admin/                                           // 관리자 — controller/(인수·문서·Support)·service/·domain/·dto/
 ├── domain/workout/
 │   ├── WorkoutServiceTest.java                      // 서비스 단위 — 목 + 흐름 분기, API 마다 @Nested("~할 때")
 │   ├── WorkoutExerciseSetTest.java                  // 엔티티 단위(1RM 환산)
