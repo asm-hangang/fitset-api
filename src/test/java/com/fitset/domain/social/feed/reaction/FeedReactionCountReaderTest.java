@@ -18,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class FeedReactionCountReaderTest {
 
     @Mock FeedRepository feedRepository;
-    @Mock FeedReactionDeltaRepository feedReactionDeltaRepository;
+    @Mock FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
     @InjectMocks FeedReactionCountReader feedReactionCountReader;
 
     private final UUID feed = UUID.randomUUID();
@@ -27,7 +27,7 @@ class FeedReactionCountReaderTest {
     @DisplayName("반응 수는 컬럼 값에 Redis 에 쌓인 증감을 더한 값이다")
     void countsArePersistedPlusPending() {
         given(feedRepository.findReactionCountsByIdIn(List.of(feed))).willReturn(List.of(new FeedReactionCount(feed, 7, 1)));
-        given(feedReactionDeltaRepository.findAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedReactionCount(feed, 2, 0)));
+        given(feedReactionDeltaRedisRepository.findAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedReactionCount(feed, 2, 0)));
 
         FeedReactionCounts counts = feedReactionCountReader.read(List.of(feed));
 

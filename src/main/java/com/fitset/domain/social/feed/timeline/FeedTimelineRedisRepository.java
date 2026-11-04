@@ -21,7 +21,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class FeedTimelineRepository {
+public class FeedTimelineRedisRepository {
 
     public static final int CAPACITY = 100;
 

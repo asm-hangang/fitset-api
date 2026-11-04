@@ -36,7 +36,7 @@ class RankingServiceTest {
     @Mock WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock FollowRepository followRepository;
-    @Mock RankingBoardRepository rankingBoardRepository;
+    @Mock RankingBoardRedisRepository rankingBoardRedisRepository;
     @InjectMocks RankingService rankingService;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -231,7 +231,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("볼륨 랭킹은 보드의 한 쪽을 읽어 다음 번호로 순번을 붙이고 DB 집계를 쓰지 않는다")
         void readsVolumePageFromBoard() {
-            given(rankingBoardRepository.findPage(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), any()))
+            given(rankingBoardRedisRepository.findPage(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), any()))
                     .willReturn(Optional.of(new PaginationResponse<>(List.of(new RankingEntry(otherUserId, 108000L)), false)));
             given(userProfileRepository.findAllByUserIdIn(List.of(otherUserId)))
                     .willReturn(List.of(UserProfileFixture.profile(otherUserId, "이등")));
@@ -248,7 +248,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("프로필이 먼저 지워진 사용자는 목록에서 뺀다")
         void skipsUserWithoutProfile() {
-            given(rankingBoardRepository.findPage(eq(RankingBoard.WORKOUT_DURATION), any(), any(), any()))
+            given(rankingBoardRedisRepository.findPage(eq(RankingBoard.WORKOUT_DURATION), any(), any(), any()))
                     .willReturn(Optional.of(new PaginationResponse<>(List.of(
                             new RankingEntry(otherUserId, 7200L), new RankingEntry(loginUserId, 3600L)), false)));
             given(userProfileRepository.findAllByUserIdIn(any()))
@@ -263,7 +263,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("내 볼륨 순위는 보드의 순번·점수·인원수로 주고 DB 집계를 쓰지 않는다")
         void readsMyVolumeRankFromBoard() {
-            given(rankingBoardRepository.findStanding(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), eq(loginUserId)))
+            given(rankingBoardRedisRepository.findStanding(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), eq(loginUserId)))
                     .willReturn(Optional.of(RankingStanding.ranked(250050L, 5, 30)));
 
             MyWorkoutVolumeRankResponse response = rankingService.getMyWorkoutVolumeRank(
@@ -278,7 +278,7 @@ class RankingServiceTest {
         @Test
         @DisplayName("보드에 내가 없으면 순위 없이 참여 인원만 준다")
         void unrankedWhenAbsentFromBoard() {
-            given(rankingBoardRepository.findStanding(eq(RankingBoard.WORKOUT_DURATION), any(), any(), eq(loginUserId)))
+            given(rankingBoardRedisRepository.findStanding(eq(RankingBoard.WORKOUT_DURATION), any(), any(), eq(loginUserId)))
                     .willReturn(Optional.of(RankingStanding.unranked(7)));
 
             MyWorkoutDurationRankResponse response = rankingService.getMyWorkoutDurationRank(

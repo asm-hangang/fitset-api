@@ -11,11 +11,11 @@ import org.springframework.stereotype.Component;
 public class FeedReactionCountReader {
 
     private final FeedRepository feedRepository;
-    private final FeedReactionDeltaRepository feedReactionDeltaRepository;
+    private final FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
 
     public FeedReactionCounts read(Collection<UUID> feedIds) {
         return FeedReactionCounts.of(
                 feedRepository.findReactionCountsByIdIn(feedIds),
-                feedReactionDeltaRepository.findAllByFeedIdIn(feedIds));
+                feedReactionDeltaRedisRepository.findAllByFeedIdIn(feedIds));
     }
 }

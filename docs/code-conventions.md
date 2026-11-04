@@ -47,17 +47,17 @@ src/main/java/com/fitset
 │   │   ├── token/    TokenIssuer(토큰 발급 — 로그인·테스트 로그인이 함께 쓴다) · RefreshToken · AppleToken · AuthToken · 리포지토리
 │   │   └── consent/  ConsentService · UserConsent · UserConsents · ConsentType · UserConsentRepository
 │   ├── user/
-│   │   ├── profile/  ProfileService(프로필 생성 커밋 뒤 SlackSignupNotifier 로 가입 알림) · UserProfile · Nickname · Gender · Level · WorkoutGoal · UserProfileRepository · NicknameReservationRepository(Redis 선점)
+│   │   ├── profile/  ProfileService(프로필 생성 커밋 뒤 SlackSignupNotifier 로 가입 알림) · UserProfile · Nickname · Gender · Level · WorkoutGoal · UserProfileRepository · NicknameReservationRedisRepository(Redis 선점)
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/
 │   │   ├── feed/     FeedService · FeedReader(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedWriter(연쇄 삭제 — 기록 삭제·관리자 삭제·신고 처리가 함께 씀)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedCreatedEvent · FeedChangedEvent · FeedRepository · FeedLikeRepository
 │   │   │   ├── timeline/  FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
-│   │   │   │              · FeedTimelineRepository(Redis 홈 타임라인) · TimelineEntry
-│   │   │   ├── card/      FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRepository·FeedAuthorRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedCacheEventService(커밋 뒤 무효화)
+│   │   │   │              · FeedTimelineRedisRepository(Redis 홈 타임라인) · TimelineEntry
+│   │   │   ├── card/      FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRedisRepository·FeedAuthorRedisRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedCacheEventService(커밋 뒤 무효화)
 │   │   │   └── reaction/  FeedReactionCountService(좋아요·댓글 수 write-back: 읽기 = 컬럼 + Redis 증감, 1분 반영·하루 보정) · FeedReactionCountReader(반응 수 — 피드·기록 조회가 함께 씀)
-│   │   │                  · FeedReactionDeltaRepository(Redis 증감) · FeedReactionFlush·FeedReactionFlushRepository(반영한 배치 기록) · FeedReactionCount(s) · FeedReaction · FeedReactionChangedEvent
+│   │   │                  · FeedReactionDeltaRedisRepository(Redis 증감) · FeedReactionFlush·FeedReactionFlushRepository(반영한 배치 기록) · FeedReactionCount(s) · FeedReaction · FeedReactionChangedEvent
 │   │   ├── comment/  CommentService · FeedComment · FeedCommentLike · CommentLikeCount · CommentLikeCounts · CommentCreatedEvent · CommentLikedEvent · 리포지토리
 │   │   ├── follow/   FollowService(팔로우·언팔로우 때 user_profile.follower_count 를 같은 트랜잭션에서 증감, 하루 한 번 보정) · Follow · FollowedEvent · UnfollowedEvent(언팔로우·차단 — 홈 타임라인 초기화) · FollowRepository
 │   │   ├── block/    BlockService · Block · BlockRepository
@@ -66,7 +66,7 @@ src/main/java/com/fitset
 │   │                 · Notification · NotificationType · PushToken · 리포지토리
 │   ├── report/       ReportService(신고 — 커밋 뒤 SlackReportNotifier 로 종류·사유·신고 ID 만) · Report · ReportReason · ReportStatus · ReportTargetType · ReportRepository
 │   ├── ranking/      RankingService · WorkoutVolumeRankingQueryDslRepository · WorkoutDurationRankingQueryDslRepository · RankingPeriod · RankingScope · RankingWindow · UserVolume · UserDuration
-│   │                 · RankingBoardService(Redis 랭킹 보드: 기록이 바뀐 사용자만 커밋 뒤 반영, 5분마다 재구축) · RankingBoardRepository(지금 주·달 ZSET, 없거나 장애면 DB 집계) · RankingBoard · RankingEntry · RankingStanding
+│   │                 · RankingBoardService(Redis 랭킹 보드: 기록이 바뀐 사용자만 커밋 뒤 반영, 5분마다 재구축) · RankingBoardRedisRepository(지금 주·달 ZSET, 없거나 장애면 DB 집계) · RankingBoard · RankingEntry · RankingStanding
 │   ├── recovery/     MuscleRecoveryService · MuscleRecovery · MuscleFatigue · ExerciseLoad · HalfLife · RecoveryCapacity · RecoveryWindow — 집계는 workout/WorkoutExerciseSetRepository
 │   ├── stats/        DailyMetric · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod
 │   ├── appconfig/    AppConfigService · AppConfig · AppConfigRepository
@@ -436,6 +436,7 @@ public class Routine extends BaseEntity {
   - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 값 타입에 바로 담는다.
 - **규칙**
   - 인터페이스명 `XxxRepository`, DAO 는 `XxxDao`(`@Repository`).
+  - **Redis 를 쓰는 저장소는 `XxxRedisRepository`**(`FeedCardRedisRepository`·`FeedTimelineRedisRepository`·`RankingBoardRedisRepository`·`NicknameReservationRedisRepository`). JPA 리포지토리와 이름만으로 갈린다 — 트랜잭션에 묶이지 않고, 휘발하거나 장애일 수 있어 부르는 쪽에 대체 경로가 필요한지 이름에서 보인다.
   - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`pageQuery.toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
   - **PK 한 건 조회는 스프링 데이터 리포지토리로 한다.** QueryDSL 로 다시 쓰지 않는다.
   - **"없으면 `XXX_NOT_FOUND`" 단건 조회는 리포지토리 `default` 메서드 `getXxx` 로 둔다.** `findXxx` 는 `Optional` 을 돌려주고, 같은 조건의 `getXxx` 가 엔티티를 돌려주거나 그 대상의 `NOT_FOUND` 를 던진다(`findByIdAndDeletedAtIsNull` → `getByIdAndDeletedAtIsNull`). 대상마다 에러 코드가 리포지토리 한 곳에서 정해져, 호출하는 곳은 `orElseThrow` 를 반복하지 않는다. 없을 때 `NOT_FOUND` 가 아닌 예외를 던지는 조회도 같다 — 그 코드를 던지는 `getXxx` 를 둔다(로그인 실패 `getByLoginId` → `ADMIN_LOGIN_FAILED`, 토큰 `getByTokenValue` → `AUTH_REFRESH_TOKEN_INVALID`, 내 프로필 `getMyProfile` → `PROFILE_NOT_FOUND`). 존재·부재 확인도 `verifyExistsByXxx`·`verifyMyProfileNotExists` 처럼 `default` 로 둔다. 서비스에는 `orElseThrow`·`if (!exists) throw` 가 남지 않는다.

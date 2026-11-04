@@ -39,7 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @DisplayName("피드 타임라인 이벤트 서비스")
 class FeedTimelineEventServiceTest {
 
-    @Mock FeedTimelineRepository feedTimelineRepository;
+    @Mock FeedTimelineRedisRepository feedTimelineRedisRepository;
     @Mock FeedRepository feedRepository;
     @Mock FollowRepository followRepository;
     @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
@@ -70,7 +70,7 @@ class FeedTimelineEventServiceTest {
 
             feedTimelineEventService.fanOut(feed.getId());
 
-            verify(feedTimelineRepository).pushToAll(
+            verify(feedTimelineRedisRepository).pushToAll(
                     List.of(author, follower), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
         }
 
@@ -81,7 +81,7 @@ class FeedTimelineEventServiceTest {
 
             feedTimelineEventService.fanOut(feed.getId());
 
-            verify(feedTimelineRepository).pushToAll(
+            verify(feedTimelineRedisRepository).pushToAll(
                     List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
             verify(followRepository, never()).findFollowerIdsByFolloweeId(any());
         }
@@ -94,7 +94,7 @@ class FeedTimelineEventServiceTest {
 
             feedTimelineEventService.fanOut(feedId);
 
-            verify(feedTimelineRepository, never()).pushToAll(any(), any());
+            verify(feedTimelineRedisRepository, never()).pushToAll(any(), any());
         }
     }
 
@@ -112,7 +112,7 @@ class FeedTimelineEventServiceTest {
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feedId);
             verify(feedFanOutQueue).send(feedId);
-            verify(feedTimelineRepository, never()).pushToAll(any(), any());
+            verify(feedTimelineRedisRepository, never()).pushToAll(any(), any());
         }
 
         @Test
@@ -124,7 +124,7 @@ class FeedTimelineEventServiceTest {
             feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feed.getId()));
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feed.getId());
-            verify(feedTimelineRepository).pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
+            verify(feedTimelineRedisRepository).pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
         }
 
         @Test
@@ -188,7 +188,7 @@ class FeedTimelineEventServiceTest {
         void deletesFollowerTimeline() {
             feedTimelineEventService.resetFollowerTimeline(new FollowedEvent(new Follow(follower, author)));
 
-            verify(feedTimelineRepository).deleteByUserId(follower);
+            verify(feedTimelineRedisRepository).deleteByUserId(follower);
         }
 
         @Test
@@ -196,7 +196,7 @@ class FeedTimelineEventServiceTest {
         void deletesFollowerTimelineOnUnfollow() {
             feedTimelineEventService.resetFollowerTimeline(new UnfollowedEvent(follower, author));
 
-            verify(feedTimelineRepository).deleteByUserId(follower);
+            verify(feedTimelineRedisRepository).deleteByUserId(follower);
         }
     }
 }

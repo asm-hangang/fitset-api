@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class FeedAuthorRepository {
+public class FeedAuthorRedisRepository {
 
     private static final String KEY_PREFIX = "feed-author:v1:";
     private static final Duration TTL = Duration.ofDays(1);
@@ -50,7 +50,7 @@ public class FeedAuthorRepository {
 
     private List<String> valuesOf(Collection<UUID> ids) {
         try {
-            List<String> values = redisTemplate.opsForValue().multiGet(ids.stream().map(FeedAuthorRepository::keyOf).toList());
+            List<String> values = redisTemplate.opsForValue().multiGet(ids.stream().map(FeedAuthorRedisRepository::keyOf).toList());
             return values == null ? List.of() : values;
         } catch (DataAccessException e) {
             log.warn("FeedAuthor 캐시를 읽지 못해 DB 로 채운다: {}", e.getMessage());
