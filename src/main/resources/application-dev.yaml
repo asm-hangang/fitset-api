@@ -23,3 +23,9 @@ fitset:
   test-login:
     # 테스트 계정(social_user.provider_user_id). dev 프로필에서만 테스트 로그인 API 가 뜬다.
     provider-user-id: seed-00
+
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true
