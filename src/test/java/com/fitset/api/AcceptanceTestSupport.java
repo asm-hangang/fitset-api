@@ -4,7 +4,7 @@ import com.fitset.FitsetApplication;
 import com.fitset.api.dto.CreateWorkoutRequest;
 import com.fitset.domain.appconfig.AppConfigRepository;
 import com.fitset.domain.auth.account.UserRepository;
-import com.fitset.domain.auth.admin.AdminAccountRepository;
+import com.fitset.admin.repository.AdminAccountRepository;
 import com.fitset.domain.auth.consent.UserConsentRepository;
 import com.fitset.domain.auth.token.RefreshTokenRepository;
 import com.fitset.domain.exercise.Exercise;

@@ -1,6 +1,6 @@
 package com.fitset.global.security;
 
-import com.fitset.domain.auth.admin.AdminAccessLogService;
+import com.fitset.admin.service.AdminAccessLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.UUID;
