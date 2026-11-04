@@ -16,6 +16,7 @@ import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.social.follow.UnfollowedEvent;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
@@ -69,7 +70,7 @@ class BlockServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            BlockListResponse response = blockService.getBlocks(me, 0, 20);
+            BlockListResponse response = blockService.getBlocks(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -88,7 +89,7 @@ class BlockServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
 
             // when
-            BlockListResponse response = blockService.getBlocks(me, 0, 20);
+            BlockListResponse response = blockService.getBlocks(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())

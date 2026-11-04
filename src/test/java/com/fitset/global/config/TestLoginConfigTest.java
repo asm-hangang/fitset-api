@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import com.fitset.api.TestLoginController;
 import com.fitset.domain.auth.account.TestLoginService;
 import com.fitset.domain.auth.account.UserRepository;
-import com.fitset.domain.auth.token.TokenIssueService;
+import com.fitset.domain.auth.token.TokenIssuer;
 import com.fitset.global.error.FitsetInitializationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -22,7 +22,7 @@ class TestLoginConfigTest {
             .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
             .withUserConfiguration(TestLoginConfig.class, TestLoginService.class, TestLoginController.class)
             .withBean(UserRepository.class, () -> mock(UserRepository.class))
-            .withBean(TokenIssueService.class, () -> mock(TokenIssueService.class));
+            .withBean(TokenIssuer.class, () -> mock(TokenIssuer.class));
 
     @Nested
     @DisplayName("테스트 로그인 빈을 띄울 때")

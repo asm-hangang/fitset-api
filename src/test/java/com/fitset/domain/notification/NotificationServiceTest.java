@@ -26,6 +26,7 @@ import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
@@ -80,7 +81,7 @@ class NotificationServiceTest {
         void returnsEmptyWhenNoNotification() {
             notificationsExist(List.of(), false);
 
-            NotificationListResponse response = notificationService.getNotifications(recipient, 0, 20);
+            NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -94,7 +95,7 @@ class NotificationServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor, "팔로워")));
 
-            NotificationListResponse response = notificationService.getNotifications(recipient, 0, 20);
+            NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
 
             NotificationListResponse.NotificationResponse item = response.items().getFirst();
             assertThat(item.id()).isEqualTo(notification.getId());
@@ -128,7 +129,7 @@ class NotificationServiceTest {
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
 
-            NotificationListResponse response = notificationService.getNotifications(recipient, 0, 20);
+            NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
 
             NotificationListResponse.NotificationResponse item = response.items().getFirst();
             assertThat(item.type()).isEqualTo(NotificationType.COMMENT);

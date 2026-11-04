@@ -17,6 +17,7 @@ import com.fitset.global.infra.slack.SlackReportNotifier;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -33,6 +34,7 @@ public class ReportService {
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final SlackReportNotifier slackReportNotifier;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void createReport(UUID loginUserId, CreateReportRequest request) {
@@ -48,11 +50,12 @@ public class ReportService {
         };
 
         reportRepository.save(report);
+        eventPublisher.publishEvent(new ReportCreatedEvent(report));
     }
 
     @TransactionalEventListener
-    public void notifyReportCreated(Report report) {
-        slackReportNotifier.notify(report);
+    public void notifyReportCreated(ReportCreatedEvent event) {
+        slackReportNotifier.notify(event.report());
     }
 
     private Report reportOnFeed(UUID loginUserId, CreateReportRequest request) {

@@ -12,6 +12,7 @@ import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -33,7 +34,7 @@ class MemberServiceTest {
     @Mock FollowRepository followRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock UserReachabilityService userReachabilityService;
+    @Mock UserReachabilityReader userReachabilityReader;
     @InjectMocks MemberService memberService;
 
     private final UUID me = UUID.randomUUID();
@@ -49,7 +50,7 @@ class MemberServiceTest {
         void assemblesProfileWorkoutCountFollowCountsAndFollowing() {
             // given
             UUID other = UUID.randomUUID();
-            given(userReachabilityService.getReachableProfile(me, other))
+            given(userReachabilityReader.readReachableProfile(me, other))
                     .willReturn(UserProfileFixture.profileWithFollowers(other, "헬창", 12L));
             given(workoutRepository.findStartedAtByUserId(other))
                     .willReturn(List.of(Instant.parse("2026-06-17T09:00:00Z"), Instant.parse("2026-06-10T09:00:00Z")));
@@ -81,7 +82,7 @@ class MemberServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            UserListResponse response = memberService.getUsers(me, "  헬창 ", 0, 20);
+            UserListResponse response = memberService.getUsers(me, "  헬창 ", PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -100,7 +101,7 @@ class MemberServiceTest {
                     .willReturn(List.of(alice));
 
             // when
-            UserListResponse response = memberService.getUsers(me, "헬창", 0, 20);
+            UserListResponse response = memberService.getUsers(me, "헬창", PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())
@@ -128,7 +129,7 @@ class MemberServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);
+            UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -142,12 +143,12 @@ class MemberServiceTest {
             UUID followee = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
             given(followRepository.findFolloweeIdsByFollowerId(me)).willReturn(List.of(followee));
-            given(userReachabilityService.findUnreachableUserIds(me)).willReturn(List.of(blocked));
+            given(userReachabilityReader.readUnreachableUserIds(me)).willReturn(List.of(blocked));
             given(userProfileRepository.findRecommendedPage(eq(Set.of(me, followee, blocked)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);
+            UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -163,7 +164,7 @@ class MemberServiceTest {
                             PageRequest.of(0, 20), true));
 
             // when
-            UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);
+            UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())

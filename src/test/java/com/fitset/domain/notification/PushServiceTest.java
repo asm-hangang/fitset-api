@@ -97,7 +97,7 @@ class PushServiceTest {
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.of(setting));
 
             // when
-            pushService.sendPushNotification(notification);
+            pushService.sendPushNotification(new NotificationCreatedEvent(notification));
 
             // then
             verifyNoInteractions(pushTokenRepository, fcmClient);
@@ -111,7 +111,7 @@ class PushServiceTest {
             given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of());
 
             // when
-            pushService.sendPushNotification(notification);
+            pushService.sendPushNotification(new NotificationCreatedEvent(notification));
 
             // then
             verifyNoInteractions(fcmClient);
@@ -131,7 +131,7 @@ class PushServiceTest {
             given(fcmClient.send(any(), any(), any(), any())).willReturn(List.of("dead"));
 
             // when
-            pushService.sendPushNotification(notification);
+            pushService.sendPushNotification(new NotificationCreatedEvent(notification));
 
             // then
             verify(fcmClient).send(eq(List.of("alive", "dead")), any(), any(), any());

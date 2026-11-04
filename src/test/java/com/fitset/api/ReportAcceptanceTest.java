@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.report.Report;
+import com.fitset.domain.report.ReportCreatedEvent;
 import com.fitset.domain.report.ReportReason;
 import com.fitset.domain.report.ReportStatus;
 import com.fitset.domain.report.ReportTargetType;
@@ -140,7 +141,7 @@ class ReportAcceptanceTest extends AcceptanceTestSupport {
         report("FEED", feedId).andExpect(status().isNoContent());
 
         // then
-        assertThat(events.stream(Report.class))
+        assertThat(events.stream(ReportCreatedEvent.class).map(ReportCreatedEvent::report))
                 .extracting(Report::getTargetId)
                 .containsExactly(feedId);
     }

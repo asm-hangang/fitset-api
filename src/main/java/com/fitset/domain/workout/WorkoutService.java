@@ -13,7 +13,6 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
-import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.routine.Routine;
 import com.fitset.domain.routine.RoutineRepository;
 import com.fitset.domain.social.block.BlockRepository;
@@ -24,12 +23,13 @@ import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
-import com.fitset.domain.social.feed.FeedFanOutOutbox;
-import com.fitset.domain.social.feed.FeedFanOutOutboxRepository;
+import com.fitset.domain.social.feed.timeline.FeedFanOutOutbox;
+import com.fitset.domain.social.feed.timeline.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.FeedLikeRepository;
-import com.fitset.domain.social.feed.FeedReactionCountService;
+import com.fitset.domain.social.feed.reaction.FeedReactionCountReader;
 import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.member.UserReachabilityService;
+import com.fitset.domain.social.feed.FeedWriter;
+import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.user.body.BodyWeightHistory;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.profile.UserProfile;
@@ -70,10 +70,10 @@ public class WorkoutService {
     private final FeedLikeRepository feedLikeRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final NotificationRepository notificationRepository;
     private final BlockRepository blockRepository;
-    private final UserReachabilityService userReachabilityService;
-    private final FeedReactionCountService feedReactionCountService;
+    private final UserReachabilityReader userReachabilityReader;
+    private final FeedReactionCountReader feedReactionCountReader;
+    private final FeedWriter feedWriter;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -82,11 +82,10 @@ public class WorkoutService {
             @Nullable YearMonth yearMonth,
             @Nullable UUID routineId,
             @Nullable Instant updatedSince,
-            int page,
-            int limit
+            PageQuery pageQuery
     ) {
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
-                loginUserId, monthOf(yearMonth), routineId, updatedSince, PageQuery.of(page, limit));
+                loginUserId, monthOf(yearMonth), routineId, updatedSince, pageQuery);
         List<Routine> routines = routineRepository.findAllByIdIn(linkedRoutineIdsOf(workouts));
 
         return WorkoutListResponse.of(workouts, routines);
@@ -146,7 +145,7 @@ public class WorkoutService {
 
         workout.delete();
         workoutHeartRateRepository.deleteByWorkoutId(workoutId);
-        feedRepository.findByWorkoutId(workoutId).ifPresent(this::deleteFeed);
+        feedRepository.findByWorkoutId(workoutId).ifPresent(feedWriter::delete);
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
@@ -203,13 +202,13 @@ public class WorkoutService {
         if (feed == null) {
             return null;
         }
-        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
                 feed.getId(), unreachableUserIds);
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIdsOf(feed, comments));
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-        long likeCount = feedReactionCountService.getReactionCounts(List.of(feed.getId())).likeCountOf(feed.getId());
+        long likeCount = feedReactionCountReader.read(List.of(feed.getId())).likeCountOf(feed.getId());
         boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId);
         CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
         List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId);
@@ -253,14 +252,5 @@ public class WorkoutService {
         if (routineId != null) {
             routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
         }
-    }
-
-    private void deleteFeed(Feed feed) {
-        notificationRepository.deleteAllByFeedId(feed.getId());
-        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-        feedCommentRepository.deleteAllByFeedId(feed.getId());
-        feedLikeRepository.deleteAllByFeedId(feed.getId());
-        feedRepository.delete(feed);
-        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 }

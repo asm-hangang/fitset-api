@@ -20,6 +20,7 @@ import com.fitset.api.dto.CreateRoutineResponse;
 import com.fitset.api.dto.RoutineDetailResponse;
 import com.fitset.api.dto.RoutineListResponse;
 import com.fitset.domain.exercise.ExerciseType;
+import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -75,7 +76,7 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("루틴 목록 조회")
     void getRoutines() throws Exception {
-        given(routineService.getRoutines(LOGIN_USER_ID, null, 0, 20))
+        given(routineService.getRoutines(LOGIN_USER_ID, null, PageQuery.of(0, 20)))
                 .willReturn(new RoutineListResponse(
                         List.of(new RoutineListResponse.RoutineResponse(
                                 ROUTINE_ID, "가슴·삼두 루틴 A", false, 1, 3,

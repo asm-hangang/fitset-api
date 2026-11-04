@@ -24,7 +24,7 @@ class RankingBoardServiceTest {
 
     @Mock WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     @Mock WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
-    @Mock RankingBoardRepository rankingBoardRepository;
+    @Mock RankingBoardRedisRepository rankingBoardRedisRepository;
     @InjectMocks RankingBoardService rankingBoardService;
 
     private final UUID userId = UUID.randomUUID();
@@ -41,8 +41,8 @@ class RankingBoardServiceTest {
 
             rankingBoardService.updateBoards(new WorkoutChangedEvent(userId));
 
-            then(rankingBoardRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
-            then(rankingBoardRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
+            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
+            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
         }
 
         @Test
@@ -52,8 +52,8 @@ class RankingBoardServiceTest {
 
             rankingBoardService.updateBoards(new WorkoutChangedEvent(userId));
 
-            then(rankingBoardRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
-            then(rankingBoardRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));
+            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
+            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));
         }
     }
 
@@ -71,9 +71,9 @@ class RankingBoardServiceTest {
 
             rankingBoardService.rebuildBoards();
 
-            then(rankingBoardRepository).should(times(2))
+            then(rankingBoardRedisRepository).should(times(2))
                     .replaceAll(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(List.of(new RankingEntry(userId, 108050L))));
-            then(rankingBoardRepository).should(times(2))
+            then(rankingBoardRedisRepository).should(times(2))
                     .replaceAll(eq(RankingBoard.WORKOUT_DURATION), any(), eq(List.of(new RankingEntry(userId, 3600L))));
         }
     }

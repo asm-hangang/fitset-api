@@ -3,6 +3,7 @@ package com.fitset.api;
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
 import com.fitset.domain.social.member.MemberService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
@@ -37,7 +38,7 @@ public class MemberController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return memberService.getUsers(loginUserId, nickname, page, limit);
+        return memberService.getUsers(loginUserId, nickname, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -47,6 +48,6 @@ public class MemberController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return memberService.getRecommendedUsers(loginUserId, page, limit);
+        return memberService.getRecommendedUsers(loginUserId, PageQuery.of(page, limit));
     }
 }

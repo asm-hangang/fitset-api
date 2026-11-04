@@ -5,6 +5,7 @@ resources:
   - ../../base
   - externalsecret.yaml
   - ingress.yaml
+  - pdb.yaml
 patches:
   - path: patch-deployment.yaml
   - path: patch-cronjob.yaml

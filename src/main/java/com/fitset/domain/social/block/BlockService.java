@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +24,8 @@ public class BlockService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    public BlockListResponse getBlocks(UUID loginUserId, int page, int limit) {
-        Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, getPageRequest(page, limit));
+    public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
+        Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIdsOf(blocks));
 
         return BlockListResponse.of(blocks, profiles);
@@ -52,10 +51,6 @@ public class BlockService {
     @Transactional
     public void deleteBlock(UUID loginUserId, UUID userId) {
         blockRepository.deleteByBlockerIdAndBlockedId(loginUserId, userId);
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> blockedIdsOf(Slice<Block> blocks) {

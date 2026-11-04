@@ -13,7 +13,7 @@ import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedLike;
-import com.fitset.domain.social.feed.FeedReactionCountService;
+import com.fitset.domain.social.feed.reaction.FeedReactionCountService;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;

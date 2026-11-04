@@ -17,6 +17,7 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.NotificationListResponse;
 import com.fitset.api.dto.UnreadNotificationCountResponse;
 import com.fitset.domain.notification.NotificationType;
+import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -43,7 +44,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("알림 목록 조회")
     void getNotifications() throws Exception {
-        given(notificationService.getNotifications(LOGIN_USER_ID, 0, 20))
+        given(notificationService.getNotifications(LOGIN_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new NotificationListResponse(List.of(new NotificationListResponse.NotificationResponse(
                         NOTIFICATION_ID, NotificationType.COMMENT,
                         new NotificationListResponse.ActorResponse(ACTOR_ID, "철수", "https://t1.kakaocdn.net/account_images/chulsoo.jpg"),

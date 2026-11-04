@@ -1,0 +1,92 @@
+package com.fitset.domain.social.feed.card;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.redis.connection.RedisStringCommands.SetOption;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.types.Expiration;
+import org.springframework.stereotype.Repository;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+@Slf4j
+@Repository
+@RequiredArgsConstructor
+public class FeedCardRedisRepository {
+
+    private static final String KEY_PREFIX = "feed-card:v1:";
+    private static final Duration TTL = Duration.ofDays(1);
+    private static final Duration INVALIDATION_WINDOW = Duration.ofSeconds(30);
+    private static final byte[] INVALIDATED = new byte[0];
+
+    private final StringRedisTemplate redisTemplate;
+    private final JsonMapper jsonMapper;
+
+    public List<FeedCard> findAllByFeedIdIn(Collection<UUID> feedIds) {
+        return valuesOf(feedIds).stream()
+                .filter(value -> value != null && !value.isEmpty())
+                .flatMap(this::parse)
+                .toList();
+    }
+
+    public void saveAllIfAbsent(Collection<FeedCard> cards) {
+        try {
+            setAllIfAbsent(cards);
+        } catch (DataAccessException e) {
+            log.warn("FeedCard 캐시를 채우지 못했다: {}", e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("NullAway")
+    public void invalidateAll(Collection<UUID> feedIds) {
+        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            feedIds.forEach(feedId -> connection.stringCommands().set(
+                    bytesOf(keyOf(feedId)), INVALIDATED, Expiration.from(INVALIDATION_WINDOW), SetOption.upsert()));
+            return null;
+        });
+    }
+
+    private List<String> valuesOf(Collection<UUID> ids) {
+        try {
+            List<String> values = redisTemplate.opsForValue().multiGet(ids.stream().map(FeedCardRedisRepository::keyOf).toList());
+            return values == null ? List.of() : values;
+        } catch (DataAccessException e) {
+            log.warn("FeedCard 캐시를 읽지 못해 DB 로 채운다: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    @SuppressWarnings("NullAway")
+    private void setAllIfAbsent(Collection<FeedCard> cards) {
+        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            cards.forEach(card -> connection.stringCommands().set(
+                    bytesOf(keyOf(card.feedId())), jsonMapper.writeValueAsBytes(card), Expiration.from(TTL), SetOption.ifAbsent()));
+            return null;
+        });
+    }
+
+    private Stream<FeedCard> parse(String value) {
+        try {
+            return Stream.of(jsonMapper.readValue(value, FeedCard.class));
+        } catch (JacksonException e) {
+            log.warn("FeedCard 캐시 값을 읽지 못해 DB 로 채운다: {}", e.getMessage());
+            return Stream.empty();
+        }
+    }
+
+    private static String keyOf(UUID feedId) {
+        return KEY_PREFIX + feedId;
+    }
+
+    private static byte[] bytesOf(String value) {
+        return value.getBytes(StandardCharsets.UTF_8);
+    }
+}

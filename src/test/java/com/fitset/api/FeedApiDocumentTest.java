@@ -18,6 +18,7 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -89,7 +90,7 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("피드 목록 조회")
     void getFeeds() throws Exception {
-        given(feedService.getFeeds(LOGIN_USER_ID, 0, 20))
+        given(feedService.getFeeds(LOGIN_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(List.of(FEED), false));
 
         mockMvc.perform(get("/api/v1/feeds")
@@ -109,7 +110,7 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("사용자 피드 목록 조회")
     void getUserFeeds() throws Exception {
-        given(feedService.getUserFeeds(LOGIN_USER_ID, OTHER_USER_ID, 0, 20))
+        given(feedService.getUserFeeds(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(List.of(FEED), false));
 
         mockMvc.perform(get("/api/v1/users/{userId}/feeds", OTHER_USER_ID)

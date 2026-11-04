@@ -46,7 +46,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
             "/api/v1/rankings/workout-duration", "/api/v1/rankings/workout-duration/me");
 
     @Autowired
-    RankingBoardRepository rankingBoardRepository;
+    RankingBoardRedisRepository rankingBoardRedisRepository;
 
     @Autowired
     StringRedisTemplate redisTemplate;
@@ -140,7 +140,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     }
 
     private RankingStanding standingOf(RankingBoard board, UUID userId) {
-        return rankingBoardRepository.findStanding(board, currentWeek(), RankingAudience.everyone(), userId).orElseThrow();
+        return rankingBoardRedisRepository.findStanding(board, currentWeek(), RankingAudience.everyone(), userId).orElseThrow();
     }
 
     private void saveWorkoutJustNow(UUID userId) {

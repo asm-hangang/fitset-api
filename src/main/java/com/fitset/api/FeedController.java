@@ -2,6 +2,7 @@ package com.fitset.api;
 
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.social.feed.FeedService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class FeedController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedService.getFeeds(loginUserId, page, limit);
+        return feedService.getFeeds(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -38,7 +39,7 @@ public class FeedController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return feedService.getUserFeeds(loginUserId, userId, page, limit);
+        return feedService.getUserFeeds(loginUserId, userId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

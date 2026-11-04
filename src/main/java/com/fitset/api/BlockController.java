@@ -2,6 +2,7 @@ package com.fitset.api;
 
 import com.fitset.api.dto.BlockListResponse;
 import com.fitset.domain.social.block.BlockService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class BlockController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return blockService.getBlocks(loginUserId, page, limit);
+        return blockService.getBlocks(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

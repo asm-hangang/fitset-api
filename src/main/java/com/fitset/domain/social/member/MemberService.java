@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +27,11 @@ public class MemberService {
     private final FollowRepository followRepository;
     private final WorkoutRepository workoutRepository;
     private final UserProfileRepository userProfileRepository;
-    private final UserReachabilityService userReachabilityService;
+    private final UserReachabilityReader userReachabilityReader;
 
     @Transactional(readOnly = true)
     public SocialProfileResponse getProfile(UUID loginUserId, UUID userId) {
-        UserProfile profile = userReachabilityService.getReachableProfile(loginUserId, userId);
+        UserProfile profile = userReachabilityReader.readReachableProfile(loginUserId, userId);
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(userId);
         WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
@@ -45,10 +44,10 @@ public class MemberService {
     }
 
     @Transactional(readOnly = true)
-    public UserListResponse getUsers(UUID loginUserId, String nickname, int page, int limit) {
-        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
+    public UserListResponse getUsers(UUID loginUserId, String nickname, PageQuery pageQuery) {
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
-                nickname.strip(), loginUserId, unreachableUserIds, getPageRequest(page, limit));
+                nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
         List<UUID> userIds = userIdsOf(profiles);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
@@ -57,15 +56,11 @@ public class MemberService {
     }
 
     @Transactional(readOnly = true)
-    public UserListResponse getRecommendedUsers(UUID loginUserId, int page, int limit) {
+    public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
         Set<UUID> excludedUserIds = excludedUserIdsOf(loginUserId);
-        Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, getPageRequest(page, limit));
+        Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
 
         return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> userIdsOf(Slice<UserProfile> profiles) {
@@ -74,7 +69,7 @@ public class MemberService {
 
     private Set<UUID> excludedUserIdsOf(UUID loginUserId) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         return Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());
