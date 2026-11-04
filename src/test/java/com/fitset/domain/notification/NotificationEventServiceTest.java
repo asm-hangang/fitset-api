@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.domain.social.comment.CommentCreatedEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
@@ -22,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,6 +31,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class NotificationEventServiceTest {
 
     @Mock NotificationRepository notificationRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks NotificationEventService notificationEventService;
 
     private final UUID author = UUID.randomUUID();
@@ -37,6 +40,7 @@ class NotificationEventServiceTest {
     private Notification savedNotification() {
         ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
         verify(notificationRepository).save(captor.capture());
+        verify(eventPublisher).publishEvent(new NotificationCreatedEvent(captor.getValue()));
 
         return captor.getValue();
     }
@@ -78,6 +82,7 @@ class NotificationEventServiceTest {
             notificationEventService.notifyCommentCreated(new CommentCreatedEvent(feed, comment));
 
             verify(notificationRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
     }
 
@@ -109,6 +114,7 @@ class NotificationEventServiceTest {
             notificationEventService.notifyCommentLiked(new CommentLikedEvent(comment, author));
 
             verify(notificationRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
     }
 
@@ -139,6 +145,7 @@ class NotificationEventServiceTest {
             notificationEventService.notifyFeedLiked(new FeedLikedEvent(feed, author));
 
             verify(notificationRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
     }
 

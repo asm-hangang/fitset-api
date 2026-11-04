@@ -50,7 +50,8 @@ public class PushService {
     @Async
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void sendPushNotification(Notification notification) {
+    public void sendPushNotification(NotificationCreatedEvent event) {
+        Notification notification = event.notification();
         UserSetting setting = userSettingRepository.findByUserId(notification.getRecipientId())
                 .orElseGet(() -> UserSetting.defaultOf(notification.getRecipientId()));
         if (!setting.allowsPush(notification.getType())) {

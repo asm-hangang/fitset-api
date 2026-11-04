@@ -7,6 +7,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.CreateReportRequest;
 import com.fitset.api.dto.CreateWorkoutRequest;
@@ -40,6 +41,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -56,6 +58,7 @@ class ReportServiceTest {
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
     @Mock SlackReportNotifier slackReportNotifier;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks ReportService reportService;
 
     private final UUID reporter = UUID.randomUUID();
@@ -78,6 +81,7 @@ class ReportServiceTest {
     private Report savedReport() {
         ArgumentCaptor<Report> captor = ArgumentCaptor.forClass(Report.class);
         verify(reportRepository).save(captor.capture());
+        verify(eventPublisher).publishEvent(new ReportCreatedEvent(captor.getValue()));
 
         return captor.getValue();
     }
@@ -106,6 +110,7 @@ class ReportServiceTest {
             report(ReportTargetType.FEED);
 
             verify(reportRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
 
         @Test
@@ -235,6 +240,7 @@ class ReportServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
             verify(reportRepository, never()).save(any());
+            verifyNoInteractions(eventPublisher);
         }
 
         @Test
@@ -264,7 +270,7 @@ class ReportServiceTest {
         void sendsReportToSlackWebhook() {
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
-            reportService.notifyReportCreated(report);
+            reportService.notifyReportCreated(new ReportCreatedEvent(report));
 
             verify(slackReportNotifier).notify(report);
         }

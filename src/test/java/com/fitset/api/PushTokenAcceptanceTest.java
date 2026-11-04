@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.notification.Notification;
+import com.fitset.domain.notification.NotificationCreatedEvent;
 import com.fitset.domain.notification.NotificationType;
 import com.fitset.domain.notification.PushToken;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -135,7 +136,7 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        assertThat(events.stream(Notification.class))
+        assertThat(events.stream(NotificationCreatedEvent.class).map(NotificationCreatedEvent::notification))
                 .extracting(Notification::getRecipientId, Notification::getActorId, Notification::getType)
                 .containsExactly(tuple(owner, actor, NotificationType.FEED_LIKE));
     }
@@ -154,6 +155,6 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        assertThat(events.stream(Notification.class)).isEmpty();
+        assertThat(events.stream(NotificationCreatedEvent.class).map(NotificationCreatedEvent::notification)).isEmpty();
     }
 }
