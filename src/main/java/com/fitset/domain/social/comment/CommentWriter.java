@@ -1,8 +1,8 @@
 package com.fitset.domain.social.comment;
 
 import com.fitset.domain.notification.NotificationRepository;
-import com.fitset.domain.social.feed.FeedReaction;
-import com.fitset.domain.social.feed.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.reaction.FeedReaction;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.domain.exercise.Exercise;
+import com.fitset.domain.social.feed.reaction.FeedReactionCount;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
