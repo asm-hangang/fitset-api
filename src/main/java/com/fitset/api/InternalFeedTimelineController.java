@@ -1,6 +1,6 @@
 package com.fitset.api;
 
-import com.fitset.domain.social.feed.FeedTimelineEventService;
+import com.fitset.domain.social.feed.timeline.FeedTimelineEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
