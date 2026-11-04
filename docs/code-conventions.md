@@ -170,7 +170,7 @@ public record CreateRoutineResponse(
   - URL·메서드·상태 코드는 [api-conventions.md](./api-conventions.md)를 따른다.
   - **반환 타입은 서비스가 돌려준 `Response` 그대로** 둔다(`RoutineDetailResponse`). 본문이 없으면 `void`. 상태 코드는 애너테이션으로 명시한다.
   - **응답을 봉투로 감싸지 않는다.** 컨트롤러가 반환한 `Response` 가 곧 응답 본문이다. 전건 목록도 페이지 목록도 `Response` 가 `items`(·`hasNext`)를 직접 가진다(§8).
-  - **서비스 인자는 받은 그대로 넘긴다.** 로그인 사용자·경로 변수·쿼리 파라미터는 각각 인자로, 본문은 `Request` 통째로 — `routineService.createRoutine(loginUserId, request)`·`routineService.getRoutines(loginUserId, updatedSince, page, limit)`. 컨트롤러에서 record 를 조립하거나 풀지 않는다. 멀티파트는 파일에서 꺼낸 값만 넘긴다(`updateExerciseThumbnail(exerciseId, file.getContentType(), file.getBytes())`).
+  - **서비스 인자는 받은 그대로 넘긴다.** 로그인 사용자·경로 변수·쿼리 파라미터는 각각 인자로, 본문은 `Request` 통째로 — `routineService.createRoutine(loginUserId, request)`·`routineService.getRoutines(loginUserId, updatedSince, PageQuery.of(page, limit))`. 컨트롤러에서 record 를 조립하거나 풀지 않는다. 예외는 페이지 쿼리 파라미터 둘로, `PageQuery.of(page, limit)` 로 묶어 넘긴다 — 범위 검증이 요청 앞단 한 곳에서 일어나고 서비스마다 같은 변환을 두지 않는다. 멀티파트는 파일에서 꺼낸 값만 넘긴다(`updateExerciseThumbnail(exerciseId, file.getContentType(), file.getBytes())`).
   - **파라미터는 목표 타입으로 직접 받는다.** `@RequestParam Instant updatedSince` 면 파싱·형식 오류·필수 누락을 스프링이 처리하고 `GlobalExceptionHandler` 가 400 `INVALID_REQUEST` 로 바꾼다. `String` 으로 받아 서비스에서 파싱하지 않는다.
 - **하지 말 것**
   - 비즈니스 로직·트랜잭션·리포지토리 직접 호출. **컨트롤러는 자기 feature 의 서비스만 부른다.**
@@ -222,22 +222,22 @@ public class RoutineController {
 
 - **목적**
   - **서비스 클래스 하나를 열면 이 도메인의 API 가 전부 보이고, 메서드 하나를 읽으면 그 API 가 어떤 순서로 무엇을 하는지 전부 보인다.** 멱등 조회 → 사전조건 검증 → 저장이 메서드 하나에 줄줄이 적힌다. 입·출력은 진입점의 `dto/` 에 있다.
-  - **feature 의 흐름이 한 클래스에 모인다.** 루틴의 목록·상세·생성·수정·삭제가 `RoutineService` 에 있어, 같은 조회 키 뽑기·페이지 만들기(`routineIdsOf`·`getPageRequest`)가 한 곳에 한 번만 있다. 비대해지면 feature 를 하위 패키지로 나눈다(패키지 구조) — 메서드를 다른 계층으로 흩지 않는다.
+  - **feature 의 흐름이 한 클래스에 모인다.** 루틴의 목록·상세·생성·수정·삭제가 `RoutineService` 에 있어, 같은 조회 키 뽑기(`routineIdsOf`)가 한 곳에 한 번만 있다. 비대해지면 feature 를 하위 패키지로 나눈다(패키지 구조) — 메서드를 다른 계층으로 흩지 않는다.
 - **해야 할 일**
   - **리포지토리·DAO·클라이언트를 직접 주입한다.** 다른 feature 의 포트도 그대로 주입한다. 조회 하나를 넘기기만 하는 컴포넌트 메서드를 만들지 않는다.
-  - **인자는 로그인 사용자 id·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받는다.** `createRoutine(UUID loginUserId, CreateRoutineRequest request)`·`updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request)`·`getRoutines(UUID loginUserId, @Nullable Instant updatedSince, int page, int limit)`. 인자를 묶는 record 를 따로 만들지 않는다 — 본문이 없는 API 의 입력은 두세 개뿐이고, 본문은 이미 `Request` 다.
+  - **인자는 로그인 사용자 id·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받는다.** `createRoutine(UUID loginUserId, CreateRoutineRequest request)`·`updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request)`·`getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery)`. 인자를 묶는 record 를 따로 만들지 않는다 — 본문이 없는 API 의 입력은 두세 개뿐이고, 본문은 이미 `Request` 다. 페이지는 `PageQuery` 하나로 받아 `pageQuery.toPageRequest()` 로 리포지토리에 넘긴다.
   - **`Response` 를 돌려준다.** 응답이 없는 API 는 `void`. 생성은 `{동작}{대상}Response`(식별자만), 상세는 `{대상}DetailResponse`, 목록은 `{대상}ListResponse`(§7).
   - **변환은 DTO 가 한다.** 요청 → 엔티티는 `request.toRoutine(loginUserId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`, 조회 결과 → 응답은 `RoutineDetailResponse.of(routine, exercises)`·`CreateRoutineResponse.from(routine)`(§7). 서비스에는 `new XxxResponse(...)` 가 남지 않는다. 그래서 서비스의 private 메서드는 흐름의 한 문장을 설명하는 것(조회 키 뽑기·쿼리 고르기·조건부 조립)뿐이다.
   - **트랜잭션 경계다.** 읽기 메서드는 `@Transactional(readOnly = true)`, 쓰기 메서드는 `@Transactional`. 클래스가 아니라 메서드에 붙여 메서드를 읽을 때 경계가 함께 보이게 한다. 재사용 컴포넌트·리포지토리에는 두지 않는다.
   - **이벤트 리스너·스케줄러도 서비스 메서드다.** 컨트롤러 대신 프레임워크가 부르는 진입점이라 같은 자리에 둔다 — `NotificationEventService.notifyFeedLiked(FeedLikedEvent event)`(`@EventListener`), `PushService.sendPushNotification`(`@Async @TransactionalEventListener`), `ReportService.notifyReportCreated`(`@TransactionalEventListener`), `AdminReportService.purgeExpiredReports`(CronJob 이 부르는 내부 API). 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
   - **주기 작업은 `@Scheduled` 로 돌리지 않는다.** 파드마다 따로 돌아 replicas·롤링 배포에서 중복 실행되기 때문이다. 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, ALB 가 404 로 막음)로 열고, `deploy/k8s/base/cronjob.yaml` 의 CronJob(curl, `concurrencyPolicy: Forbid`)이 Service 로 한 번 부른다. 응답은 `204`.
-  - **지역 변수는 의존 객체에서 가져온 값에만 둔다.** 리포지토리·재사용 컴포넌트·클라이언트 호출 결과(`followRepository.countByFolloweeId(...)`·`feedReader.readVisible(...)`)와 그 호출을 품은 private 메서드의 결과(`getTitle(workout)`·`feedOf(feed, workout, loginUserId)`·`latestConsentsOf(userId)`)는 이름 있는 지역 변수로 먼저 받는다. 무엇을 읽었는지가 흐름이기 때문이다. 반면 지역 값만 가공하는 private 메서드(`exerciseIdsOf(routines)`·`getPageRequest(page, limit)`·`monthOf(yearMonth)`·`scaled(volume)`)·인자 없는 접근자(`request.exerciseIds()`·`exerciseMuscles.muscleIds()`)·정적 팩토리(`ImageType.fromContentType(...)`·`FeedVisibility.visibleTo(false)`)·`Instant.now()`·`new X(...)`·람다는 호출 인자에 바로 넣는다 — 이미 메서드로 이름을 붙였으니 변수로 한 번 더 이름 붙이지 않는다. 같은 값을 두 번 이상 쓰면(`exerciseIds` 로 근육 둘 읽기·`feedIds` 로 카운트 셋·`pageQuery` 의 `findPage`·`firstRank()`) 지역 변수다.
+  - **지역 변수는 의존 객체에서 가져온 값에만 둔다.** 리포지토리·재사용 컴포넌트·클라이언트 호출 결과(`followRepository.countByFolloweeId(...)`·`feedReader.readVisible(...)`)와 그 호출을 품은 private 메서드의 결과(`getTitle(workout)`·`feedOf(feed, workout, loginUserId)`·`latestConsentsOf(userId)`)는 이름 있는 지역 변수로 먼저 받는다. 무엇을 읽었는지가 흐름이기 때문이다. 반면 지역 값만 가공하는 private 메서드(`exerciseIdsOf(routines)`·`pageQuery.toPageRequest()`·`monthOf(yearMonth)`·`scaled(volume)`)·인자 없는 접근자(`request.exerciseIds()`·`exerciseMuscles.muscleIds()`)·정적 팩토리(`ImageType.fromContentType(...)`·`FeedVisibility.visibleTo(false)`)·`Instant.now()`·`new X(...)`·람다는 호출 인자에 바로 넣는다 — 이미 메서드로 이름을 붙였으니 변수로 한 번 더 이름 붙이지 않는다. 같은 값을 두 번 이상 쓰면(`exerciseIds` 로 근육 둘 읽기·`feedIds` 로 카운트 셋·`pageQuery` 의 `findPage`·`firstRank()`) 지역 변수다.
   - **메서드의 문장은 같은 높이로 적는다.** 처음 보는 사람도 "무엇을 읽고, 무엇을 확인하고, 무엇을 저장하는지" 순서만 읽히게 한다. 세부 구현은 이름을 붙여 private 메서드로 내린다.
     - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다). 요청에서 뽑는 키는 `Request` 의 메서드다(`request.exerciseIds()`).
     - 대상마다 다른 조립(`ReportService.reportOnFeed`·`reportOnComment`·`reportOnUser`), 한 묶음의 여러 줄 삭제(`WithdrawalService.deleteAllDataOf`), `Optional` 사슬·삼항·널 검사로 값 하나를 고르는 것(`WorkoutService.bodyWeightAt`·`heartRateVisibleTo`·`weightHiddenFrom`), 조건에 따라 쿼리를 고르는 것(`RoutineService.findRoutines` — `updatedSince` 가 있으면 동기화 쿼리), 값이 있을 때만 하는 검증(`verifyLinkedRoutineExists`), 계산(`volumeRankOf` — 앞선 사람 수 + 1), 조건부로만 읽는 묶음(`WorkoutService.feedOf`).
-    - **인자는 쓰는 값만 받는다.** `Request` 를 통째로 넘기지 않고 꺼내 넘긴다 — `findRoutines(loginUserId, updatedSince, getPageRequest(page, limit))`·`verifyLinkedRoutineExists(request.routineId())`. 입력 필드를 거의 다 쓰는 조립(`ReportService.reportOnFeed(loginUserId, request)`)만 `Request` 를 받는다.
+    - **인자는 쓰는 값만 받는다.** `Request` 를 통째로 넘기지 않고 꺼내 넘긴다 — `findRoutines(loginUserId, updatedSince, pageQuery.toPageRequest())`·`verifyLinkedRoutineExists(request.routineId())`. 입력 필드를 거의 다 쓰는 조립(`ReportService.reportOnFeed(loginUserId, request)`)만 `Request` 를 받는다.
     - **의미 단위마다 빈 줄로 나눈다.** 대상 읽기·검증 / 딸린 데이터 읽기(하나씩) / 계산·조립 / 저장·부수 효과 / 반환 사이에 빈 줄을 둔다. 두 번 이상 써서 변수로 둔 조회 키는 그 키로 읽는 첫 줄에 붙이고, 같은 단위인데 떨어져 있으면 옮겨 붙인다(`feedIds` 는 좋아요·댓글 수를 세는 줄 바로 위). 조기 종료 `if` 블록 뒤에도 빈 줄을 둔다.
-    - **private 메서드는 공개 메서드들 아래에 부르는 순서대로 둔다.** 여러 공개 메서드가 함께 쓰는 것(`getPageRequest`·`routineIdsOf`)은 처음 부르는 자리 기준이다. 공개 메서드 사이에 private 메서드를 끼우지 않는다 — 위에서 아래로 읽으면 API 목록이 먼저, 그다음 세부가 온다.
+    - **private 메서드는 공개 메서드들 아래에 부르는 순서대로 둔다.** 여러 공개 메서드가 함께 쓰는 것(`routineIdsOf`)은 처음 부르는 자리 기준이다. 공개 메서드 사이에 private 메서드를 끼우지 않는다 — 위에서 아래로 읽으면 API 목록이 먼저, 그다음 세부가 온다.
   - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 재사용 컴포넌트(`feedReader.readVisible`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 서비스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 서비스에 남는 분기는 "알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**까지다. 값을 고르는 분기(어느 쿼리로 읽을지, 숨길지)는 private 메서드에 이름을 붙여 둔다.
   - **있으면·없으면 두 갈래로 끝까지 갈리는 판단은 `Optional` 사슬로 적는다.** 재전송(`clientId`)처럼 "이미 만든 게 있으면 그걸 돌려주고, 없으면 새로 만든다"는 `findXxx(...).map(this::toResponseOfCreated).orElseGet(() -> create(loginUserId, request))` 한 문장이다(`RoutineService.createRoutine`·`WorkoutService.createWorkout`). `Optional` 을 지역 변수로 받아 `isPresent()`·`get()` 으로 푸는 것은 두지 않는다. 있을 때의 검증·응답은 `toResponseOfCreated(created)`, 없을 때의 조회 → 검증 → 저장은 `create(...)` 가 맡고, `create` 안은 공개 메서드와 같은 규칙으로 적는다.
   - **없을 수 있는 하나는 `orElse(null)` 로 받아 `@Nullable` 지역 변수에 둔다**(`AdminUserService.getUser` 의 `profile`). 응답에서 어떻게 보일지는 `Response.of` 가 정한다.
@@ -430,7 +430,7 @@ public class Routine extends BaseEntity {
   - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 값 타입에 바로 담는다.
 - **규칙**
   - 인터페이스명 `XxxRepository`, DAO 는 `XxxDao`(`@Repository`).
-  - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`PageQuery.of(page, limit).toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
+  - 페이지 목록은 **한 건 더 읽어 `hasNext` 를 판단**한다. 스프링 데이터로 읽으면 `Slice<T>` + `Pageable`(`pageQuery.toPageRequest()`), QueryDSL 로 읽으면 `offset`/`limit + 1`. 정렬은 정렬키와 `id`를 함께 걸어 순서를 고정한다.
   - **PK 한 건 조회는 스프링 데이터 리포지토리로 한다.** QueryDSL 로 다시 쓰지 않는다.
   - **"없으면 `XXX_NOT_FOUND`" 단건 조회는 리포지토리 `default` 메서드 `getXxx` 로 둔다.** `findXxx` 는 `Optional` 을 돌려주고, 같은 조건의 `getXxx` 가 엔티티를 돌려주거나 그 대상의 `NOT_FOUND` 를 던진다(`findByIdAndDeletedAtIsNull` → `getByIdAndDeletedAtIsNull`). 대상마다 에러 코드가 리포지토리 한 곳에서 정해져, 호출하는 곳은 `orElseThrow` 를 반복하지 않는다. 없을 때 `NOT_FOUND` 가 아닌 예외를 던지는 조회도 같다 — 그 코드를 던지는 `getXxx` 를 둔다(로그인 실패 `getByLoginId` → `ADMIN_LOGIN_FAILED`, 토큰 `getByTokenValue` → `AUTH_REFRESH_TOKEN_INVALID`, 내 프로필 `getMyProfile` → `PROFILE_NOT_FOUND`). 존재·부재 확인도 `verifyExistsByXxx`·`verifyMyProfileNotExists` 처럼 `default` 로 둔다. 서비스에는 `orElseThrow`·`if (!exists) throw` 가 남지 않는다.
 
@@ -717,7 +717,7 @@ public record RoutineListResponse(
 - **성공 응답은 봉투가 없다.** Controller 가 반환한 `Response` 가 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
 - 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다. 4xx 는 `warn`, 5xx 는 `error` 로 로그가 남는다.
 - **목록은 `{대상}ListResponse` 가 `items`(페이지면 + `hasNext`)를 직접 가진다.** 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
-- **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao`)이 만든다.** `PageQuery`(page + limit)가 범위를 검증하고 `Pageable` 로 바꾸며, 리포지토리가 한 건 더 읽어 `Slice<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
+- **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao`)이 만든다.** 컨트롤러가 만든 `PageQuery`(page + limit)가 범위를 검증하고 서비스가 `Pageable` 로 바꿔 넘기며, 리포지토리가 한 건 더 읽어 `Slice<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
 - **API 버전은 매핑 경로에 직접 적는다**(`@GetMapping("/api/v1/routines")`). 공통 접두어 설정이나 `version` 속성을 두지 않는다 — 경로만 보면 어디로 붙는 엔드포인트인지 알 수 있어야 한다.
 
 ```java

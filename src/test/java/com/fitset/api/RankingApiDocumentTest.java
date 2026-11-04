@@ -19,6 +19,7 @@ import com.fitset.api.dto.WorkoutDurationRankingResponse;
 import com.fitset.api.dto.WorkoutVolumeRankingResponse;
 import com.fitset.domain.ranking.RankingPeriod;
 import com.fitset.domain.ranking.RankingScope;
+import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -51,7 +52,7 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기간별 운동 볼륨 랭킹 조회")
     void getWorkoutVolumeRanking() throws Exception {
-        given(rankingService.getWorkoutVolumeRanking(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20))
+        given(rankingService.getWorkoutVolumeRanking(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20)))
                 .willReturn(new WorkoutVolumeRankingResponse(List.of(
                         new WorkoutVolumeRankingResponse.UserResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
                         new WorkoutVolumeRankingResponse.UserResponse(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", new BigDecimal("18750.50"))),
@@ -111,7 +112,7 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기간별 운동 시간 랭킹 조회")
     void getWorkoutDurationRanking() throws Exception {
-        given(rankingService.getWorkoutDurationRanking(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, 0, 20))
+        given(rankingService.getWorkoutDurationRanking(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, PageQuery.of(0, 20)))
                 .willReturn(new WorkoutDurationRankingResponse(List.of(
                         new WorkoutDurationRankingResponse.UserResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
                         new WorkoutDurationRankingResponse.UserResponse(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),

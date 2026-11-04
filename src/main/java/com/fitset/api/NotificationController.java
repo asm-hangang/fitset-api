@@ -4,6 +4,7 @@ import com.fitset.api.dto.NotificationListResponse;
 import com.fitset.api.dto.UnreadNotificationCountResponse;
 import com.fitset.api.dto.UpdateNotificationRequest;
 import com.fitset.domain.notification.NotificationService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -30,7 +31,7 @@ public class NotificationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return notificationService.getNotifications(loginUserId, page, limit);
+        return notificationService.getNotifications(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)

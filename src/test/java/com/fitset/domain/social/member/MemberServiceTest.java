@@ -12,6 +12,7 @@ import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -81,7 +82,7 @@ class MemberServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            UserListResponse response = memberService.getUsers(me, "  헬창 ", 0, 20);
+            UserListResponse response = memberService.getUsers(me, "  헬창 ", PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -100,7 +101,7 @@ class MemberServiceTest {
                     .willReturn(List.of(alice));
 
             // when
-            UserListResponse response = memberService.getUsers(me, "헬창", 0, 20);
+            UserListResponse response = memberService.getUsers(me, "헬창", PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())
@@ -128,7 +129,7 @@ class MemberServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);
+            UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -147,7 +148,7 @@ class MemberServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);
+            UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -163,7 +164,7 @@ class MemberServiceTest {
                             PageRequest.of(0, 20), true));
 
             // when
-            UserListResponse response = memberService.getRecommendedUsers(me, 0, 20);
+            UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())

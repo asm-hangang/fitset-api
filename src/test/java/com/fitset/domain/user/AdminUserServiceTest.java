@@ -17,6 +17,7 @@ import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
@@ -70,7 +71,7 @@ class AdminUserServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(withProfile, "헬창러")));
 
             // when
-            UserListResponse response = adminUserService.getUsers(null, 0, 20);
+            UserListResponse response = adminUserService.getUsers(null, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).extracting(UserListResponse.UserResponse::id)
@@ -89,19 +90,10 @@ class AdminUserServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
             given(userProfileRepository.findAllByUserIdIn(List.of())).willReturn(List.of());
 
-            UserListResponse response = adminUserService.getUsers("없는", 0, 20);
+            UserListResponse response = adminUserService.getUsers("없는", PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
-        }
-
-        @Test
-        @DisplayName("페이지 크기가 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
-        void invalidRequestWhenLimitOutOfRange() {
-            assertThatThrownBy(() -> adminUserService.getUsers(null, 0, 101))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 

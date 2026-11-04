@@ -45,6 +45,7 @@ import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
@@ -121,7 +122,7 @@ class WorkoutServiceTest {
     class GetWorkouts {
 
         private WorkoutListResponse getWorkouts(int page, int limit) {
-            return workoutService.getWorkouts(owner, null, null, null, page, limit);
+            return workoutService.getWorkouts(owner, null, null, null, PageQuery.of(page, limit));
         }
 
         private void foundWorkouts(List<Workout> workouts, boolean hasNext) {
@@ -156,15 +157,6 @@ class WorkoutServiceTest {
             assertThat(response.items()).extracting(WorkoutListResponse.WorkoutResponse::exerciseCount)
                     .containsExactly(1, 1);
             assertThat(response.hasNext()).isTrue();
-        }
-
-        @Test
-        @DisplayName("페이지 크기가 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
-        void invalidRequestWhenLimitOutOfRange() {
-            assertThatThrownBy(() -> getWorkouts(0, 101))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 

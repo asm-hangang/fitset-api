@@ -16,6 +16,7 @@ import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.BlockListResponse;
+import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -38,7 +39,7 @@ class BlockApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("차단한 사용자 목록")
     void getBlocks() throws Exception {
-        given(blockService.getBlocks(eq(LOGIN_USER_ID), eq(0), eq(20)))
+        given(blockService.getBlocks(eq(LOGIN_USER_ID), eq(PageQuery.of(0, 20))))
                 .willReturn(new BlockListResponse(List.of(new BlockListResponse.UserResponse(
                         OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, Instant.parse("2026-09-27T12:00:00Z"))), false));
 

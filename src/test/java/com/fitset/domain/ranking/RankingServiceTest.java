@@ -1,7 +1,6 @@
 package com.fitset.domain.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,9 +14,8 @@ import com.fitset.api.dto.WorkoutVolumeRankingResponse;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.common.PaginationResponse;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -49,7 +47,7 @@ class RankingServiceTest {
     class GetWorkoutVolumeRanking {
 
         private WorkoutVolumeRankingResponse getRanking(int page, int limit) {
-            return rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, page, limit);
+            return rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(page, limit));
         }
 
         @Test
@@ -105,15 +103,6 @@ class RankingServiceTest {
 
             assertThat(getRanking(0, 20).items()).isEmpty();
         }
-
-        @Test
-        @DisplayName("페이지 크기가 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
-        void invalidRequestWhenLimitOutOfRange() {
-            assertThatThrownBy(() -> getRanking(0, 101))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-        }
     }
 
     @Nested
@@ -158,7 +147,7 @@ class RankingServiceTest {
     class GetWorkoutDurationRanking {
 
         private WorkoutDurationRankingResponse getRanking(int page, int limit) {
-            return rankingService.getWorkoutDurationRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, page, limit);
+            return rankingService.getWorkoutDurationRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(page, limit));
         }
 
         @Test
@@ -194,15 +183,6 @@ class RankingServiceTest {
 
             assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::rank).containsExactly(41);
             assertThat(page.hasNext()).isFalse();
-        }
-
-        @Test
-        @DisplayName("페이지 크기가 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
-        void invalidRequestWhenLimitOutOfRange() {
-            assertThatThrownBy(() -> getRanking(0, 101))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 
@@ -257,7 +237,7 @@ class RankingServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(otherUserId, "이등")));
 
             WorkoutVolumeRankingResponse page = rankingService.getWorkoutVolumeRanking(
-                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, 1, 20);
+                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(1, 20));
 
             assertThat(page.items()).extracting(WorkoutVolumeRankingResponse.UserResponse::rank,
                             WorkoutVolumeRankingResponse.UserResponse::volume)
@@ -275,7 +255,7 @@ class RankingServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(loginUserId, "본인")));
 
             WorkoutDurationRankingResponse page = rankingService.getWorkoutDurationRanking(
-                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20);
+                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20));
 
             assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::userId).containsExactly(loginUserId);
         }
@@ -320,7 +300,7 @@ class RankingServiceTest {
             given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
                     .willReturn(new PaginationResponse<>(List.of(), false));
 
-            rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, 0, 20);
+            rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20));
 
             then(followRepository).shouldHaveNoInteractions();
             then(workoutVolumeRankingQueryDslRepository).should().findPage(any(), eq(RankingAudience.everyone()), any());
@@ -333,7 +313,7 @@ class RankingServiceTest {
             given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
                     .willReturn(new PaginationResponse<>(List.of(), false));
 
-            rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.FOLLOWING, 0, 20);
+            rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.FOLLOWING, PageQuery.of(0, 20));
 
             then(workoutVolumeRankingQueryDslRepository).should()
                     .findPage(any(), eq(RankingAudience.followingOf(loginUserId, List.of(otherUserId))), any());

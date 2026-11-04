@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,8 +30,8 @@ public class AdminReportService {
     private final CommentWriter commentWriter;
 
     @Transactional(readOnly = true)
-    public ReportListResponse getReports(@Nullable ReportStatus status, int page, int limit) {
-        Slice<Report> reports = reportRepository.findPageByStatus(status, getPageRequest(page, limit));
+    public ReportListResponse getReports(@Nullable ReportStatus status, PageQuery pageQuery) {
+        Slice<Report> reports = reportRepository.findPageByStatus(status, pageQuery.toPageRequest());
         List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIdsOf(reports));
 
         return ReportListResponse.of(reports, reporterProfiles);
@@ -55,10 +54,6 @@ public class AdminReportService {
     @Transactional
     public void purgeExpiredReports() {
         reportRepository.deleteAllByCreatedAtBefore(Report.expiredBefore(Instant.now()));
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> reporterIdsOf(Slice<Report> reports) {

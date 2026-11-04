@@ -57,8 +57,7 @@ public class FeedService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    public FeedListResponse getFeeds(UUID loginUserId, int page, int limit) {
-        PageQuery pageQuery = PageQuery.of(page, limit);
+    public FeedListResponse getFeeds(UUID loginUserId, PageQuery pageQuery) {
         TimelinePlan plan = prepareTimeline(loginUserId, pageQuery);
         List<UUID> authorIds = timelineAuthorIdsOf(loginUserId);
         Slice<UUID> feedIds = timelineFeedIdPageOf(loginUserId, authorIds, pageQuery, plan);
@@ -80,11 +79,11 @@ public class FeedService {
     }
 
     @Transactional(readOnly = true)
-    public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, int page, int limit) {
+    public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, PageQuery pageQuery) {
         UserProfile author = userReachabilityReader.readReachableProfile(loginUserId, userId);
 
         Slice<UUID> feedIds = feedRepository.findIdPageByUserId(
-                userId, visibilitiesOf(loginUserId, userId), getPageRequest(page, limit));
+                userId, visibilitiesOf(loginUserId, userId), pageQuery.toPageRequest());
         List<FeedCard> cards = feedCardsOf(feedIds.getContent());
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
@@ -240,10 +239,6 @@ public class FeedService {
     private List<FeedVisibility> visibilitiesOf(UUID loginUserId, UUID userId) {
         boolean mine = userId.equals(loginUserId);
         return FeedVisibility.visibleTo(mine);
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> feedIdsOf(List<FeedCard> cards) {

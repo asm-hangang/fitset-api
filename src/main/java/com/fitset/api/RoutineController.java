@@ -6,6 +6,7 @@ import com.fitset.api.dto.RoutineDetailResponse;
 import com.fitset.api.dto.RoutineListResponse;
 import com.fitset.api.dto.UpdateRoutineRequest;
 import com.fitset.domain.routine.RoutineService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.time.Instant;
@@ -39,7 +40,7 @@ public class RoutineController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return routineService.getRoutines(loginUserId, updatedSince, page, limit);
+        return routineService.getRoutines(loginUserId, updatedSince, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)

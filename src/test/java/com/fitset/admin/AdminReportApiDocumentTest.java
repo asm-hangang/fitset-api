@@ -16,6 +16,7 @@ import com.fitset.admin.dto.ReportListResponse;
 import com.fitset.domain.report.ReportReason;
 import com.fitset.domain.report.ReportStatus;
 import com.fitset.domain.report.ReportTargetType;
+import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +34,7 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 신고 목록 조회")
     void getReports() throws Exception {
-        given(adminReportService.getReports(ReportStatus.RECEIVED, 0, 20))
+        given(adminReportService.getReports(ReportStatus.RECEIVED, PageQuery.of(0, 20)))
                 .willReturn(new ReportListResponse(List.of(
                 new ReportListResponse.ReportResponse(
                         REPORT_ID,

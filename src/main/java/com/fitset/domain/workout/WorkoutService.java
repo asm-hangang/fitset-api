@@ -82,11 +82,10 @@ public class WorkoutService {
             @Nullable YearMonth yearMonth,
             @Nullable UUID routineId,
             @Nullable Instant updatedSince,
-            int page,
-            int limit
+            PageQuery pageQuery
     ) {
         Slice<Workout> workouts = workoutQueryDslRepository.findPage(
-                loginUserId, monthOf(yearMonth), routineId, updatedSince, PageQuery.of(page, limit));
+                loginUserId, monthOf(yearMonth), routineId, updatedSince, pageQuery);
         List<Routine> routines = routineRepository.findAllByIdIn(linkedRoutineIdsOf(workouts));
 
         return WorkoutListResponse.of(workouts, routines);

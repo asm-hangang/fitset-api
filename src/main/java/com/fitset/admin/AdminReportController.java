@@ -4,6 +4,7 @@ import com.fitset.admin.dto.ReportListResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
 import com.fitset.domain.report.AdminReportService;
 import com.fitset.domain.report.ReportStatus;
+import com.fitset.global.common.PageQuery;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class AdminReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminReportService.getReports(status, page, limit);
+        return adminReportService.getReports(status, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,8 +44,8 @@ public class AdminContentService {
     private final CommentWriter commentWriter;
 
     @Transactional(readOnly = true)
-    public FeedListResponse getFeeds(int page, int limit) {
-        Slice<Feed> feeds = feedRepository.findLatestPage(getPageRequest(page, limit));
+    public FeedListResponse getFeeds(PageQuery pageQuery) {
+        Slice<Feed> feeds = feedRepository.findLatestPage(pageQuery.toPageRequest());
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
@@ -69,8 +68,8 @@ public class AdminContentService {
     }
 
     @Transactional(readOnly = true)
-    public CommentListResponse getComments(int page, int limit) {
-        Slice<FeedComment> comments = feedCommentRepository.findLatestPage(getPageRequest(page, limit));
+    public CommentListResponse getComments(PageQuery pageQuery) {
+        Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageQuery.toPageRequest());
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(commentAuthorIdsOf(comments));
 
         return CommentListResponse.of(comments, authors);
@@ -80,10 +79,6 @@ public class AdminContentService {
     public void deleteComment(UUID commentId) {
         FeedComment comment = feedCommentRepository.getById(commentId);
         commentWriter.delete(comment);
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> feedIdsOf(Slice<Feed> feeds) {

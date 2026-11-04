@@ -10,7 +10,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,12 +48,12 @@ public class FollowService {
     }
 
     @Transactional(readOnly = true)
-    public FollowUserListResponse getFollowers(UUID loginUserId, UUID userId, int page, int limit) {
+    public FollowUserListResponse getFollowers(UUID loginUserId, UUID userId, PageQuery pageQuery) {
         userReachabilityReader.readReachableProfile(loginUserId, userId);
 
         List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         Slice<Follow> follows = followRepository.findFollowerPage(
-                userId, unreachableUserIds, getPageRequest(page, limit));
+                userId, unreachableUserIds, pageQuery.toPageRequest());
 
         List<UUID> followerIds = followerIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
@@ -64,12 +63,12 @@ public class FollowService {
     }
 
     @Transactional(readOnly = true)
-    public FollowUserListResponse getFollowings(UUID loginUserId, UUID userId, int page, int limit) {
+    public FollowUserListResponse getFollowings(UUID loginUserId, UUID userId, PageQuery pageQuery) {
         userReachabilityReader.readReachableProfile(loginUserId, userId);
 
         List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         Slice<Follow> follows = followRepository.findFollowingPage(
-                userId, unreachableUserIds, getPageRequest(page, limit));
+                userId, unreachableUserIds, pageQuery.toPageRequest());
 
         List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
@@ -84,10 +83,6 @@ public class FollowService {
         if (reconciledCount > 0) {
             log.warn("팔로워 수가 follow 와 어긋난 프로필 {}개를 맞췄다", reconciledCount);
         }
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> followerIdsOf(Slice<Follow> follows) {

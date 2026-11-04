@@ -623,4 +623,14 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(jsonPath("$.items[0].lastPerformedAt").value(nullValue()));
     }
+
+    @Test
+    @DisplayName("목록 페이지 크기가 범위를 벗어나면 400 INVALID_REQUEST 를 응답한다")
+    void getRoutinesWithLimitOutOfRange() throws Exception {
+        mockMvc.perform(get("/api/v1/routines")
+                        .param("limit", "101")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
 }

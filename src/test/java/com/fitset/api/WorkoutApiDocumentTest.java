@@ -24,6 +24,7 @@ import com.fitset.api.dto.WorkoutDetailResponse;
 import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.exercise.ExerciseType;
 import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
@@ -220,7 +221,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 목록 조회")
     void getWorkouts() throws Exception {
-        given(workoutService.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), eq(0), eq(20)))
+        given(workoutService.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), eq(PageQuery.of(0, 20))))
                 .willReturn(new WorkoutListResponse(List.of(new WorkoutListResponse.WorkoutResponse(
                         WORKOUT_ID, "가슴·삼두 루틴 A", STARTED_AT, ENDED_AT, 300, 3300, 2, new BigDecimal("600.00"),
                         Instant.parse("2026-09-27T10:00:05Z"), null)),

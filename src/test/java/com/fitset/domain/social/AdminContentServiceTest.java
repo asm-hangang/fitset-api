@@ -78,7 +78,7 @@ class AdminContentServiceTest {
         void returnsEmptyWhenNoFeed() {
             given(feedRepository.findLatestPage(pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
 
-            FeedListResponse response = adminContentService.getFeeds(0, 20);
+            FeedListResponse response = adminContentService.getFeeds(PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -106,7 +106,7 @@ class AdminContentServiceTest {
                     .willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 4))));
 
             // when
-            FeedListResponse response = adminContentService.getFeeds(0, 20);
+            FeedListResponse response = adminContentService.getFeeds(PageQuery.of(0, 20));
 
             // then
             assertThat(response.hasNext()).isTrue();
@@ -164,7 +164,7 @@ class AdminContentServiceTest {
         void returnsEmptyWhenNoComment() {
             given(feedCommentRepository.findLatestPage(pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
 
-            CommentListResponse response = adminContentService.getComments(0, 20);
+            CommentListResponse response = adminContentService.getComments(PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -184,7 +184,7 @@ class AdminContentServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(writer)));
 
             // when
-            CommentListResponse response = adminContentService.getComments(0, 20);
+            CommentListResponse response = adminContentService.getComments(PageQuery.of(0, 20));
 
             // then
             assertThat(response.hasNext()).isTrue();

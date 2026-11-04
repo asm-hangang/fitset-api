@@ -19,6 +19,7 @@ import com.fitset.domain.auth.account.AuthProvider;
 import com.fitset.domain.user.profile.Gender;
 import com.fitset.domain.user.profile.Level;
 import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,7 +38,7 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 사용자 목록 조회")
     void getUsers() throws Exception {
-        given(adminUserService.getUsers("진호", 0, 20)).willReturn(new UserListResponse(List.of(
+        given(adminUserService.getUsers("진호", PageQuery.of(0, 20))).willReturn(new UserListResponse(List.of(
                 new UserListResponse.UserResponse(
                         USER_ID, "김진호", "jinho@kakao.com", AuthProvider.KAKAO, Instant.parse("2026-09-01T03:00:00Z"))),
                 false));

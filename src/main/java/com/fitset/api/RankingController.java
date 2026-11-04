@@ -7,6 +7,7 @@ import com.fitset.api.dto.WorkoutVolumeRankingResponse;
 import com.fitset.domain.ranking.RankingPeriod;
 import com.fitset.domain.ranking.RankingScope;
 import com.fitset.domain.ranking.RankingService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class RankingController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return rankingService.getWorkoutVolumeRanking(loginUserId, period, scope, page, limit);
+        return rankingService.getWorkoutVolumeRanking(loginUserId, period, scope, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -53,7 +54,7 @@ public class RankingController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return rankingService.getWorkoutDurationRanking(loginUserId, period, scope, page, limit);
+        return rankingService.getWorkoutDurationRanking(loginUserId, period, scope, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)

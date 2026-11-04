@@ -32,10 +32,8 @@ public class RankingService {
             UUID loginUserId,
             RankingPeriod period,
             RankingScope scope,
-            int page,
-            int limit
+            PageQuery pageQuery
     ) {
-        PageQuery pageQuery = PageQuery.of(page, limit);
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
@@ -67,10 +65,8 @@ public class RankingService {
             UUID loginUserId,
             RankingPeriod period,
             RankingScope scope,
-            int page,
-            int limit
+            PageQuery pageQuery
     ) {
-        PageQuery pageQuery = PageQuery.of(page, limit);
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 

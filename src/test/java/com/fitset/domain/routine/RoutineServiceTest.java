@@ -22,6 +22,7 @@ import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.routine.RoutineFixture;
 import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
@@ -91,7 +92,7 @@ class RoutineServiceTest {
             given(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(), FIRST_PAGE, false));
 
-            RoutineListResponse response = routineService.getRoutines(owner, null, 0, 20);
+            RoutineListResponse response = routineService.getRoutines(owner, null, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -108,7 +109,7 @@ class RoutineServiceTest {
                     .willReturn(List.of(new RoutineLastPerformed(performedRoutineId, LAST_PERFORMED_AT)));
             exercisesExist();
 
-            RoutineListResponse response = routineService.getRoutines(owner, null, 0, 20);
+            RoutineListResponse response = routineService.getRoutines(owner, null, PageQuery.of(0, 20));
 
             assertThat(response.items()).extracting(RoutineListResponse.RoutineResponse::lastPerformedAt)
                     .containsExactly(LAST_PERFORMED_AT, null);
@@ -130,22 +131,13 @@ class RoutineServiceTest {
                     .willReturn(new SliceImpl<>(List.of(deleted), FIRST_PAGE, false));
             exercisesExist();
 
-            RoutineListResponse response = routineService.getRoutines(owner, UPDATED_SINCE, 0, 20);
+            RoutineListResponse response = routineService.getRoutines(owner, UPDATED_SINCE, PageQuery.of(0, 20));
 
             assertThat(response.items()).singleElement()
                     .satisfies(item -> {
                         assertThat(item.id()).isEqualTo(performedRoutineId);
                         assertThat(item.deletedAt()).isNotNull();
                     });
-        }
-
-        @Test
-        @DisplayName("페이지 크기가 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
-        void invalidRequestWhenLimitOutOfRange() {
-            assertThatThrownBy(() -> routineService.getRoutines(owner, null, 0, 101))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 
