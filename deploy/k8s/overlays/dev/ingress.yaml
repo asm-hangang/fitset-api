@@ -17,6 +17,7 @@ metadata:
     alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=30
     alb.ingress.kubernetes.io/tags: project=fitset,env=dev
     # actuator 와 CronJob 이 부르는 /internal 은 같은 8080 에 있으므로 밖에서 들어오는 요청은 ALB 에서 끊는다.
+    # 외부 감시(Datadog Synthetics)가 부르는 /actuator/health 하나만 /actuator 차단보다 앞에 Exact 로 열어 둔다.
     alb.ingress.kubernetes.io/actions.block-internal: >-
       {"type":"fixed-response","fixedResponseConfig":{"contentType":"application/json","statusCode":"404","messageBody":"{\"code\":\"NOT_FOUND\",\"message\":\"존재하지 않는 경로입니다.\"}"}}
 spec:
@@ -25,6 +26,13 @@ spec:
     - host: api-dev.fitset.kro.kr
       http:
         paths:
+          - path: /actuator/health
+            pathType: Exact
+            backend:
+              service:
+                name: fitset-api
+                port:
+                  name: http
           - path: /actuator
             pathType: Prefix
             backend:
