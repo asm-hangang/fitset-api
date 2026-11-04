@@ -3,6 +3,7 @@ package com.fitset.admin;
 import com.fitset.admin.dto.CommentListResponse;
 import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.domain.social.AdminContentService;
+import com.fitset.global.common.PageQuery;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,7 @@ public class AdminContentController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminContentService.getFeeds(page, limit);
+        return adminContentService.getFeeds(PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -40,7 +41,7 @@ public class AdminContentController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminContentService.getComments(page, limit);
+        return adminContentService.getComments(PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

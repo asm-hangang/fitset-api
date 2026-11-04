@@ -16,6 +16,7 @@ import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.admin.dto.CommentListResponse;
 import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -34,7 +35,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 최근 피드 조회")
     void getFeeds() throws Exception {
-        given(adminContentService.getFeeds(0, 20))
+        given(adminContentService.getFeeds(PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(List.of(
                 new FeedListResponse.FeedResponse(
                         FEED_ID, AUTHOR_ID, "이주한", "금요일 저녁 가슴 운동", "오늘 3대 500 달성", FeedVisibility.PUBLIC,
@@ -85,7 +86,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 최근 댓글 조회")
     void getComments() throws Exception {
-        given(adminContentService.getComments(0, 20))
+        given(adminContentService.getComments(PageQuery.of(0, 20)))
                 .willReturn(new CommentListResponse(List.of(
                 new CommentListResponse.CommentResponse(
                         COMMENT_ID, FEED_ID, AUTHOR_ID, "이주한", "광고 링크 도배", Instant.parse("2026-10-01T11:05:00Z"))),

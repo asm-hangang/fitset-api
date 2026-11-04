@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,10 +44,10 @@ public class MemberService {
     }
 
     @Transactional(readOnly = true)
-    public UserListResponse getUsers(UUID loginUserId, String nickname, int page, int limit) {
+    public UserListResponse getUsers(UUID loginUserId, String nickname, PageQuery pageQuery) {
         List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
-                nickname.strip(), loginUserId, unreachableUserIds, getPageRequest(page, limit));
+                nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
         List<UUID> userIds = userIdsOf(profiles);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
@@ -57,15 +56,11 @@ public class MemberService {
     }
 
     @Transactional(readOnly = true)
-    public UserListResponse getRecommendedUsers(UUID loginUserId, int page, int limit) {
+    public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
         Set<UUID> excludedUserIds = excludedUserIdsOf(loginUserId);
-        Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, getPageRequest(page, limit));
+        Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
 
         return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> userIdsOf(Slice<UserProfile> profiles) {

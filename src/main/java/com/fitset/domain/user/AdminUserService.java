@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,8 +31,8 @@ public class AdminUserService {
     private final ReportRepository reportRepository;
 
     @Transactional(readOnly = true)
-    public UserListResponse getUsers(@Nullable String keyword, int page, int limit) {
-        Slice<SocialUser> users = userRepository.findPageByKeyword(keyword, getPageRequest(page, limit));
+    public UserListResponse getUsers(@Nullable String keyword, PageQuery pageQuery) {
+        Slice<SocialUser> users = userRepository.findPageByKeyword(keyword, pageQuery.toPageRequest());
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIdsOf(users));
 
         return UserListResponse.of(users, profiles);
@@ -58,10 +57,6 @@ public class AdminUserService {
                 followerCount,
                 followingCount,
                 reportedCount);
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> userIdsOf(Slice<SocialUser> users) {

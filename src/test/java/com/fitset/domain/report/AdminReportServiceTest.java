@@ -21,6 +21,7 @@ import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Duration;
@@ -81,7 +82,7 @@ class AdminReportServiceTest {
         void returnsEmptyWhenNoReport() {
             reportsExist(ReportStatus.RESOLVED, List.of(), false);
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.RESOLVED, 0, 20);
+            ReportListResponse response = adminReportService.getReports(ReportStatus.RESOLVED, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -95,7 +96,7 @@ class AdminReportServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter)))
                     .willReturn(List.of(UserProfileFixture.profile(reporter, "신고자")));
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.RECEIVED, 0, 20);
+            ReportListResponse response = adminReportService.getReports(ReportStatus.RECEIVED, PageQuery.of(0, 20));
 
             ReportListResponse.ReportResponse item = response.items().getFirst();
             assertThat(item.id()).isEqualTo(report.getId());
@@ -115,7 +116,7 @@ class AdminReportServiceTest {
             reportsExist(null, List.of(report), false);
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter))).willReturn(List.of());
 
-            ReportListResponse response = adminReportService.getReports(null, 0, 20);
+            ReportListResponse response = adminReportService.getReports(null, PageQuery.of(0, 20));
 
             assertThat(response.items().getFirst().reporterNickname()).isNull();
         }

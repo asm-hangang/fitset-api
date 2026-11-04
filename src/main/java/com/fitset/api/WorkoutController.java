@@ -5,6 +5,7 @@ import com.fitset.api.dto.UpdateWorkoutRequest;
 import com.fitset.api.dto.WorkoutDetailResponse;
 import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.workout.WorkoutService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.time.Instant;
@@ -41,7 +42,7 @@ public class WorkoutController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return workoutService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, page, limit);
+        return workoutService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)

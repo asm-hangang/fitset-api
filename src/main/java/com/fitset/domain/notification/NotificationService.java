@@ -23,7 +23,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,9 +40,9 @@ public class NotificationService {
     private final MuscleCategoryRepository muscleCategoryRepository;
 
     @Transactional(readOnly = true)
-    public NotificationListResponse getNotifications(UUID loginUserId, int page, int limit) {
+    public NotificationListResponse getNotifications(UUID loginUserId, PageQuery pageQuery) {
         Slice<Notification> notifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
-                loginUserId, getPageRequest(page, limit));
+                loginUserId, pageQuery.toPageRequest());
 
         List<Feed> feeds = feedRepository.findAllByIdIn(referencedFeedIdsOf(notifications));
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
@@ -83,10 +82,6 @@ public class NotificationService {
     @Transactional
     public void readAllNotifications(UUID loginUserId) {
         notificationRepository.readAllByRecipientId(loginUserId, Instant.now());
-    }
-
-    private static PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private List<UUID> referencedFeedIdsOf(Slice<Notification> notifications) {

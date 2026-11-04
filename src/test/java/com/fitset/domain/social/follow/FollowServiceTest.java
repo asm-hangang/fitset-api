@@ -16,6 +16,7 @@ import com.fitset.api.dto.FollowUserListResponse;
 import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
@@ -164,7 +165,7 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            FollowUserListResponse response = followService.getFollowers(me, target, 0, 20);
+            FollowUserListResponse response = followService.getFollowers(me, target, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -184,7 +185,7 @@ class FollowServiceTest {
                     .willReturn(List.of(bob));
 
             // when
-            FollowUserListResponse response = followService.getFollowers(me, target, 0, 20);
+            FollowUserListResponse response = followService.getFollowers(me, target, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())
@@ -209,7 +210,7 @@ class FollowServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스")));
 
             // when
-            FollowUserListResponse response = followService.getFollowers(me, target, 0, 20);
+            FollowUserListResponse response = followService.getFollowers(me, target, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).extracting(FollowUserListResponse.UserResponse::userId).containsExactly(alice);
@@ -221,7 +222,7 @@ class FollowServiceTest {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userReachabilityReader).readReachableProfile(me, target);
 
-            assertThatThrownBy(() -> followService.getFollowers(me, target, 0, 20))
+            assertThatThrownBy(() -> followService.getFollowers(me, target, PageQuery.of(0, 20)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
@@ -240,7 +241,7 @@ class FollowServiceTest {
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 
             // when
-            FollowUserListResponse response = followService.getFollowings(me, target, 0, 20);
+            FollowUserListResponse response = followService.getFollowings(me, target, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -260,7 +261,7 @@ class FollowServiceTest {
                     .willReturn(List.of(alice));
 
             // when
-            FollowUserListResponse response = followService.getFollowings(me, target, 0, 20);
+            FollowUserListResponse response = followService.getFollowings(me, target, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())
@@ -283,7 +284,7 @@ class FollowServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스")));
 
             // when
-            FollowUserListResponse response = followService.getFollowings(me, target, 0, 20);
+            FollowUserListResponse response = followService.getFollowings(me, target, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).extracting(FollowUserListResponse.UserResponse::userId).containsExactly(alice);
@@ -295,7 +296,7 @@ class FollowServiceTest {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
                     .given(userReachabilityReader).readReachableProfile(me, target);
 
-            assertThatThrownBy(() -> followService.getFollowings(me, target, 0, 20))
+            assertThatThrownBy(() -> followService.getFollowings(me, target, PageQuery.of(0, 20)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);

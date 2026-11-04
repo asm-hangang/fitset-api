@@ -33,8 +33,8 @@ public class RoutineService {
     private final ExerciseRepository exerciseRepository;
 
     @Transactional(readOnly = true)
-    public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, int page, int limit) {
-        Slice<Routine> routines = findRoutines(loginUserId, updatedSince, getPageRequest(page, limit));
+    public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
+        Slice<Routine> routines = findRoutines(loginUserId, updatedSince, pageQuery.toPageRequest());
         List<RoutineLastPerformed> lastPerformed =
                 workoutRepository.findLastPerformedByRoutineIdIn(routineIdsOf(routines));
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIdsOf(routines));
@@ -79,10 +79,6 @@ public class RoutineService {
         routine.delete();
         List<Workout> workouts = workoutRepository.findAllByRoutineId(routineId);
         workouts.forEach(Workout::unlinkRoutine);
-    }
-
-    private PageRequest getPageRequest(int page, int limit) {
-        return PageQuery.of(page, limit).toPageRequest();
     }
 
     private Slice<Routine> findRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageRequest pageRequest) {

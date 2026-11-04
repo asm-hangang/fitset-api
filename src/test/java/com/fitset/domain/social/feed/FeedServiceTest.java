@@ -131,7 +131,7 @@ class FeedServiceTest {
         void returnsEmptyWhenNoFeed() {
             timelineFeeds();
 
-            FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
+            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -147,7 +147,7 @@ class FeedServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
-            FeedListResponse response = feedService.getFeeds(viewer, 0, 1);
+            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 1));
 
             assertThat(response.items()).singleElement().extracting(FeedListResponse.FeedResponse::id).isEqualTo(feed.getId());
             assertThat(response.hasNext()).isTrue();
@@ -174,7 +174,7 @@ class FeedServiceTest {
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedFeed.getId()));
 
             // when
-            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, 0, 20).items();
+            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
 
             // then
             assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(likedFeed.getId(), untouchedFeed.getId());
@@ -204,7 +204,7 @@ class FeedServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             // when
-            FeedListResponse.FeedResponse item = feedService.getFeeds(viewer, 0, 20).items().getFirst();
+            FeedListResponse.FeedResponse item = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items().getFirst();
 
             // then
             assertThat(item.author().userId()).isEqualTo(followee);
@@ -232,7 +232,7 @@ class FeedServiceTest {
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
 
             // when
-            FeedListResponse.FeedResponse item = feedService.getFeeds(viewer, 0, 20).items().getFirst();
+            FeedListResponse.FeedResponse item = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items().getFirst();
 
             // then
             assertThat(item.id()).isEqualTo(feed.getId());
@@ -252,7 +252,7 @@ class FeedServiceTest {
             given(feedRepository.findIdsByIdIn(List.of(deleted.getId()))).willReturn(List.of());
 
             // when
-            FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
+            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).isEmpty();
@@ -275,7 +275,7 @@ class FeedServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             // when
-            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, 0, 20).items();
+            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
 
             // then
             assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(missingFeed.getId(), cachedFeed.getId());
@@ -291,7 +291,7 @@ class FeedServiceTest {
         void readsReadyTimelineFromRedis() {
             timelineFeeds();
 
-            feedService.getFeeds(viewer, 0, 20);
+            feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             verify(feedTimelineRepository).findFeedIds(viewer, 0, 21);
             verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
@@ -307,7 +307,7 @@ class FeedServiceTest {
             given(feedTimelineRepository.findFeedIds(viewer, 0, 21)).willReturn(List.of());
 
             // when
-            feedService.getFeeds(viewer, 0, 20);
+            feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             // then
             InOrder inOrder = inOrder(feedTimelineRepository, followRepository, feedRepository);
@@ -325,7 +325,7 @@ class FeedServiceTest {
             given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
                     .willReturn(new SliceImpl<>(List.of(), pageable, false));
 
-            feedService.getFeeds(viewer, 0, 20);
+            feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
         }
@@ -338,7 +338,7 @@ class FeedServiceTest {
             given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
                     .willReturn(new SliceImpl<>(List.of(), pageable, false));
 
-            FeedListResponse response = feedService.getFeeds(viewer, 0, 20);
+            FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
@@ -352,7 +352,7 @@ class FeedServiceTest {
             given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), fifthPage))
                     .willReturn(new SliceImpl<>(List.of(), fifthPage, false));
 
-            feedService.getFeeds(viewer, 4, 20);
+            feedService.getFeeds(viewer, PageQuery.of(4, 20));
 
             verify(feedTimelineRepository, never()).isReady(any());
             verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
@@ -377,7 +377,7 @@ class FeedServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
             // when
-            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, 0, 20).items();
+            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
 
             // then
             assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(kept.getId());
@@ -410,7 +410,7 @@ class FeedServiceTest {
         void returnsEmptyWhenNoFeed() {
             authorFeeds(viewer, List.of(FeedVisibility.PUBLIC), false);
 
-            FeedListResponse response = feedService.getUserFeeds(viewer, author, 0, 20);
+            FeedListResponse response = feedService.getUserFeeds(viewer, author, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -426,7 +426,7 @@ class FeedServiceTest {
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
 
             // when
-            FeedListResponse response = feedService.getUserFeeds(viewer, author, 0, 20);
+            FeedListResponse response = feedService.getUserFeeds(viewer, author, PageQuery.of(0, 20));
 
             // then
             assertThat(response.hasNext()).isTrue();
@@ -447,7 +447,7 @@ class FeedServiceTest {
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
 
             // when
-            FeedListResponse response = feedService.getUserFeeds(author, author, 0, 20);
+            FeedListResponse response = feedService.getUserFeeds(author, author, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items()).extracting(FeedListResponse.FeedResponse::id).containsExactly(feed.getId());
@@ -466,7 +466,7 @@ class FeedServiceTest {
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
             // when
-            FeedListResponse.FeedResponse item = feedService.getUserFeeds(viewer, author, 0, 20).items().getFirst();
+            FeedListResponse.FeedResponse item = feedService.getUserFeeds(viewer, author, PageQuery.of(0, 20)).items().getFirst();
 
             // then
             assertThat(item.likeCount()).isEqualTo(5);

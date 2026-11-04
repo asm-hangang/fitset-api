@@ -2,6 +2,7 @@ package com.fitset.api;
 
 import com.fitset.api.dto.FollowUserListResponse;
 import com.fitset.domain.social.follow.FollowService;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,7 @@ public class FollowController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return followService.getFollowers(loginUserId, userId, page, limit);
+        return followService.getFollowers(loginUserId, userId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -57,6 +58,6 @@ public class FollowController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return followService.getFollowings(loginUserId, userId, page, limit);
+        return followService.getFollowings(loginUserId, userId, PageQuery.of(page, limit));
     }
 }

@@ -3,6 +3,7 @@ package com.fitset.admin;
 import com.fitset.admin.dto.UserDetailResponse;
 import com.fitset.admin.dto.UserListResponse;
 import com.fitset.domain.user.AdminUserService;
+import com.fitset.global.common.PageQuery;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +27,7 @@ public class AdminUserController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminUserService.getUsers(keyword, page, limit);
+        return adminUserService.getUsers(keyword, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)

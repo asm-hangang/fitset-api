@@ -15,6 +15,7 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
+import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -73,7 +74,7 @@ class MemberApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("사용자 검색")
     void getUsers() throws Exception {
-        given(memberService.getUsers(LOGIN_USER_ID, "헬린", 0, 20))
+        given(memberService.getUsers(LOGIN_USER_ID, "헬린", PageQuery.of(0, 20)))
                 .willReturn(new UserListResponse(
                         List.of(new UserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)), false));
 
@@ -98,7 +99,7 @@ class MemberApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("추천 친구")
     void getRecommendedUsers() throws Exception {
-        given(memberService.getRecommendedUsers(LOGIN_USER_ID, 0, 20))
+        given(memberService.getRecommendedUsers(LOGIN_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new UserListResponse(List.of(
                         new UserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, false)), true));
 
