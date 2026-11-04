@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: fitset-api
 spec:
+  # 한 파드가 재시작·축출되는 동안에도 다른 파드가 요청을 받는다.
+  replicas: 2
   template:
     metadata:
       labels:

@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fitset-api
+spec:
+  # 노드 비우기·업그레이드 같은 자발적 축출로 두 파드가 한꺼번에 내려가지 않게 한다.
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: fitset-api
