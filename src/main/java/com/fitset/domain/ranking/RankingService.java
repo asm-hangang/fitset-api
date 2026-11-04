@@ -4,6 +4,7 @@ import com.fitset.api.dto.MyWorkoutDurationRankResponse;
 import com.fitset.api.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.api.dto.WorkoutDurationRankingResponse;
 import com.fitset.api.dto.WorkoutVolumeRankingResponse;
+import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -24,7 +25,7 @@ public class RankingService {
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
     private final RankingBoardRepository rankingBoardRepository;
     private final UserProfileRepository userProfileRepository;
-    private final RankingAudienceService rankingAudienceService;
+    private final FollowRepository followRepository;
 
     @Transactional(readOnly = true)
     public WorkoutVolumeRankingResponse getWorkoutVolumeRanking(
@@ -36,7 +37,7 @@ public class RankingService {
     ) {
         PageQuery pageQuery = PageQuery.of(page, limit);
         RankingWindow window = RankingWindow.of(period, Instant.now());
-        RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
+        RankingAudience audience = audienceOf(scope, loginUserId);
 
         PaginationResponse<UserVolume> volumes = volumePageOf(window, audience, pageQuery);
 
@@ -52,7 +53,7 @@ public class RankingService {
             RankingScope scope
     ) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
-        RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
+        RankingAudience audience = audienceOf(scope, loginUserId);
 
         RankingStanding standing = rankingBoardRepository
                 .findStanding(RankingBoard.WORKOUT_VOLUME, window, audience, loginUserId)
@@ -71,7 +72,7 @@ public class RankingService {
     ) {
         PageQuery pageQuery = PageQuery.of(page, limit);
         RankingWindow window = RankingWindow.of(period, Instant.now());
-        RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
+        RankingAudience audience = audienceOf(scope, loginUserId);
 
         PaginationResponse<UserDuration> durations = durationPageOf(window, audience, pageQuery);
 
@@ -87,13 +88,22 @@ public class RankingService {
             RankingScope scope
     ) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
-        RankingAudience audience = rankingAudienceService.audienceOf(scope, loginUserId);
+        RankingAudience audience = audienceOf(scope, loginUserId);
 
         RankingStanding standing = rankingBoardRepository
                 .findStanding(RankingBoard.WORKOUT_DURATION, window, audience, loginUserId)
                 .orElseGet(() -> durationStandingOf(loginUserId, window, audience));
 
         return MyWorkoutDurationRankResponse.from(standing);
+    }
+
+    private RankingAudience audienceOf(RankingScope scope, UUID loginUserId) {
+        if (scope == RankingScope.ALL) {
+            return RankingAudience.everyone();
+        }
+        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
+
+        return RankingAudience.followingOf(loginUserId, followeeIds);
     }
 
     private PaginationResponse<UserVolume> volumePageOf(

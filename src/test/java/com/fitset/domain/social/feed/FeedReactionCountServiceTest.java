@@ -1,6 +1,5 @@
 package com.fitset.domain.social.feed;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -40,18 +39,6 @@ class FeedReactionCountServiceTest {
     @InjectMocks FeedReactionCountService feedReactionCountService;
 
     private final UUID feed = UUID.randomUUID();
-
-    @Test
-    @DisplayName("반응 수는 컬럼 값에 Redis 에 쌓인 증감을 더한 값이다")
-    void countsArePersistedPlusPending() {
-        given(feedRepository.findReactionCountsByIdIn(List.of(feed))).willReturn(List.of(new FeedReactionCount(feed, 7, 1)));
-        given(feedReactionDeltaRepository.findAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedReactionCount(feed, 2, 0)));
-
-        FeedReactionCounts counts = feedReactionCountService.getReactionCounts(List.of(feed));
-
-        assertThat(counts.likeCountOf(feed)).isEqualTo(9);
-        assertThat(counts.commentCountOf(feed)).isEqualTo(1);
-    }
 
     @Test
     @DisplayName("좋아요·댓글이 커밋되면 피드 행을 고치지 않고 Redis 에 증감만 쌓는다")

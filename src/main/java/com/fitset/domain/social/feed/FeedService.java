@@ -11,7 +11,7 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.member.UserReachabilityService;
+import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.Workout;
@@ -51,9 +51,9 @@ public class FeedService {
     private final FeedTimelineRepository feedTimelineRepository;
     private final FeedCardRepository feedCardRepository;
     private final FeedAuthorRepository feedAuthorRepository;
-    private final FeedVisibilityService feedVisibilityService;
-    private final FeedReactionCountService feedReactionCountService;
-    private final UserReachabilityService userReachabilityService;
+    private final FeedReader feedReader;
+    private final FeedReactionCountReader feedReactionCountReader;
+    private final UserReachabilityReader userReachabilityReader;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -67,7 +67,7 @@ public class FeedService {
         List<FeedAuthor> authors = feedAuthorsOf(authorIdsOf(cards));
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedReactionCounts reactionCounts = feedReactionCountService.getReactionCounts(visibleFeedIds);
+        FeedReactionCounts reactionCounts = feedReactionCountReader.read(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
@@ -81,14 +81,14 @@ public class FeedService {
 
     @Transactional(readOnly = true)
     public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, int page, int limit) {
-        UserProfile author = userReachabilityService.getReachableProfile(loginUserId, userId);
+        UserProfile author = userReachabilityReader.readReachableProfile(loginUserId, userId);
 
         Slice<UUID> feedIds = feedRepository.findIdPageByUserId(
                 userId, visibilitiesOf(loginUserId, userId), getPageRequest(page, limit));
         List<FeedCard> cards = feedCardsOf(feedIds.getContent());
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedReactionCounts reactionCounts = feedReactionCountService.getReactionCounts(visibleFeedIds);
+        FeedReactionCounts reactionCounts = feedReactionCountReader.read(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
@@ -103,7 +103,7 @@ public class FeedService {
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {
         userProfileRepository.verifyMyProfileExists(loginUserId);
-        Feed feed = feedVisibilityService.getVisibleFeed(loginUserId, feedId);
+        Feed feed = feedReader.readVisible(loginUserId, feedId);
 
         if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
             return;

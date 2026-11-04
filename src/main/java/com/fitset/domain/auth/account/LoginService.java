@@ -14,7 +14,7 @@ import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.AuthToken;
 import com.fitset.domain.auth.token.RefreshToken;
 import com.fitset.domain.auth.token.RefreshTokenRepository;
-import com.fitset.domain.auth.token.TokenIssueService;
+import com.fitset.domain.auth.token.TokenIssuer;
 import com.fitset.domain.notification.PushTokenRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.error.ClientErrorCode;
@@ -44,7 +44,7 @@ public class LoginService {
     private final AppleTokenRepository appleTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PushTokenRepository pushTokenRepository;
-    private final TokenIssueService tokenIssueService;
+    private final TokenIssuer tokenIssuer;
     private final AppConfigRepository appConfigRepository;
 
     @Transactional
@@ -57,7 +57,7 @@ public class LoginService {
 
         saveAppleTokenIfPresent(provider, request.authorizationCode(), userId);
 
-        AuthToken token = tokenIssueService.issue(userId);
+        AuthToken token = tokenIssuer.issue(userId);
         boolean hasProfile = userProfileRepository.existsByUserId(userId);
         boolean consentRequired = isConsentRequired(userId, appConfig);
 

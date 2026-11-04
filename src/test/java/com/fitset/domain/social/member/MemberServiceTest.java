@@ -33,7 +33,7 @@ class MemberServiceTest {
     @Mock FollowRepository followRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock UserReachabilityService userReachabilityService;
+    @Mock UserReachabilityReader userReachabilityReader;
     @InjectMocks MemberService memberService;
 
     private final UUID me = UUID.randomUUID();
@@ -49,7 +49,7 @@ class MemberServiceTest {
         void assemblesProfileWorkoutCountFollowCountsAndFollowing() {
             // given
             UUID other = UUID.randomUUID();
-            given(userReachabilityService.getReachableProfile(me, other))
+            given(userReachabilityReader.readReachableProfile(me, other))
                     .willReturn(UserProfileFixture.profileWithFollowers(other, "헬창", 12L));
             given(workoutRepository.findStartedAtByUserId(other))
                     .willReturn(List.of(Instant.parse("2026-06-17T09:00:00Z"), Instant.parse("2026-06-10T09:00:00Z")));
@@ -142,7 +142,7 @@ class MemberServiceTest {
             UUID followee = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
             given(followRepository.findFolloweeIdsByFollowerId(me)).willReturn(List.of(followee));
-            given(userReachabilityService.findUnreachableUserIds(me)).willReturn(List.of(blocked));
+            given(userReachabilityReader.readUnreachableUserIds(me)).willReturn(List.of(blocked));
             given(userProfileRepository.findRecommendedPage(eq(Set.of(me, followee, blocked)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 

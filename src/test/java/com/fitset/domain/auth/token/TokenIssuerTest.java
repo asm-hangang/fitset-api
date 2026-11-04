@@ -26,8 +26,8 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-@DisplayName("토큰 발급 서비스")
-class TokenIssueServiceTest {
+@DisplayName("토큰 발급")
+class TokenIssuerTest {
 
     @Mock
     RefreshTokenRepository refreshTokenRepository;
@@ -39,7 +39,7 @@ class TokenIssueServiceTest {
     JwtProvider jwtProvider;
 
     @InjectMocks
-    TokenIssueService tokenIssueService;
+    TokenIssuer tokenIssuer;
 
     @BeforeEach
     void setUp() {
@@ -61,7 +61,7 @@ class TokenIssueServiceTest {
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
 
             // when
-            AuthToken issued = tokenIssueService.issue(userId);
+            AuthToken issued = tokenIssuer.issue(userId);
 
             // then
             ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
@@ -82,7 +82,7 @@ class TokenIssueServiceTest {
             given(refreshTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
 
             // when
-            tokenIssueService.issue(userId);
+            tokenIssuer.issue(userId);
 
             // then
             assertThat(existing.getTokenValue()).isEqualTo("refresh-opaque");

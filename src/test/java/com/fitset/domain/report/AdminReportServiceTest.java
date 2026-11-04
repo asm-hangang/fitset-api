@@ -11,11 +11,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.admin.dto.ReportListResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
+import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedDeletionService;
 import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedWriter;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
@@ -50,7 +51,8 @@ class AdminReportServiceTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedDeletionService feedDeletionService;
+    @Mock FeedWriter feedWriter;
+    @Mock CommentWriter commentWriter;
     @InjectMocks AdminReportService adminReportService;
 
     private final UUID reporter = UUID.randomUUID();
@@ -162,7 +164,7 @@ class AdminReportServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
-            verifyNoInteractions(feedDeletionService);
+            verifyNoInteractions(feedWriter, commentWriter);
         }
 
         @Test
@@ -198,7 +200,7 @@ class AdminReportServiceTest {
 
             handle(report, ReportStatus.DISMISSED);
 
-            verifyNoInteractions(feedRepository, feedCommentRepository, feedDeletionService);
+            verifyNoInteractions(feedRepository, feedCommentRepository, feedWriter, commentWriter);
         }
 
         @Test
@@ -212,7 +214,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedDeletionService).deleteFeed(feed);
+            verify(feedWriter).delete(feed);
         }
 
         @Test
@@ -225,7 +227,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedDeletionService, never()).deleteFeed(any());
+            verify(feedWriter, never()).delete(any());
         }
 
         @Test
@@ -238,7 +240,7 @@ class AdminReportServiceTest {
 
             handle(report, ReportStatus.RESOLVED);
 
-            verify(feedDeletionService).deleteComment(comment);
+            verify(commentWriter).delete(comment);
         }
 
         @Test
@@ -250,7 +252,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verifyNoInteractions(feedRepository, feedCommentRepository, feedDeletionService);
+            verifyNoInteractions(feedRepository, feedCommentRepository, feedWriter, commentWriter);
         }
     }
 

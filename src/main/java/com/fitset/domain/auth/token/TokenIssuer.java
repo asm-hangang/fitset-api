@@ -5,11 +5,11 @@ import com.fitset.global.security.RefreshTokenGenerator;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
-@Service
+@Component
 @RequiredArgsConstructor
-public class TokenIssueService {
+public class TokenIssuer {
 
     private final JwtProvider jwtProvider;
     private final RefreshTokenGenerator refreshTokenGenerator;

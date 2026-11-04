@@ -22,7 +22,7 @@ import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.AuthToken;
 import com.fitset.domain.auth.token.RefreshToken;
 import com.fitset.domain.auth.token.RefreshTokenRepository;
-import com.fitset.domain.auth.token.TokenIssueService;
+import com.fitset.domain.auth.token.TokenIssuer;
 import com.fitset.domain.notification.PushTokenRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.auth.ConsentFixture;
@@ -66,7 +66,7 @@ class LoginServiceTest {
     @Mock AppleTokenRepository appleTokenRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) RefreshTokenRepository refreshTokenRepository;
     @Mock PushTokenRepository pushTokenRepository;
-    @Mock TokenIssueService tokenIssueService;
+    @Mock TokenIssuer tokenIssuer;
     @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
     @InjectMocks LoginService loginService;
 
@@ -76,7 +76,7 @@ class LoginServiceTest {
     void setUp() {
         given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
-        given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
+        given(tokenIssuer.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
         given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
         given(socialIdentityVerifier.verify(AuthProvider.APPLE, "identity-token"))
                 .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
