@@ -19,7 +19,7 @@ import org.springframework.stereotype.Repository;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class FeedReactionDeltaRepository {
+public class FeedReactionDeltaRedisRepository {
 
     private static final String PENDING_KEY = "feed-reaction:{delta}:pending";
     private static final String FLUSHING_KEY = "feed-reaction:{delta}:flushing";

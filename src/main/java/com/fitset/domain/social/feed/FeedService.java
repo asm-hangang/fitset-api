@@ -11,14 +11,14 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.feed.card.FeedAuthor;
-import com.fitset.domain.social.feed.card.FeedAuthorRepository;
+import com.fitset.domain.social.feed.card.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.card.FeedCard;
-import com.fitset.domain.social.feed.card.FeedCardRepository;
+import com.fitset.domain.social.feed.card.FeedCardRedisRepository;
 import com.fitset.domain.social.feed.reaction.FeedReaction;
 import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.reaction.FeedReactionCountReader;
 import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
-import com.fitset.domain.social.feed.timeline.FeedTimelineRepository;
+import com.fitset.domain.social.feed.timeline.FeedTimelineRedisRepository;
 import com.fitset.domain.social.feed.timeline.TimelineEntry;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.social.member.UserReachabilityReader;
@@ -58,9 +58,9 @@ public class FeedService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
-    private final FeedTimelineRepository feedTimelineRepository;
-    private final FeedCardRepository feedCardRepository;
-    private final FeedAuthorRepository feedAuthorRepository;
+    private final FeedTimelineRedisRepository feedTimelineRedisRepository;
+    private final FeedCardRedisRepository feedCardRedisRepository;
+    private final FeedAuthorRedisRepository feedAuthorRedisRepository;
     private final FeedReader feedReader;
     private final FeedReactionCountReader feedReactionCountReader;
     private final UserReachabilityReader userReachabilityReader;
@@ -138,14 +138,14 @@ public class FeedService {
     }
 
     private TimelinePlan prepareTimeline(UUID loginUserId, PageQuery pageQuery) {
-        if (pageQuery.offset() + pageQuery.limit() >= FeedTimelineRepository.CAPACITY) {
+        if (pageQuery.offset() + pageQuery.limit() >= FeedTimelineRedisRepository.CAPACITY) {
             return TimelinePlan.DATABASE;
         }
         try {
-            if (feedTimelineRepository.isReady(loginUserId)) {
+            if (feedTimelineRedisRepository.isReady(loginUserId)) {
                 return TimelinePlan.REDIS;
             }
-            return TimelinePlan.rebuild(feedTimelineRepository.startRebuild(loginUserId));
+            return TimelinePlan.rebuild(feedTimelineRedisRepository.startRebuild(loginUserId));
         } catch (DataAccessException e) {
             log.warn("홈 타임라인 Redis 를 쓸 수 없어 DB 로 조회한다: {}", e.getMessage());
             return TimelinePlan.DATABASE;
@@ -162,7 +162,7 @@ public class FeedService {
             return feedRepository.findTimelineIdPage(
                     loginUserId, authorIds, FeedVisibility.visibleTo(false), pageQuery.toPageRequest());
         }
-        List<UUID> feedIds = feedTimelineRepository.findFeedIds(loginUserId, pageQuery.offset(), pageQuery.limit() + 1);
+        List<UUID> feedIds = feedTimelineRedisRepository.findFeedIds(loginUserId, pageQuery.offset(), pageQuery.limit() + 1);
 
         return new SliceImpl<>(
                 feedIds.stream().limit(pageQuery.limit()).toList(),
@@ -177,8 +177,8 @@ public class FeedService {
         }
         List<TimelineEntry> entries = feedRepository.findTimelineEntries(
                 loginUserId, authorIds, FeedVisibility.visibleTo(false),
-                PageRequest.of(0, FeedTimelineRepository.CAPACITY));
-        return feedTimelineRepository.finishRebuild(loginUserId, rebuildToken, entries);
+                PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY));
+        return feedTimelineRedisRepository.finishRebuild(loginUserId, rebuildToken, entries);
     }
 
     private List<FeedCard> cardsOnTimelineOf(UUID loginUserId, List<UUID> authorIds, List<FeedCard> cards) {
@@ -194,13 +194,13 @@ public class FeedService {
     }
 
     private List<FeedCard> feedCardsOf(List<UUID> feedIds) {
-        List<FeedCard> cachedCards = feedCardRepository.findAllByFeedIdIn(feedIds);
+        List<FeedCard> cachedCards = feedCardRedisRepository.findAllByFeedIdIn(feedIds);
         List<UUID> missingFeedIds = missingIdsOf(feedIds, idsOf(cachedCards, FeedCard::feedId));
         if (missingFeedIds.isEmpty()) {
             return cachedCards;
         }
         List<FeedCard> builtCards = buildFeedCards(missingFeedIds);
-        feedCardRepository.saveAllIfAbsent(builtCards);
+        feedCardRedisRepository.saveAllIfAbsent(builtCards);
 
         return inOrderOf(feedIds, Stream.concat(cachedCards.stream(), builtCards.stream()).toList());
     }
@@ -220,7 +220,7 @@ public class FeedService {
     }
 
     private List<FeedAuthor> feedAuthorsOf(List<UUID> userIds) {
-        List<FeedAuthor> cachedAuthors = feedAuthorRepository.findAllByUserIdIn(userIds);
+        List<FeedAuthor> cachedAuthors = feedAuthorRedisRepository.findAllByUserIdIn(userIds);
         List<UUID> missingUserIds = missingIdsOf(userIds, idsOf(cachedAuthors, FeedAuthor::userId));
         if (missingUserIds.isEmpty()) {
             return cachedAuthors;
@@ -228,7 +228,7 @@ public class FeedService {
         List<FeedAuthor> loadedAuthors = userProfileRepository.findAllByUserIdIn(missingUserIds).stream()
                 .map(FeedAuthor::from)
                 .toList();
-        feedAuthorRepository.saveAllIfAbsent(loadedAuthors);
+        feedAuthorRedisRepository.saveAllIfAbsent(loadedAuthors);
 
         return Stream.concat(cachedAuthors.stream(), loadedAuthors.stream()).toList();
     }

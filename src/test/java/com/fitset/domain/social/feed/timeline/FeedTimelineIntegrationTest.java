@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
-    FeedTimelineRepository feedTimelineRepository;
+    FeedTimelineRedisRepository feedTimelineRedisRepository;
 
     @Autowired
     WithdrawalService withdrawalService;
@@ -87,8 +87,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
             muscleCategoryRepository.deleteAll(List.of(chest, triceps));
             equipmentCategoryRepository.delete(barbell);
         });
-        feedTimelineRepository.deleteByUserId(author);
-        feedTimelineRepository.deleteByUserId(follower);
+        feedTimelineRedisRepository.deleteByUserId(author);
+        feedTimelineRedisRepository.deleteByUserId(follower);
     }
 
     @Test
@@ -108,15 +108,15 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
         // then
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-            assertThat(feedTimelineRepository.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId);
+            assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId);
             assertThat(feedFanOutOutboxRepository.findAll()).extracting(FeedFanOutOutbox::getFeedId).doesNotContain(secondFeedId);
         });
-        assertThat(feedTimelineRepository.isReady(follower)).isTrue();
+        assertThat(feedTimelineRedisRepository.isReady(follower)).isTrue();
 
         mockMvc.perform(delete("/api/v1/users/{userId}/followers", author)
                         .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
                 .andExpect(status().isNoContent());
-        assertThat(feedTimelineRepository.isReady(follower)).isFalse();
+        assertThat(feedTimelineRedisRepository.isReady(follower)).isFalse();
     }
 
     @Test
@@ -179,7 +179,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         mockMvc.perform(post("/internal/v1/feed-fan-out-relays")).andExpect(status().isNoContent());
 
         // then
-        assertThat(feedTimelineRepository.findFeedIds(follower, 0, 10)).containsExactly(lostFeedId, firstFeedId);
+        assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10)).containsExactly(lostFeedId, firstFeedId);
         assertThat(feedFanOutOutboxRepository.findAll()).extracting(FeedFanOutOutbox::getFeedId).doesNotContain(lostFeedId);
     }
 

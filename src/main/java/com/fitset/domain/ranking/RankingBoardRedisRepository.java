@@ -24,7 +24,7 @@ import org.springframework.stereotype.Repository;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class RankingBoardRepository {
+public class RankingBoardRedisRepository {
 
     private static final Duration TTL_AFTER_WINDOW = Duration.ofDays(1);
     private static final RedisScript<Long> SAVE_IF_EXISTS = RedisScript.of("""
@@ -120,7 +120,7 @@ public class RankingBoardRepository {
         if (tuples == null) {
             return List.of();
         }
-        return tuples.stream().map(RankingBoardRepository::toEntry).toList();
+        return tuples.stream().map(RankingBoardRedisRepository::toEntry).toList();
     }
 
     private List<RankingEntry> rankedEntriesOf(String key, Collection<UUID> userIds) {

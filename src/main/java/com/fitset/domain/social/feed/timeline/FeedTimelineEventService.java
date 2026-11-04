@@ -27,7 +27,7 @@ public class FeedTimelineEventService {
     private static final Duration RELAY_DELAY = Duration.ofSeconds(10);
     private static final int RELAY_BATCH_SIZE = 1000;
 
-    private final FeedTimelineRepository feedTimelineRepository;
+    private final FeedTimelineRedisRepository feedTimelineRedisRepository;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     private final FeedRepository feedRepository;
     private final FollowRepository followRepository;
@@ -56,18 +56,18 @@ public class FeedTimelineEventService {
     }
 
     public void fanOut(UUID feedId) {
-        feedRepository.findById(feedId).ifPresent(feed -> feedTimelineRepository.pushToAll(
+        feedRepository.findById(feedId).ifPresent(feed -> feedTimelineRedisRepository.pushToAll(
                 timelineOwnerIdsOf(feed), new TimelineEntry(feed.getId(), feed.getCreatedAt())));
     }
 
     @TransactionalEventListener
     public void resetFollowerTimeline(FollowedEvent event) {
-        feedTimelineRepository.deleteByUserId(event.follow().getFollowerId());
+        feedTimelineRedisRepository.deleteByUserId(event.follow().getFollowerId());
     }
 
     @TransactionalEventListener
     public void resetFollowerTimeline(UnfollowedEvent event) {
-        feedTimelineRepository.deleteByUserId(event.followerId());
+        feedTimelineRedisRepository.deleteByUserId(event.followerId());
     }
 
     private void publish(UUID feedId) {

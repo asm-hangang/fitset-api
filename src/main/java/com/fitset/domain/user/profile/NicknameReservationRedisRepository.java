@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class NicknameReservationRepository {
+public class NicknameReservationRedisRepository {
 
     private static final String NICKNAME_KEY_PREFIX = "nickname-reservation:nickname:";
     private static final String USER_KEY_PREFIX = "nickname-reservation:user:";

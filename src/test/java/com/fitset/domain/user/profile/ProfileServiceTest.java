@@ -42,7 +42,7 @@ class ProfileServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
     @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
-    @Mock NicknameReservationRepository nicknameReservationRepository;
+    @Mock NicknameReservationRedisRepository nicknameReservationRedisRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock SlackSignupNotifier slackSignupNotifier;
     @InjectMocks ProfileService profileService;
@@ -90,31 +90,31 @@ class ProfileServiceTest {
             NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
-            verify(nicknameReservationRepository, never()).reserve(any(), any());
+            verify(nicknameReservationRedisRepository, never()).reserve(any(), any());
         }
 
         @Test
         @DisplayName("다른 사람이 선점한 닉네임이면 사용 불가이고 선점하지 않는다")
         void unavailableWhenReservedByOther() {
             given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
-            given(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+            given(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
 
             NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
-            verify(nicknameReservationRepository, never()).reserve(any(), any());
+            verify(nicknameReservationRedisRepository, never()).reserve(any(), any());
         }
 
         @Test
         @DisplayName("아무도 쓰지 않으면 사용 가능이고 로그인 사용자 몫으로 선점한다")
         void availableAndReservedWhenFree() {
             given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
-            given(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            given(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
 
             NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isTrue();
-            verify(nicknameReservationRepository).reserve(nickname, loginUserId);
+            verify(nicknameReservationRedisRepository).reserve(nickname, loginUserId);
         }
 
         @Test
@@ -173,7 +173,7 @@ class ProfileServiceTest {
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
             given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
             willThrow(new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED))
-                    .given(nicknameReservationRepository).verifyNotReservedByOther(nickname, loginUserId);
+                    .given(nicknameReservationRedisRepository).verifyNotReservedByOther(nickname, loginUserId);
 
             assertThatThrownBy(() -> profileService.createProfile(loginUserId, createRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -208,7 +208,7 @@ class ProfileServiceTest {
             verify(bodyWeightHistoryRepository).save(historyCaptor.capture());
             assertThat(historyCaptor.getValue().getUserId()).isEqualTo(loginUserId);
             assertThat(historyCaptor.getValue().getWeight()).isEqualByComparingTo(weight);
-            verify(nicknameReservationRepository).release(nickname);
+            verify(nicknameReservationRedisRepository).release(nickname);
             verify(eventPublisher).publishEvent(new UserProfileCreatedEvent(nickname.getValue()));
         }
     }
@@ -270,7 +270,7 @@ class ProfileServiceTest {
             assertThat(profile.getHeight()).isEqualByComparingTo("180.0");
             assertThat(profile.getWorkoutGoal()).isEqualTo(WorkoutGoal.STRENGTH);
             assertThat(profile.getLevel()).isEqualTo(Level.ADVANCED);
-            verify(nicknameReservationRepository).release(newNickname);
+            verify(nicknameReservationRedisRepository).release(newNickname);
             verify(eventPublisher).publishEvent(new UserProfileChangedEvent(loginUserId));
         }
     }

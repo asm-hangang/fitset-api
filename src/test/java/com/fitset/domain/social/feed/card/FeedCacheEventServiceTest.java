@@ -17,8 +17,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("피드 캐시 이벤트 서비스")
 class FeedCacheEventServiceTest {
 
-    @Mock FeedCardRepository feedCardRepository;
-    @Mock FeedAuthorRepository feedAuthorRepository;
+    @Mock FeedCardRedisRepository feedCardRedisRepository;
+    @Mock FeedAuthorRedisRepository feedAuthorRedisRepository;
     @InjectMocks FeedCacheEventService feedCacheEventService;
 
     @Test
@@ -28,7 +28,7 @@ class FeedCacheEventServiceTest {
 
         feedCacheEventService.invalidateCards(new FeedChangedEvent(feedIds));
 
-        verify(feedCardRepository).invalidateAll(feedIds);
+        verify(feedCardRedisRepository).invalidateAll(feedIds);
     }
 
     @Test
@@ -38,6 +38,6 @@ class FeedCacheEventServiceTest {
 
         feedCacheEventService.invalidateAuthor(new UserProfileChangedEvent(userId));
 
-        verify(feedAuthorRepository).invalidate(userId);
+        verify(feedAuthorRedisRepository).invalidate(userId);
     }
 }

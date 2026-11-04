@@ -20,15 +20,15 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleRole;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.feed.card.FeedAuthor;
-import com.fitset.domain.social.feed.card.FeedAuthorRepository;
+import com.fitset.domain.social.feed.card.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.card.FeedCard;
-import com.fitset.domain.social.feed.card.FeedCardRepository;
+import com.fitset.domain.social.feed.card.FeedCardRedisRepository;
 import com.fitset.domain.social.feed.reaction.FeedReaction;
 import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.reaction.FeedReactionCount;
 import com.fitset.domain.social.feed.reaction.FeedReactionCountReader;
 import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
-import com.fitset.domain.social.feed.timeline.FeedTimelineRepository;
+import com.fitset.domain.social.feed.timeline.FeedTimelineRedisRepository;
 import com.fitset.domain.social.feed.timeline.TimelineEntry;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.social.member.UserReachabilityReader;
@@ -77,9 +77,9 @@ class FeedServiceTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock FeedTimelineRepository feedTimelineRepository;
-    @Mock FeedCardRepository feedCardRepository;
-    @Mock FeedAuthorRepository feedAuthorRepository;
+    @Mock FeedTimelineRedisRepository feedTimelineRedisRepository;
+    @Mock FeedCardRedisRepository feedCardRedisRepository;
+    @Mock FeedAuthorRedisRepository feedAuthorRedisRepository;
     @Mock FeedReader feedReader;
     @Mock FeedReactionCountReader feedReactionCountReader;
     @Mock UserReachabilityReader userReachabilityReader;
@@ -117,20 +117,20 @@ class FeedServiceTest {
         }
 
         private void timelineFeeds(List<UUID> timelineFeedIds, Feed... feeds) {
-            given(feedTimelineRepository.isReady(viewer)).willReturn(true);
+            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
-            given(feedTimelineRepository.findFeedIds(eq(viewer), eq(0L), anyInt())).willReturn(timelineFeedIds);
+            given(feedTimelineRedisRepository.findFeedIds(eq(viewer), eq(0L), anyInt())).willReturn(timelineFeedIds);
             lenient().when(feedRepository.findAllByIdIn(any())).thenReturn(List.of(feeds));
             lenient().when(feedRepository.findIdsByIdIn(any())).thenAnswer(invocation -> List.copyOf(invocation.<Collection<UUID>>getArgument(0)));
         }
 
         private void missingTimelineRebuiltWith(List<TimelineEntry> entries, boolean finished) {
-            given(feedTimelineRepository.isReady(viewer)).willReturn(false);
-            given(feedTimelineRepository.startRebuild(viewer)).willReturn(REBUILD_TOKEN);
+            given(feedTimelineRedisRepository.isReady(viewer)).willReturn(false);
+            given(feedTimelineRedisRepository.startRebuild(viewer)).willReturn(REBUILD_TOKEN);
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
             given(feedRepository.findTimelineEntries(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC),
-                    PageRequest.of(0, FeedTimelineRepository.CAPACITY))).willReturn(entries);
-            given(feedTimelineRepository.finishRebuild(viewer, REBUILD_TOKEN, entries)).willReturn(finished);
+                    PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY))).willReturn(entries);
+            given(feedTimelineRedisRepository.finishRebuild(viewer, REBUILD_TOKEN, entries)).willReturn(finished);
         }
 
         private void timelineFeeds(Feed... feeds) {
@@ -162,7 +162,7 @@ class FeedServiceTest {
 
             assertThat(response.items()).singleElement().extracting(FeedListResponse.FeedResponse::id).isEqualTo(feed.getId());
             assertThat(response.hasNext()).isTrue();
-            verify(feedTimelineRepository).findFeedIds(viewer, 0, 2);
+            verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 2);
             verify(feedRepository).findAllByIdIn(List.of(feed.getId()));
         }
 
@@ -238,8 +238,8 @@ class FeedServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             FeedCard card = FeedCard.of(feed, workout, new ExerciseMuscles(List.of()), List.of());
             timelineFeeds(List.of(feed.getId()));
-            given(feedCardRepository.findAllByFeedIdIn(List.of(feed.getId()))).willReturn(List.of(card));
-            given(feedAuthorRepository.findAllByUserIdIn(List.of(followee)))
+            given(feedCardRedisRepository.findAllByFeedIdIn(List.of(feed.getId()))).willReturn(List.of(card));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
 
             // when
@@ -267,7 +267,7 @@ class FeedServiceTest {
 
             // then
             assertThat(response.items()).isEmpty();
-            verify(feedCardRepository, never()).findAllByFeedIdIn(List.of(deleted.getId()));
+            verify(feedCardRedisRepository, never()).findAllByFeedIdIn(List.of(deleted.getId()));
         }
 
         @Test
@@ -280,7 +280,7 @@ class FeedServiceTest {
             Feed missingFeed = FeedFixture.benchFeed(missingWorkout);
             FeedCard cachedCard = FeedCard.of(cachedFeed, cachedWorkout, new ExerciseMuscles(List.of()), List.of());
             timelineFeeds(List.of(missingFeed.getId(), cachedFeed.getId()), missingFeed);
-            given(feedCardRepository.findAllByFeedIdIn(List.of(missingFeed.getId(), cachedFeed.getId()))).willReturn(List.of(cachedCard));
+            given(feedCardRedisRepository.findAllByFeedIdIn(List.of(missingFeed.getId(), cachedFeed.getId()))).willReturn(List.of(cachedCard));
             given(workoutRepository.findAllByIdIn(List.of(missingWorkout.getId()))).willReturn(List.of(missingWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
@@ -292,9 +292,9 @@ class FeedServiceTest {
             assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(missingFeed.getId(), cachedFeed.getId());
             verify(feedRepository).findAllByIdIn(List.of(missingFeed.getId()));
             ArgumentCaptor<List<FeedCard>> savedCards = ArgumentCaptor.captor();
-            verify(feedCardRepository).saveAllIfAbsent(savedCards.capture());
+            verify(feedCardRedisRepository).saveAllIfAbsent(savedCards.capture());
             assertThat(savedCards.getValue()).extracting(FeedCard::feedId).containsExactly(missingFeed.getId());
-            verify(feedAuthorRepository).saveAllIfAbsent(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
+            verify(feedAuthorRedisRepository).saveAllIfAbsent(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
         }
 
         @Test
@@ -304,9 +304,9 @@ class FeedServiceTest {
 
             feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
-            verify(feedTimelineRepository).findFeedIds(viewer, 0, 21);
+            verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 21);
             verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
-            verify(feedTimelineRepository, never()).startRebuild(any());
+            verify(feedTimelineRedisRepository, never()).startRebuild(any());
         }
 
         @Test
@@ -315,18 +315,18 @@ class FeedServiceTest {
             // given
             List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), Instant.now()));
             missingTimelineRebuiltWith(entries, true);
-            given(feedTimelineRepository.findFeedIds(viewer, 0, 21)).willReturn(List.of());
+            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 21)).willReturn(List.of());
 
             // when
             feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             // then
-            InOrder inOrder = inOrder(feedTimelineRepository, followRepository, feedRepository);
-            inOrder.verify(feedTimelineRepository).startRebuild(viewer);
+            InOrder inOrder = inOrder(feedTimelineRedisRepository, followRepository, feedRepository);
+            inOrder.verify(feedTimelineRedisRepository).startRebuild(viewer);
             inOrder.verify(followRepository).findFolloweeIdsByFollowerId(viewer);
             inOrder.verify(feedRepository).findTimelineEntries(any(), any(), any(), any());
-            inOrder.verify(feedTimelineRepository).finishRebuild(viewer, REBUILD_TOKEN, entries);
-            inOrder.verify(feedTimelineRepository).findFeedIds(viewer, 0, 21);
+            inOrder.verify(feedTimelineRedisRepository).finishRebuild(viewer, REBUILD_TOKEN, entries);
+            inOrder.verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 21);
         }
 
         @Test
@@ -338,13 +338,13 @@ class FeedServiceTest {
 
             feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
-            verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+            verify(feedTimelineRedisRepository, never()).findFeedIds(any(), anyLong(), anyInt());
         }
 
         @Test
         @DisplayName("Redis 에 닿지 않으면 DB 타임라인 쿼리로 조회한다")
         void readsDatabaseWhenRedisIsDown() {
-            given(feedTimelineRepository.isReady(viewer)).willThrow(new RedisConnectionFailureException("down"));
+            given(feedTimelineRedisRepository.isReady(viewer)).willThrow(new RedisConnectionFailureException("down"));
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
             given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
                     .willReturn(new SliceImpl<>(List.of(), pageable, false));
@@ -352,7 +352,7 @@ class FeedServiceTest {
             FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
-            verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+            verify(feedTimelineRedisRepository, never()).findFeedIds(any(), anyLong(), anyInt());
         }
 
         @Test
@@ -365,8 +365,8 @@ class FeedServiceTest {
 
             feedService.getFeeds(viewer, PageQuery.of(4, 20));
 
-            verify(feedTimelineRepository, never()).isReady(any());
-            verify(feedTimelineRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+            verify(feedTimelineRedisRepository, never()).isReady(any());
+            verify(feedTimelineRedisRepository, never()).findFeedIds(any(), anyLong(), anyInt());
         }
 
         @Test
@@ -392,7 +392,7 @@ class FeedServiceTest {
 
             // then
             assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(kept.getId());
-            verify(feedTimelineRepository, never()).deleteByUserId(any());
+            verify(feedTimelineRedisRepository, never()).deleteByUserId(any());
         }
     }
 

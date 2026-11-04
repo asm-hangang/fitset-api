@@ -41,7 +41,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     StringRedisTemplate redisTemplate;
 
     @Autowired
-    FeedReactionDeltaRepository feedReactionDeltaRepository;
+    FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
 
     @Autowired
     FeedReactionFlushRepository feedReactionFlushRepository;
@@ -130,7 +130,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     void flushIsAppliedOnlyOnceAfterCleanupFailure() throws Exception {
         // given
         like(fan);
-        FeedReactionFlushBatch batch = feedReactionDeltaRepository.startFlush(UUID.randomUUID()).orElseThrow();
+        FeedReactionFlushBatch batch = feedReactionDeltaRedisRepository.startFlush(UUID.randomUUID()).orElseThrow();
         transactionTemplate.executeWithoutResult(status -> {
             feedReactionFlushRepository.save(new FeedReactionFlush(batch.batchId()));
             batch.deltas().forEach(delta -> feedRepository.addReactionCounts(delta.feedId(), delta.likeCount(), delta.commentCount()));

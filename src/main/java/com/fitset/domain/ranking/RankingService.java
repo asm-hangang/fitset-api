@@ -23,7 +23,7 @@ public class RankingService {
 
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
-    private final RankingBoardRepository rankingBoardRepository;
+    private final RankingBoardRedisRepository rankingBoardRedisRepository;
     private final UserProfileRepository userProfileRepository;
     private final FollowRepository followRepository;
 
@@ -53,7 +53,7 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
-        RankingStanding standing = rankingBoardRepository
+        RankingStanding standing = rankingBoardRedisRepository
                 .findStanding(RankingBoard.WORKOUT_VOLUME, window, audience, loginUserId)
                 .orElseGet(() -> volumeStandingOf(loginUserId, window, audience));
 
@@ -86,7 +86,7 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
-        RankingStanding standing = rankingBoardRepository
+        RankingStanding standing = rankingBoardRedisRepository
                 .findStanding(RankingBoard.WORKOUT_DURATION, window, audience, loginUserId)
                 .orElseGet(() -> durationStandingOf(loginUserId, window, audience));
 
@@ -107,7 +107,7 @@ public class RankingService {
             RankingAudience audience,
             PageQuery pageQuery
     ) {
-        return rankingBoardRepository.findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
+        return rankingBoardRedisRepository.findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
                 .map(entries -> entries.map(UserVolume::from))
                 .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
     }
@@ -117,7 +117,7 @@ public class RankingService {
             RankingAudience audience,
             PageQuery pageQuery
     ) {
-        return rankingBoardRepository.findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
+        return rankingBoardRedisRepository.findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
                 .map(entries -> entries.map(UserDuration::from))
                 .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
     }

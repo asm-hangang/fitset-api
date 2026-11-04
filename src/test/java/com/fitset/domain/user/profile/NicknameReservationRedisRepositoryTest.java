@@ -18,12 +18,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 @DataRedisTest
-@Import({RedisTestContainerConfig.class, NicknameReservationRepository.class})
+@Import({RedisTestContainerConfig.class, NicknameReservationRedisRepository.class})
 @DisplayName("닉네임 선점 리포지토리")
-class NicknameReservationRepositoryTest {
+class NicknameReservationRedisRepositoryTest {
 
     @Autowired
-    NicknameReservationRepository nicknameReservationRepository;
+    NicknameReservationRedisRepository nicknameReservationRedisRepository;
 
     @Autowired
     StringRedisTemplate redisTemplate;
@@ -40,16 +40,16 @@ class NicknameReservationRepositoryTest {
         void reservedForOthersButNotForSelf() {
             Nickname nickname = new Nickname("선점확인1");
 
-            nicknameReservationRepository.reserve(nickname, me);
+            nicknameReservationRedisRepository.reserve(nickname, me);
 
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, other)).isTrue();
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, me)).isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, me)).isFalse();
         }
 
         @Test
         @DisplayName("선점은 10분 뒤 만료된다")
         void expiresInTenMinutes() {
-            nicknameReservationRepository.reserve(new Nickname("선점만료2"), me);
+            nicknameReservationRedisRepository.reserve(new Nickname("선점만료2"), me);
 
             assertThat(redisTemplate.getExpire("nickname-reservation:nickname:선점만료2", TimeUnit.SECONDS))
                     .isBetween(590L, 600L);
@@ -58,9 +58,9 @@ class NicknameReservationRepositoryTest {
         @Test
         @DisplayName("대소문자만 다른 닉네임은 같은 선점으로 본다")
         void ignoresCase() {
-            nicknameReservationRepository.reserve(new Nickname("Lifter03"), me);
+            nicknameReservationRedisRepository.reserve(new Nickname("Lifter03"), me);
 
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(new Nickname("lifter03"), other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(new Nickname("lifter03"), other)).isTrue();
         }
 
         @Test
@@ -68,23 +68,23 @@ class NicknameReservationRepositoryTest {
         void releasesPreviousReservationOfSameUser() {
             Nickname first = new Nickname("첫선점4");
             Nickname second = new Nickname("둘째선점4");
-            nicknameReservationRepository.reserve(first, me);
+            nicknameReservationRedisRepository.reserve(first, me);
 
-            nicknameReservationRepository.reserve(second, me);
+            nicknameReservationRedisRepository.reserve(second, me);
 
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(first, other)).isFalse();
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(second, other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(first, other)).isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(second, other)).isTrue();
         }
 
         @Test
         @DisplayName("같은 닉네임을 다시 선점하면 그대로 유지된다")
         void keepsReservationWhenReservedAgain() {
             Nickname nickname = new Nickname("재선점5");
-            nicknameReservationRepository.reserve(nickname, me);
+            nicknameReservationRedisRepository.reserve(nickname, me);
 
-            nicknameReservationRepository.reserve(nickname, me);
+            nicknameReservationRedisRepository.reserve(nickname, me);
 
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other)).isTrue();
         }
     }
 
@@ -96,11 +96,11 @@ class NicknameReservationRepositoryTest {
         @DisplayName("해제한 닉네임은 누구에게도 쓰이는 중이 아니다")
         void noLongerReservedAfterRelease() {
             Nickname nickname = new Nickname("해제확인6");
-            nicknameReservationRepository.reserve(nickname, me);
+            nicknameReservationRedisRepository.reserve(nickname, me);
 
-            nicknameReservationRepository.release(nickname);
+            nicknameReservationRedisRepository.release(nickname);
 
-            assertThat(nicknameReservationRepository.existsByNicknameAndUserIdNot(nickname, other)).isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other)).isFalse();
         }
     }
 
@@ -112,9 +112,9 @@ class NicknameReservationRepositoryTest {
         @DisplayName("다른 사람이 선점했으면 NICKNAME_DUPLICATED 예외가 발생한다")
         void duplicatedWhenReservedByOther() {
             Nickname nickname = new Nickname("남의선점7");
-            nicknameReservationRepository.reserve(nickname, other);
+            nicknameReservationRedisRepository.reserve(nickname, other);
 
-            assertThatThrownBy(() -> nicknameReservationRepository.verifyNotReservedByOther(nickname, me))
+            assertThatThrownBy(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(nickname, me))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
@@ -124,10 +124,10 @@ class NicknameReservationRepositoryTest {
         @DisplayName("본인이 선점했거나 아무도 선점하지 않았으면 예외 없이 지나간다")
         void passesWhenMineOrFree() {
             Nickname mine = new Nickname("내선점8");
-            nicknameReservationRepository.reserve(mine, me);
+            nicknameReservationRedisRepository.reserve(mine, me);
 
-            assertThatCode(() -> nicknameReservationRepository.verifyNotReservedByOther(mine, me)).doesNotThrowAnyException();
-            assertThatCode(() -> nicknameReservationRepository.verifyNotReservedByOther(new Nickname("빈닉네임8"), me))
+            assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(mine, me)).doesNotThrowAnyException();
+            assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(new Nickname("빈닉네임8"), me))
                     .doesNotThrowAnyException();
         }
     }

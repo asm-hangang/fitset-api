@@ -19,7 +19,7 @@ public class RankingBoardService {
 
     private final WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
-    private final RankingBoardRepository rankingBoardRepository;
+    private final RankingBoardRedisRepository rankingBoardRedisRepository;
 
     @Async
     @TransactionalEventListener
@@ -37,8 +37,8 @@ public class RankingBoardService {
         Long volumeScore = volumeScoreOf(userId, window);
         Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(userId, window);
 
-        rankingBoardRepository.saveIfExists(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
-        rankingBoardRepository.saveIfExists(RankingBoard.WORKOUT_DURATION, window, userId, duration);
+        rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
+        rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_DURATION, window, userId, duration);
     }
 
     private @Nullable Long volumeScoreOf(UUID userId, RankingWindow window) {
@@ -50,8 +50,8 @@ public class RankingBoardService {
         List<RankingEntry> volumeEntries = volumeEntriesOf(window);
         List<RankingEntry> durationEntries = durationEntriesOf(window);
 
-        rankingBoardRepository.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
-        rankingBoardRepository.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
+        rankingBoardRedisRepository.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
+        rankingBoardRedisRepository.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
     }
 
     private List<RankingEntry> volumeEntriesOf(RankingWindow window) {

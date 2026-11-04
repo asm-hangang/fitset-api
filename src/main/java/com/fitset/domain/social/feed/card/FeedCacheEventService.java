@@ -10,16 +10,16 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class FeedCacheEventService {
 
-    private final FeedCardRepository feedCardRepository;
-    private final FeedAuthorRepository feedAuthorRepository;
+    private final FeedCardRedisRepository feedCardRedisRepository;
+    private final FeedAuthorRedisRepository feedAuthorRedisRepository;
 
     @TransactionalEventListener
     public void invalidateCards(FeedChangedEvent event) {
-        feedCardRepository.invalidateAll(event.feedIds());
+        feedCardRedisRepository.invalidateAll(event.feedIds());
     }
 
     @TransactionalEventListener
     public void invalidateAuthor(UserProfileChangedEvent event) {
-        feedAuthorRepository.invalidate(event.userId());
+        feedAuthorRedisRepository.invalidate(event.userId());
     }
 }
