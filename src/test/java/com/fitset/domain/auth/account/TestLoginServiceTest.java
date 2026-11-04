@@ -6,7 +6,7 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.dto.TokenResponse;
 import com.fitset.domain.auth.token.AuthToken;
-import com.fitset.domain.auth.token.TokenIssueService;
+import com.fitset.domain.auth.token.TokenIssuer;
 import com.fitset.global.config.TestLoginProperties;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
@@ -29,10 +29,10 @@ class TestLoginServiceTest {
     UserRepository userRepository;
 
     @Mock
-    TokenIssueService tokenIssueService;
+    TokenIssuer tokenIssuer;
 
     private TestLoginService testLoginService() {
-        return new TestLoginService(new TestLoginProperties("seed-00"), userRepository, tokenIssueService);
+        return new TestLoginService(new TestLoginProperties("seed-00"), userRepository, tokenIssuer);
     }
 
     @Nested
@@ -46,7 +46,7 @@ class TestLoginServiceTest {
             SocialUser user = new SocialUser(AuthProvider.KAKAO, "seed-00", "seed00@fitset.invalid");
             ReflectionTestUtils.setField(user, "id", userId);
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00")).willReturn(Optional.of(user));
-            given(tokenIssueService.issue(userId)).willReturn(new AuthToken("access", "refresh", 900));
+            given(tokenIssuer.issue(userId)).willReturn(new AuthToken("access", "refresh", 900));
 
             TokenResponse response = testLoginService().login();
 

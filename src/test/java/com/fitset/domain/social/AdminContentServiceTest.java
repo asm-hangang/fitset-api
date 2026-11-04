@@ -14,15 +14,16 @@ import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedCount;
 import com.fitset.domain.social.feed.FeedCounts;
-import com.fitset.domain.social.feed.FeedDeletionService;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.feed.FeedWriter;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.Workout;
 import com.fitset.domain.workout.WorkoutRepository;
@@ -57,7 +58,8 @@ class AdminContentServiceTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock FeedDeletionService feedDeletionService;
+    @Mock FeedWriter feedWriter;
+    @Mock CommentWriter commentWriter;
     @InjectMocks AdminContentService adminContentService;
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
@@ -138,7 +140,7 @@ class AdminContentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-            verify(feedDeletionService, never()).deleteFeed(any());
+            verify(feedWriter, never()).delete(any());
         }
 
         @Test
@@ -149,7 +151,7 @@ class AdminContentServiceTest {
 
             adminContentService.deleteFeed(feedId);
 
-            verify(feedDeletionService).deleteFeed(feed);
+            verify(feedWriter).delete(feed);
         }
     }
 
@@ -211,7 +213,7 @@ class AdminContentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
-            verify(feedDeletionService, never()).deleteComment(any());
+            verify(commentWriter, never()).delete(any());
         }
 
         @Test
@@ -222,7 +224,7 @@ class AdminContentServiceTest {
 
             adminContentService.deleteComment(commentId);
 
-            verify(feedDeletionService).deleteComment(comment);
+            verify(commentWriter).delete(comment);
         }
     }
 }

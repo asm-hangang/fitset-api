@@ -20,7 +20,7 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleRole;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.member.UserReachabilityService;
+import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.Workout;
 import com.fitset.domain.workout.WorkoutRepository;
@@ -69,9 +69,9 @@ class FeedServiceTest {
     @Mock FeedTimelineRepository feedTimelineRepository;
     @Mock FeedCardRepository feedCardRepository;
     @Mock FeedAuthorRepository feedAuthorRepository;
-    @Mock FeedVisibilityService feedVisibilityService;
-    @Mock FeedReactionCountService feedReactionCountService;
-    @Mock UserReachabilityService userReachabilityService;
+    @Mock FeedReader feedReader;
+    @Mock FeedReactionCountReader feedReactionCountReader;
+    @Mock UserReachabilityReader userReachabilityReader;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks FeedService feedService;
 
@@ -83,11 +83,11 @@ class FeedServiceTest {
     }
 
     private void countsEmptyByDefault() {
-        lenient().when(feedReactionCountService.getReactionCounts(any())).thenReturn(new FeedReactionCounts(Map.of()));
+        lenient().when(feedReactionCountReader.read(any())).thenReturn(new FeedReactionCounts(Map.of()));
     }
 
     private void reactionCounts(UUID feedId, long likeCount, long commentCount) {
-        given(feedReactionCountService.getReactionCounts(List.of(feedId)))
+        given(feedReactionCountReader.read(List.of(feedId)))
                 .willReturn(new FeedReactionCounts(Map.of(feedId, new FeedReactionCount(feedId, likeCount, commentCount))));
     }
 
@@ -169,7 +169,7 @@ class FeedServiceTest {
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(followee, viewer)))
                     .willReturn(List.of(UserProfileFixture.profile(followee), UserProfileFixture.profile(viewer)));
-            given(feedReactionCountService.getReactionCounts(feedIds)).willReturn(new FeedReactionCounts(
+            given(feedReactionCountReader.read(feedIds)).willReturn(new FeedReactionCounts(
                     Map.of(likedFeed.getId(), new FeedReactionCount(likedFeed.getId(), 3, 2))));
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedFeed.getId()));
 
@@ -398,7 +398,7 @@ class FeedServiceTest {
         }
 
         private void authorFeeds(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
-            given(userReachabilityService.getReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
+            given(userReachabilityReader.readReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
             List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
             given(feedRepository.findIdPageByUserId(author, visibilities, pageable))
                     .willReturn(new SliceImpl<>(feedIds, pageable, hasNext));
@@ -484,7 +484,7 @@ class FeedServiceTest {
         private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
 
         private void feedVisible() {
-            given(feedVisibilityService.getVisibleFeed(liker, feedId)).willReturn(feed);
+            given(feedReader.readVisible(liker, feedId)).willReturn(feed);
         }
 
         @Test
@@ -538,7 +538,7 @@ class FeedServiceTest {
         @DisplayName("볼 수 없는 피드면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void feedNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND))
-                    .given(feedVisibilityService).getVisibleFeed(liker, feedId);
+                    .given(feedReader).readVisible(liker, feedId);
 
             assertThatThrownBy(() -> feedService.likeFeed(liker, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)

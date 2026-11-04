@@ -28,11 +28,11 @@ public class MemberService {
     private final FollowRepository followRepository;
     private final WorkoutRepository workoutRepository;
     private final UserProfileRepository userProfileRepository;
-    private final UserReachabilityService userReachabilityService;
+    private final UserReachabilityReader userReachabilityReader;
 
     @Transactional(readOnly = true)
     public SocialProfileResponse getProfile(UUID loginUserId, UUID userId) {
-        UserProfile profile = userReachabilityService.getReachableProfile(loginUserId, userId);
+        UserProfile profile = userReachabilityReader.readReachableProfile(loginUserId, userId);
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(userId);
         WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
@@ -46,7 +46,7 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public UserListResponse getUsers(UUID loginUserId, String nickname, int page, int limit) {
-        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, getPageRequest(page, limit));
 
@@ -74,7 +74,7 @@ public class MemberService {
 
     private Set<UUID> excludedUserIdsOf(UUID loginUserId) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
         return Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());

@@ -5,7 +5,6 @@ import com.fitset.global.error.FitsetServerErrorException;
 import com.fitset.global.error.ServerErrorCode;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,13 +33,6 @@ public class FeedReactionCountService {
     private final FeedReactionFlushRepository feedReactionFlushRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate transactionTemplate;
-
-    @Transactional(readOnly = true)
-    public FeedReactionCounts getReactionCounts(Collection<UUID> feedIds) {
-        return FeedReactionCounts.of(
-                feedRepository.findReactionCountsByIdIn(feedIds),
-                feedReactionDeltaRepository.findAllByFeedIdIn(feedIds));
-    }
 
     @TransactionalEventListener
     public void addDelta(FeedReactionChangedEvent event) {

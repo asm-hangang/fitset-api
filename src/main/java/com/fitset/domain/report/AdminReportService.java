@@ -2,9 +2,10 @@ package com.fitset.domain.report;
 
 import com.fitset.admin.dto.ReportListResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
+import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.FeedDeletionService;
 import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedWriter;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -26,7 +27,8 @@ public class AdminReportService {
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedDeletionService feedDeletionService;
+    private final FeedWriter feedWriter;
+    private final CommentWriter commentWriter;
 
     @Transactional(readOnly = true)
     public ReportListResponse getReports(@Nullable ReportStatus status, int page, int limit) {
@@ -65,9 +67,9 @@ public class AdminReportService {
 
     private void deleteTargetOf(Report report) {
         switch (report.getTargetType()) {
-            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedDeletionService::deleteFeed);
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedWriter::delete);
             case COMMENT -> feedCommentRepository.findById(report.getTargetId())
-                    .ifPresent(feedDeletionService::deleteComment);
+                    .ifPresent(commentWriter::delete);
             case USER -> {
             }
         }

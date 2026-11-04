@@ -9,16 +9,16 @@ import com.fitset.global.error.FitsetClientErrorException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
-@Service
+@Component
 @RequiredArgsConstructor
-public class UserReachabilityService {
+public class UserReachabilityReader {
 
     private final UserProfileRepository userProfileRepository;
     private final BlockRepository blockRepository;
 
-    public UserProfile getReachableProfile(UUID loginUserId, UUID userId) {
+    public UserProfile readReachableProfile(UUID loginUserId, UUID userId) {
         UserProfile profile = userProfileRepository.getByUserId(userId);
         if (blockRepository.existsBetween(loginUserId, userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
@@ -27,7 +27,7 @@ public class UserReachabilityService {
         return profile;
     }
 
-    public List<UUID> findUnreachableUserIds(UUID loginUserId) {
+    public List<UUID> readUnreachableUserIds(UUID loginUserId) {
         List<Block> blocks = blockRepository.findAllByBlockerIdOrBlockedId(loginUserId, loginUserId);
 
         return blocks.stream().map(block -> block.counterpartOf(loginUserId)).toList();

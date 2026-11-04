@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -22,7 +21,6 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
-import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.routine.RoutineRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
@@ -32,12 +30,13 @@ import com.fitset.domain.social.feed.FeedChangedEvent;
 import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.FeedLikeRepository;
-import com.fitset.domain.social.feed.FeedReactionCountService;
+import com.fitset.domain.social.feed.FeedReactionCountReader;
 import com.fitset.domain.social.feed.FeedReactionCounts;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.FeedSharing;
 import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.member.UserReachabilityService;
+import com.fitset.domain.social.feed.FeedWriter;
+import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.user.body.BodyWeightHistory;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -62,7 +61,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
-import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -90,10 +88,10 @@ class WorkoutServiceTest {
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock NotificationRepository notificationRepository;
     @Mock BlockRepository blockRepository;
-    @Mock UserReachabilityService userReachabilityService;
-    @Mock FeedReactionCountService feedReactionCountService;
+    @Mock UserReachabilityReader userReachabilityReader;
+    @Mock FeedReactionCountReader feedReactionCountReader;
+    @Mock FeedWriter feedWriter;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks WorkoutService workoutService;
 
@@ -180,7 +178,7 @@ class WorkoutServiceTest {
         @BeforeEach
         void emptyByDefault() {
             lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
-            lenient().when(feedReactionCountService.getReactionCounts(any())).thenReturn(new FeedReactionCounts(Map.of()));
+            lenient().when(feedReactionCountReader.read(any())).thenReturn(new FeedReactionCounts(Map.of()));
         }
 
         private WorkoutDetailResponse getWorkout(UUID viewer) {
@@ -655,22 +653,15 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("피드가 있으면 알림·댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
-        void deletesFeedDependentsThenFeedWhenFeedExists() {
+        @DisplayName("피드가 있으면 피드를 지운다")
+        void deletesFeedWhenFeedExists() {
             workoutExists(workout);
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
 
             workoutService.deleteWorkout(owner, workoutId);
 
-            InOrder order = inOrder(
-                    notificationRepository, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
-            order.verify(notificationRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedRepository).delete(feed);
-            verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+            verify(feedWriter).delete(feed);
         }
 
         @Test
@@ -681,7 +672,7 @@ class WorkoutServiceTest {
 
             workoutService.deleteWorkout(owner, workoutId);
 
-            verify(feedRepository, never()).delete(any());
+            verify(feedWriter, never()).delete(any());
         }
 
         @Test

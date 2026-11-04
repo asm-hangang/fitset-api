@@ -17,12 +17,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("사용자 도달 가능 서비스")
-class UserReachabilityServiceTest {
+@DisplayName("사용자 도달 가능 여부 읽기")
+class UserReachabilityReaderTest {
 
     @Mock UserProfileRepository userProfileRepository;
     @Mock BlockRepository blockRepository;
-    @InjectMocks UserReachabilityService userReachabilityService;
+    @InjectMocks UserReachabilityReader userReachabilityReader;
 
     private final UUID me = UUID.randomUUID();
 
@@ -40,7 +40,7 @@ class UserReachabilityServiceTest {
                     .willReturn(List.of(new Block(me, blockedByMe), new Block(blockingMe, me)));
 
             // when
-            List<UUID> unreachableUserIds = userReachabilityService.findUnreachableUserIds(me);
+            List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(me);
 
             // then
             assertThat(unreachableUserIds).containsExactly(blockedByMe, blockingMe);
@@ -51,7 +51,7 @@ class UserReachabilityServiceTest {
         void returnsEmptyWhenNoBlock() {
             given(blockRepository.findAllByBlockerIdOrBlockedId(me, me)).willReturn(List.of());
 
-            assertThat(userReachabilityService.findUnreachableUserIds(me)).isEmpty();
+            assertThat(userReachabilityReader.readUnreachableUserIds(me)).isEmpty();
         }
     }
 }

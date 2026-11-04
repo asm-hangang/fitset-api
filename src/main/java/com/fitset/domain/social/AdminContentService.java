@@ -8,13 +8,14 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedCounts;
-import com.fitset.domain.social.feed.FeedDeletionService;
 import com.fitset.domain.social.feed.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedWriter;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.domain.workout.Workout;
@@ -40,7 +41,8 @@ public class AdminContentService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
-    private final FeedDeletionService feedDeletionService;
+    private final FeedWriter feedWriter;
+    private final CommentWriter commentWriter;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(int page, int limit) {
@@ -63,7 +65,7 @@ public class AdminContentService {
     @Transactional
     public void deleteFeed(UUID feedId) {
         Feed feed = feedRepository.getById(feedId);
-        feedDeletionService.deleteFeed(feed);
+        feedWriter.delete(feed);
     }
 
     @Transactional(readOnly = true)
@@ -77,7 +79,7 @@ public class AdminContentService {
     @Transactional
     public void deleteComment(UUID commentId) {
         FeedComment comment = feedCommentRepository.getById(commentId);
-        feedDeletionService.deleteComment(comment);
+        commentWriter.delete(comment);
     }
 
     private static PageRequest getPageRequest(int page, int limit) {

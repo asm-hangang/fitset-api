@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.notification.NotificationRepository;
-import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import java.util.UUID;
@@ -21,8 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("피드 삭제 서비스")
-class FeedDeletionServiceTest {
+@DisplayName("피드 쓰기")
+class FeedWriterTest {
 
     @Mock
     FeedRepository feedRepository;
@@ -43,7 +42,7 @@ class FeedDeletionServiceTest {
     ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
-    FeedDeletionService feedDeletionService;
+    FeedWriter feedWriter;
 
     @Nested
     @DisplayName("피드를 지울 때")
@@ -58,7 +57,7 @@ class FeedDeletionServiceTest {
             given(feed.getId()).willReturn(feedId);
 
             // when
-            feedDeletionService.deleteFeed(feed);
+            feedWriter.delete(feed);
 
             // then
             InOrder order = inOrder(
@@ -69,32 +68,6 @@ class FeedDeletionServiceTest {
             order.verify(feedLikeRepository).deleteAllByFeedId(feedId);
             order.verify(feedRepository).delete(feed);
             verify(eventPublisher).publishEvent(FeedChangedEvent.of(feedId));
-        }
-    }
-
-    @Nested
-    @DisplayName("댓글을 지울 때")
-    class DeleteComment {
-
-        @Test
-        @DisplayName("댓글 좋아요와 알림을 지운 다음에 댓글을 지우고 댓글 수를 하나 줄인다")
-        void deletesLikesAndNotificationsThenComment() {
-            // given
-            UUID commentId = UUID.randomUUID();
-            UUID feedId = UUID.randomUUID();
-            FeedComment comment = mock(FeedComment.class);
-            given(comment.getId()).willReturn(commentId);
-            given(comment.getFeedId()).willReturn(feedId);
-
-            // when
-            feedDeletionService.deleteComment(comment);
-
-            // then
-            InOrder order = inOrder(feedCommentLikeRepository, notificationRepository, feedCommentRepository);
-            order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
-            order.verify(notificationRepository).deleteAllByCommentId(commentId);
-            order.verify(feedCommentRepository).delete(comment);
-            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
         }
     }
 }

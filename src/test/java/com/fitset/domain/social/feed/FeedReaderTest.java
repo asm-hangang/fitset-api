@@ -20,12 +20,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("피드 공개 범위 서비스")
-class FeedVisibilityServiceTest {
+@DisplayName("피드 읽기")
+class FeedReaderTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
     @Mock BlockRepository blockRepository;
-    @InjectMocks FeedVisibilityService feedVisibilityService;
+    @InjectMocks FeedReader feedReader;
 
     private final UUID author = UUID.randomUUID();
     private final UUID viewer = UUID.randomUUID();
@@ -44,7 +44,7 @@ class FeedVisibilityServiceTest {
             given(blockRepository.existsBetween(viewer, author)).willReturn(false);
 
             // when
-            Feed result = feedVisibilityService.getVisibleFeed(viewer, feedId);
+            Feed result = feedReader.readVisible(viewer, feedId);
 
             // then
             assertThat(result).isSameAs(feed);
@@ -55,7 +55,7 @@ class FeedVisibilityServiceTest {
         void notFoundWhenMissing() {
             given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> feedVisibilityService.getVisibleFeed(viewer, feedId))
+            assertThatThrownBy(() -> feedReader.readVisible(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
@@ -67,7 +67,7 @@ class FeedVisibilityServiceTest {
             given(feedRepository.findById(feedId)).willReturn(Optional.of(FeedFixture.benchFeed(author)));
             given(blockRepository.existsBetween(viewer, author)).willReturn(true);
 
-            assertThatThrownBy(() -> feedVisibilityService.getVisibleFeed(viewer, feedId))
+            assertThatThrownBy(() -> feedReader.readVisible(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
@@ -80,7 +80,7 @@ class FeedVisibilityServiceTest {
                     .willReturn(Optional.of(FeedFixture.benchFeed(author, FeedVisibility.PRIVATE, false)));
             given(blockRepository.existsBetween(viewer, author)).willReturn(false);
 
-            assertThatThrownBy(() -> feedVisibilityService.getVisibleFeed(viewer, feedId))
+            assertThatThrownBy(() -> feedReader.readVisible(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
