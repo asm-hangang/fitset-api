@@ -18,6 +18,16 @@ spec:
           operator: Equal
           value: prod
           effect: NoSchedule
+      # 두 파드를 서로 다른 노드에 둔다. pod-template-hash 로 새 ReplicaSet 파드끼리만 세어 롤링 뒤에도 갈라진다.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: fitset-api
+          matchLabelKeys:
+            - pod-template-hash
       containers:
         - name: fitset-api
           env:
