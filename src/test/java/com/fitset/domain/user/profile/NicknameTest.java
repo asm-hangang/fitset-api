@@ -18,19 +18,10 @@ class NicknameTest {
     class Create {
 
         @ParameterizedTest(name = "\"{0}\"")
-        @ValueSource(strings = {"헬창", "득근러2", "Lifter01", "열두글자닉네임열두글자닉", "StaffKim", "SupportKim"})
-        @DisplayName("한글·영문·숫자 2~12자면 그대로 만든다")
+        @ValueSource(strings = {"헬창", "득근러2", "Lifter01", "헬", "열세글자가넘는닉네임열세글자", "헬 창러", "Lifter_01", "득근러!", "🔥🔥", "ㅋㅋㅋ"})
+        @DisplayName("글자 종류·길이와 상관없이 그대로 만든다")
         void createdWhenValid(String value) {
             assertThat(new Nickname(value).getValue()).isEqualTo(value);
-        }
-
-        @ParameterizedTest(name = "\"{0}\"")
-        @ValueSource(strings = {"헬", "열세글자가넘는닉네임열세글자", "헬 창러", "Lifter_01", "득근러!", "🔥🔥", "ㅋㅋㅋ", "f1tset™"})
-        @DisplayName("1자·13자 이상이거나 공백·기호·이모지·자모가 들어가면 INVALID_REQUEST 예외가 발생한다")
-        void invalidWhenOutOfFormat(String value) {
-            assertThatThrownBy(() -> new Nickname(value))
-                    .isInstanceOf(FitsetClientErrorException.class)
-                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @ParameterizedTest(name = "\"{0}\"")

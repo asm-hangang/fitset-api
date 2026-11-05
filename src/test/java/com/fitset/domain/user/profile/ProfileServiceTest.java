@@ -116,16 +116,6 @@ class ProfileServiceTest {
             assertThat(response.available()).isTrue();
             verify(nicknameReservationRedisRepository).reserve(nickname, loginUserId);
         }
-
-        @Test
-        @DisplayName("규칙에 어긋나는 닉네임이면 INVALID_REQUEST 예외가 발생하고 아무것도 조회하지 않는다")
-        void invalidWhenOutOfFormat() {
-            assertThatThrownBy(() -> profileService.getNicknameAvailability(loginUserId, "헬"))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
-            verify(userProfileRepository, never()).existsByNicknameAndUserIdNot(any(), any());
-        }
     }
 
     @Nested
