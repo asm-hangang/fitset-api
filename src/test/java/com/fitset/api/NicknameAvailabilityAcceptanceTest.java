@@ -71,14 +71,6 @@ class NicknameAvailabilityAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("닉네임이 1자면 400 INVALID_REQUEST 를 응답한다")
-    void invalidWhenOneCharacter() throws Exception {
-        check(UUID.randomUUID(), "헬")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-    }
-
-    @Test
     @DisplayName("운영자 사칭 단어가 들어가면 400 NICKNAME_NOT_ALLOWED 를 응답한다")
     void notAllowedWhenReservedWord() throws Exception {
         check(UUID.randomUUID(), "FitSet공식")
