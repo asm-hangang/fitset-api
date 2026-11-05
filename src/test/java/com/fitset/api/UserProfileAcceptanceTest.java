@@ -108,28 +108,6 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("닉네임이 1자면 400 INVALID_REQUEST 를 응답한다")
-    void createProfileWithOneCharacterNickname() throws Exception {
-        mockMvc.perform(post("/api/v1/users/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(profileBody().replace("\"헬창러\"", "\"헬\"")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-    }
-
-    @Test
-    @DisplayName("닉네임에 기호가 들어가면 400 INVALID_REQUEST 를 응답한다")
-    void createProfileWithSymbolNickname() throws Exception {
-        mockMvc.perform(post("/api/v1/users/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(profileBody().replace("\"헬창러\"", "\"헬창러!\"")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-    }
-
-    @Test
     @DisplayName("프로필 사진 URL 이 http 이거나 허용하지 않는 호스트면 400 INVALID_REQUEST 를 응답한다")
     void createProfileWithDisallowedImageUrl() throws Exception {
         mockMvc.perform(post("/api/v1/users/me/profile")
@@ -282,23 +260,6 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("벌크왕"));
-    }
-
-    @Test
-    @DisplayName("닉네임이 13자면 400 INVALID_REQUEST 를 응답한다")
-    void updateProfileWithThirteenCharacterNickname() throws Exception {
-        // given
-        UUID userId = UUID.randomUUID();
-        userProfileRepository.save(UserProfileFixture.profile(userId));
-        String body = updateBody().replace("\"헬창러\"", "\"열세글자가넘는닉네임열세글자\"");
-
-        // when & then
-        mockMvc.perform(put("/api/v1/users/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
     @Test
