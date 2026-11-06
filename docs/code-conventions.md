@@ -55,7 +55,7 @@ src/main/java/com/fitset
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/
 │   │   ├── feed/     service/·domain/·repository/ 로 나눈다. FeedService(목록) · FeedDetailService(기록 상세) · FeedLikeService(좋아요) · FeedReader(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedWriter(연쇄 삭제 — 기록 삭제·관리자 삭제·신고 처리가 함께 씀)
-│   │   │             · FeedWorkoutEventService(기록 이벤트로 피드 생성·삭제)
+│   │   │             · FeedWorkoutEventService(기록 이벤트로 피드 생성·삭제) · FeedSummaryReader(알림·푸시·신고가 쓰는 피드 요약)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedCreatedEvent · FeedChangedEvent · FeedRepository · FeedLikeRepository
 │   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
 │   │   │             · FeedTimelineRedisRepository(Redis 홈 타임라인) · TimelineEntry
