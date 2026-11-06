@@ -117,7 +117,7 @@ class NotificationServiceTest {
             CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
             Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = workoutRequest.toFeed(workout);
+            Feed feed = Feed.of(workout, workoutRequest.toShare());
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());

@@ -24,11 +24,11 @@ src/main/java/com/fitset
 ├── FitsetApplication   @EnableAsync · @EnableResilientMethods
 ├── api/              앱 API 진입점. 컨트롤러 25개가 평평하게
 │   ├── RoutineController · WorkoutController · AuthController · TestLoginController(dev 프로필) · ProfileController · BodyWeightController · OptionController
-│   │   · ExerciseController · FeedController · CommentController · FollowController · BlockController · MemberController · NotificationController
+│   │   · ExerciseController · FeedController · FeedLikeController · CommentController · FollowController · BlockController · MemberController · NotificationController
 │   │   · PushTokenController · ReportController · AppConfigController · MlModelController · MuscleRecoveryController · RankingController · ConsentController · WithdrawalController
 │   │   · InternalReportController · InternalFeedController · InternalFeedTimelineController(CronJob 이 부르는 /internal/v1/**)
 │   └── dto/          CreateRoutineRequest · UpdateRoutineRequest · CreateRoutineResponse · RoutineDetailResponse · RoutineListResponse
-│                     · CreateWorkoutRequest(toWorkout·toHeartRate·toFeed) · WorkoutDetailResponse … 앱 API 의 요청·응답 record 50개
+│                     · CreateWorkoutRequest(toWorkout·toHeartRate·toShare) · WorkoutDetailResponse … 앱 API 의 요청·응답 record 50개
 ├── admin/            관리자 API 전부. 계층별 폴더로 묶는다
 │   ├── controller/   AdminAuthController · AdminExerciseController · AdminReportController · AdminContentController · AdminDashboardController · AdminUserController · AdminAppConfigController
 │   ├── service/      AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminExerciseService(조회·수정·썸네일 교체) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제)
@@ -39,7 +39,8 @@ src/main/java/com/fitset
 ├── domain/
 │   ├── training/     기록 컨텍스트
 │   │   ├── routine/  RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository — 이 규약의 기준 구현
-│   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
+│   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService · WorkoutDetailReader(기록 상세 조립, FeedDetailService 가 호출) · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
+│   │   │             · WorkoutShare · WorkoutRecordedEvent · WorkoutUpdatedEvent · WorkoutDeletedEvent · WorkoutChangedEvent
 │   │   │             · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
 │   │   └── recovery/ MuscleRecoveryService · MuscleRecovery · MuscleFatigue · RecoveryCapacity · RecoveryWindow · HalfLife · ExerciseLoad
 │   ├── exercise/     ExerciseService(종목·근육·장비를 하나에서) · Exercise · ExerciseMuscle · ExerciseMuscles · ExerciseType · Difficulty · Instruction · MuscleRole · ImageType · 리포지토리
@@ -53,7 +54,8 @@ src/main/java/com/fitset
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/
-│   │   ├── feed/     service/·domain/·repository/ 로 나눈다. FeedService · FeedReader(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedWriter(연쇄 삭제 — 기록 삭제·관리자 삭제·신고 처리가 함께 씀)
+│   │   ├── feed/     service/·domain/·repository/ 로 나눈다. FeedService(목록) · FeedDetailService(기록 상세) · FeedLikeService(좋아요) · FeedReader(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedWriter(연쇄 삭제 — 기록 삭제·관리자 삭제·신고 처리가 함께 씀)
+│   │   │             · FeedWorkoutEventService(기록 이벤트로 피드 생성·삭제)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedCreatedEvent · FeedChangedEvent · FeedRepository · FeedLikeRepository
 │   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
 │   │   │             · FeedTimelineRedisRepository(Redis 홈 타임라인) · TimelineEntry
@@ -129,7 +131,7 @@ src/main/java/com/fitset
 | --- | --- | --- | --- |
 | Presentation | `@RestController` | `{대상}Controller` | HTTP ↔ `Request`/`Response` · 입력 데이터 유효성 검증 · 서비스 위임 |
 | Service | `@Service` | `{대상}Service` | feature 의 API 하나가 메서드 하나. 흐름 · 트랜잭션 경계 |
-| 재사용 컴포넌트 | `@Component` | `{대상}Reader` · `{대상}Writer` | 둘 이상의 서비스가 함께 쓰는 판단 붙은 조회·묶음 쓰기. 필요할 때만 생긴다 |
+| 재사용 컴포넌트 | `@Component` | `{대상}Reader` · `{대상}Writer` | 둘 이상의 서비스가 함께 쓰는 판단 붙은 조회·묶음 쓰기, 다른 컨텍스트 서비스가 쓰는 읽기 조립. 필요할 때만 생긴다 |
 | DTO | `dto/` record | `{동작}{대상}Request` · `{대상}Response` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
 | Port | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxDao` · `XxxClient` | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 | Domain | `@Entity` | `domain/` | 비즈니스 규칙 · 불변식 |
@@ -256,7 +258,8 @@ public class RoutineController {
   - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 공개 메서드에 그대로 남는다. 예외는 `Optional` 사슬로 두 갈래가 되는 재전송 판단뿐이고, 그때는 없을 때의 흐름이 `create(...)` 에 그대로 옮겨 간다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
-  - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. feature(하위 패키지)마다 하나.
+  - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. feature(하위 패키지)마다 하나를 기본으로 한다.
+  - **의존이 많은데 공개 메서드끼리 나눠 쓰는 의존이 적으면 쪼갠다.** 피드 목록·상세·좋아요는 `FeedService`·`FeedDetailService`·`FeedLikeService` 다. 컨트롤러도 서비스에 맞춰 나누고 URL 은 그대로 둔다(`FeedLikeController`).
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java
@@ -319,11 +322,11 @@ public class RoutineService {
 
 - **언제 만드는가**
   - **둘 이상의 서비스가 같은 판단·같은 순서를 지켜야 할 때만.** "피드를 찾고, 차단 사이거나 비공개면 볼 수 없다" 는 댓글 작성·댓글 좋아요·피드 좋아요가 똑같이 지켜 `FeedReader.readVisible` 이 된다. 피드 연쇄 삭제(알림 → 댓글 좋아요 → 댓글 → 좋아요 → 피드)는 기록 삭제·관리자 삭제·신고 처리가 같이 써서 `FeedWriter.delete` 다 — 복사해 두면 딸린 테이블이 늘 때 한 곳만 고쳐 외래 키 오류가 난다.
-  - **쓰는 서비스가 하나면 만들지 않는다.** 그 서비스의 private 메서드다(`RankingService.audienceOf`). 두 번째 서비스가 생길 때 옮긴다.
+  - **쓰는 서비스가 하나면 만들지 않는다.** 그 서비스의 메서드 안이나 private 메서드에 둔다. 두 번째 서비스가 생길 때 옮긴다. 예외는 다른 컨텍스트 서비스가 쓰는 읽기 조립이다 — 소셜이 트레이닝 내용을 직접 읽지 않도록 `WorkoutDetailReader` 를 둔다.
   - **이미 이름이 붙은 호출을 차례로 부르기만 하면 만들지 않는다.** "지우지 않은 루틴을 찾고 소유자를 확인한다" 는 리포지토리 `getByIdAndDeletedAtIsNull` 과 엔티티 `verifyOwner` 두 문장이라, 세 메서드가 쓰더라도 각 메서드에 그대로 적는다.
   - **있는지만 확인하는 규칙은 컴포넌트가 아니다.** "없으면 `XXX_NOT_FOUND`" 는 리포지토리 `default` 메서드로 둔다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`(`exerciseRepository.verifyAllExistByIdIn`). 같은 조회가 상황마다 다른 코드를 던지면 이름으로 구분한다 — 상대 사용자는 `userProfileRepository.getByUserId`(`USER_NOT_FOUND`), 로그인 사용자 자신의 프로필은 `getMyProfile`·`verifyMyProfileExists`(`PROFILE_NOT_FOUND`, 온보딩 전).
 - **해야 할 일**
-  - 엔티티·값을 돌려주고 **`Response` 를 만들지 않는다.**
+  - 엔티티·값을 돌려주고 **`Response` 를 만들지 않는다.** 예외는 응답 전체를 조립하는 `WorkoutDetailReader` 다.
   - 값을 받는다. `Request` 를 받지 않는다(`userReachabilityReader.readReachableProfile(loginUserId, userId)`) — 컴포넌트가 어느 API 의 요청 모양을 알면 의존이 거꾸로 흐른다.
   - 리포지토리·DAO·클라이언트를 주입한다. 판단의 주인에 둔다 — 공개 범위를 확인한 피드 조회는 댓글이 쓰더라도 `social/feed` 다.
 - **하지 말 것**

@@ -94,7 +94,7 @@ class ReportServiceTest {
             CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
             Workout workout = WorkoutFixture.toWorkout(author, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = workoutRequest.toFeed(workout);
+            Feed feed = Feed.of(workout, workoutRequest.toShare());
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
             given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
 

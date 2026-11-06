@@ -1,6 +1,7 @@
 package com.fitset.domain.social.feed.domain;
 
 import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutShare;
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
@@ -44,6 +45,10 @@ public class Feed extends BaseEntity {
     @ColumnDefault("0")
     @Column(name = "comment_count", nullable = false, insertable = false, updatable = false)
     private long commentCount;
+
+    public static Feed of(Workout workout, WorkoutShare share) {
+        return new Feed(workout, share.content(), FeedSharing.from(share));
+    }
 
     public Feed(Workout workout, @Nullable String content, FeedSharing sharing) {
         verifyContentLength(content);

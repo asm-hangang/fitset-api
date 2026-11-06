@@ -1,5 +1,6 @@
 package com.fitset.domain.social.feed.domain;
 
+import com.fitset.domain.training.workout.domain.WorkoutShare;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -31,6 +32,12 @@ public class FeedSharing {
         this.visibility = visibility;
         this.hideWeight = hideWeight == null ? DEFAULT_HIDE_WEIGHT : hideWeight;
         this.hideHeartRate = hideHeartRate == null ? DEFAULT_HIDE_HEART_RATE : hideHeartRate;
+    }
+
+    public static FeedSharing from(WorkoutShare share) {
+        FeedVisibility visibility = share.publiclyVisible() ? FeedVisibility.PUBLIC : FeedVisibility.PRIVATE;
+
+        return new FeedSharing(visibility, share.hideWeight(), share.hideHeartRate());
     }
 
     public boolean isVisibleTo(boolean owner) {

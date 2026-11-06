@@ -20,6 +20,7 @@ import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
+import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
@@ -193,7 +194,7 @@ public abstract class AcceptanceTestSupport {
     protected UUID saveBenchFeed(UUID userId, Exercise bench, FeedVisibility visibility, boolean hideWeight) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
-        return feedRepository.save(request.toFeed(workout)).getId();
+        return feedRepository.save(Feed.of(workout, request.toShare())).getId();
     }
 
     /** 워치 심박 요약과 공개 피드를 함께 심는다. 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든다. */
@@ -201,7 +202,7 @@ public abstract class AcceptanceTestSupport {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
         request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(request.toFeed(workout));
+        feedRepository.save(Feed.of(workout, request.toShare()));
         return workout.getId();
     }
 }

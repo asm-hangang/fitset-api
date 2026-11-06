@@ -239,7 +239,7 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed("오운완", FeedVisibility.PRIVATE, true));
 
             // when
-            Feed feed = request.toFeed(WorkoutFixture.toWorkout(userId, request));
+            Feed feed = Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
 
             // then
             assertThat(feed.getUserId()).isEqualTo(userId);
@@ -253,7 +253,7 @@ class CreateWorkoutRequestTest {
         void showsWeightWhenHideWeightOmitted() {
             CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null));
 
-            assertThat(request.toFeed(WorkoutFixture.toWorkout(UUID.randomUUID(), request)).getSharing().isHideWeight()).isFalse();
+            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare()).getSharing().isHideWeight()).isFalse();
         }
 
         @Test
@@ -261,7 +261,7 @@ class CreateWorkoutRequestTest {
         void hidesHeartRateWhenHideHeartRateOmitted() {
             CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, null));
 
-            assertThat(request.toFeed(WorkoutFixture.toWorkout(UUID.randomUUID(), request)).getSharing().isHideHeartRate()).isTrue();
+            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare()).getSharing().isHideHeartRate()).isTrue();
         }
 
         @Test
@@ -269,7 +269,7 @@ class CreateWorkoutRequestTest {
         void showsHeartRateWhenHideHeartRateOff() {
             CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, false));
 
-            assertThat(request.toFeed(WorkoutFixture.toWorkout(UUID.randomUUID(), request)).getSharing().isHideHeartRate()).isFalse();
+            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare()).getSharing().isHideHeartRate()).isFalse();
         }
     }
 }
