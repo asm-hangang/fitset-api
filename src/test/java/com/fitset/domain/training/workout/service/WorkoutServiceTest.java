@@ -3,54 +3,29 @@ package com.fitset.domain.training.workout.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.CreateWorkoutRequest;
 import com.fitset.api.dto.CreateWorkoutResponse;
 import com.fitset.api.dto.UpdateWorkoutRequest;
-import com.fitset.api.dto.WorkoutDetailResponse;
 import com.fitset.api.dto.WorkoutListResponse;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
-import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedChangedEvent;
-import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
-import com.fitset.domain.social.feed.domain.FeedReactionCounts;
-import com.fitset.domain.social.feed.domain.FeedSharing;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
-import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
-import com.fitset.domain.social.feed.repository.FeedLikeRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedReactionCountReader;
-import com.fitset.domain.social.feed.service.FeedWriter;
-import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.training.routine.RoutineRepository;
 import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.domain.WorkoutExerciseSet;
-import com.fitset.domain.training.workout.repository.WorkoutExerciseSetRepository;
+import com.fitset.domain.training.workout.domain.WorkoutDeletedEvent;
+import com.fitset.domain.training.workout.domain.WorkoutRecordedEvent;
+import com.fitset.domain.training.workout.domain.WorkoutUpdatedEvent;
 import com.fitset.domain.training.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.domain.training.workout.repository.WorkoutQueryDslRepository;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
-import com.fitset.domain.user.body.BodyWeightHistory;
-import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.routine.RoutineFixture;
 import com.fitset.fixture.training.workout.WorkoutFixture;
-import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
@@ -58,11 +33,9 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -82,23 +55,10 @@ class WorkoutServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
     @Mock WorkoutQueryDslRepository workoutQueryDslRepository;
-    @Mock WorkoutExerciseSetRepository workoutExerciseSetRepository;
     @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
     @Mock RoutineRepository routineRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock BlockRepository blockRepository;
-    @Mock UserReachabilityReader userReachabilityReader;
-    @Mock FeedReactionCountReader feedReactionCountReader;
-    @Mock FeedWriter feedWriter;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks WorkoutService workoutService;
 
@@ -167,242 +127,10 @@ class WorkoutServiceTest {
     }
 
     @Nested
-    @DisplayName("운동 기록 상세를 조회할 때")
-    class GetWorkout {
-
-        private final Workout workout = WorkoutFixture.benchWorkout(owner, workoutId, null, exerciseId);
-        private final Exercise bench = ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID());
-
-        @BeforeEach
-        void emptyByDefault() {
-            lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
-            lenient().when(feedReactionCountReader.read(any())).thenReturn(new FeedReactionCounts(Map.of()));
-        }
-
-        private WorkoutDetailResponse getWorkout(UUID viewer) {
-            return workoutService.getWorkout(viewer, workoutId);
-        }
-
-        private void exercisesExist() {
-            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).willReturn(List.of(bench));
-        }
-
-        private void noFeed() {
-            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.empty());
-        }
-
-        private Feed feedExists(FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
-            Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
-            ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
-            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
-
-            return feed;
-        }
-
-        private void feedAuthorProfileExists() {
-            given(userProfileRepository.findAllByUserIdIn(Set.of(owner)))
-                    .willReturn(List.of(UserProfileFixture.profile(owner)));
-        }
-
-        @Nested
-        @DisplayName("자기 기록이면")
-        class WhenOwn {
-
-            @Test
-            @DisplayName("존재하지 않는 기록이면 WORKOUT_NOT_FOUND 예외가 발생한다")
-            void notFoundWhenMissing() {
-                noWorkout();
-
-                assertThatThrownBy(() -> getWorkout(owner))
-                        .isInstanceOf(FitsetErrorResponseException.class)
-                        .extracting("errorCode")
-                        .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
-            }
-
-            @Test
-            @DisplayName("피드가 없는 기록을 남이 보면 WORKOUT_FORBIDDEN 예외가 발생한다")
-            void forbiddenWhenStrangerViewsWithoutFeed() {
-                workoutExists(workout);
-                noFeed();
-
-                assertThatThrownBy(() -> getWorkout(stranger))
-                        .isInstanceOf(FitsetErrorResponseException.class)
-                        .extracting("errorCode")
-                        .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
-            }
-
-            @Test
-            @DisplayName("피드가 없으면 소유자에게 종목 이름이 붙은 기록을 피드 없이 돌려준다")
-            void returnsWithExerciseNamesWithoutFeedToOwner() {
-                workoutExists(workout);
-                noFeed();
-                exercisesExist();
-
-                WorkoutDetailResponse response = getWorkout(owner);
-
-                assertThat(response.id()).isEqualTo(workoutId);
-                assertThat(response.feed()).isNull();
-                assertThat(response.calories()).isNull();
-                assertThat(response.exercises()).singleElement()
-                        .satisfies(exercise -> {
-                            assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-                            assertThat(exercise.sets()).extracting(WorkoutDetailResponse.SetResponse::weight)
-                                    .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
-                        });
-            }
-
-            @Test
-            @DisplayName("체중 기록이 있으면 칼로리를 계산한다")
-            void calculatesCaloriesWhenBodyWeightExists() {
-                workoutExists(workout);
-                noFeed();
-                exercisesExist();
-                given(bodyWeightHistoryRepository.findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
-                        owner, WorkoutFixture.STARTED_AT))
-                        .willReturn(Optional.of(new BodyWeightHistory(owner, new BigDecimal("70"), WorkoutFixture.STARTED_AT)));
-
-                // 3.5 MET x 70kg x 1시간 = 245kcal
-                assertThat(getWorkout(owner).calories()).isEqualTo(245);
-            }
-
-            @Test
-            @DisplayName("종목별 최고 기록인 세트에 personalRecord 가 표시된다")
-            void marksPersonalRecordSet() {
-                workoutExists(workout);
-                noFeed();
-                exercisesExist();
-                WorkoutExerciseSet firstSet = workout.getExercises().getFirst().getSets().getFirst();
-                given(workoutExerciseSetRepository
-                        .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
-                                owner, bench.getId()))
-                        .willReturn(Optional.of(firstSet));
-
-                WorkoutDetailResponse response = getWorkout(owner);
-
-                assertThat(response.exercises().getFirst().sets())
-                        .extracting(WorkoutDetailResponse.SetResponse::personalRecord)
-                        .containsExactly(true, false);
-            }
-
-            @Test
-            @DisplayName("소유자는 숨김 피드여도 최대 심박까지 본다")
-            void ownerSeesMaxHeartRateEvenIfHidden() {
-                workoutExists(workout);
-                exercisesExist();
-                feedExists(FeedVisibility.PUBLIC, true, true);
-                feedAuthorProfileExists();
-                given(workoutHeartRateRepository.findByWorkoutId(workoutId))
-                        .willReturn(Optional.of(WorkoutFixture.heartRate(workout)));
-
-                WorkoutDetailResponse response = getWorkout(owner);
-
-                assertThat(response.heartRate().maxBpm()).isEqualTo(WorkoutFixture.MAX_BPM);
-                assertThat(response.exercises().getFirst().sets()).extracting(WorkoutDetailResponse.SetResponse::weight)
-                        .doesNotContainNull();
-            }
-        }
-
-        @Nested
-        @DisplayName("피드가 있는 남의 기록이면")
-        class WhenOthersWithFeed {
-
-            @Test
-            @DisplayName("공개 피드면 남도 볼 수 있고 피드가 함께 온다")
-            void strangerSeesWithFeedWhenPublic() {
-                workoutExists(workout);
-                exercisesExist();
-                Feed feed = FeedFixture.benchFeed(workout);
-                given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
-                feedAuthorProfileExists();
-
-                WorkoutDetailResponse response = getWorkout(stranger);
-
-                assertThat(response.feed().id()).isEqualTo(feed.getId());
-                assertThat(response.feed().author().userId()).isEqualTo(owner);
-                assertThat(response.feed().likedByMe()).isFalse();
-                assertThat(response.feed().comments()).isEmpty();
-            }
-
-            @Test
-            @DisplayName("비공개 피드를 남이 보면 FEED_FORBIDDEN 예외가 발생한다")
-            void feedForbiddenWhenStrangerViewsPrivate() {
-                workoutExists(workout);
-                feedExists(FeedVisibility.PRIVATE, false, false);
-
-                assertThatThrownBy(() -> getWorkout(stranger))
-                        .isInstanceOf(FitsetErrorResponseException.class)
-                        .extracting("errorCode")
-                        .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
-            }
-
-            @Test
-            @DisplayName("차단 관계면 FEED_NOT_FOUND 예외가 발생한다")
-            void feedNotFoundWhenBlocked() {
-                workoutExists(workout);
-                feedExists(FeedVisibility.PUBLIC, false, false);
-                given(blockRepository.existsBetween(stranger, owner)).willReturn(true);
-
-                assertThatThrownBy(() -> getWorkout(stranger))
-                        .isInstanceOf(FitsetErrorResponseException.class)
-                        .extracting("errorCode")
-                        .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-            }
-
-            @Test
-            @DisplayName("무게를 숨긴 피드는 남에게 무게와 1RM 을 가린다")
-            void hidesWeightAndOneRepMaxFromStranger() {
-                workoutExists(workout);
-                exercisesExist();
-                feedExists(FeedVisibility.PUBLIC, true, false);
-                feedAuthorProfileExists();
-
-                WorkoutDetailResponse response = getWorkout(stranger);
-
-                assertThat(response.exercises().getFirst().sets())
-                        .allSatisfy(set -> {
-                            assertThat(set.weight()).isNull();
-                            assertThat(set.oneRepMax()).isNull();
-                        });
-            }
-
-            @Test
-            @DisplayName("심박을 숨긴 피드는 남에게 심박을 주지 않고 조회하지도 않는다")
-            void omitsHeartRateWithoutQueryingFromStranger() {
-                workoutExists(workout);
-                exercisesExist();
-                feedExists(FeedVisibility.PUBLIC, false, true);
-                feedAuthorProfileExists();
-
-                WorkoutDetailResponse response = getWorkout(stranger);
-
-                assertThat(response.heartRate()).isNull();
-                verify(workoutHeartRateRepository, never()).findByWorkoutId(any());
-            }
-
-            @Test
-            @DisplayName("심박을 공개한 피드라도 남에게는 최대 심박을 가린다")
-            void hidesMaxHeartRateFromStrangerEvenIfShown() {
-                workoutExists(workout);
-                exercisesExist();
-                feedExists(FeedVisibility.PUBLIC, false, false);
-                feedAuthorProfileExists();
-                given(workoutHeartRateRepository.findByWorkoutId(workoutId))
-                        .willReturn(Optional.of(WorkoutFixture.heartRate(workout)));
-
-                WorkoutDetailResponse response = getWorkout(stranger);
-
-                assertThat(response.heartRate().averageBpm()).isEqualTo(WorkoutFixture.AVERAGE_BPM);
-                assertThat(response.heartRate().maxBpm()).isNull();
-            }
-        }
-    }
-
-    @Nested
     @DisplayName("운동 기록을 저장할 때")
     class CreateWorkout {
 
         private final CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId);
-        private final UUID feedId = UUID.randomUUID();
 
         private void firstRequest(CreateWorkoutRequest request) {
             given(workoutRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
@@ -411,11 +139,6 @@ class WorkoutServiceTest {
                 Workout workout = invocation.getArgument(0);
                 ReflectionTestUtils.setField(workout, "id", workoutId);
                 return workout;
-            });
-            given(feedRepository.save(any())).willAnswer(invocation -> {
-                Feed feed = invocation.getArgument(0);
-                ReflectionTestUtils.setField(feed, "id", feedId);
-                return feed;
             });
         }
 
@@ -427,25 +150,14 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("처음 요청이면 저장하고 피드를 만들고 id 를 돌려준다")
-        void savesCreatesFeedAndReturnsIdOnFirstRequest() {
+        @DisplayName("처음 요청이면 저장하고 기록 이벤트를 발행하고 id 를 돌려준다")
+        void savesPublishesRecordedAndReturnsIdOnFirstRequest() {
             firstRequest(request);
 
             CreateWorkoutResponse response = workoutService.createWorkout(owner, request);
 
             assertThat(response.workoutId()).isEqualTo(workoutId);
-            verify(feedRepository).save(any());
-        }
-
-        @Test
-        @DisplayName("피드를 만들면 같은 트랜잭션에 fan-out 아웃박스를 남기고 피드 생성 이벤트를 발행한다")
-        void publishesFeedCreatedEvent() {
-            firstRequest(request);
-
-            workoutService.createWorkout(owner, request);
-
-            verify(feedFanOutOutboxRepository).save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
-            verify(eventPublisher).publishEvent(new FeedCreatedEvent(feedId));
+            verify(eventPublisher).publishEvent(any(WorkoutRecordedEvent.class));
         }
 
         @Test
@@ -516,7 +228,7 @@ class WorkoutServiceTest {
 
             assertThat(response.workoutId()).isEqualTo(workoutId);
             verify(workoutRepository, never()).save(any());
-            verify(feedRepository, never()).save(any());
+            verify(eventPublisher, never()).publishEvent(any(WorkoutRecordedEvent.class));
         }
 
         @Test
@@ -569,16 +281,14 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("피드가 있으면 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
-        void publishesFeedChangedWhenFeedExists() {
+        @DisplayName("수정 이벤트를 발행한다")
+        void publishesUpdated() {
             workoutExists(workout);
             exercisesExist(newExerciseId);
-            Feed feed = FeedFixture.benchFeed(workout);
-            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
 
             workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId));
         }
 
         @Test
@@ -642,7 +352,6 @@ class WorkoutServiceTest {
         @DisplayName("삭제하면 deletedAt 이 찍히고 심박 요약을 지운다")
         void marksDeletedAtAndDeletesHeartRate() {
             workoutExists(workout);
-            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.empty());
 
             workoutService.deleteWorkout(owner, workoutId);
 
@@ -651,26 +360,13 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("피드가 있으면 피드를 지운다")
-        void deletesFeedWhenFeedExists() {
+        @DisplayName("삭제 이벤트를 발행한다")
+        void publishesDeleted() {
             workoutExists(workout);
-            Feed feed = FeedFixture.benchFeed(workout);
-            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
 
             workoutService.deleteWorkout(owner, workoutId);
 
-            verify(feedWriter).delete(feed);
-        }
-
-        @Test
-        @DisplayName("피드가 없으면 피드 삭제를 하지 않는다")
-        void skipsFeedDeletionWhenNoFeed() {
-            workoutExists(workout);
-            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.empty());
-
-            workoutService.deleteWorkout(owner, workoutId);
-
-            verify(feedWriter, never()).delete(any());
+            verify(eventPublisher).publishEvent(new WorkoutDeletedEvent(workoutId));
         }
 
         @Test
