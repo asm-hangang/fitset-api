@@ -15,7 +15,7 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.admin.dto.CommentListResponse;
 import com.fitset.admin.dto.FeedListResponse;
-import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;

@@ -3,8 +3,8 @@ package com.fitset.api.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.routine.Routine;
-import com.fitset.domain.workout.Workout;
+import com.fitset.domain.training.routine.Routine;
+import com.fitset.domain.training.workout.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

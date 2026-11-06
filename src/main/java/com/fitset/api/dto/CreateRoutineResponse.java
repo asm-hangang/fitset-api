@@ -1,6 +1,6 @@
 package com.fitset.api.dto;
 
-import com.fitset.domain.routine.Routine;
+import com.fitset.domain.training.routine.Routine;
 import java.util.UUID;
 
 public record CreateRoutineResponse(

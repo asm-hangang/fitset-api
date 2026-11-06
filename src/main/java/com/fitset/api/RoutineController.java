@@ -5,7 +5,7 @@ import com.fitset.api.dto.CreateRoutineResponse;
 import com.fitset.api.dto.RoutineDetailResponse;
 import com.fitset.api.dto.RoutineListResponse;
 import com.fitset.api.dto.UpdateRoutineRequest;
-import com.fitset.domain.routine.RoutineService;
+import com.fitset.domain.training.routine.RoutineService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;

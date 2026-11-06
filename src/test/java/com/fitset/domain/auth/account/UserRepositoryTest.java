@@ -2,8 +2,8 @@ package com.fitset.domain.auth.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.admin.domain.DailySignup;
 import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.domain.stats.DailySignup;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.time.Instant;

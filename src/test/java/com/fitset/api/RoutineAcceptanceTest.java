@@ -11,12 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.routine.Routine;
-import com.fitset.domain.workout.Workout;
+import com.fitset.domain.training.routine.Routine;
+import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.routine.RoutineFixture;
+import com.fitset.fixture.training.routine.RoutineFixture;
+import com.fitset.fixture.training.workout.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.fixture.workout.WorkoutFixture;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

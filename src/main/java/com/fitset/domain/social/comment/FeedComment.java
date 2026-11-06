@@ -1,6 +1,6 @@
 package com.fitset.domain.social.comment;
 
-import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

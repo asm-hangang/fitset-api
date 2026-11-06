@@ -2,8 +2,8 @@ package com.fitset.api.dto;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.domain.routine.Routine;
-import com.fitset.domain.routine.RoutineExercise;
+import com.fitset.domain.training.routine.Routine;
+import com.fitset.domain.training.routine.RoutineExercise;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

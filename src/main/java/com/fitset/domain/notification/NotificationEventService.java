@@ -2,7 +2,7 @@ package com.fitset.domain.notification;
 
 import com.fitset.domain.social.comment.CommentCreatedEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
-import com.fitset.domain.social.feed.FeedLikedEvent;
+import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.FollowedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

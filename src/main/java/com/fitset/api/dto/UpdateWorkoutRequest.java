@@ -6,8 +6,8 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.workout.Workout;
-import com.fitset.domain.workout.WorkoutExercise;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutExercise;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

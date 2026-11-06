@@ -2,11 +2,11 @@ package com.fitset.domain.social.comment;
 
 import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateCommentResponse;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedReader;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedReaction;
+import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.service.FeedReader;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

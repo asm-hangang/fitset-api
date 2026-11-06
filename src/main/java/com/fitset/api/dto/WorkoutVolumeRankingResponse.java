@@ -4,7 +4,7 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.ranking.UserVolume;
+import com.fitset.domain.ranking.domain.UserVolume;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.global.common.PaginationResponse;
 import java.math.BigDecimal;
