@@ -34,10 +34,10 @@ src/main/java/com/fitset
 │   ├── service/      AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminExerciseService(조회·수정·썸네일 교체) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제)
 │   │                 · AdminContentService(최근 피드·댓글 조회와 삭제) · AdminUserService(사용자 목록·상세) · AdminDashboardService · AdminAppConfigService(조회·수정)
 │   ├── domain/       AdminAccount · AdminAccessLog · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod — 관리자만 쓰는 엔티티·지표
-│   ├── repository/   AdminAccountRepository · AdminAccessLogRepository
+│   ├── repository/   AdminAccountRepository · AdminAccessLogRepository · AdminStatsRepository(일별 가입·운동 집계)
 │   └── dto/          관리자 API 의 요청·응답 record — 앱 쪽과 이름이 같아도(ExerciseListResponse) 따로 둔다
 ├── domain/
-│   ├── training/     기록 컨텍스트
+│   ├── training/     기록 컨텍스트. 소셜을 모른다
 │   │   ├── routine/  RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository — 이 규약의 기준 구현
 │   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService · WorkoutDetailReader(기록 상세 조립, FeedDetailService 가 호출) · WorkoutEventService(탈퇴) · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
 │   │   │             · WorkoutShare · WorkoutRecordedEvent · WorkoutUpdatedEvent · WorkoutDeletedEvent · WorkoutChangedEvent

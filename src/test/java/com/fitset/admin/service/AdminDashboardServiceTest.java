@@ -8,6 +8,7 @@ import com.fitset.admin.domain.DailySignup;
 import com.fitset.admin.domain.DailyWorkout;
 import com.fitset.admin.domain.MetricsPeriod;
 import com.fitset.admin.dto.DashboardResponse;
+import com.fitset.admin.repository.AdminStatsRepository;
 import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
@@ -31,6 +32,7 @@ class AdminDashboardServiceTest {
     @Mock WorkoutRepository workoutRepository;
     @Mock FeedRepository feedRepository;
     @Mock ReportRepository reportRepository;
+    @Mock AdminStatsRepository adminStatsRepository;
     @InjectMocks AdminDashboardService adminDashboardService;
 
     private final List<LocalDate> dates = MetricsPeriod.recentDaysUntil(Instant.now()).dates();
@@ -43,11 +45,11 @@ class AdminDashboardServiceTest {
         @DisplayName("전체 수와 일별 지표의 오늘·최근 7일 값을 모아 준다")
         void assemblesTotalsAndDailyMetrics() {
             // given
-            given(userRepository.findDailySignupsSince(any())).willReturn(List.of(
+            given(adminStatsRepository.findDailySignupsSince(any())).willReturn(List.of(
                     new DailySignup(dates.get(22), 5),
                     new DailySignup(dates.get(23), 2),
                     new DailySignup(dates.getLast(), 3)));
-            given(workoutRepository.findDailyWorkoutsSince(any()))
+            given(adminStatsRepository.findDailyWorkoutsSince(any()))
                     .willReturn(List.of(new DailyWorkout(dates.getLast(), 8, 6)));
             given(userRepository.count()).willReturn(100L);
 

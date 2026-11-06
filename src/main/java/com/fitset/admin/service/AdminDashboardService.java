@@ -5,6 +5,7 @@ import com.fitset.admin.domain.DailySignup;
 import com.fitset.admin.domain.DailyWorkout;
 import com.fitset.admin.domain.MetricsPeriod;
 import com.fitset.admin.dto.DashboardResponse;
+import com.fitset.admin.repository.AdminStatsRepository;
 import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
@@ -24,6 +25,7 @@ public class AdminDashboardService {
     private final WorkoutRepository workoutRepository;
     private final FeedRepository feedRepository;
     private final ReportRepository reportRepository;
+    private final AdminStatsRepository adminStatsRepository;
 
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard() {
@@ -34,8 +36,8 @@ public class AdminDashboardService {
         long totalFeedCount = feedRepository.count();
         long receivedReportCount = reportRepository.countByStatus(ReportStatus.RECEIVED);
 
-        List<DailySignup> dailySignups = userRepository.findDailySignupsSince(period.startInclusive());
-        List<DailyWorkout> dailyWorkouts = workoutRepository.findDailyWorkoutsSince(period.startInclusive());
+        List<DailySignup> dailySignups = adminStatsRepository.findDailySignupsSince(period.startInclusive());
+        List<DailyWorkout> dailyWorkouts = adminStatsRepository.findDailyWorkoutsSince(period.startInclusive());
         DailyMetrics dailyMetrics = DailyMetrics.of(period, dailySignups, dailyWorkouts);
 
         return DashboardResponse.of(
