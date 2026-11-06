@@ -7,9 +7,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.domain.social.comment.CommentCreatedEvent;
+import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowedEvent;
@@ -164,6 +166,29 @@ class NotificationEventServiceTest {
             assertThat(saved.getType()).isEqualTo(NotificationType.FOLLOW);
             assertThat(saved.getFeedId()).isNull();
             assertThat(saved.getCommentId()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("다른 곳의 삭제 이벤트를 받을 때")
+    class DeleteOnEvents {
+
+        private final UUID id = UUID.randomUUID();
+
+        @Test
+        @DisplayName("피드가 지워지면 그 피드의 알림을 지운다")
+        void deletesNotificationsOfFeed() {
+            notificationEventService.deleteFeedNotifications(new FeedDeletingEvent(id));
+
+            verify(notificationRepository).deleteAllByFeedId(id);
+        }
+
+        @Test
+        @DisplayName("댓글이 지워지면 그 댓글의 알림을 지운다")
+        void deletesNotificationsOfComment() {
+            notificationEventService.deleteCommentNotifications(new CommentDeletingEvent(id));
+
+            verify(notificationRepository).deleteAllByCommentId(id);
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.fitset.domain.user.option;
 
-import com.fitset.domain.notification.NotificationType;
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
@@ -67,13 +66,5 @@ public class UserSetting extends BaseEntity {
         if (defaultRest < 0 || defaultRest > MAX_DEFAULT_REST) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-    }
-
-    public boolean allowsPush(NotificationType type) {
-        return switch (type) {
-            case FEED_LIKE, COMMENT_LIKE -> likeNotificationEnabled;
-            case COMMENT -> commentNotificationEnabled;
-            case FOLLOW -> followNotificationEnabled;
-        };
     }
 }

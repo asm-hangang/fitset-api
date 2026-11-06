@@ -29,10 +29,10 @@ class UserSettingTest {
             setting.apply(true, false, true, true, 90);
 
             // then
-            assertThat(setting.allowsPush(NotificationType.FEED_LIKE)).isFalse();
-            assertThat(setting.allowsPush(NotificationType.COMMENT_LIKE)).isFalse();
-            assertThat(setting.allowsPush(NotificationType.COMMENT)).isTrue();
-            assertThat(setting.allowsPush(NotificationType.FOLLOW)).isTrue();
+            assertThat(NotificationType.FEED_LIKE.isAllowedBy(setting)).isFalse();
+            assertThat(NotificationType.COMMENT_LIKE.isAllowedBy(setting)).isFalse();
+            assertThat(NotificationType.COMMENT.isAllowedBy(setting)).isTrue();
+            assertThat(NotificationType.FOLLOW.isAllowedBy(setting)).isTrue();
         }
 
         @Test
@@ -45,9 +45,9 @@ class UserSettingTest {
             setting.apply(true, true, false, true, 90);
 
             // then
-            assertThat(setting.allowsPush(NotificationType.COMMENT)).isFalse();
-            assertThat(setting.allowsPush(NotificationType.FEED_LIKE)).isTrue();
-            assertThat(setting.allowsPush(NotificationType.FOLLOW)).isTrue();
+            assertThat(NotificationType.COMMENT.isAllowedBy(setting)).isFalse();
+            assertThat(NotificationType.FEED_LIKE.isAllowedBy(setting)).isTrue();
+            assertThat(NotificationType.FOLLOW.isAllowedBy(setting)).isTrue();
         }
 
         @Test
@@ -60,9 +60,9 @@ class UserSettingTest {
             setting.apply(true, true, true, false, 90);
 
             // then
-            assertThat(setting.allowsPush(NotificationType.FOLLOW)).isFalse();
-            assertThat(setting.allowsPush(NotificationType.FEED_LIKE)).isTrue();
-            assertThat(setting.allowsPush(NotificationType.COMMENT)).isTrue();
+            assertThat(NotificationType.FOLLOW.isAllowedBy(setting)).isFalse();
+            assertThat(NotificationType.FEED_LIKE.isAllowedBy(setting)).isTrue();
+            assertThat(NotificationType.COMMENT.isAllowedBy(setting)).isTrue();
         }
     }
 

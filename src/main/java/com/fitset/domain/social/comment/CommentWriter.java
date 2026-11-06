@@ -1,6 +1,5 @@
 package com.fitset.domain.social.comment;
 
-import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.social.feed.domain.FeedReaction;
 import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import lombok.RequiredArgsConstructor;
@@ -13,12 +12,11 @@ public class CommentWriter {
 
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final NotificationRepository notificationRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public void delete(FeedComment comment) {
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        notificationRepository.deleteAllByCommentId(comment.getId());
+        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
         eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
     }

@@ -5,11 +5,11 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import java.util.UUID;
@@ -40,9 +40,6 @@ class FeedWriterTest {
     FeedLikeRepository feedLikeRepository;
 
     @Mock
-    NotificationRepository notificationRepository;
-
-    @Mock
     ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -53,7 +50,7 @@ class FeedWriterTest {
     class DeleteFeed {
 
         @Test
-        @DisplayName("알림·댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
+        @DisplayName("삭제 예고 이벤트를 먼저 발행하고 댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
         void deletesDependentsThenFeed() {
             // given
             UUID feedId = UUID.randomUUID();
@@ -65,8 +62,8 @@ class FeedWriterTest {
 
             // then
             InOrder order = inOrder(
-                    notificationRepository, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
-            order.verify(notificationRepository).deleteAllByFeedId(feedId);
+                    eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feedId));
             order.verify(feedCommentLikeRepository).deleteAllByFeedId(feedId);
             order.verify(feedCommentRepository).deleteAllByFeedId(feedId);
             order.verify(feedLikeRepository).deleteAllByFeedId(feedId);

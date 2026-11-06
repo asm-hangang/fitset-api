@@ -1,7 +1,9 @@
 package com.fitset.domain.notification;
 
 import com.fitset.domain.social.comment.CommentCreatedEvent;
+import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.FollowedEvent;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,18 @@ public class NotificationEventService {
         Notification notification = Notification.follow(event.follow());
 
         save(notification);
+    }
+
+    @EventListener
+    @Transactional
+    public void deleteFeedNotifications(FeedDeletingEvent event) {
+        notificationRepository.deleteAllByFeedId(event.feedId());
+    }
+
+    @EventListener
+    @Transactional
+    public void deleteCommentNotifications(CommentDeletingEvent event) {
+        notificationRepository.deleteAllByCommentId(event.commentId());
     }
 
     private void saveUnlessSelfAction(Notification notification) {
