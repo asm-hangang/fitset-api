@@ -1,6 +1,5 @@
 package com.fitset.domain.training.workout.repository;
 
-import com.fitset.admin.domain.DailyWorkout;
 import com.fitset.domain.training.workout.domain.RoutineLastPerformed;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.global.error.ClientErrorCode;
@@ -31,14 +30,6 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
     long countByUserIdAndDeletedAtIsNull(UUID userId);
 
     long countByDeletedAtIsNull();
-
-    @Query("""
-            select new com.fitset.admin.domain.DailyWorkout(
-                cast(w.startedAt + 9 hour as LocalDate), count(w), count(distinct w.userId))
-            from Workout w
-            where w.startedAt >= :since and w.deletedAt is null
-            group by cast(w.startedAt + 9 hour as LocalDate)""")
-    List<DailyWorkout> findDailyWorkoutsSince(@Param("since") Instant since);
 
     @Query("select w.startedAt from Workout w where w.userId = :userId and w.deletedAt is null")
     List<Instant> findStartedAtByUserId(UUID userId);

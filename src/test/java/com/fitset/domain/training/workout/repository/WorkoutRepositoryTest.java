@@ -2,7 +2,6 @@ package com.fitset.domain.training.workout.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.admin.domain.DailyWorkout;
 import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseType;
@@ -10,7 +9,6 @@ import com.fitset.domain.training.workout.domain.RoutineLastPerformed;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,27 +58,6 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             assertThat(workouts).filteredOn(found -> found.getId().equals(twoExercises))
                     .singleElement()
                     .satisfies(found -> assertThat(found.getExercises()).hasSize(2));
-        }
-    }
-
-    @Nested
-    @DisplayName("일별 운동을 셀 때")
-    class FindDailyWorkoutsSince {
-
-        @Test
-        @DisplayName("지운 기록과 기준 시각 전 기록은 빠진다")
-        void excludesDeletedAndBeforeSince() {
-            workoutOf(me, "2026-07-02T16:00:00Z");
-            workoutOf(me, "2026-07-03T09:00:00Z");
-            workoutOf(other, "2026-07-03T14:59:00Z");
-            workoutOf(other, "2026-07-03T15:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z")).delete();
-            workoutOf(me, "2026-06-30T09:00:00Z");
-
-            assertThat(workoutRepository.findDailyWorkoutsSince(Instant.parse("2026-07-01T00:00:00Z")))
-                    .containsExactlyInAnyOrder(
-                            new DailyWorkout(LocalDate.parse("2026-07-03"), 3, 2),
-                            new DailyWorkout(LocalDate.parse("2026-07-04"), 1, 1));
         }
     }
 

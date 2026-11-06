@@ -2,14 +2,9 @@ package com.fitset.domain.auth.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.admin.domain.DailySignup;
 import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -46,24 +41,6 @@ class UserRepositoryTest extends RepositoryTestSupport {
             assertThat(userRepository.findPageByKeyword("득근", PageRequest.of(0, 20)).getContent())
                     .extracting(SocialUser::getId)
                     .containsExactly(byEmailWithoutProfile, byNickname);
-        }
-    }
-
-    @Nested
-    @DisplayName("일별 가입자를 셀 때")
-    class FindDailySignupsSince {
-
-        @Test
-        @DisplayName("기준 시각 이후 가입자만 KST 오늘 날짜로 센다")
-        void countsSignupsSinceAsToday() {
-            Instant since = Instant.now().minus(1, ChronoUnit.HOURS);
-            userRepository.save(UserFixture.userEntity("a@fitset.app"));
-            userRepository.save(UserFixture.userEntity("b@fitset.app"));
-
-            assertThat(userRepository.findDailySignupsSince(since))
-                    .singleElement()
-                    .isEqualTo(new DailySignup(LocalDate.now(ZoneId.of("Asia/Seoul")), 2));
-            assertThat(userRepository.findDailySignupsSince(Instant.now().plus(1, ChronoUnit.HOURS))).isEmpty();
         }
     }
 }
