@@ -23,7 +23,8 @@ public class OptionService {
     @Transactional(readOnly = true)
     public AvoidedMuscleListResponse getAvoidedMuscles(UUID loginUserId) {
         List<UserAvoidedMuscle> avoidedMuscles = userAvoidedMuscleRepository.findAllByUserId(loginUserId);
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIdsOf(avoidedMuscles));
+        List<UUID> muscleIds = avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return AvoidedMuscleListResponse.from(muscles);
     }
@@ -55,9 +56,5 @@ public class OptionService {
                 request.commentNotificationEnabled(),
                 request.followNotificationEnabled(),
                 request.defaultRest());
-    }
-
-    private List<UUID> muscleIdsOf(List<UserAvoidedMuscle> avoidedMuscles) {
-        return avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
     }
 }

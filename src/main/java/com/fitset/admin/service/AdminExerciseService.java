@@ -98,7 +98,8 @@ public class AdminExerciseService {
     @Transactional(readOnly = true)
     public ExerciseListResponse getExercises() {
         List<Exercise> exercises = exerciseRepository.findAll();
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(exercises));
+        List<UUID> exerciseIds = exercises.stream().map(Exercise::getId).toList();
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
@@ -143,9 +144,5 @@ public class AdminExerciseService {
 
         exerciseRepository.save(exercise);
         mediaStorage.delete(previousKey);
-    }
-
-    private List<UUID> exerciseIdsOf(List<Exercise> exercises) {
-        return exercises.stream().map(Exercise::getId).toList();
     }
 }

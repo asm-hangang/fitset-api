@@ -233,29 +233,28 @@ public class RoutineController {
 
 - **목적**
   - **서비스 클래스 하나를 열면 이 도메인의 API 가 전부 보이고, 메서드 하나를 읽으면 그 API 가 어떤 순서로 무엇을 하는지 전부 보인다.** 멱등 조회 → 사전조건 검증 → 저장이 메서드 하나에 줄줄이 적힌다. 입·출력은 진입점의 `dto/` 에 있다.
-  - **feature 의 흐름이 한 클래스에 모인다.** 루틴의 목록·상세·생성·수정·삭제가 `RoutineService` 에 있어, 같은 조회 키 뽑기(`routineIdsOf`)가 한 곳에 한 번만 있다. 비대해지면 feature 를 하위 패키지로 나눈다(패키지 구조) — 메서드를 다른 계층으로 흩지 않는다.
+  - **feature 의 흐름이 한 클래스에 모인다.** 루틴의 목록·상세·생성·수정·삭제가 `RoutineService` 한 파일에서 읽힌다. 비대해지면 feature 를 하위 패키지로 나눈다(패키지 구조) — 메서드를 다른 계층으로 흩지 않는다.
 - **해야 할 일**
   - **리포지토리·DAO·클라이언트를 직접 주입한다.** 다른 feature 의 포트도 그대로 주입한다. 조회 하나를 넘기기만 하는 컴포넌트 메서드를 만들지 않는다.
   - **인자는 로그인 사용자 id·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받는다.** `createRoutine(UUID loginUserId, CreateRoutineRequest request)`·`updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request)`·`getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery)`. 인자를 묶는 record 를 따로 만들지 않는다 — 본문이 없는 API 의 입력은 두세 개뿐이고, 본문은 이미 `Request` 다. 페이지는 `PageQuery` 하나로 받아 `pageQuery.toPageRequest()` 로 리포지토리에 넘긴다.
   - **`Response` 를 돌려준다.** 응답이 없는 API 는 `void`. 생성은 `{동작}{대상}Response`(식별자만), 상세는 `{대상}DetailResponse`, 목록은 `{대상}ListResponse`(§7).
-  - **변환은 DTO 가 한다.** 요청 → 엔티티는 `request.toRoutine(loginUserId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`, 조회 결과 → 응답은 `RoutineDetailResponse.of(routine, exercises)`·`CreateRoutineResponse.from(routine)`(§7). 서비스에는 `new XxxResponse(...)` 가 남지 않는다. 그래서 서비스의 private 메서드는 흐름의 한 문장을 설명하는 것(조회 키 뽑기·쿼리 고르기·조건부 조립)뿐이다.
+  - **변환은 DTO 가 한다.** 요청 → 엔티티는 `request.toRoutine(loginUserId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`, 조회 결과 → 응답은 `RoutineDetailResponse.of(routine, exercises)`·`CreateRoutineResponse.from(routine)`(§7). 서비스에는 `new XxxResponse(...)` 가 남지 않는다. 그래서 서비스에는 흐름과 조회 키 가공만 남는다.
   - **트랜잭션 경계다.** 읽기 메서드는 `@Transactional(readOnly = true)`, 쓰기 메서드는 `@Transactional`. 클래스가 아니라 메서드에 붙여 메서드를 읽을 때 경계가 함께 보이게 한다. 재사용 컴포넌트·리포지토리에는 두지 않는다.
   - **이벤트 리스너·스케줄러도 서비스 메서드다.** 컨트롤러 대신 프레임워크가 부르는 진입점이라 같은 자리에 둔다 — `NotificationEventService.notifyFeedLiked(FeedLikedEvent event)`(`@EventListener`), `PushService.sendPushNotification`(`@Async @TransactionalEventListener`), `ReportService.notifyReportCreated`(`@TransactionalEventListener`), `AdminReportService.purgeExpiredReports`(CronJob 이 부르는 내부 API). 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`.
   - **주기 작업은 `@Scheduled` 로 돌리지 않는다.** 파드마다 따로 돌아 replicas·롤링 배포에서 중복 실행되기 때문이다. 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, ALB 가 404 로 막음)로 열고, `deploy/k8s/base/cronjob.yaml` 의 CronJob(curl, `concurrencyPolicy: Forbid`)이 Service 로 한 번 부른다. 응답은 `204`.
-  - **지역 변수는 의존 객체에서 가져온 값에만 둔다.** 리포지토리·재사용 컴포넌트·클라이언트 호출 결과(`followRepository.countByFolloweeId(...)`·`feedReader.readVisible(...)`)와 그 호출을 품은 private 메서드의 결과(`getTitle(workout)`·`feedOf(feed, workout, loginUserId)`·`latestConsentsOf(userId)`)는 이름 있는 지역 변수로 먼저 받는다. 무엇을 읽었는지가 흐름이기 때문이다. 반면 지역 값만 가공하는 private 메서드(`exerciseIdsOf(routines)`·`pageQuery.toPageRequest()`·`monthOf(yearMonth)`·`scaled(volume)`)·인자 없는 접근자(`request.exerciseIds()`·`exerciseMuscles.muscleIds()`)·정적 팩토리(`ImageType.fromContentType(...)`·`FeedVisibility.visibleTo(false)`)·`Instant.now()`·`new X(...)`·람다는 호출 인자에 바로 넣는다 — 이미 메서드로 이름을 붙였으니 변수로 한 번 더 이름 붙이지 않는다. 같은 값을 두 번 이상 쓰면(`exerciseIds` 로 근육 둘 읽기·`feedIds` 로 카운트 셋·`pageQuery` 의 `findPage`·`firstRank()`) 지역 변수다.
-  - **메서드의 문장은 같은 높이로 적는다.** 처음 보는 사람도 "무엇을 읽고, 무엇을 확인하고, 무엇을 저장하는지" 순서만 읽히게 한다. 세부 구현은 이름을 붙여 private 메서드로 내린다.
-    - stream 으로 거르고·바꾸고·모으는 것(`map`·`filter`·`distinct`·`flatMap`·`concat`) → `referencedFeedIdsOf(notifications)`·`exerciseIdsOf(workouts)`. 이름은 돌려주는 것 + `Of`, 걸러 내는 뜻이 있으면 그 뜻을 이름에 싣는다(`linkedRoutineIdsOf` — 루틴 없이 한 기록은 뺀다). 요청에서 뽑는 키는 `Request` 의 메서드다(`request.exerciseIds()`).
-    - 대상마다 다른 조립(`ReportService.reportOnFeed`·`reportOnComment`·`reportOnUser`), 한 묶음의 여러 줄 삭제(`WithdrawalService.deleteAllDataOf`), `Optional` 사슬·삼항·널 검사로 값 하나를 고르는 것(`WorkoutService.bodyWeightAt`·`heartRateVisibleTo`·`weightHiddenFrom`), 조건에 따라 쿼리를 고르는 것(`RoutineService.findRoutines` — `updatedSince` 가 있으면 동기화 쿼리), 값이 있을 때만 하는 검증(`verifyLinkedRoutineExists`), 계산(`volumeRankOf` — 앞선 사람 수 + 1), 조건부로만 읽는 묶음(`WorkoutService.feedOf`).
-    - **인자는 쓰는 값만 받는다.** `Request` 를 통째로 넘기지 않고 꺼내 넘긴다 — `findRoutines(loginUserId, updatedSince, pageQuery.toPageRequest())`·`verifyLinkedRoutineExists(request.routineId())`. 입력 필드를 거의 다 쓰는 조립(`ReportService.reportOnFeed(loginUserId, request)`)만 `Request` 를 받는다.
+  - **의미는 지역 변수 이름으로 드러낸다.** 리포지토리·재사용 컴포넌트·클라이언트 호출 결과(`followRepository.countByFolloweeId(...)`·`feedReader.readVisible(...)`)와 stream 으로 뽑은 조회 키(`routineIds`·`exerciseIds`)는 이름 있는 지역 변수로 받는다. 무엇을 읽었는지가 흐름이기 때문이다. 인자 없는 접근자(`request.exerciseIds()`·`exerciseMuscles.muscleIds()`)·`pageQuery.toPageRequest()`·정적 팩토리(`ImageType.fromContentType(...)`·`FeedVisibility.visibleTo(false)`)·`Instant.now()`·`new X(...)`·람다는 호출 인자에 바로 넣는다. 같은 값을 두 번 이상 쓰면(`exerciseIds` 로 근육 둘 읽기·`feedIds` 로 카운트 셋) 지역 변수다.
+  - **공개 메서드만 읽어도 API 가 보이게 적는다.** 한 번만 쓰는 stream·삼항·짧은 분기·여러 줄 삭제 묶음은 공개 메서드에 그대로 둔다(`NotificationService.getNotifications`·`RoutineService.getRoutines`·`MemberEventService.deleteAllOf`). 따라 내려가도 새로 알게 되는 것이 없는 private 메서드는 만들지 않는다.
+    - **private 메서드는 이럴 때만 둔다.** 두 곳 이상에서 쓸 때(`WorkoutService.verifyLinkedRoutineExists`·`RankingService.audienceOf`), 합치면 중첩이 깊어지거나 흐름이 끊기는 독립 단계일 때(`FeedService.buildFeedCards`·`feedAuthorsOf`·`ReportService.reportOnFeed`·`RankingService.volumeStandingOf`), `try/catch`·재시도처럼 다른 관심사를 감쌀 때(`FeedService.prepareTimeline`·`FeedReactionCountService.reconcileLocked`). 분기가 있다는 것만으로 빼지 않는다. 요청에서 뽑는 키는 `Request` 의 메서드다(`request.exerciseIds()`).
+    - **인자는 쓰는 값만 받는다.** `Request` 를 통째로 넘기지 않고 꺼내 넘긴다 — `verifyLinkedRoutineExists(request.routineId())`. 입력 필드를 거의 다 쓰는 조립(`ReportService.reportOnFeed(loginUserId, request)`)만 `Request` 를 받는다.
     - **의미 단위마다 빈 줄로 나눈다.** 대상 읽기·검증 / 딸린 데이터 읽기(하나씩) / 계산·조립 / 저장·부수 효과 / 반환 사이에 빈 줄을 둔다. 두 번 이상 써서 변수로 둔 조회 키는 그 키로 읽는 첫 줄에 붙이고, 같은 단위인데 떨어져 있으면 옮겨 붙인다(`feedIds` 는 좋아요·댓글 수를 세는 줄 바로 위). 조기 종료 `if` 블록 뒤에도 빈 줄을 둔다.
-    - **private 메서드는 공개 메서드들 아래에 부르는 순서대로 둔다.** 여러 공개 메서드가 함께 쓰는 것(`routineIdsOf`)은 처음 부르는 자리 기준이다. 공개 메서드 사이에 private 메서드를 끼우지 않는다 — 위에서 아래로 읽으면 API 목록이 먼저, 그다음 세부가 온다.
-  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 재사용 컴포넌트(`feedReader.readVisible`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 서비스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 서비스에 남는 분기는 "알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**까지다. 값을 고르는 분기(어느 쿼리로 읽을지, 숨길지)는 private 메서드에 이름을 붙여 둔다.
-  - **있으면·없으면 두 갈래로 끝까지 갈리는 판단은 `Optional` 사슬로 적는다.** 재전송(`clientId`)처럼 "이미 만든 게 있으면 그걸 돌려주고, 없으면 새로 만든다"는 `findXxx(...).map(this::toResponseOfCreated).orElseGet(() -> create(loginUserId, request))` 한 문장이다(`RoutineService.createRoutine`·`WorkoutService.createWorkout`). `Optional` 을 지역 변수로 받아 `isPresent()`·`get()` 으로 푸는 것은 두지 않는다. 있을 때의 검증·응답은 `toResponseOfCreated(created)`, 없을 때의 조회 → 검증 → 저장은 `create(...)` 가 맡고, `create` 안은 공개 메서드와 같은 규칙으로 적는다.
+    - **private 메서드는 공개 메서드들 아래에 부르는 순서대로 둔다.** 여러 공개 메서드가 함께 쓰는 것(`audienceOf`)은 처음 부르는 자리 기준이다. 공개 메서드 사이에 private 메서드를 끼우지 않는다 — 위에서 아래로 읽으면 API 목록이 먼저, 그다음 세부가 온다.
+  - **판단은 이름을 가진 자리에 둔다.** 존재 검증·소유자 검증·멱등 판단은 도메인 메서드(`routine.verifyOwner`·`verifyNotDeleted`)나 재사용 컴포넌트(`feedReader.readVisible`)·리포지토리 `default`(`exerciseRepository.verifyAllExistByIdIn`·`refreshTokenRepository.getByTokenValue`)가 이름을 붙여 답한다. 서비스에 `orElseThrow`·`if (!exists) throw` 를 두지 않는다. 서비스에 남는 분기는 "알림을 끈 사용자면 보내지 않는다" 같은 **흐름의 조기 종료**와 값을 고르는 짧은 분기(어느 쿼리로 읽을지, 숨길지)다.
+  - **재전송 판단은 `orElse(null)` 과 조기 반환으로 적는다.** 재전송(`clientId`)처럼 "이미 만든 게 있으면 그걸 돌려주고, 없으면 새로 만든다"는 `Routine created = routineRepository.findByUserIdAndClientId(...).orElse(null)` 로 받아 있으면 바로 돌려주고, 없을 때의 조회 → 검증 → 저장은 그 아래에 이어 적는다(`RoutineService.createRoutine`·`WorkoutService.createWorkout`). `Optional` 을 지역 변수로 받아 `isPresent()`·`get()` 으로 푸는 것은 두지 않는다.
   - **없을 수 있는 하나는 `orElse(null)` 로 받아 `@Nullable` 지역 변수에 둔다**(`AdminUserService.getUser` 의 `profile`). 응답에서 어떻게 보일지는 `Response.of` 가 정한다.
 - **하지 말 것**
   - **다른 feature 의 서비스를 부르지 않는다.** 같은 서비스 안에서도 공개 메서드가 공개 메서드를 부르지 않는다 — 합치는 자리는 컨트롤러의 생성 응답뿐이다(§1). 같은 흐름 조각은 private 메서드로 나눠 쓴다.
-  - 컬렉션 변환을 공개 메서드에 펼치지 않는다 → 응답 조립은 `Response.of`, 엔티티 조립은 `Request.toXxx`, 조회 키 뽑기는 private 메서드(요청에서 뽑으면 `Request` 메서드)로 내린다. 흐름과 매핑이 섞이면 흐름이 안 보인다.
-  - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 공개 메서드에 그대로 남는다. 예외는 `Optional` 사슬로 두 갈래가 되는 재전송 판단뿐이고, 그때는 없을 때의 흐름이 `create(...)` 에 그대로 옮겨 간다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
+  - 응답·엔티티 조립을 공개 메서드에 펼치지 않는다 → 응답 조립은 `Response.of`, 엔티티 조립은 `Request.toXxx`, 요청에서 뽑는 키는 `Request` 메서드로 둔다.
+  - **흐름 자체를 private 메서드로 숨기지 않는다.** 조회 → 검증 → 저장의 각 문장은 공개 메서드에 그대로 남는다. void 검증 메서드를 `map` 에 끼우려고 `return routine` 을 덧댄 어댑터도 만들지 않는다.
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. feature(하위 패키지)마다 하나를 기본으로 한다.
@@ -283,9 +282,16 @@ public class RoutineService {
 
     @Transactional
     public CreateRoutineResponse createRoutine(UUID loginUserId, CreateRoutineRequest request) {
-        return routineRepository.findByUserIdAndClientId(loginUserId, request.clientId())
-                .map(this::toResponseOfCreated)
-                .orElseGet(() -> create(loginUserId, request));
+        Routine created = routineRepository.findByUserIdAndClientId(loginUserId, request.clientId()).orElse(null);
+        if (created != null) {
+            created.verifyNotDeleted();
+            return CreateRoutineResponse.from(created);
+        }
+
+        exerciseRepository.verifyAllExistByIdIn(request.exerciseIds());
+        Routine routine = routineRepository.save(request.toRoutine(loginUserId));
+
+        return CreateRoutineResponse.from(routine);
     }
 
     @Transactional
@@ -296,20 +302,6 @@ public class RoutineService {
         routine.delete();
         List<Workout> workouts = workoutRepository.findAllByRoutineId(routineId);
         workouts.forEach(Workout::unlinkRoutine);
-    }
-
-    private CreateRoutineResponse toResponseOfCreated(Routine created) {
-        created.verifyNotDeleted();
-        return CreateRoutineResponse.from(created);
-    }
-
-    private CreateRoutineResponse create(UUID loginUserId, CreateRoutineRequest request) {
-        exerciseRepository.verifyAllExistByIdIn(request.exerciseIds());
-        Routine newRoutine = request.toRoutine(loginUserId);
-
-        Routine routine = routineRepository.save(newRoutine);
-
-        return CreateRoutineResponse.from(routine);
     }
 }
 ```
@@ -655,7 +647,7 @@ public record MediaProperties(String baseUrl) {
   - **값 범위·개수 상한(`@Size(max)`·`@PositiveOrZero`)은 걸지 않는다.** 그건 도메인 정책이라 엔티티가 지킨다(§4).
 - **`Request` → 엔티티**
   - **`Request` 의 `toXxx(...)` 가 만든다.** 서비스가 가진 값(로그인 사용자 id·`clientId`)은 인자로 받는다 — `request.toRoutine(loginUserId)`·`request.toWorkout(userId, clientId)`·`request.toReport(reporterId, targetUser, title, content)`. 종목 → 세트 트리도 여기서 루트의 `addXxx(...)` 로 조립한다. 커맨드 record(`NewXxx`)를 중간에 두지 않는다.
-  - **같은 요청에서 나오는 다른 엔티티도 각각 `toXxx` 다**(`CreateWorkoutRequest.toWorkout`·`toHeartRate`·`toFeed`).
+  - **같은 요청에서 나오는 다른 엔티티도 각각 `toXxx` 다**(`CreateWorkoutRequest.toWorkout`·`toHeartRate`·`toShare`).
   - **요청에서 뽑는 조회 키·보정 값도 `Request` 의 메서드다**(`exerciseIds()`·`distinctMuscleIds()`·`targetMuscleIds()`·`toInstructions()`). 서비스는 `request.exerciseIds()` 로 부른다.
   - **수정도 같은 길로 만든다.** 전체 교체는 `routine.replaceWith(request.toRoutine(routine.getUserId(), routine.getClientId()))` 로, 만든 것을 엔티티가 받아 갈아 끼운다. 필드 몇 개를 바꾸는 수정은 엔티티 메서드에 값을 넘긴다(`profile.apply(request.toNickname(), …)`).
   - **생략된 값의 널 보정은 만드는 자리에서 끝난다.** 요청이 비워 둘 수 있다는 사실이 엔티티까지 넘어가지 않는다(`set.defaultWeight() == null ? BigDecimal.ZERO : set.defaultWeight()` 는 `toRoutine` 안).

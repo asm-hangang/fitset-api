@@ -48,9 +48,13 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
-        PaginationResponse<UserVolume> volumes = volumePageOf(window, audience, pageQuery);
+        PaginationResponse<UserVolume> volumes = rankingBoardRedisRepository
+                .findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
+                .map(entries -> entries.map(UserVolume::from))
+                .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
 
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(volumeUserIdsOf(volumes));
+        List<UUID> userIds = volumes.items().stream().map(UserVolume::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutVolumeRankingResponse.of(volumes, profiles, pageQuery.firstRank());
     }
@@ -81,9 +85,13 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
-        PaginationResponse<UserDuration> durations = durationPageOf(window, audience, pageQuery);
+        PaginationResponse<UserDuration> durations = rankingBoardRedisRepository
+                .findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
+                .map(entries -> entries.map(UserDuration::from))
+                .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
 
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(durationUserIdsOf(durations));
+        List<UUID> userIds = durations.items().stream().map(UserDuration::userId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutDurationRankingResponse.of(durations, profiles, pageQuery.firstRank());
     }
@@ -113,26 +121,6 @@ public class RankingService {
         return RankingAudience.followingOf(loginUserId, followeeIds);
     }
 
-    private PaginationResponse<UserVolume> volumePageOf(
-            RankingWindow window,
-            RankingAudience audience,
-            PageQuery pageQuery
-    ) {
-        return rankingBoardRedisRepository.findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
-                .map(entries -> entries.map(UserVolume::from))
-                .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
-    }
-
-    private PaginationResponse<UserDuration> durationPageOf(
-            RankingWindow window,
-            RankingAudience audience,
-            PageQuery pageQuery
-    ) {
-        return rankingBoardRedisRepository.findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
-                .map(entries -> entries.map(UserDuration::from))
-                .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
-    }
-
     private RankingStanding volumeStandingOf(UUID loginUserId, RankingWindow window, RankingAudience audience) {
         BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(loginUserId, window);
         int participantCount = workoutVolumeRankingQueryDslRepository.countParticipants(window, audience);
@@ -155,13 +143,5 @@ public class RankingService {
         int aheadCount = workoutDurationRankingQueryDslRepository.countAhead(loginUserId, duration, window, audience);
 
         return RankingStanding.ranked(duration, aheadCount + 1, participantCount);
-    }
-
-    private List<UUID> volumeUserIdsOf(PaginationResponse<UserVolume> volumes) {
-        return volumes.items().stream().map(UserVolume::userId).toList();
-    }
-
-    private List<UUID> durationUserIdsOf(PaginationResponse<UserDuration> durations) {
-        return durations.items().stream().map(UserDuration::userId).toList();
     }
 }

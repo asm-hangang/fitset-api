@@ -49,7 +49,7 @@ public class MemberService {
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> userIds = userIdsOf(profiles);
+        List<UUID> userIds = profiles.getContent().stream().map(UserProfile::getUserId).toList();
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
 
         return UserListResponse.of(profiles.getContent(), followedUserIds, profiles.hasNext());
@@ -57,21 +57,14 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
-        Set<UUID> excludedUserIds = excludedUserIdsOf(loginUserId);
+        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
+        Set<UUID> excludedUserIds = Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
+                .flatMap(List::stream)
+                .collect(toUnmodifiableSet());
+
         Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
 
         return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
-    }
-
-    private List<UUID> userIdsOf(Slice<UserProfile> profiles) {
-        return profiles.getContent().stream().map(UserProfile::getUserId).toList();
-    }
-
-    private Set<UUID> excludedUserIdsOf(UUID loginUserId) {
-        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
-        return Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
-                .flatMap(List::stream)
-                .collect(toUnmodifiableSet());
     }
 }
