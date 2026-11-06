@@ -26,7 +26,9 @@ public class BlockService {
     @Transactional(readOnly = true)
     public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
         Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIdsOf(blocks));
+
+        List<UUID> blockedIds = blocks.getContent().stream().map(Block::getBlockedId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 
         return BlockListResponse.of(blocks, profiles);
     }
@@ -51,9 +53,5 @@ public class BlockService {
     @Transactional
     public void deleteBlock(UUID loginUserId, UUID userId) {
         blockRepository.deleteByBlockerIdAndBlockedId(loginUserId, userId);
-    }
-
-    private List<UUID> blockedIdsOf(Slice<Block> blocks) {
-        return blocks.getContent().stream().map(Block::getBlockedId).toList();
     }
 }

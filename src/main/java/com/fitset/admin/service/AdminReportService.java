@@ -35,7 +35,9 @@ public class AdminReportService {
     @Transactional(readOnly = true)
     public ReportListResponse getReports(@Nullable ReportStatus status, PageQuery pageQuery) {
         Slice<Report> reports = reportRepository.findPageByStatus(status, pageQuery.toPageRequest());
-        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIdsOf(reports));
+
+        List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
+        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 
         return ReportListResponse.of(reports, reporterProfiles);
     }
@@ -57,10 +59,6 @@ public class AdminReportService {
     @Transactional
     public void purgeExpiredReports() {
         reportRepository.deleteAllByCreatedAtBefore(Report.expiredBefore(Instant.now()));
-    }
-
-    private List<UUID> reporterIdsOf(Slice<Report> reports) {
-        return reports.getContent().stream().map(Report::getReporterId).toList();
     }
 
     private void deleteTargetOf(Report report) {

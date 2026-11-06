@@ -32,7 +32,8 @@ public class MuscleRecoveryService {
 
         List<ExerciseLoad> loads = workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
                 loginUserId, window.from(), window.to());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(loads));
+        List<UUID> exerciseIds = loads.stream().map(ExerciseLoad::exerciseId).toList();
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
 
         UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
@@ -41,9 +42,5 @@ public class MuscleRecoveryService {
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(fatigues, capacity, now);
 
         return MuscleRecoveryListResponse.of(recoveries, muscles);
-    }
-
-    private List<UUID> exerciseIdsOf(List<ExerciseLoad> loads) {
-        return loads.stream().map(ExerciseLoad::exerciseId).toList();
     }
 }

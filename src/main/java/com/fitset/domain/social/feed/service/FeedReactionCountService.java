@@ -69,7 +69,14 @@ public class FeedReactionCountService {
 
     public void reconcileReactionCounts(boolean all) {
         if (all) {
-            feedReactionDeltaRedisRepository.touchAll(reactedFeedIds());
+            List<UUID> reactedFeedIds = Stream.of(
+                            feedLikeRepository.findDistinctFeedIds(),
+                            feedCommentRepository.findDistinctFeedIds(),
+                            feedRepository.findIdsWithReactionCounts())
+                    .flatMap(List::stream)
+                    .distinct()
+                    .toList();
+            feedReactionDeltaRedisRepository.touchAll(reactedFeedIds);
         }
         for (List<UUID> feedIds = feedReactionDeltaRedisRepository.popTouched(RECONCILE_CHUNK_SIZE);
                 !feedIds.isEmpty();
@@ -128,15 +135,5 @@ public class FeedReactionCountService {
             Thread.currentThread().interrupt();
             throw new FitsetServerErrorException(ServerErrorCode.INTERNAL_ERROR);
         }
-    }
-
-    private List<UUID> reactedFeedIds() {
-        return Stream.of(
-                        feedLikeRepository.findDistinctFeedIds(),
-                        feedCommentRepository.findDistinctFeedIds(),
-                        feedRepository.findIdsWithReactionCounts())
-                .flatMap(List::stream)
-                .distinct()
-                .toList();
     }
 }
