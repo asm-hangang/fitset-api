@@ -1,6 +1,6 @@
 package com.fitset.api.dto;
 
-import com.fitset.domain.appconfig.AppConfig;
+import com.fitset.domain.app.config.AppConfig;
 import com.fitset.domain.auth.consent.ConsentType;
 import com.fitset.domain.auth.consent.UserConsents;
 

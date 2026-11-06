@@ -6,8 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.notification.NotificationRepository;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedReaction;
+import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

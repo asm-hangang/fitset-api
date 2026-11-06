@@ -33,13 +33,15 @@ src/main/java/com/fitset
 │   ├── controller/   AdminAuthController · AdminExerciseController · AdminReportController · AdminContentController · AdminDashboardController · AdminUserController · AdminAppConfigController
 │   ├── service/      AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminExerciseService(조회·수정·썸네일 교체) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제)
 │   │                 · AdminContentService(최근 피드·댓글 조회와 삭제) · AdminUserService(사용자 목록·상세) · AdminDashboardService · AdminAppConfigService(조회·수정)
-│   ├── domain/       AdminAccount · AdminAccessLog — 관리자만 쓰는 엔티티
+│   ├── domain/       AdminAccount · AdminAccessLog · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod — 관리자만 쓰는 엔티티·지표
 │   ├── repository/   AdminAccountRepository · AdminAccessLogRepository
 │   └── dto/          관리자 API 의 요청·응답 record — 앱 쪽과 이름이 같아도(ExerciseListResponse) 따로 둔다
 ├── domain/
-│   ├── routine/      RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository — 이 규약의 기준 구현
-│   ├── workout/      WorkoutService · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
-│   │                 · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
+│   ├── training/     기록 컨텍스트
+│   │   ├── routine/  RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository — 이 규약의 기준 구현
+│   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
+│   │   │             · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
+│   │   └── recovery/ MuscleRecoveryService · MuscleRecovery · MuscleFatigue · RecoveryCapacity · RecoveryWindow · HalfLife · ExerciseLoad
 │   ├── exercise/     ExerciseService(종목·근육·장비를 하나에서) · Exercise · ExerciseMuscle · ExerciseMuscles · ExerciseType · Difficulty · Instruction · MuscleRole · ImageType · 리포지토리
 │   │                 · muscle/(MuscleCategory) · equipment/(EquipmentCategory)
 │   ├── auth/         엔티티가 많아 하위 패키지로 나눈다
@@ -51,13 +53,13 @@ src/main/java/com/fitset
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/
-│   │   ├── feed/     FeedService · FeedReader(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedWriter(연쇄 삭제 — 기록 삭제·관리자 삭제·신고 처리가 함께 씀)
+│   │   ├── feed/     service/·domain/·repository/ 로 나눈다. FeedService · FeedReader(공개 범위·차단을 확인한 피드 조회 — comment 도 쓴다) · FeedWriter(연쇄 삭제 — 기록 삭제·관리자 삭제·신고 처리가 함께 씀)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedCreatedEvent · FeedChangedEvent · FeedRepository · FeedLikeRepository
-│   │   │   ├── timeline/  FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
-│   │   │   │              · FeedTimelineRedisRepository(Redis 홈 타임라인) · TimelineEntry
-│   │   │   ├── card/      FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRedisRepository·FeedAuthorRedisRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedCacheEventService(커밋 뒤 무효화)
-│   │   │   └── reaction/  FeedReactionCountService(좋아요·댓글 수 write-back: 읽기 = 컬럼 + Redis 증감, 1분 반영·하루 보정) · FeedReactionCountReader(반응 수 — 피드·기록 조회가 함께 씀)
-│   │   │                  · FeedReactionDeltaRedisRepository(Redis 증감) · FeedReactionFlush·FeedReactionFlushRepository(반영한 배치 기록) · FeedReactionCount(s) · FeedReaction · FeedReactionChangedEvent
+│   │   │             · FeedTimelineEventService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
+│   │   │             · FeedTimelineRedisRepository(Redis 홈 타임라인) · TimelineEntry
+│   │   │             · FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRedisRepository·FeedAuthorRedisRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedCacheEventService(커밋 뒤 무효화)
+│   │   │             · FeedReactionCountService(좋아요·댓글 수 write-back: 읽기 = 컬럼 + Redis 증감, 1분 반영·하루 보정) · FeedReactionCountReader(반응 수 — 피드·기록 조회가 함께 씀)
+│   │   │             · FeedReactionDeltaRedisRepository(Redis 증감) · FeedReactionFlush·FeedReactionFlushRepository(반영한 배치 기록) · FeedReactionCount(s) · FeedReaction · FeedReactionChangedEvent
 │   │   ├── comment/  CommentService · FeedComment · FeedCommentLike · CommentLikeCount · CommentLikeCounts · CommentCreatedEvent · CommentLikedEvent · 리포지토리
 │   │   ├── follow/   FollowService(팔로우·언팔로우 때 user_profile.follower_count 를 같은 트랜잭션에서 증감, 하루 한 번 보정) · Follow · FollowedEvent · UnfollowedEvent(언팔로우·차단 — 홈 타임라인 초기화) · FollowRepository
 │   │   ├── block/    BlockService · Block · BlockRepository
@@ -69,8 +71,9 @@ src/main/java/com/fitset
 │   │                 · RankingBoardService(Redis 랭킹 보드: 기록이 바뀐 사용자만 커밋 뒤 반영, 5분마다 재구축) · RankingBoardRedisRepository(지금 주·달 ZSET, 없거나 장애면 DB 집계) · RankingBoard · RankingEntry · RankingStanding
 │   ├── recovery/     MuscleRecoveryService · MuscleRecovery · MuscleFatigue · ExerciseLoad · HalfLife · RecoveryCapacity · RecoveryWindow — 집계는 workout/WorkoutExerciseSetRepository
 │   ├── stats/        DailyMetric · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod
-│   ├── appconfig/    AppConfigService · AppConfig · AppConfigRepository
-│   └── mlmodel/      MlModelService · Platform — 제 테이블 없이 global/infra/mlmodel 로 ml-server 에 묻는다
+│   └── app/          앱이 실행할 때 서버에서 받아 가는 운영 정보
+│       ├── config/   AppConfigService · AppConfig · AppConfigRepository
+│       └── mlmodel/  MlModelService — 제 테이블 없이 global/infra/mlmodel 로 ml-server 에 묻는다
 │                     src/main/resources/db/schema.sql — 현재 스키마 참고 파일
 └── global/
     ├── config/       WebConfig(GlobalExceptionHandler·RequestLoggingFilter·SlackClientConfig @Import) · QuerydslConfig(JPAQueryFactory · QueryDSL 리포지토리 @Import)
@@ -83,18 +86,18 @@ src/main/java/com/fitset
     └── infra/        외부 연동과 그 설정
         ├── oauth/    OAuthClientConfig · 공급자별 토큰 검증기(XxxTokenVerifier)와 선택(SocialIdentityVerifier) · AppleTokenClient · KakaoUnlinkClient · OAuthProperties — RestClient·jjwt
         ├── firebase/ FcmConfig · FcmClient · FirebaseProperties — firebase-admin
-        ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)
+        ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · Platform · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)
         ├── media/    MediaStorageConfig · MediaStorage · MediaProperties — 썸네일을 미디어 버킷에 올리고 지운다(AWS SDK S3Client)
         ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackSignupNotifier · SlackProperties — 5xx·신고 접수·신규 가입을 슬랙으로
         ├── sqs/      FeedFanOutQueueConfig · FeedFanOutQueue(보내기) · FeedFanOutListener(@SqsListener 받기) · FeedFanOutQueueProperties — 홈 피드 fan-out 작업 큐(Spring Cloud AWS SQS)
         └── client/   ClientLoggingInterceptor — 외부 호출 RestClient 의 요청 로그
 ```
 
-- **도메인을 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `domain.routine`).
+- **도메인을 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `domain.training.routine`).
 - **앱 진입점은 평평하다.** `api/` 바로 아래에 컨트롤러가 전부 있고 하위 폴더는 `dto/` 하나다. `controller/`·`mapper/`·`usecase/` 폴더는 두지 않는다.
 - **관리자 쪽은 `admin/` 한 곳에 묶는다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 `controller/`·`service/`·`domain/`·`repository/`·`dto/` 로 둔다. 관리자 기능 하나를 볼 때 도메인 폴더를 오가지 않고, 도메인 폴더에는 앱 API 의 서비스만 남는다. 관리자 서비스는 앱 쪽 엔티티·리포지토리(`domain/`)를 직접 주입하고, `domain/` 은 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 CronJob 진입점(`InternalReportController` → `AdminReportService.purgeExpiredReports`)과 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다.
-- **앱 서비스는 제 엔티티가 사는 도메인 폴더에 둔다.** 폴더를 열면 `{대상}Service`·엔티티·리포지토리가 함께 보인다 — 서비스의 공개 메서드 이름(`getRoutines`·`createRoutine` …)이 곧 이 도메인의 API 목록이다. `service/`·`repository/` 폴더를 두지 않는다. 한 폴더는 엔티티 묶음 하나라 서비스·리포지토리까지 4~13개 파일이고, 엔티티와 그걸 읽고 쓰는 서비스·리포지토리는 같이 바뀐다. 서비스가 `api.dto`·`admin.dto` 의 `Request`·`Response` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 서비스에는 흐름만 남는다.
-- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `social`(`feed`·`comment`·`follow`·`block`·`member`, `feed` 는 다시 `timeline`·`card`·`reaction`)·`user`(`profile`·`body`·`option`)·`auth`(`account`·`token`·`consent`)가 그렇고, `exercise` 는 종목 묶음을 도메인 바로 아래에 두고 따로 사는 `muscle`·`equipment` 만 뗀다. 나누는 기준은 엔티티 묶음이다 — `social/member` 처럼 제 엔티티 없이 읽기만 하는 서비스는 제 하위 패키지를 갖는다. 관리자 서비스는 여러 하위 패키지를 가로질러도 `admin/service/` 에 둔다. 재사용 컴포넌트는 판단의 주인 하위 패키지에 두고 나머지가 가져다 쓴다(`social/feed/FeedReader` 를 `comment` 가, `social/member/UserReachabilityReader` 를 `feed`·`follow` 가).
+- **앱 서비스는 제 엔티티가 사는 도메인 폴더에 둔다.** 폴더를 열면 `{대상}Service`·엔티티·리포지토리가 함께 보인다 — 서비스의 공개 메서드 이름(`getRoutines`·`createRoutine` …)이 곧 이 도메인의 API 목록이다. `service/`·`repository/` 폴더를 두지 않는다. 다만 파일이 많아 한 폴더에서 찾기 어려운 도메인은 `service/`(서비스·Reader·Writer)·`domain/`(엔티티·값·이벤트)·`repository/` 로 나눈다 — 지금은 `social/feed`·`training/workout`·`ranking` 이다. 컨트롤러는 어느 쪽이든 `api/` 에 있다. `feed` 의 타임라인·카드 캐시·반응 수도 본체와 서로 참조해 하위 패키지로 떼지 않고 같은 계층 폴더에 둔다. 한 폴더는 엔티티 묶음 하나라 서비스·리포지토리까지 4~13개 파일이고, 엔티티와 그걸 읽고 쓰는 서비스·리포지토리는 같이 바뀐다. 서비스가 `api.dto`·`admin.dto` 의 `Request`·`Response` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 서비스에는 흐름만 남는다.
+- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `social`(`feed`·`comment`·`follow`·`block`·`member`, `feed` 는 계층 폴더)·`user`(`profile`·`body`·`option`)·`auth`(`account`·`token`·`consent`)가 그렇고, `exercise` 는 종목 묶음을 도메인 바로 아래에 두고 따로 사는 `muscle`·`equipment` 만 뗀다. 나누는 기준은 엔티티 묶음이다 — `social/member` 처럼 제 엔티티 없이 읽기만 하는 서비스는 제 하위 패키지를 갖는다. 관리자 서비스는 여러 하위 패키지를 가로질러도 `admin/service/` 에 둔다. 재사용 컴포넌트는 판단의 주인 하위 패키지에 두고 나머지가 가져다 쓴다(`social/feed/FeedReader` 를 `comment` 가, `social/member/UserReachabilityReader` 를 `feed`·`follow` 가).
 - **액터가 다르면 서비스를 따로 둔다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 앱과 관리자가 같은 일을 하더라도 각자 둔다(우발적 중복). 종목·장비·앱 설정 조회는 앱 쪽(`ExerciseService.getExercises` …)과 관리자 쪽(`AdminExerciseService.getExercises` …)이 따로 있고 `dto/` 도 각자라, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 흐름은 각자 두되, 같은 순서를 지켜야 하는 연쇄 삭제는 앱·관리자가 같은 `FeedWriter.delete`·`CommentWriter.delete` 를 쓴다. 연쇄 삭제는 이벤트로 다른 도메인에 미루지 않는다 — `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 둔다.
 - **도메인 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`)을 모든 서비스 아래 계층으로 깔지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다. 둘 이상의 서비스가 같이 쓸 때만 그 하나를 컴포넌트로 뺀다(§3).

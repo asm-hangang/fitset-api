@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.user.option.UserSetting;
 import com.fitset.domain.user.option.UserSettingRepository;

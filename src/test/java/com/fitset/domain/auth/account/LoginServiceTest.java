@@ -12,7 +12,7 @@ import com.fitset.api.dto.LoginRequest;
 import com.fitset.api.dto.LoginResponse;
 import com.fitset.api.dto.TokenRefreshRequest;
 import com.fitset.api.dto.TokenResponse;
-import com.fitset.domain.appconfig.AppConfigRepository;
+import com.fitset.domain.app.config.AppConfigRepository;
 import com.fitset.domain.auth.consent.ConsentType;
 import com.fitset.domain.auth.consent.UserConsent;
 import com.fitset.domain.auth.consent.UserConsentRepository;

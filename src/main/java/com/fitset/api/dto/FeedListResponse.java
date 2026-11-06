@@ -4,11 +4,11 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.social.feed.card.FeedAuthor;
-import com.fitset.domain.social.feed.card.FeedCard;
-import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.feed.card.FeedWorkoutCard;
+import com.fitset.domain.social.feed.domain.FeedAuthor;
+import com.fitset.domain.social.feed.domain.FeedCard;
+import com.fitset.domain.social.feed.domain.FeedReactionCounts;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.social.feed.domain.FeedWorkoutCard;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

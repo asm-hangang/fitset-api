@@ -2,11 +2,11 @@ package com.fitset.api.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.workout.Workout;
-import com.fitset.domain.workout.WorkoutHeartRate;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutHeartRate;
+import com.fitset.fixture.training.workout.WorkoutFixture;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;

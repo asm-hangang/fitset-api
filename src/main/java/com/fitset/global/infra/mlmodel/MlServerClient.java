@@ -2,7 +2,6 @@ package com.fitset.global.infra.mlmodel;
 
 import static java.util.Objects.requireNonNull;
 
-import com.fitset.domain.mlmodel.Platform;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.client.RestClient;

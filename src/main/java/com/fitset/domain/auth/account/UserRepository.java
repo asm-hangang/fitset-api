@@ -1,6 +1,6 @@
 package com.fitset.domain.auth.account;
 
-import com.fitset.domain.stats.DailySignup;
+import com.fitset.admin.domain.DailySignup;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;
@@ -38,7 +38,7 @@ public interface UserRepository extends JpaRepository<SocialUser, UUID> {
     }
 
     @Query("""
-            select new com.fitset.domain.stats.DailySignup(cast(u.createdAt + 9 hour as LocalDate), count(u))
+            select new com.fitset.admin.domain.DailySignup(cast(u.createdAt + 9 hour as LocalDate), count(u))
             from SocialUser u
             where u.createdAt >= :since
             group by cast(u.createdAt + 9 hour as LocalDate)""")

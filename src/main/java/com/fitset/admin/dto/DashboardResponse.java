@@ -1,7 +1,7 @@
 package com.fitset.admin.dto;
 
-import com.fitset.domain.stats.DailyMetric;
-import com.fitset.domain.stats.DailyMetrics;
+import com.fitset.admin.domain.DailyMetric;
+import com.fitset.admin.domain.DailyMetrics;
 import java.time.LocalDate;
 import java.util.List;
 

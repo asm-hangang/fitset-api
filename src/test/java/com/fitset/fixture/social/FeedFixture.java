@@ -2,11 +2,11 @@ package com.fitset.fixture.social;
 
 import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedSharing;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.workout.Workout;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedSharing;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
 

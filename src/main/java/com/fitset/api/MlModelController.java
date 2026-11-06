@@ -1,8 +1,8 @@
 package com.fitset.api;
 
 import com.fitset.api.dto.LatestModelsResponse;
-import com.fitset.domain.mlmodel.MlModelService;
-import com.fitset.domain.mlmodel.Platform;
+import com.fitset.domain.app.mlmodel.MlModelService;
+import com.fitset.global.infra.mlmodel.Platform;
 import com.fitset.global.security.LoginUser;
 import java.util.List;
 import java.util.UUID;
