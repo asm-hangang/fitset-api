@@ -82,7 +82,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("액세스 토큰 재발급")
     void refresh() throws Exception {
-        given(loginService.refresh(any()))
+        given(tokenService.refresh(any()))
                 .willReturn(new TokenResponse(ACCESS_TOKEN, REFRESH_TOKEN, 900));
 
         mockMvc.perform(post("/api/v1/auth/token/refresh")
