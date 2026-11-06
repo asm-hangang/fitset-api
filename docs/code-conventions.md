@@ -23,7 +23,7 @@
 src/main/java/com/fitset
 ├── FitsetApplication   @EnableAsync · @EnableResilientMethods
 ├── api/              앱 API 진입점. 컨트롤러 25개가 평평하게
-│   ├── RoutineController · WorkoutController · AuthController · TestLoginController(dev 프로필) · ProfileController · BodyWeightController · OptionController
+│   ├── RoutineController · WorkoutController · AuthController · TokenController · TestLoginController(dev 프로필) · ProfileController · BodyWeightController · OptionController
 │   │   · ExerciseController · FeedController · FeedLikeController · CommentController · FollowController · BlockController · MemberController · NotificationController
 │   │   · PushTokenController · ReportController · AppConfigController · MlModelController · MuscleRecoveryController · RankingController · ConsentController · WithdrawalController
 │   │   · InternalReportController · InternalFeedController · InternalFeedTimelineController(CronJob 이 부르는 /internal/v1/**)
@@ -39,15 +39,15 @@ src/main/java/com/fitset
 ├── domain/
 │   ├── training/     기록 컨텍스트
 │   │   ├── routine/  RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository — 이 규약의 기준 구현
-│   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService · WorkoutDetailReader(기록 상세 조립, FeedDetailService 가 호출) · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
+│   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService · WorkoutDetailReader(기록 상세 조립, FeedDetailService 가 호출) · WorkoutEventService(탈퇴) · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
 │   │   │             · WorkoutShare · WorkoutRecordedEvent · WorkoutUpdatedEvent · WorkoutDeletedEvent · WorkoutChangedEvent
 │   │   │             · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
 │   │   └── recovery/ MuscleRecoveryService · MuscleRecovery · MuscleFatigue · RecoveryCapacity · RecoveryWindow · HalfLife · ExerciseLoad
 │   ├── exercise/     ExerciseService(종목·근육·장비를 하나에서) · Exercise · ExerciseMuscle · ExerciseMuscles · ExerciseType · Difficulty · Instruction · MuscleRole · ImageType · 리포지토리
 │   │                 · muscle/(MuscleCategory) · equipment/(EquipmentCategory)
 │   ├── auth/         엔티티가 많아 하위 패키지로 나눈다
-│   │   ├── account/  LoginService(로그인·토큰 재발급·로그아웃) · TestLoginService(dev) · WithdrawalService(탈퇴) · SocialUser · RegisteredUser · SocialIdentity · AuthProvider · UserRepository
-│   │   ├── token/    TokenIssuer(토큰 발급 — 로그인·테스트 로그인이 함께 쓴다) · RefreshToken · AppleToken · AuthToken · 리포지토리
+│   │   ├── account/  LoginService(로그인) · TestLoginService(dev) · WithdrawalService(탈퇴) · SocialUser · RegisteredUser · SocialIdentity · AuthProvider · UserRepository
+│   │   ├── token/    TokenService(토큰 재발급·로그아웃) · TokenIssuer(토큰 발급 — 로그인·테스트 로그인이 함께 쓴다) · RefreshToken · AppleToken · AuthToken · 리포지토리
 │   │   └── consent/  ConsentService · UserConsent · UserConsents · ConsentType · UserConsentRepository
 │   ├── user/
 │   │   ├── profile/  ProfileService(프로필 생성 커밋 뒤 SlackSignupNotifier 로 가입 알림) · UserProfile · Nickname · Gender · Level · WorkoutGoal · UserProfileRepository · NicknameReservationRedisRepository(Redis 선점)
@@ -259,7 +259,7 @@ public class RoutineController {
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. feature(하위 패키지)마다 하나를 기본으로 한다.
-  - **의존이 많은데 공개 메서드끼리 나눠 쓰는 의존이 적으면 쪼갠다.** 피드 목록·상세·좋아요는 `FeedService`·`FeedDetailService`·`FeedLikeService` 다. 컨트롤러도 서비스에 맞춰 나누고 URL 은 그대로 둔다(`FeedLikeController`).
+  - **의존이 많은데 공개 메서드끼리 나눠 쓰는 의존이 적으면 쪼갠다.** 피드 목록·상세·좋아요는 `FeedService`·`FeedDetailService`·`FeedLikeService`, 로그인과 토큰 재발급·로그아웃은 `LoginService`·`TokenService` 다. 컨트롤러도 서비스에 맞춰 나누고 URL 은 그대로 둔다(`FeedLikeController`·`TokenController`). 메서드 하나가 여러 곳을 지우는 탈퇴처럼 일 자체가 넓으면 쪼개지 않는다(`WithdrawalService`·`MemberEventService`).
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java

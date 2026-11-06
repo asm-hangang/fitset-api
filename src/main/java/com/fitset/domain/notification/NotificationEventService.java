@@ -6,9 +6,12 @@ import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.FollowedEvent;
+import com.fitset.global.event.UserLoggedOutEvent;
+import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationEventService {
 
     private final NotificationRepository notificationRepository;
+    private final PushTokenRepository pushTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @EventListener
@@ -61,6 +65,20 @@ public class NotificationEventService {
     @Transactional
     public void deleteCommentNotifications(CommentDeletingEvent event) {
         notificationRepository.deleteAllByCommentId(event.commentId());
+    }
+
+    @EventListener
+    @Transactional
+    public void deletePushTokens(UserLoggedOutEvent event) {
+        pushTokenRepository.deleteAllByUserId(event.userId());
+    }
+
+    @EventListener
+    @Order(UserWithdrawnEvent.NOTIFICATION_ORDER)
+    @Transactional
+    public void deleteAllOf(UserWithdrawnEvent event) {
+        notificationRepository.deleteAllInvolvingUser(event.userId());
+        pushTokenRepository.deleteAllByUserId(event.userId());
     }
 
     private void saveUnlessSelfAction(Notification notification) {

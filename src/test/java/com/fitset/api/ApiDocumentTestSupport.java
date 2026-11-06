@@ -13,6 +13,7 @@ import com.fitset.domain.app.mlmodel.MlModelService;
 import com.fitset.domain.auth.account.LoginService;
 import com.fitset.domain.auth.account.WithdrawalService;
 import com.fitset.domain.auth.consent.ConsentService;
+import com.fitset.domain.auth.token.TokenService;
 import com.fitset.domain.exercise.ExerciseService;
 import com.fitset.domain.notification.NotificationService;
 import com.fitset.domain.notification.PushService;
@@ -66,6 +67,8 @@ public abstract class ApiDocumentTestSupport {
     protected AppConfigService appConfigService;
     @MockitoBean
     protected LoginService loginService;
+    @MockitoBean
+    protected TokenService tokenService;
     @MockitoBean
     protected WithdrawalService withdrawalService;
     @MockitoBean

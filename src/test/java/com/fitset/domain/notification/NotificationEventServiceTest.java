@@ -16,6 +16,8 @@ import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.global.event.UserLoggedOutEvent;
+import com.fitset.global.event.UserWithdrawnEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -33,6 +35,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class NotificationEventServiceTest {
 
     @Mock NotificationRepository notificationRepository;
+    @Mock PushTokenRepository pushTokenRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks NotificationEventService notificationEventService;
 
@@ -189,6 +192,23 @@ class NotificationEventServiceTest {
             notificationEventService.deleteCommentNotifications(new CommentDeletingEvent(id));
 
             verify(notificationRepository).deleteAllByCommentId(id);
+        }
+
+        @Test
+        @DisplayName("로그아웃하면 푸시 토큰을 모두 지운다")
+        void deletesPushTokensOnLogout() {
+            notificationEventService.deletePushTokens(new UserLoggedOutEvent(id));
+
+            verify(pushTokenRepository).deleteAllByUserId(id);
+        }
+
+        @Test
+        @DisplayName("탈퇴하면 관련 알림과 푸시 토큰을 모두 지운다")
+        void deletesAllOnWithdrawal() {
+            notificationEventService.deleteAllOf(new UserWithdrawnEvent(id));
+
+            verify(notificationRepository).deleteAllInvolvingUser(id);
+            verify(pushTokenRepository).deleteAllByUserId(id);
         }
     }
 }
