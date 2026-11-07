@@ -231,7 +231,6 @@ class ProfileServiceTest {
         @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 프로필은 그대로다")
         void duplicatedWhenNicknameUsedByOther() {
             UserProfile profile = UserProfileFixture.profile(loginUserId);
-            given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(profile));
             given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(true);
 
             assertThatThrownBy(() -> profileService.updateProfile(loginUserId, updateRequest()))
@@ -239,6 +238,17 @@ class ProfileServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
             assertThat(profile.getNickname()).isEqualTo(new Nickname(UserProfileFixture.nicknameOf(loginUserId)));
+        }
+
+        @Test
+        @DisplayName("프로필이 없어도 다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생한다")
+        void duplicatedBeforeProfileNotFound() {
+            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(true);
+
+            assertThatThrownBy(() -> profileService.updateProfile(loginUserId, updateRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
         }
 
         @Test

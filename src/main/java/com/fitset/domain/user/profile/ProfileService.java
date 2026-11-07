@@ -70,10 +70,10 @@ public class ProfileService {
 
     @Transactional
     public void updateProfile(UUID loginUserId, UpdateUserProfileRequest request) {
-        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
         Nickname nickname = request.toNickname();
         userProfileRepository.verifyNicknameNotTaken(nickname, loginUserId);
         nicknameReservationRedisRepository.verifyNotReservedByOther(nickname, loginUserId);
+        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
 
         profile.apply(
                 nickname,
