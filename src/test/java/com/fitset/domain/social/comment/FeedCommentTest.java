@@ -3,7 +3,7 @@ package com.fitset.domain.social.comment;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

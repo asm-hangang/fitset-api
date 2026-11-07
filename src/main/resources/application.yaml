@@ -150,12 +150,13 @@ management:
       # 같은 대상을 보므로, readiness 에 넣으면 순단에 전체가 한꺼번에 트래픽에서 빠진다.
       probes:
         enabled: true
-  # JVM·요청 지표는 Datadog Java 에이전트가 보내므로, 에이전트가 못 보는 커넥션 풀(hikaricp)·요청 스레드(tomcat)만 내보낸다.
+  # JVM·요청 지표는 Datadog Java 에이전트가 보내므로, 에이전트가 못 보는 커넥션 풀(hikaricp)·요청 스레드(tomcat)와 서비스 지표(fitset)만 내보낸다.
   metrics:
     enable:
       all: false
       hikaricp: true
       tomcat: true
+      fitset: true
     # 같은 노드의 파드들이 한 Agent 로 보내므로 파드 이름(k8s 의 HOSTNAME)을 붙여야 게이지가 서로 덮어쓰지 않는다.
     tags:
       env: ${DD_ENV:local}

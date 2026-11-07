@@ -55,7 +55,7 @@ public class FollowService {
         Slice<Follow> follows = followRepository.findFollowerPage(
                 userId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> followerIds = followerIdsOf(follows);
+        List<UUID> followerIds = follows.getContent().stream().map(Follow::getFollowerId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followerIds);
 
@@ -70,7 +70,7 @@ public class FollowService {
         Slice<Follow> follows = followRepository.findFollowingPage(
                 userId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> followeeIds = followeeIdsOf(follows);
+        List<UUID> followeeIds = follows.getContent().stream().map(Follow::getFolloweeId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followeeIds);
 
@@ -83,13 +83,5 @@ public class FollowService {
         if (reconciledCount > 0) {
             log.warn("팔로워 수가 follow 와 어긋난 프로필 {}개를 맞췄다", reconciledCount);
         }
-    }
-
-    private List<UUID> followerIdsOf(Slice<Follow> follows) {
-        return follows.getContent().stream().map(Follow::getFollowerId).toList();
-    }
-
-    private List<UUID> followeeIdsOf(Slice<Follow> follows) {
-        return follows.getContent().stream().map(Follow::getFolloweeId).toList();
     }
 }

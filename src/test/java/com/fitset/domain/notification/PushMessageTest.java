@@ -3,7 +3,7 @@ package com.fitset.domain.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.fixture.notification.NotificationFixture;

@@ -2,11 +2,11 @@ package com.fitset.fixture.social;
 
 import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedSharing;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.workout.Workout;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedSharing;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -29,7 +29,7 @@ public final class FeedFixture {
     public static Feed benchFeed(UUID userId, FeedVisibility visibility, boolean hideWeight) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight);
 
-        return request.toFeed(WorkoutFixture.toWorkout(userId, request));
+        return Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
     }
 
     /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
@@ -43,7 +43,7 @@ public final class FeedFixture {
 
     /** 저장된 것처럼 id 가 심긴, 주어진 기록의 공개 피드. */
     public static Feed benchFeed(Workout workout) {
-        Feed feed = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false).toFeed(workout);
+        Feed feed = Feed.of(workout, WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false).toShare());
         ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
 
         return feed;
@@ -53,7 +53,7 @@ public final class FeedFixture {
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
 
-        return request.toFeed(WorkoutFixture.toWorkout(userId, request));
+        return Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
     }
 
     /** 저장된 기록에 붙는 피드. 앱이 기록을 저장할 때처럼 심박은 숨긴다. */

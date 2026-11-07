@@ -4,34 +4,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.domain.FeedSummary;
+import com.fitset.domain.social.feed.service.FeedSummaryReader;
 import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.domain.workout.Workout;
-import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.fixture.workout.WorkoutFixture;
 import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.infra.slack.SlackReportNotifier;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -42,7 +33,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("신고 서비스")
@@ -51,12 +41,9 @@ class ReportServiceTest {
     private static final String DETAIL = "광고 링크를 반복해서 올립니다";
 
     @Mock ReportRepository reportRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
+    @Mock FeedSummaryReader feedSummaryReader;
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
     @Mock SlackReportNotifier slackReportNotifier;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks ReportService reportService;
@@ -64,11 +51,6 @@ class ReportServiceTest {
     private final UUID reporter = UUID.randomUUID();
     private final UUID author = UUID.randomUUID();
     private final UUID targetId = UUID.randomUUID();
-
-    @BeforeEach
-    void exerciseMusclesEmptyByDefault() {
-        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
-    }
 
     private void report(ReportTargetType targetType) {
         reportService.createReport(reporter, new CreateReportRequest(targetType, targetId, ReportReason.SPAM, DETAIL));
@@ -90,13 +72,9 @@ class ReportServiceTest {
     @DisplayName("피드를 신고할 때")
     class CreateFeedReport {
 
-        private Feed feedExists() {
-            CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
-            Workout workout = WorkoutFixture.toWorkout(author, workoutRequest);
-            ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = workoutRequest.toFeed(workout);
-            given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
+        private FeedSummary feedExists() {
+            FeedSummary feed = new FeedSummary(targetId, author, UUID.randomUUID(), "금요일 저녁 운동", "오늘도 완료");
+            given(feedSummaryReader.get(targetId)).willReturn(feed);
 
             return feed;
         }
@@ -117,7 +95,7 @@ class ReportServiceTest {
         @DisplayName("존재하지 않는 피드면 FEED_NOT_FOUND 예외가 발생한다")
         void feedNotFoundWhenMissing() {
             notReportedYet(ReportTargetType.FEED);
-            given(feedRepository.findById(targetId)).willReturn(Optional.empty());
+            given(feedSummaryReader.get(targetId)).willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
 
             assertThatThrownBy(() -> report(ReportTargetType.FEED))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -129,7 +107,7 @@ class ReportServiceTest {
         @DisplayName("피드 작성자 프로필이 없으면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenAuthorProfileMissing() {
             notReportedYet(ReportTargetType.FEED);
-            given(feedRepository.findById(targetId)).willReturn(Optional.of(FeedFixture.benchFeed(author)));
+            feedExists();
             given(userProfileRepository.findByUserId(author)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> report(ReportTargetType.FEED))
@@ -139,25 +117,10 @@ class ReportServiceTest {
         }
 
         @Test
-        @DisplayName("피드의 운동 기록이 없으면 WORKOUT_NOT_FOUND 예외가 발생한다")
-        void workoutNotFoundWhenMissing() {
-            notReportedYet(ReportTargetType.FEED);
-            Feed feed = FeedFixture.benchFeed(author);
-            given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
-            given(workoutRepository.findByIdAndDeletedAtIsNull(feed.getWorkoutId())).willReturn(Optional.empty());
-
-            assertThatThrownBy(() -> report(ReportTargetType.FEED))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
-        }
-
-        @Test
         @DisplayName("피드 제목과 내용을 담아 접수 상태로 저장한다")
         void savesAsReceivedWithFeedTitleAndContent() {
             notReportedYet(ReportTargetType.FEED);
-            Feed feed = feedExists();
+            FeedSummary feed = feedExists();
             given(userProfileRepository.findByUserId(author))
                     .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
 
@@ -170,7 +133,7 @@ class ReportServiceTest {
             assertThat(saved.getTargetUserId()).isEqualTo(author);
             assertThat(saved.getTargetNickname()).isEqualTo("작성자");
             assertThat(saved.getTargetTitle()).isEqualTo("금요일 저녁 운동");
-            assertThat(saved.getTargetContent()).isEqualTo(feed.getContent());
+            assertThat(saved.getTargetContent()).isEqualTo(feed.content());
             assertThat(saved.getReason()).isEqualTo(ReportReason.SPAM);
             assertThat(saved.getDetail()).isEqualTo(DETAIL);
             assertThat(saved.getStatus()).isEqualTo(ReportStatus.RECEIVED);

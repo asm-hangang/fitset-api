@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.service.FeedSummaryReader;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.user.option.UserSetting;
 import com.fitset.domain.user.option.UserSettingRepository;
@@ -41,7 +41,7 @@ class PushServiceTest {
     @Mock UserSettingRepository userSettingRepository;
     @Mock PushTokenRepository pushTokenRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
-    @Mock FeedRepository feedRepository;
+    @Mock FeedSummaryReader feedSummaryReader;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FcmClient fcmClient;
     @InjectMocks PushService pushService;

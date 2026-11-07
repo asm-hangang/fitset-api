@@ -1,10 +1,10 @@
 package com.fitset.api;
 
 import com.fitset.FitsetApplication;
-import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.domain.appconfig.AppConfigRepository;
-import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.admin.repository.AdminAccountRepository;
+import com.fitset.api.dto.CreateWorkoutRequest;
+import com.fitset.domain.app.config.AppConfigRepository;
+import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.domain.auth.consent.UserConsentRepository;
 import com.fitset.domain.auth.token.RefreshTokenRepository;
 import com.fitset.domain.exercise.Exercise;
@@ -17,26 +17,27 @@ import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.notification.NotificationRepository;
 import com.fitset.domain.notification.PushTokenRepository;
 import com.fitset.domain.report.ReportRepository;
-import com.fitset.domain.routine.RoutineRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.FeedLikeRepository;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.social.feed.repository.FeedLikeRepository;
+import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.domain.training.routine.RoutineRepository;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.repository.WorkoutHeartRateRepository;
+import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
 import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.domain.workout.Workout;
-import com.fitset.domain.workout.WorkoutHeartRateRepository;
-import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.fixture.training.workout.WorkoutFixture;
 import com.fitset.global.config.RedisTestContainerConfig;
 import com.fitset.global.config.ReferenceDataEtagFilter;
 import com.fitset.global.security.JwtAuthenticationFilter;
@@ -193,7 +194,7 @@ public abstract class AcceptanceTestSupport {
     protected UUID saveBenchFeed(UUID userId, Exercise bench, FeedVisibility visibility, boolean hideWeight) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(bench.getId(), visibility, hideWeight);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
-        return feedRepository.save(request.toFeed(workout)).getId();
+        return feedRepository.save(Feed.of(workout, request.toShare())).getId();
     }
 
     /** 워치 심박 요약과 공개 피드를 함께 심는다. 프로덕션과 같은 길(요청 DTO → 엔티티)로 만든다. */
@@ -201,7 +202,7 @@ public abstract class AcceptanceTestSupport {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
         request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
-        feedRepository.save(request.toFeed(workout));
+        feedRepository.save(Feed.of(workout, request.toShare()));
         return workout.getId();
     }
 }

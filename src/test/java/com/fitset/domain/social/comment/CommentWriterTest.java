@@ -5,9 +5,8 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.notification.NotificationRepository;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedReaction;
+import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,9 +29,6 @@ class CommentWriterTest {
     FeedCommentLikeRepository feedCommentLikeRepository;
 
     @Mock
-    NotificationRepository notificationRepository;
-
-    @Mock
     ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -43,8 +39,8 @@ class CommentWriterTest {
     class DeleteComment {
 
         @Test
-        @DisplayName("댓글 좋아요와 알림을 지운 다음에 댓글을 지우고 댓글 수를 하나 줄인다")
-        void deletesLikesAndNotificationsThenComment() {
+        @DisplayName("댓글 좋아요를 지우고 삭제 예고 이벤트를 발행한 다음에 댓글을 지우고 댓글 수를 하나 줄인다")
+        void deletesLikesAndPublishesDeletingThenComment() {
             // given
             UUID commentId = UUID.randomUUID();
             UUID feedId = UUID.randomUUID();
@@ -56,9 +52,9 @@ class CommentWriterTest {
             commentWriter.delete(comment);
 
             // then
-            InOrder order = inOrder(feedCommentLikeRepository, notificationRepository, feedCommentRepository);
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
             order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
-            order.verify(notificationRepository).deleteAllByCommentId(commentId);
+            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(commentId));
             order.verify(feedCommentRepository).delete(comment);
             verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
         }

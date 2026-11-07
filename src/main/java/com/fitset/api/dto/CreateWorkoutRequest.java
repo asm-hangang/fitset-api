@@ -6,13 +6,12 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedSharing;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.workout.HeartRateBar;
-import com.fitset.domain.workout.Workout;
-import com.fitset.domain.workout.WorkoutExercise;
-import com.fitset.domain.workout.WorkoutHeartRate;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.training.workout.domain.HeartRateBar;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutExercise;
+import com.fitset.domain.training.workout.domain.WorkoutHeartRate;
+import com.fitset.domain.training.workout.domain.WorkoutShare;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -96,10 +95,9 @@ public record CreateWorkoutRequest(
                         toBars(heartRate.bars()), heartRate.zoneSeconds()));
     }
 
-    public Feed toFeed(Workout workout) {
-        FeedSharing sharing = new FeedSharing(feed.visibility(), feed.hideWeight(), feed.hideHeartRate());
-
-        return new Feed(workout, feed.content(), sharing);
+    public WorkoutShare toShare() {
+        return new WorkoutShare(
+                feed.content(), feed.visibility() == FeedVisibility.PUBLIC, feed.hideWeight(), feed.hideHeartRate());
     }
 
     private static List<HeartRateBar> toBars(List<BarRequest> bars) {

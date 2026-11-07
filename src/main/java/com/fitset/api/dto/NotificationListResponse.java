@@ -4,14 +4,11 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.notification.Notification;
 import com.fitset.domain.notification.NotificationType;
 import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.domain.FeedSummary;
 import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.workout.Workout;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -53,15 +50,11 @@ public record NotificationListResponse(
     public static NotificationListResponse of(
             Slice<Notification> notifications,
             List<UserProfile> actors,
-            List<Feed> feeds,
-            List<Workout> workouts,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
+            List<FeedSummary> feeds,
             List<FeedComment> comments
     ) {
         Map<UUID, UserProfile> actorByUserId = actors.stream().collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Feed> feedById = feeds.stream().collect(toMap(Feed::getId, identity()));
-        Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
+        Map<UUID, FeedSummary> feedById = feeds.stream().collect(toMap(FeedSummary::feedId, identity()));
         Map<UUID, FeedComment> commentById = comments.stream().collect(toMap(FeedComment::getId, identity()));
 
         return new NotificationListResponse(
@@ -70,9 +63,6 @@ public record NotificationListResponse(
                                 notification,
                                 requireNonNull(actorByUserId.get(notification.getActorId())),
                                 feedById.get(notification.getFeedId()),
-                                workoutById,
-                                exerciseMuscles,
-                                muscles,
                                 commentById.get(notification.getCommentId())))
                         .toList(),
                 notifications.hasNext());
@@ -81,10 +71,7 @@ public record NotificationListResponse(
     private static NotificationResponse toNotification(
             Notification notification,
             UserProfile actor,
-            @Nullable Feed feed,
-            Map<UUID, Workout> workoutById,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
+            @Nullable FeedSummary feed,
             @Nullable FeedComment comment
     ) {
         return new NotificationResponse(
@@ -92,9 +79,8 @@ public record NotificationListResponse(
                 notification.getType(),
                 ActorResponse.from(actor),
                 notification.getFeedId(),
-                feed == null ? null : feed.getWorkoutId(),
-                feed == null ? null
-                        : requireNonNull(workoutById.get(feed.getWorkoutId())).title(exerciseMuscles, muscles),
+                feed == null ? null : feed.workoutId(),
+                feed == null ? null : feed.title(),
                 notification.getCommentId(),
                 Optional.ofNullable(comment).map(FeedComment::getContent).orElse(null),
                 notification.isRead(),

@@ -8,27 +8,30 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.FitsetApplication;
-import com.fitset.domain.appconfig.AppConfigService;
+import com.fitset.domain.app.config.AppConfigService;
+import com.fitset.domain.app.mlmodel.MlModelService;
 import com.fitset.domain.auth.account.LoginService;
 import com.fitset.domain.auth.account.WithdrawalService;
 import com.fitset.domain.auth.consent.ConsentService;
+import com.fitset.domain.auth.token.TokenService;
 import com.fitset.domain.exercise.ExerciseService;
-import com.fitset.domain.mlmodel.MlModelService;
 import com.fitset.domain.notification.NotificationService;
 import com.fitset.domain.notification.PushService;
-import com.fitset.domain.ranking.RankingService;
-import com.fitset.domain.recovery.MuscleRecoveryService;
+import com.fitset.domain.ranking.service.RankingService;
 import com.fitset.domain.report.ReportService;
-import com.fitset.domain.routine.RoutineService;
 import com.fitset.domain.social.block.BlockService;
 import com.fitset.domain.social.comment.CommentService;
-import com.fitset.domain.social.feed.FeedService;
+import com.fitset.domain.social.feed.service.FeedDetailService;
+import com.fitset.domain.social.feed.service.FeedLikeService;
+import com.fitset.domain.social.feed.service.FeedService;
 import com.fitset.domain.social.follow.FollowService;
 import com.fitset.domain.social.member.MemberService;
+import com.fitset.domain.training.recovery.MuscleRecoveryService;
+import com.fitset.domain.training.routine.RoutineService;
+import com.fitset.domain.training.workout.service.WorkoutService;
 import com.fitset.domain.user.body.BodyWeightService;
 import com.fitset.domain.user.option.OptionService;
 import com.fitset.domain.user.profile.ProfileService;
-import com.fitset.domain.workout.WorkoutService;
 import com.fitset.global.security.JwtAuthenticationFilter;
 import com.fitset.global.security.JwtProvider;
 import java.util.UUID;
@@ -65,6 +68,8 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected LoginService loginService;
     @MockitoBean
+    protected TokenService tokenService;
+    @MockitoBean
     protected WithdrawalService withdrawalService;
     @MockitoBean
     protected ConsentService consentService;
@@ -84,6 +89,10 @@ public abstract class ApiDocumentTestSupport {
     protected ReportService reportService;
     @MockitoBean
     protected FeedService feedService;
+    @MockitoBean
+    protected FeedDetailService feedDetailService;
+    @MockitoBean
+    protected FeedLikeService feedLikeService;
     @MockitoBean
     protected CommentService commentService;
     @MockitoBean

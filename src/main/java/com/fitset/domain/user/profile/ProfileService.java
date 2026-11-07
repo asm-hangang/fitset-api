@@ -36,7 +36,9 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);
-        if (isTaken(candidate, loginUserId)) {
+        boolean taken = userProfileRepository.existsByNicknameAndUserIdNot(candidate, loginUserId)
+                || nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(candidate, loginUserId);
+        if (taken) {
             return NicknameAvailabilityResponse.of(false);
         }
 
@@ -68,10 +70,10 @@ public class ProfileService {
 
     @Transactional
     public void updateProfile(UUID loginUserId, UpdateUserProfileRequest request) {
-        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
         Nickname nickname = request.toNickname();
         userProfileRepository.verifyNicknameNotTaken(nickname, loginUserId);
         nicknameReservationRedisRepository.verifyNotReservedByOther(nickname, loginUserId);
+        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
 
         profile.apply(
                 nickname,
@@ -83,10 +85,5 @@ public class ProfileService {
                 request.level());
         nicknameReservationRedisRepository.release(nickname);
         eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
-    }
-
-    private boolean isTaken(Nickname nickname, UUID loginUserId) {
-        return userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)
-                || nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId);
     }
 }

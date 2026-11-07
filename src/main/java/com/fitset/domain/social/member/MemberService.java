@@ -5,10 +5,10 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
 import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.domain.training.workout.domain.WeeklyStreak;
+import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.domain.workout.WeeklyStreak;
-import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
@@ -49,7 +49,7 @@ public class MemberService {
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> userIds = userIdsOf(profiles);
+        List<UUID> userIds = profiles.getContent().stream().map(UserProfile::getUserId).toList();
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
 
         return UserListResponse.of(profiles.getContent(), followedUserIds, profiles.hasNext());
@@ -57,21 +57,14 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
-        Set<UUID> excludedUserIds = excludedUserIdsOf(loginUserId);
+        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
+        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
+        Set<UUID> excludedUserIds = Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
+                .flatMap(List::stream)
+                .collect(toUnmodifiableSet());
+
         Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
 
         return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
-    }
-
-    private List<UUID> userIdsOf(Slice<UserProfile> profiles) {
-        return profiles.getContent().stream().map(UserProfile::getUserId).toList();
-    }
-
-    private Set<UUID> excludedUserIdsOf(UUID loginUserId) {
-        List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
-        return Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
-                .flatMap(List::stream)
-                .collect(toUnmodifiableSet());
     }
 }

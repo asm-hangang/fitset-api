@@ -21,3 +21,10 @@ jobs:
 
       - name: Build & test
         run: ./gradlew test
+
+      - name: Verify withdrawal against schema.sql foreign keys
+        env:
+          SPRING_JPA_HIBERNATE_DDL_AUTO: none
+          SPRING_SQL_INIT_MODE: always
+          SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:db/schema.sql
+        run: ./gradlew cleanTest test --tests 'com.fitset.api.WithdrawalAcceptanceTest' -x jacocoTestReport

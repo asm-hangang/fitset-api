@@ -4,7 +4,8 @@ import com.fitset.api.dto.CreateWorkoutRequest;
 import com.fitset.api.dto.UpdateWorkoutRequest;
 import com.fitset.api.dto.WorkoutDetailResponse;
 import com.fitset.api.dto.WorkoutListResponse;
-import com.fitset.domain.workout.WorkoutService;
+import com.fitset.domain.social.feed.service.FeedDetailService;
+import com.fitset.domain.training.workout.service.WorkoutService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkoutController {
 
     private final WorkoutService workoutService;
+    private final FeedDetailService feedDetailService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts")
@@ -51,7 +53,7 @@ public class WorkoutController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId
     ) {
-        return workoutService.getWorkout(loginUserId, workoutId);
+        return feedDetailService.getWorkout(loginUserId, workoutId);
     }
 
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
@@ -63,7 +65,7 @@ public class WorkoutController {
     ) {
         UUID workoutId = workoutService.createWorkout(loginUserId, request).workoutId();
 
-        return workoutService.getWorkout(loginUserId, workoutId);
+        return feedDetailService.getWorkout(loginUserId, workoutId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

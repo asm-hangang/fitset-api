@@ -7,13 +7,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.domain.social.comment.CommentCreatedEvent;
+import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedLikedEvent;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
+import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.global.event.UserLoggedOutEvent;
+import com.fitset.global.event.UserWithdrawnEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -31,6 +35,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class NotificationEventServiceTest {
 
     @Mock NotificationRepository notificationRepository;
+    @Mock PushTokenRepository pushTokenRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks NotificationEventService notificationEventService;
 
@@ -164,6 +169,46 @@ class NotificationEventServiceTest {
             assertThat(saved.getType()).isEqualTo(NotificationType.FOLLOW);
             assertThat(saved.getFeedId()).isNull();
             assertThat(saved.getCommentId()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("다른 곳의 삭제 이벤트를 받을 때")
+    class DeleteOnEvents {
+
+        private final UUID id = UUID.randomUUID();
+
+        @Test
+        @DisplayName("피드가 지워지면 그 피드의 알림을 지운다")
+        void deletesNotificationsOfFeed() {
+            notificationEventService.deleteFeedNotifications(new FeedDeletingEvent(id));
+
+            verify(notificationRepository).deleteAllByFeedId(id);
+        }
+
+        @Test
+        @DisplayName("댓글이 지워지면 그 댓글의 알림을 지운다")
+        void deletesNotificationsOfComment() {
+            notificationEventService.deleteCommentNotifications(new CommentDeletingEvent(id));
+
+            verify(notificationRepository).deleteAllByCommentId(id);
+        }
+
+        @Test
+        @DisplayName("로그아웃하면 푸시 토큰을 모두 지운다")
+        void deletesPushTokensOnLogout() {
+            notificationEventService.deletePushTokens(new UserLoggedOutEvent(id));
+
+            verify(pushTokenRepository).deleteAllByUserId(id);
+        }
+
+        @Test
+        @DisplayName("탈퇴하면 관련 알림과 푸시 토큰을 모두 지운다")
+        void deletesAllOnWithdrawal() {
+            notificationEventService.deleteAllOf(new UserWithdrawnEvent(id));
+
+            verify(notificationRepository).deleteAllInvolvingUser(id);
+            verify(pushTokenRepository).deleteAllByUserId(id);
         }
     }
 }

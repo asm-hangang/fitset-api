@@ -17,11 +17,13 @@ import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.infra.oauth.KakaoTokenVerifier;
 import com.jayway.jsonpath.JsonPath;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.BDDMockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -31,6 +33,9 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
     // 구현체는 runtimeOnly 라 참조할 수 없다. 포트 타입 + 빈 이름으로 교체한다.
     @MockitoBean
     KakaoTokenVerifier kakaoTokenVerifier;
+
+    @Autowired
+    MeterRegistry meterRegistry;
 
     @BeforeEach
     void setUp() {
@@ -62,6 +67,20 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.consentRequired").value(false))
                 .andExpect(jsonPath("$.user.provider").value("KAKAO"))
                 .andExpect(jsonPath("$.user.email").value("user@example.com"));
+    }
+
+    @Test
+    @DisplayName("가입하면 신규 계정 지표가 하나 오르고 다시 로그인해도 오르지 않는다")
+    void loginCountsAccountCreatedOnce() throws Exception {
+        // given
+        double before = meterRegistry.counter("fitset.account.created").count();
+
+        // when
+        login();
+        login();
+
+        // then
+        assertThat(meterRegistry.counter("fitset.account.created").count()).isEqualTo(before + 1);
     }
 
     @Test

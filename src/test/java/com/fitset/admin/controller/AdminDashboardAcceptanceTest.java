@@ -9,7 +9,7 @@ import com.fitset.domain.report.ReportTargetType;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.user.UserFixture;
-import com.fitset.fixture.workout.WorkoutFixture;
+import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;

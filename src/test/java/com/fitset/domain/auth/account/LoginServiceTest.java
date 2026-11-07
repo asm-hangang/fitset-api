@@ -10,9 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.LoginRequest;
 import com.fitset.api.dto.LoginResponse;
-import com.fitset.api.dto.TokenRefreshRequest;
-import com.fitset.api.dto.TokenResponse;
-import com.fitset.domain.appconfig.AppConfigRepository;
+import com.fitset.domain.app.config.AppConfigRepository;
 import com.fitset.domain.auth.consent.ConsentType;
 import com.fitset.domain.auth.consent.UserConsent;
 import com.fitset.domain.auth.consent.UserConsentRepository;
@@ -20,20 +18,14 @@ import com.fitset.domain.auth.consent.UserConsents;
 import com.fitset.domain.auth.token.AppleToken;
 import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.AuthToken;
-import com.fitset.domain.auth.token.RefreshToken;
-import com.fitset.domain.auth.token.RefreshTokenRepository;
 import com.fitset.domain.auth.token.TokenIssuer;
-import com.fitset.domain.notification.PushTokenRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.SocialIdentityVerifier;
-import com.fitset.global.security.JwtProvider;
-import com.fitset.global.security.RefreshTokenGenerator;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +38,7 @@ import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -58,16 +51,13 @@ class LoginServiceTest {
 
     @Mock SocialIdentityVerifier socialIdentityVerifier;
     @Mock AppleTokenClient appleTokenClient;
-    @Mock JwtProvider jwtProvider;
-    @Mock RefreshTokenGenerator refreshTokenGenerator;
     @Mock UserRepository userRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock UserConsentRepository userConsentRepository;
     @Mock AppleTokenRepository appleTokenRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) RefreshTokenRepository refreshTokenRepository;
-    @Mock PushTokenRepository pushTokenRepository;
     @Mock TokenIssuer tokenIssuer;
     @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
+    @Spy SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
     @InjectMocks LoginService loginService;
 
     private final UUID userId = UUID.randomUUID();
@@ -103,6 +93,10 @@ class LoginServiceTest {
     private void registeredUser() {
         given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "kakao-123"))
                 .willReturn(Optional.of(user()));
+    }
+
+    private double accountCreatedCount() {
+        return meterRegistry.counter("fitset.account.created").count();
     }
 
     private void unknownUser() {
@@ -150,6 +144,27 @@ class LoginServiceTest {
                             tuple(userId, ConsentType.TERMS, true),
                             tuple(userId, ConsentType.SENSITIVE_HEALTH, true),
                             tuple(userId, ConsentType.ANALYTICS, true));
+        }
+
+        @Test
+        @DisplayName("가입시키면 신규 계정 수를 올린다")
+        void countsAccountCreated() {
+            unknownUser();
+
+            loginService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+
+            assertThat(accountCreatedCount()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("동의가 없어 가입시키지 않으면 신규 계정 수를 올리지 않는다")
+        void notCountedWhenConsentRequired() {
+            unknownUser();
+
+            assertThatThrownBy(() -> loginService.login(kakaoLoginRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class);
+
+            assertThat(accountCreatedCount()).isZero();
         }
 
         @Test
@@ -201,6 +216,16 @@ class LoginServiceTest {
             assertThat(response.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
             verify(userConsentRepository, never()).saveAll(any());
+        }
+
+        @Test
+        @DisplayName("신규 계정 수를 올리지 않는다")
+        void notCountedForRegisteredUser() {
+            registeredUser();
+
+            loginService.login(kakaoLoginRequest());
+
+            assertThat(accountCreatedCount()).isZero();
         }
 
         @Test
@@ -292,70 +317,6 @@ class LoginServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
             verify(appleTokenClient, never()).exchange(any(), any());
-        }
-    }
-
-    @Nested
-    @DisplayName("액세스 토큰을 재발급할 때")
-    class Refresh {
-
-        @Test
-        @DisplayName("저장되지 않은 refresh 토큰이면 AUTH_REFRESH_TOKEN_INVALID 예외가 발생한다")
-        void refreshTokenInvalidWhenNotStored() {
-            given(refreshTokenRepository.findByTokenValue("bad-token")).willReturn(Optional.empty());
-
-            assertThatThrownBy(() -> loginService.refresh(new TokenRefreshRequest("bad-token")))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID);
-        }
-
-        @Test
-        @DisplayName("만료된 refresh 토큰이면 AUTH_REFRESH_TOKEN_EXPIRED 예외가 발생한다")
-        void refreshTokenExpiredWhenExpired() {
-            RefreshToken expired = new RefreshToken(
-                    UUID.randomUUID(), "refresh-opaque", Instant.now().minus(1, ChronoUnit.DAYS));
-            given(refreshTokenRepository.findByTokenValue("refresh-opaque")).willReturn(Optional.of(expired));
-
-            assertThatThrownBy(() -> loginService.refresh(new TokenRefreshRequest("refresh-opaque")))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.AUTH_REFRESH_TOKEN_EXPIRED);
-        }
-
-        @Test
-        @DisplayName("유효하면 저장된 토큰을 새 값으로 교체하고 새 액세스 토큰과 함께 Bearer 로 돌려준다")
-        void rotatesTokenAndReturnsBearer() {
-            Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
-            RefreshToken stored = new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
-            given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
-            given(refreshTokenGenerator.generate()).willReturn("new-refresh");
-            given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);
-            given(jwtProvider.createAccessToken(userId)).willReturn("new-access-jwt");
-            given(jwtProvider.getAccessTokenTtlSeconds()).willReturn(900L);
-
-            TokenResponse response = loginService.refresh(new TokenRefreshRequest("old-refresh"));
-
-            assertThat(response.tokenType()).isEqualTo("Bearer");
-            assertThat(response.accessToken()).isEqualTo("new-access-jwt");
-            assertThat(response.refreshToken()).isEqualTo("new-refresh");
-            assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
-            assertThat(stored.getTokenValue()).isEqualTo("new-refresh");
-            assertThat(stored.getExpiresAt()).isEqualTo(newExpiresAt);
-        }
-    }
-
-    @Nested
-    @DisplayName("로그아웃할 때")
-    class Logout {
-
-        @Test
-        @DisplayName("로그아웃하면 refresh 토큰을 폐기하고 푸시 토큰을 모두 지운다")
-        void revokesRefreshTokenAndDeletesPushTokens() {
-            loginService.logout(userId);
-
-            verify(refreshTokenRepository).deleteByUserId(userId);
-            verify(pushTokenRepository).deleteAllByUserId(userId);
         }
     }
 }

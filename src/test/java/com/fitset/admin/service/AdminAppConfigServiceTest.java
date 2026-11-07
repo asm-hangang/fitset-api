@@ -9,8 +9,8 @@ import static org.mockito.Mockito.verify;
 
 import com.fitset.admin.dto.AppConfigResponse;
 import com.fitset.admin.dto.UpdateAppConfigRequest;
-import com.fitset.domain.appconfig.AppConfig;
-import com.fitset.domain.appconfig.AppConfigRepository;
+import com.fitset.domain.app.config.AppConfig;
+import com.fitset.domain.app.config.AppConfigRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

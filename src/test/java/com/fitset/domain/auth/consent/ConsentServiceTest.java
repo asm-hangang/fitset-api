@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.ConsentResponse;
-import com.fitset.domain.appconfig.AppConfigRepository;
+import com.fitset.domain.app.config.AppConfigRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

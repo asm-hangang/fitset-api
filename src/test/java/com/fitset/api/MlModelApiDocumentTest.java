@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.api.dto.LatestModelsResponse;
-import com.fitset.domain.mlmodel.Platform;
+import com.fitset.global.infra.mlmodel.Platform;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

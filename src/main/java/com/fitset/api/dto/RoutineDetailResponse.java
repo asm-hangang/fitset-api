@@ -6,9 +6,9 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.routine.Routine;
-import com.fitset.domain.routine.RoutineExercise;
-import com.fitset.domain.routine.RoutineSet;
+import com.fitset.domain.training.routine.Routine;
+import com.fitset.domain.training.routine.RoutineExercise;
+import com.fitset.domain.training.routine.RoutineSet;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;

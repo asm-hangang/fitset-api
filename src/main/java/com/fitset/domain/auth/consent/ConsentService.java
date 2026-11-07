@@ -2,8 +2,8 @@ package com.fitset.domain.auth.consent;
 
 import com.fitset.api.dto.ConsentRequest;
 import com.fitset.api.dto.ConsentResponse;
-import com.fitset.domain.appconfig.AppConfig;
-import com.fitset.domain.appconfig.AppConfigRepository;
+import com.fitset.domain.app.config.AppConfig;
+import com.fitset.domain.app.config.AppConfigRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

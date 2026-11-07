@@ -2,8 +2,8 @@ package com.fitset.api.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.routine.Routine;
-import com.fitset.domain.routine.RoutineSet;
+import com.fitset.domain.training.routine.Routine;
+import com.fitset.domain.training.routine.RoutineSet;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;

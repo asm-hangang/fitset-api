@@ -5,11 +5,11 @@ import com.fitset.admin.dto.UserListResponse;
 import com.fitset.domain.auth.account.SocialUser;
 import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.domain.report.ReportRepository;
-import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +33,9 @@ public class AdminUserService {
     @Transactional(readOnly = true)
     public UserListResponse getUsers(@Nullable String keyword, PageQuery pageQuery) {
         Slice<SocialUser> users = userRepository.findPageByKeyword(keyword, pageQuery.toPageRequest());
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIdsOf(users));
+
+        List<UUID> userIds = users.getContent().stream().map(SocialUser::getId).toList();
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return UserListResponse.of(users, profiles);
     }
@@ -57,9 +59,5 @@ public class AdminUserService {
                 followerCount,
                 followingCount,
                 reportedCount);
-    }
-
-    private List<UUID> userIdsOf(Slice<SocialUser> users) {
-        return users.getContent().stream().map(SocialUser::getId).toList();
     }
 }

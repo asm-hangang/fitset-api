@@ -245,6 +245,32 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("프로필이 없어도 다른 사람이 쓰는 닉네임으로 수정하면 409 NICKNAME_DUPLICATED 를 응답한다")
+    void updateProfileWithoutProfileAndNicknameUsedByOther() throws Exception {
+        // given
+        userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "헬창러"));
+
+        // when & then
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATED"));
+    }
+
+    @Test
+    @DisplayName("프로필이 없고 닉네임이 겹치지 않으면 수정은 404 PROFILE_NOT_FOUND 를 응답한다")
+    void updateProfileWithoutProfile() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
+    }
+
+    @Test
     @DisplayName("교체한 프로필은 조회로 다시 읽힌다")
     void readUpdatedProfile() throws Exception {
         // given

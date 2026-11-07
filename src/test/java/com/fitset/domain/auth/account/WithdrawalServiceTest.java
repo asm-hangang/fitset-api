@@ -10,30 +10,10 @@ import com.fitset.domain.auth.consent.UserConsentRepository;
 import com.fitset.domain.auth.token.AppleToken;
 import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.RefreshTokenRepository;
-import com.fitset.domain.notification.NotificationRepository;
-import com.fitset.domain.notification.PushTokenRepository;
-import com.fitset.domain.routine.RoutineRepository;
-import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.FeedChangedEvent;
-import com.fitset.domain.social.feed.FeedCount;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.FeedLikeRepository;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.user.body.BodyWeightHistoryRepository;
-import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
-import com.fitset.domain.user.option.UserSettingRepository;
-import com.fitset.domain.user.profile.UserProfileChangedEvent;
-import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.domain.workout.WorkoutHeartRateRepository;
-import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.fixture.user.UserFixture;
+import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.KakaoUnlinkClient;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -50,21 +30,6 @@ import org.springframework.context.ApplicationEventPublisher;
 @DisplayName("탈퇴 서비스")
 class WithdrawalServiceTest {
 
-    @Mock NotificationRepository notificationRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FollowRepository followRepository;
-    @Mock BlockRepository blockRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock RoutineRepository routineRepository;
-    @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
-    @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    @Mock UserSettingRepository userSettingRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock PushTokenRepository pushTokenRepository;
     @Mock RefreshTokenRepository refreshTokenRepository;
     @Mock AppleTokenRepository appleTokenRepository;
     @Mock UserConsentRepository userConsentRepository;
@@ -81,58 +46,18 @@ class WithdrawalServiceTest {
     class Withdraw {
 
         @Test
-        @DisplayName("사용자가 남긴 모든 데이터를 지우고 계정을 삭제한다")
-        void deletesAllUserDataAndAccount() {
+        @DisplayName("탈퇴 이벤트로 다른 영역의 데이터를 지우게 한 다음에 계정을 삭제한다")
+        void publishesWithdrawnEventThenDeletesAccount() {
             given(userRepository.findById(userId)).willReturn(Optional.of(UserFixture.userEntity()));
 
             withdrawalService.withdraw(userId);
 
-            verify(notificationRepository).deleteAllInvolvingUser(userId);
-            verify(feedCommentLikeRepository).deleteAllInvolvingUser(userId);
-            verify(feedCommentRepository).deleteAllInvolvingUser(userId);
-            verify(feedLikeRepository).deleteAllInvolvingUser(userId);
-            InOrder followOrder = inOrder(userProfileRepository, followRepository);
-            followOrder.verify(userProfileRepository).subtractFollowerCountOfFolloweesOf(userId);
-            followOrder.verify(followRepository).deleteAllInvolvingUser(userId);
-            verify(blockRepository).deleteAllInvolvingUser(userId);
-            verify(feedRepository).deleteAllByUserId(userId);
-            verify(workoutHeartRateRepository).deleteAllByUserId(userId);
-            verify(workoutRepository).deleteAllByUserId(userId);
-            verify(routineRepository).deleteAllByUserId(userId);
-            verify(bodyWeightHistoryRepository).deleteAllByUserId(userId);
-            verify(userAvoidedMuscleRepository).deleteAllByUserId(userId);
-            verify(userSettingRepository).deleteByUserId(userId);
-            verify(userProfileRepository).deleteByUserId(userId);
-            verify(pushTokenRepository).deleteAllByUserId(userId);
+            InOrder order = inOrder(eventPublisher, userRepository);
+            order.verify(eventPublisher).publishEvent(new UserWithdrawnEvent(userId));
+            order.verify(userRepository).deleteById(userId);
             verify(refreshTokenRepository).deleteByUserId(userId);
+            verify(appleTokenRepository).deleteByUserId(userId);
             verify(userConsentRepository).deleteAllByUserId(userId);
-            verify(userRepository).deleteById(userId);
-        }
-
-        @Test
-        @DisplayName("지운 피드의 카드와 작성자 캐시를 무효화하는 이벤트를 발행한다")
-        void publishesCacheInvalidationEvents() {
-            List<UUID> feedIds = List.of(UUID.randomUUID());
-            given(feedRepository.findIdsByUserId(userId)).willReturn(feedIds);
-
-            withdrawalService.withdraw(userId);
-
-            verify(eventPublisher).publishEvent(new FeedChangedEvent(feedIds));
-            verify(eventPublisher).publishEvent(new UserProfileChangedEvent(userId));
-        }
-
-        @Test
-        @DisplayName("남의 피드에 남긴 좋아요·댓글만큼 그 피드의 반응 수를 줄이는 이벤트를 발행한다")
-        void publishesReactionDecrements() {
-            UUID likedFeed = UUID.randomUUID();
-            UUID commentedFeed = UUID.randomUUID();
-            given(feedLikeRepository.findFeedIdsLikedBy(userId)).willReturn(List.of(likedFeed));
-            given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId)).willReturn(List.of(new FeedCount(commentedFeed, 3)));
-
-            withdrawalService.withdraw(userId);
-
-            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(likedFeed, FeedReaction.LIKE, -1));
-            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(commentedFeed, FeedReaction.COMMENT, -3));
         }
 
         @Test

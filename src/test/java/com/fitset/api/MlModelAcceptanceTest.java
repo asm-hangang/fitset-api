@@ -6,10 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.mlmodel.Platform;
 import com.fitset.global.infra.mlmodel.LatestModels;
 import com.fitset.global.infra.mlmodel.MlServerClient;
 import com.fitset.global.infra.mlmodel.ModelUrlSigner;
+import com.fitset.global.infra.mlmodel.Platform;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

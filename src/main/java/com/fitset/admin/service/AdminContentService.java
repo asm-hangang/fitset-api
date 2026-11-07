@@ -11,15 +11,15 @@ import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedCounts;
-import com.fitset.domain.social.feed.FeedLikeRepository;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedWriter;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedCounts;
+import com.fitset.domain.social.feed.repository.FeedLikeRepository;
+import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.service.FeedWriter;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.domain.workout.Workout;
-import com.fitset.domain.workout.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.Set;
@@ -46,15 +46,20 @@ public class AdminContentService {
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(PageQuery pageQuery) {
         Slice<Feed> feeds = feedRepository.findLatestPage(pageQuery.toPageRequest());
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
 
-        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
+        List<UUID> workoutIds = feeds.getContent().stream().map(Feed::getWorkoutId).toList();
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+
+        Set<UUID> exerciseIds = workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(feeds));
+        List<UUID> authorIds = feeds.getContent().stream().map(Feed::getUserId).toList();
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
-        List<UUID> feedIds = feedIdsOf(feeds);
+        List<UUID> feedIds = feeds.getContent().stream().map(Feed::getId).toList();
         FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
         FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
 
@@ -70,7 +75,8 @@ public class AdminContentService {
     @Transactional(readOnly = true)
     public CommentListResponse getComments(PageQuery pageQuery) {
         Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageQuery.toPageRequest());
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(commentAuthorIdsOf(comments));
+        List<UUID> authorIds = comments.getContent().stream().map(FeedComment::getUserId).toList();
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
         return CommentListResponse.of(comments, authors);
     }
@@ -79,27 +85,5 @@ public class AdminContentService {
     public void deleteComment(UUID commentId) {
         FeedComment comment = feedCommentRepository.getById(commentId);
         commentWriter.delete(comment);
-    }
-
-    private List<UUID> feedIdsOf(Slice<Feed> feeds) {
-        return feeds.getContent().stream().map(Feed::getId).toList();
-    }
-
-    private List<UUID> workoutIdsOf(Slice<Feed> feeds) {
-        return feeds.getContent().stream().map(Feed::getWorkoutId).toList();
-    }
-
-    private Set<UUID> exerciseIdsOf(List<Workout> workouts) {
-        return workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
-    }
-
-    private List<UUID> authorIdsOf(Slice<Feed> feeds) {
-        return feeds.getContent().stream().map(Feed::getUserId).toList();
-    }
-
-    private List<UUID> commentAuthorIdsOf(Slice<FeedComment> comments) {
-        return comments.getContent().stream().map(FeedComment::getUserId).toList();
     }
 }
