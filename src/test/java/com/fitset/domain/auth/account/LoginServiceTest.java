@@ -25,6 +25,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.SocialIdentityVerifier;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +38,7 @@ import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -55,6 +57,7 @@ class LoginServiceTest {
     @Mock AppleTokenRepository appleTokenRepository;
     @Mock TokenIssuer tokenIssuer;
     @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
+    @Spy SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
     @InjectMocks LoginService loginService;
 
     private final UUID userId = UUID.randomUUID();
@@ -90,6 +93,10 @@ class LoginServiceTest {
     private void registeredUser() {
         given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "kakao-123"))
                 .willReturn(Optional.of(user()));
+    }
+
+    private double accountCreatedCount() {
+        return meterRegistry.counter("fitset.account.created").count();
     }
 
     private void unknownUser() {
@@ -137,6 +144,27 @@ class LoginServiceTest {
                             tuple(userId, ConsentType.TERMS, true),
                             tuple(userId, ConsentType.SENSITIVE_HEALTH, true),
                             tuple(userId, ConsentType.ANALYTICS, true));
+        }
+
+        @Test
+        @DisplayName("가입시키면 신규 계정 수를 올린다")
+        void countsAccountCreated() {
+            unknownUser();
+
+            loginService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+
+            assertThat(accountCreatedCount()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("동의가 없어 가입시키지 않으면 신규 계정 수를 올리지 않는다")
+        void notCountedWhenConsentRequired() {
+            unknownUser();
+
+            assertThatThrownBy(() -> loginService.login(kakaoLoginRequest()))
+                    .isInstanceOf(FitsetErrorResponseException.class);
+
+            assertThat(accountCreatedCount()).isZero();
         }
 
         @Test
@@ -188,6 +216,16 @@ class LoginServiceTest {
             assertThat(response.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
             verify(userConsentRepository, never()).saveAll(any());
+        }
+
+        @Test
+        @DisplayName("신규 계정 수를 올리지 않는다")
+        void notCountedForRegisteredUser() {
+            registeredUser();
+
+            loginService.login(kakaoLoginRequest());
+
+            assertThat(accountCreatedCount()).isZero();
         }
 
         @Test

@@ -16,6 +16,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.SocialIdentityVerifier;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -34,6 +35,7 @@ public class LoginService {
     private final AppleTokenRepository appleTokenRepository;
     private final TokenIssuer tokenIssuer;
     private final AppConfigRepository appConfigRepository;
+    private final MeterRegistry meterRegistry;
 
     @Transactional
     public LoginResponse login(LoginRequest request) {
@@ -54,6 +56,9 @@ public class LoginService {
         boolean hasProfile = userProfileRepository.existsByUserId(userId);
         UserConsents latestConsents = userConsentRepository.findLatestByUserId(userId);
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
+        if (registeredUser.isNew()) {
+            meterRegistry.counter("fitset.account.created").increment();
+        }
 
         return LoginResponse.of(token, registeredUser, hasProfile, consentRequired);
     }
