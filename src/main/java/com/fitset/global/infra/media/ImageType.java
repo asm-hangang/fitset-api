@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise;
+package com.fitset.global.infra.media;
 
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

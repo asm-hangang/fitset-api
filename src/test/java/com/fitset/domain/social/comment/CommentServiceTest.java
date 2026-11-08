@@ -311,7 +311,7 @@ class CommentServiceTest {
         @Test
         @DisplayName("그 피드에 댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생하고 지우지 않는다")
         void commentNotFoundAndNotDeleted() {
-            given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.empty());
+            given(feedCommentRepository.existsByIdAndFeedId(commentId, feedId)).willReturn(false);
 
             assertThatThrownBy(() -> commentService.unlikeComment(liker, feedId, commentId))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -323,8 +323,7 @@ class CommentServiceTest {
         @Test
         @DisplayName("댓글이 있으면 내 좋아요를 지운다")
         void deletesMyLikeWhenCommentExists() {
-            given(feedCommentRepository.findByIdAndFeedId(commentId, feedId))
-                    .willReturn(Optional.of(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT)));
+            given(feedCommentRepository.existsByIdAndFeedId(commentId, feedId)).willReturn(true);
 
             commentService.unlikeComment(liker, feedId, commentId);
 
