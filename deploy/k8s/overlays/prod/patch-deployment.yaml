@@ -12,13 +12,10 @@ spec:
         tags.datadoghq.com/version: IMAGE_TAG
     spec:
       nodeSelector:
-        pool: prod
-      tolerations:
-        - key: workload
-          operator: Equal
-          value: prod
-          effect: NoSchedule
-      # 두 파드를 서로 다른 노드에 둔다. pod-template-hash 로 새 ReplicaSet 파드끼리만 세어 롤링 뒤에도 갈라진다.
+        pool: shared
+      # dev·ml 과 같은 노드를 쓴다. 자리·메모리가 모자라면 prod 가 먼저 남는다.
+      priorityClassName: fitset-prod
+      # 노드가 둘 이상이면 두 파드를 서로 다른 노드에 둔다. pod-template-hash 로 새 ReplicaSet 파드끼리만 세어 롤링 뒤에도 갈라진다.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
