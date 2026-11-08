@@ -8,9 +8,4 @@ spec:
       template:
         spec:
           nodeSelector:
-            pool: prod
-          tolerations:
-            - key: workload
-              operator: Equal
-              value: prod
-              effect: NoSchedule
+            pool: shared

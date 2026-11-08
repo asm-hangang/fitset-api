@@ -19,7 +19,7 @@ spec:
         app: redis
     spec:
       nodeSelector:
-        pool: dev
+        pool: shared
       containers:
         - name: redis
           image: redis:7.4-alpine

@@ -8,4 +8,4 @@ spec:
       template:
         spec:
           nodeSelector:
-            pool: dev
+            pool: shared

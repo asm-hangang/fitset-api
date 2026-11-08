@@ -10,9 +10,13 @@ spec:
         tags.datadoghq.com/version: IMAGE_TAG
     spec:
       nodeSelector:
-        pool: dev
+        pool: shared
       containers:
         - name: fitset-api
+          # prod 와 같은 노드라 dev 가 CPU 를 다 쓰지 못하게 막는다.
+          resources:
+            limits:
+              cpu: "1"
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: dev
