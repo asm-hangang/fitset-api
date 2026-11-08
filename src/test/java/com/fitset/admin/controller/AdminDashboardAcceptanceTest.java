@@ -11,7 +11,8 @@ import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,8 +30,8 @@ class AdminDashboardAcceptanceTest extends AcceptanceTestSupport {
         UUID reporter = userRepository.save(UserFixture.userEntity()).getId();
         Exercise bench = saveBenchPress();
         saveBenchFeed(author, bench);
-        Instant now = Instant.now();
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), now.minus(2, ChronoUnit.HOURS), now));
+        Instant todayStart = LocalDate.now(ZoneId.of("Asia/Seoul")).atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant();
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), todayStart, Instant.now()));
         reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author));
 
         // when & then
