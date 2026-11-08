@@ -140,6 +140,17 @@ class FollowServiceTest {
         }
 
         @Test
+        @DisplayName("팔로우 중이 아니면 팔로워 수를 바꾸지 않고 언팔로우 이벤트도 발행하지 않는다")
+        void doesNothingWhenNotFollowing() {
+            given(followRepository.deleteByFollowerIdAndFolloweeId(me, target)).willReturn(0);
+
+            followService.deleteFollow(me, target);
+
+            verify(userProfileRepository, never()).addFollowerCount(any(), anyLong());
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @Test
         @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 지우지 않는다")
         void userNotFoundAndNotDeleted() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
