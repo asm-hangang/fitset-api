@@ -65,8 +65,6 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
 
     List<Feed> findAllByIdIn(Collection<UUID> ids);
 
-    List<Feed> findAllByIdInOrderByCreatedAtDescIdDesc(Collection<UUID> ids);
-
     long countByUserId(UUID userId);
 
     default void verifyExistsById(UUID id) {

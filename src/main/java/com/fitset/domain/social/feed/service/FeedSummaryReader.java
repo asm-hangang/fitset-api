@@ -14,6 +14,8 @@ import com.fitset.domain.social.feed.domain.FeedSummary;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,9 +61,6 @@ public class FeedSummaryReader {
     }
 
     public FeedSummary get(UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
-        workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-
-        return read(List.of(feed.getId())).getFirst();
+        return find(feedId).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
     }
 }

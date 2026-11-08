@@ -18,7 +18,6 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -94,27 +93,23 @@ class FeedSummaryReaderTest {
     class Get {
 
         @Test
+        @DisplayName("피드가 있으면 요약을 돌려준다")
+        void returnsSummaryWhenFound() {
+            feedAndWorkoutFound();
+
+            assertThat(feedSummaryReader.get(feed.getId()).feedId()).isEqualTo(feed.getId());
+        }
+
+        @Test
         @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생한다")
         void feedNotFoundWhenMissing() {
             UUID unknownId = UUID.randomUUID();
-            given(feedRepository.findById(unknownId)).willReturn(Optional.empty());
+            given(feedRepository.findAllByIdIn(List.of(unknownId))).willReturn(List.of());
 
             assertThatThrownBy(() -> feedSummaryReader.get(unknownId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-        }
-
-        @Test
-        @DisplayName("기록이 없으면 WORKOUT_NOT_FOUND 예외가 발생한다")
-        void workoutNotFoundWhenMissing() {
-            given(feedRepository.findById(feed.getId())).willReturn(Optional.of(feed));
-            given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.empty());
-
-            assertThatThrownBy(() -> feedSummaryReader.get(feed.getId()))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
         }
     }
 }
