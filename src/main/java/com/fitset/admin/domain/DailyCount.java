@@ -2,8 +2,8 @@ package com.fitset.admin.domain;
 
 import java.time.LocalDate;
 
-public record DailySignup(
+public record DailyCount(
         LocalDate date,
-        long signupCount
+        long count
 ) {
 }

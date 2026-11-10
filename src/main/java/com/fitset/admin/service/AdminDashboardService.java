@@ -1,7 +1,7 @@
 package com.fitset.admin.service;
 
 import com.fitset.admin.domain.DailyMetrics;
-import com.fitset.admin.domain.DailySignup;
+import com.fitset.admin.domain.DailyCount;
 import com.fitset.admin.domain.DailyWorkout;
 import com.fitset.admin.domain.MetricsPeriod;
 import com.fitset.admin.dto.DashboardResponse;
@@ -36,7 +36,7 @@ public class AdminDashboardService {
         long totalFeedCount = feedRepository.count();
         long receivedReportCount = reportRepository.countByStatus(ReportStatus.RECEIVED);
 
-        List<DailySignup> dailySignups = adminStatsRepository.findDailySignupsSince(period.startInclusive());
+        List<DailyCount> dailySignups = adminStatsRepository.findDailySignupsSince(period.startInclusive());
         List<DailyWorkout> dailyWorkouts = adminStatsRepository.findDailyWorkoutsSince(period.startInclusive());
         DailyMetrics dailyMetrics = DailyMetrics.of(period, dailySignups, dailyWorkouts);
 

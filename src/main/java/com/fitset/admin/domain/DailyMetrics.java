@@ -16,8 +16,8 @@ public record DailyMetrics(List<DailyMetric> values) {
         values = List.copyOf(values);
     }
 
-    public static DailyMetrics of(MetricsPeriod period, List<DailySignup> signups, List<DailyWorkout> workouts) {
-        Map<LocalDate, DailySignup> signupByDate = signups.stream().collect(toMap(DailySignup::date, identity()));
+    public static DailyMetrics of(MetricsPeriod period, List<DailyCount> signups, List<DailyWorkout> workouts) {
+        Map<LocalDate, DailyCount> signupByDate = signups.stream().collect(toMap(DailyCount::date, identity()));
         Map<LocalDate, DailyWorkout> workoutByDate = workouts.stream().collect(toMap(DailyWorkout::date, identity()));
         List<DailyMetric> metrics = period.dates().stream()
                 .map(date -> metricOn(date, signupByDate.get(date), workoutByDate.get(date)))
@@ -26,10 +26,10 @@ public record DailyMetrics(List<DailyMetric> values) {
         return new DailyMetrics(metrics);
     }
 
-    private static DailyMetric metricOn(LocalDate date, @Nullable DailySignup signup, @Nullable DailyWorkout workout) {
+    private static DailyMetric metricOn(LocalDate date, @Nullable DailyCount signup, @Nullable DailyWorkout workout) {
         return new DailyMetric(
                 date,
-                signup == null ? 0 : signup.signupCount(),
+                signup == null ? 0 : signup.count(),
                 workout == null ? 0 : workout.workoutCount(),
                 workout == null ? 0 : workout.userCount());
     }
