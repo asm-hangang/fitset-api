@@ -30,9 +30,9 @@ src/main/java/com/fitset
 │   └── dto/          CreateRoutineRequest · UpdateRoutineRequest · CreateRoutineResponse · RoutineDetailResponse · RoutineListResponse
 │                     · CreateWorkoutRequest(toWorkout·toHeartRate·toShare) · WorkoutDetailResponse … 앱 API 의 요청·응답 record 50개
 ├── admin/            관리자 API 전부. 계층별 폴더로 묶는다
-│   ├── controller/   AdminAuthController · AdminExerciseController · AdminReportController · AdminContentController · AdminDashboardController · AdminMetricsController · AdminUserController · AdminAppConfigController
+│   ├── controller/   AdminAuthController · AdminExerciseController · AdminReportController · AdminContentController · AdminDashboardController · AdminMetricsController · AdminAppMetricsController · AdminUserController · AdminAppConfigController
 │   ├── service/      AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminExerciseService(조회·수정·썸네일 교체) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제)
-│   │                 · AdminContentService(최근 피드·댓글, 댓글을 모은 피드 상세 조회와 삭제) · AdminUserService(사용자 목록·상세) · AdminDashboardService · AdminMetricsService(기간별 운동·사용자·소셜 지표) · AdminAppConfigService(조회·수정)
+│   │                 · AdminContentService(최근 피드·댓글, 댓글을 모은 피드 상세 조회와 삭제) · AdminUserService(사용자 목록·상세) · AdminDashboardService · AdminMetricsService(기간별 운동·사용자·소셜 지표) · AdminAppMetricsService(BigQuery 앱 이용 지표) · AdminAppConfigService(조회·수정)
 │   ├── domain/       AdminAccount · AdminAccessLog · DailyMetrics · DailyCount(s) · DailyWorkout · MetricsPeriod(기간·지난 기간) · WorkoutTotal · ExerciseStat(s) · WorkoutTimeSlot · WorkoutDurationCount·WorkoutDurationRange · ProviderCount · ProfileSegment(s) · SignupFunnel · UserWorkoutStat · VisibilityCount — 관리자만 쓰는 엔티티·지표
 │   ├── repository/   AdminAccountRepository · AdminAccessLogRepository · AdminStatsRepository(가입·운동·세트·종목·소셜 집계)
 │   └── dto/          관리자 API 의 요청·응답 record — 앱 쪽과 이름이 같아도(ExerciseListResponse) 따로 둔다
@@ -88,6 +88,7 @@ src/main/java/com/fitset
     └── infra/        외부 연동과 그 설정
         ├── oauth/    OAuthClientConfig · 공급자별 토큰 검증기(XxxTokenVerifier)와 선택(SocialIdentityVerifier) · AppleTokenClient · KakaoUnlinkClient · OAuthProperties — RestClient·jjwt
         ├── firebase/ FcmConfig · FcmClient · FirebaseProperties — firebase-admin
+        ├── analytics/ AnalyticsClientConfig · AppAnalyticsClient · AppUsage · AnalyticsProperties — Firebase Analytics·Crashlytics 를 BigQuery REST 로 읽는다(FCM 서비스 계정 키, google-auth)
         ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · Platform · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)
         ├── media/    MediaStorageConfig · MediaStorage · MediaProperties — 썸네일을 미디어 버킷에 올리고 지운다(AWS SDK S3Client)
         ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackSignupNotifier · SlackProperties — 5xx·신고 접수·신규 가입을 슬랙으로
