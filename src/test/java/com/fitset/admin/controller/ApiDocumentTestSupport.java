@@ -9,6 +9,7 @@ import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.FitsetApplication;
 import com.fitset.admin.service.AdminAppConfigService;
+import com.fitset.admin.service.AdminAppMetricsService;
 import com.fitset.admin.service.AdminAuthService;
 import com.fitset.admin.service.AdminExerciseService;
 import com.fitset.admin.service.AdminReportService;
@@ -51,6 +52,8 @@ public abstract class ApiDocumentTestSupport {
     protected AdminAuthService adminAuthService;
     @MockitoBean
     protected AdminAppConfigService adminAppConfigService;
+    @MockitoBean
+    protected AdminAppMetricsService adminAppMetricsService;
     @MockitoBean
     protected AdminExerciseService adminExerciseService;
     @MockitoBean

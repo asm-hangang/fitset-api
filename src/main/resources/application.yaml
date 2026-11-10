@@ -115,7 +115,11 @@ fitset:
     report-webhook-url: ${SLACK_REPORT_WEBHOOK_URL:}   # 신고 접수 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
     signup-webhook-url: ${SLACK_SIGNUP_WEBHOOK_URL:}   # 신규 가입(프로필 생성) 알림 채널. 미설정 시(로컬·테스트) 알림 생략.
   firebase:
-    service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략.
+    service-account: ${FIREBASE_SERVICE_ACCOUNT:}   # FCM 서비스 계정 키 JSON. 미설정 시(로컬·테스트) 푸시 생략. 관리자 앱 이용 지표(BigQuery 조회)도 이 키로 읽는다.
+  analytics:
+    project-id: fitset-827f5   # Firebase Analytics·Crashlytics 를 내보내는 BigQuery 프로젝트
+    events-table: analytics_555695091.events   # 날짜별 events_YYYYMMDD 테이블 접두어
+    crashlytics-table: firebase_crashlytics.com_teamhangang_fitset_ANDROID
   feed-fan-out:
     queue-url: ${FEED_FAN_OUT_QUEUE_URL:}   # 새 피드를 팔로워 타임라인에 넣는 작업 큐(SQS). 미설정 시(로컬·테스트) 큐 없이 같은 프로세스에서 바로 넣는다.
   ml-model:
