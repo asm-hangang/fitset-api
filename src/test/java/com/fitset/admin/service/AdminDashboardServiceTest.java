@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.domain.DailySignup;
+import com.fitset.admin.domain.DailyCount;
 import com.fitset.admin.domain.DailyWorkout;
 import com.fitset.admin.domain.MetricsPeriod;
 import com.fitset.admin.dto.DashboardResponse;
@@ -13,6 +13,7 @@ import com.fitset.domain.auth.account.UserRepository;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -46,11 +47,11 @@ class AdminDashboardServiceTest {
         void assemblesTotalsAndDailyMetrics() {
             // given
             given(adminStatsRepository.findDailySignupsSince(any())).willReturn(List.of(
-                    new DailySignup(dates.get(22), 5),
-                    new DailySignup(dates.get(23), 2),
-                    new DailySignup(dates.getLast(), 3)));
+                    new DailyCount(dates.get(22), 5),
+                    new DailyCount(dates.get(23), 2),
+                    new DailyCount(dates.getLast(), 3)));
             given(adminStatsRepository.findDailyWorkoutsSince(any()))
-                    .willReturn(List.of(new DailyWorkout(dates.getLast(), 8, 6)));
+                    .willReturn(List.of(new DailyWorkout(dates.getLast(), 8, 6, 0, BigDecimal.ZERO)));
             given(userRepository.count()).willReturn(100L);
 
             // when
