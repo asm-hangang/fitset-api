@@ -19,6 +19,8 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
 
     List<FeedComment> findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(UUID feedId, Collection<UUID> userIds);
 
+    List<FeedComment> findAllByFeedIdOrderByCreatedAtAscIdAsc(UUID feedId);
+
     @Query("""
             select c from FeedComment c
             order by c.createdAt desc, c.id desc""")
@@ -36,8 +38,10 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
                 .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
     }
 
+    boolean existsByIdAndFeedId(UUID id, UUID feedId);
+
     default void verifyExistsByIdAndFeedId(UUID id, UUID feedId) {
-        if (findByIdAndFeedId(id, feedId).isEmpty()) {
+        if (!existsByIdAndFeedId(id, feedId)) {
             throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
         }
     }

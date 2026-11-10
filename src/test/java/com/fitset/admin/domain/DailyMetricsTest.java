@@ -2,6 +2,7 @@ package com.fitset.admin.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,8 +24,8 @@ class DailyMetricsTest {
         @DisplayName("기록이 없는 날은 0 으로 채운다")
         void fillsZeroForDaysWithoutRecords() {
             DailyMetrics metrics = DailyMetrics.of(period,
-                    List.of(new DailySignup(dates.get(13), 2)),
-                    List.of(new DailyWorkout(dates.get(13), 4, 3)));
+                    List.of(new DailyCount(dates.get(13), 2)),
+                    List.of(new DailyWorkout(dates.get(13), 4, 3, 0, BigDecimal.ZERO)));
 
             assertThat(metrics.values()).hasSize(30);
             assertThat(metrics.values().get(13)).isEqualTo(new DailyMetric(dates.get(13), 2, 4, 3));
@@ -37,9 +38,9 @@ class DailyMetricsTest {
     class TodayAndRecentWeek {
 
         private final DailyMetrics metrics = DailyMetrics.of(period,
-                List.of(new DailySignup(dates.get(22), 5), new DailySignup(dates.get(23), 2),
-                        new DailySignup(dates.getLast(), 3)),
-                List.of(new DailyWorkout(dates.getLast(), 8, 6)));
+                List.of(new DailyCount(dates.get(22), 5), new DailyCount(dates.get(23), 2),
+                        new DailyCount(dates.getLast(), 3)),
+                List.of(new DailyWorkout(dates.getLast(), 8, 6, 0, BigDecimal.ZERO)));
 
         @Test
         @DisplayName("오늘은 기간의 마지막 날이다")

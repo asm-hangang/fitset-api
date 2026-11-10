@@ -36,7 +36,7 @@ class RankingBoardRedisRepositoryTest {
     @Autowired
     StringRedisTemplate redisTemplate;
 
-    private final RankingWindow window = RankingWindow.of(RankingPeriod.WEEKLY, Instant.parse("2026-11-02T03:00:00Z"));
+    private final RankingWindow window = RankingWindow.of(RankingPeriod.WEEKLY, Instant.now());
     private final UUID first = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private final UUID tiedSmaller = UUID.fromString("00000000-0000-0000-0000-00000000000a");
     private final UUID tiedLarger = UUID.fromString("f0000000-0000-0000-0000-000000000000");

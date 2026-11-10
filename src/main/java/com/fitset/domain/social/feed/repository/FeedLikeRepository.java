@@ -15,6 +15,8 @@ public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
 
     boolean existsByFeedIdAndUserId(UUID feedId, UUID userId);
 
+    long countByFeedId(UUID feedId);
+
     @Query("""
             select new com.fitset.domain.social.feed.domain.FeedCount(l.feedId, count(l))
             from FeedLike l

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -107,7 +108,7 @@ class BlockServiceTest {
     class CreateBlock {
 
         @Test
-        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지워 지운 만큼 서로의 팔로워 수를 줄인다")
+        @DisplayName("처음 차단하면 저장하고 양방향 팔로우 관계를 지워 지운 쪽만 팔로워 수를 줄이고 언팔로우 이벤트를 발행한다")
         void savesAndDeletesFollowsOnFirstBlock() {
             // given
             given(blockRepository.existsByBlockerIdAndBlockedId(me, target)).willReturn(false);
@@ -120,9 +121,9 @@ class BlockServiceTest {
             // then
             verify(blockRepository).save(any(Block.class));
             verify(userProfileRepository).addFollowerCount(target, -1);
-            verify(userProfileRepository).addFollowerCount(me, 0);
+            verify(userProfileRepository, never()).addFollowerCount(eq(me), anyLong());
             verify(eventPublisher).publishEvent(new UnfollowedEvent(me, target));
-            verify(eventPublisher).publishEvent(new UnfollowedEvent(target, me));
+            verify(eventPublisher, never()).publishEvent(new UnfollowedEvent(target, me));
         }
 
         @Test

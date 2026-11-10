@@ -42,9 +42,10 @@ public class FollowService {
     public void deleteFollow(UUID loginUserId, UUID userId) {
         userProfileRepository.verifyExistsByUserId(userId);
 
-        int unfollowed = followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId);
-        userProfileRepository.addFollowerCount(userId, -unfollowed);
-        eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
+        if (followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId) > 0) {
+            userProfileRepository.addFollowerCount(userId, -1);
+            eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
+        }
     }
 
     @Transactional(readOnly = true)

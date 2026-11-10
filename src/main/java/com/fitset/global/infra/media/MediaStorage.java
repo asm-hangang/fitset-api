@@ -1,6 +1,5 @@
 package com.fitset.global.infra.media;
 
-import com.fitset.domain.exercise.ImageType;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.sync.RequestBody;

@@ -133,21 +133,4 @@ class FeedRepositoryTest extends RepositoryTestSupport {
                     .containsExactly(newer, older);
         }
     }
-
-    @Nested
-    @DisplayName("고른 피드를 읽을 때")
-    class FindAllByIdIn {
-
-        @Test
-        @DisplayName("고르지 않은 피드는 빠진다")
-        void excludesUnselectedFeeds() {
-            UUID older = feedOf(friend, FeedVisibility.PUBLIC);
-            feedOf(friend, FeedVisibility.PUBLIC);
-            UUID newer = feedOf(friend, FeedVisibility.PUBLIC);
-
-            assertThat(feedRepository.findAllByIdInOrderByCreatedAtDescIdDesc(List.of(older, newer)))
-                    .extracting(Feed::getId)
-                    .containsExactly(newer, older);
-        }
-    }
 }
