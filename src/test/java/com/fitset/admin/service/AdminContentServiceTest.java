@@ -10,12 +10,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.admin.dto.CommentListResponse;
+import com.fitset.admin.dto.FeedDetailResponse;
 import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
+import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.social.comment.CommentLikeCount;
+import com.fitset.domain.social.comment.CommentLikeCounts;
 import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
+import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedCount;
@@ -46,6 +51,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.SliceImpl;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("관리자 콘텐츠 서비스")
@@ -55,9 +61,11 @@ class AdminContentServiceTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock WorkoutRepository workoutRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
     @Mock ExerciseMuscleRepository exerciseMuscleRepository;
     @Mock MuscleCategoryRepository muscleCategoryRepository;
+    @Mock ExerciseRepository exerciseRepository;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
     @Mock FeedWriter feedWriter;
     @Mock CommentWriter commentWriter;
     @InjectMocks AdminContentService adminContentService;
@@ -122,6 +130,56 @@ class AdminContentServiceTest {
             assertThat(response.items().get(0).commentCount()).isEqualTo(4);
             assertThat(response.items().get(1).likeCount()).isZero();
             assertThat(response.items().get(1).commentCount()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("피드 상세를 조회할 때")
+    class GetFeed {
+
+        @Test
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생한다")
+        void feedNotFound() {
+            UUID feedId = UUID.randomUUID();
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminContentService.getFeed(feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("작성자와 댓글 작성자 프로필을 함께 읽어 닉네임과 댓글 좋아요 수를 붙인다")
+        void attachesProfilesAndCommentLikeCounts() {
+            // given
+            UUID author = UUID.randomUUID();
+            UUID commenter = UUID.randomUUID();
+            Workout workout = FeedFixture.benchWorkout(author);
+            Feed feed = FeedFixture.benchFeed(workout);
+            FeedComment comment = new FeedComment(feed.getId(), commenter, FeedFixture.COMMENT_CONTENT);
+            UUID commentId = UUID.randomUUID();
+            ReflectionTestUtils.setField(comment, "id", commentId);
+            given(feedRepository.findById(feed.getId())).willReturn(Optional.of(feed));
+            given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
+            given(feedLikeRepository.countByFeedId(feed.getId())).willReturn(5L);
+            given(feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feed.getId())).willReturn(List.of(comment));
+            given(feedCommentLikeRepository.countAllByFeedId(feed.getId()))
+                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(commentId, 2))));
+            given(userProfileRepository.findAllByUserIdIn(List.of(author, commenter)))
+                    .willReturn(List.of(UserProfileFixture.profile(author), UserProfileFixture.profile(commenter, "댓글러")));
+
+            // when
+            FeedDetailResponse response = adminContentService.getFeed(feed.getId());
+
+            // then
+            assertThat(response.nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
+            assertThat(response.likeCount()).isEqualTo(5);
+            assertThat(response.commentCount()).isEqualTo(1);
+            assertThat(response.workout().setCount()).isEqualTo(2);
+            assertThat(response.comments())
+                    .extracting(FeedDetailResponse.CommentResponse::nickname, FeedDetailResponse.CommentResponse::likeCount)
+                    .containsExactly(tuple("댓글러", 2L));
         }
     }
 

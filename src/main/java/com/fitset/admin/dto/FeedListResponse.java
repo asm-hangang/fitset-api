@@ -11,6 +11,7 @@ import com.fitset.domain.social.feed.domain.FeedCounts;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.user.profile.UserProfile;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +34,11 @@ public record FeedListResponse(
             FeedVisibility visibility,
             long likeCount,
             long commentCount,
-            Instant createdAt
+            Instant createdAt,
+            int activeDuration,
+            int exerciseCount,
+            int setCount,
+            BigDecimal totalVolume
     ) {
     }
 
@@ -54,7 +59,9 @@ public record FeedListResponse(
                         .map(feed -> toFeed(
                                 feed,
                                 nicknameOf(authorByUserId, feed.getUserId()),
-                                requireNonNull(workoutById.get(feed.getWorkoutId())).title(exerciseMuscles, muscles),
+                                requireNonNull(workoutById.get(feed.getWorkoutId())),
+                                exerciseMuscles,
+                                muscles,
                                 likeCounts.countOf(feed.getId()),
                                 commentCounts.countOf(feed.getId())))
                         .toList(),
@@ -68,7 +75,9 @@ public record FeedListResponse(
     private static FeedResponse toFeed(
             Feed feed,
             @Nullable String nickname,
-            String title,
+            Workout workout,
+            ExerciseMuscles exerciseMuscles,
+            List<MuscleCategory> muscles,
             long likeCount,
             long commentCount
     ) {
@@ -76,11 +85,15 @@ public record FeedListResponse(
                 feed.getId(),
                 feed.getUserId(),
                 nickname,
-                title,
+                workout.title(exerciseMuscles, muscles),
                 feed.getContent(),
                 feed.getSharing().getVisibility(),
                 likeCount,
                 commentCount,
-                feed.getCreatedAt());
+                feed.getCreatedAt(),
+                workout.getActiveDuration(),
+                workout.getExercises().size(),
+                workout.setCount(),
+                workout.getTotalVolume());
     }
 }
