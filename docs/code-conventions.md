@@ -32,7 +32,7 @@ src/main/java/com/fitset
 ├── admin/            관리자 API 전부. 계층별 폴더로 묶는다
 │   ├── controller/   AdminAuthController · AdminExerciseController · AdminReportController · AdminContentController · AdminDashboardController · AdminMetricsController · AdminUserController · AdminAppConfigController
 │   ├── service/      AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogService(접속기록 — IP 포함, 2년 이상 보관) · AdminExerciseService(조회·수정·썸네일 교체) · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제)
-│   │                 · AdminContentService(최근 피드·댓글 조회와 삭제) · AdminUserService(사용자 목록·상세) · AdminDashboardService · AdminMetricsService(기간별 운동·사용자·소셜 지표) · AdminAppConfigService(조회·수정)
+│   │                 · AdminContentService(최근 피드·댓글, 댓글을 모은 피드 상세 조회와 삭제) · AdminUserService(사용자 목록·상세) · AdminDashboardService · AdminMetricsService(기간별 운동·사용자·소셜 지표) · AdminAppConfigService(조회·수정)
 │   ├── domain/       AdminAccount · AdminAccessLog · DailyMetrics · DailyCount(s) · DailyWorkout · MetricsPeriod(기간·지난 기간) · WorkoutTotal · ExerciseStat(s) · WorkoutTimeSlot · WorkoutDurationCount·WorkoutDurationRange · ProviderCount · ProfileSegment(s) · SignupFunnel · UserWorkoutStat · VisibilityCount — 관리자만 쓰는 엔티티·지표
 │   ├── repository/   AdminAccountRepository · AdminAccessLogRepository · AdminStatsRepository(가입·운동·세트·종목·소셜 집계)
 │   └── dto/          관리자 API 의 요청·응답 record — 앱 쪽과 이름이 같아도(ExerciseListResponse) 따로 둔다

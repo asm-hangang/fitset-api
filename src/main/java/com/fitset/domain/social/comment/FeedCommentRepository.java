@@ -19,6 +19,8 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
 
     List<FeedComment> findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(UUID feedId, Collection<UUID> userIds);
 
+    List<FeedComment> findAllByFeedIdOrderByCreatedAtAscIdAsc(UUID feedId);
+
     @Query("""
             select c from FeedComment c
             order by c.createdAt desc, c.id desc""")

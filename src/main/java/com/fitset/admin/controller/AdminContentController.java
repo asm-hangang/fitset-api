@@ -1,6 +1,7 @@
 package com.fitset.admin.controller;
 
 import com.fitset.admin.dto.CommentListResponse;
+import com.fitset.admin.dto.FeedDetailResponse;
 import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.admin.service.AdminContentService;
 import com.fitset.global.common.PageQuery;
@@ -27,6 +28,12 @@ public class AdminContentController {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return adminContentService.getFeeds(PageQuery.of(page, limit));
+    }
+
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/admin/feeds/{feedId}")
+    public FeedDetailResponse getFeed(@PathVariable UUID feedId) {
+        return adminContentService.getFeed(feedId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
