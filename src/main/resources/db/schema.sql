@@ -28,13 +28,17 @@ CREATE TABLE IF NOT EXISTS social_user (
 
 -- 관리자 계정. 앱 사용자(social_user)와 섞이지 않게 따로 두고, 계정은 DB 에 직접 넣는다(가입 API 없음).
 -- password_hash: BCrypt 해시.
+-- failed_login_count·locked_until: 연속 5번 틀리면 30분 동안 잠근다. last_login_at: 마지막으로 로그인에 성공한 시각.
 CREATE TABLE IF NOT EXISTS admin_account (
-    id            BINARY(16)   NOT NULL,
-    login_id      VARCHAR(50)  NOT NULL,
-    password_hash VARCHAR(100) NOT NULL,
-    name          VARCHAR(50)  NOT NULL,
-    created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    id                 BINARY(16)   NOT NULL,
+    login_id           VARCHAR(50)  NOT NULL,
+    password_hash      VARCHAR(100) NOT NULL,
+    name               VARCHAR(50)  NOT NULL,
+    failed_login_count INT          NOT NULL DEFAULT 0,
+    locked_until       DATETIME(6)  NULL,
+    last_login_at      DATETIME(6)  NULL,
+    created_at         DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at         DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_admin_account_login_id (login_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
