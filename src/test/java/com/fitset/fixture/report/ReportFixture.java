@@ -5,6 +5,7 @@ import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportReason;
 import com.fitset.domain.report.ReportStatus;
 import com.fitset.domain.report.ReportTargetType;
+import java.time.Instant;
 import java.util.UUID;
 
 public final class ReportFixture {
@@ -29,7 +30,7 @@ public final class ReportFixture {
     ) {
         Report report = report(reporterId, targetType, targetId, targetUserId);
         if (status != ReportStatus.RECEIVED) {
-            report.handle(status);
+            report.handle(status, UUID.randomUUID(), null, Instant.now());
         }
         return report;
     }

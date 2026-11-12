@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Report extends BaseEntity {
 
-    private static final int MAX_DETAIL_LENGTH = 500;
+    private static final int MAX_TEXT_LENGTH = 500;
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final int RETENTION_YEARS = 1;
 
@@ -62,6 +62,15 @@ public class Report extends BaseEntity {
     @Column(nullable = false)
     private ReportStatus status;
 
+    @Column(name = "handled_by")
+    private @Nullable UUID handledBy;
+
+    @Column(name = "handled_at")
+    private @Nullable Instant handledAt;
+
+    @Column(name = "handle_memo", length = MAX_TEXT_LENGTH)
+    private @Nullable String handleMemo;
+
     public Report(
             UUID reporterId,
             ReportTargetType targetType,
@@ -76,7 +85,7 @@ public class Report extends BaseEntity {
         if (reporterId.equals(targetUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
         }
-        verifyDetailLength(detail);
+        verifyTextLength(detail);
         this.reporterId = reporterId;
         this.targetType = targetType;
         this.targetId = targetId;
@@ -89,8 +98,8 @@ public class Report extends BaseEntity {
         this.status = ReportStatus.RECEIVED;
     }
 
-    private static void verifyDetailLength(@Nullable String detail) {
-        if (detail != null && detail.length() > MAX_DETAIL_LENGTH) {
+    private static void verifyTextLength(@Nullable String text) {
+        if (text != null && text.length() > MAX_TEXT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
@@ -105,11 +114,16 @@ public class Report extends BaseEntity {
         }
     }
 
-    public void handle(ReportStatus status) {
+    public void handle(ReportStatus status, UUID adminId, @Nullable String memo, Instant now) {
         verifyReceived();
         if (status == ReportStatus.RECEIVED) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+        String trimmedMemo = memo == null || memo.isBlank() ? null : memo.strip();
+        verifyTextLength(trimmedMemo);
         this.status = status;
+        this.handledBy = adminId;
+        this.handledAt = now;
+        this.handleMemo = trimmedMemo;
     }
 }

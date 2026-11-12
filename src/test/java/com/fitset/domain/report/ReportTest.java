@@ -52,6 +52,51 @@ class ReportTest {
     @DisplayName("신고를 처리할 때")
     class Handle {
 
+        private final UUID adminId = UUID.randomUUID();
+        private final Instant now = Instant.parse("2026-11-12T03:00:00Z");
+
+        @Test
+        @DisplayName("처리한 관리자와 시각과 메모를 남긴다")
+        void recordsHandlerTimeAndMemo() {
+            // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
+
+            // when
+            report.handle(ReportStatus.DISMISSED, adminId, "  광고가 아니라 운동 후기  ", now);
+
+            // then
+            assertThat(report.getHandledBy()).isEqualTo(adminId);
+            assertThat(report.getHandledAt()).isEqualTo(now);
+            assertThat(report.getHandleMemo()).isEqualTo("광고가 아니라 운동 후기");
+        }
+
+        @Test
+        @DisplayName("메모가 공백뿐이면 비워 둔다")
+        void emptyMemoWhenBlank() {
+            // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
+
+            // when
+            report.handle(ReportStatus.RESOLVED, adminId, "   ", now);
+
+            // then
+            assertThat(report.getHandleMemo()).isNull();
+        }
+
+        @Test
+        @DisplayName("메모가 오백 자를 넘으면 INVALID_REQUEST 예외가 발생하고 상태가 그대로다")
+        void invalidRequestWhenMemoOverFiveHundredChars() {
+            // given
+            Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
+
+            // when & then
+            assertThatThrownBy(() -> report.handle(ReportStatus.RESOLVED, adminId, "가".repeat(501), now))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+            assertThat(report.getStatus()).isEqualTo(ReportStatus.RECEIVED);
+        }
+
         @Test
         @DisplayName("접수 상태면 요청한 상태로 바뀐다")
         void changesToRequestedStatusWhenReceived() {
@@ -59,7 +104,7 @@ class ReportTest {
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
             // when
-            report.handle(ReportStatus.RESOLVED);
+            report.handle(ReportStatus.RESOLVED, adminId, null, now);
 
             // then
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
@@ -70,10 +115,10 @@ class ReportTest {
         void alreadyHandledWhenHandled() {
             // given
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
-            report.handle(ReportStatus.DISMISSED);
+            report.handle(ReportStatus.DISMISSED, adminId, null, now);
 
             // when & then
-            assertThatThrownBy(() -> report.handle(ReportStatus.RESOLVED))
+            assertThatThrownBy(() -> report.handle(ReportStatus.RESOLVED, adminId, null, now))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
@@ -86,7 +131,7 @@ class ReportTest {
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
             // when & then
-            assertThatThrownBy(() -> report.handle(ReportStatus.RECEIVED))
+            assertThatThrownBy(() -> report.handle(ReportStatus.RECEIVED, adminId, null, now))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

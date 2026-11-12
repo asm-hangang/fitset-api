@@ -3,6 +3,7 @@ package com.fitset.admin.dto;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
+import com.fitset.admin.domain.AdminAccount;
 import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportReason;
 import com.fitset.domain.report.ReportStatus;
@@ -34,17 +35,28 @@ public record ReportListResponse(
             ReportReason reason,
             @Nullable String detail,
             ReportStatus status,
-            Instant createdAt
+            Instant createdAt,
+            @Nullable Instant handledAt,
+            @Nullable String handlerName,
+            @Nullable String handleMemo
     ) {
     }
 
-    public static ReportListResponse of(Slice<Report> reports, List<UserProfile> reporterProfiles) {
+    public static ReportListResponse of(
+            Slice<Report> reports,
+            List<UserProfile> reporterProfiles,
+            List<AdminAccount> handlers
+    ) {
         Map<UUID, UserProfile> profileByUserId =
                 reporterProfiles.stream().collect(toMap(UserProfile::getUserId, identity()));
+        Map<UUID, String> handlerNameById = handlers.stream().collect(toMap(AdminAccount::getId, AdminAccount::getName));
 
         return new ReportListResponse(
                 reports.getContent().stream()
-                        .map(report -> toReport(report, nicknameOf(profileByUserId, report.getReporterId())))
+                        .map(report -> toReport(
+                                report,
+                                nicknameOf(profileByUserId, report.getReporterId()),
+                                handlerNameOf(handlerNameById, report.getHandledBy())))
                         .toList(),
                 reports.hasNext());
     }
@@ -53,7 +65,15 @@ public record ReportListResponse(
         return Optional.ofNullable(profileByUserId.get(userId)).map(profile -> profile.getNickname().getValue()).orElse(null);
     }
 
-    private static ReportResponse toReport(Report report, @Nullable String reporterNickname) {
+    private static @Nullable String handlerNameOf(Map<UUID, String> handlerNameById, @Nullable UUID handledBy) {
+        return handledBy == null ? null : handlerNameById.get(handledBy);
+    }
+
+    private static ReportResponse toReport(
+            Report report,
+            @Nullable String reporterNickname,
+            @Nullable String handlerName
+    ) {
         return new ReportResponse(
                 report.getId(),
                 report.getReporterId(),
@@ -67,6 +87,9 @@ public record ReportListResponse(
                 report.getReason(),
                 report.getDetail(),
                 report.getStatus(),
-                report.getCreatedAt());
+                report.getCreatedAt(),
+                report.getHandledAt(),
+                handlerName,
+                report.getHandleMemo());
     }
 }
