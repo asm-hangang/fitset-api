@@ -7,6 +7,7 @@ import com.fitset.admin.service.AdminContentService;
 import com.fitset.global.common.PageQuery;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,10 +25,11 @@ public class AdminContentController {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/feeds")
     public FeedListResponse getFeeds(
+            @RequestParam @Nullable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminContentService.getFeeds(PageQuery.of(page, limit));
+        return adminContentService.getFeeds(userId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)

@@ -29,10 +29,11 @@ public class AdminReportController {
     @GetMapping("/api/v1/admin/reports")
     public ReportListResponse getReports(
             @RequestParam @Nullable ReportStatus status,
+            @RequestParam @Nullable UUID targetUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminReportService.getReports(status, PageQuery.of(page, limit));
+        return adminReportService.getReports(status, targetUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)

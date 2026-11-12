@@ -84,9 +84,9 @@ class AdminContentServiceTest {
         @Test
         @DisplayName("피드가 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoFeed() {
-            given(feedRepository.findLatestPage(pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
+            given(feedRepository.findLatestPage(null, pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
 
-            FeedListResponse response = adminContentService.getFeeds(PageQuery.of(0, 20));
+            FeedListResponse response = adminContentService.getFeeds(null, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -102,7 +102,7 @@ class AdminContentServiceTest {
             Feed popularFeed = FeedFixture.benchFeed(popularWorkout);
             Feed quietFeed = FeedFixture.benchFeed(quietWorkout);
             List<UUID> feedIds = List.of(popularFeed.getId(), quietFeed.getId());
-            given(feedRepository.findLatestPage(pageable))
+            given(feedRepository.findLatestPage(null, pageable))
                     .willReturn(new SliceImpl<>(List.of(popularFeed, quietFeed), pageable, true));
             given(workoutRepository.findAllByIdIn(List.of(popularWorkout.getId(), quietWorkout.getId())))
                     .willReturn(List.of(popularWorkout, quietWorkout));
@@ -114,7 +114,7 @@ class AdminContentServiceTest {
                     .willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 4))));
 
             // when
-            FeedListResponse response = adminContentService.getFeeds(PageQuery.of(0, 20));
+            FeedListResponse response = adminContentService.getFeeds(null, PageQuery.of(0, 20));
 
             // then
             assertThat(response.hasNext()).isTrue();

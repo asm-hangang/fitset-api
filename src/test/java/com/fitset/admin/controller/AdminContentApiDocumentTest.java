@@ -38,7 +38,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 최근 피드 조회")
     void getFeeds() throws Exception {
-        given(adminContentService.getFeeds(PageQuery.of(0, 20)))
+        given(adminContentService.getFeeds(AUTHOR_ID, PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(List.of(
                 new FeedListResponse.FeedResponse(
                         FEED_ID, AUTHOR_ID, "이주한", "금요일 저녁 가슴 운동", "오늘 3대 500 달성", FeedVisibility.PUBLIC,
@@ -46,6 +46,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
                 false));
 
         mockMvc.perform(get("/api/v1/admin/feeds")
+                        .param("userId", AUTHOR_ID.toString())
                         .param("page", "0")
                         .param("limit", "20")
                         .header(HttpHeaders.AUTHORIZATION, adminBearer()))
@@ -53,8 +54,9 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("admin-feed-list", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("최근 피드 조회")
-                        .description("공개 범위와 관계없이 모든 피드를 최신순으로 한 페이지씩 돌려준다.")
+                        .description("공개 범위와 관계없이 모든 피드를 최신순으로 한 페이지씩 돌려준다. userId 를 주면 그 사용자의 피드(= 운동 기록)만 돌려준다.")
                         .queryParameters(
+                                ResourceDocumentation.parameterWithName("userId").description("작성자 ID. 생략하면 전체").optional(),
                                 ResourceDocumentation.parameterWithName("page").type(SimpleType.INTEGER).description("0 부터 시작하는 페이지 번호. 기본 0").optional(),
                                 ResourceDocumentation.parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수(1~100). 기본 20").optional())
                         .responseFields(

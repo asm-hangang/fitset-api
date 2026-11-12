@@ -63,6 +63,23 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("작성자로 거르면 그 사람의 피드만 200 으로 응답한다")
+    void getFeedsOfUser() throws Exception {
+        // given
+        Exercise bench = saveBenchPress();
+        UUID authorFeedId = saveBenchFeed(author, bench);
+        saveBenchFeed(viewer, bench);
+
+        // when & then
+        mockMvc.perform(get("/api/v1/admin/feeds")
+                        .param("userId", author.toString())
+                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(authorFeedId.toString()));
+    }
+
+    @Test
     @DisplayName("최근 댓글을 조회하면 최신순으로 200과 작성자를 응답한다")
     void getComments() throws Exception {
         // given

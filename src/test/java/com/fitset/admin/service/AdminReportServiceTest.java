@@ -82,7 +82,7 @@ class AdminReportServiceTest {
     class GetReports {
 
         private void reportsExist(ReportStatus status, List<Report> reports, boolean hasNext) {
-            given(reportRepository.findPageByStatus(eq(status), any()))
+            given(reportRepository.findPageByStatusAndTargetUserId(eq(status), eq(null), any()))
                     .willReturn(new SliceImpl<>(reports, PageRequest.of(0, 20), hasNext));
         }
 
@@ -91,7 +91,7 @@ class AdminReportServiceTest {
         void returnsEmptyWhenNoReport() {
             reportsExist(ReportStatus.RESOLVED, List.of(), false);
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.RESOLVED, PageQuery.of(0, 20));
+            ReportListResponse response = adminReportService.getReports(ReportStatus.RESOLVED, null, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -105,7 +105,7 @@ class AdminReportServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter)))
                     .willReturn(List.of(UserProfileFixture.profile(reporter, "신고자")));
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.RECEIVED, PageQuery.of(0, 20));
+            ReportListResponse response = adminReportService.getReports(ReportStatus.RECEIVED, null, PageQuery.of(0, 20));
 
             ReportListResponse.ReportResponse item = response.items().getFirst();
             assertThat(item.id()).isEqualTo(report.getId());
@@ -128,7 +128,7 @@ class AdminReportServiceTest {
             ReflectionTestUtils.setField(admin, "id", adminId);
             given(adminAccountRepository.findAllByIdIn(List.of(adminId))).willReturn(List.of(admin));
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.DISMISSED, PageQuery.of(0, 20));
+            ReportListResponse response = adminReportService.getReports(ReportStatus.DISMISSED, null, PageQuery.of(0, 20));
 
             ReportListResponse.ReportResponse item = response.items().getFirst();
             assertThat(item.handlerName()).isEqualTo(AdminAccountFixture.NAME);
@@ -143,7 +143,7 @@ class AdminReportServiceTest {
             reportsExist(null, List.of(report), false);
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter))).willReturn(List.of());
 
-            ReportListResponse response = adminReportService.getReports(null, PageQuery.of(0, 20));
+            ReportListResponse response = adminReportService.getReports(null, null, PageQuery.of(0, 20));
 
             assertThat(response.items().getFirst().reporterNickname()).isNull();
         }

@@ -37,8 +37,13 @@ public class AdminReportService {
     private final CommentWriter commentWriter;
 
     @Transactional(readOnly = true)
-    public ReportListResponse getReports(@Nullable ReportStatus status, PageQuery pageQuery) {
-        Slice<Report> reports = reportRepository.findPageByStatus(status, pageQuery.toPageRequest());
+    public ReportListResponse getReports(
+            @Nullable ReportStatus status,
+            @Nullable UUID targetUserId,
+            PageQuery pageQuery
+    ) {
+        Slice<Report> reports =
+                reportRepository.findPageByStatusAndTargetUserId(status, targetUserId, pageQuery.toPageRequest());
 
         List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
         List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
