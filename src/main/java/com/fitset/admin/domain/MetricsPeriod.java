@@ -29,6 +29,13 @@ public record MetricsPeriod(
         return new MetricsPeriod(today.minusDays(days - 1), today);
     }
 
+    public static MetricsPeriod between(LocalDate startDate, LocalDate endDate) {
+        if (startDate.isAfter(endDate) || ChronoUnit.DAYS.between(startDate, endDate) >= MAX_DAYS) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+        return new MetricsPeriod(startDate, endDate);
+    }
+
     public MetricsPeriod previous() {
         return new MetricsPeriod(startDate.minusDays(days()), startDate.minusDays(1));
     }
