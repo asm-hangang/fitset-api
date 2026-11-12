@@ -50,7 +50,7 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
                 .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"status":"%s"}""".formatted(status)));
+                        {"status":"%s","memo":"운동 후기라 기각"}""".formatted(status)));
     }
 
     private Report findReport(UUID reportId) {
@@ -93,6 +93,22 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("대상 사용자로 거르면 그 사람이 받은 신고만 200 으로 응답한다")
+    void getReportsOfTargetUser() throws Exception {
+        // given
+        UUID onAuthor = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
+        reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, otherReporter, otherReporter));
+
+        // when & then
+        mockMvc.perform(get("/api/v1/admin/reports")
+                        .param("targetUserId", author.toString())
+                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(onAuthor.toString()));
     }
 
     @Test
@@ -141,7 +157,7 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("기각하면 204 이고 대상은 남는다")
+    @DisplayName("기각하면 204 이고 대상은 남고 처리자·메모가 목록에 보인다")
     void dismissReport() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
@@ -153,6 +169,12 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
         // then
         assertThat(findReport(reportId).getStatus()).isEqualTo(ReportStatus.DISMISSED);
         assertThat(em.find(Feed.class, feedId)).isNotNull();
+        mockMvc.perform(get("/api/v1/admin/reports")
+                        .param("status", "DISMISSED")
+                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+                .andExpect(jsonPath("$.items[0].handlerName").value(AdminAccountFixture.NAME))
+                .andExpect(jsonPath("$.items[0].handleMemo").value("운동 후기라 기각"))
+                .andExpect(jsonPath("$.items[0].handledAt").isNotEmpty());
     }
 
     @Test

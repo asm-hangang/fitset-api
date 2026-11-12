@@ -5,7 +5,9 @@ import com.fitset.admin.dto.AdminLoginRequest;
 import com.fitset.admin.dto.AdminLoginResponse;
 import com.fitset.admin.dto.AdminMeResponse;
 import com.fitset.admin.repository.AdminAccountRepository;
+import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.security.JwtProvider;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,10 +22,10 @@ public class AdminAuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
 
-    @Transactional(readOnly = true)
+    @Transactional(noRollbackFor = FitsetClientErrorException.class)
     public AdminLoginResponse login(AdminLoginRequest request) {
         AdminAccount admin = adminAccountRepository.getByLoginId(request.loginId());
-        admin.verifyPassword(request.password(), passwordEncoder);
+        admin.login(request.password(), passwordEncoder, Instant.now());
 
         String accessToken = jwtProvider.createAdminAccessToken(admin.getId());
 

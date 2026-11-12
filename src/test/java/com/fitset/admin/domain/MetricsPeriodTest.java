@@ -96,4 +96,51 @@ class MetricsPeriodTest {
             assertThat(previous.endExclusive()).isEqualTo(period.startInclusive());
         }
     }
+
+    @Nested
+    @DisplayName("시작일과 끝날로 기간을 만들 때")
+    class Between {
+
+        @Test
+        @DisplayName("끝날을 포함해 KST 자정으로 끊는다")
+        void cutsAtKstMidnightIncludingEndDate() {
+            // when
+            MetricsPeriod period = MetricsPeriod.between(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"));
+
+            // then
+            assertThat(period.startInclusive()).isEqualTo(Instant.parse("2026-10-31T15:00:00Z"));
+            assertThat(period.endExclusive()).isEqualTo(Instant.parse("2026-11-30T15:00:00Z"));
+        }
+
+        @Test
+        @DisplayName("하루짜리 기간도 만든다")
+        void allowsSingleDay() {
+            // when
+            MetricsPeriod period = MetricsPeriod.between(LocalDate.parse("2026-11-12"), LocalDate.parse("2026-11-12"));
+
+            // then
+            assertThat(period.days()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("시작일이 끝날보다 늦으면 INVALID_REQUEST 예외가 발생한다")
+        void invalidWhenStartAfterEnd() {
+            assertThatThrownBy(() -> MetricsPeriod.between(LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-12")))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+
+        @Test
+        @DisplayName("180일까지는 만들고 181일이면 INVALID_REQUEST 예외가 발생한다")
+        void invalidWhenOverOneHundredEightyDays() {
+            LocalDate start = LocalDate.parse("2026-01-01");
+
+            assertThat(MetricsPeriod.between(start, start.plusDays(179)).days()).isEqualTo(180);
+            assertThatThrownBy(() -> MetricsPeriod.between(start, start.plusDays(180)))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
 }

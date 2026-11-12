@@ -5,6 +5,7 @@ import com.fitset.admin.dto.UpdateReportRequest;
 import com.fitset.admin.service.AdminReportService;
 import com.fitset.domain.report.ReportStatus;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.security.LoginAdmin;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -28,18 +29,20 @@ public class AdminReportController {
     @GetMapping("/api/v1/admin/reports")
     public ReportListResponse getReports(
             @RequestParam @Nullable ReportStatus status,
+            @RequestParam @Nullable UUID targetUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return adminReportService.getReports(status, PageQuery.of(page, limit));
+        return adminReportService.getReports(status, targetUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PatchMapping("/api/v1/admin/reports/{reportId}")
     public void updateReport(
+            @LoginAdmin UUID loginAdminId,
             @PathVariable UUID reportId,
             @Valid @RequestBody UpdateReportRequest request
     ) {
-        adminReportService.updateReport(reportId, request);
+        adminReportService.updateReport(loginAdminId, reportId, request);
     }
 }

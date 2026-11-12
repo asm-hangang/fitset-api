@@ -20,8 +20,8 @@ class ReportRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    @DisplayName("상태로 신고 페이지를 조회할 때")
-    class FindPageByStatus {
+    @DisplayName("상태·대상 사용자로 신고 페이지를 조회할 때")
+    class FindPageByStatusAndTargetUserId {
 
         @Test
         @DisplayName("상태를 고르지 않으면 모두 최신순으로 준다")
@@ -29,7 +29,7 @@ class ReportRepositoryTest extends RepositoryTestSupport {
             UUID older = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
             UUID newer = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RESOLVED);
 
-            assertThat(reportRepository.findPageByStatus(null, PageRequest.of(0, 20)).getContent())
+            assertThat(reportRepository.findPageByStatusAndTargetUserId(null, null, PageRequest.of(0, 20)).getContent())
                     .extracting(Report::getId)
                     .containsExactly(newer, older);
         }
@@ -40,9 +40,22 @@ class ReportRepositoryTest extends RepositoryTestSupport {
             UUID received = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
             reportOf(feedId, ReportTargetType.FEED, ReportStatus.DISMISSED);
 
-            assertThat(reportRepository.findPageByStatus(ReportStatus.RECEIVED, PageRequest.of(0, 20)).getContent())
+            assertThat(reportRepository.findPageByStatusAndTargetUserId(ReportStatus.RECEIVED, null, PageRequest.of(0, 20)).getContent())
                     .extracting(Report::getId)
                     .containsExactly(received);
+        }
+
+        @Test
+        @DisplayName("대상 사용자를 고르면 그 사람이 받은 신고만 준다")
+        void returnsOnlyReportsOnSelectedTargetUser() {
+            UUID targetUserId = UUID.randomUUID();
+            UUID onTarget = reportRepository.save(ReportFixture.report(
+                    UUID.randomUUID(), ReportTargetType.USER, targetUserId, targetUserId)).getId();
+            reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
+
+            assertThat(reportRepository.findPageByStatusAndTargetUserId(null, targetUserId, PageRequest.of(0, 20)).getContent())
+                    .extracting(Report::getId)
+                    .containsExactly(onTarget);
         }
     }
 

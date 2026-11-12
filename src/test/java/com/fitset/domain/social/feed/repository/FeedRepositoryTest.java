@@ -128,9 +128,20 @@ class FeedRepositoryTest extends RepositoryTestSupport {
             UUID older = feedOf(friend, FeedVisibility.PUBLIC);
             UUID newer = feedOf(stranger, FeedVisibility.PRIVATE);
 
-            assertThat(feedRepository.findLatestPage(PageRequest.of(0, 20)).getContent())
+            assertThat(feedRepository.findLatestPage(null, PageRequest.of(0, 20)).getContent())
                     .extracting(Feed::getId)
                     .containsExactly(newer, older);
+        }
+
+        @Test
+        @DisplayName("작성자를 고르면 그 사람의 피드만 준다")
+        void returnsOnlyFeedsOfSelectedUser() {
+            UUID friendFeed = feedOf(friend, FeedVisibility.PRIVATE);
+            feedOf(stranger, FeedVisibility.PUBLIC);
+
+            assertThat(feedRepository.findLatestPage(friend, PageRequest.of(0, 20)).getContent())
+                    .extracting(Feed::getId)
+                    .containsExactly(friendFeed);
         }
     }
 }

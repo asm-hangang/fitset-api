@@ -16,9 +16,14 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
 
     @Query("""
             select r from Report r
-            where :status is null or r.status = :status
+            where (:status is null or r.status = :status)
+              and (:targetUserId is null or r.targetUserId = :targetUserId)
             order by r.createdAt desc, r.id desc""")
-    Slice<Report> findPageByStatus(@Param("status") @Nullable ReportStatus status, Pageable pageable);
+    Slice<Report> findPageByStatusAndTargetUserId(
+            @Param("status") @Nullable ReportStatus status,
+            @Param("targetUserId") @Nullable UUID targetUserId,
+            Pageable pageable
+    );
 
     default Report getById(UUID id) {
         return findById(id)

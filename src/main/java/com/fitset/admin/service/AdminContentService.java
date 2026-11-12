@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,8 +53,8 @@ public class AdminContentService {
     private final CommentWriter commentWriter;
 
     @Transactional(readOnly = true)
-    public FeedListResponse getFeeds(PageQuery pageQuery) {
-        Slice<Feed> feeds = feedRepository.findLatestPage(pageQuery.toPageRequest());
+    public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
+        Slice<Feed> feeds = feedRepository.findLatestPage(userId, pageQuery.toPageRequest());
 
         List<UUID> workoutIds = feeds.getContent().stream().map(Feed::getWorkoutId).toList();
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);

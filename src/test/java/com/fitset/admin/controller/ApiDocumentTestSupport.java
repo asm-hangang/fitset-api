@@ -8,6 +8,7 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.FitsetApplication;
+import com.fitset.admin.service.AdminAccessLogService;
 import com.fitset.admin.service.AdminAppConfigService;
 import com.fitset.admin.service.AdminAppMetricsService;
 import com.fitset.admin.service.AdminAuthService;
@@ -50,6 +51,8 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected AdminAuthService adminAuthService;
+    @MockitoBean
+    protected AdminAccessLogService adminAccessLogService;
     @MockitoBean
     protected AdminAppConfigService adminAppConfigService;
     @MockitoBean
