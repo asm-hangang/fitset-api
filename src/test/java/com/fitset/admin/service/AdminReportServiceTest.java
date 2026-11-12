@@ -9,8 +9,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.admin.domain.AdminAccount;
 import com.fitset.admin.dto.ReportListResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
+import com.fitset.admin.repository.AdminAccountRepository;
 import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
@@ -22,6 +24,7 @@ import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.service.FeedWriter;
 import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -53,6 +56,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class AdminReportServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS) ReportRepository reportRepository;
+    @Mock AdminAccountRepository adminAccountRepository;
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
@@ -64,6 +68,7 @@ class AdminReportServiceTest {
     private final UUID anotherReporter = UUID.randomUUID();
     private final UUID targetUser = UUID.randomUUID();
     private final UUID targetId = UUID.randomUUID();
+    private final UUID adminId = UUID.randomUUID();
 
     private Report reportOf(UUID reporterId, ReportTargetType targetType) {
         Report report = ReportFixture.report(reporterId, targetType, targetId, targetUser);
@@ -114,6 +119,24 @@ class AdminReportServiceTest {
         }
 
         @Test
+        @DisplayName("처리된 신고에는 처리한 관리자 이름이 붙는다")
+        void attachesHandlerName() {
+            Report report = reportOf(reporter, ReportTargetType.FEED);
+            report.handle(ReportStatus.DISMISSED, adminId, "운동 후기", Instant.now());
+            reportsExist(ReportStatus.DISMISSED, List.of(report), false);
+            AdminAccount admin = AdminAccountFixture.admin();
+            ReflectionTestUtils.setField(admin, "id", adminId);
+            given(adminAccountRepository.findAllByIdIn(List.of(adminId))).willReturn(List.of(admin));
+
+            ReportListResponse response = adminReportService.getReports(ReportStatus.DISMISSED, PageQuery.of(0, 20));
+
+            ReportListResponse.ReportResponse item = response.items().getFirst();
+            assertThat(item.handlerName()).isEqualTo(AdminAccountFixture.NAME);
+            assertThat(item.handleMemo()).isEqualTo("운동 후기");
+            assertThat(item.handledAt()).isNotNull();
+        }
+
+        @Test
         @DisplayName("신고자 프로필이 없으면 닉네임은 비어 있다")
         void emptyNicknameWhenReporterProfileMissing() {
             Report report = reportOf(reporter, ReportTargetType.FEED);
@@ -143,7 +166,7 @@ class AdminReportServiceTest {
         }
 
         private void handle(Report report, ReportStatus status) {
-            adminReportService.updateReport(report.getId(), new UpdateReportRequest(status));
+            adminReportService.updateReport(adminId, report.getId(), new UpdateReportRequest(status, null));
         }
 
         @Test
@@ -153,7 +176,7 @@ class AdminReportServiceTest {
             given(reportRepository.findById(unknownId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminReportService.updateReport(
-                    unknownId, new UpdateReportRequest(ReportStatus.RESOLVED)))
+                    adminId, unknownId, new UpdateReportRequest(ReportStatus.RESOLVED, null)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_NOT_FOUND);
@@ -163,7 +186,7 @@ class AdminReportServiceTest {
         @DisplayName("이미 처리된 신고면 REPORT_ALREADY_HANDLED 예외가 발생한다")
         void alreadyHandledWhenHandled() {
             Report report = receivedReport(reporter, ReportTargetType.FEED);
-            report.handle(ReportStatus.DISMISSED);
+            report.handle(ReportStatus.DISMISSED, adminId, null, Instant.now());
 
             assertThatThrownBy(() -> handle(report, ReportStatus.RESOLVED))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -185,16 +208,19 @@ class AdminReportServiceTest {
         }
 
         @Test
-        @DisplayName("같은 대상의 접수 신고를 모두 같은 상태로 바꾼다")
+        @DisplayName("같은 대상의 접수 신고를 모두 같은 상태·처리자·메모로 바꾼다")
         void updatesAllReceivedReportsOfSameTarget() {
             Report report = receivedReport(reporter, ReportTargetType.USER);
             Report sameTargetReport = ReportFixture.report(anotherReporter, ReportTargetType.USER, targetId, targetUser);
             receivedReportsOfSameTarget(ReportTargetType.USER, List.of(report, sameTargetReport));
 
-            handle(report, ReportStatus.DISMISSED);
+            adminReportService.updateReport(
+                    adminId, report.getId(), new UpdateReportRequest(ReportStatus.DISMISSED, "운동 후기"));
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.DISMISSED);
             assertThat(sameTargetReport.getStatus()).isEqualTo(ReportStatus.DISMISSED);
+            assertThat(sameTargetReport.getHandledBy()).isEqualTo(adminId);
+            assertThat(sameTargetReport.getHandleMemo()).isEqualTo("운동 후기");
         }
 
         @Test

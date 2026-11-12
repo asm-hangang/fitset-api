@@ -1,7 +1,9 @@
 package com.fitset.admin.service;
 
+import com.fitset.admin.domain.AdminAccount;
 import com.fitset.admin.dto.ReportListResponse;
 import com.fitset.admin.dto.UpdateReportRequest;
+import com.fitset.admin.repository.AdminAccountRepository;
 import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
@@ -14,6 +16,7 @@ import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminReportService {
 
     private final ReportRepository reportRepository;
+    private final AdminAccountRepository adminAccountRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
@@ -39,18 +43,27 @@ public class AdminReportService {
         List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
         List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 
-        return ReportListResponse.of(reports, reporterProfiles);
+        List<UUID> handlerIds = reports.getContent().stream()
+                .map(Report::getHandledBy)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        List<AdminAccount> handlers = adminAccountRepository.findAllByIdIn(handlerIds);
+
+        return ReportListResponse.of(reports, reporterProfiles, handlers);
     }
 
     @Transactional
-    public void updateReport(UUID reportId, UpdateReportRequest request) {
+    public void updateReport(UUID loginAdminId, UUID reportId, UpdateReportRequest request) {
         Report report = reportRepository.getById(reportId);
         report.verifyReceived();
 
         List<Report> sameTargetReports = reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
                 report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED);
 
-        sameTargetReports.forEach(sameTargetReport -> sameTargetReport.handle(request.status()));
+        Instant now = Instant.now();
+        sameTargetReports.forEach(sameTargetReport ->
+                sameTargetReport.handle(request.status(), loginAdminId, request.memo(), now));
         if (request.status() == ReportStatus.RESOLVED) {
             deleteTargetOf(report);
         }
