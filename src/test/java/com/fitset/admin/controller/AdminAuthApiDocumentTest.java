@@ -39,7 +39,7 @@ class AdminAuthApiDocumentTest extends ApiDocumentTestSupport {
                 .andDo(document("admin-auth-login", ResourceSnippetParameters.builder()
                         .tag(TAG)
                         .summary("관리자 로그인")
-                        .description("관리자 아이디·비밀번호를 확인해 관리자 토큰을 발급한다. 관리자 토큰은 /api/v1/admin/** 에서만 통하고, 앱 API 에서는 거부된다. 리프레시 토큰은 없다.")
+                        .description("관리자 아이디·비밀번호를 확인해 관리자 토큰을 발급한다. 관리자 토큰은 /api/v1/admin/** 에서만 통하고, 앱 API 에서는 거부된다. 리프레시 토큰은 없다. 비밀번호를 5번 연속 틀리면 30분 동안 잠겨 맞는 비밀번호에도 401 ADMIN_LOGIN_LOCKED 를 응답한다.")
                         .requestFields(
                                 fieldWithPath("loginId").type(STRING).description("관리자 아이디. 필수"),
                                 fieldWithPath("password").type(STRING).description("비밀번호. 필수"))
