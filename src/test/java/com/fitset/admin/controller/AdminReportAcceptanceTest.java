@@ -96,6 +96,22 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("대상 사용자로 거르면 그 사람이 받은 신고만 200 으로 응답한다")
+    void getReportsOfTargetUser() throws Exception {
+        // given
+        UUID onAuthor = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
+        reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, otherReporter, otherReporter));
+
+        // when & then
+        mockMvc.perform(get("/api/v1/admin/reports")
+                        .param("targetUserId", author.toString())
+                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(onAuthor.toString()));
+    }
+
+    @Test
     @DisplayName("앱 사용자 토큰이면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithUserToken() throws Exception {
         mockMvc.perform(get("/api/v1/admin/reports")

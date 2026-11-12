@@ -30,11 +30,12 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
 
     private static final String TAG = "관리자 신고";
     private static final UUID REPORT_ID = UUID.fromString("0199a1b2-0000-7000-8000-0000000000e1");
+    private static final UUID TARGET_USER_ID = UUID.fromString("0199a1b2-0000-7000-8000-000000000003");
 
     @Test
     @DisplayName("관리자 신고 목록 조회")
     void getReports() throws Exception {
-        given(adminReportService.getReports(ReportStatus.RESOLVED, PageQuery.of(0, 20)))
+        given(adminReportService.getReports(ReportStatus.RESOLVED, TARGET_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new ReportListResponse(List.of(
                 new ReportListResponse.ReportResponse(
                         REPORT_ID,
@@ -42,7 +43,7 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
                         "김진호",
                         ReportTargetType.COMMENT,
                         UUID.fromString("0199a1b2-0000-7000-8000-0000000000c1"),
-                        UUID.fromString("0199a1b2-0000-7000-8000-000000000003"),
+                        TARGET_USER_ID,
                         "이주한",
                         null,
                         "광고 링크 도배",
@@ -57,6 +58,7 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
 
         mockMvc.perform(get("/api/v1/admin/reports")
                         .param("status", "RESOLVED")
+                        .param("targetUserId", TARGET_USER_ID.toString())
                         .param("page", "0")
                         .param("limit", "20")
                         .header(HttpHeaders.AUTHORIZATION, adminBearer()))
@@ -67,6 +69,7 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
                         .description("신고를 최신순으로 한 페이지씩 돌려준다. 대상 작성자·제목·본문은 신고 순간의 스냅샷이다.")
                         .queryParameters(
                                 ResourceDocumentation.parameterWithName("status").description("신고 상태(RECEIVED·RESOLVED·DISMISSED). 생략하면 전체").optional(),
+                                ResourceDocumentation.parameterWithName("targetUserId").description("이 사용자가 받은 신고만(신고된 글·댓글의 작성자이거나 신고된 사용자). 생략하면 전체").optional(),
                                 ResourceDocumentation.parameterWithName("page").type(SimpleType.INTEGER).description("0 부터 시작하는 페이지 번호. 기본 0").optional(),
                                 ResourceDocumentation.parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수(1~100). 기본 20").optional())
                         .responseFields(

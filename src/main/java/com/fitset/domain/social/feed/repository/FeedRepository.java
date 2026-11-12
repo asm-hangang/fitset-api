@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -55,8 +56,9 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
 
     @Query("""
             select f from Feed f
+            where :userId is null or f.userId = :userId
             order by f.createdAt desc, f.id desc""")
-    Slice<Feed> findLatestPage(Pageable pageable);
+    Slice<Feed> findLatestPage(@Param("userId") @Nullable UUID userId, Pageable pageable);
 
     default Feed getById(UUID id) {
         return findById(id)
