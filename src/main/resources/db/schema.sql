@@ -398,10 +398,11 @@ CREATE TABLE IF NOT EXISTS workout_heart_rate (
 --   created_at 단독 인덱스는 두지 않는다. 있으면 옵티마이저가 LIMIT 를 보고 홈 피드를 그 인덱스 역순 스캔으로 풀어,
 --   팔로잉의 글이 오래됐으면 맞는 글이 나올 때까지 피드 전체를 읽는다. 관리자 피드 목록(전체 최신순)은 정렬을 감수한다.
 -- like_count·comment_count: 좋아요·댓글 수. 요청마다 COUNT 하지 않도록 둔다(카운터 write-back).
---   좋아요·댓글 행은 그대로 바로 저장하고, 커밋 뒤 개수 증감만 Redis 에 쌓는다(feed-reaction:{delta}:pending). CronJob 이 1분마다 이 컬럼에 더한다.
---   읽을 때는 컬럼 + 아직 반영 안 된 증감. 요청마다 이 행을 고치지 않으니 인기 피드에 좋아요가 몰려도 행 잠금을 기다리지 않는다.
+--   좋아요·댓글 행은 그대로 바로 저장하고, 커밋 뒤 Redis 의 수(feed-reaction:count:{feedId}, 없으면 이 컬럼 값에서 시작)를 올리고 내린다.
+--   CronJob 이 1분마다 수가 바뀐 피드의 Redis 값으로 이 컬럼을 덮어쓴다. 덮어쓰기라 같은 반영을 두 번 해도 값이 같다.
+--   읽을 때는 Redis 의 수, 없으면 이 컬럼. 요청마다 이 행을 고치지 않으니 인기 피드에 좋아요가 몰려도 행 잠금을 기다리지 않는다.
 --   JPA 는 이 두 컬럼을 쓰지 않는다(insertable·updatable false) — 반영·보정 쿼리만 고친다.
---   하루 한 번 반응이 있던 피드(feed-reaction:{delta}:touched)를 원본(feed_like·feed_comment)으로 다시 세어 맞춘다.
+--   하루 한 번 반응이 있던 피드(feed-reaction:touched)를 원본(feed_like·feed_comment)으로 다시 세어 맞춘다.
 CREATE TABLE IF NOT EXISTS feed (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
@@ -419,17 +420,6 @@ CREATE TABLE IF NOT EXISTS feed (
     KEY idx_feed_user_created_visibility (user_id, created_at, visibility),
     CONSTRAINT fk_feed_user   FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_feed_workout FOREIGN KEY (workout_id) REFERENCES workout_history (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
-
--- feed_reaction_flush: 반응 수 반영 묶음을 한 번만 더하기 위한 멱등 키. 반영 트랜잭션에서 batch_id 를 함께 넣어,
---   커밋 뒤 Redis 정리가 실패해 같은 묶음을 다시 반영하려 하면 건너뛴다. 하루 지난 행은 보정 때 지운다.
-CREATE TABLE IF NOT EXISTS feed_reaction_flush (
-    id         BINARY(16)   NOT NULL,
-    batch_id   BINARY(16)   NOT NULL,
-    created_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_feed_reaction_flush_batch (batch_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS feed_comment (

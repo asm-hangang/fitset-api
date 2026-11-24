@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 public record FeedReactionCounts(Map<UUID, FeedReactionCount> countByFeedId) {
 
@@ -13,12 +14,8 @@ public record FeedReactionCounts(Map<UUID, FeedReactionCount> countByFeedId) {
         countByFeedId = Map.copyOf(countByFeedId);
     }
 
-    public static FeedReactionCounts of(List<FeedReactionCount> persisted, List<FeedReactionCount> pending) {
-        Map<UUID, FeedReactionCount> pendingByFeedId = pending.stream().collect(toMap(FeedReactionCount::feedId, identity()));
-        return new FeedReactionCounts(persisted.stream()
-                .map(count -> pendingByFeedId.containsKey(count.feedId())
-                        ? count.plus(pendingByFeedId.get(count.feedId()))
-                        : count)
+    public static FeedReactionCounts of(List<FeedReactionCount> cached, List<FeedReactionCount> persisted) {
+        return new FeedReactionCounts(Stream.concat(cached.stream(), persisted.stream())
                 .collect(toMap(FeedReactionCount::feedId, identity())));
     }
 

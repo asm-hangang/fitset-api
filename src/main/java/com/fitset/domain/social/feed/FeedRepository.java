@@ -82,17 +82,6 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     List<FeedReactionCount> findReactionCountsByIdIn(@Param("ids") Collection<UUID> ids);
 
     @Modifying
-    @Query("""
-            update Feed f
-            set f.likeCount = f.likeCount + :likeDelta, f.commentCount = f.commentCount + :commentDelta
-            where f.id = :id""")
-    void addReactionCounts(
-            @Param("id") UUID id,
-            @Param("likeDelta") long likeDelta,
-            @Param("commentDelta") long commentDelta
-    );
-
-    @Modifying
     @Query("update Feed f set f.likeCount = :likeCount, f.commentCount = :commentCount where f.id = :id")
     void updateReactionCounts(
             @Param("id") UUID id,

@@ -7,8 +7,4 @@ public record FeedReactionCount(
         long likeCount,
         long commentCount
 ) {
-
-    public FeedReactionCount plus(FeedReactionCount delta) {
-        return new FeedReactionCount(feedId, likeCount + delta.likeCount(), commentCount + delta.commentCount());
-    }
 }

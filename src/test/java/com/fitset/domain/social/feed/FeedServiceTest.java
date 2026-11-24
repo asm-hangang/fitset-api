@@ -28,7 +28,7 @@ import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCount;
-import com.fitset.domain.social.feed.reaction.FeedReactionDeltaRedisRepository;
+import com.fitset.domain.social.feed.reaction.FeedReactionCountRedisRepository;
 import com.fitset.domain.social.feed.timeline.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.timeline.FeedTimelineRedisRepository;
 import com.fitset.domain.social.feed.timeline.TimelineEntry;
@@ -89,7 +89,7 @@ class FeedServiceTest {
     @Mock FeedTimelineRedisRepository feedTimelineRedisRepository;
     @Mock FeedCardRedisRepository feedCardRedisRepository;
     @Mock FeedAuthorRedisRepository feedAuthorRedisRepository;
-    @Mock FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
+    @Mock FeedReactionCountRedisRepository feedReactionCountRedisRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;

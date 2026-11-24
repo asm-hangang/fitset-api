@@ -41,10 +41,7 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     StringRedisTemplate redisTemplate;
 
     @Autowired
-    FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
-
-    @Autowired
-    FeedReactionFlushRepository feedReactionFlushRepository;
+    FeedReactionCountRedisRepository feedReactionCountRedisRepository;
 
     private final UUID author = UUID.randomUUID();
     private final UUID fan = UUID.randomUUID();
@@ -54,8 +51,8 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @BeforeEach
     void seed() {
-        redisTemplate.delete(List.of("feed-reaction:{delta}:pending", "feed-reaction:{delta}:flushing",
-                "feed-reaction:{delta}:touched", "feed-reaction:{delta}:lock"));
+        redisTemplate.delete(List.of("feed-reaction:{dirty}:pending", "feed-reaction:{dirty}:flushing",
+                "feed-reaction:touched", "feed-reaction:lock"));
         userProfileRepository.save(UserProfileFixture.profile(author, "작성자"));
         userProfileRepository.save(UserProfileFixture.profile(fan, "팬이에요"));
         userProfileRepository.save(UserProfileFixture.profile(other, "다른팬"));
@@ -109,12 +106,12 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("Redis 의 증감을 잃어도 보정하면 원본 좋아요 수로 돌아온다")
-    void reconcileRecoversLostDeltas() throws Exception {
+    @DisplayName("Redis 의 수를 잃어도 보정하면 원본 좋아요 수로 돌아온다")
+    void reconcileRecoversLostCounts() throws Exception {
         // given
         like(fan);
         like(other);
-        redisTemplate.delete("feed-reaction:{delta}:pending");
+        redisTemplate.delete("feed-reaction:count:" + feedId);
         assertLikeCount(0);
 
         // when
@@ -126,22 +123,20 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     }
 
     @Test
-    @DisplayName("반영은 커밋됐는데 Redis 정리만 실패했으면, 다음 반영이 같은 묶음을 알아보고 다시 더하지 않는다")
-    void flushIsAppliedOnlyOnceAfterCleanupFailure() throws Exception {
+    @DisplayName("지난 반영의 Redis 정리가 안 됐어도, 다음 반영이 남은 피드를 지금 수로 다시 덮어써 수가 두 번 더해지지 않는다")
+    void flushIsIdempotentAfterCleanupFailure() throws Exception {
         // given
         like(fan);
-        FeedReactionFlushBatch batch = feedReactionDeltaRedisRepository.startFlush(UUID.randomUUID()).orElseThrow();
-        transactionTemplate.executeWithoutResult(status -> {
-            feedReactionFlushRepository.save(new FeedReactionFlush(batch.batchId()));
-            batch.deltas().forEach(delta -> feedRepository.addReactionCounts(delta.feedId(), delta.likeCount(), delta.commentCount()));
-        });
+        feedReactionCountRedisRepository.startFlush().forEach(count -> transactionTemplate.executeWithoutResult(status ->
+                feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount())));
+        like(other);
 
         // when
         mockMvc.perform(post("/internal/v1/feed-reaction-count-flushes")).andExpect(status().isNoContent());
 
         // then
-        assertThat(persistedLikeCount()).isEqualTo(1);
-        assertLikeCount(1);
+        assertThat(persistedLikeCount()).isEqualTo(2);
+        assertLikeCount(2);
     }
 
     @Test
