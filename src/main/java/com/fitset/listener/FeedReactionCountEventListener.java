@@ -1,7 +1,7 @@
 package com.fitset.listener;
 
-import com.fitset.domain.social.feed.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.FeedReactionCountsFlushedEvent;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.reaction.FeedReactionCountsFlushedEvent;
 import com.fitset.domain.social.feed.reaction.FeedReactionCountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -10,12 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedFanOutOutbox;
 import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.feed.TimelineEntry;
-import com.fitset.domain.social.feed.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.fixture.social.FeedFixture;

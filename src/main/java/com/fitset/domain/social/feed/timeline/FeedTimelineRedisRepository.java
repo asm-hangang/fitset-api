@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed;
+package com.fitset.domain.social.feed.timeline;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;

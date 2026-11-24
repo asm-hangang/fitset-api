@@ -1,5 +1,7 @@
 package com.fitset.domain.social.feed;
 
+import com.fitset.domain.social.feed.reaction.FeedReactionCount;
+import com.fitset.domain.social.feed.timeline.TimelineEntry;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.Collection;
@@ -29,7 +31,7 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     );
 
     @Query("""
-            select new com.fitset.domain.social.feed.TimelineEntry(f.id, f.createdAt) from Feed f
+            select new com.fitset.domain.social.feed.timeline.TimelineEntry(f.id, f.createdAt) from Feed f
             where f.userId in :authorIds
               and (f.userId = :userId or f.sharing.visibility in :visibilities)
             order by f.createdAt desc, f.id desc""")
@@ -74,7 +76,7 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     Optional<Feed> findByWorkoutId(UUID workoutId);
 
     @Query("""
-            select new com.fitset.domain.social.feed.FeedReactionCount(f.id, f.likeCount, f.commentCount)
+            select new com.fitset.domain.social.feed.reaction.FeedReactionCount(f.id, f.likeCount, f.commentCount)
             from Feed f
             where f.id in :ids""")
     List<FeedReactionCount> findReactionCountsByIdIn(@Param("ids") Collection<UUID> ids);

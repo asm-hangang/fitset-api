@@ -6,7 +6,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.social.feed.FeedAuthor;
 import com.fitset.domain.social.feed.FeedCard;
-import com.fitset.domain.social.feed.FeedReactionCounts;
+import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.social.feed.FeedWorkoutCard;
 import java.math.BigDecimal;

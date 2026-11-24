@@ -11,10 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.api.AcceptanceTestSupport;
 import com.fitset.domain.auth.account.AccountService;
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.social.feed.FeedReactionFlush;
-import com.fitset.domain.social.feed.FeedReactionFlushBatch;
-import com.fitset.domain.social.feed.FeedReactionDeltaRedisRepository;
-import com.fitset.domain.social.feed.FeedReactionFlushRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;

@@ -21,7 +21,7 @@ import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedSharing;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.social.feed.FeedLikeRepository;
-import com.fitset.domain.social.feed.FeedReactionDeltaRedisRepository;
+import com.fitset.domain.social.feed.reaction.FeedReactionDeltaRedisRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.training.workout.Workout;
 import com.fitset.domain.training.workout.WorkoutExerciseSet;

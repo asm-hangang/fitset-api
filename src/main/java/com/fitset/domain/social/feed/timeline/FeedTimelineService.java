@@ -1,11 +1,7 @@
 package com.fitset.domain.social.feed.timeline;
 
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedFanOutOutbox;
-import com.fitset.domain.social.feed.TimelineEntry;
-import com.fitset.domain.social.feed.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.global.infra.sqs.FeedFanOutQueue;
 import java.time.Duration;

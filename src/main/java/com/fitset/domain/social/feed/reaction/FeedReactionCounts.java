@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed;
+package com.fitset.domain.social.feed.reaction;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
