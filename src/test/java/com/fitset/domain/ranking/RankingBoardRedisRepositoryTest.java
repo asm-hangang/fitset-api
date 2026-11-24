@@ -121,24 +121,35 @@ class RankingBoardRedisRepositoryTest {
 
     @Nested
     @DisplayName("한 사용자를 반영할 때")
-    class SaveIfExists {
+    class Save {
 
         @Test
         @DisplayName("점수를 바꾸거나, 점수가 없으면 보드에서 뺀다")
         void updatesOrRemoves() {
-            rankingBoardRedisRepository.saveIfExists(BOARD, window, tiedLarger, 1000L);
-            rankingBoardRedisRepository.saveIfExists(BOARD, window, first, null);
+            rankingBoardRedisRepository.save(BOARD, window, tiedLarger, 1000L);
+            rankingBoardRedisRepository.save(BOARD, window, first, null);
 
             assertThat(pageOf(RankingAudience.everyone(), 0, 10).items())
                     .containsExactly(new RankingEntry(tiedLarger, 1000L), new RankingEntry(tiedSmaller, 500L));
         }
 
         @Test
-        @DisplayName("보드가 아직 없으면 만들지 않는다")
-        void skipsMissingBoard() {
+        @DisplayName("보드가 아직 없으면 그 사용자로 보드를 시작하고, 기간이 끝나고 하루 뒤 사라진다")
+        void startsMissingBoardWithExpiry() {
             rankingBoardRedisRepository.replaceAll(BOARD, window, List.of());
 
-            rankingBoardRedisRepository.saveIfExists(BOARD, window, first, 900L);
+            rankingBoardRedisRepository.save(BOARD, window, first, 900L);
+
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).items()).containsExactly(new RankingEntry(first, 900L));
+            assertThat(redisTemplate.getExpire(BOARD.keyOf(window))).isPositive();
+        }
+
+        @Test
+        @DisplayName("보드가 아직 없으면 점수가 없는 사용자를 빼도 보드가 생기지 않는다")
+        void removingFromMissingBoardCreatesNothing() {
+            rankingBoardRedisRepository.replaceAll(BOARD, window, List.of());
+
+            rankingBoardRedisRepository.save(BOARD, window, first, null);
 
             assertThat(redisTemplate.hasKey(BOARD.keyOf(window))).isFalse();
         }

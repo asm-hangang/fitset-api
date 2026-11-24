@@ -335,8 +335,8 @@ class RankingServiceTest {
 
             rankingService.updateBoards(userId);
 
-            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
-            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
+            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
+            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
         }
 
         @Test
@@ -346,8 +346,8 @@ class RankingServiceTest {
 
             rankingService.updateBoards(userId);
 
-            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
-            then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));
+            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
+            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));
         }
     }
 
