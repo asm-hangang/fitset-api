@@ -16,7 +16,7 @@ import com.fitset.domain.auth.token.TokenService;
 import com.fitset.domain.exercise.ExerciseService;
 import com.fitset.domain.notification.NotificationService;
 import com.fitset.domain.notification.push.PushService;
-import com.fitset.domain.ranking.service.RankingService;
+import com.fitset.domain.ranking.RankingService;
 import com.fitset.domain.report.ReportService;
 import com.fitset.domain.social.block.BlockService;
 import com.fitset.domain.social.comment.CommentService;

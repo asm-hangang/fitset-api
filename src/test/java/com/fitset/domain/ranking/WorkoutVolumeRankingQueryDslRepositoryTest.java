@@ -1,12 +1,9 @@
-package com.fitset.domain.ranking.repository;
+package com.fitset.domain.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.ranking.domain.RankingAudience;
-import com.fitset.domain.ranking.domain.RankingWindow;
-import com.fitset.domain.ranking.domain.UserVolume;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.workout.WorkoutFixture;
 import com.fitset.global.common.PageQuery;

@@ -1,21 +1,9 @@
-package com.fitset.domain.ranking.service;
+package com.fitset.domain.ranking;
 
 import com.fitset.api.dto.MyWorkoutDurationRankResponse;
 import com.fitset.api.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.api.dto.WorkoutDurationRankingResponse;
 import com.fitset.api.dto.WorkoutVolumeRankingResponse;
-import com.fitset.domain.ranking.domain.RankingAudience;
-import com.fitset.domain.ranking.domain.RankingBoard;
-import com.fitset.domain.ranking.domain.RankingEntry;
-import com.fitset.domain.ranking.domain.RankingPeriod;
-import com.fitset.domain.ranking.domain.RankingScope;
-import com.fitset.domain.ranking.domain.RankingStanding;
-import com.fitset.domain.ranking.domain.RankingWindow;
-import com.fitset.domain.ranking.domain.UserDuration;
-import com.fitset.domain.ranking.domain.UserVolume;
-import com.fitset.domain.ranking.repository.RankingBoardRedisRepository;
-import com.fitset.domain.ranking.repository.WorkoutDurationRankingQueryDslRepository;
-import com.fitset.domain.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;

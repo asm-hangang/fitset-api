@@ -1,4 +1,4 @@
-package com.fitset.domain.ranking.service;
+package com.fitset.domain.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -13,12 +13,6 @@ import com.fitset.domain.auth.account.AccountService;
 import com.fitset.domain.exercise.EquipmentCategory;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.ranking.domain.RankingAudience;
-import com.fitset.domain.ranking.domain.RankingBoard;
-import com.fitset.domain.ranking.domain.RankingPeriod;
-import com.fitset.domain.ranking.domain.RankingStanding;
-import com.fitset.domain.ranking.domain.RankingWindow;
-import com.fitset.domain.ranking.repository.RankingBoardRedisRepository;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;

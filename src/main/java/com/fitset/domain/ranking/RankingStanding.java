@@ -1,4 +1,4 @@
-package com.fitset.domain.ranking.domain;
+package com.fitset.domain.ranking;
 
 import java.util.List;
 import java.util.UUID;

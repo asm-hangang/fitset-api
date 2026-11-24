@@ -1,13 +1,7 @@
-package com.fitset.domain.ranking.repository;
+package com.fitset.domain.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.ranking.domain.RankingAudience;
-import com.fitset.domain.ranking.domain.RankingBoard;
-import com.fitset.domain.ranking.domain.RankingEntry;
-import com.fitset.domain.ranking.domain.RankingPeriod;
-import com.fitset.domain.ranking.domain.RankingStanding;
-import com.fitset.domain.ranking.domain.RankingWindow;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.common.PaginationResponse;
 import com.fitset.global.config.RedisTestContainerConfig;

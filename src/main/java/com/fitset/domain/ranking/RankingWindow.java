@@ -1,4 +1,4 @@
-package com.fitset.domain.ranking.domain;
+package com.fitset.domain.ranking;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
