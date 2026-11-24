@@ -4,7 +4,6 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
-import com.fitset.domain.social.block.Block;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
@@ -61,7 +60,7 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public UserListResponse getUsers(UUID loginUserId, String nickname, PageQuery pageQuery) {
-        List<UUID> unreachableUserIds = unreachableUserIdsOf(loginUserId);
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
@@ -74,7 +73,7 @@ public class MemberService {
     @Transactional(readOnly = true)
     public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> unreachableUserIds = unreachableUserIdsOf(loginUserId);
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Set<UUID> excludedUserIds = Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());
@@ -104,11 +103,5 @@ public class MemberService {
 
         eventPublisher.publishEvent(new FeedChangedEvent(feedIds));
         withdrawnReactions.forEach(eventPublisher::publishEvent);
-    }
-
-    private List<UUID> unreachableUserIdsOf(UUID loginUserId) {
-        List<Block> blocks = blockRepository.findAllByBlockerIdOrBlockedId(loginUserId, loginUserId);
-
-        return blocks.stream().map(block -> block.counterpartOf(loginUserId)).toList();
     }
 }
