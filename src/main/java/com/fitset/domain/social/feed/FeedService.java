@@ -99,7 +99,11 @@ public class FeedService {
         List<UUID> existingFeedIds = feedIds.getContent().stream().filter(existingIds::contains).toList();
 
         Set<UUID> authorIdSet = Set.copyOf(authorIds);
-        List<FeedCard> cards = feedCardsOf(existingFeedIds).stream()
+        List<FeedCard> timelineCards = feedCardsOf(existingFeedIds);
+        if (timelineCards.stream().anyMatch(card -> !authorIdSet.contains(card.userId()))) {
+            feedTimelineRedisRepository.deleteByUserId(loginUserId);
+        }
+        List<FeedCard> cards = timelineCards.stream()
                 .filter(card -> card.isOnTimelineOf(loginUserId, authorIdSet))
                 .toList();
 
@@ -207,7 +211,7 @@ public class FeedService {
             if (feedTimelineRedisRepository.isReady(loginUserId)) {
                 return new TimelineSource.Redis();
             }
-            return new TimelineSource.RedisAfterRebuild(feedTimelineRedisRepository.startRebuild(loginUserId));
+            return new TimelineSource.RedisAfterRebuild();
         } catch (DataAccessException e) {
             log.warn("홈 타임라인 Redis 를 쓸 수 없어 DB 로 조회한다: {}", e.getMessage());
             return new TimelineSource.Database();
@@ -220,14 +224,15 @@ public class FeedService {
             PageQuery pageQuery,
             TimelineSource source
     ) {
-        boolean readableFromRedis = switch (source) {
-            case TimelineSource.Redis _ -> true;
-            case TimelineSource.RedisAfterRebuild rebuild -> rebuildTimeline(loginUserId, authorIds, rebuild.rebuildToken());
-            case TimelineSource.Database _ -> false;
-        };
-        if (!readableFromRedis) {
+        if (source instanceof TimelineSource.Database) {
             return feedRepository.findTimelineIdPage(
                     loginUserId, authorIds, FeedVisibility.visibleTo(false), pageQuery.toPageRequest());
+        }
+        if (source instanceof TimelineSource.RedisAfterRebuild) {
+            List<TimelineEntry> entries = feedRepository.findTimelineEntries(
+                    loginUserId, authorIds, FeedVisibility.visibleTo(false),
+                    PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY));
+            feedTimelineRedisRepository.rebuild(loginUserId, entries);
         }
         List<UUID> feedIds = feedTimelineRedisRepository.findFeedIds(loginUserId, pageQuery.offset(), pageQuery.limit() + 1);
 
@@ -235,14 +240,6 @@ public class FeedService {
                 feedIds.stream().limit(pageQuery.limit()).toList(),
                 pageQuery.toPageRequest(),
                 feedIds.size() > pageQuery.limit());
-    }
-
-    private boolean rebuildTimeline(UUID loginUserId, List<UUID> authorIds, String rebuildToken) {
-        List<TimelineEntry> entries = feedRepository.findTimelineEntries(
-                loginUserId, authorIds, FeedVisibility.visibleTo(false),
-                PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY));
-
-        return feedTimelineRedisRepository.finishRebuild(loginUserId, rebuildToken, entries);
     }
 
     private List<FeedCard> feedCardsOf(List<UUID> feedIds) {
@@ -376,7 +373,7 @@ public class FeedService {
         record Redis() implements TimelineSource {
         }
 
-        record RedisAfterRebuild(String rebuildToken) implements TimelineSource {
+        record RedisAfterRebuild() implements TimelineSource {
         }
 
         record Database() implements TimelineSource {

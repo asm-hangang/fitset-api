@@ -119,8 +119,6 @@ class FeedServiceTest {
     @DisplayName("타임라인 피드를 조회할 때")
     class GetFeeds {
 
-        private static final String REBUILD_TOKEN = "rebuild-token";
-
         private final UUID followee = UUID.randomUUID();
 
         @BeforeEach
@@ -136,13 +134,11 @@ class FeedServiceTest {
             lenient().when(feedRepository.findIdsByIdIn(any())).thenAnswer(invocation -> List.copyOf(invocation.<Collection<UUID>>getArgument(0)));
         }
 
-        private void missingTimelineRebuiltWith(List<TimelineEntry> entries, boolean finished) {
+        private void missingTimelineRebuiltWith(List<TimelineEntry> entries) {
             given(feedTimelineRedisRepository.isReady(viewer)).willReturn(false);
-            given(feedTimelineRedisRepository.startRebuild(viewer)).willReturn(REBUILD_TOKEN);
             given(followRepository.findFolloweeIdsByFollowerId(viewer)).willReturn(List.of(followee));
             given(feedRepository.findTimelineEntries(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC),
                     PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY))).willReturn(entries);
-            given(feedTimelineRedisRepository.finishRebuild(viewer, REBUILD_TOKEN, entries)).willReturn(finished);
         }
 
         private void timelineFeeds(Feed... feeds) {
@@ -318,39 +314,26 @@ class FeedServiceTest {
 
             verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 21);
             verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
-            verify(feedTimelineRedisRepository, never()).startRebuild(any());
+            verify(feedTimelineRedisRepository, never()).rebuild(any(), any());
         }
 
         @Test
-        @DisplayName("타임라인이 없으면 DB 를 읽기 전에 재구축 표시를 남기고 최신 100개로 채운 뒤 조회한다")
-        void rebuildsMissingTimelineBeforeReadingDatabase() {
+        @DisplayName("타임라인이 없으면 DB 에서 읽은 최신 100개로 채운 뒤 Redis 에서 조회한다")
+        void rebuildsMissingTimelineBeforeReading() {
             // given
             List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), Instant.now()));
-            missingTimelineRebuiltWith(entries, true);
+            missingTimelineRebuiltWith(entries);
             given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 21)).willReturn(List.of());
 
             // when
             feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             // then
-            InOrder inOrder = inOrder(feedTimelineRedisRepository, followRepository, feedRepository);
-            inOrder.verify(feedTimelineRedisRepository).startRebuild(viewer);
-            inOrder.verify(followRepository).findFolloweeIdsByFollowerId(viewer);
+            InOrder inOrder = inOrder(feedTimelineRedisRepository, feedRepository);
             inOrder.verify(feedRepository).findTimelineEntries(any(), any(), any(), any());
-            inOrder.verify(feedTimelineRedisRepository).finishRebuild(viewer, REBUILD_TOKEN, entries);
+            inOrder.verify(feedTimelineRedisRepository).rebuild(viewer, entries);
             inOrder.verify(feedTimelineRedisRepository).findFeedIds(viewer, 0, 21);
-        }
-
-        @Test
-        @DisplayName("더 늦게 시작한 재구축이나 팔로우 변경에 밀려 다시 채우지 못하면 이번 요청은 DB 타임라인 쿼리로 조회한다")
-        void readsDatabaseWhenRebuildIsSuperseded() {
-            missingTimelineRebuiltWith(List.of(), false);
-            given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), pageable))
-                    .willReturn(new SliceImpl<>(List.of(), pageable, false));
-
-            feedService.getFeeds(viewer, PageQuery.of(0, 20));
-
-            verify(feedTimelineRedisRepository, never()).findFeedIds(any(), anyLong(), anyInt());
+            verify(feedRepository, never()).findTimelineIdPage(any(), any(), any(), any());
         }
 
         @Test
@@ -382,20 +365,40 @@ class FeedServiceTest {
         }
 
         @Test
-        @DisplayName("팔로우를 끊은 사용자의 피드·남의 비공개 피드·지워진 피드는 보여주지 않되 타임라인은 건드리지 않는다")
-        void hidesStaleFeedsWithoutTouchingTimeline() {
+        @DisplayName("팔로우를 끊은 사용자의 피드가 타임라인에 남아 있으면 보여주지 않고, 다음 조회가 다시 채우도록 타임라인을 지운다")
+        void hidesUnfollowedFeedAndResetsTimeline() {
             // given
             Workout keptWorkout = FeedFixture.benchWorkout(followee);
             Workout unfollowedWorkout = FeedFixture.benchWorkout(UUID.randomUUID());
-            Workout hiddenWorkout = FeedFixture.benchWorkout(followee);
             Feed kept = FeedFixture.benchFeed(keptWorkout);
             Feed unfollowed = FeedFixture.benchFeed(unfollowedWorkout);
+            timelineFeeds(kept, unfollowed);
+            given(workoutRepository.findAllByIdIn(List.of(keptWorkout.getId(), unfollowedWorkout.getId())))
+                    .willReturn(List.of(keptWorkout, unfollowedWorkout));
+            given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
+                    .willReturn(List.of(UserProfileFixture.profile(followee)));
+
+            // when
+            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
+
+            // then
+            assertThat(items).extracting(FeedListResponse.FeedResponse::id).containsExactly(kept.getId());
+            verify(feedTimelineRedisRepository).deleteByUserId(viewer);
+        }
+
+        @Test
+        @DisplayName("팔로잉의 비공개 피드·지워진 피드는 보여주지 않되 타임라인은 건드리지 않는다")
+        void hidesPrivateAndDeletedFeedsWithoutTouchingTimeline() {
+            // given
+            Workout keptWorkout = FeedFixture.benchWorkout(followee);
+            Workout hiddenWorkout = FeedFixture.benchWorkout(followee);
+            Feed kept = FeedFixture.benchFeed(keptWorkout);
             Feed hidden = FeedFixture.feedOf(hiddenWorkout, FeedVisibility.PRIVATE, false);
             ReflectionTestUtils.setField(hidden, "id", UUID.randomUUID());
             UUID deletedFeedId = UUID.randomUUID();
-            timelineFeeds(List.of(kept.getId(), unfollowed.getId(), hidden.getId(), deletedFeedId), kept, unfollowed, hidden);
-            given(workoutRepository.findAllByIdIn(List.of(keptWorkout.getId(), unfollowedWorkout.getId(), hiddenWorkout.getId())))
-                    .willReturn(List.of(keptWorkout, unfollowedWorkout, hiddenWorkout));
+            timelineFeeds(List.of(kept.getId(), hidden.getId(), deletedFeedId), kept, hidden);
+            given(workoutRepository.findAllByIdIn(List.of(keptWorkout.getId(), hiddenWorkout.getId())))
+                    .willReturn(List.of(keptWorkout, hiddenWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(followee)))
                     .willReturn(List.of(UserProfileFixture.profile(followee)));
 
