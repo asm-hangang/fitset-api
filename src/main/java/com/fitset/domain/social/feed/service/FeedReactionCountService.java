@@ -15,7 +15,6 @@ import com.fitset.global.error.ServerErrorCode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -50,10 +49,14 @@ public class FeedReactionCountService {
 
     @Transactional
     public void flushReactionCounts() {
-        feedReactionDeltaRedisRepository.lock().ifPresent(lockToken -> {
-            feedReactionDeltaRedisRepository.startFlush(UUID.randomUUID()).ifPresent(this::applyOnce);
-            eventPublisher.publishEvent(new FeedReactionCountsFlushedEvent(lockToken));
-        });
+        String lockToken = feedReactionDeltaRedisRepository.lock().orElse(null);
+        if (lockToken == null) {
+            return;
+        }
+
+        feedReactionDeltaRedisRepository.startFlush(UUID.randomUUID()).ifPresent(this::applyOnce);
+
+        eventPublisher.publishEvent(new FeedReactionCountsFlushedEvent(lockToken));
     }
 
     @TransactionalEventListener
@@ -78,11 +81,11 @@ public class FeedReactionCountService {
                     .toList();
             feedReactionDeltaRedisRepository.touchAll(reactedFeedIds);
         }
-        for (List<UUID> feedIds = feedReactionDeltaRedisRepository.popTouched(RECONCILE_CHUNK_SIZE);
-                !feedIds.isEmpty();
-                feedIds = feedReactionDeltaRedisRepository.popTouched(RECONCILE_CHUNK_SIZE)) {
-            reconcileLocked(feedIds);
-        }
+
+        Stream.generate(() -> feedReactionDeltaRedisRepository.popTouched(RECONCILE_CHUNK_SIZE))
+                .takeWhile(feedIds -> !feedIds.isEmpty())
+                .forEach(this::reconcileLocked);
+
         transactionTemplate.executeWithoutResult(status ->
                 feedReactionFlushRepository.deleteAllByCreatedAtBefore(Instant.now().minus(FLUSH_RECORD_RETENTION)));
     }
@@ -119,9 +122,9 @@ public class FeedReactionCountService {
 
     private String waitForLock() {
         for (int attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
-            Optional<String> lockToken = feedReactionDeltaRedisRepository.lock();
-            if (lockToken.isPresent()) {
-                return lockToken.get();
+            String lockToken = feedReactionDeltaRedisRepository.lock().orElse(null);
+            if (lockToken != null) {
+                return lockToken;
             }
             sleep(LOCK_RETRY_INTERVAL);
         }

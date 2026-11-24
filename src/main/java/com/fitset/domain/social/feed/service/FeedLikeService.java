@@ -1,5 +1,6 @@
 package com.fitset.domain.social.feed.service;
 
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedLike;
 import com.fitset.domain.social.feed.domain.FeedLikedEvent;
@@ -20,14 +21,16 @@ public class FeedLikeService {
 
     private final FeedRepository feedRepository;
     private final FeedLikeRepository feedLikeRepository;
+    private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
-    private final FeedReader feedReader;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {
         userProfileRepository.verifyMyProfileExists(loginUserId);
-        Feed feed = feedReader.readVisible(loginUserId, feedId);
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
 
         if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
             return;

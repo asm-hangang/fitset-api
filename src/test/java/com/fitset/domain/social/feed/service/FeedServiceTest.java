@@ -18,20 +18,20 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleRole;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedAuthor;
 import com.fitset.domain.social.feed.domain.FeedCard;
 import com.fitset.domain.social.feed.domain.FeedReactionCount;
-import com.fitset.domain.social.feed.domain.FeedReactionCounts;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.domain.TimelineEntry;
 import com.fitset.domain.social.feed.repository.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedCardRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
+import com.fitset.domain.social.feed.repository.FeedReactionDeltaRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.repository.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -42,7 +42,6 @@ import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,8 +75,8 @@ class FeedServiceTest {
     @Mock FeedTimelineRedisRepository feedTimelineRedisRepository;
     @Mock FeedCardRedisRepository feedCardRedisRepository;
     @Mock FeedAuthorRedisRepository feedAuthorRedisRepository;
-    @Mock FeedReactionCountReader feedReactionCountReader;
-    @Mock UserReachabilityReader userReachabilityReader;
+    @Mock FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
     @InjectMocks FeedService feedService;
 
     private final UUID viewer = UUID.randomUUID();
@@ -87,13 +86,9 @@ class FeedServiceTest {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
     }
 
-    private void countsEmptyByDefault() {
-        lenient().when(feedReactionCountReader.read(any())).thenReturn(new FeedReactionCounts(Map.of()));
-    }
-
     private void reactionCounts(UUID feedId, long likeCount, long commentCount) {
-        given(feedReactionCountReader.read(List.of(feedId)))
-                .willReturn(new FeedReactionCounts(Map.of(feedId, new FeedReactionCount(feedId, likeCount, commentCount))));
+        given(feedRepository.findReactionCountsByIdIn(List.of(feedId)))
+                .willReturn(List.of(new FeedReactionCount(feedId, likeCount, commentCount)));
     }
 
     @Nested
@@ -107,7 +102,6 @@ class FeedServiceTest {
         @BeforeEach
         void setUp() {
             exerciseMusclesEmptyByDefault();
-            countsEmptyByDefault();
         }
 
         private void timelineFeeds(List<UUID> timelineFeedIds, Feed... feeds) {
@@ -174,8 +168,8 @@ class FeedServiceTest {
                     .willReturn(List.of(likedWorkout, untouchedWorkout));
             given(userProfileRepository.findAllByUserIdIn(List.of(followee, viewer)))
                     .willReturn(List.of(UserProfileFixture.profile(followee), UserProfileFixture.profile(viewer)));
-            given(feedReactionCountReader.read(feedIds)).willReturn(new FeedReactionCounts(
-                    Map.of(likedFeed.getId(), new FeedReactionCount(likedFeed.getId(), 3, 2))));
+            given(feedRepository.findReactionCountsByIdIn(feedIds))
+                    .willReturn(List.of(new FeedReactionCount(likedFeed.getId(), 3, 2)));
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedFeed.getId()));
 
             // when
@@ -399,11 +393,10 @@ class FeedServiceTest {
         @BeforeEach
         void setUp() {
             exerciseMusclesEmptyByDefault();
-            countsEmptyByDefault();
         }
 
         private void authorFeeds(UUID loginUserId, List<FeedVisibility> visibilities, boolean hasNext, Feed... feeds) {
-            given(userReachabilityReader.readReachableProfile(loginUserId, author)).willReturn(UserProfileFixture.profile(author));
+            given(userProfileRepository.getByUserId(author)).willReturn(UserProfileFixture.profile(author));
             List<UUID> feedIds = List.of(feeds).stream().map(Feed::getId).toList();
             given(feedRepository.findIdPageByUserId(author, visibilities, pageable))
                     .willReturn(new SliceImpl<>(feedIds, pageable, hasNext));

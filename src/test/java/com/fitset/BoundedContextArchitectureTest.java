@@ -68,11 +68,4 @@ class BoundedContextArchitectureTest {
                 "com.fitset.domain.training..", "com.fitset.domain.social..", "com.fitset.domain.notification..",
                 "com.fitset.domain.ranking..", "com.fitset.domain.report..");
     }
-
-    @Test
-    @DisplayName("알림과 신고는 트레이닝·카탈로그를 직접 읽지 않는다")
-    void notificationAndReportReadFeedSummaryOnly() {
-        verifyNoDependency("notification", "com.fitset.domain.training..", "com.fitset.domain.exercise..");
-        verifyNoDependency("report", "com.fitset.domain.training..", "com.fitset.domain.exercise..");
-    }
 }

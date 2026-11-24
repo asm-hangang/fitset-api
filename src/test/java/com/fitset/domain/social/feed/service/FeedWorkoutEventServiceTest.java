@@ -4,14 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedChangedEvent;
 import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
+import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.training.workout.domain.WorkoutDeletedEvent;
@@ -26,6 +31,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -38,7 +44,9 @@ class FeedWorkoutEventServiceTest {
 
     @Mock FeedRepository feedRepository;
     @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    @Mock FeedWriter feedWriter;
+    @Mock FeedLikeRepository feedLikeRepository;
+    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks FeedWorkoutEventService feedWorkoutEventService;
 
@@ -127,7 +135,25 @@ class FeedWorkoutEventServiceTest {
 
             feedWorkoutEventService.deleteFeed(new WorkoutDeletedEvent(workout.getId()));
 
-            verify(feedWriter).delete(feed);
+            verify(feedRepository).delete(feed);
+        }
+
+        @Test
+        @DisplayName("삭제 예고 이벤트를 먼저 발행하고 댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
+        void deletesDependentsThenFeed() {
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
+
+            feedWorkoutEventService.deleteFeed(new WorkoutDeletedEvent(workout.getId()));
+
+            InOrder order = inOrder(
+                    eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
 
         @Test
@@ -137,7 +163,7 @@ class FeedWorkoutEventServiceTest {
 
             feedWorkoutEventService.deleteFeed(new WorkoutDeletedEvent(workout.getId()));
 
-            verify(feedWriter, never()).delete(any());
+            verify(feedRepository, never()).delete(any());
         }
     }
 }

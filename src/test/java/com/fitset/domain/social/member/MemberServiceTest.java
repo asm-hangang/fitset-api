@@ -1,6 +1,7 @@
 package com.fitset.domain.social.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -8,11 +9,15 @@ import static org.mockito.BDDMockito.given;
 
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
+import com.fitset.domain.social.block.Block;
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,7 +40,7 @@ class MemberServiceTest {
     @Mock FollowRepository followRepository;
     @Mock WorkoutRepository workoutRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock UserReachabilityReader userReachabilityReader;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
     @InjectMocks MemberService memberService;
 
     private final UUID me = UUID.randomUUID();
@@ -50,7 +56,7 @@ class MemberServiceTest {
         void assemblesProfileWorkoutCountFollowCountsAndFollowing() {
             // given
             UUID other = UUID.randomUUID();
-            given(userReachabilityReader.readReachableProfile(me, other))
+            given(userProfileRepository.getByUserId(other))
                     .willReturn(UserProfileFixture.profileWithFollowers(other, "헬창", 12L));
             given(workoutRepository.findStartedAtByUserId(other))
                     .willReturn(List.of(Instant.parse("2026-06-17T09:00:00Z"), Instant.parse("2026-06-10T09:00:00Z")));
@@ -67,6 +73,19 @@ class MemberServiceTest {
             assertThat(response.followerCount()).isEqualTo(12L);
             assertThat(response.followingCount()).isEqualTo(3L);
             assertThat(response.followedByMe()).isTrue();
+        }
+
+        @Test
+        @DisplayName("나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
+        void userNotFoundWhenBlocked() {
+            UUID other = UUID.randomUUID();
+            given(userProfileRepository.getByUserId(other)).willReturn(UserProfileFixture.profile(other));
+            given(blockRepository.existsBetween(me, other)).willReturn(true);
+
+            assertThatThrownBy(() -> memberService.getProfile(me, other))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
         }
     }
 
@@ -143,7 +162,7 @@ class MemberServiceTest {
             UUID followee = UUID.randomUUID();
             UUID blocked = UUID.randomUUID();
             given(followRepository.findFolloweeIdsByFollowerId(me)).willReturn(List.of(followee));
-            given(userReachabilityReader.readUnreachableUserIds(me)).willReturn(List.of(blocked));
+            given(blockRepository.findAllByBlockerIdOrBlockedId(me, me)).willReturn(List.of(new Block(blocked, me)));
             given(userProfileRepository.findRecommendedPage(eq(Set.of(me, followee, blocked)), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
 

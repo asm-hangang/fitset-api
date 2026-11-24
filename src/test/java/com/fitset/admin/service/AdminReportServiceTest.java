@@ -17,12 +17,12 @@ import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
 import com.fitset.domain.report.ReportTargetType;
-import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
+import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedWriter;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
@@ -47,6 +47,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -60,8 +61,9 @@ class AdminReportServiceTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedWriter feedWriter;
-    @Mock CommentWriter commentWriter;
+    @Mock FeedLikeRepository feedLikeRepository;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks AdminReportService adminReportService;
 
     private final UUID reporter = UUID.randomUUID();
@@ -192,7 +194,7 @@ class AdminReportServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
-            verifyNoInteractions(feedWriter, commentWriter);
+            verifyNoInteractions(feedRepository, feedCommentRepository);
         }
 
         @Test
@@ -231,7 +233,7 @@ class AdminReportServiceTest {
 
             handle(report, ReportStatus.DISMISSED);
 
-            verifyNoInteractions(feedRepository, feedCommentRepository, feedWriter, commentWriter);
+            verifyNoInteractions(feedRepository, feedCommentRepository);
         }
 
         @Test
@@ -239,13 +241,13 @@ class AdminReportServiceTest {
         void deletesFeedWhenFeedReportResolved() {
             Report report = receivedReport(reporter, ReportTargetType.FEED);
             receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
-            Feed feed = FeedFixture.benchFeed(targetUser);
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(targetUser));
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
 
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedWriter).delete(feed);
+            verify(feedRepository).delete(feed);
         }
 
         @Test
@@ -258,7 +260,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedWriter, never()).delete(any());
+            verify(feedRepository, never()).delete(any());
         }
 
         @Test
@@ -271,7 +273,7 @@ class AdminReportServiceTest {
 
             handle(report, ReportStatus.RESOLVED);
 
-            verify(commentWriter).delete(comment);
+            verify(feedCommentRepository).delete(comment);
         }
 
         @Test
@@ -283,7 +285,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verifyNoInteractions(feedRepository, feedCommentRepository, feedWriter, commentWriter);
+            verifyNoInteractions(feedRepository, feedCommentRepository);
         }
     }
 
