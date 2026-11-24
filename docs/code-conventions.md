@@ -60,8 +60,7 @@ src/main/java/com/fitset
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/
-│   │   ├── feed/     FeedService(목록·좋아요·기록 이벤트로 피드 생성과 연쇄 삭제·커밋 뒤 카드와 작성자 캐시 무효화) · FeedSummary(알림 목록이 쓰는 피드 요약)
-│   │   │             · detail/FeedDetailService(기록 상세 — 기록·종목·심박·최고 기록까지 조립)
+│   │   ├── feed/     FeedService(목록·기록 상세(기록·종목·심박·최고 기록까지 조립)·좋아요·기록 이벤트로 피드 생성과 연쇄 삭제·커밋 뒤 카드와 작성자 캐시 무효화) · FeedSummary(알림 목록이 쓰는 피드 요약)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedCreatedEvent · FeedChangedEvent · FeedRepository · FeedLikeRepository
 │   │   │             · FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRedisRepository·FeedAuthorRedisRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다)
 │   │   │             · timeline/(FeedTimelineService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
@@ -269,7 +268,7 @@ public class RoutineController {
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. 
-  - **패키지마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 서비스가 하나 더 필요하면 서비스를 늘리지 않고 하위 패키지를 만들어 feature 를 나눈다 — 피드는 `feed`(`FeedService`)·`feed/detail`(`FeedDetailService`)·`feed/timeline`(`FeedTimelineService`)·`feed/reaction`(`FeedReactionCountService`), 알림은 `notification`(`NotificationService`)·`notification/push`(`PushService`). 하위 패키지는 그 기능의 엔티티·리포지토리·이벤트까지 함께 둔다 — `feed/timeline` 은 `FeedFanOutOutbox`·`FeedTimelineRedisRepository`·`TimelineEntry`, `feed/reaction` 은 `FeedReaction`·`FeedReactionCount(s)`·`FeedReactionDeltaRedisRepository`·`FeedReactionFlush`, `notification/push` 는 푸시만 쓰는 `PushToken`·`PushTokenRepository`·`PushMessage` 까지 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`FeedController`·`FeedLikeController` → `FeedService`, `AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)과 계층별로 모은 `admin/service/` 다.
+  - **패키지마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 서비스가 하나 더 필요하면 서비스를 늘리지 않고 하위 패키지를 만들어 feature 를 나눈다 — 피드는 `feed`(`FeedService`)·`feed/timeline`(`FeedTimelineService`)·`feed/reaction`(`FeedReactionCountService`), 알림은 `notification`(`NotificationService`)·`notification/push`(`PushService`). 하위 패키지는 그 기능의 엔티티·리포지토리·이벤트까지 함께 둔다 — `feed/timeline` 은 `FeedFanOutOutbox`·`FeedTimelineRedisRepository`·`TimelineEntry`, `feed/reaction` 은 `FeedReaction`·`FeedReactionCount(s)`·`FeedReactionDeltaRedisRepository`·`FeedReactionFlush`, `notification/push` 는 푸시만 쓰는 `PushToken`·`PushTokenRepository`·`PushMessage` 까지 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`FeedController`·`FeedLikeController` → `FeedService`, `AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)과 계층별로 모은 `admin/service/` 다.
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java
@@ -325,7 +324,7 @@ public class RoutineService {
 
 - **여러 서비스가 같은 조각을 쓰더라도 우선 각 서비스에 적는다.**
   - 이름 붙은 호출 몇 줄이면 공개 메서드에 그대로 둔다 — "피드를 찾고, 차단 사이거나 비공개면 볼 수 없다" 는 `feedRepository.getById` · `blockRepository.existsBetween` · `feed.verifyVisibleTo` 세 문장으로 `FeedService.likeFeed`·`CommentService.createComment`·`likeComment` 에 각각 있다.
-  - 한 서비스 안에서 두 번 이상 쓰거나 흐름이 끊기는 독립 단계면 그 서비스의 private 메서드로 둔다(§2) — `MemberService.unreachableUserIdsOf`·`FollowService.unreachableUserIdsOf`·`FeedService.reactionCountsOf`·`FeedDetailService.workoutDetailOf`·`NotificationService.feedSummariesOf`.
+  - 한 서비스 안에서 두 번 이상 쓰거나 흐름이 끊기는 독립 단계면 그 서비스의 private 메서드로 둔다(§2) — `MemberService.unreachableUserIdsOf`·`FollowService.unreachableUserIdsOf`·`FeedService.reactionCountsOf`·`FeedService.workoutDetailOf`·`NotificationService.feedSummariesOf`.
   - **연쇄 삭제도 지우는 서비스마다 같은 순서로 적는다.** 피드는 삭제 예고 이벤트 → 댓글 좋아요 → 댓글 → 좋아요 → 피드 → 카드 캐시 무효화 이벤트 순서이고 `FeedService.deleteFeed`·`AdminContentService.deleteFeed`·`AdminReportService.deleteFeed` 세 곳에 있다. 댓글은 댓글 좋아요 → 삭제 예고 이벤트 → 댓글 → 댓글 수 감소 이벤트 순서이고 `CommentService.deleteComment`·`AdminContentService.deleteComment`·`AdminReportService.deleteComment` 세 곳에 있다. 딸린 테이블이 늘면 세 곳을 함께 고친다 — 한 곳만 고치면 외래 키 오류가 난다.
 - **책임 분리는 필요가 드러난 부분만 나중에 한다.** 반복이 실제로 고칠 자리를 놓치게 만들거나 서비스가 읽기 어려울 만큼 커졌을 때 그 부분만 떼어 낸다. 처음부터 계층을 만들어 두지 않는다.
 - **판단은 서비스가 아니라 이름을 가진 자리에 둔다.** 엔티티 하나의 값에 달린 규칙은 엔티티 메서드(`feed.verifyVisibleTo`·`block.counterpartOf`), "있으면·없으면 예외" 는 리포지토리 `default` 다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`, 차단 관계 확인은 `blockRepository.verifyNotBlockedBetween`(`USER_NOT_FOUND`). 같은 조회가 상황마다 다른 코드를 던지면 이름으로 구분한다 — 상대 사용자는 `userProfileRepository.getByUserId`(`USER_NOT_FOUND`), 로그인 사용자 자신의 프로필은 `getMyProfile`·`verifyMyProfileExists`(`PROFILE_NOT_FOUND`, 온보딩 전).

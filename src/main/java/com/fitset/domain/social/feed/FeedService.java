@@ -6,11 +6,17 @@ import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.dto.FeedListResponse;
+import com.fitset.api.dto.WorkoutDetailResponse;
+import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
+import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleCategoryRepository;
+import com.fitset.domain.social.block.Block;
 import com.fitset.domain.social.block.BlockRepository;
+import com.fitset.domain.social.comment.CommentLikeCounts;
+import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.reaction.FeedReaction;
@@ -24,21 +30,30 @@ import com.fitset.domain.social.feed.timeline.FeedTimelineRedisRepository;
 import com.fitset.domain.social.feed.timeline.TimelineEntry;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.training.workout.Workout;
+import com.fitset.domain.training.workout.WorkoutExerciseSet;
+import com.fitset.domain.training.workout.WorkoutExerciseSetRepository;
+import com.fitset.domain.training.workout.WorkoutHeartRate;
+import com.fitset.domain.training.workout.WorkoutHeartRateRepository;
 import com.fitset.domain.training.workout.WorkoutShare;
 import com.fitset.domain.training.workout.WorkoutRepository;
+import com.fitset.domain.user.body.BodyWeightHistory;
+import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
@@ -67,6 +82,10 @@ public class FeedService {
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
+    private final WorkoutHeartRateRepository workoutHeartRateRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final BodyWeightHistoryRepository bodyWeightHistoryRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -121,6 +140,28 @@ public class FeedService {
                 reactionCounts,
                 likedFeedIds,
                 feedIds.hasNext());
+    }
+
+    @Transactional(readOnly = true)
+    public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        if (feed == null) {
+            workout.verifyOwner(loginUserId);
+            return workoutDetailOf(workout, false, false, null, loginUserId);
+        }
+
+        boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
+
+        WorkoutDetailResponse.FeedResponse feedResponse = feedOf(feed, workout, loginUserId);
+
+        return workoutDetailOf(
+                workout,
+                feed.isWeightHiddenFrom(loginUserId),
+                feed.isHeartRateHiddenFrom(loginUserId),
+                feedResponse,
+                loginUserId);
     }
 
     @Transactional
@@ -281,6 +322,62 @@ public class FeedService {
         List<FeedReactionCount> pendingDeltas = feedReactionDeltaRedisRepository.findAllByFeedIdIn(feedIds);
 
         return FeedReactionCounts.of(persistedCounts, pendingDeltas);
+    }
+
+    private WorkoutDetailResponse.FeedResponse feedOf(Feed feed, Workout workout, UUID loginUserId) {
+        List<Block> blocks = blockRepository.findAllByBlockerIdOrBlockedId(loginUserId, loginUserId);
+        List<UUID> unreachableUserIds = blocks.stream().map(block -> block.counterpartOf(loginUserId)).toList();
+        List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
+                feed.getId(), unreachableUserIds);
+        Set<UUID> participantIds = Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+                .collect(toUnmodifiableSet());
+        List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+        long likeCount = reactionCountsOf(List.of(feed.getId())).likeCountOf(feed.getId());
+        boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), loginUserId);
+        CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
+        List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId);
+
+        return WorkoutDetailResponse.FeedResponse.of(feed, workout, exerciseMuscles, muscles, comments, participants,
+                likeCount, likedByMe, commentLikeCounts, likedCommentIds);
+    }
+
+    private WorkoutDetailResponse workoutDetailOf(
+            Workout workout,
+            boolean weightHidden,
+            boolean heartRateHidden,
+            WorkoutDetailResponse.@Nullable FeedResponse feed,
+            UUID loginUserId
+    ) {
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
+
+        BigDecimal bodyWeight = bodyWeightHistoryRepository
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
+                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
+                .map(BodyWeightHistory::getWeight)
+                .orElse(null);
+
+        WorkoutHeartRate heartRate = heartRateHidden
+                ? null
+                : workoutHeartRateRepository.findByWorkoutId(workout.getId()).orElse(null);
+
+        List<WorkoutExerciseSet> personalRecords = workout.exerciseIds().stream()
+                .map(exerciseId -> workoutExerciseSetRepository
+                        .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
+                                workout.getUserId(), exerciseId))
+                .flatMap(Optional::stream)
+                .toList();
+
+        return WorkoutDetailResponse.of(
+                workout,
+                exercises,
+                personalRecords,
+                bodyWeight,
+                heartRate,
+                feed,
+                weightHidden,
+                loginUserId);
     }
 
     private static <T> Set<UUID> idsOf(List<T> values, Function<T, UUID> idOf) {
