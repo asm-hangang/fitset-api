@@ -10,19 +10,21 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedAuthor;
 import com.fitset.domain.social.feed.domain.FeedCard;
+import com.fitset.domain.social.feed.domain.FeedReactionCount;
 import com.fitset.domain.social.feed.domain.FeedReactionCounts;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.domain.TimelineEntry;
 import com.fitset.domain.social.feed.repository.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedCardRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
+import com.fitset.domain.social.feed.repository.FeedReactionDeltaRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.repository.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.member.UserReachabilityReader;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
@@ -37,7 +39,6 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -60,16 +61,16 @@ public class FeedService {
     private final FeedTimelineRedisRepository feedTimelineRedisRepository;
     private final FeedCardRedisRepository feedCardRedisRepository;
     private final FeedAuthorRedisRepository feedAuthorRedisRepository;
-    private final FeedReactionCountReader feedReactionCountReader;
-    private final UserReachabilityReader userReachabilityReader;
+    private final FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
+    private final BlockRepository blockRepository;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(UUID loginUserId, PageQuery pageQuery) {
-        TimelinePlan plan = prepareTimeline(loginUserId, pageQuery);
+        TimelineSource source = prepareTimeline(loginUserId, pageQuery);
 
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
         List<UUID> authorIds = Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
-        Slice<UUID> feedIds = timelineFeedIdPageOf(loginUserId, authorIds, pageQuery, plan);
+        Slice<UUID> feedIds = timelineFeedIdPageOf(loginUserId, authorIds, pageQuery, source);
 
         Set<UUID> existingIds = Set.copyOf(feedRepository.findIdsByIdIn(feedIds.getContent()));
         List<UUID> existingFeedIds = feedIds.getContent().stream().filter(existingIds::contains).toList();
@@ -83,7 +84,7 @@ public class FeedService {
         List<FeedAuthor> authors = feedAuthorsOf(cardAuthorIds);
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedReactionCounts reactionCounts = feedReactionCountReader.read(visibleFeedIds);
+        FeedReactionCounts reactionCounts = reactionCountsOf(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
@@ -97,14 +98,15 @@ public class FeedService {
 
     @Transactional(readOnly = true)
     public FeedListResponse getUserFeeds(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        UserProfile author = userReachabilityReader.readReachableProfile(loginUserId, userId);
+        UserProfile author = userProfileRepository.getByUserId(userId);
+        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
         Slice<UUID> feedIds = feedRepository.findIdPageByUserId(
                 userId, FeedVisibility.visibleTo(userId.equals(loginUserId)), pageQuery.toPageRequest());
         List<FeedCard> cards = feedCardsOf(feedIds.getContent());
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
-        FeedReactionCounts reactionCounts = feedReactionCountReader.read(visibleFeedIds);
+        FeedReactionCounts reactionCounts = reactionCountsOf(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
@@ -116,18 +118,18 @@ public class FeedService {
                 feedIds.hasNext());
     }
 
-    private TimelinePlan prepareTimeline(UUID loginUserId, PageQuery pageQuery) {
+    private TimelineSource prepareTimeline(UUID loginUserId, PageQuery pageQuery) {
         if (pageQuery.offset() + pageQuery.limit() >= FeedTimelineRedisRepository.CAPACITY) {
-            return TimelinePlan.DATABASE;
+            return new TimelineSource.Database();
         }
         try {
             if (feedTimelineRedisRepository.isReady(loginUserId)) {
-                return TimelinePlan.REDIS;
+                return new TimelineSource.Redis();
             }
-            return TimelinePlan.rebuild(feedTimelineRedisRepository.startRebuild(loginUserId));
+            return new TimelineSource.RedisAfterRebuild(feedTimelineRedisRepository.startRebuild(loginUserId));
         } catch (DataAccessException e) {
             log.warn("홈 타임라인 Redis 를 쓸 수 없어 DB 로 조회한다: {}", e.getMessage());
-            return TimelinePlan.DATABASE;
+            return new TimelineSource.Database();
         }
     }
 
@@ -135,9 +137,14 @@ public class FeedService {
             UUID loginUserId,
             List<UUID> authorIds,
             PageQuery pageQuery,
-            TimelinePlan plan
+            TimelineSource source
     ) {
-        if (!plan.fromRedis() || !rebuildIfPlanned(loginUserId, authorIds, plan)) {
+        boolean readableFromRedis = switch (source) {
+            case TimelineSource.Redis _ -> true;
+            case TimelineSource.RedisAfterRebuild rebuild -> rebuildTimeline(loginUserId, authorIds, rebuild.rebuildToken());
+            case TimelineSource.Database _ -> false;
+        };
+        if (!readableFromRedis) {
             return feedRepository.findTimelineIdPage(
                     loginUserId, authorIds, FeedVisibility.visibleTo(false), pageQuery.toPageRequest());
         }
@@ -149,14 +156,11 @@ public class FeedService {
                 feedIds.size() > pageQuery.limit());
     }
 
-    private boolean rebuildIfPlanned(UUID loginUserId, List<UUID> authorIds, TimelinePlan plan) {
-        String rebuildToken = plan.rebuildToken();
-        if (rebuildToken == null) {
-            return true;
-        }
+    private boolean rebuildTimeline(UUID loginUserId, List<UUID> authorIds, String rebuildToken) {
         List<TimelineEntry> entries = feedRepository.findTimelineEntries(
                 loginUserId, authorIds, FeedVisibility.visibleTo(false),
                 PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY));
+
         return feedTimelineRedisRepository.finishRebuild(loginUserId, rebuildToken, entries);
     }
 
@@ -206,6 +210,13 @@ public class FeedService {
         return Stream.concat(cachedAuthors.stream(), loadedAuthors.stream()).toList();
     }
 
+    private FeedReactionCounts reactionCountsOf(List<UUID> feedIds) {
+        List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(feedIds);
+        List<FeedReactionCount> pendingDeltas = feedReactionDeltaRedisRepository.findAllByFeedIdIn(feedIds);
+
+        return FeedReactionCounts.of(persistedCounts, pendingDeltas);
+    }
+
     private static <T> Set<UUID> idsOf(List<T> values, Function<T, UUID> idOf) {
         return values.stream().map(idOf).collect(toUnmodifiableSet());
     }
@@ -214,17 +225,19 @@ public class FeedService {
         return ids.stream().filter(id -> !foundIds.contains(id)).toList();
     }
 
-    private List<UUID> feedIdsOf(List<FeedCard> cards) {
+    private static List<UUID> feedIdsOf(List<FeedCard> cards) {
         return cards.stream().map(FeedCard::feedId).toList();
     }
 
-    private record TimelinePlan(@Nullable String rebuildToken, boolean fromRedis) {
+    private sealed interface TimelineSource {
 
-        static final TimelinePlan REDIS = new TimelinePlan(null, true);
-        static final TimelinePlan DATABASE = new TimelinePlan(null, false);
+        record Redis() implements TimelineSource {
+        }
 
-        static TimelinePlan rebuild(String rebuildToken) {
-            return new TimelinePlan(rebuildToken, true);
+        record RedisAfterRebuild(String rebuildToken) implements TimelineSource {
+        }
+
+        record Database() implements TimelineSource {
         }
     }
 }

@@ -1,10 +1,16 @@
 package com.fitset.domain.notification;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
+import com.fitset.domain.exercise.ExerciseMuscleRepository;
+import com.fitset.domain.exercise.ExerciseMuscles;
+import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.FeedSummary;
-import com.fitset.domain.social.feed.service.FeedSummaryReader;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.option.UserSetting;
 import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.domain.user.profile.UserProfile;
@@ -28,7 +34,10 @@ public class PushService {
     private final PushTokenRepository pushTokenRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedSummaryReader feedSummaryReader;
+    private final FeedRepository feedRepository;
+    private final WorkoutRepository workoutRepository;
+    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final FcmClient fcmClient;
 
     @Transactional
@@ -60,16 +69,23 @@ public class PushService {
         FeedComment comment = Optional.ofNullable(notification.getCommentId())
                 .flatMap(feedCommentRepository::findById)
                 .orElse(null);
-        FeedSummary feed = Optional.ofNullable(notification.getFeedId())
-                .flatMap(feedSummaryReader::find)
+        Feed feed = Optional.ofNullable(notification.getFeedId())
+                .flatMap(feedRepository::findById)
                 .orElse(null);
-
-        UUID workoutId = feed == null ? null : feed.workoutId();
-        String title = feed == null ? null : feed.title();
+        UUID workoutId = feed == null ? null : feed.getWorkoutId();
+        String title = feed == null ? null : workoutTitleOf(feed);
         PushMessage message = PushMessage.of(notification, actor, workoutId, title, comment);
 
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
         pushTokenRepository.deleteAllByTokenIn(invalidTokens);
+    }
+
+    private String workoutTitleOf(Feed feed) {
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
+
+        return workout.title(exerciseMuscles, muscles);
     }
 }

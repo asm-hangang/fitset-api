@@ -11,16 +11,19 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikeCounts;
-import com.fitset.domain.social.comment.CommentWriter;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.feed.domain.FeedChangedEvent;
 import com.fitset.domain.social.feed.domain.FeedCounts;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
+import com.fitset.domain.social.feed.domain.FeedReaction;
+import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedWriter;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
@@ -32,6 +35,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,8 +53,7 @@ public class AdminContentService {
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final ExerciseRepository exerciseRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final FeedWriter feedWriter;
-    private final CommentWriter commentWriter;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
@@ -78,7 +81,13 @@ public class AdminContentService {
     @Transactional
     public void deleteFeed(UUID feedId) {
         Feed feed = feedRepository.getById(feedId);
-        feedWriter.delete(feed);
+
+        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -126,6 +135,10 @@ public class AdminContentService {
     @Transactional
     public void deleteComment(UUID commentId) {
         FeedComment comment = feedCommentRepository.getById(commentId);
-        commentWriter.delete(comment);
+
+        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
+        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
+        feedCommentRepository.delete(comment);
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
     }
 }

@@ -1,10 +1,14 @@
 package com.fitset.domain.social.feed.service;
 
+import com.fitset.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedChangedEvent;
 import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.domain.FeedFanOutOutbox;
 import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
+import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.training.workout.domain.WorkoutDeletedEvent;
 import com.fitset.domain.training.workout.domain.WorkoutRecordedEvent;
@@ -21,7 +25,9 @@ public class FeedWorkoutEventService {
 
     private final FeedRepository feedRepository;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    private final FeedWriter feedWriter;
+    private final FeedLikeRepository feedLikeRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @EventListener
@@ -42,6 +48,16 @@ public class FeedWorkoutEventService {
     @EventListener
     @Transactional
     public void deleteFeed(WorkoutDeletedEvent event) {
-        feedRepository.findByWorkoutId(event.workoutId()).ifPresent(feedWriter::delete);
+        Feed feed = feedRepository.findByWorkoutId(event.workoutId()).orElse(null);
+        if (feed == null) {
+            return;
+        }
+
+        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 }

@@ -8,11 +8,13 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedLike;
 import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.feed.domain.FeedReaction;
 import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -20,6 +22,7 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -39,7 +42,7 @@ class FeedLikeServiceTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock FeedReader feedReader;
+    @Mock BlockRepository blockRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks FeedLikeService feedLikeService;
 
@@ -49,10 +52,11 @@ class FeedLikeServiceTest {
 
         private final UUID liker = UUID.randomUUID();
         private final UUID feedId = UUID.randomUUID();
-        private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
+        private final UUID author = UUID.randomUUID();
+        private final Feed feed = FeedFixture.benchFeed(author);
 
         private void feedVisible() {
-            given(feedReader.readVisible(liker, feedId)).willReturn(feed);
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 
         @Test
@@ -103,15 +107,40 @@ class FeedLikeServiceTest {
         }
 
         @Test
-        @DisplayName("볼 수 없는 피드면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void feedNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND))
-                    .given(feedReader).readVisible(liker, feedId);
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> feedLikeService.likeFeed(liker, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void feedNotFoundWhenBlockedWithAuthor() {
+            feedVisible();
+            given(blockRepository.existsBetween(liker, author)).willReturn(true);
+
+            assertThatThrownBy(() -> feedLikeService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생하고 저장하지 않는다")
+        void feedForbiddenWhenOthersPrivate() {
+            given(feedRepository.findById(feedId))
+                    .willReturn(Optional.of(FeedFixture.benchFeed(author, FeedVisibility.PRIVATE, false)));
+
+            assertThatThrownBy(() -> feedLikeService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
             verify(feedLikeRepository, never()).save(any());
         }
     }
