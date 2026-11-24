@@ -13,7 +13,7 @@ import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;

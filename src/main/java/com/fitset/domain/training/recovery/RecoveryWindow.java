@@ -1,6 +1,6 @@
 package com.fitset.domain.training.recovery;
 
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import java.time.Instant;
 import java.util.Collection;
 

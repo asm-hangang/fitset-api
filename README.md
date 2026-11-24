@@ -28,7 +28,7 @@ src/main/java/com/fitset
 ├── domain/
 │   ├── routine/        RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository
 │   ├── workout/        WorkoutService · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · 리포지토리 · WorkoutQueryDslRepository
-│   ├── exercise/       ExerciseService · AdminExerciseService · Exercise · ExerciseMuscle · 리포지토리 · muscle/(MuscleCategory) · equipment/(EquipmentCategory)
+│   ├── exercise/       ExerciseService · AdminExerciseService · Exercise · ExerciseMuscle · MuscleCategory · EquipmentCategory · 리포지토리
 │   ├── auth/           account/(AccountService · TestLoginService · SocialUser · UserRepository) · token/(TokenIssueService · RefreshToken · AppleToken)
 │   │                   · consent/(ConsentService · UserConsent) · admin/(AdminAuthService · AdminAccessLogService · AdminAccount · AdminAccessLog)
 │   ├── user/           AdminUserService · profile/(ProfileService · UserProfile) · body/(BodyWeightService · BodyWeightHistory) · option/(OptionService · UserSetting · UserAvoidedMuscle)
@@ -71,7 +71,7 @@ domain/routine/
 - **서비스의 공개 메서드 하나가 요구사항 하나다.** 메서드마다 `@Transactional` 을 붙인다. 인자는 로그인 사용자·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받고 `Response` 를 돌려준다. 주기 작업도 서비스 메서드다. 이벤트 리스너는 `listener/` 의 `{대상}EventListener` 가 받아 서비스 메서드에 값을 넘긴다. 액터가 다르면 코드가 비슷해도 서비스를 따로 둔다(`MemberService.getUsers` 와 `AdminUserService.getUsers`)
 - **도메인 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
 - **DTO 가 자기 변환을 가진다.** 진입점의 `dto/` 에 `{동작}{대상}Request`·`{대상}DetailResponse`·`{대상}ListResponse` 를 두고, 요청은 `toRoutine(userId)`·`exerciseIds()` 로 엔티티와 조회 키를, 응답은 `from(routine)`(하나에서)·`of(routine, exercises)`(여럿을 맞물려) 로 자신을 만든다. 중첩 record 는 `{내용}Request`·`{내용}Response`(`RoutineDetailResponse.ExerciseResponse`). 서비스에는 흐름만 남는다
-- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `auth`(`account`·`token`·`consent`·`admin`)·`user`(`profile`·`body`·`option`)·`social`(`feed`·`comment`·`follow`·`block`·`member`)·`exercise`(`muscle`·`equipment`)가 그렇다. 서비스는 제 엔티티가 사는 하위 패키지에 두고, 하위 패키지를 가로지르는 서비스(`AdminUserService`·`AdminContentService`)는 도메인 바로 아래에 둔다
+- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `auth`(`account`·`token`·`consent`·`admin`)·`user`(`profile`·`body`·`option`)·`social`(`feed`·`comment`·`follow`·`block`·`member`)가 그렇다. 서비스는 제 엔티티가 사는 하위 패키지에 두고, 하위 패키지를 가로지르는 서비스(`AdminUserService`·`AdminContentService`)는 도메인 바로 아래에 둔다
 - **공통 설정과 외부 기술은 `global/` 에 둔다.** 설정 클래스는 `@Configuration` 이고 컴포넌트 스캔으로 켜진다. 설정이 쓰는 빈(`JwtProvider`·`FcmClient`·`MediaStorage` …)은 `@Component` 없이 그 설정이 `@Import` 한다. `global/infra/oauth/` 에 `RestClient`·jjwt, `global/security/` 에 jjwt, `global/infra/firebase/` 에 firebase-admin, `global/infra/mlmodel/`·`global/infra/media/` 에 AWS SDK 가 산다
 
 ### 기술 격리

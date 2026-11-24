@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise.muscle;
+package com.fitset.domain.exercise;
 
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

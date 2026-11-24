@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise.equipment;
+package com.fitset.domain.exercise;
 
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
@@ -11,10 +11,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "equipment")
+@Table(name = "muscle")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class EquipmentCategory extends BaseEntity {
+public class MuscleCategory extends BaseEntity {
 
     private static final int MAX_TEXT_LENGTH = 255;
 
@@ -27,17 +27,23 @@ public class EquipmentCategory extends BaseEntity {
     @Column(nullable = false)
     private String description;
 
-    public EquipmentCategory(String thumbnailKey, String name, String description) {
+    @Column(nullable = false)
+    private int recoveryHalfLifeHours;
+
+    public MuscleCategory(String thumbnailKey, String name, String description, int recoveryHalfLifeHours) {
         this.thumbnailKey = thumbnailKey;
         this.name = name;
         this.description = description;
+        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
     }
 
-    public void update(String name, String description) {
+    public void update(String name, String description, int recoveryHalfLifeHours) {
         verifyName(name);
         verifyDescription(description);
+        verifyRecoveryHalfLife(recoveryHalfLifeHours);
         this.name = name;
         this.description = description;
+        this.recoveryHalfLifeHours = recoveryHalfLifeHours;
         markUpdated();
     }
 
@@ -49,6 +55,12 @@ public class EquipmentCategory extends BaseEntity {
 
     private static void verifyDescription(String description) {
         if (description.length() > MAX_TEXT_LENGTH) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private static void verifyRecoveryHalfLife(int recoveryHalfLifeHours) {
+        if (recoveryHalfLifeHours <= 0) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

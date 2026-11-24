@@ -5,12 +5,12 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.exercise.Difficulty;
+import com.fitset.domain.exercise.EquipmentCategory;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseType;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleRole;
-import com.fitset.domain.exercise.equipment.EquipmentCategory;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.global.infra.media.MediaProperties;
 import java.util.List;
 import java.util.Map;

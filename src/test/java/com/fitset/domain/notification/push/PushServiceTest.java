@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.notification.Notification;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;

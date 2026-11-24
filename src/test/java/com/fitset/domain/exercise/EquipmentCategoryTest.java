@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise.equipment;
+package com.fitset.domain.exercise;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

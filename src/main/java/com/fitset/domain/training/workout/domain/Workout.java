@@ -6,8 +6,8 @@ import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.domain.exercise.ExerciseMuscles;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleRole;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

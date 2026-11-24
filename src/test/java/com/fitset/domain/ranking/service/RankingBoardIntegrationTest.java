@@ -10,9 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.api.AcceptanceTestSupport;
 import com.fitset.domain.auth.account.AccountService;
+import com.fitset.domain.exercise.EquipmentCategory;
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.equipment.EquipmentCategory;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.ranking.domain.RankingAudience;
 import com.fitset.domain.ranking.domain.RankingBoard;
 import com.fitset.domain.ranking.domain.RankingPeriod;
