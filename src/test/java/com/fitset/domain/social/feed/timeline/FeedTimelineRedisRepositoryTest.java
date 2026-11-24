@@ -36,8 +36,11 @@ class FeedTimelineRedisRepositoryTest {
     }
 
     private void rebuild(TimelineEntry... entries) {
-        String token = feedTimelineRedisRepository.startRebuild(owner);
-        feedTimelineRedisRepository.finishRebuild(owner, token, List.of(entries));
+        feedTimelineRedisRepository.rebuild(owner, List.of(entries));
+    }
+
+    private long ttlSecondsOf(UUID userId) {
+        return redisTemplate.getExpire(keyOf(userId), TimeUnit.SECONDS);
     }
 
     @Nested
@@ -57,40 +60,15 @@ class FeedTimelineRedisRepositoryTest {
         }
 
         @Test
-        @DisplayName("다시 채우는 중에는 준비 상태가 아니다")
-        void notReadyWhileRebuilding() {
-            feedTimelineRedisRepository.startRebuild(owner);
+        @DisplayName("같은 사용자를 두 번 다시 채워도 같은 피드는 한 번만 들어간다")
+        void rebuildingTwiceKeepsEachFeedOnce() {
+            TimelineEntry older = entryAt(1);
+            TimelineEntry newer = entryAt(2);
 
-            assertThat(feedTimelineRedisRepository.isReady(owner)).isFalse();
-        }
+            rebuild(older, newer);
+            rebuild(older, newer);
 
-        @Test
-        @DisplayName("더 늦게 시작한 재구축이 있으면 먼저 시작한 쪽은 쓰지 않고 실패를 알린다")
-        void earlierRebuildIsSuperseded() {
-            String earlier = feedTimelineRedisRepository.startRebuild(owner);
-            String later = feedTimelineRedisRepository.startRebuild(owner);
-            TimelineEntry stale = entryAt(1);
-            TimelineEntry fresh = entryAt(2);
-
-            boolean earlierFinished = feedTimelineRedisRepository.finishRebuild(owner, earlier, List.of(stale));
-            boolean laterFinished = feedTimelineRedisRepository.finishRebuild(owner, later, List.of(fresh));
-
-            assertThat(earlierFinished).isFalse();
-            assertThat(laterFinished).isTrue();
-            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10)).containsExactly(fresh.feedId());
-        }
-
-        @Test
-        @DisplayName("다시 채우는 사이 타임라인이 지워지면(팔로우 변경) 옛 팔로잉으로 읽은 목록을 쓰지 않는다")
-        void rebuildAfterResetIsDiscarded() {
-            String token = feedTimelineRedisRepository.startRebuild(owner);
-            feedTimelineRedisRepository.deleteByUserId(owner);
-
-            boolean finished = feedTimelineRedisRepository.finishRebuild(owner, token, List.of(entryAt(1)));
-
-            assertThat(finished).isFalse();
-            assertThat(feedTimelineRedisRepository.isReady(owner)).isFalse();
-            assertThat(redisTemplate.hasKey(keyOf(owner))).isFalse();
+            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10)).containsExactly(newer.feedId(), older.feedId());
         }
 
         @Test
@@ -106,7 +84,7 @@ class FeedTimelineRedisRepositoryTest {
             assertThat(feedIds).hasSize(FeedTimelineRedisRepository.CAPACITY)
                     .doesNotContain(entries.getFirst().feedId())
                     .startsWith(entries.getLast().feedId());
-            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.SECONDS)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
+            assertThat(ttlSecondsOf(owner)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
         }
 
         @Test
@@ -124,17 +102,29 @@ class FeedTimelineRedisRepositoryTest {
     class PushToAll {
 
         @Test
-        @DisplayName("타임라인이 있는 사용자에게만 넣고 없는 사용자는 건너뛴다")
-        void pushesOnlyToExistingTimelines() {
-            UUID inactive = UUID.randomUUID();
+        @DisplayName("준비된 타임라인에는 맨 앞에 넣고 만료 시간을 건드리지 않는다")
+        void pushesToReadyTimelineKeepingTtl() {
             TimelineEntry old = entryAt(1);
             rebuild(old);
             TimelineEntry created = entryAt(2);
 
-            feedTimelineRedisRepository.pushToAll(List.of(owner, inactive), created);
+            feedTimelineRedisRepository.pushToAll(List.of(owner), created);
 
             assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10)).containsExactly(created.feedId(), old.feedId());
-            assertThat(redisTemplate.hasKey(keyOf(inactive))).isFalse();
+            assertThat(feedTimelineRedisRepository.isReady(owner)).isTrue();
+            assertThat(ttlSecondsOf(owner)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
+        }
+
+        @Test
+        @DisplayName("타임라인이 없는 사용자에게는 준비되지 않은 채 10초 뒤 사라지는 타임라인만 남긴다")
+        void leavesShortLivedPartialTimelineForInactiveUser() {
+            UUID inactive = UUID.randomUUID();
+
+            feedTimelineRedisRepository.pushToAll(List.of(inactive), entryAt(1));
+            feedTimelineRedisRepository.pushToAll(List.of(inactive), entryAt(2));
+
+            assertThat(feedTimelineRedisRepository.isReady(inactive)).isFalse();
+            assertThat(ttlSecondsOf(inactive)).isBetween(1L, 10L);
         }
 
         @Test
@@ -153,30 +143,18 @@ class FeedTimelineRedisRepositoryTest {
         }
 
         @Test
-        @DisplayName("다시 채우는 중에 들어온 피드는 DB 에서 읽은 목록과 합쳐져 빠지지 않는다")
-        void keepsFeedPushedDuringRebuild() {
+        @DisplayName("다시 채우기 전에 들어온 피드는 DB 에서 읽은 목록과 합쳐져 빠지지 않고, 타임라인은 준비 상태가 된다")
+        void keepsFeedPushedBeforeRebuildFinishes() {
             TimelineEntry readFromDatabase = entryAt(1);
             TimelineEntry createdMeanwhile = entryAt(2);
-            String token = feedTimelineRedisRepository.startRebuild(owner);
 
             feedTimelineRedisRepository.pushToAll(List.of(owner), createdMeanwhile);
-            feedTimelineRedisRepository.finishRebuild(owner, token, List.of(readFromDatabase));
+            rebuild(readFromDatabase);
 
             assertThat(feedTimelineRedisRepository.isReady(owner)).isTrue();
             assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10))
                     .containsExactly(createdMeanwhile.feedId(), readFromDatabase.feedId());
-            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.SECONDS)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
-        }
-
-        @Test
-        @DisplayName("다시 채우기가 끝나지 못하면 그동안 넣은 피드만 든 타임라인은 재구축 표시와 함께 곧 만료된다")
-        void unfinishedRebuildExpiresSoon() {
-            feedTimelineRedisRepository.startRebuild(owner);
-
-            feedTimelineRedisRepository.pushToAll(List.of(owner), entryAt(1));
-
-            assertThat(feedTimelineRedisRepository.isReady(owner)).isFalse();
-            assertThat(redisTemplate.getExpire(keyOf(owner), TimeUnit.SECONDS)).isBetween(1L, 10L);
+            assertThat(ttlSecondsOf(owner)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
         }
     }
 
@@ -185,15 +163,14 @@ class FeedTimelineRedisRepositoryTest {
     class Remove {
 
         @Test
-        @DisplayName("타임라인을 지우면 재구축 표시까지 지워 준비 상태가 아니다")
-        void deletesTimelineAndRebuildMarker() {
+        @DisplayName("타임라인을 지우면 준비 상태가 아니다")
+        void deletesTimeline() {
             rebuild(entryAt(1));
-            feedTimelineRedisRepository.startRebuild(owner);
 
             feedTimelineRedisRepository.deleteByUserId(owner);
 
             assertThat(feedTimelineRedisRepository.isReady(owner)).isFalse();
-            assertThat(redisTemplate.hasKey(keyOf(owner) + ":rebuilding")).isFalse();
+            assertThat(redisTemplate.hasKey(keyOf(owner))).isFalse();
         }
     }
 
