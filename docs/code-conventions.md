@@ -66,8 +66,8 @@ src/main/java/com/fitset
 │   │   │             · FeedCard·FeedWorkoutCard·FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedCardRedisRepository·FeedAuthorRedisRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다)
 │   │   │             · timeline/(FeedTimelineService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
 │   │   │               · FeedTimelineRedisRepository(Redis 홈 타임라인) · TimelineEntry)
-│   │   │             · reaction/(FeedReactionCountService(좋아요·댓글 수 write-back: 읽기 = 컬럼 + Redis 증감, 1분 반영·하루 보정)
-│   │   │               · FeedReactionDeltaRedisRepository(Redis 증감) · FeedReactionFlush·FeedReactionFlushBatch·FeedReactionFlushRepository(반영한 배치 기록) · FeedReactionCount(s) · FeedReaction
+│   │   │             · reaction/(FeedReactionCountService(좋아요·댓글 수 write-back: 읽기 = Redis 의 수(없으면 컬럼), 1분 반영·하루 보정)
+│   │   │               · FeedReactionCountRedisRepository(Redis 의 수·반영 대상) · FeedReactionCount(s) · FeedReaction
 │   │   │               · FeedReactionChangedEvent · FeedReactionCountsFlushedEvent)
 │   │   ├── comment/  CommentService · FeedComment · FeedCommentLike · CommentLikeCount · CommentLikeCounts · CommentCreatedEvent · CommentLikedEvent · 리포지토리
 │   │   ├── follow/   FollowService(팔로우·언팔로우 때 user_profile.follower_count 를 같은 트랜잭션에서 증감, 하루 한 번 보정) · Follow · FollowedEvent · UnfollowedEvent(언팔로우·차단 — 홈 타임라인 초기화) · FollowRepository
@@ -269,7 +269,7 @@ public class RoutineController {
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. 
-  - **패키지마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 서비스가 하나 더 필요하면 서비스를 늘리지 않고 하위 패키지를 만들어 feature 를 나눈다 — 피드는 `feed`(`FeedService`)·`feed/like`(`FeedLikeService`)·`feed/timeline`(`FeedTimelineService`)·`feed/reaction`(`FeedReactionCountService`), 알림은 `notification`(`NotificationService`)·`notification/push`(`PushService`). 하위 패키지는 그 기능의 엔티티·리포지토리·이벤트까지 함께 둔다 — `feed/like` 는 `FeedLike`·`FeedLikeRepository`·`FeedLikedEvent`, `feed/timeline` 은 `FeedFanOutOutbox`·`FeedTimelineRedisRepository`·`TimelineEntry`, `feed/reaction` 은 `FeedReaction`·`FeedReactionCount(s)`·`FeedReactionDeltaRedisRepository`·`FeedReactionFlush`, `notification/push` 는 푸시만 쓰는 `PushToken`·`PushTokenRepository`·`PushMessage` 까지 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)과 계층별로 모은 `admin/service/` 다.
+  - **패키지마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 서비스가 하나 더 필요하면 서비스를 늘리지 않고 하위 패키지를 만들어 feature 를 나눈다 — 피드는 `feed`(`FeedService`)·`feed/like`(`FeedLikeService`)·`feed/timeline`(`FeedTimelineService`)·`feed/reaction`(`FeedReactionCountService`), 알림은 `notification`(`NotificationService`)·`notification/push`(`PushService`). 하위 패키지는 그 기능의 엔티티·리포지토리·이벤트까지 함께 둔다 — `feed/like` 는 `FeedLike`·`FeedLikeRepository`·`FeedLikedEvent`, `feed/timeline` 은 `FeedFanOutOutbox`·`FeedTimelineRedisRepository`·`TimelineEntry`, `feed/reaction` 은 `FeedReaction`·`FeedReactionCount(s)`·`FeedReactionCountRedisRepository`, `notification/push` 는 푸시만 쓰는 `PushToken`·`PushTokenRepository`·`PushMessage` 까지 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)과 계층별로 모은 `admin/service/` 다.
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java
@@ -329,7 +329,7 @@ public class RoutineService {
   - **연쇄 삭제도 지우는 서비스마다 같은 순서로 적는다.** 피드는 삭제 예고 이벤트 → 댓글 좋아요 → 댓글 → 좋아요 → 피드 → 카드 캐시 무효화 이벤트 순서이고 `FeedService.deleteFeed`·`AdminContentService.deleteFeed`·`AdminReportService.deleteFeed` 세 곳에 있다. 댓글은 댓글 좋아요 → 삭제 예고 이벤트 → 댓글 → 댓글 수 감소 이벤트 순서이고 `CommentService.deleteComment`·`AdminContentService.deleteComment`·`AdminReportService.deleteComment` 세 곳에 있다. 딸린 테이블이 늘면 세 곳을 함께 고친다 — 한 곳만 고치면 외래 키 오류가 난다.
 - **책임 분리는 필요가 드러난 부분만 나중에 한다.** 반복이 실제로 고칠 자리를 놓치게 만들거나 서비스가 읽기 어려울 만큼 커졌을 때 그 부분만 떼어 낸다. 처음부터 계층을 만들어 두지 않는다.
 - **판단은 서비스가 아니라 이름을 가진 자리에 둔다.** 엔티티 하나의 값에 달린 규칙은 엔티티 메서드(`feed.verifyVisibleTo`·`block.counterpartOf`), "있으면·없으면 예외" 는 리포지토리 `default` 다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`, 차단 관계 확인은 `blockRepository.verifyNotBlockedBetween`(`USER_NOT_FOUND`). 같은 조회가 상황마다 다른 코드를 던지면 이름으로 구분한다 — 상대 사용자는 `userProfileRepository.getByUserId`(`USER_NOT_FOUND`), 로그인 사용자 자신의 프로필은 `getMyProfile`·`verifyMyProfileExists`(`PROFILE_NOT_FOUND`, 온보딩 전).
-- **여러 엔티티를 맞물려 값을 만드는 조립은 그 값의 정적 팩토리가 한다**(`FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles)`·`FeedReactionCounts.of(persisted, pending)`). 서비스는 읽어 온 것을 넘기기만 한다.
+- **여러 엔티티를 맞물려 값을 만드는 조립은 그 값의 정적 팩토리가 한다**(`FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles)`·`FeedReactionCounts.of(cached, persisted)`). 서비스는 읽어 온 것을 넘기기만 한다.
 - **남은 `@Component` 는 `TokenIssuer` 하나다.** 로그인·테스트 로그인이 함께 쓰는 토큰 발급이다. 새 컴포넌트를 이 모양으로 늘리지 않는다.
 
 ---

@@ -21,8 +21,8 @@ import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCount;
+import com.fitset.domain.social.feed.reaction.FeedReactionCountRedisRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
-import com.fitset.domain.social.feed.reaction.FeedReactionDeltaRedisRepository;
 import com.fitset.domain.social.feed.timeline.FeedFanOutOutbox;
 import com.fitset.domain.social.feed.timeline.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.timeline.FeedTimelineRedisRepository;
@@ -76,7 +76,7 @@ public class FeedService {
     private final FeedTimelineRedisRepository feedTimelineRedisRepository;
     private final FeedCardRedisRepository feedCardRedisRepository;
     private final FeedAuthorRedisRepository feedAuthorRedisRepository;
-    private final FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
+    private final FeedReactionCountRedisRepository feedReactionCountRedisRepository;
     private final BlockRepository blockRepository;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
     private final FeedCommentRepository feedCommentRepository;
@@ -292,10 +292,15 @@ public class FeedService {
     }
 
     private FeedReactionCounts reactionCountsOf(List<UUID> feedIds) {
-        List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(feedIds);
-        List<FeedReactionCount> pendingDeltas = feedReactionDeltaRedisRepository.findAllByFeedIdIn(feedIds);
+        List<FeedReactionCount> cachedCounts = feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds);
+        List<UUID> missingFeedIds = missingIdsOf(feedIds, idsOf(cachedCounts, FeedReactionCount::feedId));
+        if (missingFeedIds.isEmpty()) {
+            return FeedReactionCounts.of(cachedCounts, List.of());
+        }
+        List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(missingFeedIds);
+        feedReactionCountRedisRepository.saveAllIfAbsent(persistedCounts);
 
-        return FeedReactionCounts.of(persistedCounts, pendingDeltas);
+        return FeedReactionCounts.of(cachedCounts, persistedCounts);
     }
 
     private WorkoutDetailResponse.FeedResponse feedOf(Feed feed, Workout workout, UUID loginUserId) {

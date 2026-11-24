@@ -36,23 +36,17 @@ class FeedRepositoryTest extends RepositoryTestSupport {
     class ReactionCounts {
 
         @Test
-        @DisplayName("증감은 컬럼에 더하고, 보정은 값으로 덮어쓰며, 피드별로 읽힌다")
-        void addsUpdatesAndReads() {
+        @DisplayName("반영·보정은 값으로 덮어쓰고, 피드별로 읽힌다")
+        void updatesAndReads() {
             UUID feedId = feedOf(me, FeedVisibility.PUBLIC);
             UUID untouched = feedOf(me, FeedVisibility.PUBLIC);
 
-            feedRepository.addReactionCounts(feedId, 3, 1);
-            feedRepository.addReactionCounts(feedId, -1, 1);
-            em.clear();
-            List<FeedReactionCount> added = feedRepository.findReactionCountsByIdIn(List.of(feedId, untouched));
-            feedRepository.updateReactionCounts(feedId, 10, 0);
+            feedRepository.updateReactionCounts(feedId, 10, 2);
             em.clear();
 
-            assertThat(added).containsExactlyInAnyOrder(
-                    new FeedReactionCount(feedId, 2, 2),
+            assertThat(feedRepository.findReactionCountsByIdIn(List.of(feedId, untouched))).containsExactlyInAnyOrder(
+                    new FeedReactionCount(feedId, 10, 2),
                     new FeedReactionCount(untouched, 0, 0));
-            assertThat(feedRepository.findReactionCountsByIdIn(List.of(feedId)))
-                    .containsExactly(new FeedReactionCount(feedId, 10, 0));
         }
     }
 
