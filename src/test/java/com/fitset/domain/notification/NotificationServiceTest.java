@@ -12,16 +12,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.fitset.api.dto.CreateWorkoutRequest;
 import com.fitset.api.dto.NotificationListResponse;
 import com.fitset.api.dto.UnreadNotificationCountResponse;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedSummary;
+import com.fitset.domain.social.feed.FeedSummaryReader;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
@@ -56,9 +54,7 @@ class NotificationServiceTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FeedRepository feedRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
+    @Mock FeedSummaryReader feedSummaryReader;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks NotificationService notificationService;
 
@@ -134,8 +130,8 @@ class NotificationServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor)));
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
-            given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of()));
+            given(feedSummaryReader.readAll(List.of(feed))).willReturn(List.of(
+                    new FeedSummary(feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent())));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
 
             NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
