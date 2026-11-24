@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.AcceptanceTestSupport;
-import com.fitset.domain.auth.account.WithdrawalService;
+import com.fitset.domain.auth.account.AccountService;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.equipment.EquipmentCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
@@ -58,7 +58,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     StringRedisTemplate redisTemplate;
 
     @Autowired
-    WithdrawalService withdrawalService;
+    AccountService accountService;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -90,7 +90,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
 
     @AfterEach
     void cleanUp() {
-        List.of(me, followee, stranger).forEach(withdrawalService::withdraw);
+        List.of(me, followee, stranger).forEach(accountService::withdraw);
         transactionTemplate.executeWithoutResult(status -> {
             exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
                     .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))

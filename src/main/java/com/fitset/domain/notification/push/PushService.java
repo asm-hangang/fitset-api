@@ -1,10 +1,11 @@
-package com.fitset.domain.notification;
+package com.fitset.domain.notification.push;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.notification.Notification;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
@@ -74,6 +75,11 @@ public class PushService {
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
 
         pushTokenRepository.deleteAllByTokenIn(invalidTokens);
+    }
+
+    @Transactional
+    public void deletePushTokens(UUID userId) {
+        pushTokenRepository.deleteAllByUserId(userId);
     }
 
     private String workoutTitleOf(Feed feed) {

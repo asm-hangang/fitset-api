@@ -1,4 +1,4 @@
-package com.fitset.domain.notification;
+package com.fitset.domain.notification.push;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.fitset.api.dto.RegisterPushTokenRequest;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.notification.Notification;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.follow.Follow;
@@ -142,6 +143,21 @@ class PushServiceTest {
             // then
             verify(fcmClient).send(eq(List.of("alive", "dead")), any(), any(), any());
             verify(pushTokenRepository).deleteAllByTokenIn(List.of("dead"));
+        }
+    }
+
+    @Nested
+    @DisplayName("푸시 토큰을 지울 때")
+    class DeletePushTokens {
+
+        @Test
+        @DisplayName("로그아웃하거나 탈퇴한 사용자의 푸시 토큰을 모두 지운다")
+        void deletesAllTokensOfUser() {
+            UUID userId = UUID.randomUUID();
+
+            pushService.deletePushTokens(userId);
+
+            verify(pushTokenRepository).deleteAllByUserId(userId);
         }
     }
 }

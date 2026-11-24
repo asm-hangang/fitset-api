@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.service;
+package com.fitset.domain.social.feed.reaction;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.service;
+package com.fitset.domain.social.feed.timeline;
 
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedFanOutOutbox;
@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
-public class FeedTimelineEventService {
+public class FeedTimelineService {
 
     private static final Duration RELAY_DELAY = Duration.ofSeconds(10);
     private static final int RELAY_BATCH_SIZE = 1000;

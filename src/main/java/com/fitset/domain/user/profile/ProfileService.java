@@ -7,6 +7,8 @@ import com.fitset.api.dto.UpdateUserProfileRequest;
 import com.fitset.api.dto.UserProfileResponse;
 import com.fitset.domain.user.body.BodyWeightHistory;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
+import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
+import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.global.infra.slack.SlackSignupNotifier;
 import java.time.Instant;
 import java.util.UUID;
@@ -24,6 +26,8 @@ public class ProfileService {
     private final NicknameReservationRedisRepository nicknameReservationRedisRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final SlackSignupNotifier slackSignupNotifier;
+    private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
+    private final UserSettingRepository userSettingRepository;
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID loginUserId) {
@@ -83,5 +87,14 @@ public class ProfileService {
                 request.level());
         nicknameReservationRedisRepository.release(nickname);
         eventPublisher.publishEvent(new UserProfileChangedEvent(loginUserId));
+    }
+
+    @Transactional
+    public void deleteAllOf(UUID userId) {
+        bodyWeightHistoryRepository.deleteAllByUserId(userId);
+        userAvoidedMuscleRepository.deleteAllByUserId(userId);
+        userSettingRepository.deleteByUserId(userId);
+        userProfileRepository.deleteByUserId(userId);
+        eventPublisher.publishEvent(new UserProfileChangedEvent(userId));
     }
 }

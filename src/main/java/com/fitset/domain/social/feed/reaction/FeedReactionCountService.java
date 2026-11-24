@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.service;
+package com.fitset.domain.social.feed.reaction;
 
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.FeedCounts;

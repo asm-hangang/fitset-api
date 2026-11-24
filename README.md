@@ -29,12 +29,12 @@ src/main/java/com/fitset
 │   ├── routine/        RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository
 │   ├── workout/        WorkoutService · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · 리포지토리 · WorkoutQueryDslRepository
 │   ├── exercise/       ExerciseService · AdminExerciseService · Exercise · ExerciseMuscle · 리포지토리 · muscle/(MuscleCategory) · equipment/(EquipmentCategory)
-│   ├── auth/           account/(LoginService · TestLoginService · WithdrawalService · SocialUser · UserRepository) · token/(TokenIssueService · RefreshToken · AppleToken)
+│   ├── auth/           account/(AccountService · TestLoginService · SocialUser · UserRepository) · token/(TokenIssueService · RefreshToken · AppleToken)
 │   │                   · consent/(ConsentService · UserConsent) · admin/(AdminAuthService · AdminAccessLogService · AdminAccount · AdminAccessLog)
 │   ├── user/           AdminUserService · profile/(ProfileService · UserProfile) · body/(BodyWeightService · BodyWeightHistory) · option/(OptionService · UserSetting · UserAvoidedMuscle)
 │   ├── social/         AdminContentService · feed/(FeedService · FeedVisibilityService · FeedDeletionService · Feed · FeedLike) · comment/(CommentService · FeedComment · FeedCommentLike)
 │   │                   · follow/(FollowService · Follow) · block/(BlockService · Block) · member/(MemberService · UserReachabilityService — 제 엔티티 없이 읽기만)
-│   ├── notification/   NotificationService · PushService · NotificationEventService · PushMessage · Notification · PushToken · 리포지토리
+│   ├── notification/   NotificationService · Notification · 리포지토리 · push/(PushService · PushMessage · PushToken)
 │   ├── report/         ReportService · AdminReportService · Report · ReportRepository
 │   ├── ranking/        RankingService · RankingAudienceService · XxxRankingQueryDslRepository · 값 객체
 │   ├── recovery/       MuscleRecoveryService · 회복 계산 값 객체 — 제 테이블이 없다
@@ -144,7 +144,7 @@ graph LR;
 - **컨트롤러는 자기 도메인의 서비스 하나만 부른다.** 리포지토리·공유 규칙 서비스를 주입하지 않는다. 두 메서드의 결과를 합치는 것은 생성 응답(식별자 → 상세)뿐이다
 - **서비스는 다른 도메인의 서비스를, 공유 규칙 서비스는 서비스를 부르지 않는다.** 조합은 `{대상}Service` 의 메서드 한 곳에서만 한다
 - **서비스 메서드엔 판단이 없다.** 허용·거부·계산은 엔티티와 공유 규칙 서비스·리포지토리 `default` 에 있다. 서비스는 흐름·트랜잭션 경계만 가지고, 조립은 DTO 에 맡긴다
-- **나를 읽는 도메인의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** social 이 발행한 좋아요·댓글·팔로우 이벤트를 `listener/` 의 `NotificationEventListener` 가 `@EventListener` 로 받아 `NotificationEventService` 에 위임한다
+- **나를 읽는 도메인의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** social 이 발행한 좋아요·댓글·팔로우 이벤트를 `listener/` 의 `NotificationEventListener` 가 `@EventListener` 로 받아 `NotificationService` 에 위임한다
 - **엔티티는 `Request`·`Response` 를 모른다.** 와이어 포맷은 서비스와 진입점의 `dto/` 에서 끝난다
 - **도메인·서비스·DTO 는 웹·토큰 기술을 모른다.** `org.springframework.web..`·`io.jsonwebtoken..` 참조 금지
 

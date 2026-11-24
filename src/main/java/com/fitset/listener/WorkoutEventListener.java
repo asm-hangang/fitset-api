@@ -1,6 +1,6 @@
 package com.fitset.listener;
 
-import com.fitset.domain.training.workout.service.WorkoutEventService;
+import com.fitset.domain.training.workout.service.WorkoutService;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -11,11 +11,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class WorkoutEventListener {
 
-    private final WorkoutEventService workoutEventService;
+    private final WorkoutService workoutService;
 
     @EventListener
     @Order(UserWithdrawnEvent.TRAINING_ORDER)
     public void deleteAllOf(UserWithdrawnEvent event) {
-        workoutEventService.deleteAllOf(event.userId());
+        workoutService.deleteAllOf(event.userId());
     }
 }

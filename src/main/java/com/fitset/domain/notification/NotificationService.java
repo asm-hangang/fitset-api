@@ -13,6 +13,7 @@ import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedSummary;
 import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.training.workout.domain.Workout;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
@@ -24,6 +25,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ public class NotificationService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public NotificationListResponse getNotifications(UUID loginUserId, PageQuery pageQuery) {
@@ -89,6 +92,49 @@ public class NotificationService {
         notificationRepository.readAllByRecipientId(loginUserId, Instant.now());
     }
 
+    @Transactional
+    public void notifyCommentCreated(Feed feed, FeedComment comment) {
+        Notification notification = Notification.comment(feed, comment);
+
+        saveUnlessSelfAction(notification);
+    }
+
+    @Transactional
+    public void notifyCommentLiked(FeedComment comment, UUID likerId) {
+        Notification notification = Notification.commentLike(comment, likerId);
+
+        saveUnlessSelfAction(notification);
+    }
+
+    @Transactional
+    public void notifyFeedLiked(Feed feed, UUID likerId) {
+        Notification notification = Notification.feedLike(feed, likerId);
+
+        saveUnlessSelfAction(notification);
+    }
+
+    @Transactional
+    public void notifyFollowed(Follow follow) {
+        Notification notification = Notification.follow(follow);
+
+        save(notification);
+    }
+
+    @Transactional
+    public void deleteFeedNotifications(UUID feedId) {
+        notificationRepository.deleteAllByFeedId(feedId);
+    }
+
+    @Transactional
+    public void deleteCommentNotifications(UUID commentId) {
+        notificationRepository.deleteAllByCommentId(commentId);
+    }
+
+    @Transactional
+    public void deleteAllOf(UUID userId) {
+        notificationRepository.deleteAllInvolvingUser(userId);
+    }
+
     private List<FeedSummary> feedSummariesOf(List<UUID> feedIds) {
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
 
@@ -102,5 +148,16 @@ public class NotificationService {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles);
+    }
+
+    private void saveUnlessSelfAction(Notification notification) {
+        if (!notification.isSelfAction()) {
+            save(notification);
+        }
+    }
+
+    private void save(Notification notification) {
+        notificationRepository.save(notification);
+        eventPublisher.publishEvent(new NotificationCreatedEvent(notification));
     }
 }

@@ -11,25 +11,38 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.block.BlockRepository;
+import com.fitset.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedAuthor;
 import com.fitset.domain.social.feed.domain.FeedCard;
+import com.fitset.domain.social.feed.domain.FeedChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
+import com.fitset.domain.social.feed.domain.FeedFanOutOutbox;
+import com.fitset.domain.social.feed.domain.FeedLike;
+import com.fitset.domain.social.feed.domain.FeedLikedEvent;
+import com.fitset.domain.social.feed.domain.FeedReaction;
+import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.domain.FeedReactionCount;
 import com.fitset.domain.social.feed.domain.FeedReactionCounts;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.domain.TimelineEntry;
 import com.fitset.domain.social.feed.repository.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedCardRedisRepository;
+import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedReactionDeltaRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.repository.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutShare;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,6 +52,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -63,6 +77,10 @@ public class FeedService {
     private final FeedAuthorRedisRepository feedAuthorRedisRepository;
     private final FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
     private final BlockRepository blockRepository;
+    private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(UUID loginUserId, PageQuery pageQuery) {
@@ -116,6 +134,67 @@ public class FeedService {
                 reactionCounts,
                 likedFeedIds,
                 feedIds.hasNext());
+    }
+
+    @Transactional
+    public void likeFeed(UUID loginUserId, UUID feedId) {
+        userProfileRepository.verifyMyProfileExists(loginUserId);
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
+
+        if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
+            return;
+        }
+
+        feedLikeRepository.save(new FeedLike(feedId, loginUserId));
+        eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
+    }
+
+    @Transactional
+    public void unlikeFeed(UUID loginUserId, UUID feedId) {
+        feedRepository.verifyExistsById(feedId);
+
+        if (feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId) > 0) {
+            eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1));
+        }
+    }
+
+    @Transactional
+    public void createFeed(Workout workout, WorkoutShare share) {
+        Feed feed = feedRepository.save(Feed.of(workout, share));
+        feedFanOutOutboxRepository.save(new FeedFanOutOutbox(feed.getId()));
+        eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
+    }
+
+    @Transactional
+    public void notifyFeedChanged(UUID workoutId) {
+        feedRepository.findByWorkoutId(workoutId)
+                .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
+    }
+
+    @Transactional
+    public void deleteFeed(UUID workoutId) {
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        if (feed == null) {
+            return;
+        }
+
+        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
+    }
+
+    public void invalidateCards(Collection<UUID> feedIds) {
+        feedCardRedisRepository.invalidateAll(feedIds);
+    }
+
+    public void invalidateAuthor(UUID userId) {
+        feedAuthorRedisRepository.invalidate(userId);
     }
 
     private TimelineSource prepareTimeline(UUID loginUserId, PageQuery pageQuery) {

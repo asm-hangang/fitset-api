@@ -1,13 +1,12 @@
 package com.fitset.listener;
 
-import com.fitset.domain.notification.NotificationEventService;
+import com.fitset.domain.notification.NotificationService;
 import com.fitset.domain.social.comment.CommentCreatedEvent;
 import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
 import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.FollowedEvent;
-import com.fitset.global.event.UserLoggedOutEvent;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -18,46 +17,41 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class NotificationEventListener {
 
-    private final NotificationEventService notificationEventService;
+    private final NotificationService notificationService;
 
     @EventListener
     public void notifyCommentCreated(CommentCreatedEvent event) {
-        notificationEventService.notifyCommentCreated(event.feed(), event.comment());
+        notificationService.notifyCommentCreated(event.feed(), event.comment());
     }
 
     @EventListener
     public void notifyCommentLiked(CommentLikedEvent event) {
-        notificationEventService.notifyCommentLiked(event.comment(), event.userId());
+        notificationService.notifyCommentLiked(event.comment(), event.userId());
     }
 
     @EventListener
     public void notifyFeedLiked(FeedLikedEvent event) {
-        notificationEventService.notifyFeedLiked(event.feed(), event.userId());
+        notificationService.notifyFeedLiked(event.feed(), event.userId());
     }
 
     @EventListener
     public void notifyFollowed(FollowedEvent event) {
-        notificationEventService.notifyFollowed(event.follow());
+        notificationService.notifyFollowed(event.follow());
     }
 
     @EventListener
     public void deleteFeedNotifications(FeedDeletingEvent event) {
-        notificationEventService.deleteFeedNotifications(event.feedId());
+        notificationService.deleteFeedNotifications(event.feedId());
     }
 
     @EventListener
     public void deleteCommentNotifications(CommentDeletingEvent event) {
-        notificationEventService.deleteCommentNotifications(event.commentId());
-    }
-
-    @EventListener
-    public void deletePushTokens(UserLoggedOutEvent event) {
-        notificationEventService.deletePushTokens(event.userId());
+        notificationService.deleteCommentNotifications(event.commentId());
     }
 
     @EventListener
     @Order(UserWithdrawnEvent.NOTIFICATION_ORDER)
     public void deleteAllOf(UserWithdrawnEvent event) {
-        notificationEventService.deleteAllOf(event.userId());
+        notificationService.deleteAllOf(event.userId());
     }
 }

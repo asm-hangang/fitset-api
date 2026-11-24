@@ -1,4 +1,4 @@
-package com.fitset.domain.notification;
+package com.fitset.domain.notification.push;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

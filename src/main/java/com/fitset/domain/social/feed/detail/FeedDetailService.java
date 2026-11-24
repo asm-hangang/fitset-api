@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.service;
+package com.fitset.domain.social.feed.detail;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 

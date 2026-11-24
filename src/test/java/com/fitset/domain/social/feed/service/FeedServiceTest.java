@@ -1,9 +1,11 @@
 package com.fitset.domain.social.feed.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -19,29 +21,44 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleRole;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.social.block.BlockRepository;
+import com.fitset.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedAuthor;
 import com.fitset.domain.social.feed.domain.FeedCard;
+import com.fitset.domain.social.feed.domain.FeedChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
+import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
+import com.fitset.domain.social.feed.domain.FeedLike;
+import com.fitset.domain.social.feed.domain.FeedLikedEvent;
+import com.fitset.domain.social.feed.domain.FeedReaction;
+import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.domain.FeedReactionCount;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.domain.TimelineEntry;
 import com.fitset.domain.social.feed.repository.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedCardRedisRepository;
+import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedReactionDeltaRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.repository.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutShare;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.error.FitsetErrorResponseException;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +72,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.SliceImpl;
@@ -77,6 +95,10 @@ class FeedServiceTest {
     @Mock FeedAuthorRedisRepository feedAuthorRedisRepository;
     @Mock FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
+    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
+    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
     @InjectMocks FeedService feedService;
 
     private final UUID viewer = UUID.randomUUID();
@@ -90,6 +112,8 @@ class FeedServiceTest {
         given(feedRepository.findReactionCountsByIdIn(List.of(feedId)))
                 .willReturn(List.of(new FeedReactionCount(feedId, likeCount, commentCount)));
     }
+
+    private final Workout workout = FeedFixture.benchWorkout(UUID.randomUUID());
 
     @Nested
     @DisplayName("타임라인 피드를 조회할 때")
@@ -470,6 +494,291 @@ class FeedServiceTest {
             assertThat(item.likeCount()).isEqualTo(5);
             assertThat(item.commentCount()).isEqualTo(1);
             assertThat(item.likedByMe()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("피드에 좋아요를 누를 때")
+    class LikeFeed {
+
+        private final UUID liker = UUID.randomUUID();
+        private final UUID feedId = UUID.randomUUID();
+        private final UUID author = UUID.randomUUID();
+        private final Feed feed = FeedFixture.benchFeed(author);
+
+        private void feedVisible() {
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
+        }
+
+        @Test
+        @DisplayName("처음 누르면 좋아요를 저장하고 이벤트를 발행한다")
+        void savesLikeAndPublishesEventOnFirstLike() {
+            // given
+            feedVisible();
+            given(feedLikeRepository.existsByFeedIdAndUserId(feedId, liker)).willReturn(false);
+
+            // when
+            feedService.likeFeed(liker, feedId);
+
+            // then
+            ArgumentCaptor<FeedLike> likeCaptor = ArgumentCaptor.forClass(FeedLike.class);
+            verify(feedLikeRepository).save(likeCaptor.capture());
+            assertThat(likeCaptor.getValue().getFeedId()).isEqualTo(feedId);
+            assertThat(likeCaptor.getValue().getUserId()).isEqualTo(liker);
+            verify(eventPublisher).publishEvent(new FeedLikedEvent(feed, liker));
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
+        }
+
+        @Test
+        @DisplayName("이미 눌렀으면 다시 저장하지 않고 이벤트도 발행하지 않는다")
+        void doesNotSaveNorPublishWhenAlreadyLiked() {
+            // given
+            feedVisible();
+            given(feedLikeRepository.existsByFeedIdAndUserId(feedId, liker)).willReturn(true);
+
+            // when
+            feedService.likeFeed(liker, feedId);
+
+            // then
+            verify(feedLikeRepository, never()).save(any());
+            verify(eventPublisher, never()).publishEvent(any());
+        }
+
+        @Test
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
+                    .given(userProfileRepository).verifyMyProfileExists(liker);
+
+            assertThatThrownBy(() -> feedService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void feedNotFoundAndNotSaved() {
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> feedService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void feedNotFoundWhenBlockedWithAuthor() {
+            feedVisible();
+            given(blockRepository.existsBetween(liker, author)).willReturn(true);
+
+            assertThatThrownBy(() -> feedService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생하고 저장하지 않는다")
+        void feedForbiddenWhenOthersPrivate() {
+            given(feedRepository.findById(feedId))
+                    .willReturn(Optional.of(FeedFixture.benchFeed(author, FeedVisibility.PRIVATE, false)));
+
+            assertThatThrownBy(() -> feedService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+            verify(feedLikeRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("피드 좋아요를 취소할 때")
+    class UnlikeFeed {
+
+        private final UUID liker = UUID.randomUUID();
+        private final UUID feedId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("피드가 없으면 FEED_NOT_FOUND 예외가 발생하고 지우지 않는다")
+        void feedNotFoundAndNotDeleted() {
+            given(feedRepository.existsById(feedId)).willReturn(false);
+
+            assertThatThrownBy(() -> feedService.unlikeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedLikeRepository, never()).deleteByFeedIdAndUserId(any(), any());
+        }
+
+        @Test
+        @DisplayName("피드가 있으면 내 좋아요를 지우고 좋아요 수를 하나 줄이는 이벤트를 발행한다")
+        void deletesMyLikeWhenFeedExists() {
+            given(feedRepository.existsById(feedId)).willReturn(true);
+            given(feedLikeRepository.deleteByFeedIdAndUserId(feedId, liker)).willReturn(1L);
+
+            feedService.unlikeFeed(liker, feedId);
+
+            verify(feedLikeRepository).deleteByFeedIdAndUserId(feedId, liker);
+            verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1));
+        }
+
+        @Test
+        @DisplayName("누른 적이 없어 지운 좋아요가 없으면 좋아요 수를 바꾸지 않는다")
+        void doesNotPublishWhenNothingDeleted() {
+            given(feedRepository.existsById(feedId)).willReturn(true);
+            given(feedLikeRepository.deleteByFeedIdAndUserId(feedId, liker)).willReturn(0L);
+
+            feedService.unlikeFeed(liker, feedId);
+
+            verify(eventPublisher, never()).publishEvent(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("기록이 저장됐을 때")
+    class CreateFeed {
+
+        private final UUID feedId = UUID.randomUUID();
+
+        private void feedSaved() {
+            given(feedRepository.save(any())).willAnswer(invocation -> {
+                Feed feed = invocation.getArgument(0);
+                ReflectionTestUtils.setField(feed, "id", feedId);
+                return feed;
+            });
+        }
+
+        @Test
+        @DisplayName("공유 내용대로 피드를 만든다")
+        void createsFeedFromShare() {
+            feedSaved();
+
+            feedService.createFeed(workout, new WorkoutShare("오운완", false, true, null));
+
+            ArgumentCaptor<Feed> captor = ArgumentCaptor.forClass(Feed.class);
+            verify(feedRepository).save(captor.capture());
+            Feed feed = captor.getValue();
+            assertThat(feed.getWorkoutId()).isEqualTo(workout.getId());
+            assertThat(feed.getContent()).isEqualTo("오운완");
+            assertThat(feed.getSharing().getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
+            assertThat(feed.getSharing().isHideWeight()).isTrue();
+            assertThat(feed.getSharing().isHideHeartRate()).isTrue();
+        }
+
+        @Test
+        @DisplayName("같은 트랜잭션에 fan-out 아웃박스를 남기고 피드 생성 이벤트를 발행한다")
+        void savesOutboxAndPublishesFeedCreated() {
+            feedSaved();
+
+            feedService.createFeed(workout, new WorkoutShare(null, true, null, null));
+
+            verify(feedFanOutOutboxRepository).save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
+            verify(eventPublisher).publishEvent(new FeedCreatedEvent(feedId));
+        }
+    }
+
+    @Nested
+    @DisplayName("기록이 수정됐을 때")
+    class NotifyFeedChanged {
+
+        @Test
+        @DisplayName("피드가 있으면 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
+        void publishesFeedChangedWhenFeedExists() {
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
+
+            feedService.notifyFeedChanged(workout.getId());
+
+            verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+        }
+
+        @Test
+        @DisplayName("피드가 없으면 이벤트를 발행하지 않는다")
+        void skipsWhenNoFeed() {
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
+
+            feedService.notifyFeedChanged(workout.getId());
+
+            verify(eventPublisher, never()).publishEvent(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("기록이 삭제됐을 때")
+    class DeleteFeed {
+
+        @Test
+        @DisplayName("피드가 있으면 피드를 지운다")
+        void deletesFeedWhenFeedExists() {
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
+
+            feedService.deleteFeed(workout.getId());
+
+            verify(feedRepository).delete(feed);
+        }
+
+        @Test
+        @DisplayName("삭제 예고 이벤트를 먼저 발행하고 댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
+        void deletesDependentsThenFeed() {
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
+
+            feedService.deleteFeed(workout.getId());
+
+            InOrder order = inOrder(
+                    eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+        }
+
+        @Test
+        @DisplayName("피드가 없으면 피드 삭제를 하지 않는다")
+        void skipsWhenNoFeed() {
+            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
+
+            feedService.deleteFeed(workout.getId());
+
+            verify(feedRepository, never()).delete(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("피드 카드 캐시를 무효화할 때")
+    class InvalidateCards {
+
+        @Test
+        @DisplayName("기록이 바뀌거나 피드가 지워지면 그 피드 카드를 무효화한다")
+        void invalidatesChangedCards() {
+            List<UUID> feedIds = List.of(UUID.randomUUID(), UUID.randomUUID());
+
+            feedService.invalidateCards(feedIds);
+
+            verify(feedCardRedisRepository).invalidateAll(feedIds);
+        }
+    }
+
+    @Nested
+    @DisplayName("작성자 캐시를 무효화할 때")
+    class InvalidateAuthor {
+
+        @Test
+        @DisplayName("프로필이 바뀌면 그 작성자 캐시를 무효화한다")
+        void invalidatesChangedAuthor() {
+            UUID userId = UUID.randomUUID();
+
+            feedService.invalidateAuthor(userId);
+
+            verify(feedAuthorRedisRepository).invalidate(userId);
         }
     }
 }

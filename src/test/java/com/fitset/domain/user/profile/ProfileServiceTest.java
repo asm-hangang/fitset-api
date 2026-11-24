@@ -15,6 +15,8 @@ import com.fitset.api.dto.UpdateUserProfileRequest;
 import com.fitset.api.dto.UserProfileResponse;
 import com.fitset.domain.user.body.BodyWeightHistory;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
+import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
+import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
@@ -45,6 +47,8 @@ class ProfileServiceTest {
     @Mock NicknameReservationRedisRepository nicknameReservationRedisRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock SlackSignupNotifier slackSignupNotifier;
+    @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
+    @Mock UserSettingRepository userSettingRepository;
     @InjectMocks ProfileService profileService;
 
     private final UUID loginUserId = UUID.randomUUID();
@@ -272,6 +276,25 @@ class ProfileServiceTest {
             assertThat(profile.getLevel()).isEqualTo(Level.ADVANCED);
             verify(nicknameReservationRedisRepository).release(newNickname);
             verify(eventPublisher).publishEvent(new UserProfileChangedEvent(loginUserId));
+        }
+    }
+
+    @Nested
+    @DisplayName("탈퇴 이벤트를 받을 때")
+    class DeleteAllOf {
+
+        @Test
+        @DisplayName("체중·기피 부위·설정·프로필을 지우고 작성자 캐시 무효화 이벤트를 발행한다")
+        void deletesUserDataAndPublishesChanged() {
+            UUID userId = UUID.randomUUID();
+
+            profileService.deleteAllOf(userId);
+
+            verify(bodyWeightHistoryRepository).deleteAllByUserId(userId);
+            verify(userAvoidedMuscleRepository).deleteAllByUserId(userId);
+            verify(userSettingRepository).deleteByUserId(userId);
+            verify(userProfileRepository).deleteByUserId(userId);
+            verify(eventPublisher).publishEvent(new UserProfileChangedEvent(userId));
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.fitset.domain.notification;
+package com.fitset.domain.notification.push;
 
 import java.util.Collection;
 import java.util.List;

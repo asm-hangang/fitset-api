@@ -15,7 +15,7 @@ import com.fitset.domain.exercise.equipment.EquipmentCategoryRepository;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
 import com.fitset.domain.notification.NotificationRepository;
-import com.fitset.domain.notification.PushTokenRepository;
+import com.fitset.domain.notification.push.PushTokenRepository;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;

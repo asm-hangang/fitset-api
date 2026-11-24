@@ -10,22 +10,27 @@ import com.fitset.domain.auth.consent.UserConsents;
 import com.fitset.domain.auth.token.AppleToken;
 import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.AuthToken;
+import com.fitset.domain.auth.token.RefreshTokenRepository;
 import com.fitset.domain.auth.token.TokenIssuer;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.infra.oauth.AppleTokenClient;
+import com.fitset.global.infra.oauth.KakaoUnlinkClient;
 import com.fitset.global.infra.oauth.SocialIdentityVerifier;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class LoginService {
+public class AccountService {
 
     private final SocialIdentityVerifier socialIdentityVerifier;
     private final AppleTokenClient appleTokenClient;
@@ -36,6 +41,9 @@ public class LoginService {
     private final TokenIssuer tokenIssuer;
     private final AppConfigRepository appConfigRepository;
     private final MeterRegistry meterRegistry;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final KakaoUnlinkClient kakaoUnlinkClient;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public LoginResponse login(LoginRequest request) {
@@ -61,6 +69,22 @@ public class LoginService {
         }
 
         return LoginResponse.of(token, registeredUser, hasProfile, consentRequired);
+    }
+
+    @Transactional
+    public void withdraw(UUID loginUserId) {
+        Optional<SocialUser> user = userRepository.findById(loginUserId);
+        Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(loginUserId);
+
+        eventPublisher.publishEvent(new UserWithdrawnEvent(loginUserId));
+        refreshTokenRepository.deleteByUserId(loginUserId);
+        appleTokenRepository.deleteByUserId(loginUserId);
+        userConsentRepository.deleteAllByUserId(loginUserId);
+        userRepository.deleteById(loginUserId);
+
+        user.filter(found -> found.getProvider() == AuthProvider.KAKAO)
+                .ifPresent(kakaoUser -> kakaoUnlinkClient.unlink(kakaoUser.getProviderUserId()));
+        appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
     }
 
     private SocialUser register(

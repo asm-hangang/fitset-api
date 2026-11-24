@@ -6,6 +6,7 @@ import com.fitset.api.dto.WorkoutDurationRankingResponse;
 import com.fitset.api.dto.WorkoutVolumeRankingResponse;
 import com.fitset.domain.ranking.domain.RankingAudience;
 import com.fitset.domain.ranking.domain.RankingBoard;
+import com.fitset.domain.ranking.domain.RankingEntry;
 import com.fitset.domain.ranking.domain.RankingPeriod;
 import com.fitset.domain.ranking.domain.RankingScope;
 import com.fitset.domain.ranking.domain.RankingStanding;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -110,6 +112,33 @@ public class RankingService {
                 .orElseGet(() -> durationStandingOf(loginUserId, window, audience));
 
         return MyWorkoutDurationRankResponse.from(standing);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public void updateBoards(UUID userId) {
+        RankingWindow.allOf(Instant.now()).forEach(window -> {
+            BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(userId, window);
+            Long volumeScore = volume == null ? null : UserVolume.scoreOf(volume);
+            Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(userId, window);
+
+            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
+            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_DURATION, window, userId, duration);
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public void rebuildBoards() {
+        RankingWindow.allOf(Instant.now()).forEach(window -> {
+            List<RankingEntry> volumeEntries = workoutVolumeRankingQueryDslRepository.findAll(window).stream()
+                    .map(UserVolume::toEntry)
+                    .toList();
+            List<RankingEntry> durationEntries = workoutDurationRankingQueryDslRepository.findAll(window).stream()
+                    .map(UserDuration::toEntry)
+                    .toList();
+
+            rankingBoardRedisRepository.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
+            rankingBoardRedisRepository.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
+        });
     }
 
     private RankingAudience audienceOf(RankingScope scope, UUID loginUserId) {

@@ -11,7 +11,7 @@ import com.fitset.domain.auth.consent.UserConsent;
 import com.fitset.domain.auth.token.RefreshToken;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
-import com.fitset.domain.notification.PushToken;
+import com.fitset.domain.notification.push.PushToken;
 import com.fitset.domain.social.block.Block;
 import com.fitset.domain.user.option.UserAvoidedMuscle;
 import com.fitset.domain.user.option.UserSetting;

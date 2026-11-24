@@ -1,6 +1,6 @@
 package com.fitset.listener;
 
-import com.fitset.domain.ranking.service.RankingBoardService;
+import com.fitset.domain.ranking.service.RankingService;
 import com.fitset.domain.training.workout.domain.WorkoutChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -11,11 +11,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class RankingBoardEventListener {
 
-    private final RankingBoardService rankingBoardService;
+    private final RankingService rankingService;
 
     @Async
     @TransactionalEventListener
     public void updateBoards(WorkoutChangedEvent event) {
-        rankingBoardService.updateBoards(event.userId());
+        rankingService.updateBoards(event.userId());
     }
 }

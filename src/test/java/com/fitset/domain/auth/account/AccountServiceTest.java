@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -18,12 +19,16 @@ import com.fitset.domain.auth.consent.UserConsents;
 import com.fitset.domain.auth.token.AppleToken;
 import com.fitset.domain.auth.token.AppleTokenRepository;
 import com.fitset.domain.auth.token.AuthToken;
+import com.fitset.domain.auth.token.RefreshTokenRepository;
 import com.fitset.domain.auth.token.TokenIssuer;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.auth.ConsentFixture;
+import com.fitset.fixture.user.UserFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
+import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.infra.oauth.AppleTokenClient;
+import com.fitset.global.infra.oauth.KakaoUnlinkClient;
 import com.fitset.global.infra.oauth.SocialIdentityVerifier;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
@@ -36,18 +41,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-@DisplayName("로그인 서비스")
-class LoginServiceTest {
+@DisplayName("계정 서비스")
+class AccountServiceTest {
 
     @Mock SocialIdentityVerifier socialIdentityVerifier;
     @Mock AppleTokenClient appleTokenClient;
@@ -57,8 +64,11 @@ class LoginServiceTest {
     @Mock AppleTokenRepository appleTokenRepository;
     @Mock TokenIssuer tokenIssuer;
     @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
+    @Mock RefreshTokenRepository refreshTokenRepository;
+    @Mock KakaoUnlinkClient kakaoUnlinkClient;
+    @Mock ApplicationEventPublisher eventPublisher;
     @Spy SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-    @InjectMocks LoginService loginService;
+    @InjectMocks AccountService accountService;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -118,7 +128,7 @@ class LoginServiceTest {
         void consentRequiredAndNotRegisteredWhenNoConsent() {
             unknownUser();
 
-            assertThatThrownBy(() -> loginService.login(kakaoLoginRequest()))
+            assertThatThrownBy(() -> accountService.login(kakaoLoginRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -130,7 +140,7 @@ class LoginServiceTest {
         void registersRecordsConsentAndMarksNew() {
             unknownUser();
 
-            LoginResponse response = loginService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+            LoginResponse response = accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
 
             assertThat(response.isNewUser()).isTrue();
             assertThat(response.user().id()).isEqualTo(userId);
@@ -151,7 +161,7 @@ class LoginServiceTest {
         void countsAccountCreated() {
             unknownUser();
 
-            loginService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+            accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
 
             assertThat(accountCreatedCount()).isEqualTo(1);
         }
@@ -161,7 +171,7 @@ class LoginServiceTest {
         void notCountedWhenConsentRequired() {
             unknownUser();
 
-            assertThatThrownBy(() -> loginService.login(kakaoLoginRequest()))
+            assertThatThrownBy(() -> accountService.login(kakaoLoginRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class);
 
             assertThat(accountCreatedCount()).isZero();
@@ -173,7 +183,7 @@ class LoginServiceTest {
             unknownUser();
             LoginRequest request = new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed("2026-01-01"));
 
-            assertThatThrownBy(() -> loginService.login(request))
+            assertThatThrownBy(() -> accountService.login(request))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
@@ -186,7 +196,7 @@ class LoginServiceTest {
             unknownUser();
             LoginRequest request = new LoginRequest("kakao", "token", null, ConsentFixture.withoutSensitiveHealth());
 
-            assertThatThrownBy(() -> loginService.login(request))
+            assertThatThrownBy(() -> accountService.login(request))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -211,7 +221,7 @@ class LoginServiceTest {
         void logsInWithoutConsentAndNotNew() {
             registeredUser();
 
-            LoginResponse response = loginService.login(kakaoLoginRequest());
+            LoginResponse response = accountService.login(kakaoLoginRequest());
 
             assertThat(response.isNewUser()).isFalse();
             verify(userRepository, never()).save(any());
@@ -223,7 +233,7 @@ class LoginServiceTest {
         void notCountedForRegisteredUser() {
             registeredUser();
 
-            loginService.login(kakaoLoginRequest());
+            accountService.login(kakaoLoginRequest());
 
             assertThat(accountCreatedCount()).isZero();
         }
@@ -234,7 +244,7 @@ class LoginServiceTest {
             registeredUser();
             given(userProfileRepository.existsByUserId(userId)).willReturn(true);
 
-            assertThat(loginService.login(kakaoLoginRequest()).hasProfile()).isTrue();
+            assertThat(accountService.login(kakaoLoginRequest()).hasProfile()).isTrue();
         }
 
         @Test
@@ -243,7 +253,7 @@ class LoginServiceTest {
             registeredUser();
             given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
 
-            assertThat(loginService.login(kakaoLoginRequest()).consentRequired()).isTrue();
+            assertThat(accountService.login(kakaoLoginRequest()).consentRequired()).isTrue();
         }
 
         @Test
@@ -254,7 +264,7 @@ class LoginServiceTest {
                     .willReturn(new UserConsents(
                             List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION))));
 
-            assertThat(loginService.login(kakaoLoginRequest()).consentRequired()).isFalse();
+            assertThat(accountService.login(kakaoLoginRequest()).consentRequired()).isFalse();
         }
     }
 
@@ -272,7 +282,7 @@ class LoginServiceTest {
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
             given(appleTokenRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
 
-            loginService.login(appleRequest);
+            accountService.login(appleRequest);
 
             ArgumentCaptor<AppleToken> captor = ArgumentCaptor.forClass(AppleToken.class);
             verify(appleTokenRepository).save(captor.capture());
@@ -288,7 +298,7 @@ class LoginServiceTest {
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.of("new-refresh"));
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
 
-            loginService.login(appleRequest);
+            accountService.login(appleRequest);
 
             assertThat(existing.getRefreshToken()).isEqualTo("new-refresh");
             verify(appleTokenRepository, never()).save(any());
@@ -300,7 +310,7 @@ class LoginServiceTest {
             registeredAppleUser();
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.empty());
 
-            LoginResponse response = loginService.login(appleRequest);
+            LoginResponse response = accountService.login(appleRequest);
 
             assertThat(response.accessToken()).isEqualTo("access-jwt");
             verify(appleTokenRepository, never()).save(any());
@@ -312,11 +322,89 @@ class LoginServiceTest {
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.APPLE, "apple-123"))
                     .willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> loginService.login(appleRequest))
+            assertThatThrownBy(() -> accountService.login(appleRequest))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
             verify(appleTokenClient, never()).exchange(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("탈퇴할 때")
+    class Withdraw {
+
+        @Test
+        @DisplayName("탈퇴 이벤트로 다른 영역의 데이터를 지우게 한 다음에 계정을 삭제한다")
+        void publishesWithdrawnEventThenDeletesAccount() {
+            given(userRepository.findById(userId)).willReturn(Optional.of(UserFixture.userEntity()));
+
+            accountService.withdraw(userId);
+
+            InOrder order = inOrder(eventPublisher, userRepository);
+            order.verify(eventPublisher).publishEvent(new UserWithdrawnEvent(userId));
+            order.verify(userRepository).deleteById(userId);
+            verify(refreshTokenRepository).deleteByUserId(userId);
+            verify(appleTokenRepository).deleteByUserId(userId);
+            verify(userConsentRepository).deleteAllByUserId(userId);
+        }
+
+        @Test
+        @DisplayName("카카오 계정이면 카카오 연결도 끊는다")
+        void unlinksKakaoWhenKakaoAccount() {
+            SocialUser kakaoUser = new SocialUser(AuthProvider.KAKAO, "kakao-123", "user@example.com");
+            given(userRepository.findById(userId)).willReturn(Optional.of(kakaoUser));
+
+            accountService.withdraw(userId);
+
+            verify(kakaoUnlinkClient).unlink("kakao-123");
+        }
+
+        @Test
+        @DisplayName("카카오 계정이 아니면 카카오 연결 끊기를 호출하지 않는다")
+        void skipsKakaoUnlinkWhenNotKakao() {
+            SocialUser appleUser = new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com");
+            given(userRepository.findById(userId)).willReturn(Optional.of(appleUser));
+
+            accountService.withdraw(userId);
+
+            verify(kakaoUnlinkClient, never()).unlink(any());
+        }
+
+        @Test
+        @DisplayName("계정이 이미 없어도 남은 데이터는 지우고 연결 끊기는 하지 않는다")
+        void deletesRemainingDataWithoutUnlinkWhenAccountMissing() {
+            given(userRepository.findById(userId)).willReturn(Optional.empty());
+
+            accountService.withdraw(userId);
+
+            verify(userRepository).deleteById(userId);
+            verify(kakaoUnlinkClient, never()).unlink(any());
+        }
+
+        @Test
+        @DisplayName("애플 refresh token 을 보관하고 있으면 revoke 하고 지운다")
+        void revokesAndDeletesAppleToken() {
+            given(userRepository.findById(userId))
+                    .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
+            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(new AppleToken(userId, "apple-refresh")));
+
+            accountService.withdraw(userId);
+
+            verify(appleTokenClient).revoke("apple-refresh");
+            verify(appleTokenRepository).deleteByUserId(userId);
+        }
+
+        @Test
+        @DisplayName("보관한 애플 토큰이 없으면 revoke 를 부르지 않는다")
+        void skipsAppleRevokeWhenNoToken() {
+            given(userRepository.findById(userId))
+                    .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
+            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
+
+            accountService.withdraw(userId);
+
+            verify(appleTokenClient, never()).revoke(any());
         }
     }
 }

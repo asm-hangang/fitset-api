@@ -16,6 +16,7 @@ import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.training.routine.RoutineRepository;
 import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutChangedEvent;
 import com.fitset.domain.training.workout.domain.WorkoutDeletedEvent;
 import com.fitset.domain.training.workout.domain.WorkoutRecordedEvent;
 import com.fitset.domain.training.workout.domain.WorkoutUpdatedEvent;
@@ -391,6 +392,24 @@ class WorkoutServiceTest {
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
             assertThat(workout.getDeletedAt()).isNull();
             verify(workoutHeartRateRepository, never()).deleteByWorkoutId(workoutId);
+        }
+    }
+
+    @Nested
+    @DisplayName("탈퇴 이벤트를 받을 때")
+    class DeleteAllOf {
+
+        @Test
+        @DisplayName("심박·운동 기록·루틴을 지우고 기록 변경 이벤트를 발행한다")
+        void deletesTrainingDataAndPublishesChanged() {
+            UUID userId = UUID.randomUUID();
+
+            workoutService.deleteAllOf(userId);
+
+            verify(workoutHeartRateRepository).deleteAllByUserId(userId);
+            verify(workoutRepository).deleteAllByUserId(userId);
+            verify(routineRepository).deleteAllByUserId(userId);
+            verify(eventPublisher).publishEvent(new WorkoutChangedEvent(userId));
         }
     }
 }

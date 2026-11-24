@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.service;
+package com.fitset.domain.social.feed.reaction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.AcceptanceTestSupport;
-import com.fitset.domain.auth.account.WithdrawalService;
+import com.fitset.domain.auth.account.AccountService;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.social.feed.domain.FeedReactionFlush;
 import com.fitset.domain.social.feed.domain.FeedReactionFlushBatch;
@@ -36,7 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @Autowired
-    WithdrawalService withdrawalService;
+    AccountService accountService;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -69,9 +69,9 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @AfterEach
     void cleanUp() {
-        withdrawalService.withdraw(author);
-        withdrawalService.withdraw(fan);
-        withdrawalService.withdraw(other);
+        accountService.withdraw(author);
+        accountService.withdraw(fan);
+        accountService.withdraw(other);
         transactionTemplate.executeWithoutResult(status -> {
             exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
                     .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))

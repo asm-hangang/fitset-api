@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.service;
+package com.fitset.domain.social.feed.timeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.api.AcceptanceTestSupport;
-import com.fitset.domain.auth.account.WithdrawalService;
+import com.fitset.domain.auth.account.AccountService;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.equipment.EquipmentCategory;
 import com.fitset.domain.exercise.muscle.MuscleCategory;
@@ -45,7 +45,7 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
     FeedTimelineRedisRepository feedTimelineRedisRepository;
 
     @Autowired
-    WithdrawalService withdrawalService;
+    AccountService accountService;
 
     @Autowired
     TransactionTemplate transactionTemplate;
@@ -80,8 +80,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
     @AfterEach
     void cleanUp() {
         transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteAllInBatch());
-        withdrawalService.withdraw(author);
-        withdrawalService.withdraw(follower);
+        accountService.withdraw(author);
+        accountService.withdraw(follower);
         transactionTemplate.executeWithoutResult(status -> {
             exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
                     .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))

@@ -14,7 +14,7 @@ import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedLike;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
-import com.fitset.domain.social.feed.service.FeedReactionCountService;
+import com.fitset.domain.social.feed.reaction.FeedReactionCountService;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;

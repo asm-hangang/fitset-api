@@ -10,19 +10,17 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.FitsetApplication;
 import com.fitset.domain.app.config.AppConfigService;
 import com.fitset.domain.app.mlmodel.MlModelService;
-import com.fitset.domain.auth.account.LoginService;
-import com.fitset.domain.auth.account.WithdrawalService;
+import com.fitset.domain.auth.account.AccountService;
 import com.fitset.domain.auth.consent.ConsentService;
 import com.fitset.domain.auth.token.TokenService;
 import com.fitset.domain.exercise.ExerciseService;
 import com.fitset.domain.notification.NotificationService;
-import com.fitset.domain.notification.PushService;
+import com.fitset.domain.notification.push.PushService;
 import com.fitset.domain.ranking.service.RankingService;
 import com.fitset.domain.report.ReportService;
 import com.fitset.domain.social.block.BlockService;
 import com.fitset.domain.social.comment.CommentService;
-import com.fitset.domain.social.feed.service.FeedDetailService;
-import com.fitset.domain.social.feed.service.FeedLikeService;
+import com.fitset.domain.social.feed.detail.FeedDetailService;
 import com.fitset.domain.social.feed.service.FeedService;
 import com.fitset.domain.social.follow.FollowService;
 import com.fitset.domain.social.member.MemberService;
@@ -66,11 +64,9 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected AppConfigService appConfigService;
     @MockitoBean
-    protected LoginService loginService;
+    protected AccountService accountService;
     @MockitoBean
     protected TokenService tokenService;
-    @MockitoBean
-    protected WithdrawalService withdrawalService;
     @MockitoBean
     protected ConsentService consentService;
     @MockitoBean
@@ -91,8 +87,6 @@ public abstract class ApiDocumentTestSupport {
     protected FeedService feedService;
     @MockitoBean
     protected FeedDetailService feedDetailService;
-    @MockitoBean
-    protected FeedLikeService feedLikeService;
     @MockitoBean
     protected CommentService commentService;
     @MockitoBean
