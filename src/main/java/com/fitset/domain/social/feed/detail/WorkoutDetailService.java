@@ -9,7 +9,6 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.social.block.Block;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.CommentLikeCounts;
 import com.fitset.domain.social.comment.FeedComment;
@@ -82,8 +81,7 @@ public class WorkoutDetailService {
     }
 
     private WorkoutDetailResponse.FeedResponse feedOf(Feed feed, Workout workout, UUID loginUserId) {
-        List<Block> blocks = blockRepository.findAllByBlockerIdOrBlockedId(loginUserId, loginUserId);
-        List<UUID> unreachableUserIds = blocks.stream().map(block -> block.counterpartOf(loginUserId)).toList();
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
                 feed.getId(), unreachableUserIds);
         Set<UUID> participantIds = Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))

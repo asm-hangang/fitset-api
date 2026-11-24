@@ -18,6 +18,12 @@ public interface BlockRepository extends JpaRepository<Block, UUID> {
 
     List<Block> findAllByBlockerIdOrBlockedId(UUID blockerId, UUID blockedId);
 
+    default List<UUID> findUnreachableUserIds(UUID userId) {
+        return findAllByBlockerIdOrBlockedId(userId, userId).stream()
+                .map(block -> block.counterpartOf(userId))
+                .toList();
+    }
+
     boolean existsByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
     @Query("""
