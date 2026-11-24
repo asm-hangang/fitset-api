@@ -19,8 +19,7 @@ import com.fitset.domain.social.comment.CommentLikeCounts;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCount;
 import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
 import com.fitset.domain.social.feed.reaction.FeedReactionDeltaRedisRepository;
@@ -162,31 +161,6 @@ public class FeedService {
                 feed.isHeartRateHiddenFrom(loginUserId),
                 feedResponse,
                 loginUserId);
-    }
-
-    @Transactional
-    public void likeFeed(UUID loginUserId, UUID feedId) {
-        userProfileRepository.verifyMyProfileExists(loginUserId);
-        Feed feed = feedRepository.getById(feedId);
-        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
-        feed.verifyVisibleTo(loginUserId, blocked);
-
-        if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
-            return;
-        }
-
-        feedLikeRepository.save(new FeedLike(feedId, loginUserId));
-        eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
-    }
-
-    @Transactional
-    public void unlikeFeed(UUID loginUserId, UUID feedId) {
-        feedRepository.verifyExistsById(feedId);
-
-        if (feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId) > 0) {
-            eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1));
-        }
     }
 
     @Transactional

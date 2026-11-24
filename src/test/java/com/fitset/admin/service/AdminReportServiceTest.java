@@ -21,7 +21,7 @@ import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.auth.AdminAccountFixture;

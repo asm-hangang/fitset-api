@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.social.feed.FeedLike;
+import com.fitset.domain.social.feed.like.FeedLike;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.workout.WorkoutFixture;

@@ -17,7 +17,7 @@ import com.fitset.domain.auth.account.AuthProvider;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.FeedCount;
-import com.fitset.domain.social.feed.FeedLike;
+import com.fitset.domain.social.feed.like.FeedLike;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.user.profile.Gender;

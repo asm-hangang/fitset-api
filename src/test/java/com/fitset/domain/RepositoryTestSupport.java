@@ -18,7 +18,7 @@ import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.training.routine.RoutineRepository;

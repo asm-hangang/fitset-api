@@ -22,7 +22,7 @@ import com.fitset.domain.social.feed.FeedCounts;
 import com.fitset.domain.social.feed.FeedDeletingEvent;
 import com.fitset.domain.social.feed.reaction.FeedReaction;
 import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.training.workout.Workout;
 import com.fitset.domain.training.workout.WorkoutRepository;

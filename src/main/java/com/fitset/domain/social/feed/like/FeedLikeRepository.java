@@ -1,5 +1,8 @@
-package com.fitset.domain.social.feed;
+package com.fitset.domain.social.feed.like;
 
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedCount;
+import com.fitset.domain.social.feed.FeedCounts;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;

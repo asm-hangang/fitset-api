@@ -2,7 +2,7 @@ package com.fitset.domain.social.feed.reaction;
 
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.FeedCounts;
-import com.fitset.domain.social.feed.FeedLikeRepository;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.global.error.FitsetServerErrorException;
 import com.fitset.global.error.ServerErrorCode;

@@ -5,7 +5,7 @@ import com.fitset.domain.social.comment.CommentCreatedEvent;
 import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.feed.FeedDeletingEvent;
-import com.fitset.domain.social.feed.FeedLikedEvent;
+import com.fitset.domain.social.feed.like.FeedLikedEvent;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;

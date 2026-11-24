@@ -14,7 +14,7 @@ import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLike;
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedLike;
+import com.fitset.domain.social.feed.like.FeedLike;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.training.workout.Workout;
 import com.fitset.fixture.exercise.ExerciseFixture;
