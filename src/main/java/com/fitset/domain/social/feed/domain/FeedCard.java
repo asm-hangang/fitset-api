@@ -1,7 +1,7 @@
 package com.fitset.domain.social.feed.domain;
 
 import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.training.workout.domain.Workout;
 import java.time.Instant;
 import java.util.List;

@@ -8,7 +8,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.social.comment.CommentLikeCounts;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.domain.Feed;

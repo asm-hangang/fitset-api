@@ -110,6 +110,14 @@ public class WorkoutService {
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
+    @Transactional
+    public void deleteAllOf(UUID userId) {
+        workoutHeartRateRepository.deleteAllByUserId(userId);
+        workoutRepository.deleteAllByUserId(userId);
+        routineRepository.deleteAllByUserId(userId);
+        eventPublisher.publishEvent(new WorkoutChangedEvent(userId));
+    }
+
     private void verifyLinkedRoutineExists(@Nullable UUID routineId) {
         if (routineId != null) {
             routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);

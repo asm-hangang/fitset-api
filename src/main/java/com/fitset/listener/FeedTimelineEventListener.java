@@ -1,7 +1,7 @@
 package com.fitset.listener;
 
 import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
-import com.fitset.domain.social.feed.service.FeedTimelineEventService;
+import com.fitset.domain.social.feed.timeline.FeedTimelineService;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.domain.social.follow.UnfollowedEvent;
 import lombok.RequiredArgsConstructor;
@@ -13,21 +13,21 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class FeedTimelineEventListener {
 
-    private final FeedTimelineEventService feedTimelineEventService;
+    private final FeedTimelineService feedTimelineService;
 
     @Async
     @TransactionalEventListener
     public void relayFanOut(FeedCreatedEvent event) {
-        feedTimelineEventService.relayFanOut(event.feedId());
+        feedTimelineService.relayFanOut(event.feedId());
     }
 
     @TransactionalEventListener
     public void resetFollowerTimeline(FollowedEvent event) {
-        feedTimelineEventService.resetFollowerTimeline(event.follow().getFollowerId());
+        feedTimelineService.resetFollowerTimeline(event.follow().getFollowerId());
     }
 
     @TransactionalEventListener
     public void resetFollowerTimeline(UnfollowedEvent event) {
-        feedTimelineEventService.resetFollowerTimeline(event.followerId());
+        feedTimelineService.resetFollowerTimeline(event.followerId());
     }
 }

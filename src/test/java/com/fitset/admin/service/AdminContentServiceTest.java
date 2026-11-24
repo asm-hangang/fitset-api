@@ -15,7 +15,7 @@ import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.CommentLikeCount;
 import com.fitset.domain.social.comment.CommentLikeCounts;
 import com.fitset.domain.social.comment.FeedComment;

@@ -5,7 +5,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.social.feed.domain.Feed;
 import com.fitset.domain.social.feed.domain.FeedCounts;
 import com.fitset.domain.social.feed.domain.FeedVisibility;

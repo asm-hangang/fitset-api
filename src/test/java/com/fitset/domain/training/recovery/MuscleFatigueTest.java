@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.within;
 
 import com.fitset.domain.exercise.ExerciseMuscle;
 import com.fitset.domain.exercise.ExerciseMuscles;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleRole;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.time.Duration;
 import java.time.Instant;

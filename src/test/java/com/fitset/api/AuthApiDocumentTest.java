@@ -28,7 +28,7 @@ class AuthApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("소셜 로그인")
     void login() throws Exception {
-        given(loginService.login(any())).willReturn(new LoginResponse(
+        given(accountService.login(any())).willReturn(new LoginResponse(
                 "Bearer", ACCESS_TOKEN, REFRESH_TOKEN, 900, true, false, false,
                 new LoginResponse.UserResponse(LOGIN_USER_ID, "KAKAO", "fitset.user@kakao.com")));
 

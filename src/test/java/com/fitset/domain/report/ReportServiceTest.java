@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.fitset.api.dto.CreateReportRequest;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.Feed;

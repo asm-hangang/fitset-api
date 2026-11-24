@@ -11,7 +11,7 @@ import com.fitset.api.dto.AvoidedMuscleListResponse;
 import com.fitset.api.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.api.dto.UpdateUserSettingRequest;
 import com.fitset.api.dto.UserSettingResponse;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

@@ -3,7 +3,7 @@ package com.fitset.domain.social.feed.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.training.workout.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
