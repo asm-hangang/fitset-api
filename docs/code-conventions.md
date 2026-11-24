@@ -46,7 +46,7 @@ src/main/java/com/fitset
 ├── domain/
 │   ├── training/     기록 컨텍스트. 소셜을 모른다
 │   │   ├── routine/  RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository — 이 규약의 기준 구현
-│   │   ├── workout/  service/·domain/·repository/ 로 나눈다. WorkoutService(기록 API·탈퇴 정리) · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
+│   │   ├── workout/  WorkoutService(기록 API·탈퇴 정리) · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · RoutineLastPerformed
 │   │   │             · WorkoutShare · WorkoutRecordedEvent · WorkoutUpdatedEvent · WorkoutDeletedEvent · WorkoutChangedEvent
 │   │   │             · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
 │   │   └── recovery/ MuscleRecoveryService · MuscleRecovery · MuscleFatigue · RecoveryCapacity · RecoveryWindow · HalfLife · ExerciseLoad
@@ -60,7 +60,7 @@ src/main/java/com/fitset
 │   │   ├── body/     BodyWeightService · BodyWeightHistory · BodyWeightHistoryRepository
 │   │   └── option/   OptionService · UserSetting · UserAvoidedMuscle · 리포지토리
 │   ├── social/
-│   │   ├── feed/     service/·domain/·repository/ 로 나눈다. FeedService(목록·좋아요·기록 이벤트로 피드 생성과 연쇄 삭제·커밋 뒤 카드와 작성자 캐시 무효화) · FeedSummary(알림 목록이 쓰는 피드 요약)
+│   │   ├── feed/     FeedService(목록·좋아요·기록 이벤트로 피드 생성과 연쇄 삭제·커밋 뒤 카드와 작성자 캐시 무효화) · FeedSummary(알림 목록이 쓰는 피드 요약)
 │   │   │             · detail/FeedDetailService(기록 상세 — 기록·종목·심박·최고 기록까지 조립)
 │   │   │             · Feed · FeedLike · FeedVisibility · FeedSharing · FeedCount · FeedCounts · FeedLikedEvent · FeedCreatedEvent · FeedChangedEvent · FeedRepository · FeedLikeRepository
 │   │   │             · timeline/FeedTimelineService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedFanOutOutbox·FeedFanOutOutboxRepository(피드와 같은 트랜잭션의 fan-out 할 일)
@@ -105,8 +105,8 @@ src/main/java/com/fitset
 - **도메인을 먼저 나눈다.** 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않게 한다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `domain.training.routine`).
 - **앱 진입점은 평평하다.** `api/` 바로 아래에 컨트롤러가 전부 있고 하위 폴더는 `dto/` 하나다. `controller/`·`mapper/`·`usecase/` 폴더는 두지 않는다.
 - **관리자 쪽은 `admin/` 한 곳에 묶는다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 `controller/`·`service/`·`domain/`·`repository/`·`dto/` 로 둔다. 관리자 기능 하나를 볼 때 도메인 폴더를 오가지 않고, 도메인 폴더에는 앱 API 의 서비스만 남는다. 관리자 서비스는 앱 쪽 엔티티·리포지토리(`domain/`)를 직접 주입하고, `domain/` 은 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 CronJob 진입점(`InternalReportController` → `AdminReportService.purgeExpiredReports`)과 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다.
-- **앱 서비스는 제 엔티티가 사는 도메인 폴더에 둔다.** 폴더를 열면 `{대상}Service`·엔티티·리포지토리가 함께 보인다 — 서비스의 공개 메서드 이름(`getRoutines`·`createRoutine` …)이 곧 이 도메인의 API 목록이다. `service/`·`repository/` 폴더를 두지 않는다. 다만 파일이 많아 한 폴더에서 찾기 어려운 도메인은 `service/`(서비스)·`domain/`(엔티티·값·이벤트)·`repository/` 로 나눈다 — 지금은 `social/feed`·`training/workout` 이다. 컨트롤러는 어느 쪽이든 `api/` 에 있다. `feed` 의 타임라인·카드 캐시·반응 수도 본체와 서로 참조해 하위 패키지로 떼지 않고 같은 계층 폴더에 둔다. 한 폴더는 엔티티 묶음 하나라 서비스·리포지토리까지 4~13개 파일이고, 엔티티와 그걸 읽고 쓰는 서비스·리포지토리는 같이 바뀐다. 서비스가 `api.dto`·`admin.dto` 의 `Request`·`Response` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 서비스에는 흐름만 남는다.
-- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `social`(`feed`·`comment`·`follow`·`block`·`member`, `feed` 는 계층 폴더)·`user`(`profile`·`body`·`option`)·`auth`(`account`·`token`·`consent`)가 그렇다. `exercise` 는 종목·근육·장비를 하위 패키지 없이 한 폴더에 둔다(서비스가 `ExerciseService` 하나다). 나누는 기준은 엔티티 묶음이다 — `social/member` 처럼 제 엔티티 없이 읽기만 하는 서비스는 제 하위 패키지를 갖는다. 관리자 서비스는 여러 하위 패키지를 가로질러도 `admin/service/` 에 둔다.
+- **앱 서비스는 제 엔티티가 사는 도메인 폴더에 둔다.** 폴더를 열면 `{대상}Service`·엔티티·리포지토리가 함께 보인다 — 서비스의 공개 메서드 이름(`getRoutines`·`createRoutine` …)이 곧 이 도메인의 API 목록이다. `service/`·`repository/` 폴더를 두지 않는다. 파일이 많은 도메인(`social/feed`·`training/workout`·`ranking`)도 계층 폴더로 나누지 않는다 — 클래스 이름의 접미어(`Service`·`Repository`)가 계층을 알려 준다. 컨트롤러는 `api/` 에 있다. `feed` 의 타임라인·카드 캐시·반응 수의 엔티티·리포지토리도 본체와 서로 참조해 하위 패키지로 떼지 않고 `feed/` 에 함께 둔다. 한 폴더는 엔티티 묶음 하나이고, 엔티티와 그걸 읽고 쓰는 서비스·리포지토리는 같이 바뀐다. 서비스가 `api.dto`·`admin.dto` 의 `Request`·`Response` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 서비스에는 흐름만 남는다.
+- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `social`(`feed`·`comment`·`follow`·`block`·`member`)·`user`(`profile`·`body`·`option`)·`auth`(`account`·`token`·`consent`)가 그렇다. `exercise` 는 종목·근육·장비를 하위 패키지 없이 한 폴더에 둔다(서비스가 `ExerciseService` 하나다). 나누는 기준은 엔티티 묶음이다 — `social/member` 처럼 제 엔티티 없이 읽기만 하는 서비스는 제 하위 패키지를 갖는다. 관리자 서비스는 여러 하위 패키지를 가로질러도 `admin/service/` 에 둔다.
 - **액터가 다르면 서비스를 따로 둔다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 앱과 관리자가 같은 일을 하더라도 각자 둔다(우발적 중복). 종목·장비·앱 설정 조회는 앱 쪽(`ExerciseService.getExercises` …)과 관리자 쪽(`AdminExerciseService.getExercises` …)이 따로 있고 `dto/` 도 각자라, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 같은 순서를 지켜야 하는 연쇄 삭제도 앱·관리자 서비스가 각자 같은 순서로 적는다(§3). 연쇄 삭제는 이벤트로 다른 도메인에 미루지 않는다 — `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 둔다.
 - **도메인 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`)을 서비스 아래 계층으로 두지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다. 둘 이상의 서비스가 같이 쓰는 조각도 우선 각 서비스에 적는다(§3).
@@ -145,7 +145,7 @@ src/main/java/com/fitset
 - **서비스는 리포지토리·DAO·클라이언트를 직접 주입한다.** 무엇을 읽고 무엇을 쓰는지 메서드 안에서 다 보인다. **다른 feature 의 포트도 직접 주입한다** — `exercise`·`user`·`routine`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다(`RoutineService` → `WorkoutRepository`·`ExerciseRepository`).
 - **서비스는 서비스를 주입하지 않는다.** 같은 feature 든 다른 feature 든 마찬가지다. 하나의 서비스 메서드는 하나의 액터만 책임진다. 나눠 쓸 것이 생겨도 우선 각 서비스에 적는다(§3). 사용자가 보는 루틴 조회와 관리자가 보는 루틴 조회는 코드가 비슷해도 변경 이유가 달라 따로 둔다.
 - **진짜 중복과 우발적 중복을 가른다.** 코드 텍스트가 같아도 액터나 변경 이유가 다르면 중복이 아니다 — 사용자 조회와 관리자 조회는 각자 둔다. 같은 액터가 같은 이유로 바꾸는 규칙은 엔티티 메서드·리포지토리 `default`·값의 정적 팩토리에 둔다(§3). 요청·응답 record 는 모양이 같아도 API 마다 따로 둔다 — 생성과 수정의 종목·세트는 지금 같아도 따로 바뀔 수 있다(§7). 단 같은 서비스 안에서 같은 모양을 같은 이유로 돌려주는 조회는 Response 를 함께 쓴다(`FeedService.getFeeds`·`getUserFeeds` 의 `FeedListResponse`, `MemberService.getUsers`·`getRecommendedUsers` 의 `UserListResponse`).
-- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 `domain/` 에 `XxxEvent` 로 두고, 받는 feature 의 **리스너**(`{대상}EventListener`)가 받아 제 서비스에 위임한다(`NotificationEventListener` → `NotificationService`).
+- **나를 읽는 feature 의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** notification 은 알림 목록을 조립하려고 social 을 읽으므로, social 이 알림까지 직접 쓰면 둘이 서로를 참조하게 된다. 이벤트 record 는 발행하는 feature 의 폴더에 `XxxEvent` 로 두고, 받는 feature 의 **리스너**(`{대상}EventListener`)가 받아 제 서비스에 위임한다(`NotificationEventListener` → `NotificationService`).
 - **컨트롤러는 서비스 하나만 주입한다.** 결과를 **합치는** 것은 생성 응답(식별자 → 상세)만 허용하고, 그때도 같은 서비스의 두 메서드를 차례로 부른다(§1).
 
 ## 포맷
@@ -268,7 +268,7 @@ public class RoutineController {
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. 
-  - **패키지마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 서비스가 하나 더 필요하면 서비스를 늘리지 않고 하위 패키지를 만들어 feature 를 나눈다 — 피드는 `feed`(`FeedService`)·`feed/detail`(`FeedDetailService`)·`feed/timeline`(`FeedTimelineService`)·`feed/reaction`(`FeedReactionCountService`), 알림은 `notification`(`NotificationService`)·`notification/push`(`PushService`). 피드의 하위 패키지에는 서비스만 두고 엔티티·리포지토리는 `feed/domain`·`feed/repository` 에 그대로 둔다(목록·타임라인·반응 수가 함께 쓴다). `notification/push` 는 푸시만 쓰는 `PushToken`·`PushTokenRepository`·`PushMessage` 까지 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`FeedController`·`FeedLikeController` → `FeedService`, `AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)과 계층별로 모은 `admin/service/` 다.
+  - **패키지마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 서비스가 하나 더 필요하면 서비스를 늘리지 않고 하위 패키지를 만들어 feature 를 나눈다 — 피드는 `feed`(`FeedService`)·`feed/detail`(`FeedDetailService`)·`feed/timeline`(`FeedTimelineService`)·`feed/reaction`(`FeedReactionCountService`), 알림은 `notification`(`NotificationService`)·`notification/push`(`PushService`). 피드의 하위 패키지에는 서비스만 두고 엔티티·리포지토리는 `feed/` 에 그대로 둔다(목록·타임라인·반응 수가 함께 쓴다). `notification/push` 는 푸시만 쓰는 `PushToken`·`PushTokenRepository`·`PushMessage` 까지 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`FeedController`·`FeedLikeController` → `FeedService`, `AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)과 계층별로 모은 `admin/service/` 다.
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java

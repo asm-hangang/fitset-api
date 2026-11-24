@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.Workout;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.routine.RoutineFixture;
 import com.fitset.fixture.training.workout.WorkoutFixture;

@@ -5,7 +5,7 @@ import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.training.workout.repository.WorkoutExerciseSetRepository;
+import com.fitset.domain.training.workout.WorkoutExerciseSetRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import java.time.Instant;

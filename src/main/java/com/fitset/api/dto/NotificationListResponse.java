@@ -7,7 +7,7 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.domain.notification.Notification;
 import com.fitset.domain.notification.NotificationType;
 import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.domain.FeedSummary;
+import com.fitset.domain.social.feed.FeedSummary;
 import com.fitset.domain.user.profile.UserProfile;
 import java.time.Instant;
 import java.util.List;

@@ -16,7 +16,7 @@ import com.fitset.admin.dto.SocialMetricsResponse;
 import com.fitset.admin.dto.UserMetricsResponse;
 import com.fitset.admin.dto.WorkoutMetricsResponse;
 import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.user.profile.Gender;
 import com.fitset.domain.user.profile.Level;
 import com.fitset.domain.user.profile.WorkoutGoal;

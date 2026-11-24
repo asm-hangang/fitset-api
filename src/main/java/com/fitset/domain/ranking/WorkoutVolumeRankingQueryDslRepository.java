@@ -1,6 +1,6 @@
 package com.fitset.domain.ranking;
 
-import static com.fitset.domain.training.workout.domain.QWorkout.workout;
+import static com.fitset.domain.training.workout.QWorkout.workout;
 
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.common.PaginationResponse;

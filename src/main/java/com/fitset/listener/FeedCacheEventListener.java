@@ -1,7 +1,7 @@
 package com.fitset.listener;
 
-import com.fitset.domain.social.feed.domain.FeedChangedEvent;
-import com.fitset.domain.social.feed.service.FeedService;
+import com.fitset.domain.social.feed.FeedChangedEvent;
+import com.fitset.domain.social.feed.FeedService;
 import com.fitset.domain.user.profile.UserProfileChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

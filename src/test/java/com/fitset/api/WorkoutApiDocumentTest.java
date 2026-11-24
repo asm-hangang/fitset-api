@@ -23,7 +23,7 @@ import com.fitset.api.dto.CreateWorkoutResponse;
 import com.fitset.api.dto.WorkoutDetailResponse;
 import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;

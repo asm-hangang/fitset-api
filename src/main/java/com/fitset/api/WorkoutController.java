@@ -5,7 +5,7 @@ import com.fitset.api.dto.UpdateWorkoutRequest;
 import com.fitset.api.dto.WorkoutDetailResponse;
 import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.social.feed.detail.FeedDetailService;
-import com.fitset.domain.training.workout.service.WorkoutService;
+import com.fitset.domain.training.workout.WorkoutService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
