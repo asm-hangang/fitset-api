@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,8 +11,6 @@ import static org.mockito.Mockito.verify;
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCount;
 import com.fitset.domain.social.feed.reaction.FeedReactionCountReader;
@@ -37,7 +34,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -55,12 +51,11 @@ class FeedServiceTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
     @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
     @Mock HomeTimelineReader homeTimelineReader;
     @Mock FeedCardReader feedCardReader;
     @Mock FeedAuthorReader feedAuthorReader;
     @Mock FeedReactionCountReader feedReactionCountReader;
+    @Mock FeedRemover feedRemover;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks FeedService feedService;
 
@@ -310,42 +305,24 @@ class FeedServiceTest {
     class DeleteFeed {
 
         @Test
-        @DisplayName("피드가 있으면 피드를 지운다")
-        void deletesFeedWhenFeedExists() {
+        @DisplayName("피드가 있으면 딸린 댓글·좋아요와 함께 지운다")
+        void removesFeedWhenFeedExists() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
             feedService.deleteFeed(workout.getId());
 
-            verify(feedRepository).delete(feed);
+            verify(feedRemover).remove(feed);
         }
 
         @Test
-        @DisplayName("삭제 예고 이벤트를 먼저 발행하고 댓글 좋아요·댓글·피드 좋아요를 지운 다음에 피드를 지우고 카드 캐시 무효화 이벤트를 발행한다")
-        void deletesDependentsThenFeed() {
-            Feed feed = FeedFixture.benchFeed(workout);
-            given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
-
-            feedService.deleteFeed(workout.getId());
-
-            InOrder order = inOrder(
-                    eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
-            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
-            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedRepository).delete(feed);
-            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
-        }
-
-        @Test
-        @DisplayName("피드가 없으면 피드 삭제를 하지 않는다")
+        @DisplayName("피드가 없으면 아무것도 지우지 않는다")
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
             feedService.deleteFeed(workout.getId());
 
-            verify(feedRepository, never()).delete(any());
+            verify(feedRemover, never()).remove(any());
         }
     }
 

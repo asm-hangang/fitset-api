@@ -21,6 +21,7 @@ public class CommentService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final CommentRemover commentRemover;
     private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -45,10 +46,7 @@ public class CommentService {
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
         comment.verifyRemovableBy(loginUserId, feed);
 
-        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
-        feedCommentRepository.delete(comment);
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
+        commentRemover.remove(comment);
     }
 
     @Transactional

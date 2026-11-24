@@ -2,8 +2,6 @@ package com.fitset.domain.social.feed;
 
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCountReader;
 import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
@@ -34,12 +32,11 @@ public class FeedService {
     private final UserProfileRepository userProfileRepository;
     private final BlockRepository blockRepository;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    private final FeedCommentRepository feedCommentRepository;
-    private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final HomeTimelineReader homeTimelineReader;
     private final FeedCardReader feedCardReader;
     private final FeedAuthorReader feedAuthorReader;
     private final FeedReactionCountReader feedReactionCountReader;
+    private final FeedRemover feedRemover;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -100,17 +97,7 @@ public class FeedService {
 
     @Transactional
     public void deleteFeed(UUID workoutId) {
-        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
-        if (feed == null) {
-            return;
-        }
-
-        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
-        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-        feedCommentRepository.deleteAllByFeedId(feed.getId());
-        feedLikeRepository.deleteAllByFeedId(feed.getId());
-        feedRepository.delete(feed);
-        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
+        feedRepository.findByWorkoutId(workoutId).ifPresent(feedRemover::remove);
     }
 
     public void invalidateCards(Collection<UUID> feedIds) {
