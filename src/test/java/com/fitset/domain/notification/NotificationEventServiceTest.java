@@ -6,18 +6,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.domain.social.comment.CommentCreatedEvent;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
-import com.fitset.domain.social.comment.CommentLikedEvent;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
-import com.fitset.domain.social.feed.domain.FeedLikedEvent;
 import com.fitset.domain.social.follow.Follow;
-import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.fixture.social.FeedFixture;
-import com.fitset.global.event.UserLoggedOutEvent;
-import com.fitset.global.event.UserWithdrawnEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -69,7 +61,7 @@ class NotificationEventServiceTest {
         void savesCommentNotificationForAuthor() {
             FeedComment comment = commentBy(actor);
 
-            notificationEventService.notifyCommentCreated(new CommentCreatedEvent(feed, comment));
+            notificationEventService.notifyCommentCreated(feed, comment);
 
             Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
@@ -84,7 +76,7 @@ class NotificationEventServiceTest {
         void skipsWhenSelfComment() {
             FeedComment comment = commentBy(author);
 
-            notificationEventService.notifyCommentCreated(new CommentCreatedEvent(feed, comment));
+            notificationEventService.notifyCommentCreated(feed, comment);
 
             verify(notificationRepository, never()).save(any());
             verifyNoInteractions(eventPublisher);
@@ -103,7 +95,7 @@ class NotificationEventServiceTest {
         void savesCommentLikeNotificationForCommenter() {
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
 
-            notificationEventService.notifyCommentLiked(new CommentLikedEvent(comment, actor));
+            notificationEventService.notifyCommentLiked(comment, actor);
 
             Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
@@ -116,7 +108,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("자기 댓글에 자기가 누르면 알림을 만들지 않는다")
         void skipsWhenSelfCommentLike() {
-            notificationEventService.notifyCommentLiked(new CommentLikedEvent(comment, author));
+            notificationEventService.notifyCommentLiked(comment, author);
 
             verify(notificationRepository, never()).save(any());
             verifyNoInteractions(eventPublisher);
@@ -134,7 +126,7 @@ class NotificationEventServiceTest {
         void savesFeedLikeNotificationForAuthor() {
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
 
-            notificationEventService.notifyFeedLiked(new FeedLikedEvent(feed, actor));
+            notificationEventService.notifyFeedLiked(feed, actor);
 
             Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
@@ -147,7 +139,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("자기 피드에 자기가 누르면 알림을 만들지 않는다")
         void skipsWhenSelfFeedLike() {
-            notificationEventService.notifyFeedLiked(new FeedLikedEvent(feed, author));
+            notificationEventService.notifyFeedLiked(feed, author);
 
             verify(notificationRepository, never()).save(any());
             verifyNoInteractions(eventPublisher);
@@ -161,7 +153,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("팔로우당한 사용자 앞으로 팔로워를 행위자로 한 팔로우 알림을 저장한다")
         void savesFollowNotificationForFollowee() {
-            notificationEventService.notifyFollowed(new FollowedEvent(new Follow(actor, author)));
+            notificationEventService.notifyFollowed(new Follow(actor, author));
 
             Notification saved = savedNotification();
             assertThat(saved.getRecipientId()).isEqualTo(author);
@@ -181,7 +173,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("피드가 지워지면 그 피드의 알림을 지운다")
         void deletesNotificationsOfFeed() {
-            notificationEventService.deleteFeedNotifications(new FeedDeletingEvent(id));
+            notificationEventService.deleteFeedNotifications(id);
 
             verify(notificationRepository).deleteAllByFeedId(id);
         }
@@ -189,7 +181,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("댓글이 지워지면 그 댓글의 알림을 지운다")
         void deletesNotificationsOfComment() {
-            notificationEventService.deleteCommentNotifications(new CommentDeletingEvent(id));
+            notificationEventService.deleteCommentNotifications(id);
 
             verify(notificationRepository).deleteAllByCommentId(id);
         }
@@ -197,7 +189,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("로그아웃하면 푸시 토큰을 모두 지운다")
         void deletesPushTokensOnLogout() {
-            notificationEventService.deletePushTokens(new UserLoggedOutEvent(id));
+            notificationEventService.deletePushTokens(id);
 
             verify(pushTokenRepository).deleteAllByUserId(id);
         }
@@ -205,7 +197,7 @@ class NotificationEventServiceTest {
         @Test
         @DisplayName("탈퇴하면 관련 알림과 푸시 토큰을 모두 지운다")
         void deletesAllOnWithdrawal() {
-            notificationEventService.deleteAllOf(new UserWithdrawnEvent(id));
+            notificationEventService.deleteAllOf(id);
 
             verify(notificationRepository).deleteAllInvolvingUser(id);
             verify(pushTokenRepository).deleteAllByUserId(id);

@@ -19,10 +19,7 @@ import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.domain.WorkoutDeletedEvent;
-import com.fitset.domain.training.workout.domain.WorkoutRecordedEvent;
 import com.fitset.domain.training.workout.domain.WorkoutShare;
-import com.fitset.domain.training.workout.domain.WorkoutUpdatedEvent;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.Optional;
 import java.util.UUID;
@@ -71,8 +68,7 @@ class FeedWorkoutEventServiceTest {
         void createsFeedFromShare() {
             feedSaved();
 
-            feedWorkoutEventService.createFeed(
-                    new WorkoutRecordedEvent(workout, new WorkoutShare("오운완", false, true, null)));
+            feedWorkoutEventService.createFeed(workout, new WorkoutShare("오운완", false, true, null));
 
             ArgumentCaptor<Feed> captor = ArgumentCaptor.forClass(Feed.class);
             verify(feedRepository).save(captor.capture());
@@ -89,8 +85,7 @@ class FeedWorkoutEventServiceTest {
         void savesOutboxAndPublishesFeedCreated() {
             feedSaved();
 
-            feedWorkoutEventService.createFeed(
-                    new WorkoutRecordedEvent(workout, new WorkoutShare(null, true, null, null)));
+            feedWorkoutEventService.createFeed(workout, new WorkoutShare(null, true, null, null));
 
             verify(feedFanOutOutboxRepository).save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
             verify(eventPublisher).publishEvent(new FeedCreatedEvent(feedId));
@@ -107,7 +102,7 @@ class FeedWorkoutEventServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedWorkoutEventService.notifyFeedChanged(new WorkoutUpdatedEvent(workout.getId()));
+            feedWorkoutEventService.notifyFeedChanged(workout.getId());
 
             verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
@@ -117,7 +112,7 @@ class FeedWorkoutEventServiceTest {
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            feedWorkoutEventService.notifyFeedChanged(new WorkoutUpdatedEvent(workout.getId()));
+            feedWorkoutEventService.notifyFeedChanged(workout.getId());
 
             verify(eventPublisher, never()).publishEvent(any());
         }
@@ -133,7 +128,7 @@ class FeedWorkoutEventServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedWorkoutEventService.deleteFeed(new WorkoutDeletedEvent(workout.getId()));
+            feedWorkoutEventService.deleteFeed(workout.getId());
 
             verify(feedRepository).delete(feed);
         }
@@ -144,7 +139,7 @@ class FeedWorkoutEventServiceTest {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedWorkoutEventService.deleteFeed(new WorkoutDeletedEvent(workout.getId()));
+            feedWorkoutEventService.deleteFeed(workout.getId());
 
             InOrder order = inOrder(
                     eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
@@ -161,7 +156,7 @@ class FeedWorkoutEventServiceTest {
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            feedWorkoutEventService.deleteFeed(new WorkoutDeletedEvent(workout.getId()));
+            feedWorkoutEventService.deleteFeed(workout.getId());
 
             verify(feedRepository, never()).delete(any());
         }

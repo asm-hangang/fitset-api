@@ -2,10 +2,8 @@ package com.fitset.domain.social.feed.service;
 
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.social.feed.domain.FeedChangedEvent;
 import com.fitset.domain.social.feed.repository.FeedAuthorRedisRepository;
 import com.fitset.domain.social.feed.repository.FeedCardRedisRepository;
-import com.fitset.domain.user.profile.UserProfileChangedEvent;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +26,7 @@ class FeedCacheEventServiceTest {
     void invalidatesChangedCards() {
         List<UUID> feedIds = List.of(UUID.randomUUID(), UUID.randomUUID());
 
-        feedCacheEventService.invalidateCards(new FeedChangedEvent(feedIds));
+        feedCacheEventService.invalidateCards(feedIds);
 
         verify(feedCardRedisRepository).invalidateAll(feedIds);
     }
@@ -38,7 +36,7 @@ class FeedCacheEventServiceTest {
     void invalidatesChangedAuthor() {
         UUID userId = UUID.randomUUID();
 
-        feedCacheEventService.invalidateAuthor(new UserProfileChangedEvent(userId));
+        feedCacheEventService.invalidateAuthor(userId);
 
         verify(feedAuthorRedisRepository).invalidate(userId);
     }

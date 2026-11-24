@@ -210,7 +210,7 @@ class ProfileServiceTest {
         @Test
         @DisplayName("가입한 닉네임을 슬랙으로 알린다")
         void notifiesNickname() {
-            profileService.notifySignedUp(new UserProfileCreatedEvent("헬린이"));
+            profileService.notifySignedUp("헬린이");
 
             verify(slackSignupNotifier).notify("헬린이");
         }

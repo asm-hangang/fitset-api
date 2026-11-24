@@ -13,7 +13,6 @@ import com.fitset.domain.ranking.domain.UserVolume;
 import com.fitset.domain.ranking.repository.RankingBoardRedisRepository;
 import com.fitset.domain.ranking.repository.WorkoutDurationRankingQueryDslRepository;
 import com.fitset.domain.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
-import com.fitset.domain.training.workout.domain.WorkoutChangedEvent;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -46,7 +45,7 @@ class RankingBoardServiceTest {
             given(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(eq(userId), any())).willReturn(new BigDecimal("1080.50"));
             given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(userId), any())).willReturn(3600L);
 
-            rankingBoardService.updateBoards(new WorkoutChangedEvent(userId));
+            rankingBoardService.updateBoards(userId);
 
             then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
             then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
@@ -57,7 +56,7 @@ class RankingBoardServiceTest {
         void removesWhenNoWorkoutLeft() {
             given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(userId), any())).willReturn(null);
 
-            rankingBoardService.updateBoards(new WorkoutChangedEvent(userId));
+            rankingBoardService.updateBoards(userId);
 
             then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
             then(rankingBoardRedisRepository).should(times(2)).saveIfExists(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));

@@ -8,16 +8,14 @@ import com.fitset.domain.ranking.domain.UserVolume;
 import com.fitset.domain.ranking.repository.RankingBoardRedisRepository;
 import com.fitset.domain.ranking.repository.WorkoutDurationRankingQueryDslRepository;
 import com.fitset.domain.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
-import com.fitset.domain.training.workout.domain.WorkoutChangedEvent;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 @RequiredArgsConstructor
@@ -27,17 +25,15 @@ public class RankingBoardService {
     private final WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
     private final RankingBoardRedisRepository rankingBoardRedisRepository;
 
-    @Async
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
-    public void updateBoards(WorkoutChangedEvent event) {
+    public void updateBoards(UUID userId) {
         RankingWindow.allOf(Instant.now()).forEach(window -> {
-            BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(event.userId(), window);
+            BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(userId, window);
             Long volumeScore = volume == null ? null : UserVolume.scoreOf(volume);
-            Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(event.userId(), window);
+            Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(userId, window);
 
-            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_VOLUME, window, event.userId(), volumeScore);
-            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_DURATION, window, event.userId(), duration);
+            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
+            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_DURATION, window, userId, duration);
         });
     }
 

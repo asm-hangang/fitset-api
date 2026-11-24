@@ -20,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 @RequiredArgsConstructor
@@ -53,9 +52,8 @@ public class ReportService {
         eventPublisher.publishEvent(new ReportCreatedEvent(report));
     }
 
-    @TransactionalEventListener
-    public void notifyReportCreated(ReportCreatedEvent event) {
-        slackReportNotifier.notify(event.report());
+    public void notifyReportCreated(Report report) {
+        slackReportNotifier.notify(report);
     }
 
     private Report reportOnFeed(UUID loginUserId, CreateReportRequest request) {

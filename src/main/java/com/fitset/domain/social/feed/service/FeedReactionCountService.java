@@ -2,7 +2,7 @@ package com.fitset.domain.social.feed.service;
 
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.FeedCounts;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.domain.FeedReaction;
 import com.fitset.domain.social.feed.domain.FeedReactionCountsFlushedEvent;
 import com.fitset.domain.social.feed.domain.FeedReactionFlush;
 import com.fitset.domain.social.feed.domain.FeedReactionFlushBatch;
@@ -21,8 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -42,9 +40,8 @@ public class FeedReactionCountService {
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate transactionTemplate;
 
-    @TransactionalEventListener
-    public void addDelta(FeedReactionChangedEvent event) {
-        feedReactionDeltaRedisRepository.add(event.feedId(), event.reaction(), event.delta());
+    public void addDelta(UUID feedId, FeedReaction reaction, long delta) {
+        feedReactionDeltaRedisRepository.add(feedId, reaction, delta);
     }
 
     @Transactional
@@ -59,15 +56,13 @@ public class FeedReactionCountService {
         eventPublisher.publishEvent(new FeedReactionCountsFlushedEvent(lockToken));
     }
 
-    @TransactionalEventListener
-    public void finishFlush(FeedReactionCountsFlushedEvent event) {
+    public void finishFlush(String lockToken) {
         feedReactionDeltaRedisRepository.finishFlush();
-        feedReactionDeltaRedisRepository.unlock(event.lockToken());
+        feedReactionDeltaRedisRepository.unlock(lockToken);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
-    public void releaseFlushLock(FeedReactionCountsFlushedEvent event) {
-        feedReactionDeltaRedisRepository.unlock(event.lockToken());
+    public void releaseFlushLock(String lockToken) {
+        feedReactionDeltaRedisRepository.unlock(lockToken);
     }
 
     public void reconcileReactionCounts(boolean all) {

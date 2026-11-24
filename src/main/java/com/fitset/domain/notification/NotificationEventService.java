@@ -1,17 +1,11 @@
 package com.fitset.domain.notification;
 
-import com.fitset.domain.social.comment.CommentCreatedEvent;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
-import com.fitset.domain.social.comment.CommentLikedEvent;
-import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
-import com.fitset.domain.social.feed.domain.FeedLikedEvent;
-import com.fitset.domain.social.follow.FollowedEvent;
-import com.fitset.global.event.UserLoggedOutEvent;
-import com.fitset.global.event.UserWithdrawnEvent;
+import com.fitset.domain.social.comment.FeedComment;
+import com.fitset.domain.social.feed.domain.Feed;
+import com.fitset.domain.social.follow.Follow;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,62 +17,53 @@ public class NotificationEventService {
     private final PushTokenRepository pushTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    @EventListener
     @Transactional
-    public void notifyCommentCreated(CommentCreatedEvent event) {
-        Notification notification = Notification.comment(event.feed(), event.comment());
+    public void notifyCommentCreated(Feed feed, FeedComment comment) {
+        Notification notification = Notification.comment(feed, comment);
 
         saveUnlessSelfAction(notification);
     }
 
-    @EventListener
     @Transactional
-    public void notifyCommentLiked(CommentLikedEvent event) {
-        Notification notification = Notification.commentLike(event.comment(), event.userId());
+    public void notifyCommentLiked(FeedComment comment, UUID likerId) {
+        Notification notification = Notification.commentLike(comment, likerId);
 
         saveUnlessSelfAction(notification);
     }
 
-    @EventListener
     @Transactional
-    public void notifyFeedLiked(FeedLikedEvent event) {
-        Notification notification = Notification.feedLike(event.feed(), event.userId());
+    public void notifyFeedLiked(Feed feed, UUID likerId) {
+        Notification notification = Notification.feedLike(feed, likerId);
 
         saveUnlessSelfAction(notification);
     }
 
-    @EventListener
     @Transactional
-    public void notifyFollowed(FollowedEvent event) {
-        Notification notification = Notification.follow(event.follow());
+    public void notifyFollowed(Follow follow) {
+        Notification notification = Notification.follow(follow);
 
         save(notification);
     }
 
-    @EventListener
     @Transactional
-    public void deleteFeedNotifications(FeedDeletingEvent event) {
-        notificationRepository.deleteAllByFeedId(event.feedId());
+    public void deleteFeedNotifications(UUID feedId) {
+        notificationRepository.deleteAllByFeedId(feedId);
     }
 
-    @EventListener
     @Transactional
-    public void deleteCommentNotifications(CommentDeletingEvent event) {
-        notificationRepository.deleteAllByCommentId(event.commentId());
+    public void deleteCommentNotifications(UUID commentId) {
+        notificationRepository.deleteAllByCommentId(commentId);
     }
 
-    @EventListener
     @Transactional
-    public void deletePushTokens(UserLoggedOutEvent event) {
-        pushTokenRepository.deleteAllByUserId(event.userId());
+    public void deletePushTokens(UUID userId) {
+        pushTokenRepository.deleteAllByUserId(userId);
     }
 
-    @EventListener
-    @Order(UserWithdrawnEvent.NOTIFICATION_ORDER)
     @Transactional
-    public void deleteAllOf(UserWithdrawnEvent event) {
-        notificationRepository.deleteAllInvolvingUser(event.userId());
-        pushTokenRepository.deleteAllByUserId(event.userId());
+    public void deleteAllOf(UUID userId) {
+        notificationRepository.deleteAllInvolvingUser(userId);
+        pushTokenRepository.deleteAllByUserId(userId);
     }
 
     private void saveUnlessSelfAction(Notification notification) {

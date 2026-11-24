@@ -4,11 +4,9 @@ import com.fitset.domain.training.routine.RoutineRepository;
 import com.fitset.domain.training.workout.domain.WorkoutChangedEvent;
 import com.fitset.domain.training.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
-import com.fitset.global.event.UserWithdrawnEvent;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,13 +19,11 @@ public class WorkoutEventService {
     private final RoutineRepository routineRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    @EventListener
-    @Order(UserWithdrawnEvent.TRAINING_ORDER)
     @Transactional
-    public void deleteAllOf(UserWithdrawnEvent event) {
-        workoutHeartRateRepository.deleteAllByUserId(event.userId());
-        workoutRepository.deleteAllByUserId(event.userId());
-        routineRepository.deleteAllByUserId(event.userId());
-        eventPublisher.publishEvent(new WorkoutChangedEvent(event.userId()));
+    public void deleteAllOf(UUID userId) {
+        workoutHeartRateRepository.deleteAllByUserId(userId);
+        workoutRepository.deleteAllByUserId(userId);
+        routineRepository.deleteAllByUserId(userId);
+        eventPublisher.publishEvent(new WorkoutChangedEvent(userId));
     }
 }

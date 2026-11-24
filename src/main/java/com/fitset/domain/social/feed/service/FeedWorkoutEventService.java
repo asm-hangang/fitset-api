@@ -10,12 +10,11 @@ import com.fitset.domain.social.feed.domain.FeedFanOutOutbox;
 import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.training.workout.domain.WorkoutDeletedEvent;
-import com.fitset.domain.training.workout.domain.WorkoutRecordedEvent;
-import com.fitset.domain.training.workout.domain.WorkoutUpdatedEvent;
+import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.domain.WorkoutShare;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,25 +29,22 @@ public class FeedWorkoutEventService {
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    @EventListener
     @Transactional
-    public void createFeed(WorkoutRecordedEvent event) {
-        Feed feed = feedRepository.save(Feed.of(event.workout(), event.share()));
+    public void createFeed(Workout workout, WorkoutShare share) {
+        Feed feed = feedRepository.save(Feed.of(workout, share));
         feedFanOutOutboxRepository.save(new FeedFanOutOutbox(feed.getId()));
         eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
     }
 
-    @EventListener
     @Transactional
-    public void notifyFeedChanged(WorkoutUpdatedEvent event) {
-        feedRepository.findByWorkoutId(event.workoutId())
+    public void notifyFeedChanged(UUID workoutId) {
+        feedRepository.findByWorkoutId(workoutId)
                 .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
     }
 
-    @EventListener
     @Transactional
-    public void deleteFeed(WorkoutDeletedEvent event) {
-        Feed feed = feedRepository.findByWorkoutId(event.workoutId()).orElse(null);
+    public void deleteFeed(UUID workoutId) {
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
         if (feed == null) {
             return;
         }

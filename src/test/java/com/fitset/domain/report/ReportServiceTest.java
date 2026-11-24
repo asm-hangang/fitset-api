@@ -245,7 +245,7 @@ class ReportServiceTest {
         void sendsReportToSlackWebhook() {
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
-            reportService.notifyReportCreated(new ReportCreatedEvent(report));
+            reportService.notifyReportCreated(report);
 
             verify(slackReportNotifier).notify(report);
         }
