@@ -109,8 +109,8 @@ public class RankingService {
             Long volumeScore = volume == null ? null : UserVolume.scoreOf(volume);
             Long duration = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(userId, window);
 
-            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
-            rankingBoardRedisRepository.saveIfExists(RankingBoard.WORKOUT_DURATION, window, userId, duration);
+            rankingBoardRedisRepository.save(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
+            rankingBoardRedisRepository.save(RankingBoard.WORKOUT_DURATION, window, userId, duration);
         });
     }
 

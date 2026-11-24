@@ -18,7 +18,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
-import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Repository;
 
 @Slf4j
@@ -27,16 +26,6 @@ import org.springframework.stereotype.Repository;
 public class RankingBoardRedisRepository {
 
     private static final Duration TTL_AFTER_WINDOW = Duration.ofDays(1);
-    private static final RedisScript<Long> SAVE_IF_EXISTS = RedisScript.of("""
-            if redis.call('EXISTS', KEYS[1]) == 0 then
-              return 0
-            end
-            if ARGV[2] == '' then
-              redis.call('ZREM', KEYS[1], ARGV[1])
-            else
-              redis.call('ZADD', KEYS[1], ARGV[2], ARGV[1])
-            end
-            return 1""", Long.class);
 
     private final StringRedisTemplate redisTemplate;
 
@@ -68,9 +57,14 @@ public class RankingBoardRedisRepository {
         }
     }
 
-    public void saveIfExists(RankingBoard board, RankingWindow window, UUID userId, @Nullable Long score) {
-        redisTemplate.execute(SAVE_IF_EXISTS, List.of(board.keyOf(window)),
-                userId.toString(), score == null ? "" : String.valueOf(-score));
+    public void save(RankingBoard board, RankingWindow window, UUID userId, @Nullable Long score) {
+        String key = board.keyOf(window);
+        if (score == null) {
+            redisTemplate.opsForZSet().remove(key, userId.toString());
+            return;
+        }
+        redisTemplate.opsForZSet().add(key, userId.toString(), -score);
+        redisTemplate.expireAt(key, window.endExclusive().plus(TTL_AFTER_WINDOW));
     }
 
     public void replaceAll(RankingBoard board, RankingWindow window, List<RankingEntry> entries) {
