@@ -8,7 +8,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class SocialIdentityVerifier {
+public class OAuthTokenVerifiers {
 
     private final List<OAuthTokenVerifier> tokenVerifiers;
 

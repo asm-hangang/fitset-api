@@ -29,7 +29,7 @@ import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.KakaoUnlinkClient;
-import com.fitset.global.infra.oauth.SocialIdentityVerifier;
+import com.fitset.global.infra.oauth.OAuthTokenVerifiers;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Optional;
@@ -56,7 +56,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("계정 서비스")
 class AccountServiceTest {
 
-    @Mock SocialIdentityVerifier socialIdentityVerifier;
+    @Mock OAuthTokenVerifiers oauthTokenVerifiers;
     @Mock AppleTokenClient appleTokenClient;
     @Mock UserRepository userRepository;
     @Mock UserProfileRepository userProfileRepository;
@@ -74,11 +74,11 @@ class AccountServiceTest {
 
     @BeforeEach
     void setUp() {
-        given(socialIdentityVerifier.verify(AuthProvider.KAKAO, "token"))
+        given(oauthTokenVerifiers.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
         given(tokenIssuer.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
         given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
-        given(socialIdentityVerifier.verify(AuthProvider.APPLE, "identity-token"))
+        given(oauthTokenVerifiers.verify(AuthProvider.APPLE, "identity-token"))
                 .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
     }
 

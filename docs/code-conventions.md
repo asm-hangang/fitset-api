@@ -92,7 +92,7 @@ src/main/java/com/fitset
     │                 · FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException · FitsetInitializationException · GlobalExceptionHandler · ApiError · FieldErrorDetail
     ├── common/       BaseEntity · ListApiResponse · PaginationResponse · PageQuery
     └── infra/        외부 연동과 그 설정
-        ├── oauth/    OAuthClientConfig · 공급자별 토큰 검증기(XxxTokenVerifier)와 선택(SocialIdentityVerifier) · AppleTokenClient · KakaoUnlinkClient · OAuthProperties — RestClient·jjwt
+        ├── oauth/    OAuthClientConfig · 공급자별 토큰 검증기(XxxTokenVerifier)와 선택(OAuthTokenVerifiers) · AppleTokenClient · KakaoUnlinkClient · OAuthProperties — RestClient·jjwt
         ├── firebase/ FcmConfig · FcmClient · FirebaseProperties — firebase-admin
         ├── analytics/ AnalyticsClientConfig · AppAnalyticsClient · AppUsage · AnalyticsProperties — Firebase Analytics·Crashlytics 를 BigQuery REST 로 읽는다(FCM 서비스 계정 키, google-auth)
         ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · Platform · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)

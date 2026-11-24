@@ -22,14 +22,14 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-abstract class IdTokenVerifier implements OAuthTokenVerifier {
+abstract class OidcTokenVerifier implements OAuthTokenVerifier {
 
     private final String certsUri;
     private final Set<String> validIssuers;
     private final Set<String> audiences;
     private final RestClient restClient;
 
-    protected IdTokenVerifier(String certsUri, Set<String> validIssuers, Set<String> audiences, RestClient restClient) {
+    protected OidcTokenVerifier(String certsUri, Set<String> validIssuers, Set<String> audiences, RestClient restClient) {
         this.certsUri = certsUri;
         this.validIssuers = validIssuers;
         this.audiences = audiences;

@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestClient;
 
-public class GoogleTokenVerifier extends IdTokenVerifier {
+public class GoogleTokenVerifier extends OidcTokenVerifier {
 
     private static final Set<String> VALID_ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
 
