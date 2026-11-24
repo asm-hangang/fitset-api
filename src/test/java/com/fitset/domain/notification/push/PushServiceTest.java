@@ -10,13 +10,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.notification.Notification;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedSummaryReader;
 import com.fitset.domain.social.follow.Follow;
-import com.fitset.domain.training.workout.WorkoutRepository;
 import com.fitset.domain.user.option.UserSetting;
 import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -46,9 +44,7 @@ class PushServiceTest {
     @Mock PushTokenRepository pushTokenRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
+    @Mock FeedSummaryReader feedSummaryReader;
     @Mock FeedCommentRepository feedCommentRepository;
     @Mock FcmClient fcmClient;
     @InjectMocks PushService pushService;

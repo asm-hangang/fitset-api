@@ -1,16 +1,11 @@
 package com.fitset.domain.report;
 
 import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutRepository;
+import com.fitset.domain.social.feed.FeedSummaryReader;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.infra.slack.SlackReportNotifier;
@@ -29,9 +24,7 @@ public class ReportService {
     private final FeedCommentRepository feedCommentRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleCategoryRepository muscleCategoryRepository;
+    private final FeedSummaryReader feedSummaryReader;
     private final SlackReportNotifier slackReportNotifier;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -60,10 +53,7 @@ public class ReportService {
         Feed feed = feedRepository.getById(request.targetId());
         UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
 
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-        String title = workout.title(exerciseMuscles, muscles);
+        String title = feedSummaryReader.read(feed).title();
 
         return request.toReport(loginUserId, author, title, feed.getContent());
     }
