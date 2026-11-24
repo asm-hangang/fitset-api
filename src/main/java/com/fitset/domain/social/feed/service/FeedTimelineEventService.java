@@ -1,15 +1,12 @@
 package com.fitset.domain.social.feed.service;
 
 import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
 import com.fitset.domain.social.feed.domain.FeedFanOutOutbox;
 import com.fitset.domain.social.feed.domain.TimelineEntry;
 import com.fitset.domain.social.feed.repository.FeedFanOutOutboxRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.repository.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.follow.FollowedEvent;
-import com.fitset.domain.social.follow.UnfollowedEvent;
 import com.fitset.global.infra.sqs.FeedFanOutQueue;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,9 +16,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -38,11 +33,9 @@ public class FeedTimelineEventService {
     private final FeedFanOutQueue feedFanOutQueue;
     private final TransactionTemplate transactionTemplate;
 
-    @Async
-    @TransactionalEventListener
-    public void relayFanOut(FeedCreatedEvent event) {
-        publish(event.feedId());
-        transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteByFeedId(event.feedId()));
+    public void relayFanOut(UUID feedId) {
+        publish(feedId);
+        transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteByFeedId(feedId));
     }
 
     public void relayLeftFanOuts() {
@@ -64,14 +57,8 @@ public class FeedTimelineEventService {
                 timelineOwnerIdsOf(feed), new TimelineEntry(feed.getId(), feed.getCreatedAt())));
     }
 
-    @TransactionalEventListener
-    public void resetFollowerTimeline(FollowedEvent event) {
-        feedTimelineRedisRepository.deleteByUserId(event.follow().getFollowerId());
-    }
-
-    @TransactionalEventListener
-    public void resetFollowerTimeline(UnfollowedEvent event) {
-        feedTimelineRedisRepository.deleteByUserId(event.followerId());
+    public void resetFollowerTimeline(UUID followerId) {
+        feedTimelineRedisRepository.deleteByUserId(followerId);
     }
 
     private void publish(UUID feedId) {

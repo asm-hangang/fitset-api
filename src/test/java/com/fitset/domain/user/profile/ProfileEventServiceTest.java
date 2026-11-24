@@ -5,7 +5,6 @@ import static org.mockito.Mockito.verify;
 import com.fitset.domain.user.body.BodyWeightHistoryRepository;
 import com.fitset.domain.user.option.UserAvoidedMuscleRepository;
 import com.fitset.domain.user.option.UserSettingRepository;
-import com.fitset.global.event.UserWithdrawnEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -36,7 +35,7 @@ class ProfileEventServiceTest {
         void deletesUserDataAndPublishesChanged() {
             UUID userId = UUID.randomUUID();
 
-            profileEventService.deleteAllOf(new UserWithdrawnEvent(userId));
+            profileEventService.deleteAllOf(userId);
 
             verify(bodyWeightHistoryRepository).deleteAllByUserId(userId);
             verify(userAvoidedMuscleRepository).deleteAllByUserId(userId);

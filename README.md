@@ -22,6 +22,7 @@ src/main/java/com/fitset
 ├── FitsetApplication   @EnableAsync · @EnableScheduling — 앱 API 와 관리자 API 가 한 프로세스에서 뜬다
 ├── api/                RoutineController · WorkoutController · FeedController … 앱 API 진입점 22개
 │   └── dto/            CreateRoutineRequest · RoutineDetailResponse … 앱 API 의 요청·응답 record
+├── listener/           NotificationEventListener · FeedTimelineEventListener … 이벤트 진입점 11개 — 서비스에 위임만 한다
 ├── admin/              AdminExerciseController · AdminReportController … 관리자 API 진입점 7개
 │   └── dto/            관리자 API 의 요청·응답 record
 ├── domain/
@@ -67,7 +68,7 @@ domain/routine/
 - **진입점은 평평하다.** `api/`·`admin/` 바로 아래에 컨트롤러가 전부 있고 하위 폴더는 `dto/` 하나다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다
 - **서비스는 도메인 폴더에 둔다.** 액터가 다르면 비슷한 조회라도 서비스를 따로 둔다(`ExerciseService` 와 `AdminExerciseService` 가 `domain/exercise/` 에 나란히). 서비스가 `api.dto`·`admin.dto` 의 `Request`·`Response` 를 쓰는 것은 허용한다
 - **계층은 `{대상}Controller` → `{대상}Service` → (`{대상}{목적}Service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 서비스가 리포지토리·클라이언트를 직접 주입하고, 다른 도메인의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)·유스케이스·매퍼·`component/` 를 두지 않는다
-- **서비스의 공개 메서드 하나가 요구사항 하나다.** 메서드마다 `@Transactional` 을 붙인다. 인자는 로그인 사용자·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받고 `Response` 를 돌려준다. 이벤트 리스너·스케줄러도 서비스 메서드다. 액터가 다르면 코드가 비슷해도 서비스를 따로 둔다(`MemberService.getUsers` 와 `AdminUserService.getUsers`)
+- **서비스의 공개 메서드 하나가 요구사항 하나다.** 메서드마다 `@Transactional` 을 붙인다. 인자는 로그인 사용자·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받고 `Response` 를 돌려준다. 주기 작업도 서비스 메서드다. 이벤트 리스너는 `listener/` 의 `{대상}EventListener` 가 받아 서비스 메서드에 값을 넘긴다. 액터가 다르면 코드가 비슷해도 서비스를 따로 둔다(`MemberService.getUsers` 와 `AdminUserService.getUsers`)
 - **도메인 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
 - **DTO 가 자기 변환을 가진다.** 진입점의 `dto/` 에 `{동작}{대상}Request`·`{대상}DetailResponse`·`{대상}ListResponse` 를 두고, 요청은 `toRoutine(userId)`·`exerciseIds()` 로 엔티티와 조회 키를, 응답은 `from(routine)`(하나에서)·`of(routine, exercises)`(여럿을 맞물려) 로 자신을 만든다. 중첩 record 는 `{내용}Request`·`{내용}Response`(`RoutineDetailResponse.ExerciseResponse`). 서비스에는 흐름만 남는다
 - **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `auth`(`account`·`token`·`consent`·`admin`)·`user`(`profile`·`body`·`option`)·`social`(`feed`·`comment`·`follow`·`block`·`member`)·`exercise`(`muscle`·`equipment`)가 그렇다. 서비스는 제 엔티티가 사는 하위 패키지에 두고, 하위 패키지를 가로지르는 서비스(`AdminUserService`·`AdminContentService`)는 도메인 바로 아래에 둔다
@@ -143,7 +144,7 @@ graph LR;
 - **컨트롤러는 자기 도메인의 서비스 하나만 부른다.** 리포지토리·공유 규칙 서비스를 주입하지 않는다. 두 메서드의 결과를 합치는 것은 생성 응답(식별자 → 상세)뿐이다
 - **서비스는 다른 도메인의 서비스를, 공유 규칙 서비스는 서비스를 부르지 않는다.** 조합은 `{대상}Service` 의 메서드 한 곳에서만 한다
 - **서비스 메서드엔 판단이 없다.** 허용·거부·계산은 엔티티와 공유 규칙 서비스·리포지토리 `default` 에 있다. 서비스는 흐름·트랜잭션 경계만 가지고, 조립은 DTO 에 맡긴다
-- **나를 읽는 도메인의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** social 이 발행한 좋아요·댓글·팔로우 이벤트를 notification 의 `NotificationEventService` 가 `@EventListener` 로 받는다
+- **나를 읽는 도메인의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** social 이 발행한 좋아요·댓글·팔로우 이벤트를 `listener/` 의 `NotificationEventListener` 가 `@EventListener` 로 받아 `NotificationEventService` 에 위임한다
 - **엔티티는 `Request`·`Response` 를 모른다.** 와이어 포맷은 서비스와 진입점의 `dto/` 에서 끝난다
 - **도메인·서비스·DTO 는 웹·토큰 기술을 모른다.** `org.springframework.web..`·`io.jsonwebtoken..` 참조 금지
 

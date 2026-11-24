@@ -20,11 +20,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 @RequiredArgsConstructor
@@ -47,11 +45,8 @@ public class PushService {
                 () -> pushTokenRepository.save(request.toPushToken(loginUserId)));
     }
 
-    @Async
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void sendPushNotification(NotificationCreatedEvent event) {
-        Notification notification = event.notification();
+    public void sendPushNotification(Notification notification) {
         UserSetting setting = userSettingRepository.findByUserId(notification.getRecipientId())
                 .orElseGet(() -> UserSetting.defaultOf(notification.getRecipientId()));
         if (!notification.getType().isAllowedBy(setting)) {

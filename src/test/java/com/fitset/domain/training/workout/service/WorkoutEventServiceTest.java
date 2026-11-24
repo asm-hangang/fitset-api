@@ -6,7 +6,6 @@ import com.fitset.domain.training.routine.RoutineRepository;
 import com.fitset.domain.training.workout.domain.WorkoutChangedEvent;
 import com.fitset.domain.training.workout.repository.WorkoutHeartRateRepository;
 import com.fitset.domain.training.workout.repository.WorkoutRepository;
-import com.fitset.global.event.UserWithdrawnEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -36,7 +35,7 @@ class WorkoutEventServiceTest {
         void deletesTrainingDataAndPublishesChanged() {
             UUID userId = UUID.randomUUID();
 
-            workoutEventService.deleteAllOf(new UserWithdrawnEvent(userId));
+            workoutEventService.deleteAllOf(userId);
 
             verify(workoutHeartRateRepository).deleteAllByUserId(userId);
             verify(workoutRepository).deleteAllByUserId(userId);

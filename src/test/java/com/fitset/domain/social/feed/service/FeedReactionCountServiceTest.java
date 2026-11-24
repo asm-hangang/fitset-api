@@ -13,7 +13,6 @@ import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.domain.FeedCount;
 import com.fitset.domain.social.feed.domain.FeedCounts;
 import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.domain.FeedReactionCount;
 import com.fitset.domain.social.feed.domain.FeedReactionCountsFlushedEvent;
 import com.fitset.domain.social.feed.domain.FeedReactionFlush;
@@ -55,7 +54,7 @@ class FeedReactionCountServiceTest {
     @Test
     @DisplayName("좋아요·댓글이 커밋되면 피드 행을 고치지 않고 Redis 에 증감만 쌓는다")
     void addsDeltaOnly() {
-        feedReactionCountService.addDelta(new FeedReactionChangedEvent(feed, FeedReaction.LIKE, 1));
+        feedReactionCountService.addDelta(feed, FeedReaction.LIKE, 1);
 
         verify(feedReactionDeltaRedisRepository).add(feed, FeedReaction.LIKE, 1);
     }
@@ -111,8 +110,8 @@ class FeedReactionCountServiceTest {
         @Test
         @DisplayName("반영이 커밋되면 반영 중 증감을 지우고 락을 풀며, 롤백되면 락만 푼다")
         void finishesOrReleases() {
-            feedReactionCountService.finishFlush(new FeedReactionCountsFlushedEvent("lock"));
-            feedReactionCountService.releaseFlushLock(new FeedReactionCountsFlushedEvent("lock2"));
+            feedReactionCountService.finishFlush("lock");
+            feedReactionCountService.releaseFlushLock("lock2");
 
             verify(feedReactionDeltaRedisRepository).finishFlush();
             verify(feedReactionDeltaRedisRepository).unlock("lock");

@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 @RequiredArgsConstructor
@@ -63,9 +62,8 @@ public class ProfileService {
         return CreateUserProfileResponse.from(profile);
     }
 
-    @TransactionalEventListener
-    public void notifySignedUp(UserProfileCreatedEvent event) {
-        slackSignupNotifier.notify(event.nickname());
+    public void notifySignedUp(String nickname) {
+        slackSignupNotifier.notify(nickname);
     }
 
     @Transactional

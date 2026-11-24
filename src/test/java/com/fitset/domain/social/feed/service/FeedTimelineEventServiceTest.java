@@ -10,7 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
 import com.fitset.domain.social.feed.domain.FeedFanOutOutbox;
 import com.fitset.domain.social.feed.domain.FeedVisibility;
 import com.fitset.domain.social.feed.domain.TimelineEntry;
@@ -19,8 +18,6 @@ import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.feed.repository.FeedTimelineRedisRepository;
 import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.social.follow.FollowedEvent;
-import com.fitset.domain.social.follow.UnfollowedEvent;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.infra.sqs.FeedFanOutQueue;
 import java.time.Instant;
@@ -112,7 +109,7 @@ class FeedTimelineEventServiceTest {
             UUID feedId = UUID.randomUUID();
             given(feedFanOutQueue.isEnabled()).willReturn(true);
 
-            feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feedId));
+            feedTimelineEventService.relayFanOut(feedId);
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feedId);
             verify(feedFanOutQueue).send(feedId);
@@ -125,7 +122,7 @@ class FeedTimelineEventServiceTest {
             Feed feed = savedFeed(FeedVisibility.PRIVATE);
             given(feedFanOutQueue.isEnabled()).willReturn(false);
 
-            feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feed.getId()));
+            feedTimelineEventService.relayFanOut(feed.getId());
 
             verify(feedFanOutOutboxRepository).deleteByFeedId(feed.getId());
             verify(feedTimelineRedisRepository).pushToAll(List.of(author), new TimelineEntry(feed.getId(), feed.getCreatedAt()));
@@ -138,7 +135,7 @@ class FeedTimelineEventServiceTest {
             given(feedFanOutQueue.isEnabled()).willReturn(true);
             willThrow(new IllegalStateException("sqs down")).given(feedFanOutQueue).send(feedId);
 
-            assertThatThrownBy(() -> feedTimelineEventService.relayFanOut(new FeedCreatedEvent(feedId)))
+            assertThatThrownBy(() -> feedTimelineEventService.relayFanOut(feedId))
                     .isInstanceOf(IllegalStateException.class);
 
             verify(feedFanOutOutboxRepository, never()).deleteByFeedId(any());
@@ -190,7 +187,7 @@ class FeedTimelineEventServiceTest {
         @Test
         @DisplayName("팔로우한 사람의 타임라인을 지워 다음 조회 때 새 팔로잉의 피드까지 다시 채운다")
         void deletesFollowerTimeline() {
-            feedTimelineEventService.resetFollowerTimeline(new FollowedEvent(new Follow(follower, author)));
+            feedTimelineEventService.resetFollowerTimeline(new Follow(follower, author).getFollowerId());
 
             verify(feedTimelineRedisRepository).deleteByUserId(follower);
         }
@@ -198,7 +195,7 @@ class FeedTimelineEventServiceTest {
         @Test
         @DisplayName("팔로우를 끊으면 끊은 사람의 타임라인을 지워 상대 피드가 빠진 채로 다시 채운다")
         void deletesFollowerTimelineOnUnfollow() {
-            feedTimelineEventService.resetFollowerTimeline(new UnfollowedEvent(follower, author));
+            feedTimelineEventService.resetFollowerTimeline(follower);
 
             verify(feedTimelineRedisRepository).deleteByUserId(follower);
         }

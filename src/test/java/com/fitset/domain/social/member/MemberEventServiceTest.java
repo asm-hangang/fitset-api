@@ -15,7 +15,6 @@ import com.fitset.domain.social.feed.repository.FeedLikeRepository;
 import com.fitset.domain.social.feed.repository.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
-import com.fitset.global.event.UserWithdrawnEvent;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +50,7 @@ class MemberEventServiceTest {
         @Test
         @DisplayName("소셜 데이터를 지우고 팔로우를 지우기 전에 팔로워 수를 줄인다")
         void deletesSocialDataAndSubtractsFollowerCountFirst() {
-            memberEventService.deleteAllOf(new UserWithdrawnEvent(userId));
+            memberEventService.deleteAllOf(userId);
 
             verify(feedCommentLikeRepository).deleteAllInvolvingUser(userId);
             verify(feedCommentRepository).deleteAllInvolvingUser(userId);
@@ -69,7 +68,7 @@ class MemberEventServiceTest {
             List<UUID> feedIds = List.of(UUID.randomUUID());
             given(feedRepository.findIdsByUserId(userId)).willReturn(feedIds);
 
-            memberEventService.deleteAllOf(new UserWithdrawnEvent(userId));
+            memberEventService.deleteAllOf(userId);
 
             verify(eventPublisher).publishEvent(new FeedChangedEvent(feedIds));
         }
@@ -82,7 +81,7 @@ class MemberEventServiceTest {
             given(feedLikeRepository.findFeedIdsLikedBy(userId)).willReturn(List.of(likedFeed));
             given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId)).willReturn(List.of(new FeedCount(commentedFeed, 3)));
 
-            memberEventService.deleteAllOf(new UserWithdrawnEvent(userId));
+            memberEventService.deleteAllOf(userId);
 
             verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(likedFeed, FeedReaction.LIKE, -1));
             verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(commentedFeed, FeedReaction.COMMENT, -3));
