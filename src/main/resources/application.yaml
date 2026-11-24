@@ -123,9 +123,8 @@ fitset:
   feed-fan-out:
     queue-url: ${FEED_FAN_OUT_QUEUE_URL:}   # 새 피드를 팔로워 타임라인에 넣는 작업 큐(SQS). 미설정 시(로컬·테스트) 큐 없이 같은 프로세스에서 바로 넣는다.
   ml-model:
-    server-base-url: ${ML_SERVER_BASE_URL:}   # 최신 모델을 묻는 ml-server. 미설정 시 기동을 막는다(로컬은 application-local.yaml).
-    env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다.
-    classifier-bucket: fitset-models
+    env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다(로컬은 application-local.yaml).
+    classifier-bucket: fitset-models   # 분류 모델과 ML 서버가 쓰는 배포 정보 파일(deployments/{env}/{platform}.json)이 있는 버킷
     phase-bucket: fitset-phase-models
 
 # Swagger UI 는 문서 테스트가 만든 정적 스펙(static/api/docs/openapi3.yaml)만 보여 준다.

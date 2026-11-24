@@ -15,7 +15,7 @@
 | `com.fitset.api` | 앱이 부르는 `{대상}Controller` 와 `dto/` — 하위 폴더 없이 평평하게 |
 | `com.fitset.admin` | 관리자 웹이 부르는 `/api/v1/admin/**` 의 `Admin{대상}Controller` 와 `dto/` — 평평하게 |
 | `com.fitset.domain` | 도메인마다 서비스 · 엔티티 · 리포지토리 · 이벤트 · 값 객체 |
-| `com.fitset.global` | `config/`(웹·QueryDSL·ETag·요청 로그·테스트 로그인) · `security/`(JWT·인증 리졸버·관리자 인터셉터) · `error/`(에러 코드·예외·전역 핸들러) · `common/`(BaseEntity·페이지 DTO) · `infra/`(OAuth·FCM·ML 서버·미디어 S3·슬랙) |
+| `com.fitset.global` | `config/`(웹·QueryDSL·ETag·요청 로그·테스트 로그인) · `security/`(JWT·인증 리졸버·관리자 인터셉터) · `error/`(에러 코드·예외·전역 핸들러) · `common/`(BaseEntity·페이지 DTO) · `infra/`(OAuth·FCM·ML 모델 배포 정보·미디어 S3·슬랙) |
 
 ```
 src/main/java/com/fitset
@@ -40,7 +40,7 @@ src/main/java/com/fitset
 │   ├── recovery/       MuscleRecoveryService · 회복 계산 값 객체 — 제 테이블이 없다
 │   ├── stats/          AdminDashboardService · 집계 값 객체
 │   ├── appconfig/      AppConfigService · AdminAppConfigService · AppConfig · AppConfigRepository
-│   └── mlmodel/        MlModelService · Platform — 제 테이블 없이 ml-server 에 묻는다
+│   └── mlmodel/        MlModelService · Platform — 제 테이블 없이 ML 서버가 S3 에 쓴 배포 정보 파일을 읽는다
 └── global/
     ├── config/         WebConfig · QuerydslConfig · ReferenceDataEtagFilter · RequestLoggingFilter · TestLoginConfig · TestLoginProperties
     ├── security/       AuthConfig · JwtConfig · JwtProvider · RsaKeyProvider · RefreshTokenGenerator · TokenProperties · JwtAuthenticationFilter
@@ -180,7 +180,7 @@ src/test/java/com/fitset
 ├── domain/<도메인>/        단위 — 엔티티 규칙 · 리포지토리 슬라이스(@DataJpaTest, RepositoryTestSupport)   XxxTest · XxxRepositoryTest
 │                          단위 — 리포지토리·공유 규칙 서비스 목 + 서비스   {대상}ServiceTest (API 마다 @Nested "~할 때") · {대상}{목적}ServiceTest
 ├── fixture/<도메인>/       요청 record·엔티티를 만드는 픽스처               XxxFixture
-└── global/                단위 — JWT · 슬랙 · 필터 · OAuth · ML 서버 · 전역 예외 핸들러
+└── global/                단위 — JWT · 슬랙 · 필터 · OAuth · ML 모델 배포 정보 · 전역 예외 핸들러
 ```
 
 - 리포지토리 쿼리는 `XxxRepositoryTest`(`@DataJpaTest`·MySQL 컨테이너)가, API 흐름은 인수 테스트가 같은 MySQL 컨테이너로 검증한다

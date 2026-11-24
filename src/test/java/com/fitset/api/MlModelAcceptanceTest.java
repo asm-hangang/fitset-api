@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitset.global.infra.mlmodel.LatestModels;
-import com.fitset.global.infra.mlmodel.MlServerClient;
+import com.fitset.global.infra.mlmodel.ModelManifestClient;
 import com.fitset.global.infra.mlmodel.ModelUrlSigner;
 import com.fitset.global.infra.mlmodel.Platform;
 import java.time.Instant;
@@ -22,7 +22,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class MlModelAcceptanceTest extends AcceptanceTestSupport {
 
     @MockitoBean
-    MlServerClient mlServerClient;
+    ModelManifestClient modelManifestClient;
 
     @MockitoBean
     ModelUrlSigner modelUrlSigner;
@@ -31,7 +31,7 @@ class MlModelAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("최신 모델을 조회하면 200과 서명된 URL 과 최신 여부를 응답한다")
     void getLatestModels() throws Exception {
         // given
-        given(mlServerClient.getLatestModels(Platform.IOS)).willReturn(new LatestModels(
+        given(modelManifestClient.getLatestModels(Platform.IOS)).willReturn(new LatestModels(
                 new LatestModels.Classifier(
                         "v1.3",
                         "ios/v1.3/FitSet.mlpackage.zip",
