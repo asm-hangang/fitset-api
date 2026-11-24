@@ -7,16 +7,9 @@ import com.fitset.admin.repository.AdminAccountRepository;
 import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
+import com.fitset.domain.social.comment.CommentRemover;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedChangedEvent;
-import com.fitset.domain.social.feed.FeedDeletingEvent;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRemover;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
@@ -27,7 +20,6 @@ import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,9 +33,8 @@ public class AdminReportService {
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedLikeRepository feedLikeRepository;
-    private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final FeedRemover feedRemover;
+    private final CommentRemover commentRemover;
 
     @Transactional(readOnly = true)
     public ReportListResponse getReports(
@@ -90,27 +81,10 @@ public class AdminReportService {
 
     private void deleteTargetOf(Report report) {
         switch (report.getTargetType()) {
-            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(this::deleteFeed);
-            case COMMENT -> feedCommentRepository.findById(report.getTargetId())
-                    .ifPresent(this::deleteComment);
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedRemover::remove);
+            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(commentRemover::remove);
             case USER -> {
             }
         }
-    }
-
-    private void deleteFeed(Feed feed) {
-        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
-        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-        feedCommentRepository.deleteAllByFeedId(feed.getId());
-        feedLikeRepository.deleteAllByFeedId(feed.getId());
-        feedRepository.delete(feed);
-        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
-    }
-
-    private void deleteComment(FeedComment comment) {
-        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
-        feedCommentRepository.delete(comment);
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
     }
 }

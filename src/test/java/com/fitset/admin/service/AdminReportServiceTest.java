@@ -17,11 +17,11 @@ import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
 import com.fitset.domain.report.ReportTargetType;
+import com.fitset.domain.social.comment.CommentRemover;
 import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
 import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRemover;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.auth.AdminAccountFixture;
@@ -47,7 +47,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -61,9 +60,8 @@ class AdminReportServiceTest {
     @Mock UserProfileRepository userProfileRepository;
     @Mock FeedRepository feedRepository;
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock FeedRemover feedRemover;
+    @Mock CommentRemover commentRemover;
     @InjectMocks AdminReportService adminReportService;
 
     private final UUID reporter = UUID.randomUUID();
@@ -247,7 +245,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedRepository).delete(feed);
+            verify(feedRemover).remove(feed);
         }
 
         @Test
@@ -260,7 +258,7 @@ class AdminReportServiceTest {
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedRepository, never()).delete(any());
+            verify(feedRemover, never()).remove(any());
         }
 
         @Test
@@ -273,7 +271,7 @@ class AdminReportServiceTest {
 
             handle(report, ReportStatus.RESOLVED);
 
-            verify(feedCommentRepository).delete(comment);
+            verify(commentRemover).remove(comment);
         }
 
         @Test
