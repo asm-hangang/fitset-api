@@ -1,15 +1,9 @@
 package com.fitset.domain.social.feed.reaction;
 
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.FeedCounts;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionCountsFlushedEvent;
-import com.fitset.domain.social.feed.domain.FeedReactionFlush;
-import com.fitset.domain.social.feed.domain.FeedReactionFlushBatch;
-import com.fitset.domain.social.feed.repository.FeedLikeRepository;
-import com.fitset.domain.social.feed.repository.FeedReactionDeltaRedisRepository;
-import com.fitset.domain.social.feed.repository.FeedReactionFlushRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.global.error.FitsetServerErrorException;
 import com.fitset.global.error.ServerErrorCode;
 import java.time.Duration;

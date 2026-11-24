@@ -14,7 +14,7 @@ import org.springframework.web.client.RestClient;
         KakaoTokenVerifier.class,
         GoogleTokenVerifier.class,
         AppleTokenVerifier.class,
-        SocialIdentityVerifier.class,
+        OAuthTokenVerifiers.class,
         AppleTokenClient.class,
         KakaoUnlinkClient.class,
 })

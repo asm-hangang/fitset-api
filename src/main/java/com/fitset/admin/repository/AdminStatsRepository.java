@@ -10,8 +10,8 @@ import com.fitset.admin.domain.VisibilityCount;
 import com.fitset.admin.domain.WorkoutDurationCount;
 import com.fitset.admin.domain.WorkoutTimeSlot;
 import com.fitset.admin.domain.WorkoutTotal;
-import com.fitset.domain.social.feed.domain.FeedCount;
-import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.social.feed.FeedCount;
+import com.fitset.domain.training.workout.Workout;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -152,7 +152,7 @@ public interface AdminStatsRepository extends Repository<Workout, UUID> {
     List<VisibilityCount> findFeedVisibilitiesBetween(@Param("since") Instant since, @Param("until") Instant until);
 
     @Query("""
-            select new com.fitset.domain.social.feed.domain.FeedCount(l.feedId, count(l))
+            select new com.fitset.domain.social.feed.FeedCount(l.feedId, count(l))
             from FeedLike l join Feed f on f.id = l.feedId
             where f.createdAt >= :since and f.createdAt < :until
             group by l.feedId
