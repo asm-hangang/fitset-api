@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -11,14 +12,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.fitset.api.dto.CreateReportRequest;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.FeedSummary;
-import com.fitset.domain.social.feed.service.FeedSummaryReader;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedSummary;
+import com.fitset.domain.social.feed.FeedSummaryReader;
+import com.fitset.domain.training.workout.Workout;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.infra.slack.SlackReportNotifier;
 import java.util.Optional;
@@ -41,6 +44,7 @@ class ReportServiceTest {
     private static final String DETAIL = "광고 링크를 반복해서 올립니다";
 
     @Mock ReportRepository reportRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
     @Mock FeedSummaryReader feedSummaryReader;
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
@@ -72,9 +76,12 @@ class ReportServiceTest {
     @DisplayName("피드를 신고할 때")
     class CreateFeedReport {
 
-        private FeedSummary feedExists() {
-            FeedSummary feed = new FeedSummary(targetId, author, UUID.randomUUID(), "금요일 저녁 운동", "오늘도 완료");
-            given(feedSummaryReader.get(targetId)).willReturn(feed);
+        private Feed feedExists() {
+            Workout workout = FeedFixture.benchWorkout(author);
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
+            lenient().when(feedSummaryReader.read(feed)).thenReturn(
+                    new FeedSummary(feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent()));
 
             return feed;
         }
@@ -95,7 +102,7 @@ class ReportServiceTest {
         @DisplayName("존재하지 않는 피드면 FEED_NOT_FOUND 예외가 발생한다")
         void feedNotFoundWhenMissing() {
             notReportedYet(ReportTargetType.FEED);
-            given(feedSummaryReader.get(targetId)).willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+            given(feedRepository.findById(targetId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> report(ReportTargetType.FEED))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -120,7 +127,7 @@ class ReportServiceTest {
         @DisplayName("피드 제목과 내용을 담아 접수 상태로 저장한다")
         void savesAsReceivedWithFeedTitleAndContent() {
             notReportedYet(ReportTargetType.FEED);
-            FeedSummary feed = feedExists();
+            Feed feed = feedExists();
             given(userProfileRepository.findByUserId(author))
                     .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
 
@@ -133,7 +140,7 @@ class ReportServiceTest {
             assertThat(saved.getTargetUserId()).isEqualTo(author);
             assertThat(saved.getTargetNickname()).isEqualTo("작성자");
             assertThat(saved.getTargetTitle()).isEqualTo("금요일 저녁 운동");
-            assertThat(saved.getTargetContent()).isEqualTo(feed.content());
+            assertThat(saved.getTargetContent()).isEqualTo(feed.getContent());
             assertThat(saved.getReason()).isEqualTo(ReportReason.SPAM);
             assertThat(saved.getDetail()).isEqualTo(DETAIL);
             assertThat(saved.getStatus()).isEqualTo(ReportStatus.RECEIVED);
@@ -233,7 +240,7 @@ class ReportServiceTest {
         void sendsReportToSlackWebhook() {
             Report report = ReportFixture.commentReport(UUID.randomUUID(), UUID.randomUUID());
 
-            reportService.notifyReportCreated(new ReportCreatedEvent(report));
+            reportService.notifyReportCreated(report);
 
             verify(slackReportNotifier).notify(report);
         }

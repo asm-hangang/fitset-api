@@ -1,6 +1,6 @@
 package com.fitset.api.dto;
 
-import com.fitset.domain.training.workout.domain.WeeklyStreak;
+import com.fitset.domain.training.workout.WeeklyStreak;
 import com.fitset.domain.user.profile.UserProfile;
 import java.util.UUID;
 

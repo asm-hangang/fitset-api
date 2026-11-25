@@ -2,7 +2,7 @@ package com.fitset.api;
 
 import com.fitset.api.dto.LoginRequest;
 import com.fitset.api.dto.LoginResponse;
-import com.fitset.domain.auth.account.LoginService;
+import com.fitset.domain.auth.account.AccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final LoginService loginService;
+    private final AccountService accountService;
 
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return loginService.login(request);
+        return accountService.login(request);
     }
 }

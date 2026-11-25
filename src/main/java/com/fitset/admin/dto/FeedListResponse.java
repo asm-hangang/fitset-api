@@ -5,11 +5,11 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedCounts;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
-import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.exercise.MuscleCategory;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.training.workout.Workout;
 import com.fitset.domain.user.profile.UserProfile;
 import java.math.BigDecimal;
 import java.time.Instant;

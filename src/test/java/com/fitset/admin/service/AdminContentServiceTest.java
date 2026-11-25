@@ -15,22 +15,22 @@ import com.fitset.admin.dto.FeedListResponse;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
-import com.fitset.domain.exercise.muscle.MuscleCategoryRepository;
+import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.CommentLikeCount;
 import com.fitset.domain.social.comment.CommentLikeCounts;
-import com.fitset.domain.social.comment.CommentWriter;
+import com.fitset.domain.social.comment.CommentRemover;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedCount;
-import com.fitset.domain.social.feed.domain.FeedCounts;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
-import com.fitset.domain.social.feed.repository.FeedLikeRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedWriter;
-import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedCount;
+import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRemover;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.training.workout.Workout;
+import com.fitset.domain.training.workout.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -66,8 +66,8 @@ class AdminContentServiceTest {
     @Mock MuscleCategoryRepository muscleCategoryRepository;
     @Mock ExerciseRepository exerciseRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock FeedWriter feedWriter;
-    @Mock CommentWriter commentWriter;
+    @Mock FeedRemover feedRemover;
+    @Mock CommentRemover commentRemover;
     @InjectMocks AdminContentService adminContentService;
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
@@ -198,18 +198,18 @@ class AdminContentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-            verify(feedWriter, never()).delete(any());
+            verify(feedRemover, never()).remove(any());
         }
 
         @Test
         @DisplayName("피드가 있으면 삭제한다")
         void deletesWhenFeedExists() {
-            Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
+            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(UUID.randomUUID()));
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
 
             adminContentService.deleteFeed(feedId);
 
-            verify(feedWriter).delete(feed);
+            verify(feedRemover).remove(feed);
         }
     }
 
@@ -271,7 +271,7 @@ class AdminContentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
-            verify(commentWriter, never()).delete(any());
+            verify(commentRemover, never()).remove(any());
         }
 
         @Test
@@ -282,7 +282,7 @@ class AdminContentServiceTest {
 
             adminContentService.deleteComment(commentId);
 
-            verify(commentWriter).delete(comment);
+            verify(commentRemover).remove(comment);
         }
     }
 }

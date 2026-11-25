@@ -4,7 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.workout.domain.Workout;
+import com.fitset.domain.training.workout.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

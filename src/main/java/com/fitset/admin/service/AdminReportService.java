@@ -7,10 +7,10 @@ import com.fitset.admin.repository.AdminAccountRepository;
 import com.fitset.domain.report.Report;
 import com.fitset.domain.report.ReportRepository;
 import com.fitset.domain.report.ReportStatus;
-import com.fitset.domain.social.comment.CommentWriter;
+import com.fitset.domain.social.comment.CommentRemover;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedWriter;
+import com.fitset.domain.social.feed.FeedRemover;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -33,8 +33,8 @@ public class AdminReportService {
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
-    private final FeedWriter feedWriter;
-    private final CommentWriter commentWriter;
+    private final FeedRemover feedRemover;
+    private final CommentRemover commentRemover;
 
     @Transactional(readOnly = true)
     public ReportListResponse getReports(
@@ -81,9 +81,8 @@ public class AdminReportService {
 
     private void deleteTargetOf(Report report) {
         switch (report.getTargetType()) {
-            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedWriter::delete);
-            case COMMENT -> feedCommentRepository.findById(report.getTargetId())
-                    .ifPresent(commentWriter::delete);
+            case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedRemover::remove);
+            case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(commentRemover::remove);
             case USER -> {
             }
         }

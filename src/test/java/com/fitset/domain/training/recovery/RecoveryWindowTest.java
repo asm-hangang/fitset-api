@@ -2,7 +2,7 @@ package com.fitset.domain.training.recovery;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.time.Duration;
 import java.time.Instant;

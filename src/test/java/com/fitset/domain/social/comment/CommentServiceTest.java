@@ -10,11 +10,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.CreateCommentResponse;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedReader;
+import com.fitset.domain.social.block.BlockRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.reaction.FeedReaction;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.error.ClientErrorCode;
@@ -41,9 +42,9 @@ class CommentServiceTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock CommentWriter commentWriter;
+    @Mock CommentRemover commentRemover;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock FeedReader feedReader;
+    @Mock BlockRepository blockRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks CommentService commentService;
 
@@ -58,7 +59,7 @@ class CommentServiceTest {
         private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
 
         private void feedVisible() {
-            given(feedReader.readVisible(writer, feedId)).willReturn(feed);
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 
         private void savedWithId() {
@@ -126,10 +127,10 @@ class CommentServiceTest {
         }
 
         @Test
-        @DisplayName("볼 수 없는 피드면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void feedNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND))
-                    .given(feedReader).readVisible(writer, feedId);
+            feedVisible();
+            given(blockRepository.existsBetween(writer, feed.getUserId())).willReturn(true);
 
             assertThatThrownBy(() -> commentService.createComment(writer, feedId, FeedFixture.commentRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -190,7 +191,7 @@ class CommentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_FORBIDDEN);
-            verify(commentWriter, never()).delete(any());
+            verify(commentRemover, never()).remove(any());
         }
 
         @Test
@@ -201,7 +202,7 @@ class CommentServiceTest {
 
             commentService.deleteComment(commenter, feedId, commentId);
 
-            verify(commentWriter).delete(comment);
+            verify(commentRemover).remove(comment);
         }
 
         @Test
@@ -212,7 +213,7 @@ class CommentServiceTest {
 
             commentService.deleteComment(feedOwner, feedId, commentId);
 
-            verify(commentWriter).delete(comment);
+            verify(commentRemover).remove(comment);
         }
     }
 
@@ -222,7 +223,12 @@ class CommentServiceTest {
 
         private final UUID liker = UUID.randomUUID();
 
+        private void feedVisible() {
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(FeedFixture.benchFeed(UUID.randomUUID())));
+        }
+
         private FeedComment commentExists() {
+            feedVisible();
             FeedComment comment = new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", commentId);
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.of(comment));
@@ -233,6 +239,7 @@ class CommentServiceTest {
         @Test
         @DisplayName("그 피드에 댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생한다")
         void commentNotFoundWhenMissing() {
+            feedVisible();
             given(feedCommentRepository.findByIdAndFeedId(commentId, feedId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
@@ -289,10 +296,10 @@ class CommentServiceTest {
         }
 
         @Test
-        @DisplayName("볼 수 없는 피드의 댓글이면 FEED_FORBIDDEN 예외가 발생하고 저장하지 않는다")
+        @DisplayName("남의 비공개 피드의 댓글이면 FEED_FORBIDDEN 예외가 발생하고 저장하지 않는다")
         void feedForbiddenAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN))
-                    .given(feedReader).readVisible(liker, feedId);
+            given(feedRepository.findById(feedId))
+                    .willReturn(Optional.of(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, false)));
 
             assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
                     .isInstanceOf(FitsetErrorResponseException.class)

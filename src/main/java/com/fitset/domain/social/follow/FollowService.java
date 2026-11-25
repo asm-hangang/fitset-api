@@ -1,7 +1,7 @@
 package com.fitset.domain.social.follow;
 
 import com.fitset.api.dto.FollowUserListResponse;
-import com.fitset.domain.social.member.UserReachabilityReader;
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -21,13 +21,14 @@ public class FollowService {
 
     private final FollowRepository followRepository;
     private final UserProfileRepository userProfileRepository;
-    private final UserReachabilityReader userReachabilityReader;
+    private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void createFollow(UUID loginUserId, UUID userId) {
         userProfileRepository.verifyMyProfileExists(loginUserId);
-        userReachabilityReader.readReachableProfile(loginUserId, userId);
+        userProfileRepository.verifyExistsByUserId(userId);
+        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
         if (followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId)) {
             return;
@@ -50,9 +51,10 @@ public class FollowService {
 
     @Transactional(readOnly = true)
     public FollowUserListResponse getFollowers(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        userReachabilityReader.readReachableProfile(loginUserId, userId);
+        userProfileRepository.verifyExistsByUserId(userId);
+        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
-        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<Follow> follows = followRepository.findFollowerPage(
                 userId, unreachableUserIds, pageQuery.toPageRequest());
 
@@ -65,9 +67,10 @@ public class FollowService {
 
     @Transactional(readOnly = true)
     public FollowUserListResponse getFollowings(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        userReachabilityReader.readReachableProfile(loginUserId, userId);
+        userProfileRepository.verifyExistsByUserId(userId);
+        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
-        List<UUID> unreachableUserIds = userReachabilityReader.readUnreachableUserIds(loginUserId);
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<Follow> follows = followRepository.findFollowingPage(
                 userId, unreachableUserIds, pageQuery.toPageRequest());
 

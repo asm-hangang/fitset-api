@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.domain.notification.Notification;
 import com.fitset.domain.notification.NotificationCreatedEvent;
 import com.fitset.domain.notification.NotificationType;
-import com.fitset.domain.notification.PushToken;
+import com.fitset.domain.notification.push.PushToken;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.List;
 import java.util.UUID;

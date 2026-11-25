@@ -13,7 +13,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.FollowUserListResponse;
-import com.fitset.domain.social.member.UserReachabilityReader;
+import com.fitset.domain.social.block.Block;
+import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -39,7 +41,7 @@ class FollowServiceTest {
 
     @Mock FollowRepository followRepository;
     @Mock UserProfileRepository userProfileRepository;
-    @Mock UserReachabilityReader userReachabilityReader;
+    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks FollowService followService;
 
@@ -97,8 +99,7 @@ class FollowServiceTest {
         @DisplayName("차단 관계면 팔로우하지 않는다")
         void doesNotFollowWhenBlocked() {
             // given
-            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(userReachabilityReader).readReachableProfile(me, target);
+            given(blockRepository.existsBetween(me, target)).willReturn(true);
 
             // when & then
             assertThatThrownBy(() -> followService.createFollow(me, target))
@@ -214,7 +215,7 @@ class FollowServiceTest {
         @DisplayName("차단 관계인 사용자는 팔로워 목록에서 뺀다")
         void excludesBlockedUsers() {
             // given
-            given(userReachabilityReader.readUnreachableUserIds(me)).willReturn(List.of(bob));
+            given(blockRepository.findAllByBlockerIdOrBlockedId(me, me)).willReturn(List.of(new Block(me, bob)));
             given(followRepository.findFollowerPage(eq(target), eq(List.of(bob)), any()))
                     .willReturn(new SliceImpl<>(List.of(new Follow(alice, target)), PageRequest.of(0, 20), false));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice)))
@@ -230,8 +231,7 @@ class FollowServiceTest {
         @Test
         @DisplayName("사용자가 없거나 나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenMissingOrBlocked() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(userReachabilityReader).readReachableProfile(me, target);
+            given(blockRepository.existsBetween(me, target)).willReturn(true);
 
             assertThatThrownBy(() -> followService.getFollowers(me, target, PageQuery.of(0, 20)))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -288,7 +288,7 @@ class FollowServiceTest {
         @DisplayName("차단 관계인 사용자는 팔로잉 목록에서 뺀다")
         void excludesBlockedUsers() {
             // given
-            given(userReachabilityReader.readUnreachableUserIds(me)).willReturn(List.of(bob));
+            given(blockRepository.findAllByBlockerIdOrBlockedId(me, me)).willReturn(List.of(new Block(me, bob)));
             given(followRepository.findFollowingPage(eq(target), eq(List.of(bob)), any()))
                     .willReturn(new SliceImpl<>(List.of(new Follow(target, alice)), PageRequest.of(0, 20), false));
             given(userProfileRepository.findAllByUserIdIn(List.of(alice)))
@@ -304,8 +304,7 @@ class FollowServiceTest {
         @Test
         @DisplayName("사용자가 없거나 나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenMissingOrBlocked() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(userReachabilityReader).readReachableProfile(me, target);
+            given(blockRepository.existsBetween(me, target)).willReturn(true);
 
             assertThatThrownBy(() -> followService.getFollowings(me, target, PageQuery.of(0, 20)))
                     .isInstanceOf(FitsetErrorResponseException.class)

@@ -1,11 +1,15 @@
 package com.fitset.domain.notification;
 
+
 import com.fitset.api.dto.NotificationListResponse;
 import com.fitset.api.dto.UnreadNotificationCountResponse;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.FeedSummary;
-import com.fitset.domain.social.feed.service.FeedSummaryReader;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedSummary;
+import com.fitset.domain.social.feed.FeedSummaryReader;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.follow.Follow;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -14,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +30,9 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedCommentRepository feedCommentRepository;
+    private final FeedRepository feedRepository;
     private final FeedSummaryReader feedSummaryReader;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public NotificationListResponse getNotifications(UUID loginUserId, PageQuery pageQuery) {
@@ -37,7 +44,8 @@ public class NotificationService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        List<FeedSummary> feeds = feedSummaryReader.read(feedIds);
+        List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
+        List<FeedSummary> feedSummaries = feedSummaryReader.readAll(feeds);
 
         List<UUID> actorIds = notifications.getContent().stream().map(Notification::getActorId).distinct().toList();
         List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIds);
@@ -52,7 +60,7 @@ public class NotificationService {
         return NotificationListResponse.of(
                 notifications,
                 actors,
-                feeds,
+                feedSummaries,
                 comments);
     }
 
@@ -74,5 +82,59 @@ public class NotificationService {
     @Transactional
     public void readAllNotifications(UUID loginUserId) {
         notificationRepository.readAllByRecipientId(loginUserId, Instant.now());
+    }
+
+    @Transactional
+    public void notifyCommentCreated(Feed feed, FeedComment comment) {
+        Notification notification = Notification.comment(feed, comment);
+
+        saveUnlessSelfAction(notification);
+    }
+
+    @Transactional
+    public void notifyCommentLiked(FeedComment comment, UUID likerId) {
+        Notification notification = Notification.commentLike(comment, likerId);
+
+        saveUnlessSelfAction(notification);
+    }
+
+    @Transactional
+    public void notifyFeedLiked(Feed feed, UUID likerId) {
+        Notification notification = Notification.feedLike(feed, likerId);
+
+        saveUnlessSelfAction(notification);
+    }
+
+    @Transactional
+    public void notifyFollowed(Follow follow) {
+        Notification notification = Notification.follow(follow);
+
+        save(notification);
+    }
+
+    @Transactional
+    public void deleteFeedNotifications(UUID feedId) {
+        notificationRepository.deleteAllByFeedId(feedId);
+    }
+
+    @Transactional
+    public void deleteCommentNotifications(UUID commentId) {
+        notificationRepository.deleteAllByCommentId(commentId);
+    }
+
+    @Transactional
+    public void deleteAllOf(UUID userId) {
+        notificationRepository.deleteAllInvolvingUser(userId);
+    }
+
+    private void saveUnlessSelfAction(Notification notification) {
+        if (!notification.isSelfAction()) {
+            save(notification);
+        }
+    }
+
+    private void save(Notification notification) {
+        notificationRepository.save(notification);
+        eventPublisher.publishEvent(new NotificationCreatedEvent(notification));
     }
 }

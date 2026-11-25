@@ -10,7 +10,7 @@
 
 - **Domain(엔티티)** — 불변식·상태 전이·규칙 위반 예외를 검증한다. 생성자가 막는 것(`verifyPeriod`, 종목 개수·값 범위), 소유권(`verifyOwner`), 계산(1RM 환산)이 대상이다.
 - **Request(요청 record)** — 요청 계약(§5 끝)을 검증한다. 비었는지(`@NotBlank`·`@NotNull`)만 본다 — 값 범위·개수는 도메인 몫이다.
-- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리·재사용 컴포넌트·클라이언트** + `@InjectMocks` 서비스. 검증 대상은 **흐름의 분기**(소유권·존재 확인·중복 방지·조건부 저장·이벤트 발행)와 **`Response` 조립**(카운트·좋아요 여부·프로필이 제자리에 붙는지, 순번·`hasNext`)이다. 재사용 컴포넌트(`FeedReader`·`FeedWriter` 등)는 목으로 세운다 — 그 판단·순서 자체는 그 컴포넌트의 `XxxReaderTest`·`XxxWriterTest` 가 덮는다. 대상이 리포지토리 `default` 메서드(`getById` 등)를 부르면 그 리포지토리 목만 `@Mock(answer = Answers.CALLS_REAL_METHODS)` 로 세운다 — `findById` 스텁이 그대로 쓰이고, 없을 때의 `NOT_FOUND` 도 실제 `default` 메서드를 거쳐 검증된다.
+- **Service** — `@ExtendWith(MockitoExtension.class)` + `@Mock` **리포지토리·클라이언트** + `@InjectMocks` 서비스. 서비스가 주입받는 Reader(`HomeTimelineReader`·`FeedCardReader`·`FeedAuthorReader`·`FeedReactionCountReader`)도 `@Mock` 으로 세우고, Reader 는 같은 방식의 `{대상}ReaderTest` 로 따로 덮는다 — 서비스 테스트는 순서와 `Response` 조립만 보고, 캐시 적중·누락과 타임라인 출처 선택 같은 분기는 Reader 테스트가 본다. 검증 대상은 **흐름의 분기**(소유권·존재 확인·중복 방지·조건부 저장·이벤트 발행)와 **`Response` 조립**(카운트·좋아요 여부·프로필이 제자리에 붙는지, 순번·`hasNext`)이다. 여러 서비스가 각자 적는 묶음(공개 범위 확인)은 그것을 쓰는 서비스 테스트가 덮는다. 연쇄 삭제 순서는 `FeedRemoverTest`·`CommentRemoverTest` 가 `InOrder` 로 확인하고, 서비스 테스트는 Remover 를 `@Mock` 으로 세워 불렀는지만 본다. 이벤트로 불리는 서비스 메서드도 값을 넘겨 직접 부른다(`notificationService.notifyFeedLiked(feed, liker)`) — 위임만 하는 `{대상}EventListener` 는 단위 테스트를 두지 않고, 발행부터 처리까지는 인수·통합 테스트가 덮는다. 대상이 리포지토리 `default` 메서드(`getById` 등)를 부르면 그 리포지토리 목만 `@Mock(answer = Answers.CALLS_REAL_METHODS)` 로 세운다 — `findById` 스텁이 그대로 쓰이고, 없을 때의 `NOT_FOUND` 도 실제 `default` 메서드를 거쳐 검증된다.
 - DB·웹 등 외부 의존은 목으로 대체한다. 실제 컨텍스트를 로드하지 않는다.
 
 **서비스마다 `{대상}ServiceTest` 를 하나씩 두고, 공개 메서드(API)마다 `@Nested`(`"~할 때"`)를 둔다.** 분기가 있으면 분기마다 테스트 하나(성공 + 각 실패), 조회만 하고 조립하는 메서드는 빈 목록·조인 결과·페이지 전달 같은 성공 경로 한두 개로 얇게 덮는다. `Response` 의 `from`·`of` 는 따로 테스트하지 않는다 — 조립은 서비스 메서드를 거쳐 덮는다. `Request` 의 `toXxx`·조회 키도 서비스 테스트가 저장된 엔티티·`verify` 인자로 덮는다. 계산이 복잡하면 그 계산은 값을 쥔 엔티티나 값 객체로 옮겨 그 단위로 테스트한다(`WeeklyStreakTest`) — 서비스 테스트에서 계산을 다시 덮지 않는다.
@@ -45,7 +45,7 @@ class WorkoutTest {
     }
 }
 
-// Service — 목으로 세우는 것은 리포지토리·재사용 컴포넌트·클라이언트다
+// Service — 목으로 세우는 것은 리포지토리·클라이언트다
 @ExtendWith(MockitoExtension.class)
 @DisplayName("루틴 서비스")
 class RoutineServiceTest {
@@ -166,7 +166,7 @@ class ExerciseAcceptanceTest extends AcceptanceTestSupport {
 
 - 클래스명: 단위·리포지토리 슬라이스 `{대상}Test`, 인수 `{기능}AcceptanceTest`(기능 시나리오가 아닌 컨텍스트 테스트는 `{대상}IntegrationTest`), 문서 `{대상}ApiDocumentTest`.
 - **패키지는 프로덕션을 그대로 미러링한다.** 테스트는 대상 클래스와 같은 패키지에 둔다 — `unit`·`integration` 으로 먼저 가르지 않는다. 종류는 클래스 이름(`XxxTest`·`XxxIntegrationTest`)이 이미 말한다.
-  - 엔티티·서비스·재사용 컴포넌트·리포지토리 테스트는 `com.fitset.domain.<도메인>[.<하위 패키지>]`(`domain.training.routine`·`domain.social.feed`), 컨트롤러(인수·문서) 테스트는 진입점 패키지(`com.fitset.api`·`com.fitset.admin.controller`), 관리자 서비스·엔티티 테스트는 `com.fitset.admin.service`·`com.fitset.admin.domain`, 요청 record 테스트는 그 아래 `dto`, 설정·인증·외부 연동 테스트는 `com.fitset.global.*`
+  - 엔티티·서비스·리포지토리 테스트는 `com.fitset.domain.<도메인>[.<하위 패키지>]`(`domain.training.routine`·`domain.social.feed`), 컨트롤러(인수·문서) 테스트는 진입점 패키지(`com.fitset.api`·`com.fitset.admin.controller`), 관리자 서비스·엔티티 테스트는 `com.fitset.admin.service`·`com.fitset.admin.domain`, 요청 record 테스트는 그 아래 `dto`, 설정·인증·외부 연동 테스트는 `com.fitset.global.*`
   - 앱과 관리자는 각자 `AcceptanceTestSupport`·`ApiDocumentTestSupport` 를 갖는다(`com.fitset.api`·`com.fitset.admin.controller`). 같은 애플리케이션(`FitsetApplication`)을 띄우지만 문서 테스트가 목으로 바꾸는 서비스가 다르다
 - 앱 API 로 쓰고 관리자 API 로 읽는 식으로 두 진입점을 넘나드는 테스트는 만들지 않는다. 읽는 쪽 테스트가 리포지토리로 상태를 직접 심는다(`appConfigRepository.save(AppConfigFixture.config(...))`)
   - 픽스처: 도메인마다 `com.fitset.fixture.<도메인>` 한 곳 (§5)
@@ -261,8 +261,6 @@ src/test/java/com/fitset
 │   ├── WorkoutServiceTest.java                      // 서비스 단위 — 목 + 흐름 분기, API 마다 @Nested("~할 때")
 │   ├── WorkoutExerciseSetTest.java                  // 엔티티 단위(1RM 환산)
 │   └── WorkoutRepositoryTest.java                   // 리포지토리 슬라이스(@DataJpaTest)
-├── domain/social/feed/
-│   └── FeedReaderTest.java                          // 재사용 컴포넌트 단위
 ├── fixture/workout/
 │   └── WorkoutFixture.java                          // 요청 record·엔티티를 만드는 픽스처 — EntityManager·리포지토리를 받지 않는다
 └── global/security/

@@ -6,7 +6,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.workout.domain.RoutineLastPerformed;
+import com.fitset.domain.training.workout.RoutineLastPerformed;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

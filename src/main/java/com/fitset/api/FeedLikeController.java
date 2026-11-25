@@ -1,6 +1,6 @@
 package com.fitset.api;
 
-import com.fitset.domain.social.feed.service.FeedLikeService;
+import com.fitset.domain.social.feed.like.FeedLikeService;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

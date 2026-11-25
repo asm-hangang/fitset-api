@@ -9,9 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLike;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedLike;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.like.FeedLike;
+import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.social.FeedFixture;

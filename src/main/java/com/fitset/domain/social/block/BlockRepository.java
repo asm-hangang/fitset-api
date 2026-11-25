@@ -1,5 +1,7 @@
 package com.fitset.domain.social.block;
 
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetClientErrorException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +18,12 @@ public interface BlockRepository extends JpaRepository<Block, UUID> {
 
     List<Block> findAllByBlockerIdOrBlockedId(UUID blockerId, UUID blockedId);
 
+    default List<UUID> findUnreachableUserIds(UUID userId) {
+        return findAllByBlockerIdOrBlockedId(userId, userId).stream()
+                .map(block -> block.counterpartOf(userId))
+                .toList();
+    }
+
     boolean existsByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
     @Query("""
@@ -23,6 +31,12 @@ public interface BlockRepository extends JpaRepository<Block, UUID> {
             where (b.blockerId = :userId and b.blockedId = :otherUserId)
                or (b.blockerId = :otherUserId and b.blockedId = :userId)""")
     boolean existsBetween(@Param("userId") UUID userId, @Param("otherUserId") UUID otherUserId);
+
+    default void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
+        if (existsBetween(userId, otherUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
 
     void deleteByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 

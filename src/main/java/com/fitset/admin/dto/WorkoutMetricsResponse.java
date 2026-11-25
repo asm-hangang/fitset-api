@@ -14,7 +14,7 @@ import com.fitset.admin.domain.WorkoutTimeSlot;
 import com.fitset.admin.domain.WorkoutTotal;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.muscle.MuscleCategory;
+import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.global.infra.media.MediaProperties;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;

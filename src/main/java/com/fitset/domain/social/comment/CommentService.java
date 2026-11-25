@@ -2,11 +2,11 @@ package com.fitset.domain.social.comment;
 
 import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateCommentResponse;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.social.feed.service.FeedReader;
+import com.fitset.domain.social.block.BlockRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.reaction.FeedReaction;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,15 +21,17 @@ public class CommentService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final CommentRemover commentRemover;
+    private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
-    private final FeedReader feedReader;
-    private final CommentWriter commentWriter;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public CreateCommentResponse createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {
         userProfileRepository.verifyMyProfileExists(loginUserId);
-        Feed feed = feedReader.readVisible(loginUserId, feedId);
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
 
         FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
         eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
@@ -44,13 +46,15 @@ public class CommentService {
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
         comment.verifyRemovableBy(loginUserId, feed);
 
-        commentWriter.delete(comment);
+        commentRemover.remove(comment);
     }
 
     @Transactional
     public void likeComment(UUID loginUserId, UUID feedId, UUID commentId) {
         userProfileRepository.verifyMyProfileExists(loginUserId);
-        feedReader.readVisible(loginUserId, feedId);
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
 
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, loginUserId)) {

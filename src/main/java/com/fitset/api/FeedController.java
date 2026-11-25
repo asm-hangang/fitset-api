@@ -1,7 +1,7 @@
 package com.fitset.api;
 
 import com.fitset.api.dto.FeedListResponse;
-import com.fitset.domain.social.feed.service.FeedService;
+import com.fitset.domain.social.feed.FeedService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;

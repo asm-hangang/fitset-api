@@ -1,6 +1,6 @@
 package com.fitset.api;
 
-import com.fitset.domain.ranking.service.RankingBoardService;
+import com.fitset.domain.ranking.RankingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class InternalRankingController {
 
-    private final RankingBoardService rankingBoardService;
+    private final RankingService rankingService;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/internal/v1/ranking-boards")
     public void rebuildBoards() {
-        rankingBoardService.rebuildBoards();
+        rankingService.rebuildBoards();
     }
 }
