@@ -12,7 +12,7 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.exercise.MuscleRole;
-import com.fitset.domain.training.workout.repository.WorkoutExerciseSetRepository;
+import com.fitset.domain.training.workout.WorkoutExerciseSetRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;

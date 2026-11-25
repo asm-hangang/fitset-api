@@ -18,7 +18,7 @@ import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.infra.oauth.AppleTokenClient;
 import com.fitset.global.infra.oauth.KakaoUnlinkClient;
-import com.fitset.global.infra.oauth.SocialIdentityVerifier;
+import com.fitset.global.infra.oauth.OAuthTokenVerifiers;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AccountService {
 
-    private final SocialIdentityVerifier socialIdentityVerifier;
+    private final OAuthTokenVerifiers oauthTokenVerifiers;
     private final AppleTokenClient appleTokenClient;
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
@@ -48,7 +48,7 @@ public class AccountService {
     @Transactional
     public LoginResponse login(LoginRequest request) {
         AuthProvider provider = AuthProvider.from(request.provider());
-        SocialIdentity identity = socialIdentityVerifier.verify(provider, request.providerToken());
+        SocialIdentity identity = oauthTokenVerifiers.verify(provider, request.providerToken());
         AppConfig appConfig = appConfigRepository.getCurrent();
         RegisteredUser registeredUser = userRepository.findByProviderAndProviderUserId(provider, identity.providerUserId())
                 .map(user -> new RegisteredUser(user, false))

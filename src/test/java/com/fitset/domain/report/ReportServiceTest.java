@@ -10,15 +10,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedSummary;
+import com.fitset.domain.social.feed.FeedSummaryReader;
+import com.fitset.domain.training.workout.Workout;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
@@ -26,7 +24,6 @@ import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.infra.slack.SlackReportNotifier;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -48,9 +45,7 @@ class ReportServiceTest {
 
     @Mock ReportRepository reportRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
+    @Mock FeedSummaryReader feedSummaryReader;
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
     @Mock SlackReportNotifier slackReportNotifier;
@@ -85,8 +80,8 @@ class ReportServiceTest {
             Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            lenient().when(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).thenReturn(Optional.of(workout));
-            lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+            lenient().when(feedSummaryReader.read(feed)).thenReturn(
+                    new FeedSummary(feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent()));
 
             return feed;
         }

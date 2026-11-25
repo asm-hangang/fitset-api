@@ -70,6 +70,13 @@ class BoundedContextArchitectureTest {
     }
 
     @Test
+    @DisplayName("알림과 신고는 트레이닝·카탈로그를 직접 읽지 않는다")
+    void notificationAndReportReadFeedSummaryOnly() {
+        verifyNoDependency("notification", "com.fitset.domain.training..", "com.fitset.domain.exercise..");
+        verifyNoDependency("report", "com.fitset.domain.training..", "com.fitset.domain.exercise..");
+    }
+
+    @Test
     @DisplayName("이벤트 리스너는 리포지토리를 직접 쓰지 않고 서비스에 위임한다")
     void listenersDelegateToServices() {
         noClasses().that().resideInAPackage("com.fitset.listener..")

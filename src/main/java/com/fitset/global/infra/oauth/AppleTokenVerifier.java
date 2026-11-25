@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestClient;
 
-public class AppleTokenVerifier extends IdTokenVerifier {
+public class AppleTokenVerifier extends OidcTokenVerifier {
 
     private static final Set<String> VALID_ISSUERS = Set.of("https://appleid.apple.com");
 

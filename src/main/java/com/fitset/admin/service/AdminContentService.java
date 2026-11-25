@@ -11,21 +11,18 @@ import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseRepository;
 import com.fitset.domain.exercise.MuscleCategory;
 import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
 import com.fitset.domain.social.comment.CommentLikeCounts;
+import com.fitset.domain.social.comment.CommentRemover;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedChangedEvent;
-import com.fitset.domain.social.feed.domain.FeedCounts;
-import com.fitset.domain.social.feed.domain.FeedDeletingEvent;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.repository.FeedLikeRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.domain.social.feed.FeedRemover;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.training.workout.Workout;
+import com.fitset.domain.training.workout.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -35,7 +32,6 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,7 +49,8 @@ public class AdminContentService {
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final ExerciseRepository exerciseRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final FeedRemover feedRemover;
+    private final CommentRemover commentRemover;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
@@ -82,12 +79,7 @@ public class AdminContentService {
     public void deleteFeed(UUID feedId) {
         Feed feed = feedRepository.getById(feedId);
 
-        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
-        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-        feedCommentRepository.deleteAllByFeedId(feed.getId());
-        feedLikeRepository.deleteAllByFeedId(feed.getId());
-        feedRepository.delete(feed);
-        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
+        feedRemover.remove(feed);
     }
 
     @Transactional(readOnly = true)
@@ -136,9 +128,6 @@ public class AdminContentService {
     public void deleteComment(UUID commentId) {
         FeedComment comment = feedCommentRepository.getById(commentId);
 
-        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
-        feedCommentRepository.delete(comment);
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
+        commentRemover.remove(comment);
     }
 }

@@ -1,17 +1,12 @@
 package com.fitset.domain.notification.push;
 
 import com.fitset.api.dto.RegisterPushTokenRequest;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
 import com.fitset.domain.notification.Notification;
 import com.fitset.domain.social.comment.FeedComment;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.repository.FeedRepository;
-import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.social.feed.FeedSummaryReader;
 import com.fitset.domain.user.option.UserSetting;
 import com.fitset.domain.user.option.UserSettingRepository;
 import com.fitset.domain.user.profile.UserProfile;
@@ -34,9 +29,7 @@ public class PushService {
     private final UserProfileRepository userProfileRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedRepository feedRepository;
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
-    private final MuscleCategoryRepository muscleCategoryRepository;
+    private final FeedSummaryReader feedSummaryReader;
     private final FcmClient fcmClient;
 
     @Transactional
@@ -69,7 +62,7 @@ public class PushService {
                 .flatMap(feedRepository::findById)
                 .orElse(null);
         UUID workoutId = feed == null ? null : feed.getWorkoutId();
-        String title = feed == null ? null : workoutTitleOf(feed);
+        String title = feed == null ? null : feedSummaryReader.read(feed).title();
         PushMessage message = PushMessage.of(notification, actor, workoutId, title, comment);
 
         List<String> invalidTokens = fcmClient.send(tokens, message.title(), message.body(), message.data());
@@ -80,13 +73,5 @@ public class PushService {
     @Transactional
     public void deletePushTokens(UUID userId) {
         pushTokenRepository.deleteAllByUserId(userId);
-    }
-
-    private String workoutTitleOf(Feed feed) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds());
-
-        return workout.title(exerciseMuscles, muscles);
     }
 }

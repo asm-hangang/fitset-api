@@ -61,6 +61,16 @@ class BlockRepositoryTest extends RepositoryTestSupport {
                     .containsExactlyInAnyOrder(
                             tuple(me, a), tuple(b, me));
         }
+
+        @Test
+        @DisplayName("내가 차단한 사람과 나를 차단한 사람이 모두 닿을 수 없는 사용자다")
+        void findsCounterpartsOfBlocksInvolvingMe() {
+            blockRepository.save(new Block(me, a));
+            blockRepository.save(new Block(b, me));
+            blockRepository.save(new Block(a, b));
+
+            assertThat(blockRepository.findUnreachableUserIds(me)).containsExactlyInAnyOrder(a, b);
+        }
     }
 
     @Nested

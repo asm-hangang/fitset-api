@@ -3,14 +3,10 @@ package com.fitset.domain.social.comment;
 import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateCommentResponse;
 import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.reaction.FeedReaction;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +21,7 @@ public class CommentService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
+    private final CommentRemover commentRemover;
     private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -49,10 +46,7 @@ public class CommentService {
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
         comment.verifyRemovableBy(loginUserId, feed);
 
-        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
-        feedCommentRepository.delete(comment);
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
+        commentRemover.remove(comment);
     }
 
     @Transactional

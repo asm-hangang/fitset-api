@@ -16,17 +16,18 @@ import com.fitset.domain.auth.token.TokenService;
 import com.fitset.domain.exercise.ExerciseService;
 import com.fitset.domain.notification.NotificationService;
 import com.fitset.domain.notification.push.PushService;
-import com.fitset.domain.ranking.service.RankingService;
+import com.fitset.domain.ranking.RankingService;
 import com.fitset.domain.report.ReportService;
 import com.fitset.domain.social.block.BlockService;
 import com.fitset.domain.social.comment.CommentService;
-import com.fitset.domain.social.feed.detail.FeedDetailService;
-import com.fitset.domain.social.feed.service.FeedService;
+import com.fitset.domain.social.feed.FeedService;
+import com.fitset.domain.social.feed.detail.WorkoutDetailService;
+import com.fitset.domain.social.feed.like.FeedLikeService;
 import com.fitset.domain.social.follow.FollowService;
 import com.fitset.domain.social.member.MemberService;
 import com.fitset.domain.training.recovery.MuscleRecoveryService;
 import com.fitset.domain.training.routine.RoutineService;
-import com.fitset.domain.training.workout.service.WorkoutService;
+import com.fitset.domain.training.workout.WorkoutService;
 import com.fitset.domain.user.body.BodyWeightService;
 import com.fitset.domain.user.option.OptionService;
 import com.fitset.domain.user.profile.ProfileService;
@@ -86,7 +87,9 @@ public abstract class ApiDocumentTestSupport {
     @MockitoBean
     protected FeedService feedService;
     @MockitoBean
-    protected FeedDetailService feedDetailService;
+    protected WorkoutDetailService workoutDetailService;
+    @MockitoBean
+    protected FeedLikeService feedLikeService;
     @MockitoBean
     protected CommentService commentService;
     @MockitoBean

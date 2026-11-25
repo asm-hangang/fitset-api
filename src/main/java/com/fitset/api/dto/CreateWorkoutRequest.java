@@ -6,12 +6,12 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
-import com.fitset.domain.training.workout.domain.HeartRateBar;
-import com.fitset.domain.training.workout.domain.Workout;
-import com.fitset.domain.training.workout.domain.WorkoutExercise;
-import com.fitset.domain.training.workout.domain.WorkoutHeartRate;
-import com.fitset.domain.training.workout.domain.WorkoutShare;
+import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.training.workout.HeartRateBar;
+import com.fitset.domain.training.workout.Workout;
+import com.fitset.domain.training.workout.WorkoutExercise;
+import com.fitset.domain.training.workout.WorkoutHeartRate;
+import com.fitset.domain.training.workout.WorkoutShare;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

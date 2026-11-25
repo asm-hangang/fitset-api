@@ -1,6 +1,6 @@
 package com.fitset.listener;
 
-import com.fitset.domain.social.feed.domain.FeedCreatedEvent;
+import com.fitset.domain.social.feed.FeedCreatedEvent;
 import com.fitset.domain.social.feed.timeline.FeedTimelineService;
 import com.fitset.domain.social.follow.FollowedEvent;
 import com.fitset.domain.social.follow.UnfollowedEvent;

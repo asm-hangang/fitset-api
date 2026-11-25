@@ -10,17 +10,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.FeedCount;
-import com.fitset.domain.social.feed.domain.FeedCounts;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionCount;
-import com.fitset.domain.social.feed.domain.FeedReactionCountsFlushedEvent;
-import com.fitset.domain.social.feed.domain.FeedReactionFlush;
-import com.fitset.domain.social.feed.domain.FeedReactionFlushBatch;
-import com.fitset.domain.social.feed.repository.FeedLikeRepository;
-import com.fitset.domain.social.feed.repository.FeedReactionDeltaRedisRepository;
-import com.fitset.domain.social.feed.repository.FeedReactionFlushRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.FeedCount;
+import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,8 +36,7 @@ class FeedReactionCountServiceTest {
     @Mock FeedRepository feedRepository;
     @Mock FeedLikeRepository feedLikeRepository;
     @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedReactionDeltaRedisRepository feedReactionDeltaRedisRepository;
-    @Mock FeedReactionFlushRepository feedReactionFlushRepository;
+    @Mock FeedReactionCountRedisRepository feedReactionCountRedisRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Spy TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
     @InjectMocks FeedReactionCountService feedReactionCountService;
@@ -52,98 +44,94 @@ class FeedReactionCountServiceTest {
     private final UUID feed = UUID.randomUUID();
 
     @Test
-    @DisplayName("좋아요·댓글이 커밋되면 피드 행을 고치지 않고 Redis 에 증감만 쌓는다")
-    void addsDeltaOnly() {
+    @DisplayName("좋아요·댓글이 커밋되면 피드 행을 고치지 않고, 컬럼 값을 밑수로 Redis 의 수에 증감을 더한다")
+    void addsDeltaToCachedCount() {
+        FeedReactionCount persistedCount = new FeedReactionCount(feed, 10, 3);
+        given(feedRepository.findReactionCountsByIdIn(List.of(feed))).willReturn(List.of(persistedCount));
+
         feedReactionCountService.addDelta(feed, FeedReaction.LIKE, 1);
 
-        verify(feedReactionDeltaRedisRepository).add(feed, FeedReaction.LIKE, 1);
+        verify(feedReactionCountRedisRepository).add(persistedCount, FeedReaction.LIKE, 1);
+        verify(feedRepository, never()).updateReactionCounts(any(), anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("그사이 지워진 피드의 증감은 버린다")
+    void ignoresDeltaOfDeletedFeed() {
+        given(feedRepository.findReactionCountsByIdIn(List.of(feed))).willReturn(List.of());
+
+        feedReactionCountService.addDelta(feed, FeedReaction.LIKE, -1);
+
+        verify(feedReactionCountRedisRepository, never()).add(any(), any(), anyLong());
     }
 
     @Nested
     @DisplayName("반영할 때")
     class Flush {
 
-        private final UUID batchId = UUID.randomUUID();
-
         @Test
-        @DisplayName("락을 잡고, 처음 보는 묶음이면 묶음 id 를 남기고 피드마다 증감을 컬럼에 더한 뒤 정리 이벤트를 발행한다")
-        void appliesNewBatchOnce() {
+        @DisplayName("락을 잡고, 수가 바뀐 피드마다 Redis 의 수로 컬럼을 덮어쓴 뒤 정리 이벤트를 발행한다")
+        void overwritesColumnsWithCachedCounts() {
             UUID other = UUID.randomUUID();
-            given(feedReactionDeltaRedisRepository.lock()).willReturn(Optional.of("lock"));
-            given(feedReactionDeltaRedisRepository.startFlush(any())).willReturn(Optional.of(new FeedReactionFlushBatch(batchId,
-                    List.of(new FeedReactionCount(feed, 3, -1), new FeedReactionCount(other, 1, 0)))));
-            given(feedReactionFlushRepository.existsByBatchId(batchId)).willReturn(false);
+            given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
+            given(feedReactionCountRedisRepository.startFlush())
+                    .willReturn(List.of(new FeedReactionCount(feed, 13, 2), new FeedReactionCount(other, 1, 0)));
 
             feedReactionCountService.flushReactionCounts();
 
-            verify(feedReactionFlushRepository).save(any(FeedReactionFlush.class));
-            verify(feedRepository).addReactionCounts(feed, 3, -1);
-            verify(feedRepository).addReactionCounts(other, 1, 0);
-            verify(eventPublisher).publishEvent(new FeedReactionCountsFlushedEvent("lock"));
-        }
-
-        @Test
-        @DisplayName("이미 반영한 묶음이면(커밋 뒤 정리만 실패) 다시 더하지 않고 정리만 한다")
-        void skipsAlreadyAppliedBatch() {
-            given(feedReactionDeltaRedisRepository.lock()).willReturn(Optional.of("lock"));
-            given(feedReactionDeltaRedisRepository.startFlush(any())).willReturn(Optional.of(new FeedReactionFlushBatch(batchId,
-                    List.of(new FeedReactionCount(feed, 3, 0)))));
-            given(feedReactionFlushRepository.existsByBatchId(batchId)).willReturn(true);
-
-            feedReactionCountService.flushReactionCounts();
-
-            verify(feedRepository, never()).addReactionCounts(any(), anyLong(), anyLong());
+            verify(feedRepository).updateReactionCounts(feed, 13, 2);
+            verify(feedRepository).updateReactionCounts(other, 1, 0);
             verify(eventPublisher).publishEvent(new FeedReactionCountsFlushedEvent("lock"));
         }
 
         @Test
         @DisplayName("다른 반영·보정이 락을 쥐고 있으면 이번 반영은 건너뛴다")
         void skipsWhenLocked() {
-            given(feedReactionDeltaRedisRepository.lock()).willReturn(Optional.empty());
+            given(feedReactionCountRedisRepository.lock()).willReturn(Optional.empty());
 
             feedReactionCountService.flushReactionCounts();
 
-            verify(feedReactionDeltaRedisRepository, never()).startFlush(any());
+            verify(feedReactionCountRedisRepository, never()).startFlush();
             verify(eventPublisher, never()).publishEvent(any());
         }
 
         @Test
-        @DisplayName("반영이 커밋되면 반영 중 증감을 지우고 락을 풀며, 롤백되면 락만 푼다")
+        @DisplayName("반영이 커밋되면 반영 중 대상을 지우고 락을 풀며, 롤백되면 락만 푼다")
         void finishesOrReleases() {
             feedReactionCountService.finishFlush("lock");
             feedReactionCountService.releaseFlushLock("lock2");
 
-            verify(feedReactionDeltaRedisRepository).finishFlush();
-            verify(feedReactionDeltaRedisRepository).unlock("lock");
-            verify(feedReactionDeltaRedisRepository).unlock("lock2");
+            verify(feedReactionCountRedisRepository).finishFlush();
+            verify(feedReactionCountRedisRepository).unlock("lock");
+            verify(feedReactionCountRedisRepository).unlock("lock2");
         }
     }
 
     @Test
-    @DisplayName("보정은 반응이 있던 피드를 원본으로 다시 세고, 아직 반영 안 된 증감을 빼서 컬럼에 쓴다")
-    void reconcilesTouchedFeedsWithSourceMinusPending() {
-        given(feedReactionDeltaRedisRepository.popTouched(anyInt())).willReturn(List.of(feed), List.of());
-        given(feedReactionDeltaRedisRepository.lock()).willReturn(Optional.of("lock"));
+    @DisplayName("보정은 반응이 있던 피드를 원본으로 다시 세어 컬럼에 쓰고, 캐시의 수를 지워 컬럼에서 다시 읽게 한다")
+    void reconcilesTouchedFeedsWithSource() {
+        given(feedReactionCountRedisRepository.popTouched(anyInt())).willReturn(List.of(feed), List.of());
+        given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willReturn(new FeedCounts(List.of(new FeedCount(feed, 10))));
         given(feedCommentRepository.countAllByFeedIdIn(List.of(feed))).willReturn(new FeedCounts(List.of(new FeedCount(feed, 4))));
-        given(feedReactionDeltaRedisRepository.findAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedReactionCount(feed, 2, 1)));
 
         feedReactionCountService.reconcileReactionCounts(false);
 
-        verify(feedRepository).updateReactionCounts(feed, 8, 3);
-        verify(feedReactionDeltaRedisRepository).unlock("lock");
+        verify(feedRepository).updateReactionCounts(feed, 10, 4);
+        verify(feedReactionCountRedisRepository).deleteAllByFeedIdIn(List.of(feed));
+        verify(feedReactionCountRedisRepository).unlock("lock");
     }
 
     @Test
     @DisplayName("보정에 실패한 피드는 다시 보정 대상으로 돌려놓는다")
     void restoresTouchedOnFailure() {
-        given(feedReactionDeltaRedisRepository.popTouched(anyInt())).willReturn(List.of(feed));
-        given(feedReactionDeltaRedisRepository.lock()).willReturn(Optional.of("lock"));
+        given(feedReactionCountRedisRepository.popTouched(anyInt())).willReturn(List.of(feed));
+        given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willThrow(new IllegalStateException("db down"));
 
         assertThatThrownBy(() -> feedReactionCountService.reconcileReactionCounts(false)).isInstanceOf(IllegalStateException.class);
 
-        verify(feedReactionDeltaRedisRepository).touchAll(List.of(feed));
-        verify(feedReactionDeltaRedisRepository).unlock("lock");
+        verify(feedReactionCountRedisRepository).touchAll(List.of(feed));
+        verify(feedReactionCountRedisRepository).unlock("lock");
     }
 }

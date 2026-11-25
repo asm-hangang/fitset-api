@@ -5,22 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.api.dto.CreateCommentResponse;
 import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.Feed;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
-import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.Feed;
+import com.fitset.domain.social.feed.reaction.FeedReaction;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.error.ClientErrorCode;
@@ -34,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -48,6 +42,7 @@ class CommentServiceTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
     @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
     @Mock FeedCommentLikeRepository feedCommentLikeRepository;
+    @Mock CommentRemover commentRemover;
     @Mock UserProfileRepository userProfileRepository;
     @Mock BlockRepository blockRepository;
     @Mock ApplicationEventPublisher eventPublisher;
@@ -196,7 +191,7 @@ class CommentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_FORBIDDEN);
-            verify(feedCommentRepository, never()).delete(any());
+            verify(commentRemover, never()).remove(any());
         }
 
         @Test
@@ -207,22 +202,7 @@ class CommentServiceTest {
 
             commentService.deleteComment(commenter, feedId, commentId);
 
-            verify(feedCommentRepository).delete(comment);
-        }
-
-        @Test
-        @DisplayName("댓글 좋아요를 지우고 삭제 예고 이벤트를 발행한 다음에 댓글을 지우고 댓글 수를 하나 줄인다")
-        void deletesLikesAndPublishesDeletingThenComment() {
-            feedExists();
-            commentExists();
-
-            commentService.deleteComment(commenter, feedId, commentId);
-
-            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
-            order.verify(feedCommentLikeRepository).deleteAllByCommentId(comment.getId());
-            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(comment.getId()));
-            order.verify(feedCommentRepository).delete(comment);
-            order.verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
+            verify(commentRemover).remove(comment);
         }
 
         @Test
@@ -233,7 +213,7 @@ class CommentServiceTest {
 
             commentService.deleteComment(feedOwner, feedId, commentId);
 
-            verify(feedCommentRepository).delete(comment);
+            verify(commentRemover).remove(comment);
         }
     }
 

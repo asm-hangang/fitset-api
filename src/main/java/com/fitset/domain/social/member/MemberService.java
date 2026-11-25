@@ -4,18 +4,17 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.dto.SocialProfileResponse;
 import com.fitset.api.dto.UserListResponse;
-import com.fitset.domain.social.block.Block;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.comment.FeedCommentLikeRepository;
 import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.domain.FeedChangedEvent;
-import com.fitset.domain.social.feed.domain.FeedReaction;
-import com.fitset.domain.social.feed.domain.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.repository.FeedLikeRepository;
-import com.fitset.domain.social.feed.repository.FeedRepository;
+import com.fitset.domain.social.feed.FeedChangedEvent;
+import com.fitset.domain.social.feed.reaction.FeedReaction;
+import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.training.workout.domain.WeeklyStreak;
-import com.fitset.domain.training.workout.repository.WorkoutRepository;
+import com.fitset.domain.training.workout.WeeklyStreak;
+import com.fitset.domain.training.workout.WorkoutRepository;
 import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
@@ -61,7 +60,7 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public UserListResponse getUsers(UUID loginUserId, String nickname, PageQuery pageQuery) {
-        List<UUID> unreachableUserIds = unreachableUserIdsOf(loginUserId);
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
@@ -74,7 +73,7 @@ public class MemberService {
     @Transactional(readOnly = true)
     public UserListResponse getRecommendedUsers(UUID loginUserId, PageQuery pageQuery) {
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> unreachableUserIds = unreachableUserIdsOf(loginUserId);
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Set<UUID> excludedUserIds = Stream.of(List.of(loginUserId), followeeIds, unreachableUserIds)
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());
@@ -104,11 +103,5 @@ public class MemberService {
 
         eventPublisher.publishEvent(new FeedChangedEvent(feedIds));
         withdrawnReactions.forEach(eventPublisher::publishEvent);
-    }
-
-    private List<UUID> unreachableUserIdsOf(UUID loginUserId) {
-        List<Block> blocks = blockRepository.findAllByBlockerIdOrBlockedId(loginUserId, loginUserId);
-
-        return blocks.stream().map(block -> block.counterpartOf(loginUserId)).toList();
     }
 }

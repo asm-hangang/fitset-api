@@ -17,7 +17,7 @@ import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.FeedListResponse;
-import com.fitset.domain.social.feed.domain.FeedVisibility;
+import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
