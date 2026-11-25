@@ -1,6 +1,7 @@
 name: CD
 
 # develop push → dev 자동 배포. prod 는 main 에서 수동 실행(workflow_dispatch)으로만 배포한다.
+# dev 는 옛 계정(729743892772)의 EKS, prod 는 hangang 계정(467433402634)의 EC2 한 대(docker compose, arm64)다.
 on:
   push:
     branches: [develop]
@@ -39,7 +40,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::729743892772:role/${{ github.ref_name == 'main' && 'fitset-api-prod-deploy-role' || 'fitset-github-deploy-role' }}
+          role-to-assume: ${{ github.ref_name == 'main' && 'arn:aws:iam::467433402634:role/fitset-api-prod-deploy-role' || 'arn:aws:iam::729743892772:role/fitset-github-deploy-role' }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
@@ -82,7 +83,9 @@ jobs:
           # 태그는 커밋 SHA 만 단다. latest 처럼 움직이는 태그를 쓰면
           # 박스에 떠 있는 이미지가 어느 커밋인지 되짚을 수 없다.
           IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}"
-          docker build --platform linux/amd64 -f deploy/Dockerfile -t "$IMAGE" .
+          # prod 서버는 arm64(t4g)다. Dockerfile 에 RUN 이 없어 에뮬레이션 없이 다른 아키텍처로 빌드된다.
+          PLATFORM=${{ github.ref_name == 'main' && 'linux/arm64' || 'linux/amd64' }}
+          docker build --platform "$PLATFORM" -f deploy/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: 이미지 단계 종료 시각
@@ -92,6 +95,7 @@ jobs:
 
       - name: Deploy to EKS
         id: deploy
+        if: env.DEPLOY_ENV == 'dev'
         run: |
           aws eks update-kubeconfig --name "$EKS_CLUSTER" --region "$AWS_REGION"
 
@@ -102,6 +106,7 @@ jobs:
 
       - name: Wait for rollout
         id: rollout
+        if: env.DEPLOY_ENV == 'dev'
         run: |
           # 새 파드가 readiness 를 통과해야 옛 파드가 내려간다(maxUnavailable 0).
           # 5분 안에 안 되면 원인을 남기고 이전 ReplicaSet 으로 되돌린다.
@@ -116,6 +121,7 @@ jobs:
           exit 1
 
       - name: Verify through ALB
+        if: env.DEPLOY_ENV == 'dev'
         run: |
           # rollout 이 끝나도 ALB 타깃이 healthy 로 바뀌기까지는
           # 헬스체크가 두 번(15초 간격) 더 돌아야 한다.
@@ -139,6 +145,54 @@ jobs:
           echo "::error::ALB 를 통한 확인에 실패했다"
           exit 1
 
+      # prod: 이미지 태그를 SSM 에 적고 서버의 배포 스크립트(fitset-platform/ec2/compose/up.sh)를 실행한다.
+      # 스크립트는 새 컨테이너를 옛 컨테이너 옆에 띄우고, 헬스체크를 통과한 뒤에야 nginx 를 새 컨테이너로 돌리고
+      # 옛 컨테이너를 내린다(끊김 없음). 새 컨테이너가 뜨지 못하면 옛 컨테이너가 그대로 받는다.
+      - name: Deploy to EC2
+        id: deploy-ec2
+        if: env.DEPLOY_ENV == 'prod'
+        env:
+          TAG_PARAM: /fitset/prod/deploy/api-tag
+        run: |
+          INSTANCE=$(aws ssm describe-instance-information --filters Key=tag:Name,Values=fitset-prod-app \
+            --query 'InstanceInformationList[0].InstanceId' --output text)
+          PREV=$(aws ssm get-parameter --name "$TAG_PARAM" --query Parameter.Value --output text)
+          aws ssm put-parameter --name "$TAG_PARAM" --value "${{ github.sha }}" --overwrite >/dev/null
+
+          CMD=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name fitset-prod-deploy \
+            --comment "fitset-api ${GITHUB_SHA:0:7}" --query Command.CommandId --output text)
+          result() { aws ssm get-command-invocation --command-id "$CMD" --instance-id "$INSTANCE" --query "$1" --output text; }
+          for i in $(seq 1 120); do
+            STATUS=$(result Status 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending|InProgress|Delayed) sleep 5 ;; *) break ;; esac
+          done
+          OUT=$(result StandardOutputContent)
+          echo "$OUT" | tail -40
+          result StandardErrorContent | tail -40 >&2
+
+          # 성공이라도 이 커밋의 이미지가 떠 있지 않으면 실패로 본다(up.sh 가 끝에 "deployed api <이미지>" 를 찍는다).
+          if [ "$STATUS" != Success ] || ! grep -q "^deployed api .*:${{ github.sha }}$" <<<"$OUT"; then
+            # 다음 배포(다른 서비스·설정 변경)가 뜨지 못한 이 태그를 다시 올리지 않게 되돌린다.
+            aws ssm put-parameter --name "$TAG_PARAM" --value "$PREV" --overwrite >/dev/null
+            echo "::error::배포 실패($STATUS) — 옛 컨테이너가 그대로 받고 있다. 이미지 태그를 $PREV 로 되돌렸다"
+            exit 1
+          fi
+
+      - name: Verify (prod)
+        if: env.DEPLOY_ENV == 'prod'
+        run: |
+          # 200 만 통과로 보지 않는다. 401·403 도 앱이 응답하고 있다는 증거다. 502·503·000 만 실패다.
+          for i in $(seq 1 10); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$HOST/api/v3/api-docs" || echo 000)
+            echo "시도 $i: $CODE"
+            case "$CODE" in
+              000|5*) sleep 5 ;;
+              *) echo "응답을 받았다 ($CODE)"; exit 0 ;;
+            esac
+          done
+          echo "::error::배포 뒤 확인에 실패했다"
+          exit 1
+
       - name: 핏봇 배포 결과 알림
         if: always()
         env:
@@ -148,7 +202,7 @@ jobs:
           BUILT_TS: ${{ steps.timer-build.outputs.built }}
           SERVICE: fitset-api (${{ env.DEPLOY_ENV }})
           TARGET_URL: https://${{ env.HOST }}
-          FAILED_STEP: ${{ steps.deploy.outcome == 'failure' && 'EKS 배포' || steps.rollout.outcome == 'failure' && '롤아웃(자동 롤백됨)' || steps.exists.outcome == 'failure' && '이미지 확인' || '이미지 빌드·검증' }}
+          FAILED_STEP: ${{ steps.deploy.outcome == 'failure' && 'EKS 배포' || steps.rollout.outcome == 'failure' && '롤아웃(자동 롤백됨)' || steps.deploy-ec2.outcome == 'failure' && 'EC2 배포(옛 버전이 그대로 받는 중)' || steps.exists.outcome == 'failure' && '이미지 확인' || '이미지 빌드·검증' }}
         run: |
           # 웹훅이 없는 레포에서 배포 자체를 실패로 만들지 않는다.
           if [ -z "$SLACK_WEBHOOK_URL" ]; then
