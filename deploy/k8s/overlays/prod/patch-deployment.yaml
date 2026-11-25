@@ -30,9 +30,6 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: prod
-            # prod ML 서버는 아직 없어 dev ML 서버를 같이 쓴다. 인터널 API 는 인증이 없어 클러스터 안 Service 로만 부른다.
-            - name: ML_SERVER_BASE_URL
-              value: "http://fitset-ml-admin.fitset-ml:8000"
             - name: ML_MODEL_ENV
               value: prod
             - name: REDIS_HOST

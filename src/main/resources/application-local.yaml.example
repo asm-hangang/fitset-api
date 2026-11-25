@@ -32,4 +32,4 @@ fitset:
   media:
     base-url: https://d31w3ih1t93w7x.cloudfront.net
   ml-model:
-    server-base-url: https://ml-dev.fitset.kro.kr
+    env: dev

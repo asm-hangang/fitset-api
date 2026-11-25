@@ -82,7 +82,7 @@ src/main/java/com/fitset
 │   ├── stats/        DailyMetric · DailyMetrics · DailySignup · DailyWorkout · MetricsPeriod
 │   └── app/          앱이 실행할 때 서버에서 받아 가는 운영 정보
 │       ├── config/   AppConfigService · AppConfig · AppConfigRepository
-│       └── mlmodel/  MlModelService — 제 테이블 없이 global/infra/mlmodel 로 ml-server 에 묻는다
+│       └── mlmodel/  MlModelService — 제 테이블 없이 global/infra/mlmodel 로 ML 서버가 S3 에 쓴 배포 정보 파일을 읽는다
 │                     src/main/resources/db/schema.sql — 현재 스키마 참고 파일
 └── global/
     ├── config/       WebConfig(GlobalExceptionHandler·RequestLoggingFilter·SlackClientConfig @Import) · QuerydslConfig(JPAQueryFactory · QueryDSL 리포지토리 @Import)
@@ -96,7 +96,7 @@ src/main/java/com/fitset
         ├── oauth/    OAuthClientConfig · 공급자별 토큰 검증기(XxxTokenVerifier)와 선택(OAuthTokenVerifiers) · AppleTokenClient · KakaoUnlinkClient · OAuthProperties — RestClient·jjwt
         ├── firebase/ FcmConfig · FcmClient · FirebaseProperties — firebase-admin
         ├── analytics/ AnalyticsClientConfig · AppAnalyticsClient · AppUsage · AnalyticsProperties — Firebase Analytics·Crashlytics 를 BigQuery REST 로 읽는다(FCM 서비스 계정 키, google-auth)
-        ├── mlmodel/  MlModelClientConfig · MlServerClient · ModelUrlSigner · LatestModels · Platform · MlModelProperties — ml-server 호출과 presigned URL(AWS SDK)
+        ├── mlmodel/  MlModelClientConfig · ModelManifestClient · ModelUrlSigner · LatestModels · Platform · MlModelProperties — 배포 정보 파일 읽기(S3Client)와 presigned URL(AWS SDK)
         ├── media/    MediaStorageConfig · MediaStorage · MediaProperties — 썸네일을 미디어 버킷에 올리고 지운다(AWS SDK S3Client)
         ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackSignupNotifier · SlackProperties — 5xx·신고 접수·신규 가입을 슬랙으로
         ├── sqs/      FeedFanOutQueueConfig · FeedFanOutQueue(보내기) · FeedFanOutListener(@SqsListener 받기) · FeedFanOutQueueProperties — 홈 피드 fan-out 작업 큐(Spring Cloud AWS SQS)
