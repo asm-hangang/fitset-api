@@ -12,7 +12,7 @@ develop         ← 디폴트. 머지 = dev 배포. 직접 커밋 금지
  └─ feat/...     ← develop에서 분기 → 작업 → PR → develop 머지 → 브랜치 삭제
 ```
 
-**prod 프로모션.** `develop` → `main` PR 을 만들어 **일반 머지(merge commit)** 한다 — squash 하지 않는다(squash 하면 main 과 develop 이력이 갈라져 다음 프로모션마다 충돌한다). 머지만으로는 배포되지 않는다. Actions 의 CD 를 `main` 에서 수동 실행(Run workflow)하면 main 커밋으로 이미지를 빌드해 `fitset-prod` 에 배포한다.
+**prod 프로모션.** `develop` → `main` PR 을 만들어 **일반 머지(merge commit)** 한다 — squash 하지 않는다(squash 하면 main 과 develop 이력이 갈라져 다음 프로모션마다 충돌한다). 머지만으로는 배포되지 않는다. Actions 의 CD 를 `main` 에서 수동 실행(Run workflow)하면 main 커밋으로 이미지를 빌드해 prod 서버(EC2)에 끊김 없이 배포한다.
 
 ### 브랜치 이름
 
