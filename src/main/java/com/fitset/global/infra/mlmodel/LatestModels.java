@@ -3,9 +3,10 @@ package com.fitset.global.infra.mlmodel;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record LatestModels(
-        Classifier classifier,
+        @Nullable Classifier classifier,
         List<PhaseModel> phaseModels
 ) {
 

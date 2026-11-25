@@ -8,7 +8,7 @@ import static org.mockito.Mockito.mock;
 
 import com.fitset.api.dto.LatestModelsResponse;
 import com.fitset.global.infra.mlmodel.LatestModels;
-import com.fitset.global.infra.mlmodel.MlServerClient;
+import com.fitset.global.infra.mlmodel.ModelManifestClient;
 import com.fitset.global.infra.mlmodel.ModelUrlSigner;
 import com.fitset.global.infra.mlmodel.Platform;
 import java.time.Instant;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class MlModelServiceTest {
 
     private final ModelUrlSigner signer = mock(ModelUrlSigner.class);
-    private final MlServerClient mlServerClient = mock(MlServerClient.class);
+    private final ModelManifestClient modelManifestClient = mock(ModelManifestClient.class);
 
     private final LatestModels latestModels = new LatestModels(
             new LatestModels.Classifier(
@@ -45,9 +45,9 @@ class MlModelServiceTest {
                             Instant.parse("2026-09-27T01:00:00Z"))));
 
     private LatestModelsResponse getLatestModels(LatestModels models, String classifierVersion, List<String> phaseVersions) {
-        given(mlServerClient.getLatestModels(Platform.IOS)).willReturn(models);
+        given(modelManifestClient.getLatestModels(Platform.IOS)).willReturn(models);
 
-        return new MlModelService(mlServerClient, signer).getLatestModels(Platform.IOS, classifierVersion, phaseVersions);
+        return new MlModelService(modelManifestClient, signer).getLatestModels(Platform.IOS, classifierVersion, phaseVersions);
     }
 
     @BeforeEach

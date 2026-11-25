@@ -49,7 +49,6 @@ fitset:
       revoke-uri: https://appleid.apple.com/auth/revoke
       client-ids: com.fitset.test
   ml-model:
-    server-base-url: https://ml.test
     env: dev
     classifier-bucket: fitset-models
     phase-bucket: fitset-phase-models
