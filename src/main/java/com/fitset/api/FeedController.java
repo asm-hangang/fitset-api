@@ -1,5 +1,6 @@
 package com.fitset.api;
 
+import com.fitset.api.dto.FeedDetailResponse;
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.social.feed.FeedService;
 import com.fitset.global.common.PageQuery;
@@ -27,6 +28,15 @@ public class FeedController {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return feedService.getFeeds(loginUserId, PageQuery.of(page, limit));
+    }
+
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v1/feeds/{feedId}")
+    public FeedDetailResponse getFeed(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID feedId
+    ) {
+        return feedService.getFeed(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.OK)

@@ -7,8 +7,10 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.api.dto.WorkoutDetailResponse;
+import com.fitset.api.dto.WorkoutDetailV2Response;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
@@ -294,6 +296,177 @@ class WorkoutDetailServiceTest {
                     .extracting(WorkoutDetailResponse.SetResponse::weight)
                     .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
             assertThat(response.heartRate().maxBpm()).isEqualTo(WorkoutFixture.MAX_BPM);
+        }
+    }
+
+    @Nested
+    @DisplayName("v2 운동 기록 상세를 조회할 때")
+    class GetWorkoutV2 {
+
+        private final UUID owner = UUID.randomUUID();
+        private final UUID stranger = UUID.randomUUID();
+        private final UUID workoutId = UUID.randomUUID();
+        private final UUID exerciseId = UUID.randomUUID();
+        private final Workout workout = WorkoutFixture.benchWorkout(owner, workoutId, null, exerciseId);
+        private final Exercise bench = ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID());
+
+        private WorkoutDetailV2Response getWorkoutV2(UUID loginUserId) {
+            return workoutDetailService.getWorkoutV2(loginUserId, workoutId);
+        }
+
+        private void workoutExists() {
+            given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.of(workout));
+            lenient().when(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).thenReturn(List.of(bench));
+        }
+
+        private void heartRateExists() {
+            given(workoutHeartRateRepository.findByWorkoutId(workoutId))
+                    .willReturn(Optional.of(WorkoutFixture.heartRate(workout)));
+        }
+
+        private void noFeed() {
+            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.empty());
+        }
+
+        private Feed feedExists(FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
+            Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
+            ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
+            given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
+
+            return feed;
+        }
+
+        @Test
+        @DisplayName("존재하지 않는 기록이면 WORKOUT_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenWorkoutMissing() {
+            given(workoutRepository.findByIdAndDeletedAtIsNull(workoutId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> getWorkoutV2(owner))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("피드가 없는 기록을 남이 보면 WORKOUT_FORBIDDEN 예외가 발생한다")
+        void forbiddenWhenStrangerViewsWithoutFeed() {
+            workoutExists();
+            noFeed();
+
+            assertThatThrownBy(() -> getWorkoutV2(stranger))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
+        }
+
+        @Test
+        @DisplayName("피드가 없는 자기 기록이면 기록을 숨김 없이 돌려주고 feedId 는 비운다")
+        void returnsNothingHiddenWithoutFeedToOwner() {
+            workoutExists();
+            noFeed();
+
+            WorkoutDetailV2Response response = getWorkoutV2(owner);
+
+            assertThat(response.id()).isEqualTo(workoutId);
+            assertThat(response.feedId()).isNull();
+            assertThat(response.exercises()).singleElement()
+                    .satisfies(exercise -> {
+                        assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
+                        assertThat(exercise.sets()).extracting(WorkoutDetailV2Response.SetResponse::weight)
+                                .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
+                    });
+        }
+
+        @Test
+        @DisplayName("공개 피드면 남도 볼 수 있고 피드는 식별자만 온다")
+        void strangerSeesFeedIdWhenPublic() {
+            workoutExists();
+            Feed feed = feedExists(FeedVisibility.PUBLIC, false, false);
+
+            assertThat(getWorkoutV2(stranger).feedId()).isEqualTo(feed.getId());
+        }
+
+        @Test
+        @DisplayName("피드 글·댓글·좋아요는 조회하지 않는다")
+        void doesNotReadFeedContent() {
+            workoutExists();
+            feedExists(FeedVisibility.PUBLIC, false, false);
+
+            getWorkoutV2(stranger);
+
+            verifyNoInteractions(feedCommentRepository, feedCommentLikeRepository, feedLikeRepository,
+                    feedReactionCountReader, userProfileRepository, exerciseMuscleRepository, muscleCategoryRepository);
+        }
+
+        @Test
+        @DisplayName("비공개 피드를 남이 보면 FEED_FORBIDDEN 예외가 발생한다")
+        void feedForbiddenWhenStrangerViewsPrivate() {
+            workoutExists();
+            feedExists(FeedVisibility.PRIVATE, false, false);
+
+            assertThatThrownBy(() -> getWorkoutV2(stranger))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+        }
+
+        @Test
+        @DisplayName("차단 관계면 FEED_NOT_FOUND 예외가 발생한다")
+        void feedNotFoundWhenBlocked() {
+            workoutExists();
+            feedExists(FeedVisibility.PUBLIC, false, false);
+            given(blockRepository.existsBetween(stranger, owner)).willReturn(true);
+
+            assertThatThrownBy(() -> getWorkoutV2(stranger))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("무게와 심박을 숨긴 피드는 남에게 무게·1RM 을 가리고 심박은 조회하지도 않는다")
+        void marksHiddenForStranger() {
+            workoutExists();
+            feedExists(FeedVisibility.PUBLIC, true, true);
+
+            WorkoutDetailV2Response response = getWorkoutV2(stranger);
+
+            assertThat(response.exercises().getFirst().sets())
+                    .allSatisfy(set -> {
+                        assertThat(set.weight()).isNull();
+                        assertThat(set.oneRepMax()).isNull();
+                    });
+            assertThat(response.heartRate()).isNull();
+            verify(workoutHeartRateRepository, never()).findByWorkoutId(any());
+        }
+
+        @Test
+        @DisplayName("소유자에게는 숨긴 피드도 가리지 않고 최대 심박까지 보여 준다")
+        void marksNothingHiddenForOwner() {
+            workoutExists();
+            feedExists(FeedVisibility.PUBLIC, true, true);
+            heartRateExists();
+
+            WorkoutDetailV2Response response = getWorkoutV2(owner);
+
+            assertThat(response.exercises().getFirst().sets())
+                    .extracting(WorkoutDetailV2Response.SetResponse::weight)
+                    .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
+            assertThat(response.heartRate().maxBpm()).isEqualTo(WorkoutFixture.MAX_BPM);
+        }
+
+        @Test
+        @DisplayName("종목별 최고 기록인 세트에 personalRecord 가 표시된다")
+        void marksPersonalRecordSet() {
+            workoutExists();
+            noFeed();
+            WorkoutExerciseSet firstSet = workout.getExercises().getFirst().getSets().getFirst();
+            given(workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(owner, Set.of(exerciseId)))
+                    .willReturn(List.of(firstSet.getId()));
+
+            assertThat(getWorkoutV2(owner).exercises().getFirst().sets())
+                    .extracting(WorkoutDetailV2Response.SetResponse::personalRecord)
+                    .containsExactly(true, false);
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.fitset.domain.social.feed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.api.dto.FeedDetailResponse;
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.social.block.BlockRepository;
@@ -24,6 +26,8 @@ import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.error.ClientErrorCode;
+import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -228,6 +232,102 @@ class FeedServiceTest {
             assertThat(item.likeCount()).isEqualTo(5);
             assertThat(item.commentCount()).isEqualTo(1);
             assertThat(item.likedByMe()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("피드 하나를 조회할 때")
+    class GetFeed {
+
+        private final UUID author = UUID.randomUUID();
+        private final Workout authorWorkout = FeedFixture.benchWorkout(author);
+
+        private Feed feedExists(FeedVisibility visibility, boolean hideWeight) {
+            Feed feed = FeedFixture.feedOf(authorWorkout, visibility, hideWeight);
+            ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
+            given(feedRepository.findById(feed.getId())).willReturn(Optional.of(feed));
+
+            return feed;
+        }
+
+        private void cardAndAuthorOf(Feed feed) {
+            given(feedCardReader.readAll(List.of(feed.getId())))
+                    .willReturn(List.of(FeedCard.of(feed, authorWorkout, new ExerciseMuscles(List.of()), List.of())));
+            given(feedAuthorReader.readAll(List.of(author)))
+                    .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(author))));
+            reactionCounts(List.of(feed.getId()));
+        }
+
+        @Test
+        @DisplayName("기록 요약과 작성자 프로필, 좋아요·댓글 수와 내가 좋아요했는지를 붙여 돌려준다")
+        void returnsFeedWithAuthorAndCounts() {
+            // given
+            Feed feed = feedExists(FeedVisibility.PUBLIC, false);
+            cardAndAuthorOf(feed);
+            reactionCounts(List.of(feed.getId()), new FeedReactionCount(feed.getId(), 5, 1));
+            given(feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), viewer)).willReturn(true);
+
+            // when
+            FeedDetailResponse response = feedService.getFeed(viewer, feed.getId());
+
+            // then
+            assertThat(response.id()).isEqualTo(feed.getId());
+            assertThat(response.workoutId()).isEqualTo(authorWorkout.getId());
+            assertThat(response.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
+            assertThat(response.totalVolume()).isEqualByComparingTo(authorWorkout.getTotalVolume());
+            assertThat(response.likeCount()).isEqualTo(5);
+            assertThat(response.commentCount()).isEqualTo(1);
+            assertThat(response.likedByMe()).isTrue();
+        }
+
+        @Test
+        @DisplayName("무게를 숨긴 피드는 남에게 총 볼륨과 최고 중량을 가린다")
+        void hidesVolumeFromOthersWhenWeightHidden() {
+            Feed feed = feedExists(FeedVisibility.PUBLIC, true);
+            cardAndAuthorOf(feed);
+
+            FeedDetailResponse response = feedService.getFeed(viewer, feed.getId());
+
+            assertThat(response.hideWeight()).isTrue();
+            assertThat(response.totalVolume()).isNull();
+            assertThat(response.maxWeight()).isNull();
+        }
+
+        @Test
+        @DisplayName("없는 피드면 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenFeedMissing() {
+            UUID feedId = UUID.randomUUID();
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> feedService.getFeed(viewer, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생하고 카드를 읽지 않는다")
+        void notFoundWhenBlocked() {
+            Feed feed = feedExists(FeedVisibility.PUBLIC, false);
+            given(blockRepository.existsBetween(viewer, author)).willReturn(true);
+
+            assertThatThrownBy(() -> feedService.getFeed(viewer, feed.getId()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedCardReader, never()).readAll(any());
+        }
+
+        @Test
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생하고 카드를 읽지 않는다")
+        void forbiddenWhenPrivate() {
+            Feed feed = feedExists(FeedVisibility.PRIVATE, false);
+
+            assertThatThrownBy(() -> feedService.getFeed(viewer, feed.getId()))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+            verify(feedCardReader, never()).readAll(any());
         }
     }
 

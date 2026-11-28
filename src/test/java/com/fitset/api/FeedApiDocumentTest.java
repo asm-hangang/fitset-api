@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
+import com.fitset.api.dto.FeedDetailResponse;
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.global.common.PageQuery;
@@ -125,6 +126,61 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
                         .pathParameters(parameterWithName("userId").description("사용자 ID"))
                         .queryParameters(PAGE_PARAMETERS)
                         .responseFields(FEED_SUMMARY_PAGE_FIELDS)
+                        .build()));
+    }
+
+    @Test
+    @DisplayName("피드 조회")
+    void getFeed() throws Exception {
+        given(feedService.getFeed(LOGIN_USER_ID, FEED_ID)).willReturn(new FeedDetailResponse(
+                FEED_ID, WORKOUT_ID, new FeedDetailResponse.AuthorResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL),
+                "토요일 아침 가슴 운동", "오늘 벤치 PR 갱신", FeedVisibility.PUBLIC,
+                Instant.parse("2026-09-26T23:30:00Z"), 3600, 4, 16, false, true,
+                new BigDecimal("5240.00"), new BigDecimal("80.00"),
+                List.of(new FeedDetailResponse.MuscleResponse(CHEST_ID, "가슴", 100)),
+                List.of(new FeedDetailResponse.MuscleResponse(TRICEPS_ID, "삼두", 50)),
+                12, true, 3, Instant.parse("2026-09-27T00:40:00Z")));
+
+        mockMvc.perform(get("/api/v1/feeds/{feedId}", FEED_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("feed-detail", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("피드 조회")
+                        .description("피드 글 하나를 조회한다. 항목 모양은 피드 목록의 한 항목과 같다. 종목·세트는 v2 운동 기록 상세 조회(GET /api/v2/workouts/{workoutId})로, "
+                                + "댓글은 댓글 목록 조회(GET /api/v1/feeds/{feedId}/comments)로 본다. "
+                                + "남의 나만 보기 피드면 403 FEED_FORBIDDEN, 없는 피드이거나 작성자와 차단 관계면 404 FEED_NOT_FOUND.")
+                        .pathParameters(parameterWithName("feedId").description("피드 ID"))
+                        .responseFields(
+                                fieldWithPath("id").type(STRING).description("피드 ID"),
+                                fieldWithPath("workoutId").type(STRING).description("운동 기록 ID"),
+                                fieldWithPath("author").type(OBJECT).description("작성자"),
+                                fieldWithPath("author.userId").type(STRING).description("작성자 사용자 ID"),
+                                fieldWithPath("author.nickname").type(STRING).description("작성자 닉네임"),
+                                fieldWithPath("author.profileImageUrl").type(STRING).description("작성자 프로필 사진 URL. 없으면 null").optional(),
+                                fieldWithPath("title").type(STRING).description("운동 기록으로 만든 제목 (요일·시간대·주동근, 예: 토요일 아침 가슴 운동)"),
+                                fieldWithPath("content").type(STRING).description("본문. 없으면 null").optional(),
+                                fieldWithPath("visibility").type(STRING).description("공개 범위 (PUBLIC: 공개·PRIVATE: 나만 보기)"),
+                                fieldWithPath("startedAt").type(STRING).description("운동 시작 시각"),
+                                fieldWithPath("activeDuration").type(NUMBER).description("운동 시간(초)"),
+                                fieldWithPath("exerciseCount").type(NUMBER).description("종목 수"),
+                                fieldWithPath("setCount").type(NUMBER).description("세트 수"),
+                                fieldWithPath("hideWeight").type(BOOLEAN).description("무게 숨기기 여부"),
+                                fieldWithPath("hideHeartRate").type(BOOLEAN).description("심박 숨기기 여부. 심박 요약은 기록 상세에서만 내려 준다"),
+                                fieldWithPath("totalVolume").type(NUMBER).description("총 중량(kg). 무게 숨기기 피드는 작성자가 아니면 null").optional(),
+                                fieldWithPath("maxWeight").type(NUMBER).description("최고 무게(kg). 무게 숨기기 피드는 작성자가 아니면 null, 무게 기록이 없어도 null").optional(),
+                                fieldWithPath("primaryMuscles").type(ARRAY).description("주동근"),
+                                fieldWithPath("primaryMuscles[].muscleId").type(STRING).description("근육 ID"),
+                                fieldWithPath("primaryMuscles[].name").type(STRING).description("근육 이름"),
+                                fieldWithPath("primaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
+                                fieldWithPath("secondaryMuscles").type(ARRAY).description("보조근 (주동근과 겹치는 근육은 빠진다)"),
+                                fieldWithPath("secondaryMuscles[].muscleId").type(STRING).description("근육 ID"),
+                                fieldWithPath("secondaryMuscles[].name").type(STRING).description("근육 이름"),
+                                fieldWithPath("secondaryMuscles[].activation").type(NUMBER).description("활성화도 0~100 (이 운동에서 가장 많이 쓴 근육이 100)"),
+                                fieldWithPath("likeCount").type(NUMBER).description("좋아요 수"),
+                                fieldWithPath("likedByMe").type(BOOLEAN).description("내가 좋아요를 눌렀는지"),
+                                fieldWithPath("commentCount").type(NUMBER).description("댓글 수"),
+                                fieldWithPath("createdAt").type(STRING).description("피드가 만들어진 시각"))
                         .build()));
     }
 

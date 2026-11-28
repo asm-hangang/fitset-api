@@ -3,6 +3,7 @@ package com.fitset.domain.social.feed.detail;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.api.dto.WorkoutDetailResponse;
+import com.fitset.api.dto.WorkoutDetailV2Response;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscleRepository;
 import com.fitset.domain.exercise.ExerciseMuscles;
@@ -78,6 +79,26 @@ public class WorkoutDetailService {
                 loginUserId);
     }
 
+    @Transactional(readOnly = true)
+    public WorkoutDetailV2Response getWorkoutV2(UUID loginUserId, UUID workoutId) {
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        if (feed == null) {
+            workout.verifyOwner(loginUserId);
+            return workoutDetailV2Of(workout, false, false, null, loginUserId);
+        }
+
+        boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
+
+        return workoutDetailV2Of(
+                workout,
+                feed.isWeightHiddenFrom(loginUserId),
+                feed.isHeartRateHiddenFrom(loginUserId),
+                feed.getId(),
+                loginUserId);
+    }
+
     private WorkoutDetailResponse.FeedResponse feedOf(Feed feed, Workout workout, UUID loginUserId) {
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
@@ -125,6 +146,39 @@ public class WorkoutDetailService {
                 bodyWeight,
                 heartRate,
                 feed,
+                weightHidden,
+                loginUserId);
+    }
+
+    private WorkoutDetailV2Response workoutDetailV2Of(
+            Workout workout,
+            boolean weightHidden,
+            boolean heartRateHidden,
+            @Nullable UUID feedId,
+            UUID loginUserId
+    ) {
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
+
+        BigDecimal bodyWeight = bodyWeightHistoryRepository
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
+                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
+                .map(BodyWeightHistory::getWeight)
+                .orElse(null);
+
+        WorkoutHeartRate heartRate = heartRateHidden
+                ? null
+                : workoutHeartRateRepository.findByWorkoutId(workout.getId()).orElse(null);
+
+        List<UUID> personalRecordIds = workoutExerciseSetRepository
+                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
+
+        return WorkoutDetailV2Response.of(
+                workout,
+                exercises,
+                personalRecordIds,
+                bodyWeight,
+                heartRate,
+                feedId,
                 weightHidden,
                 loginUserId);
     }
