@@ -22,7 +22,6 @@ import com.fitset.domain.social.block.BlockService;
 import com.fitset.domain.social.comment.CommentService;
 import com.fitset.domain.social.feed.FeedService;
 import com.fitset.domain.social.feed.detail.WorkoutDetailService;
-import com.fitset.domain.social.feed.detail.legacy.LegacyWorkoutDetailService;
 import com.fitset.domain.social.feed.like.FeedLikeService;
 import com.fitset.domain.social.follow.FollowService;
 import com.fitset.domain.social.member.MemberService;
@@ -89,8 +88,6 @@ public abstract class ApiDocumentTestSupport {
     protected FeedService feedService;
     @MockitoBean
     protected WorkoutDetailService workoutDetailService;
-    @MockitoBean
-    protected LegacyWorkoutDetailService legacyWorkoutDetailService;
     @MockitoBean
     protected FeedLikeService feedLikeService;
     @MockitoBean

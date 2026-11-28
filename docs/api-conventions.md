@@ -12,7 +12,7 @@
 
 ## 1. 공통 원칙
 
-- **배포된 앱이 쓰는 엔드포인트의 응답 모양은 바꾸지 않는다**(2026-11-28 강인화 결정 — 실서비스 중이라 옛 버전 앱이 그대로 동작해야 한다). 필드를 빼거나 뜻을 바꿔야 하면 경로의 버전을 올린 엔드포인트를 새로 추가하고(`GET /api/v2/workouts/{workoutId}`) 기존 버전은 그대로 둔다. 새 리소스와 선택 필드 추가는 버전을 올리지 않는다. 새 버전이 원래 이름을 갖고(`WorkoutController.getWorkout`·`WorkoutDetailResponse`·`WorkoutDetailService`), 옛 버전의 컨트롤러·응답·서비스는 `legacy` 폴더(`api/legacy`·`domain/{컨텍스트}/…/legacy`)로 옮겨 `Legacy` 접두어를 붙인다(`LegacyWorkoutController`·`LegacyWorkoutDetailResponse`·`LegacyWorkoutDetailService`, 2026-11-28 강인화 결정). 테스트도 같은 폴더를 따른다. 옛 버전을 내릴 때는 `legacy` 폴더를 지운다.
+- **배포된 앱이 쓰는 엔드포인트의 응답 모양은 바꾸지 않는다**(2026-11-28 강인화 결정 — 실서비스 중이라 옛 버전 앱이 그대로 동작해야 한다). 필드를 빼거나 뜻을 바꿔야 하면 경로의 버전을 올린 엔드포인트를 새로 추가하고(`GET /api/v2/workouts/{workoutId}`) 기존 버전은 그대로 둔다. 새 리소스와 선택 필드 추가는 버전을 올리지 않는다. 버전을 올린 응답 DTO·서비스 메서드에는 `V2` 를 붙인다(`WorkoutDetailV2Response`·`getWorkoutV2`).
 - 성공 응답은 **응답 DTO 그 자체**다. 봉투로 감싸지 않는다.
 - 목록은 **`items`**, 페이지네이션 목록은 **`items` + `hasNext`** 를 최상위에 둔다.
 - 실패는 **`code`·`message`·`details`** 를 최상위에 둔다.
