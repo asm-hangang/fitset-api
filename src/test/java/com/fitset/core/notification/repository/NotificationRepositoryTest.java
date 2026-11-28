@@ -1,11 +1,12 @@
-package com.fitset.domain.notification;
+package com.fitset.core.notification.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.social.follow.Follow;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.support.RepositoryTestSupport;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

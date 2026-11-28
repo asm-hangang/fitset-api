@@ -1,13 +1,14 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.report.Report;
-import com.fitset.domain.social.follow.Follow;
-import com.fitset.domain.report.ReportTargetType;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.nio.ByteBuffer;

@@ -1,4 +1,4 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.auth.dto;
 
 public record AdminLoginResponse(
         String tokenType,

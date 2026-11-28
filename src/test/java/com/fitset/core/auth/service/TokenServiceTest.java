@@ -1,12 +1,14 @@
-package com.fitset.domain.auth.token;
+package com.fitset.core.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.dto.TokenRefreshRequest;
-import com.fitset.api.dto.TokenResponse;
+import com.fitset.core.auth.domain.RefreshToken;
+import com.fitset.core.auth.dto.TokenRefreshRequest;
+import com.fitset.core.auth.dto.TokenResponse;
+import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import com.fitset.global.event.UserLoggedOutEvent;

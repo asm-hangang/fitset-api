@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.auth.dto;
 
-import com.fitset.domain.auth.token.AuthToken;
+import com.fitset.core.auth.domain.AuthToken;
 
 public record TokenResponse(
         String tokenType,

@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -10,12 +10,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.training.routine.RoutineFixture;
-import com.fitset.fixture.training.workout.WorkoutFixture;
+import com.fitset.fixture.training.RoutineFixture;
+import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;

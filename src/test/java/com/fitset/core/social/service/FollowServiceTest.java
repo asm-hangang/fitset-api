@@ -1,4 +1,4 @@
-package com.fitset.domain.social.follow;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,10 +12,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.dto.FollowUserListResponse;
-import com.fitset.domain.social.block.Block;
-import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.social.domain.Block;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.social.dto.FollowUserListResponse;
+import com.fitset.core.social.event.FollowedEvent;
+import com.fitset.core.social.event.UnfollowedEvent;
+import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.error.ClientErrorCode;

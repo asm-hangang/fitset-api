@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -9,11 +9,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.follow.Follow;
-import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedFanOutOutbox;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.social.domain.TimelineEntry;
+import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.repository.FeedTimelineRedisRepository;
+import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.infra.sqs.FeedFanOutQueue;
 import java.time.Instant;

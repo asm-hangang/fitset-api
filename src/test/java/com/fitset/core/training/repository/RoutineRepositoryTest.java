@@ -1,9 +1,10 @@
-package com.fitset.domain.training.routine;
+package com.fitset.core.training.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.fixture.training.routine.RoutineFixture;
+import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.fixture.training.RoutineFixture;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

@@ -1,6 +1,6 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
-import com.fitset.domain.auth.account.AccountService;
+import com.fitset.core.auth.service.AccountService;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -1,9 +1,9 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.metrics.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.domain.MetricsPeriod;
+import com.fitset.admin.metrics.domain.MetricsPeriod;
 import com.fitset.global.infra.analytics.AppUsage;
 import java.time.Instant;
 import java.time.LocalDate;

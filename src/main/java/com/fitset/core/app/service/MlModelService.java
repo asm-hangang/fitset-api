@@ -1,6 +1,6 @@
-package com.fitset.domain.app.mlmodel;
+package com.fitset.core.app.service;
 
-import com.fitset.api.dto.LatestModelsResponse;
+import com.fitset.core.app.dto.LatestModelsResponse;
 import com.fitset.global.infra.mlmodel.LatestModels;
 import com.fitset.global.infra.mlmodel.ModelManifestClient;
 import com.fitset.global.infra.mlmodel.ModelUrlSigner;

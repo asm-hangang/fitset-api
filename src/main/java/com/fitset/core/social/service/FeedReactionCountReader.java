@@ -1,8 +1,11 @@
-package com.fitset.domain.social.feed.reaction;
+package com.fitset.core.social.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.core.social.domain.FeedReactionCount;
+import com.fitset.core.social.domain.FeedReactionCounts;
+import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
+import com.fitset.core.social.repository.FeedRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

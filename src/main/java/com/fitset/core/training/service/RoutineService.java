@@ -1,17 +1,19 @@
-package com.fitset.domain.training.routine;
+package com.fitset.core.training.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.dto.CreateRoutineRequest;
-import com.fitset.api.dto.CreateRoutineResponse;
-import com.fitset.api.dto.RoutineDetailResponse;
-import com.fitset.api.dto.RoutineListResponse;
-import com.fitset.api.dto.UpdateRoutineRequest;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseRepository;
-import com.fitset.domain.training.workout.RoutineLastPerformed;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutRepository;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.RoutineLastPerformed;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.dto.CreateRoutineRequest;
+import com.fitset.core.training.dto.CreateRoutineResponse;
+import com.fitset.core.training.dto.RoutineDetailResponse;
+import com.fitset.core.training.dto.RoutineListResponse;
+import com.fitset.core.training.dto.UpdateRoutineRequest;
+import com.fitset.core.training.repository.RoutineRepository;
+import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;

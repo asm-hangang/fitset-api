@@ -1,4 +1,4 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.domain;
 
 import org.jspecify.annotations.Nullable;
 

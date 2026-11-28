@@ -1,11 +1,11 @@
 package com.fitset.fixture.exercise;
 
-import com.fitset.domain.exercise.Difficulty;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscle;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.exercise.Instruction;
-import com.fitset.domain.exercise.MuscleRole;
+import com.fitset.core.exercise.domain.Difficulty;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.exercise.domain.Instruction;
+import com.fitset.core.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;

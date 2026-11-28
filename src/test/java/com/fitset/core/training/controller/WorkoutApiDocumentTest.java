@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static java.util.function.Function.identity;
@@ -19,12 +19,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.api.dto.CreateWorkoutResponse;
-import com.fitset.api.dto.WorkoutDetailResponse;
-import com.fitset.api.dto.WorkoutDetailV2Response;
-import com.fitset.api.dto.WorkoutListResponse;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.dto.WorkoutDetailResponse;
+import com.fitset.core.social.dto.WorkoutDetailV2Response;
+import com.fitset.core.support.ApiDocumentTestSupport;
+import com.fitset.core.training.dto.CreateWorkoutResponse;
+import com.fitset.core.training.dto.WorkoutListResponse;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;

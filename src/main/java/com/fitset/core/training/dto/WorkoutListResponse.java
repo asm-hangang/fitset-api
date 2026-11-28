@@ -1,10 +1,10 @@
-package com.fitset.api.dto;
+package com.fitset.core.training.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

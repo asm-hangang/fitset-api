@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.support;
 
 import static org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.documentationConfiguration;
 import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
@@ -8,16 +8,16 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.fitset.FitsetApplication;
-import com.fitset.admin.service.AdminAccessLogService;
-import com.fitset.admin.service.AdminAppConfigService;
-import com.fitset.admin.service.AdminAppMetricsService;
-import com.fitset.admin.service.AdminAuthService;
-import com.fitset.admin.service.AdminExerciseService;
-import com.fitset.admin.service.AdminReportService;
-import com.fitset.admin.service.AdminContentService;
-import com.fitset.admin.service.AdminDashboardService;
-import com.fitset.admin.service.AdminMetricsService;
-import com.fitset.admin.service.AdminUserService;
+import com.fitset.admin.app.service.AdminAppConfigService;
+import com.fitset.admin.auth.service.AdminAccessLogService;
+import com.fitset.admin.auth.service.AdminAuthService;
+import com.fitset.admin.exercise.service.AdminExerciseService;
+import com.fitset.admin.metrics.service.AdminAppMetricsService;
+import com.fitset.admin.metrics.service.AdminDashboardService;
+import com.fitset.admin.metrics.service.AdminMetricsService;
+import com.fitset.admin.report.service.AdminReportService;
+import com.fitset.admin.social.service.AdminContentService;
+import com.fitset.admin.user.service.AdminUserService;
 import com.fitset.global.security.JwtAuthenticationFilter;
 import com.fitset.global.security.JwtProvider;
 import java.util.UUID;

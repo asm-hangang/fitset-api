@@ -1,10 +1,10 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.exercise.dto;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 import static java.util.stream.Stream.concat;
 
-import com.fitset.domain.exercise.Difficulty;
-import com.fitset.domain.exercise.Instruction;
+import com.fitset.core.exercise.domain.Difficulty;
+import com.fitset.core.exercise.domain.Instruction;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

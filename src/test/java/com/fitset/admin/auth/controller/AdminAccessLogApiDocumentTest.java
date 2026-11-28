@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.auth.controller;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -12,7 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.admin.dto.AccessLogListResponse;
+import com.fitset.admin.auth.dto.AccessLogListResponse;
+import com.fitset.admin.support.ApiDocumentTestSupport;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.time.LocalDate;

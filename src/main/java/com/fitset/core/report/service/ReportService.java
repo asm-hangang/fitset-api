@@ -1,13 +1,16 @@
-package com.fitset.domain.report;
+package com.fitset.core.report.service;
 
-import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedSummaryReader;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.dto.CreateReportRequest;
+import com.fitset.core.report.event.ReportCreatedEvent;
+import com.fitset.core.report.repository.ReportRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.service.FeedSummaryReader;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.infra.slack.SlackReportNotifier;
 import java.util.List;
 import java.util.UUID;

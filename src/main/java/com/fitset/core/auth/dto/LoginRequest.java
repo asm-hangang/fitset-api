@@ -1,4 +1,4 @@
-package com.fitset.api.dto;
+package com.fitset.core.auth.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

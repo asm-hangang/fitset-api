@@ -1,5 +1,6 @@
-package com.fitset.domain.app.config;
+package com.fitset.core.app.repository;
 
+import com.fitset.core.app.domain.AppConfig;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

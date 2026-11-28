@@ -1,8 +1,9 @@
-package com.fitset.domain.user.option;
+package com.fitset.core.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.core.user.domain.UserAvoidedMuscle;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

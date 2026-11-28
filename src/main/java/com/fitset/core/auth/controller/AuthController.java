@@ -1,8 +1,8 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
-import com.fitset.api.dto.LoginRequest;
-import com.fitset.api.dto.LoginResponse;
-import com.fitset.domain.auth.account.AccountService;
+import com.fitset.core.auth.dto.LoginRequest;
+import com.fitset.core.auth.dto.LoginResponse;
+import com.fitset.core.auth.service.AccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

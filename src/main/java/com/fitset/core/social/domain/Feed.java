@@ -1,7 +1,7 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutShare;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutShare;
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

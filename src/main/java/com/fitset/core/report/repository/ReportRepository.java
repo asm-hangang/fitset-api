@@ -1,5 +1,8 @@
-package com.fitset.domain.report;
+package com.fitset.core.report.repository;
 
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;

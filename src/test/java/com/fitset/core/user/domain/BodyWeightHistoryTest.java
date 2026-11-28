@@ -1,4 +1,4 @@
-package com.fitset.domain.user.body;
+package com.fitset.core.user.domain;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

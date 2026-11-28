@@ -1,8 +1,8 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
-import com.fitset.api.dto.SocialProfileResponse;
-import com.fitset.api.dto.UserListResponse;
-import com.fitset.domain.social.member.MemberService;
+import com.fitset.core.social.dto.SocialProfileResponse;
+import com.fitset.core.social.dto.UserListResponse;
+import com.fitset.core.social.service.MemberService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.constraints.NotBlank;

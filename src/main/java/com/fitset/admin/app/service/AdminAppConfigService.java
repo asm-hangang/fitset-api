@@ -1,9 +1,9 @@
-package com.fitset.admin.service;
+package com.fitset.admin.app.service;
 
-import com.fitset.admin.dto.AppConfigResponse;
-import com.fitset.admin.dto.UpdateAppConfigRequest;
-import com.fitset.domain.app.config.AppConfig;
-import com.fitset.domain.app.config.AppConfigRepository;
+import com.fitset.admin.app.dto.AppConfigResponse;
+import com.fitset.admin.app.dto.UpdateAppConfigRequest;
+import com.fitset.core.app.domain.AppConfig;
+import com.fitset.core.app.repository.AppConfigRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

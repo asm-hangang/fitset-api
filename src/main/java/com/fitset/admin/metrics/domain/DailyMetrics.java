@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;

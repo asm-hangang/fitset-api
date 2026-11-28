@@ -1,6 +1,7 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.repository;
 
-import com.fitset.domain.training.recovery.ExerciseLoad;
+import com.fitset.core.training.domain.ExerciseLoad;
+import com.fitset.core.training.domain.WorkoutExerciseSet;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -29,7 +30,7 @@ public interface WorkoutExerciseSetRepository extends JpaRepository<WorkoutExerc
     );
 
     @Query("""
-            select new com.fitset.domain.training.recovery.ExerciseLoad(s.exerciseId, w.endedAt, count(s))
+            select new com.fitset.core.training.domain.ExerciseLoad(s.exerciseId, w.endedAt, count(s))
             from WorkoutExerciseSet s join s.workoutExercise e join e.workout w
             where w.userId = :userId and w.endedAt between :from and :to and w.deletedAt is null
             group by w.id, w.endedAt, s.exerciseId""")

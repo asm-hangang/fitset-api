@@ -1,5 +1,6 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.repository;
 
+import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.Collection;

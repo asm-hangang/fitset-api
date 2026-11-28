@@ -1,9 +1,13 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.FeedWorkoutCard;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.config.RedisTestContainerConfig;
 import java.math.BigDecimal;

@@ -1,9 +1,9 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
-import com.fitset.api.dto.CommentListResponse;
-import com.fitset.api.dto.CreateCommentRequest;
-import com.fitset.api.dto.CreateCommentResponse;
-import com.fitset.domain.social.comment.CommentService;
+import com.fitset.core.social.dto.CommentListResponse;
+import com.fitset.core.social.dto.CreateCommentRequest;
+import com.fitset.core.social.dto.CreateCommentResponse;
+import com.fitset.core.social.service.CommentService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;

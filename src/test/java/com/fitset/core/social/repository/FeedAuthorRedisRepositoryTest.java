@@ -1,7 +1,8 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.core.social.domain.FeedAuthor;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.config.RedisTestContainerConfig;
 import java.util.List;

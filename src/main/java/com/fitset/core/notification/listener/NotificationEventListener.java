@@ -1,12 +1,12 @@
-package com.fitset.listener;
+package com.fitset.core.notification.listener;
 
-import com.fitset.domain.notification.NotificationService;
-import com.fitset.domain.social.comment.CommentCreatedEvent;
-import com.fitset.domain.social.comment.CommentDeletingEvent;
-import com.fitset.domain.social.comment.CommentLikedEvent;
-import com.fitset.domain.social.feed.FeedDeletingEvent;
-import com.fitset.domain.social.feed.like.FeedLikedEvent;
-import com.fitset.domain.social.follow.FollowedEvent;
+import com.fitset.core.notification.service.NotificationService;
+import com.fitset.core.social.event.CommentCreatedEvent;
+import com.fitset.core.social.event.CommentDeletingEvent;
+import com.fitset.core.social.event.CommentLikedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.event.FeedLikedEvent;
+import com.fitset.core.social.event.FollowedEvent;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

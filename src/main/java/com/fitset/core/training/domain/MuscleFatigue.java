@@ -1,12 +1,12 @@
-package com.fitset.domain.training.recovery;
+package com.fitset.core.training.domain;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.ExerciseMuscle;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleRole;
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.domain.MuscleRole;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;

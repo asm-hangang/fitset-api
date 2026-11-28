@@ -1,4 +1,4 @@
-package com.fitset.domain.social.follow;
+package com.fitset.core.social.event;
 
 import java.util.UUID;
 

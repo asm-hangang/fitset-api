@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.social.dto;
 
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.user.domain.UserProfile;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

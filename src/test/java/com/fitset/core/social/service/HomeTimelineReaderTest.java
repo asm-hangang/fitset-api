@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,14 +10,16 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedCard;
-import com.fitset.domain.social.feed.FeedCardReader;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.HomeTimelinePage;
+import com.fitset.core.social.domain.TimelineEntry;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.repository.FeedTimelineRedisRepository;
+import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;

@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.reaction;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,7 +6,10 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.core.social.domain.FeedReactionCount;
+import com.fitset.core.social.domain.FeedReactionCounts;
+import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
+import com.fitset.core.social.repository.FeedRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

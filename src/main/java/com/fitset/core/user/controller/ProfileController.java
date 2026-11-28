@@ -1,11 +1,11 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
-import com.fitset.api.dto.CreateUserProfileRequest;
-import com.fitset.api.dto.CreateUserProfileResponse;
-import com.fitset.api.dto.NicknameAvailabilityResponse;
-import com.fitset.api.dto.UpdateUserProfileRequest;
-import com.fitset.api.dto.UserProfileResponse;
-import com.fitset.domain.user.profile.ProfileService;
+import com.fitset.core.user.dto.CreateUserProfileRequest;
+import com.fitset.core.user.dto.CreateUserProfileResponse;
+import com.fitset.core.user.dto.NicknameAvailabilityResponse;
+import com.fitset.core.user.dto.UpdateUserProfileRequest;
+import com.fitset.core.user.dto.UserProfileResponse;
+import com.fitset.core.user.service.ProfileService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

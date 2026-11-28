@@ -1,8 +1,10 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

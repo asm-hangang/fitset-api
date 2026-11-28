@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.auth.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -10,8 +10,9 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.admin.dto.AdminLoginResponse;
-import com.fitset.admin.dto.AdminMeResponse;
+import com.fitset.admin.auth.dto.AdminLoginResponse;
+import com.fitset.admin.auth.dto.AdminMeResponse;
+import com.fitset.admin.support.ApiDocumentTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

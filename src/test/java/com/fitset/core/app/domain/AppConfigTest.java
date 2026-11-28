@@ -1,4 +1,4 @@
-package com.fitset.domain.app.config;
+package com.fitset.core.app.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;

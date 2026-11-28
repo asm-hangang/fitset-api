@@ -1,5 +1,6 @@
-package com.fitset.domain.social.follow;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.Follow;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;

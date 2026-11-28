@@ -1,8 +1,9 @@
-package com.fitset.domain.social.follow;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.support.RepositoryTestSupport;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

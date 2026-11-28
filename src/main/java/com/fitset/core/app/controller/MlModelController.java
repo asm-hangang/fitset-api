@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.app.controller;
 
-import com.fitset.api.dto.LatestModelsResponse;
-import com.fitset.domain.app.mlmodel.MlModelService;
+import com.fitset.core.app.dto.LatestModelsResponse;
+import com.fitset.core.app.service.MlModelService;
 import com.fitset.global.infra.mlmodel.Platform;
 import com.fitset.global.security.LoginUser;
 import java.util.List;

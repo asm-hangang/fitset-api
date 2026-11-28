@@ -1,10 +1,10 @@
-package com.fitset.domain.user.option;
+package com.fitset.core.user.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.domain.notification.NotificationType;
+import com.fitset.core.notification.domain.NotificationType;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.UUID;

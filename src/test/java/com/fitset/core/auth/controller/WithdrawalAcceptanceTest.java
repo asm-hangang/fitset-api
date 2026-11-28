@@ -1,23 +1,24 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.auth.account.SocialUser;
-import com.fitset.domain.auth.consent.UserConsent;
-import com.fitset.domain.auth.token.RefreshToken;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.notification.push.PushToken;
-import com.fitset.domain.social.block.Block;
-import com.fitset.domain.user.option.UserAvoidedMuscle;
-import com.fitset.domain.user.option.UserSetting;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.RefreshToken;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.auth.domain.UserConsent;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.notification.domain.PushToken;
+import com.fitset.core.social.domain.Block;
+import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.core.user.domain.UserAvoidedMuscle;
+import com.fitset.core.user.domain.UserSetting;
 import com.fitset.fixture.auth.ConsentFixture;
-import com.fitset.fixture.training.routine.RoutineFixture;
-import com.fitset.fixture.training.workout.WorkoutFixture;
+import com.fitset.fixture.training.RoutineFixture;
+import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;

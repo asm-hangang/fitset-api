@@ -1,11 +1,11 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.user.dto;
 
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.auth.account.SocialUser;
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.domain.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;

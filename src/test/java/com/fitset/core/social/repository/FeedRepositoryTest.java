@@ -1,10 +1,12 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.social.feed.reaction.FeedReactionCount;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedReactionCount;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.support.RepositoryTestSupport;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

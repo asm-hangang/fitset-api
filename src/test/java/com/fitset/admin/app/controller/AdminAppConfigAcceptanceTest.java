@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fitset.admin.support.AcceptanceTestSupport;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

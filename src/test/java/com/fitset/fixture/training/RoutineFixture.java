@@ -1,7 +1,7 @@
-package com.fitset.fixture.training.routine;
+package com.fitset.fixture.training;
 
-import com.fitset.api.dto.CreateRoutineRequest;
-import com.fitset.domain.training.routine.Routine;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.dto.CreateRoutineRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

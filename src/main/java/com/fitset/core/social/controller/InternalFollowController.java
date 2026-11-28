@@ -1,6 +1,6 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
-import com.fitset.domain.social.follow.FollowService;
+import com.fitset.core.social.service.FollowService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PutMapping;

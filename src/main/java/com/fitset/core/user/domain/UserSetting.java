@@ -1,4 +1,4 @@
-package com.fitset.domain.user.option;
+package com.fitset.core.user.domain;
 
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;

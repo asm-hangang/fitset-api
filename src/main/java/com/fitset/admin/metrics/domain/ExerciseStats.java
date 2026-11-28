@@ -1,10 +1,10 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.summingLong;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleRole;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleRole;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;

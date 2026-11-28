@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.ranking.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.BDDMockito.given;
@@ -13,12 +13,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.api.dto.MyWorkoutDurationRankResponse;
-import com.fitset.api.dto.MyWorkoutVolumeRankResponse;
-import com.fitset.api.dto.WorkoutDurationRankingResponse;
-import com.fitset.api.dto.WorkoutVolumeRankingResponse;
-import com.fitset.domain.ranking.RankingPeriod;
-import com.fitset.domain.ranking.RankingScope;
+import com.fitset.core.ranking.domain.RankingPeriod;
+import com.fitset.core.ranking.domain.RankingScope;
+import com.fitset.core.ranking.dto.MyWorkoutDurationRankResponse;
+import com.fitset.core.ranking.dto.MyWorkoutVolumeRankResponse;
+import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
+import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.util.List;

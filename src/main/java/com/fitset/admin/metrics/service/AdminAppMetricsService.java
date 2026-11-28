@@ -1,7 +1,7 @@
-package com.fitset.admin.service;
+package com.fitset.admin.metrics.service;
 
-import com.fitset.admin.domain.MetricsPeriod;
-import com.fitset.admin.dto.AppMetricsResponse;
+import com.fitset.admin.metrics.domain.MetricsPeriod;
+import com.fitset.admin.metrics.dto.AppMetricsResponse;
 import com.fitset.global.infra.analytics.AppAnalyticsClient;
 import com.fitset.global.infra.analytics.AppUsage;
 import java.time.Instant;

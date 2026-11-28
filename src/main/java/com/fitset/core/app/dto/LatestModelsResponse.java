@@ -1,4 +1,4 @@
-package com.fitset.api.dto;
+package com.fitset.core.app.dto;
 
 import static java.util.stream.Collectors.toMap;
 

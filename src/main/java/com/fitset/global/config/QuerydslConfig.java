@@ -1,8 +1,8 @@
 package com.fitset.global.config;
 
-import com.fitset.domain.ranking.WorkoutDurationRankingQueryDslRepository;
-import com.fitset.domain.ranking.WorkoutVolumeRankingQueryDslRepository;
-import com.fitset.domain.training.workout.WorkoutQueryDslRepository;
+import com.fitset.core.ranking.repository.WorkoutDurationRankingQueryDslRepository;
+import com.fitset.core.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
+import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Bean;

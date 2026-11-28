@@ -1,7 +1,7 @@
 package com.fitset.global.infra.oauth;
 
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.auth.account.SocialIdentity;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.SocialIdentity;
 
 public interface OAuthTokenVerifier {
 

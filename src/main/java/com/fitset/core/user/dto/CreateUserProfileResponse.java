@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.user.dto;
 
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.user.domain.UserProfile;
 import java.util.UUID;
 
 public record CreateUserProfileResponse(

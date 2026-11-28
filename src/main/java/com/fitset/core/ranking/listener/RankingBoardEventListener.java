@@ -1,7 +1,7 @@
-package com.fitset.listener;
+package com.fitset.core.ranking.listener;
 
-import com.fitset.domain.ranking.RankingService;
-import com.fitset.domain.training.workout.WorkoutChangedEvent;
+import com.fitset.core.ranking.service.RankingService;
+import com.fitset.core.training.event.WorkoutChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.user.dto;
 
-import com.fitset.domain.user.body.BodyWeightHistory;
+import com.fitset.core.user.domain.BodyWeightHistory;
 import java.util.UUID;
 
 public record CreateBodyWeightHistoryResponse(

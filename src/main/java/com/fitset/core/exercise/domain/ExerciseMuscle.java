@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.domain;
 
 import com.fitset.global.common.BaseEntity;
 import jakarta.persistence.Column;

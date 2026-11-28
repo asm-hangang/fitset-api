@@ -1,4 +1,4 @@
-package com.fitset.domain.auth.token;
+package com.fitset.core.auth.domain;
 
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;

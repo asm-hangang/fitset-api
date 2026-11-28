@@ -1,6 +1,6 @@
-package com.fitset.fixture.appconfig;
+package com.fitset.fixture.app;
 
-import com.fitset.domain.app.config.AppConfig;
+import com.fitset.core.app.domain.AppConfig;
 
 public final class AppConfigFixture {
 

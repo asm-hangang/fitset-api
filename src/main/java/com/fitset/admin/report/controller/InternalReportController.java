@@ -1,6 +1,6 @@
-package com.fitset.api;
+package com.fitset.admin.report.controller;
 
-import com.fitset.admin.service.AdminReportService;
+import com.fitset.admin.report.service.AdminReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;

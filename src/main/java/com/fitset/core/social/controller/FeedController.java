@@ -1,8 +1,8 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
-import com.fitset.api.dto.FeedDetailResponse;
-import com.fitset.api.dto.FeedListResponse;
-import com.fitset.domain.social.feed.FeedService;
+import com.fitset.core.social.dto.FeedDetailResponse;
+import com.fitset.core.social.dto.FeedListResponse;
+import com.fitset.core.social.service.FeedService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;

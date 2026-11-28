@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.domain;
 
 public enum Difficulty {
     BEGINNER,

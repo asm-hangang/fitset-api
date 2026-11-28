@@ -1,10 +1,10 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
-import com.fitset.api.dto.AvoidedMuscleListResponse;
-import com.fitset.api.dto.UpdateAvoidedMusclesRequest;
-import com.fitset.api.dto.UpdateUserSettingRequest;
-import com.fitset.api.dto.UserSettingResponse;
-import com.fitset.domain.user.option.OptionService;
+import com.fitset.core.user.dto.AvoidedMuscleListResponse;
+import com.fitset.core.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.core.user.dto.UpdateUserSettingRequest;
+import com.fitset.core.user.dto.UserSettingResponse;
+import com.fitset.core.user.service.OptionService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;

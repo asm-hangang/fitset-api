@@ -1,11 +1,11 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 
-import com.fitset.domain.exercise.ExerciseMuscle;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleRole;
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

@@ -1,4 +1,4 @@
-package com.fitset.domain.user.option;
+package com.fitset.core.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,11 +7,15 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.dto.AvoidedMuscleListResponse;
-import com.fitset.api.dto.UpdateAvoidedMusclesRequest;
-import com.fitset.api.dto.UpdateUserSettingRequest;
-import com.fitset.api.dto.UserSettingResponse;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.user.domain.UserAvoidedMuscle;
+import com.fitset.core.user.domain.UserSetting;
+import com.fitset.core.user.dto.AvoidedMuscleListResponse;
+import com.fitset.core.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.core.user.dto.UpdateUserSettingRequest;
+import com.fitset.core.user.dto.UserSettingResponse;
+import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
+import com.fitset.core.user.repository.UserSettingRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

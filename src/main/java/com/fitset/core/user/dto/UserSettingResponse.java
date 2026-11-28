@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.user.dto;
 
-import com.fitset.domain.user.option.UserSetting;
+import com.fitset.core.user.domain.UserSetting;
 
 public record UserSettingResponse(
         boolean restEndNotificationEnabled,

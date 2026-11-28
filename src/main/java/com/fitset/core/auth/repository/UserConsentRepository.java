@@ -1,5 +1,7 @@
-package com.fitset.domain.auth.consent;
+package com.fitset.core.auth.repository;
 
+import com.fitset.core.auth.domain.UserConsent;
+import com.fitset.core.auth.domain.UserConsents;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

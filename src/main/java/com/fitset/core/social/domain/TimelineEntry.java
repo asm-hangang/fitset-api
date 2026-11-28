@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.domain;
 
 import java.time.Instant;
 import java.util.UUID;

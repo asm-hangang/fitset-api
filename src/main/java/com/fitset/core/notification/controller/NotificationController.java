@@ -1,9 +1,9 @@
-package com.fitset.api;
+package com.fitset.core.notification.controller;
 
-import com.fitset.api.dto.NotificationListResponse;
-import com.fitset.api.dto.UnreadNotificationCountResponse;
-import com.fitset.api.dto.UpdateNotificationRequest;
-import com.fitset.domain.notification.NotificationService;
+import com.fitset.core.notification.dto.NotificationListResponse;
+import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
+import com.fitset.core.notification.dto.UpdateNotificationRequest;
+import com.fitset.core.notification.service.NotificationService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;

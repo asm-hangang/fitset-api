@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.app.controller;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -8,7 +8,8 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.admin.dto.AppConfigResponse;
+import com.fitset.admin.app.dto.AppConfigResponse;
+import com.fitset.admin.support.ApiDocumentTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

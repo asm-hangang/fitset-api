@@ -1,8 +1,8 @@
-package com.fitset.api.dto;
+package com.fitset.core.auth.dto;
 
-import com.fitset.domain.auth.account.RegisteredUser;
-import com.fitset.domain.auth.account.SocialUser;
-import com.fitset.domain.auth.token.AuthToken;
+import com.fitset.core.auth.domain.AuthToken;
+import com.fitset.core.auth.domain.RegisteredUser;
+import com.fitset.core.auth.domain.SocialUser;
 import java.util.UUID;
 
 public record LoginResponse(

@@ -1,4 +1,4 @@
-package com.fitset.domain.ranking;
+package com.fitset.core.ranking.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -8,12 +8,23 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.times;
 
-import com.fitset.api.dto.MyWorkoutDurationRankResponse;
-import com.fitset.api.dto.MyWorkoutVolumeRankResponse;
-import com.fitset.api.dto.WorkoutDurationRankingResponse;
-import com.fitset.api.dto.WorkoutVolumeRankingResponse;
-import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.ranking.domain.RankingAudience;
+import com.fitset.core.ranking.domain.RankingBoard;
+import com.fitset.core.ranking.domain.RankingEntry;
+import com.fitset.core.ranking.domain.RankingPeriod;
+import com.fitset.core.ranking.domain.RankingScope;
+import com.fitset.core.ranking.domain.RankingStanding;
+import com.fitset.core.ranking.domain.UserDuration;
+import com.fitset.core.ranking.domain.UserVolume;
+import com.fitset.core.ranking.dto.MyWorkoutDurationRankResponse;
+import com.fitset.core.ranking.dto.MyWorkoutVolumeRankResponse;
+import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
+import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
+import com.fitset.core.ranking.repository.RankingBoardRedisRepository;
+import com.fitset.core.ranking.repository.WorkoutDurationRankingQueryDslRepository;
+import com.fitset.core.ranking.repository.WorkoutVolumeRankingQueryDslRepository;
+import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.common.PaginationResponse;

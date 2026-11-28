@@ -1,8 +1,8 @@
-package com.fitset.listener;
+package com.fitset.core.social.listener;
 
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.reaction.FeedReactionCountsFlushedEvent;
-import com.fitset.domain.social.feed.reaction.FeedReactionCountService;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
+import com.fitset.core.social.event.FeedReactionCountsFlushedEvent;
+import com.fitset.core.social.service.FeedReactionCountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;

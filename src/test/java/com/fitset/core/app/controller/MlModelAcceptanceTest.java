@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.app.controller;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.global.infra.mlmodel.LatestModels;
 import com.fitset.global.infra.mlmodel.ModelManifestClient;
 import com.fitset.global.infra.mlmodel.ModelUrlSigner;

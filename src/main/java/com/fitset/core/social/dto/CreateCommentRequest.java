@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.social.dto;
 
-import com.fitset.domain.social.comment.FeedComment;
+import com.fitset.core.social.domain.FeedComment;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 

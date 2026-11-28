@@ -1,16 +1,16 @@
-package com.fitset.api.dto;
+package com.fitset.core.exercise.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.Difficulty;
-import com.fitset.domain.exercise.EquipmentCategory;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleRole;
+import com.fitset.core.exercise.domain.Difficulty;
+import com.fitset.core.exercise.domain.EquipmentCategory;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.global.infra.media.MediaProperties;
 import java.util.List;
 import java.util.Map;

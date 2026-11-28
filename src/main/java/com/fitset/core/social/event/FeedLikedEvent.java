@@ -1,6 +1,6 @@
-package com.fitset.domain.social.feed.like;
+package com.fitset.core.social.event;
 
-import com.fitset.domain.social.feed.Feed;
+import com.fitset.core.social.domain.Feed;
 import java.util.UUID;
 
 public record FeedLikedEvent(

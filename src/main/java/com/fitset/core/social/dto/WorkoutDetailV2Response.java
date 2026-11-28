@@ -1,16 +1,16 @@
-package com.fitset.api.dto;
+package com.fitset.core.social.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.training.workout.HeartRateBar;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutExercise;
-import com.fitset.domain.training.workout.WorkoutExerciseSet;
-import com.fitset.domain.training.workout.WorkoutHeartRate;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.training.domain.HeartRateBar;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
+import com.fitset.core.training.domain.WorkoutExerciseSet;
+import com.fitset.core.training.domain.WorkoutHeartRate;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

@@ -1,7 +1,7 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.metrics.controller;
 
-import com.fitset.admin.dto.DashboardResponse;
-import com.fitset.admin.service.AdminDashboardService;
+import com.fitset.admin.metrics.dto.DashboardResponse;
+import com.fitset.admin.metrics.service.AdminDashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

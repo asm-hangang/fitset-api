@@ -1,8 +1,9 @@
-package com.fitset.domain.user.body;
+package com.fitset.core.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.core.user.domain.BodyWeightHistory;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import java.time.Instant;
 import java.util.UUID;

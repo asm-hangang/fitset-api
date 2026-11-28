@@ -1,9 +1,9 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.report.controller;
 
-import com.fitset.admin.dto.ReportListResponse;
-import com.fitset.admin.dto.UpdateReportRequest;
-import com.fitset.admin.service.AdminReportService;
-import com.fitset.domain.report.ReportStatus;
+import com.fitset.admin.report.dto.ReportListResponse;
+import com.fitset.admin.report.dto.UpdateReportRequest;
+import com.fitset.admin.report.service.AdminReportService;
+import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginAdmin;
 import jakarta.validation.Valid;

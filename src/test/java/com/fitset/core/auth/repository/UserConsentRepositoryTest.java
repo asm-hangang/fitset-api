@@ -1,9 +1,11 @@
-package com.fitset.domain.auth.consent;
+package com.fitset.core.auth.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.auth.domain.ConsentType;
+import com.fitset.core.auth.domain.UserConsent;
+import com.fitset.core.support.RepositoryTestSupport;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

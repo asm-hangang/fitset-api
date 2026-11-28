@@ -1,4 +1,4 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.app.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

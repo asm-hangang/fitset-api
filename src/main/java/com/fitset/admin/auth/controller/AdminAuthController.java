@@ -1,9 +1,9 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.auth.controller;
 
-import com.fitset.admin.dto.AdminLoginRequest;
-import com.fitset.admin.dto.AdminLoginResponse;
-import com.fitset.admin.dto.AdminMeResponse;
-import com.fitset.admin.service.AdminAuthService;
+import com.fitset.admin.auth.dto.AdminLoginRequest;
+import com.fitset.admin.auth.dto.AdminLoginResponse;
+import com.fitset.admin.auth.dto.AdminMeResponse;
+import com.fitset.admin.auth.service.AdminAuthService;
 import com.fitset.global.security.LoginAdmin;
 import jakarta.validation.Valid;
 import java.util.UUID;

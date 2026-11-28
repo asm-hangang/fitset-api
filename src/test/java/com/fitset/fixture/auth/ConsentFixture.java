@@ -1,8 +1,8 @@
 package com.fitset.fixture.auth;
 
-import com.fitset.api.dto.ConsentRequest;
-import com.fitset.domain.auth.consent.ConsentType;
-import com.fitset.domain.auth.consent.UserConsent;
+import com.fitset.core.auth.domain.ConsentType;
+import com.fitset.core.auth.domain.UserConsent;
+import com.fitset.core.auth.dto.ConsentRequest;
 import java.util.List;
 import java.util.UUID;
 

@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.exercise.dto;
 
-import com.fitset.domain.exercise.MuscleCategory;
+import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.global.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;

@@ -1,11 +1,12 @@
-package com.fitset.api;
+package com.fitset.core.app.controller;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.fixture.appconfig.AppConfigFixture;
+import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.fixture.app.AppConfigFixture;
 import com.fitset.fixture.auth.ConsentFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

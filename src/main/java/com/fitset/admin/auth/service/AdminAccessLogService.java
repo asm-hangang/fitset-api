@@ -1,11 +1,11 @@
-package com.fitset.admin.service;
+package com.fitset.admin.auth.service;
 
-import com.fitset.admin.domain.AdminAccessLog;
-import com.fitset.admin.domain.AdminAccount;
-import com.fitset.admin.domain.MetricsPeriod;
-import com.fitset.admin.dto.AccessLogListResponse;
-import com.fitset.admin.repository.AdminAccessLogRepository;
-import com.fitset.admin.repository.AdminAccountRepository;
+import com.fitset.admin.auth.domain.AdminAccessLog;
+import com.fitset.admin.auth.domain.AdminAccount;
+import com.fitset.admin.auth.dto.AccessLogListResponse;
+import com.fitset.admin.auth.repository.AdminAccessLogRepository;
+import com.fitset.admin.auth.repository.AdminAccountRepository;
+import com.fitset.admin.metrics.domain.MetricsPeriod;
 import com.fitset.global.common.PageQuery;
 import java.time.LocalDate;
 import java.util.List;

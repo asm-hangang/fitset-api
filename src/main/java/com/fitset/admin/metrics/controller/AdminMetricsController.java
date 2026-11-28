@@ -1,9 +1,9 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.metrics.controller;
 
-import com.fitset.admin.dto.SocialMetricsResponse;
-import com.fitset.admin.dto.UserMetricsResponse;
-import com.fitset.admin.dto.WorkoutMetricsResponse;
-import com.fitset.admin.service.AdminMetricsService;
+import com.fitset.admin.metrics.dto.SocialMetricsResponse;
+import com.fitset.admin.metrics.dto.UserMetricsResponse;
+import com.fitset.admin.metrics.dto.WorkoutMetricsResponse;
+import com.fitset.admin.metrics.service.AdminMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

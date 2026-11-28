@@ -1,8 +1,12 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.service;
 
-import com.fitset.domain.social.comment.FeedCommentLikeRepository;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.like.FeedLikeRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.event.FeedChangedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedLikeRepository;
+import com.fitset.core.social.repository.FeedRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;

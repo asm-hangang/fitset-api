@@ -1,8 +1,11 @@
-package com.fitset.domain.report;
+package com.fitset.core.report.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.fixture.report.ReportFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

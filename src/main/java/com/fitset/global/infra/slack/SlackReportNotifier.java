@@ -1,6 +1,6 @@
 package com.fitset.global.infra.slack;
 
-import com.fitset.domain.report.Report;
+import com.fitset.core.report.domain.Report;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

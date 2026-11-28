@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

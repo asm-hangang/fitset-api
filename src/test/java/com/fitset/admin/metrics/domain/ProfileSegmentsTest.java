@@ -1,11 +1,11 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.WorkoutGoal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

@@ -1,9 +1,10 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.repository;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.Set;

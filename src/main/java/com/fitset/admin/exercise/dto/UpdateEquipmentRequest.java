@@ -1,4 +1,4 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.exercise.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

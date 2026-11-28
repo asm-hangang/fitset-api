@@ -1,10 +1,10 @@
-package com.fitset.api;
+package com.fitset.core.exercise.controller;
 
-import com.fitset.api.dto.EquipmentListResponse;
-import com.fitset.api.dto.ExerciseDetailResponse;
-import com.fitset.api.dto.ExerciseListResponse;
-import com.fitset.api.dto.MuscleListResponse;
-import com.fitset.domain.exercise.ExerciseService;
+import com.fitset.core.exercise.dto.EquipmentListResponse;
+import com.fitset.core.exercise.dto.ExerciseDetailResponse;
+import com.fitset.core.exercise.dto.ExerciseListResponse;
+import com.fitset.core.exercise.dto.MuscleListResponse;
+import com.fitset.core.exercise.service.ExerciseService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

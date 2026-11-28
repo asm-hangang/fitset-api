@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 public record SignupFunnel(
         long signupCount,

@@ -1,9 +1,9 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
-import com.fitset.api.dto.BodyWeightHistoryListResponse;
-import com.fitset.api.dto.CreateBodyWeightHistoryRequest;
-import com.fitset.api.dto.CreateBodyWeightHistoryResponse;
-import com.fitset.domain.user.body.BodyWeightService;
+import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;

@@ -1,12 +1,12 @@
-package com.fitset.api.dto;
+package com.fitset.core.training.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.workout.RoutineLastPerformed;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.RoutineLastPerformed;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

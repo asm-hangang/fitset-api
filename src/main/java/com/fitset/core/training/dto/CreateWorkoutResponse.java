@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.training.dto;
 
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.training.domain.Workout;
 import java.util.UUID;
 
 public record CreateWorkoutResponse(

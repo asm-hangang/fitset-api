@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.notification.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -7,10 +7,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.notification.Notification;
-import com.fitset.domain.notification.NotificationCreatedEvent;
-import com.fitset.domain.notification.NotificationType;
-import com.fitset.domain.notification.push.PushToken;
+import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.notification.domain.NotificationType;
+import com.fitset.core.notification.domain.PushToken;
+import com.fitset.core.notification.event.NotificationCreatedEvent;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.List;
 import java.util.UUID;

@@ -1,8 +1,8 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.app.controller;
 
-import com.fitset.admin.dto.AppConfigResponse;
-import com.fitset.admin.dto.UpdateAppConfigRequest;
-import com.fitset.admin.service.AdminAppConfigService;
+import com.fitset.admin.app.dto.AppConfigResponse;
+import com.fitset.admin.app.dto.UpdateAppConfigRequest;
+import com.fitset.admin.app.service.AdminAppConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

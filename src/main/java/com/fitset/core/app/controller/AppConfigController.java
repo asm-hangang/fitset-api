@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.app.controller;
 
-import com.fitset.api.dto.AppConfigResponse;
-import com.fitset.domain.app.config.AppConfigService;
+import com.fitset.core.app.dto.AppConfigResponse;
+import com.fitset.core.app.service.AppConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

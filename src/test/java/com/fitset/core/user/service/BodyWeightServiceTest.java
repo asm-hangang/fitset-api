@@ -1,4 +1,4 @@
-package com.fitset.domain.user.body;
+package com.fitset.core.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,9 +7,11 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.dto.BodyWeightHistoryListResponse;
-import com.fitset.api.dto.CreateBodyWeightHistoryRequest;
-import com.fitset.api.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.core.user.domain.BodyWeightHistory;
+import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.core.user.repository.BodyWeightHistoryRepository;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

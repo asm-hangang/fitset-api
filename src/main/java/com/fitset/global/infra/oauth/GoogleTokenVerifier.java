@@ -1,6 +1,6 @@
 package com.fitset.global.infra.oauth;
 
-import com.fitset.domain.auth.account.AuthProvider;
+import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.global.error.FitsetInitializationException;
 import com.fitset.global.error.InitializationErrorCode;
 import java.util.Set;

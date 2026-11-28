@@ -1,6 +1,6 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.auth.dto;
 
-import com.fitset.admin.domain.AdminAccount;
+import com.fitset.admin.auth.domain.AdminAccount;
 import java.util.UUID;
 
 public record AdminMeResponse(

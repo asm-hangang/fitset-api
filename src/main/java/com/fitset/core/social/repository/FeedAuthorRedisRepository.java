@@ -1,5 +1,6 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.FeedAuthor;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Collection;

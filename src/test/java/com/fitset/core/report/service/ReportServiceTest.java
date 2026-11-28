@@ -1,4 +1,4 @@
-package com.fitset.domain.report;
+package com.fitset.core.report.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,15 +9,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedSummary;
-import com.fitset.domain.social.feed.FeedSummaryReader;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.report.dto.CreateReportRequest;
+import com.fitset.core.report.event.ReportCreatedEvent;
+import com.fitset.core.report.repository.ReportRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedSummary;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.service.FeedSummaryReader;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;

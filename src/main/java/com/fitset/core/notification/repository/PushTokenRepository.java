@@ -1,5 +1,6 @@
-package com.fitset.domain.notification.push;
+package com.fitset.core.notification.repository;
 
+import com.fitset.core.notification.domain.PushToken;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

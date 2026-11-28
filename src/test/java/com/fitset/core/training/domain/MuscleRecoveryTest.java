@@ -1,4 +1,4 @@
-package com.fitset.domain.training.recovery;
+package com.fitset.core.training.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

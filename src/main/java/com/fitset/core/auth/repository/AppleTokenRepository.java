@@ -1,5 +1,6 @@
-package com.fitset.domain.auth.token;
+package com.fitset.core.auth.repository;
 
+import com.fitset.core.auth.domain.AppleToken;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

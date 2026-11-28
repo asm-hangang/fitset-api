@@ -1,9 +1,9 @@
-package com.fitset.listener;
+package com.fitset.core.social.listener;
 
-import com.fitset.domain.social.feed.FeedCreatedEvent;
-import com.fitset.domain.social.feed.timeline.FeedTimelineService;
-import com.fitset.domain.social.follow.FollowedEvent;
-import com.fitset.domain.social.follow.UnfollowedEvent;
+import com.fitset.core.social.event.FeedCreatedEvent;
+import com.fitset.core.social.event.FollowedEvent;
+import com.fitset.core.social.event.UnfollowedEvent;
+import com.fitset.core.social.service.FeedTimelineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;

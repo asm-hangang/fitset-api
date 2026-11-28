@@ -1,5 +1,6 @@
-package com.fitset.domain.user.option;
+package com.fitset.core.user.repository;
 
+import com.fitset.core.user.domain.UserAvoidedMuscle;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

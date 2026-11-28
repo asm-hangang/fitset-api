@@ -1,12 +1,11 @@
-package com.fitset.domain.notification.push;
+package com.fitset.core.notification.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.notification.Notification;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.follow.Follow;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.user.domain.UserProfile;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;

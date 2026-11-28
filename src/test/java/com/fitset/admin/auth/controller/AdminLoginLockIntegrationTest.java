@@ -1,9 +1,10 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.auth.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fitset.admin.support.AcceptanceTestSupport;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;

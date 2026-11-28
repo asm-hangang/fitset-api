@@ -1,5 +1,7 @@
-package com.fitset.domain.social.comment;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.CommentLikeCounts;
+import com.fitset.core.social.domain.FeedCommentLike;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,7 +14,7 @@ public interface FeedCommentLikeRepository extends JpaRepository<FeedCommentLike
     boolean existsByCommentIdAndUserId(UUID commentId, UUID userId);
 
     @Query("""
-            select new com.fitset.domain.social.comment.CommentLikeCount(l.commentId, count(l))
+            select new com.fitset.core.social.domain.CommentLikeCount(l.commentId, count(l))
             from FeedCommentLike l
             where l.feedId = :feedId
             group by l.commentId""")

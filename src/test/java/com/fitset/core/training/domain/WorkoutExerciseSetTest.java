@@ -1,10 +1,10 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.domain.exercise.ExerciseType;
+import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.math.BigDecimal;

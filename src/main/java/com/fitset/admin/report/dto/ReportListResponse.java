@@ -1,14 +1,14 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.report.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.domain.AdminAccount;
-import com.fitset.domain.report.Report;
-import com.fitset.domain.report.ReportReason;
-import com.fitset.domain.report.ReportStatus;
-import com.fitset.domain.report.ReportTargetType;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.admin.auth.domain.AdminAccount;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

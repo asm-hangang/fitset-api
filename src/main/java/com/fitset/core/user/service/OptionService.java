@@ -1,11 +1,15 @@
-package com.fitset.domain.user.option;
+package com.fitset.core.user.service;
 
-import com.fitset.api.dto.AvoidedMuscleListResponse;
-import com.fitset.api.dto.UpdateAvoidedMusclesRequest;
-import com.fitset.api.dto.UpdateUserSettingRequest;
-import com.fitset.api.dto.UserSettingResponse;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.user.domain.UserAvoidedMuscle;
+import com.fitset.core.user.domain.UserSetting;
+import com.fitset.core.user.dto.AvoidedMuscleListResponse;
+import com.fitset.core.user.dto.UpdateAvoidedMusclesRequest;
+import com.fitset.core.user.dto.UpdateUserSettingRequest;
+import com.fitset.core.user.dto.UserSettingResponse;
+import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
+import com.fitset.core.user.repository.UserSettingRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -1,9 +1,9 @@
-package com.fitset.listener;
+package com.fitset.core.social.listener;
 
-import com.fitset.domain.social.feed.FeedService;
-import com.fitset.domain.training.workout.WorkoutDeletedEvent;
-import com.fitset.domain.training.workout.WorkoutRecordedEvent;
-import com.fitset.domain.training.workout.WorkoutUpdatedEvent;
+import com.fitset.core.social.service.FeedService;
+import com.fitset.core.training.event.WorkoutDeletedEvent;
+import com.fitset.core.training.event.WorkoutRecordedEvent;
+import com.fitset.core.training.event.WorkoutUpdatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

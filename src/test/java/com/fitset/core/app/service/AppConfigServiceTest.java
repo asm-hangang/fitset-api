@@ -1,9 +1,11 @@
-package com.fitset.domain.app.config;
+package com.fitset.core.app.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.dto.AppConfigResponse;
+import com.fitset.core.app.domain.AppConfig;
+import com.fitset.core.app.dto.AppConfigResponse;
+import com.fitset.core.app.repository.AppConfigRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

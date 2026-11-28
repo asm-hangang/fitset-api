@@ -1,14 +1,14 @@
-package com.fitset.api.dto;
+package com.fitset.core.notification.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.notification.Notification;
-import com.fitset.domain.notification.NotificationType;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.FeedSummary;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.notification.domain.NotificationType;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedSummary;
+import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,10 +16,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.api.dto.CreateRoutineResponse;
-import com.fitset.api.dto.RoutineDetailResponse;
-import com.fitset.api.dto.RoutineListResponse;
-import com.fitset.domain.exercise.ExerciseType;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.support.ApiDocumentTestSupport;
+import com.fitset.core.training.dto.CreateRoutineResponse;
+import com.fitset.core.training.dto.RoutineDetailResponse;
+import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;

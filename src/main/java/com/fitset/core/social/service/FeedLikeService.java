@@ -1,11 +1,14 @@
-package com.fitset.domain.social.feed.like;
+package com.fitset.core.social.service;
 
-import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedLike;
+import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.event.FeedLikedEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
+import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FeedLikeRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

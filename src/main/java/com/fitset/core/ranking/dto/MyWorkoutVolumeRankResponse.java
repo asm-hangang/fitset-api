@@ -1,7 +1,7 @@
-package com.fitset.api.dto;
+package com.fitset.core.ranking.dto;
 
-import com.fitset.domain.ranking.RankingStanding;
-import com.fitset.domain.ranking.UserVolume;
+import com.fitset.core.ranking.domain.RankingStanding;
+import com.fitset.core.ranking.domain.UserVolume;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import org.jspecify.annotations.Nullable;

@@ -8,7 +8,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
-import com.fitset.domain.auth.account.SocialIdentity;
+import com.fitset.core.auth.domain.SocialIdentity;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetServerErrorException;
 import com.fitset.global.error.ServerErrorCode;

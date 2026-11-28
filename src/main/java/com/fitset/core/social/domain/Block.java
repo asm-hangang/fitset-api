@@ -1,4 +1,4 @@
-package com.fitset.domain.social.block;
+package com.fitset.core.social.domain;
 
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;

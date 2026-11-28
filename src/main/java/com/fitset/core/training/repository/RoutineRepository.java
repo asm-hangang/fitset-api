@@ -1,5 +1,6 @@
-package com.fitset.domain.training.routine;
+package com.fitset.core.training.repository;
 
+import com.fitset.core.training.domain.Routine;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;

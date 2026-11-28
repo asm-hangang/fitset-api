@@ -1,10 +1,10 @@
-package com.fitset.admin.service;
+package com.fitset.admin.auth.service;
 
-import com.fitset.admin.domain.AdminAccount;
-import com.fitset.admin.dto.AdminLoginRequest;
-import com.fitset.admin.dto.AdminLoginResponse;
-import com.fitset.admin.dto.AdminMeResponse;
-import com.fitset.admin.repository.AdminAccountRepository;
+import com.fitset.admin.auth.domain.AdminAccount;
+import com.fitset.admin.auth.dto.AdminLoginRequest;
+import com.fitset.admin.auth.dto.AdminLoginResponse;
+import com.fitset.admin.auth.dto.AdminMeResponse;
+import com.fitset.admin.auth.repository.AdminAccountRepository;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.security.JwtProvider;
 import java.time.Instant;

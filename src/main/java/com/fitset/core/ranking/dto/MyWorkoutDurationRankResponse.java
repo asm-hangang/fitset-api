@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.ranking.dto;
 
-import com.fitset.domain.ranking.RankingStanding;
+import com.fitset.core.ranking.domain.RankingStanding;
 import org.jspecify.annotations.Nullable;
 
 public record MyWorkoutDurationRankResponse(

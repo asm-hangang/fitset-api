@@ -1,9 +1,9 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.List;
 import java.util.Set;

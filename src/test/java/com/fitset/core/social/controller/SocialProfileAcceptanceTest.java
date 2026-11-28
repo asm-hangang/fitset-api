@@ -1,12 +1,13 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.exercise.Exercise;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;

@@ -1,12 +1,13 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.user.option.UserAvoidedMuscle;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.core.user.domain.UserAvoidedMuscle;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.util.List;
 import java.util.UUID;

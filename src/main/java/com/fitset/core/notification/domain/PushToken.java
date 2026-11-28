@@ -1,4 +1,4 @@
-package com.fitset.domain.notification.push;
+package com.fitset.core.notification.domain;
 
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;

@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.app.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.BDDMockito.given;
@@ -11,7 +11,8 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.api.dto.LatestModelsResponse;
+import com.fitset.core.app.dto.LatestModelsResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.global.infra.mlmodel.Platform;
 import java.time.Instant;
 import java.util.List;

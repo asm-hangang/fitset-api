@@ -1,9 +1,12 @@
-package com.fitset.domain.social.comment;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.domain.exercise.Exercise;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.social.domain.CommentLikeCounts;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedCommentLike;
+import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,4 +1,4 @@
-package com.fitset.domain.report;
+package com.fitset.core.report.domain;
 
 public enum ReportTargetType {
 

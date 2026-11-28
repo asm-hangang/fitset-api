@@ -1,9 +1,9 @@
-package com.fitset.domain.app.config;
+package com.fitset.core.app.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.fixture.appconfig.AppConfigFixture;
+import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.fixture.app.AppConfigFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.auth.controller;
 
-import com.fitset.admin.dto.AccessLogListResponse;
-import com.fitset.admin.service.AdminAccessLogService;
+import com.fitset.admin.auth.dto.AccessLogListResponse;
+import com.fitset.admin.auth.service.AdminAccessLogService;
 import com.fitset.global.common.PageQuery;
 import java.time.LocalDate;
 import java.util.UUID;

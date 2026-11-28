@@ -1,16 +1,20 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.service;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutRepository;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.repository.FeedCardRedisRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.repository.WorkoutRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;

@@ -1,21 +1,21 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.metrics.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.domain.DailyCounts;
-import com.fitset.admin.domain.DailyWorkout;
-import com.fitset.admin.domain.MetricsPeriod;
-import com.fitset.admin.domain.ProfileSegment;
-import com.fitset.admin.domain.ProfileSegments;
-import com.fitset.admin.domain.ProviderCount;
-import com.fitset.admin.domain.SignupFunnel;
-import com.fitset.admin.domain.UserWorkoutStat;
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.admin.metrics.domain.DailyCounts;
+import com.fitset.admin.metrics.domain.DailyWorkout;
+import com.fitset.admin.metrics.domain.MetricsPeriod;
+import com.fitset.admin.metrics.domain.ProfileSegment;
+import com.fitset.admin.metrics.domain.ProfileSegments;
+import com.fitset.admin.metrics.domain.ProviderCount;
+import com.fitset.admin.metrics.domain.SignupFunnel;
+import com.fitset.admin.metrics.domain.UserWorkoutStat;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.domain.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;

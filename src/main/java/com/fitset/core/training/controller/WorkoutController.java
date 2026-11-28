@@ -1,12 +1,12 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
-import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.api.dto.UpdateWorkoutRequest;
-import com.fitset.api.dto.WorkoutDetailResponse;
-import com.fitset.api.dto.WorkoutDetailV2Response;
-import com.fitset.api.dto.WorkoutListResponse;
-import com.fitset.domain.social.feed.detail.WorkoutDetailService;
-import com.fitset.domain.training.workout.WorkoutService;
+import com.fitset.core.social.dto.WorkoutDetailResponse;
+import com.fitset.core.social.dto.WorkoutDetailV2Response;
+import com.fitset.core.social.service.WorkoutDetailService;
+import com.fitset.core.training.dto.CreateWorkoutRequest;
+import com.fitset.core.training.dto.UpdateWorkoutRequest;
+import com.fitset.core.training.dto.WorkoutListResponse;
+import com.fitset.core.training.service.WorkoutService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;

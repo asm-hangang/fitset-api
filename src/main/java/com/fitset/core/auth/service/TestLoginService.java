@@ -1,8 +1,10 @@
-package com.fitset.domain.auth.account;
+package com.fitset.core.auth.service;
 
-import com.fitset.api.dto.TokenResponse;
-import com.fitset.domain.auth.token.AuthToken;
-import com.fitset.domain.auth.token.TokenIssuer;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.AuthToken;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.auth.dto.TokenResponse;
+import com.fitset.core.auth.repository.UserRepository;
 import com.fitset.global.config.TestLoginProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;

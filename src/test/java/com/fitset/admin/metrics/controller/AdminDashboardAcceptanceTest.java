@@ -1,15 +1,16 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.metrics.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.report.ReportTargetType;
+import com.fitset.admin.support.AcceptanceTestSupport;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.report.domain.ReportTargetType;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
+import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserFixture;
-import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;

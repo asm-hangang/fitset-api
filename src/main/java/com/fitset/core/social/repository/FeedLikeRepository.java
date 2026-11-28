@@ -1,8 +1,9 @@
-package com.fitset.domain.social.feed.like;
+package com.fitset.core.social.repository;
 
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedCount;
-import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedCount;
+import com.fitset.core.social.domain.FeedCounts;
+import com.fitset.core.social.domain.FeedLike;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -18,7 +19,7 @@ public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
     long countByFeedId(UUID feedId);
 
     @Query("""
-            select new com.fitset.domain.social.feed.FeedCount(l.feedId, count(l))
+            select new com.fitset.core.social.domain.FeedCount(l.feedId, count(l))
             from FeedLike l
             where l.feedId in :feedIds
             group by l.feedId""")

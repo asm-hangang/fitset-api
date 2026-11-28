@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.auth.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

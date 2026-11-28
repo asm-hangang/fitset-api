@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.exercise.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,13 +11,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.exercise.Difficulty;
-import com.fitset.domain.exercise.EquipmentCategory;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscle;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleRole;
+import com.fitset.admin.support.AcceptanceTestSupport;
+import com.fitset.core.exercise.domain.Difficulty;
+import com.fitset.core.exercise.domain.EquipmentCategory;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;

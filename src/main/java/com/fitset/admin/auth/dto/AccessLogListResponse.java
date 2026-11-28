@@ -1,10 +1,10 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.auth.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.domain.AdminAccessLog;
-import com.fitset.admin.domain.AdminAccount;
+import com.fitset.admin.auth.domain.AdminAccessLog;
+import com.fitset.admin.auth.domain.AdminAccount;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

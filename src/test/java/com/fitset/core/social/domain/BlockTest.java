@@ -1,4 +1,4 @@
-package com.fitset.domain.social.block;
+package com.fitset.core.social.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

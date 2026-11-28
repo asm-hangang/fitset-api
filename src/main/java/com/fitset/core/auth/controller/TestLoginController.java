@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
-import com.fitset.api.dto.TokenResponse;
-import com.fitset.domain.auth.account.TestLoginService;
+import com.fitset.core.auth.dto.TokenResponse;
+import com.fitset.core.auth.service.TestLoginService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;

@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.reaction;
+package com.fitset.core.social.event;
 
 public record FeedReactionCountsFlushedEvent(
         String lockToken

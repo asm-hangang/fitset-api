@@ -1,14 +1,14 @@
-package com.fitset.api.dto;
+package com.fitset.core.social.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.social.feed.FeedAuthor;
-import com.fitset.domain.social.feed.FeedCard;
-import com.fitset.domain.social.feed.reaction.FeedReactionCounts;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.feed.FeedWorkoutCard;
+import com.fitset.core.social.domain.FeedAuthor;
+import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.domain.FeedReactionCounts;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.FeedWorkoutCard;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

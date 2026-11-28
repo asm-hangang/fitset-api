@@ -1,11 +1,13 @@
-package com.fitset.domain.user.profile;
+package com.fitset.core.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.domain.social.follow.Follow;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.UserProfile;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

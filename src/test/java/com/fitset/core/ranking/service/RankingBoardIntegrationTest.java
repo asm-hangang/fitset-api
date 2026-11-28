@@ -1,4 +1,4 @@
-package com.fitset.domain.ranking;
+package com.fitset.core.ranking.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -8,16 +8,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.api.AcceptanceTestSupport;
-import com.fitset.domain.auth.account.AccountService;
-import com.fitset.domain.exercise.EquipmentCategory;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.social.follow.Follow;
+import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.exercise.domain.EquipmentCategory;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.ranking.domain.RankingAudience;
+import com.fitset.core.ranking.domain.RankingBoard;
+import com.fitset.core.ranking.domain.RankingPeriod;
+import com.fitset.core.ranking.domain.RankingStanding;
+import com.fitset.core.ranking.domain.RankingWindow;
+import com.fitset.core.ranking.repository.RankingBoardRedisRepository;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
-import com.fitset.fixture.training.workout.WorkoutFixture;
+import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.time.Duration;
 import java.time.Instant;

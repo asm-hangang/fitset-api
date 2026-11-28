@@ -1,6 +1,6 @@
-package com.fitset.listener;
+package com.fitset.core.training.listener;
 
-import com.fitset.domain.training.workout.WorkoutService;
+import com.fitset.core.training.service.WorkoutService;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

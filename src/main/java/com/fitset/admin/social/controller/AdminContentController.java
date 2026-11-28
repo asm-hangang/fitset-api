@@ -1,9 +1,9 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.social.controller;
 
-import com.fitset.admin.dto.CommentListResponse;
-import com.fitset.admin.dto.FeedDetailResponse;
-import com.fitset.admin.dto.FeedListResponse;
-import com.fitset.admin.service.AdminContentService;
+import com.fitset.admin.social.dto.CommentListResponse;
+import com.fitset.admin.social.dto.FeedDetailResponse;
+import com.fitset.admin.social.dto.FeedListResponse;
+import com.fitset.admin.social.service.AdminContentService;
 import com.fitset.global.common.PageQuery;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

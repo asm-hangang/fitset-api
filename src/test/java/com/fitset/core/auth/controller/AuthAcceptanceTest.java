@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
@@ -8,11 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.auth.account.SocialIdentity;
-import com.fitset.domain.auth.account.SocialUser;
-import com.fitset.domain.auth.consent.ConsentType;
-import com.fitset.domain.auth.consent.UserConsent;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.ConsentType;
+import com.fitset.core.auth.domain.SocialIdentity;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.auth.domain.UserConsent;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.infra.oauth.KakaoTokenVerifier;

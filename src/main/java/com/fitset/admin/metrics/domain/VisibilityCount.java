@@ -1,6 +1,6 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
-import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.core.social.domain.FeedVisibility;
 
 public record VisibilityCount(
         FeedVisibility visibility,

@@ -1,6 +1,6 @@
-package com.fitset.admin.repository;
+package com.fitset.admin.auth.repository;
 
-import com.fitset.admin.domain.AdminAccount;
+import com.fitset.admin.auth.domain.AdminAccount;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.Collection;

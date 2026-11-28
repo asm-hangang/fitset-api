@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -6,7 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.user.body.BodyWeightHistory;
+import com.fitset.core.support.AcceptanceTestSupport;
+import com.fitset.core.user.domain.BodyWeightHistory;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

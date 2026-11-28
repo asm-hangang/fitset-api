@@ -1,5 +1,7 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.repository;
 
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
 import java.util.Collection;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

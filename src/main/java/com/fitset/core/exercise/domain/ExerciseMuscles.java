@@ -1,4 +1,4 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.domain;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 

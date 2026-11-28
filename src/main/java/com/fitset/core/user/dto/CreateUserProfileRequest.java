@@ -1,11 +1,11 @@
-package com.fitset.api.dto;
+package com.fitset.core.user.dto;
 
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.Nickname;
-import com.fitset.domain.user.profile.ProfileImageUrl;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.ProfileImageUrl;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.domain.WorkoutGoal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;

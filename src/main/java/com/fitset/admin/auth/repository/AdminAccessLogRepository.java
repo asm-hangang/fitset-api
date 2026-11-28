@@ -1,6 +1,6 @@
-package com.fitset.admin.repository;
+package com.fitset.admin.auth.repository;
 
-import com.fitset.admin.domain.AdminAccessLog;
+import com.fitset.admin.auth.domain.AdminAccessLog;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

@@ -1,8 +1,8 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.user.controller;
 
-import com.fitset.admin.dto.UserDetailResponse;
-import com.fitset.admin.dto.UserListResponse;
-import com.fitset.admin.service.AdminUserService;
+import com.fitset.admin.user.dto.UserDetailResponse;
+import com.fitset.admin.user.dto.UserListResponse;
+import com.fitset.admin.user.service.AdminUserService;
 import com.fitset.global.common.PageQuery;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -9,7 +9,8 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.api.dto.MuscleRecoveryListResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
+import com.fitset.core.training.dto.MuscleRecoveryListResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

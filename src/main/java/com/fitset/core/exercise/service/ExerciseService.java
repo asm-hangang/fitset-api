@@ -1,9 +1,17 @@
-package com.fitset.domain.exercise;
+package com.fitset.core.exercise.service;
 
-import com.fitset.api.dto.EquipmentListResponse;
-import com.fitset.api.dto.ExerciseDetailResponse;
-import com.fitset.api.dto.ExerciseListResponse;
-import com.fitset.api.dto.MuscleListResponse;
+import com.fitset.core.exercise.domain.EquipmentCategory;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.dto.EquipmentListResponse;
+import com.fitset.core.exercise.dto.ExerciseDetailResponse;
+import com.fitset.core.exercise.dto.ExerciseListResponse;
+import com.fitset.core.exercise.dto.MuscleListResponse;
+import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.global.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;

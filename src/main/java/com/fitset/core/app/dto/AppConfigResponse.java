@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.app.dto;
 
-import com.fitset.domain.app.config.AppConfig;
+import com.fitset.core.app.domain.AppConfig;
 import org.jspecify.annotations.Nullable;
 
 public record AppConfigResponse(

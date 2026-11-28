@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.user.dto;
 
-import com.fitset.domain.user.option.UserAvoidedMuscle;
+import com.fitset.core.user.domain.UserAvoidedMuscle;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Set;

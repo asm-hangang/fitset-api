@@ -1,9 +1,9 @@
-package com.fitset.api.dto;
+package com.fitset.core.report.dto;
 
-import com.fitset.domain.report.Report;
-import com.fitset.domain.report.ReportReason;
-import com.fitset.domain.report.ReportTargetType;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.user.domain.UserProfile;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

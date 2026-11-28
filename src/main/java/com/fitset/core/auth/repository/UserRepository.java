@@ -1,5 +1,7 @@
-package com.fitset.domain.auth.account;
+package com.fitset.core.auth.repository;
 
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.SocialUser;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;

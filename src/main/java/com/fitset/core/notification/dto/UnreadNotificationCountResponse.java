@@ -1,4 +1,4 @@
-package com.fitset.api.dto;
+package com.fitset.core.notification.dto;
 
 public record UnreadNotificationCountResponse(
         long count

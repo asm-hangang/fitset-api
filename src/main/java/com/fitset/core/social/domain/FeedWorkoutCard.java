@@ -1,10 +1,10 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
 import static java.util.Objects.requireNonNull;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.training.domain.Workout;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

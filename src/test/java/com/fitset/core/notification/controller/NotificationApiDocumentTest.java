@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.notification.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.BDDMockito.given;
@@ -14,9 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.api.dto.NotificationListResponse;
-import com.fitset.api.dto.UnreadNotificationCountResponse;
-import com.fitset.domain.notification.NotificationType;
+import com.fitset.core.notification.domain.NotificationType;
+import com.fitset.core.notification.dto.NotificationListResponse;
+import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;

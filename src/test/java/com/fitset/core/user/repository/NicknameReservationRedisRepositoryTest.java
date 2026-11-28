@@ -1,9 +1,10 @@
-package com.fitset.domain.user.profile;
+package com.fitset.core.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fitset.core.user.domain.Nickname;
 import com.fitset.global.config.RedisTestContainerConfig;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

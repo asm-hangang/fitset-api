@@ -1,13 +1,18 @@
-package com.fitset.domain.training.recovery;
+package com.fitset.core.training.service;
 
-import com.fitset.api.dto.MuscleRecoveryListResponse;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.training.workout.WorkoutExerciseSetRepository;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.training.domain.ExerciseLoad;
+import com.fitset.core.training.domain.MuscleFatigue;
+import com.fitset.core.training.domain.MuscleRecovery;
+import com.fitset.core.training.domain.RecoveryCapacity;
+import com.fitset.core.training.domain.RecoveryWindow;
+import com.fitset.core.training.dto.MuscleRecoveryListResponse;
+import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

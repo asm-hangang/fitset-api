@@ -1,5 +1,6 @@
-package com.fitset.domain.user.body;
+package com.fitset.core.user.repository;
 
+import com.fitset.core.user.domain.BodyWeightHistory;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;

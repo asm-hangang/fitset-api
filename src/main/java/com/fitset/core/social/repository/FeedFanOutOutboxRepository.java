@@ -1,5 +1,6 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.FeedFanOutOutbox;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

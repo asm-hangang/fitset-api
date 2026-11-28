@@ -1,4 +1,4 @@
-package com.fitset.domain.auth.consent;
+package com.fitset.core.auth.domain;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;

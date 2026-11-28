@@ -1,5 +1,6 @@
-package com.fitset.domain.notification;
+package com.fitset.core.notification.repository;
 
+import com.fitset.core.notification.domain.Notification;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;

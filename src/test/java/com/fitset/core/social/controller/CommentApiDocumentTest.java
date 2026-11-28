@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,8 +16,9 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.api.dto.CommentListResponse;
-import com.fitset.api.dto.CreateCommentResponse;
+import com.fitset.core.social.dto.CommentListResponse;
+import com.fitset.core.social.dto.CreateCommentResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

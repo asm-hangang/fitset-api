@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.user.dto;
 
-import com.fitset.domain.exercise.MuscleCategory;
+import com.fitset.core.exercise.domain.MuscleCategory;
 import java.util.List;
 import java.util.UUID;
 

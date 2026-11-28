@@ -1,9 +1,9 @@
-package com.fitset.api.dto;
+package com.fitset.core.report.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.report.ReportReason;
-import com.fitset.domain.report.ReportTargetType;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportTargetType;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.util.UUID;

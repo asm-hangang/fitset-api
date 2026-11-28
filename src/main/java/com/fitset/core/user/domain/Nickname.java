@@ -1,4 +1,4 @@
-package com.fitset.domain.user.profile;
+package com.fitset.core.user.domain;
 
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

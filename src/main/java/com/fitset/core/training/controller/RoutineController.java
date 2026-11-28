@@ -1,11 +1,11 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
-import com.fitset.api.dto.CreateRoutineRequest;
-import com.fitset.api.dto.CreateRoutineResponse;
-import com.fitset.api.dto.RoutineDetailResponse;
-import com.fitset.api.dto.RoutineListResponse;
-import com.fitset.api.dto.UpdateRoutineRequest;
-import com.fitset.domain.training.routine.RoutineService;
+import com.fitset.core.training.dto.CreateRoutineRequest;
+import com.fitset.core.training.dto.CreateRoutineResponse;
+import com.fitset.core.training.dto.RoutineDetailResponse;
+import com.fitset.core.training.dto.RoutineListResponse;
+import com.fitset.core.training.dto.UpdateRoutineRequest;
+import com.fitset.core.training.service.RoutineService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;

@@ -1,20 +1,20 @@
-package com.fitset.admin.service;
+package com.fitset.admin.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.dto.UserDetailResponse;
-import com.fitset.admin.dto.UserListResponse;
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.auth.account.SocialUser;
-import com.fitset.domain.auth.account.UserRepository;
-import com.fitset.domain.report.ReportRepository;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.follow.FollowRepository;
-import com.fitset.domain.training.workout.WorkoutRepository;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.admin.user.dto.UserDetailResponse;
+import com.fitset.admin.user.dto.UserListResponse;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.auth.repository.UserRepository;
+import com.fitset.core.report.repository.ReportRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.training.repository.WorkoutRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;

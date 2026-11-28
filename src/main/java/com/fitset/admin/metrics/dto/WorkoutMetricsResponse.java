@@ -1,20 +1,20 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.metrics.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.admin.domain.DailyCounts;
-import com.fitset.admin.domain.DailyWorkout;
-import com.fitset.admin.domain.ExerciseStats;
-import com.fitset.admin.domain.MetricsPeriod;
-import com.fitset.admin.domain.WorkoutDurationCount;
-import com.fitset.admin.domain.WorkoutDurationRange;
-import com.fitset.admin.domain.WorkoutTimeSlot;
-import com.fitset.admin.domain.WorkoutTotal;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
+import com.fitset.admin.metrics.domain.DailyCounts;
+import com.fitset.admin.metrics.domain.DailyWorkout;
+import com.fitset.admin.metrics.domain.ExerciseStats;
+import com.fitset.admin.metrics.domain.MetricsPeriod;
+import com.fitset.admin.metrics.domain.WorkoutDurationCount;
+import com.fitset.admin.metrics.domain.WorkoutDurationRange;
+import com.fitset.admin.metrics.domain.WorkoutTimeSlot;
+import com.fitset.admin.metrics.domain.WorkoutTotal;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.global.infra.media.MediaProperties;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;

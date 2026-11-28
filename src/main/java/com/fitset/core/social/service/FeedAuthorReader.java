@@ -1,8 +1,10 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.social.domain.FeedAuthor;
+import com.fitset.core.social.repository.FeedAuthorRedisRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

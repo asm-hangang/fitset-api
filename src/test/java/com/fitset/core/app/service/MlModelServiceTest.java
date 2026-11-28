@@ -1,4 +1,4 @@
-package com.fitset.domain.app.mlmodel;
+package com.fitset.core.app.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.api.dto.LatestModelsResponse;
+import com.fitset.core.app.dto.LatestModelsResponse;
 import com.fitset.global.infra.mlmodel.LatestModels;
 import com.fitset.global.infra.mlmodel.ModelManifestClient;
 import com.fitset.global.infra.mlmodel.ModelUrlSigner;

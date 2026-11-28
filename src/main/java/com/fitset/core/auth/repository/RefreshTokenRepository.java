@@ -1,5 +1,6 @@
-package com.fitset.domain.auth.token;
+package com.fitset.core.auth.repository;
 
+import com.fitset.core.auth.domain.RefreshToken;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.Optional;

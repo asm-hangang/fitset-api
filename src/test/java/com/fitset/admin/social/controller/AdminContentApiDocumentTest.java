@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.social.controller;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
@@ -14,10 +14,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.admin.dto.CommentListResponse;
-import com.fitset.admin.dto.FeedDetailResponse;
-import com.fitset.admin.dto.FeedListResponse;
-import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.admin.social.dto.CommentListResponse;
+import com.fitset.admin.social.dto.FeedDetailResponse;
+import com.fitset.admin.social.dto.FeedListResponse;
+import com.fitset.admin.support.ApiDocumentTestSupport;
+import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;

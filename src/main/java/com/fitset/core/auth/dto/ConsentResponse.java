@@ -1,8 +1,8 @@
-package com.fitset.api.dto;
+package com.fitset.core.auth.dto;
 
-import com.fitset.domain.app.config.AppConfig;
-import com.fitset.domain.auth.consent.ConsentType;
-import com.fitset.domain.auth.consent.UserConsents;
+import com.fitset.core.app.domain.AppConfig;
+import com.fitset.core.auth.domain.ConsentType;
+import com.fitset.core.auth.domain.UserConsents;
 
 public record ConsentResponse(
         String version,

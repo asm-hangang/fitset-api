@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
 import java.util.Arrays;
 import java.util.List;

@@ -1,19 +1,19 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.social.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.social.comment.CommentLikeCounts;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutExercise;
-import com.fitset.domain.training.workout.WorkoutExerciseSet;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.social.domain.CommentLikeCounts;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
+import com.fitset.core.training.domain.WorkoutExerciseSet;
+import com.fitset.core.user.domain.UserProfile;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

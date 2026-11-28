@@ -1,17 +1,24 @@
-package com.fitset.domain.social.comment;
+package com.fitset.core.social.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.api.dto.CommentListResponse;
-import com.fitset.api.dto.CreateCommentRequest;
-import com.fitset.api.dto.CreateCommentResponse;
-import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.social.domain.CommentLikeCounts;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedCommentLike;
+import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.dto.CommentListResponse;
+import com.fitset.core.social.dto.CreateCommentRequest;
+import com.fitset.core.social.dto.CreateCommentResponse;
+import com.fitset.core.social.event.CommentCreatedEvent;
+import com.fitset.core.social.event.CommentLikedEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
+import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

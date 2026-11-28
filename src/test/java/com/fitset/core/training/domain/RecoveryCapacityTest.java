@@ -1,8 +1,8 @@
-package com.fitset.domain.training.recovery;
+package com.fitset.core.training.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.user.profile.Level;
+import com.fitset.core.user.domain.Level;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

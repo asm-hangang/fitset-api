@@ -1,5 +1,6 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.TimelineEntry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;

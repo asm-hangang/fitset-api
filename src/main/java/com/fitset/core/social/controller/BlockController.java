@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
-import com.fitset.api.dto.BlockListResponse;
-import com.fitset.domain.social.block.BlockService;
+import com.fitset.core.social.dto.BlockListResponse;
+import com.fitset.core.social.service.BlockService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;

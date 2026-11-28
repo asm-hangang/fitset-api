@@ -1,11 +1,13 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.fixture.training.workout.WorkoutFixture;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.support.RepositoryTestSupport;
+import com.fitset.core.training.domain.RoutineLastPerformed;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.fixture.training.WorkoutFixture;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

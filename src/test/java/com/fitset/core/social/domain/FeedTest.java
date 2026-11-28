@@ -1,12 +1,12 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.fixture.social.FeedFixture;
-import com.fitset.fixture.training.workout.WorkoutFixture;
+import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.UUID;

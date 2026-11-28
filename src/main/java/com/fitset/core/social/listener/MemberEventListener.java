@@ -1,6 +1,6 @@
-package com.fitset.listener;
+package com.fitset.core.social.listener;
 
-import com.fitset.domain.social.member.MemberService;
+import com.fitset.core.social.service.MemberService;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

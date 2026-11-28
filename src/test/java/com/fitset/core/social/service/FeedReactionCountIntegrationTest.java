@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.reaction;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -8,9 +8,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.api.AcceptanceTestSupport;
-import com.fitset.domain.auth.account.AccountService;
-import com.fitset.domain.exercise.Exercise;
+import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.social.repository.FeedReactionCountRedisRepository;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;

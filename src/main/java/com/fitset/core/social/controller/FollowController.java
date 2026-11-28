@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
-import com.fitset.api.dto.FollowUserListResponse;
-import com.fitset.domain.social.follow.FollowService;
+import com.fitset.core.social.dto.FollowUserListResponse;
+import com.fitset.core.social.service.FollowService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;

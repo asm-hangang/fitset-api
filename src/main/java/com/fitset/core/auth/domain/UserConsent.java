@@ -1,4 +1,4 @@
-package com.fitset.domain.auth.consent;
+package com.fitset.core.auth.domain;
 
 import com.fitset.global.common.BaseEntity;
 import jakarta.persistence.Column;

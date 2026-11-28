@@ -1,4 +1,4 @@
-package com.fitset.domain.auth.consent;
+package com.fitset.core.auth.domain;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

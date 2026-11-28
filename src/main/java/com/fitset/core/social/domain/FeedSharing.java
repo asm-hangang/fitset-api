@@ -1,6 +1,6 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
-import com.fitset.domain.training.workout.WorkoutShare;
+import com.fitset.core.training.domain.WorkoutShare;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;

@@ -1,11 +1,12 @@
-package com.fitset.domain.notification.push;
+package com.fitset.core.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockingDetails;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import com.fitset.api.AcceptanceTestSupport;
+import com.fitset.core.notification.repository.PushTokenRepository;
+import com.fitset.core.support.AcceptanceTestSupport;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;

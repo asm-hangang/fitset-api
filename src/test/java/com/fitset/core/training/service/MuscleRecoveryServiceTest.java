@@ -1,19 +1,20 @@
-package com.fitset.domain.training.recovery;
+package com.fitset.core.training.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.api.dto.MuscleRecoveryListResponse;
-import com.fitset.domain.exercise.ExerciseMuscle;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.exercise.MuscleRole;
-import com.fitset.domain.training.workout.WorkoutExerciseSetRepository;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.domain.MuscleRole;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.training.domain.ExerciseLoad;
+import com.fitset.core.training.dto.MuscleRecoveryListResponse;
+import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;

@@ -1,11 +1,11 @@
-package com.fitset.api.dto;
+package com.fitset.core.training.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.training.recovery.MuscleRecovery;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.training.domain.MuscleRecovery;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

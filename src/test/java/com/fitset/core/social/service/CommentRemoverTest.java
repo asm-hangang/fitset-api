@@ -1,9 +1,13 @@
-package com.fitset.domain.social.comment;
+package com.fitset.core.social.service;
 
 import static org.mockito.Mockito.inOrder;
 
-import com.fitset.domain.social.feed.reaction.FeedReaction;
-import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.event.CommentDeletingEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

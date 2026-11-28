@@ -1,5 +1,7 @@
-package com.fitset.domain.social.feed.reaction;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.domain.FeedReactionCount;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Collection;

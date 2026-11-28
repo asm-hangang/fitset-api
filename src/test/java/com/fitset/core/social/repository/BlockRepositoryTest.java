@@ -1,9 +1,10 @@
-package com.fitset.domain.social.block;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.social.domain.Block;
+import com.fitset.core.support.RepositoryTestSupport;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,12 +14,13 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.api.dto.CreateUserProfileResponse;
-import com.fitset.api.dto.NicknameAvailabilityResponse;
-import com.fitset.api.dto.UserProfileResponse;
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.core.support.ApiDocumentTestSupport;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.WorkoutGoal;
+import com.fitset.core.user.dto.CreateUserProfileResponse;
+import com.fitset.core.user.dto.NicknameAvailabilityResponse;
+import com.fitset.core.user.dto.UserProfileResponse;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;

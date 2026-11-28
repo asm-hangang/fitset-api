@@ -1,8 +1,9 @@
-package com.fitset.domain.auth.account;
+package com.fitset.core.auth.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fitset.domain.RepositoryTestSupport;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.UUID;

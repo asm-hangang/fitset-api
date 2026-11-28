@@ -1,11 +1,11 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.user.dto;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.auth.account.SocialUser;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

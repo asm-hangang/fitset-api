@@ -1,12 +1,12 @@
-package com.fitset.api;
+package com.fitset.core.ranking.controller;
 
-import com.fitset.api.dto.MyWorkoutDurationRankResponse;
-import com.fitset.api.dto.MyWorkoutVolumeRankResponse;
-import com.fitset.api.dto.WorkoutDurationRankingResponse;
-import com.fitset.api.dto.WorkoutVolumeRankingResponse;
-import com.fitset.domain.ranking.RankingPeriod;
-import com.fitset.domain.ranking.RankingScope;
-import com.fitset.domain.ranking.RankingService;
+import com.fitset.core.ranking.domain.RankingPeriod;
+import com.fitset.core.ranking.domain.RankingScope;
+import com.fitset.core.ranking.dto.MyWorkoutDurationRankResponse;
+import com.fitset.core.ranking.dto.MyWorkoutVolumeRankResponse;
+import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
+import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
+import com.fitset.core.ranking.service.RankingService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;

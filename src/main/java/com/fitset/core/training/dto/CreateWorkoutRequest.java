@@ -1,17 +1,17 @@
-package com.fitset.api.dto;
+package com.fitset.core.training.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.training.workout.HeartRateBar;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutExercise;
-import com.fitset.domain.training.workout.WorkoutHeartRate;
-import com.fitset.domain.training.workout.WorkoutShare;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.training.domain.HeartRateBar;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutExercise;
+import com.fitset.core.training.domain.WorkoutHeartRate;
+import com.fitset.core.training.domain.WorkoutShare;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

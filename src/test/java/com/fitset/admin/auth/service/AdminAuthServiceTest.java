@@ -1,4 +1,4 @@
-package com.fitset.admin.service;
+package com.fitset.admin.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,11 +7,11 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.admin.domain.AdminAccount;
-import com.fitset.admin.dto.AdminLoginRequest;
-import com.fitset.admin.dto.AdminLoginResponse;
-import com.fitset.admin.dto.AdminMeResponse;
-import com.fitset.admin.repository.AdminAccountRepository;
+import com.fitset.admin.auth.domain.AdminAccount;
+import com.fitset.admin.auth.dto.AdminLoginRequest;
+import com.fitset.admin.auth.dto.AdminLoginResponse;
+import com.fitset.admin.auth.dto.AdminMeResponse;
+import com.fitset.admin.auth.repository.AdminAccountRepository;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

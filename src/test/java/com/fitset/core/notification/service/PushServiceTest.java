@@ -1,4 +1,4 @@
-package com.fitset.domain.notification.push;
+package com.fitset.core.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -9,15 +9,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.api.dto.RegisterPushTokenRequest;
-import com.fitset.domain.notification.Notification;
-import com.fitset.domain.social.comment.FeedCommentRepository;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedSummaryReader;
-import com.fitset.domain.social.follow.Follow;
-import com.fitset.domain.user.option.UserSetting;
-import com.fitset.domain.user.option.UserSettingRepository;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.notification.domain.PushToken;
+import com.fitset.core.notification.dto.RegisterPushTokenRequest;
+import com.fitset.core.notification.repository.PushTokenRepository;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.service.FeedSummaryReader;
+import com.fitset.core.user.domain.UserSetting;
+import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.core.user.repository.UserSettingRepository;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.infra.firebase.FcmClient;

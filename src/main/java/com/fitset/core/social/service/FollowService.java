@@ -1,9 +1,13 @@
-package com.fitset.domain.social.follow;
+package com.fitset.core.social.service;
 
-import com.fitset.api.dto.FollowUserListResponse;
-import com.fitset.domain.social.block.BlockRepository;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.UserProfileRepository;
+import com.fitset.core.social.domain.Follow;
+import com.fitset.core.social.dto.FollowUserListResponse;
+import com.fitset.core.social.event.FollowedEvent;
+import com.fitset.core.social.event.UnfollowedEvent;
+import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.UUID;

@@ -1,7 +1,8 @@
-package com.fitset.domain.social.comment;
+package com.fitset.core.social.repository;
 
-import com.fitset.domain.social.feed.FeedCount;
-import com.fitset.domain.social.feed.FeedCounts;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedCount;
+import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.Collection;
@@ -49,14 +50,14 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
     List<FeedComment> findAllByIdIn(Collection<UUID> ids);
 
     @Query("""
-            select new com.fitset.domain.social.feed.FeedCount(c.feedId, count(c))
+            select new com.fitset.core.social.domain.FeedCount(c.feedId, count(c))
             from FeedComment c
             where c.feedId in :feedIds
             group by c.feedId""")
     FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
 
     @Query("""
-            select new com.fitset.domain.social.feed.FeedCount(c.feedId, count(c))
+            select new com.fitset.core.social.domain.FeedCount(c.feedId, count(c))
             from FeedComment c
             where c.userId = :userId
             group by c.feedId""")

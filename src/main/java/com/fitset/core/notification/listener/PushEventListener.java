@@ -1,7 +1,7 @@
-package com.fitset.listener;
+package com.fitset.core.notification.listener;
 
-import com.fitset.domain.notification.NotificationCreatedEvent;
-import com.fitset.domain.notification.push.PushService;
+import com.fitset.core.notification.event.NotificationCreatedEvent;
+import com.fitset.core.notification.service.PushService;
 import com.fitset.global.event.UserLoggedOutEvent;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;

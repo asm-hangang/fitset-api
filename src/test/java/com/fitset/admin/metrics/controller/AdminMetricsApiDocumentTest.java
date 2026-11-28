@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.metrics.controller;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -12,14 +12,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.admin.dto.SocialMetricsResponse;
-import com.fitset.admin.dto.UserMetricsResponse;
-import com.fitset.admin.dto.WorkoutMetricsResponse;
-import com.fitset.domain.auth.account.AuthProvider;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.admin.metrics.dto.SocialMetricsResponse;
+import com.fitset.admin.metrics.dto.UserMetricsResponse;
+import com.fitset.admin.metrics.dto.WorkoutMetricsResponse;
+import com.fitset.admin.support.ApiDocumentTestSupport;
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;

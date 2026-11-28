@@ -1,4 +1,4 @@
-package com.fitset.domain.app.config;
+package com.fitset.core.app.domain;
 
 import com.fitset.global.common.BaseEntity;
 import com.fitset.global.error.ClientErrorCode;

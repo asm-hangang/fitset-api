@@ -1,12 +1,12 @@
-package com.fitset.fixture.training.workout;
+package com.fitset.fixture.training;
 
-import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.training.workout.HeartRateBar;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutHeartRate;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.training.domain.HeartRateBar;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutHeartRate;
+import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.math.BigDecimal;
 import java.time.Instant;

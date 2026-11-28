@@ -1,6 +1,6 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.user.domain.UserProfile;
 import java.util.UUID;
 
 public record FeedAuthor(

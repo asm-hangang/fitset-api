@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -9,11 +9,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.api.AcceptanceTestSupport;
-import com.fitset.domain.auth.account.AccountService;
-import com.fitset.domain.exercise.EquipmentCategory;
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.MuscleCategory;
+import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.exercise.domain.EquipmentCategory;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.social.domain.FeedFanOutOutbox;
+import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
+import com.fitset.core.social.repository.FeedTimelineRedisRepository;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;

@@ -1,8 +1,8 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.WorkoutGoal;
 
 public record ProfileSegment(
         Gender gender,

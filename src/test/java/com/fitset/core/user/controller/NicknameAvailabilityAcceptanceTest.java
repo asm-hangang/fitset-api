@@ -1,9 +1,10 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

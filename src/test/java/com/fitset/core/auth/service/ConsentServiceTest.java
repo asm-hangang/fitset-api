@@ -1,4 +1,4 @@
-package com.fitset.domain.auth.consent;
+package com.fitset.core.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,8 +8,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.api.dto.ConsentResponse;
-import com.fitset.domain.app.config.AppConfigRepository;
+import com.fitset.core.app.repository.AppConfigRepository;
+import com.fitset.core.auth.domain.ConsentType;
+import com.fitset.core.auth.domain.UserConsent;
+import com.fitset.core.auth.domain.UserConsents;
+import com.fitset.core.auth.dto.ConsentResponse;
+import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetErrorResponseException;

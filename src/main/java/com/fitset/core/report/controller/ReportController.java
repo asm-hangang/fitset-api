@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.report.controller;
 
-import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.domain.report.ReportService;
+import com.fitset.core.report.dto.CreateReportRequest;
+import com.fitset.core.report.service.ReportService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;

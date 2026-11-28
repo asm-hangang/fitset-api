@@ -1,14 +1,14 @@
-package com.fitset.api.dto;
+package com.fitset.core.training.dto;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.training.routine.Routine;
-import com.fitset.domain.training.routine.RoutineExercise;
-import com.fitset.domain.training.routine.RoutineSet;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.RoutineExercise;
+import com.fitset.core.training.domain.RoutineSet;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;

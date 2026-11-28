@@ -1,5 +1,7 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.repository;
 
+import com.fitset.core.training.domain.RoutineLastPerformed;
+import com.fitset.core.training.domain.Workout;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.time.Instant;
@@ -33,7 +35,7 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
     List<Instant> findStartedAtByUserId(UUID userId);
 
     @Query("""
-            select new com.fitset.domain.training.workout.RoutineLastPerformed(w.routineId, max(w.startedAt))
+            select new com.fitset.core.training.domain.RoutineLastPerformed(w.routineId, max(w.startedAt))
             from Workout w
             where w.routineId in :routineIds and w.deletedAt is null
             group by w.routineId""")

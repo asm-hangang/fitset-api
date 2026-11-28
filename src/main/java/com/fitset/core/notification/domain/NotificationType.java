@@ -1,6 +1,6 @@
-package com.fitset.domain.notification;
+package com.fitset.core.notification.domain;
 
-import com.fitset.domain.user.option.UserSetting;
+import com.fitset.core.user.domain.UserSetting;
 
 public enum NotificationType {
     FEED_LIKE,

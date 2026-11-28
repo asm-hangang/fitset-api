@@ -1,12 +1,12 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.domain;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.training.workout.Workout;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.training.domain.Workout;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

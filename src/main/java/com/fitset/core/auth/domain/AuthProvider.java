@@ -1,4 +1,4 @@
-package com.fitset.domain.auth.account;
+package com.fitset.core.auth.domain;
 
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

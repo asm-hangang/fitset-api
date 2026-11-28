@@ -1,4 +1,4 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.event;
 
 import java.util.UUID;
 

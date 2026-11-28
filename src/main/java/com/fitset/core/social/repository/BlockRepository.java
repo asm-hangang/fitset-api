@@ -1,5 +1,6 @@
-package com.fitset.domain.social.block;
+package com.fitset.core.social.repository;
 
+import com.fitset.core.social.domain.Block;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.List;

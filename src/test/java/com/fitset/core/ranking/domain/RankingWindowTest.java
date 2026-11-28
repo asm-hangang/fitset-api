@@ -1,4 +1,4 @@
-package com.fitset.domain.ranking;
+package com.fitset.core.ranking.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

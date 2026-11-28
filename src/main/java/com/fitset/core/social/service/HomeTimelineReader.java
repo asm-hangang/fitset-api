@@ -1,10 +1,12 @@
-package com.fitset.domain.social.feed.timeline;
+package com.fitset.core.social.service;
 
-import com.fitset.domain.social.feed.FeedCard;
-import com.fitset.domain.social.feed.FeedCardReader;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.social.follow.FollowRepository;
+import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.HomeTimelinePage;
+import com.fitset.core.social.domain.TimelineEntry;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.repository.FeedTimelineRedisRepository;
+import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.global.common.PageQuery;
 import java.util.List;
 import java.util.Set;

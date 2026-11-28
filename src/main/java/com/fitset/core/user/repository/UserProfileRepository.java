@@ -1,5 +1,7 @@
-package com.fitset.domain.user.profile;
+package com.fitset.core.user.repository;
 
+import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.UserProfile;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import java.util.Collection;

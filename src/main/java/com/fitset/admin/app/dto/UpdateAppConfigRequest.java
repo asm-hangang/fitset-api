@@ -1,4 +1,4 @@
-package com.fitset.admin.dto;
+package com.fitset.admin.app.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import org.jspecify.annotations.Nullable;

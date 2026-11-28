@@ -1,15 +1,16 @@
-package com.fitset.api;
+package com.fitset.core.report.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.report.Report;
-import com.fitset.domain.report.ReportCreatedEvent;
-import com.fitset.domain.report.ReportReason;
-import com.fitset.domain.report.ReportStatus;
-import com.fitset.domain.report.ReportTargetType;
-import com.fitset.domain.social.comment.FeedComment;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.report.event.ReportCreatedEvent;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;

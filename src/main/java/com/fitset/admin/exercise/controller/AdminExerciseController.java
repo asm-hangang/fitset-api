@@ -1,13 +1,13 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.exercise.controller;
 
-import com.fitset.admin.dto.EquipmentListResponse;
-import com.fitset.admin.dto.ExerciseDetailResponse;
-import com.fitset.admin.dto.ExerciseListResponse;
-import com.fitset.admin.dto.MuscleListResponse;
-import com.fitset.admin.dto.UpdateEquipmentRequest;
-import com.fitset.admin.dto.UpdateExerciseRequest;
-import com.fitset.admin.dto.UpdateMuscleRequest;
-import com.fitset.admin.service.AdminExerciseService;
+import com.fitset.admin.exercise.dto.EquipmentListResponse;
+import com.fitset.admin.exercise.dto.ExerciseDetailResponse;
+import com.fitset.admin.exercise.dto.ExerciseListResponse;
+import com.fitset.admin.exercise.dto.MuscleListResponse;
+import com.fitset.admin.exercise.dto.UpdateEquipmentRequest;
+import com.fitset.admin.exercise.dto.UpdateExerciseRequest;
+import com.fitset.admin.exercise.dto.UpdateMuscleRequest;
+import com.fitset.admin.exercise.service.AdminExerciseService;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.UUID;

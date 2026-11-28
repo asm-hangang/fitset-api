@@ -1,4 +1,4 @@
-package com.fitset.domain.user.profile;
+package com.fitset.core.user.event;
 
 import java.util.UUID;
 

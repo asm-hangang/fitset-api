@@ -1,8 +1,10 @@
-package com.fitset.domain.user.body;
+package com.fitset.core.user.service;
 
-import com.fitset.api.dto.BodyWeightHistoryListResponse;
-import com.fitset.api.dto.CreateBodyWeightHistoryRequest;
-import com.fitset.api.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.core.user.domain.BodyWeightHistory;
+import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryRequest;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.core.user.repository.BodyWeightHistoryRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

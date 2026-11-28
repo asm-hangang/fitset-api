@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;

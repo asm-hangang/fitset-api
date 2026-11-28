@@ -1,18 +1,18 @@
-package com.fitset.admin.service;
+package com.fitset.admin.metrics.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.admin.domain.DailyCount;
-import com.fitset.admin.domain.DailyWorkout;
-import com.fitset.admin.domain.MetricsPeriod;
-import com.fitset.admin.dto.DashboardResponse;
-import com.fitset.admin.repository.AdminStatsRepository;
-import com.fitset.domain.auth.account.UserRepository;
-import com.fitset.domain.report.ReportRepository;
-import com.fitset.domain.social.feed.FeedRepository;
-import com.fitset.domain.training.workout.WorkoutRepository;
+import com.fitset.admin.metrics.domain.DailyCount;
+import com.fitset.admin.metrics.domain.DailyWorkout;
+import com.fitset.admin.metrics.domain.MetricsPeriod;
+import com.fitset.admin.metrics.dto.DashboardResponse;
+import com.fitset.admin.metrics.repository.AdminStatsRepository;
+import com.fitset.core.auth.repository.UserRepository;
+import com.fitset.core.report.repository.ReportRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.training.repository.WorkoutRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;

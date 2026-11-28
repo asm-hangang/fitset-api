@@ -1,7 +1,7 @@
-package com.fitset.api.dto;
+package com.fitset.core.social.dto;
 
-import com.fitset.domain.training.workout.WeeklyStreak;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.training.domain.WeeklyStreak;
+import com.fitset.core.user.domain.UserProfile;
 import java.util.UUID;
 
 public record SocialProfileResponse(

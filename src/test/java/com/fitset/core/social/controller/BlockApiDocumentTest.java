@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.api.dto.BlockListResponse;
+import com.fitset.core.social.dto.BlockListResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;

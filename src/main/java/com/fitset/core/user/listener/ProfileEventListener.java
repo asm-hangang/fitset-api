@@ -1,7 +1,7 @@
-package com.fitset.listener;
+package com.fitset.core.user.listener;
 
-import com.fitset.domain.user.profile.ProfileService;
-import com.fitset.domain.user.profile.UserProfileCreatedEvent;
+import com.fitset.core.user.event.UserProfileCreatedEvent;
+import com.fitset.core.user.service.ProfileService;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

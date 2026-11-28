@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.event;
 
 import java.util.Collection;
 import java.util.List;

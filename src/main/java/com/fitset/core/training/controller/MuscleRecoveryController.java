@@ -1,7 +1,7 @@
-package com.fitset.api;
+package com.fitset.core.training.controller;
 
-import com.fitset.api.dto.MuscleRecoveryListResponse;
-import com.fitset.domain.training.recovery.MuscleRecoveryService;
+import com.fitset.core.training.dto.MuscleRecoveryListResponse;
+import com.fitset.core.training.service.MuscleRecoveryService;
 import com.fitset.global.security.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

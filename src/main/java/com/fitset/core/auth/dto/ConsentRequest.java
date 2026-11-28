@@ -1,6 +1,6 @@
-package com.fitset.api.dto;
+package com.fitset.core.auth.dto;
 
-import com.fitset.domain.auth.consent.UserConsents;
+import com.fitset.core.auth.domain.UserConsents;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;

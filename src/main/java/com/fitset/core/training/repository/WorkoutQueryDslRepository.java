@@ -1,7 +1,9 @@
-package com.fitset.domain.training.workout;
+package com.fitset.core.training.repository;
 
-import static com.fitset.domain.training.workout.QWorkout.workout;
+import static com.fitset.core.training.domain.QWorkout.workout;
 
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutMonth;
 import com.fitset.global.common.PageQuery;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;

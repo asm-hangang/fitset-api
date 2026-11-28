@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.metrics.controller;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
@@ -13,7 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ResourceDocumentation;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.admin.dto.AppMetricsResponse;
+import com.fitset.admin.metrics.dto.AppMetricsResponse;
+import com.fitset.admin.support.ApiDocumentTestSupport;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;

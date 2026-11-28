@@ -1,6 +1,6 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.metrics.domain;
 
-import com.fitset.domain.auth.account.AuthProvider;
+import com.fitset.core.auth.domain.AuthProvider;
 
 public record ProviderCount(
         AuthProvider provider,

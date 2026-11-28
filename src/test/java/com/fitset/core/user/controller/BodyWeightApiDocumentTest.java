@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.user.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,8 +14,9 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.api.dto.BodyWeightHistoryListResponse;
-import com.fitset.api.dto.CreateBodyWeightHistoryResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
+import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
+import com.fitset.core.user.dto.CreateBodyWeightHistoryResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

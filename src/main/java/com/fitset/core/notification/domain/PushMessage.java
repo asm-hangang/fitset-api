@@ -1,10 +1,9 @@
-package com.fitset.domain.notification.push;
+package com.fitset.core.notification.domain;
 
 import static java.util.Objects.requireNonNull;
 
-import com.fitset.domain.notification.Notification;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.user.profile.UserProfile;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.user.domain.UserProfile;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

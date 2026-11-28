@@ -1,7 +1,10 @@
-package com.fitset.domain.ranking;
+package com.fitset.core.ranking.repository;
 
-import static com.fitset.domain.training.workout.QWorkout.workout;
+import static com.fitset.core.training.domain.QWorkout.workout;
 
+import com.fitset.core.ranking.domain.RankingAudience;
+import com.fitset.core.ranking.domain.RankingWindow;
+import com.fitset.core.ranking.domain.UserDuration;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.common.PaginationResponse;
 import com.querydsl.core.Tuple;

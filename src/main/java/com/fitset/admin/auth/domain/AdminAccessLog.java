@@ -1,4 +1,4 @@
-package com.fitset.admin.domain;
+package com.fitset.admin.auth.domain;
 
 import com.fitset.global.common.BaseEntity;
 import jakarta.persistence.Column;

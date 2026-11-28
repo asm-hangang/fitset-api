@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.social.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.BDDMockito.given;
@@ -16,9 +16,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.epages.restdocs.apispec.ParameterDescriptorWithType;
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
-import com.fitset.api.dto.FeedDetailResponse;
-import com.fitset.api.dto.FeedListResponse;
-import com.fitset.domain.social.feed.FeedVisibility;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.dto.FeedDetailResponse;
+import com.fitset.core.social.dto.FeedListResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;

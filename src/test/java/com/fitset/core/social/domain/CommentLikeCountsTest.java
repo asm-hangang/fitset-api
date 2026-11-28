@@ -1,4 +1,4 @@
-package com.fitset.domain.social.comment;
+package com.fitset.core.social.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

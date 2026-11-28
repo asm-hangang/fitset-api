@@ -1,8 +1,8 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
-import com.fitset.api.dto.TokenRefreshRequest;
-import com.fitset.api.dto.TokenResponse;
-import com.fitset.domain.auth.token.TokenService;
+import com.fitset.core.auth.dto.TokenRefreshRequest;
+import com.fitset.core.auth.dto.TokenResponse;
+import com.fitset.core.auth.service.TokenService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;

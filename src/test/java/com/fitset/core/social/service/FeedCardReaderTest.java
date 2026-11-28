@@ -1,4 +1,4 @@
-package com.fitset.domain.social.feed;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,13 +6,17 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.domain.exercise.ExerciseMuscle;
-import com.fitset.domain.exercise.ExerciseMuscleRepository;
-import com.fitset.domain.exercise.ExerciseMuscles;
-import com.fitset.domain.exercise.MuscleCategoryRepository;
-import com.fitset.domain.exercise.MuscleRole;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutRepository;
+import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleRole;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedCard;
+import com.fitset.core.social.repository.FeedCardRedisRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.social.FeedFixture;
 import java.util.List;

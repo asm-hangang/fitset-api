@@ -1,4 +1,4 @@
-package com.fitset.admin.controller;
+package com.fitset.admin.report.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -6,13 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.domain.report.Report;
-import com.fitset.domain.report.ReportStatus;
-import com.fitset.domain.report.ReportTargetType;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.comment.FeedCommentLike;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.like.FeedLike;
+import com.fitset.admin.support.AcceptanceTestSupport;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedCommentLike;
+import com.fitset.core.social.domain.FeedLike;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;

@@ -1,7 +1,9 @@
-package com.fitset.domain.social.feed.reaction;
+package com.fitset.core.social.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.domain.FeedReactionCount;
 import com.fitset.global.config.RedisTestContainerConfig;
 import java.util.List;
 import java.util.UUID;

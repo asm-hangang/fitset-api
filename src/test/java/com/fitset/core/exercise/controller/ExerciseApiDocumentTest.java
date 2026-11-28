@@ -1,4 +1,4 @@
-package com.fitset.api;
+package com.fitset.core.exercise.controller;
 
 import static com.epages.restdocs.apispec.ResourceDocumentation.parameterWithName;
 import static org.mockito.BDDMockito.given;
@@ -11,12 +11,13 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
-import com.fitset.api.dto.EquipmentListResponse;
-import com.fitset.api.dto.ExerciseDetailResponse;
-import com.fitset.api.dto.ExerciseListResponse;
-import com.fitset.api.dto.MuscleListResponse;
-import com.fitset.domain.exercise.Difficulty;
-import com.fitset.domain.exercise.ExerciseType;
+import com.fitset.core.exercise.domain.Difficulty;
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.exercise.dto.EquipmentListResponse;
+import com.fitset.core.exercise.dto.ExerciseDetailResponse;
+import com.fitset.core.exercise.dto.ExerciseListResponse;
+import com.fitset.core.exercise.dto.MuscleListResponse;
+import com.fitset.core.support.ApiDocumentTestSupport;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

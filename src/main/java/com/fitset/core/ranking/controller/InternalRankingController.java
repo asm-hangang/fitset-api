@@ -1,6 +1,6 @@
-package com.fitset.api;
+package com.fitset.core.ranking.controller;
 
-import com.fitset.domain.ranking.RankingService;
+import com.fitset.core.ranking.service.RankingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PutMapping;

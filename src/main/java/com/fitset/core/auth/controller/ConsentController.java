@@ -1,8 +1,8 @@
-package com.fitset.api;
+package com.fitset.core.auth.controller;
 
-import com.fitset.api.dto.ConsentRequest;
-import com.fitset.api.dto.ConsentResponse;
-import com.fitset.domain.auth.consent.ConsentService;
+import com.fitset.core.auth.dto.ConsentRequest;
+import com.fitset.core.auth.dto.ConsentResponse;
+import com.fitset.core.auth.service.ConsentService;
 import com.fitset.global.security.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
