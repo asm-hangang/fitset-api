@@ -5,19 +5,12 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.domain.exercise.Exercise;
-import com.fitset.domain.exercise.ExerciseMuscles;
 import com.fitset.domain.exercise.ExerciseType;
-import com.fitset.domain.exercise.MuscleCategory;
-import com.fitset.domain.social.comment.CommentLikeCounts;
-import com.fitset.domain.social.comment.FeedComment;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.training.workout.HeartRateBar;
 import com.fitset.domain.training.workout.Workout;
 import com.fitset.domain.training.workout.WorkoutExercise;
 import com.fitset.domain.training.workout.WorkoutExerciseSet;
 import com.fitset.domain.training.workout.WorkoutHeartRate;
-import com.fitset.domain.user.profile.UserProfile;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -36,7 +29,7 @@ public record WorkoutDetailResponse(
         @Nullable Integer calories,
         List<ExerciseResponse> exercises,
         @Nullable HeartRateResponse heartRate,
-        @Nullable FeedResponse feed
+        @Nullable UUID feedId
 ) {
 
     public record ExerciseResponse(
@@ -75,125 +68,13 @@ public record WorkoutDetailResponse(
     ) {
     }
 
-    public record FeedResponse(
-            UUID id,
-            AuthorResponse author,
-            String title,
-            @Nullable String content,
-            FeedVisibility visibility,
-            boolean hideWeight,
-            boolean hideHeartRate,
-            List<MuscleResponse> primaryMuscles,
-            List<MuscleResponse> secondaryMuscles,
-            long likeCount,
-            boolean likedByMe,
-            List<CommentResponse> comments,
-            Instant createdAt
-    ) {
-
-        public static FeedResponse of(
-                Feed feed,
-                Workout workout,
-                ExerciseMuscles exerciseMuscles,
-                List<MuscleCategory> muscles,
-                List<FeedComment> comments,
-                List<UserProfile> participants,
-                long likeCount,
-                boolean likedByMe,
-                CommentLikeCounts commentLikeCounts,
-                List<UUID> likedCommentIds
-        ) {
-            Map<UUID, UserProfile> profileByUserId = participants.stream()
-                    .collect(toMap(UserProfile::getUserId, identity()));
-            Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
-            Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
-            UserProfile author = requireNonNull(profileByUserId.get(feed.getUserId()));
-
-            return new FeedResponse(
-                    feed.getId(),
-                    AuthorResponse.from(author),
-                    workout.title(exerciseMuscles, muscles),
-                    feed.getContent(),
-                    feed.getSharing().getVisibility(),
-                    feed.getSharing().isHideWeight(),
-                    feed.getSharing().isHideHeartRate(),
-                    toMuscles(workout.primaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                    toMuscles(workout.secondaryMuscles(exerciseMuscles, muscles), activationByMuscleId),
-                    likeCount,
-                    likedByMe,
-                    comments.stream()
-                            .map(comment -> toComment(
-                                    comment,
-                                    requireNonNull(profileByUserId.get(comment.getUserId())),
-                                    commentLikeCounts.countOf(comment.getId()),
-                                    likedCommentIdSet.contains(comment.getId())))
-                            .toList(),
-                    feed.getCreatedAt());
-        }
-
-        private static List<MuscleResponse> toMuscles(
-                List<MuscleCategory> muscles,
-                Map<UUID, Integer> activationByMuscleId
-        ) {
-            return muscles.stream()
-                    .map(muscle -> new MuscleResponse(
-                            muscle.getId(),
-                            muscle.getName(),
-                            requireNonNull(activationByMuscleId.get(muscle.getId()))))
-                    .toList();
-        }
-
-        private static CommentResponse toComment(
-                FeedComment comment,
-                UserProfile commenter,
-                long likeCount,
-                boolean likedByMe
-        ) {
-            return new CommentResponse(
-                    comment.getId(),
-                    AuthorResponse.from(commenter),
-                    comment.getContent(),
-                    likeCount,
-                    likedByMe,
-                    comment.getCreatedAt());
-        }
-    }
-
-    public record AuthorResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl
-    ) {
-
-        public static AuthorResponse from(UserProfile profile) {
-            return new AuthorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
-        }
-    }
-
-    public record MuscleResponse(
-            UUID muscleId,
-            String name,
-            int activation
-    ) {
-    }
-
-    public record CommentResponse(
-            UUID id,
-            AuthorResponse author,
-            String content,
-            long likeCount,
-            boolean likedByMe,
-            Instant createdAt
-    ) {
-    }
-
     public static WorkoutDetailResponse of(
             Workout workout,
             List<Exercise> exercises,
             List<UUID> personalRecordIds,
             @Nullable BigDecimal bodyWeight,
             @Nullable WorkoutHeartRate heartRate,
-            @Nullable FeedResponse feed,
+            @Nullable UUID feedId,
             boolean weightHidden,
             UUID viewerId
     ) {
@@ -216,7 +97,7 @@ public record WorkoutDetailResponse(
                                 weightHidden))
                         .toList(),
                 heartRate == null ? null : toHeartRate(heartRate, viewerId),
-                feed);
+                feedId);
     }
 
     private static ExerciseResponse toExercise(

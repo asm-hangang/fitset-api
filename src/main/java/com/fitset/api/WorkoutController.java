@@ -3,9 +3,10 @@ package com.fitset.api;
 import com.fitset.api.dto.CreateWorkoutRequest;
 import com.fitset.api.dto.UpdateWorkoutRequest;
 import com.fitset.api.dto.WorkoutDetailResponse;
-import com.fitset.api.dto.WorkoutDetailV2Response;
 import com.fitset.api.dto.WorkoutListResponse;
+import com.fitset.api.legacy.LegacyWorkoutDetailResponse;
 import com.fitset.domain.social.feed.detail.WorkoutDetailService;
+import com.fitset.domain.social.feed.detail.legacy.LegacyWorkoutDetailService;
 import com.fitset.domain.training.workout.WorkoutService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.LoginUser;
@@ -34,6 +35,7 @@ public class WorkoutController {
 
     private final WorkoutService workoutService;
     private final WorkoutDetailService workoutDetailService;
+    private final LegacyWorkoutDetailService legacyWorkoutDetailService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts")
@@ -49,7 +51,7 @@ public class WorkoutController {
     }
 
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v1/workouts/{workoutId}")
+    @GetMapping("/api/v2/workouts/{workoutId}")
     public WorkoutDetailResponse getWorkout(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId
@@ -57,25 +59,16 @@ public class WorkoutController {
         return workoutDetailService.getWorkout(loginUserId, workoutId);
     }
 
-    @ResponseStatus(HttpStatus.OK)
-    @GetMapping("/api/v2/workouts/{workoutId}")
-    public WorkoutDetailV2Response getWorkoutV2(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID workoutId
-    ) {
-        return workoutDetailService.getWorkoutV2(loginUserId, workoutId);
-    }
-
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/workouts")
-    public WorkoutDetailResponse createWorkout(
+    public LegacyWorkoutDetailResponse createWorkout(
             @LoginUser UUID loginUserId,
             @Valid @RequestBody CreateWorkoutRequest request
     ) {
         UUID workoutId = workoutService.createWorkout(loginUserId, request).workoutId();
 
-        return workoutDetailService.getWorkout(loginUserId, workoutId);
+        return legacyWorkoutDetailService.getWorkout(loginUserId, workoutId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
