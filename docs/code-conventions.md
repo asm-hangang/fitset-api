@@ -118,6 +118,7 @@ core/training/
 
 - **코드 모양은 Palantir Java Format 이 맞춘다.** Spotless 가 [palantir-java-format](https://github.com/palantir/palantir-java-format) 으로 줄바꿈·줄 길이(120자)·들여쓰기를 맞추고, import 순서(static import 한 묶음 → 나머지 알파벳 한 묶음)·안 쓰는 import·공백도 함께 정리한다. 커밋 전에 `./gradlew spotlessApply` 를 돌리고, CI 가 `spotlessCheck` 로 막는다.
 - **포매터가 만든 모양을 손으로 고치지 않는다.** 고쳐도 다음 `spotlessApply` 가 되돌리고, 손으로 맞춘 모양은 `spotlessCheck` 를 통과하지 못한다. 줄바꿈·괄호 위치·record 컴포넌트 배치는 리뷰에서 지적하지 않는다.
+- **전체를 다시 포매팅한 커밋은 `.git-blame-ignore-revs` 에 적는다.** `git blame` 이 그 커밋을 건너뛰어 줄마다 실제로 코드를 쓴 커밋을 보여 준다. GitHub 은 이 파일을 자동으로 읽고, 로컬은 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 를 한 번 설정한다.
 
 ---
 
