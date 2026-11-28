@@ -1,7 +1,5 @@
 package com.fitset.global.infra.slack;
 
-import com.fitset.core.report.infra.SlackReportNotifier;
-import com.fitset.core.user.infra.SlackSignupNotifier;
 import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -10,7 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-@Import({SlackErrorNotifier.class, SlackReportNotifier.class, SlackSignupNotifier.class})
+@Import({SlackWebhookClient.class, SlackErrorNotifier.class})
 @EnableConfigurationProperties(SlackProperties.class)
 @Configuration(proxyBeanMethods = false)
 public class SlackClientConfig {
