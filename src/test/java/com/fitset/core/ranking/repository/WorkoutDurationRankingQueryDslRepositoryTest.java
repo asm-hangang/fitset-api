@@ -10,7 +10,6 @@ import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Slice;
 
 @DisplayName("운동 시간 랭킹 리포지토리")
 class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport {
@@ -55,7 +55,7 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
         workoutRepository.save(WorkoutFixture.bodyweightWorkoutEntity(userId, pullUp, start, start.plusSeconds(3900)));
     }
 
-    private PaginationResponse<UserDuration> findPage(RankingAudience audience, int page, int limit) {
+    private Slice<UserDuration> findPage(RankingAudience audience, int page, int limit) {
         return workoutDurationRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, audience, PageQuery.of(page, limit));
     }
 
@@ -70,7 +70,7 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             saveBodyweightWorkout(LATER_ID, "2026-07-02T09:00:00Z");
 
-            assertThat(findPage(RankingAudience.everyone(), 0, 20).items())
+            assertThat(findPage(RankingAudience.everyone(), 0, 20).getContent())
                     .containsExactly(new UserDuration(LATER_ID, ONE_WORKOUT_SECONDS * 2), new UserDuration(EARLIER_ID, ONE_WORKOUT_SECONDS));
         }
 
@@ -80,7 +80,7 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(findPage(RankingAudience.everyone(), 0, 20).items())
+            assertThat(findPage(RankingAudience.everyone(), 0, 20).getContent())
                     .extracting(UserDuration::userId)
                     .containsExactly(EARLIER_ID, LATER_ID);
         }
@@ -92,7 +92,7 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(EARLIER_ID, "2026-06-28T14:59:00Z");
             workoutRepository.getByIdAndDeletedAtIsNull(saveWorkout(LATER_ID, "2026-06-30T09:00:00Z")).delete();
 
-            assertThat(findPage(RankingAudience.everyone(), 0, 20).items()).isEmpty();
+            assertThat(findPage(RankingAudience.everyone(), 0, 20).getContent()).isEmpty();
         }
 
         @Test
@@ -101,13 +101,13 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
 
-            PaginationResponse<UserDuration> first = findPage(RankingAudience.everyone(), 0, 1);
-            PaginationResponse<UserDuration> second = findPage(RankingAudience.everyone(), 1, 1);
+            Slice<UserDuration> first = findPage(RankingAudience.everyone(), 0, 1);
+            Slice<UserDuration> second = findPage(RankingAudience.everyone(), 1, 1);
 
             assertThat(first.hasNext()).isTrue();
-            assertThat(first.items()).extracting(UserDuration::userId).containsExactly(EARLIER_ID);
+            assertThat(first.getContent()).extracting(UserDuration::userId).containsExactly(EARLIER_ID);
             assertThat(second.hasNext()).isFalse();
-            assertThat(second.items()).extracting(UserDuration::userId).containsExactly(LATER_ID);
+            assertThat(second.getContent()).extracting(UserDuration::userId).containsExactly(LATER_ID);
         }
     }
 
@@ -122,7 +122,7 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             RankingAudience audience = RankingAudience.followingOf(LATER_ID, List.of());
 
-            assertThat(findPage(audience, 0, 20).items()).extracting(UserDuration::userId).containsExactly(LATER_ID);
+            assertThat(findPage(audience, 0, 20).getContent()).extracting(UserDuration::userId).containsExactly(LATER_ID);
             assertThat(workoutDurationRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience)).isEqualTo(1);
         }
     }

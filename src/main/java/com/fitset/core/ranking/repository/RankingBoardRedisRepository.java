@@ -6,7 +6,6 @@ import com.fitset.core.ranking.domain.RankingEntry;
 import com.fitset.core.ranking.domain.RankingStanding;
 import com.fitset.core.ranking.domain.RankingWindow;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
@@ -21,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
 import org.springframework.stereotype.Repository;
@@ -34,7 +35,7 @@ public class RankingBoardRedisRepository {
 
     private final StringRedisTemplate redisTemplate;
 
-    public Optional<PaginationResponse<RankingEntry>> findPage(
+    public Optional<Slice<RankingEntry>> findPage(
             RankingBoard board,
             RankingWindow window,
             RankingAudience audience,
@@ -135,9 +136,10 @@ public class RankingBoardRedisRepository {
                 .toList();
     }
 
-    private static PaginationResponse<RankingEntry> toPage(List<RankingEntry> entries, PageQuery pageQuery) {
-        return new PaginationResponse<>(
+    private static Slice<RankingEntry> toPage(List<RankingEntry> entries, PageQuery pageQuery) {
+        return new SliceImpl<>(
                 entries.stream().limit(pageQuery.limit()).toList(),
+                pageQuery.toPageRequest(),
                 entries.size() > pageQuery.limit());
     }
 

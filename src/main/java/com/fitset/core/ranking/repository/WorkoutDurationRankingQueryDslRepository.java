@@ -6,7 +6,6 @@ import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingWindow;
 import com.fitset.core.ranking.domain.UserDuration;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
@@ -15,6 +14,8 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -25,7 +26,7 @@ public class WorkoutDurationRankingQueryDslRepository {
 
     private final JPAQueryFactory queryFactory;
 
-    public PaginationResponse<UserDuration> findPage(
+    public Slice<UserDuration> findPage(
             RankingWindow window,
             RankingAudience audience,
             PageQuery pageQuery
@@ -40,8 +41,9 @@ public class WorkoutDurationRankingQueryDslRepository {
                 .limit(pageQuery.limit() + 1L)
                 .fetch();
 
-        return new PaginationResponse<>(
+        return new SliceImpl<>(
                 rows.stream().limit(pageQuery.limit()).map(this::toUserDuration).toList(),
+                pageQuery.toPageRequest(),
                 rows.size() > pageQuery.limit());
     }
 
@@ -57,7 +59,7 @@ public class WorkoutDurationRankingQueryDslRepository {
                 .toList();
     }
 
-    public Long findDurationOwnedBy(UUID userId, RankingWindow window) {
+    public @Nullable Long findDurationOwnedBy(UUID userId, RankingWindow window) {
         return queryFactory
                 .select(DURATION)
                 .from(workout)

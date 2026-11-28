@@ -6,7 +6,6 @@ import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingWindow;
 import com.fitset.core.ranking.domain.UserVolume;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
@@ -16,6 +15,8 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -27,7 +28,7 @@ public class WorkoutVolumeRankingQueryDslRepository {
 
     private final JPAQueryFactory queryFactory;
 
-    public PaginationResponse<UserVolume> findPage(
+    public Slice<UserVolume> findPage(
             RankingWindow window,
             RankingAudience audience,
             PageQuery pageQuery
@@ -38,12 +39,13 @@ public class WorkoutVolumeRankingQueryDslRepository {
                 .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
                 .groupBy(workout.userId)
                 .orderBy(VOLUME.desc(), workout.userId.asc())
-                .offset((long) pageQuery.page() * pageQuery.limit())
+                .offset(pageQuery.offset())
                 .limit(pageQuery.limit() + 1L)
                 .fetch();
 
-        return new PaginationResponse<>(
+        return new SliceImpl<>(
                 rows.stream().limit(pageQuery.limit()).map(this::toUserVolume).toList(),
+                pageQuery.toPageRequest(),
                 rows.size() > pageQuery.limit());
     }
 
@@ -59,7 +61,7 @@ public class WorkoutVolumeRankingQueryDslRepository {
                 .toList();
     }
 
-    public BigDecimal findVolumeOwnedBy(UUID userId, RankingWindow window) {
+    public @Nullable BigDecimal findVolumeOwnedBy(UUID userId, RankingWindow window) {
         return queryFactory
                 .select(VOLUME)
                 .from(workout)

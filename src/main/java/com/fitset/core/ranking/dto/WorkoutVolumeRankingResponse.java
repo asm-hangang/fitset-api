@@ -6,13 +6,13 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.core.ranking.domain.UserVolume;
 import com.fitset.core.user.domain.UserProfile;
-import com.fitset.global.common.PaginationResponse;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.springframework.data.domain.Slice;
 
 public record WorkoutVolumeRankingResponse(
         List<UserResponse> items,
@@ -31,19 +31,19 @@ public record WorkoutVolumeRankingResponse(
     }
 
     public static WorkoutVolumeRankingResponse of(
-            PaginationResponse<UserVolume> volumes,
+            Slice<UserVolume> volumes,
             List<UserProfile> profiles,
             int firstRank
     ) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new WorkoutVolumeRankingResponse(
-                IntStream.range(0, volumes.items().size())
-                        .filter(index -> profileByUserId.containsKey(volumes.items().get(index).userId()))
+                IntStream.range(0, volumes.getContent().size())
+                        .filter(index -> profileByUserId.containsKey(volumes.getContent().get(index).userId()))
                         .mapToObj(index -> toUser(
                                 firstRank + index,
-                                requireNonNull(profileByUserId.get(volumes.items().get(index).userId())),
-                                volumes.items().get(index).volume()))
+                                requireNonNull(profileByUserId.get(volumes.getContent().get(index).userId())),
+                                volumes.getContent().get(index).volume()))
                         .toList(),
                 volumes.hasNext());
     }
