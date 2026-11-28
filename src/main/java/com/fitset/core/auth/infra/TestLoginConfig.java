@@ -1,4 +1,4 @@
-package com.fitset.global.config;
+package com.fitset.core.auth.infra;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

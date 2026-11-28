@@ -134,4 +134,18 @@ class BoundedContextArchitectureTest {
                 .haveSimpleNameEndingWith("Repository")
                 .check(classes);
     }
+
+    @Test
+    @DisplayName("global 은 core·admin 을 모른다 — 관리자 접속기록 인터셉터만 관리자 서비스를 부른다")
+    void globalDependsOnNoDomain() {
+        noClasses()
+                .that()
+                .resideInAPackage("com.fitset.global..")
+                .and()
+                .doNotHaveFullyQualifiedName("com.fitset.global.security.AdminAccessLogInterceptor")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage("com.fitset.core..", "com.fitset.admin..")
+                .check(classes);
+    }
 }

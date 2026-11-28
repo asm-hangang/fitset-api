@@ -1,4 +1,4 @@
-package com.fitset.global.config;
+package com.fitset.core.auth.infra;
 
 import com.fitset.global.exception.FitsetInitializationException;
 import com.fitset.global.exception.code.InitializationErrorCode;
