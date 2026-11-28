@@ -21,12 +21,14 @@ import com.epages.restdocs.apispec.ResourceSnippetParameters;
 import com.epages.restdocs.apispec.SimpleType;
 import com.fitset.api.dto.CreateWorkoutResponse;
 import com.fitset.api.dto.WorkoutDetailResponse;
+import com.fitset.api.dto.WorkoutDetailV2Response;
 import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.exercise.ExerciseType;
 import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.global.common.PageQuery;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -191,6 +193,31 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
             fieldWithPath("feed.createdAt").type(STRING).description("피드가 만들어진 시각")
     };
 
+    private static final FieldDescriptor[] WORKOUT_DETAIL_V2_RESPONSE_FIELDS = Stream.concat(
+                    Arrays.stream(WORKOUT_DETAIL_RESPONSE_FIELDS).filter(field -> !field.getPath().startsWith("feed")),
+                    Stream.of(fieldWithPath("feedId").type(STRING)
+                            .description("이 기록의 피드 ID. 피드 조회·댓글 목록 조회·좋아요 API 의 feedId. 피드 없이 저장된 옛 기록이면 null").optional()))
+            .toArray(FieldDescriptor[]::new);
+
+    private static WorkoutDetailV2Response workoutDetailV2() {
+        return new WorkoutDetailV2Response(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
+                new WorkoutDetailV2Response.ExerciseResponse(
+                        UUID.fromString("0199a1b2-0000-7000-8000-000000000601"), BENCH_PRESS_ID, "벤치 프레스",
+                        ExerciseType.WEIGHT_AND_REPS, 0, List.of(
+                        new WorkoutDetailV2Response.SetResponse(
+                                UUID.fromString("0199a1b2-0000-7000-8000-000000000701"), 0,
+                                new BigDecimal("60.00"), 10, null, 90, new BigDecimal("80.00"), true))),
+                new WorkoutDetailV2Response.ExerciseResponse(
+                        UUID.fromString("0199a1b2-0000-7000-8000-000000000602"), PLANK_ID, "플랭크",
+                        ExerciseType.DURATION, 1, List.of(
+                        new WorkoutDetailV2Response.SetResponse(
+                                UUID.fromString("0199a1b2-0000-7000-8000-000000000702"), 0,
+                                null, null, 60, 60, null, false)))),
+                new WorkoutDetailV2Response.HeartRateResponse(
+                        134, 192, Collections.nCopies(40, new WorkoutDetailV2Response.BarResponse(118, 152)), ZONE_SECONDS),
+                FEED_ID);
+    }
+
     private static WorkoutDetailResponse workoutDetail() {
         return new WorkoutDetailResponse(WORKOUT_ID, ROUTINE_ID, STARTED_AT, ENDED_AT, 300, 3300, 275, List.of(
                 new WorkoutDetailResponse.ExerciseResponse(
@@ -279,6 +306,28 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
                                 + "calories·personalRecord 는 보는 사람과 관계없이 작성자 기준이다. 지운 기록이면 404 WORKOUT_NOT_FOUND.")
                         .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
                         .responseFields(WORKOUT_DETAIL_RESPONSE_FIELDS)
+                        .build()));
+    }
+
+    @Test
+    @DisplayName("운동 기록 상세 조회 (v2)")
+    void getWorkoutV2() throws Exception {
+        given(workoutDetailService.getWorkoutV2(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetailV2());
+
+        mockMvc.perform(get("/api/v2/workouts/{workoutId}", WORKOUT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andDo(document("workout-detail-v2", ResourceSnippetParameters.builder()
+                        .tag(TAG)
+                        .summary("운동 기록 상세 조회 (v2)")
+                        .description("운동 기록의 종목·세트·심박만 조회한다. v1 과 달리 피드 글과 댓글을 담지 않고 feedId 만 준다 — "
+                                + "피드 글은 피드 조회(GET /api/v1/feeds/{feedId})로, 댓글은 댓글 목록 조회(GET /api/v1/feeds/{feedId}/comments)로 본다. "
+                                + "권한과 숨김 규칙은 v1 과 같다. 본인 기록은 늘 보이고, 다른 사람 기록은 피드 공개 범위를 따른다 — 나만 보기면 403 FEED_FORBIDDEN, 작성자와 차단 관계면 404 FEED_NOT_FOUND. "
+                                + "무게 숨기기 피드를 작성자가 아닌 사람이 보면 세트의 weight·oneRepMax 가 null 이다. "
+                                + "심박 숨기기 피드를 작성자가 아닌 사람이 보면 heartRate 가 null 이고, 숨기지 않았어도 maxBpm 은 작성자에게만 준다. "
+                                + "calories·personalRecord 는 보는 사람과 관계없이 작성자 기준이다. 지운 기록이면 404 WORKOUT_NOT_FOUND.")
+                        .pathParameters(parameterWithName("workoutId").description("운동 기록 ID"))
+                        .responseFields(WORKOUT_DETAIL_V2_RESPONSE_FIELDS)
                         .build()));
     }
 

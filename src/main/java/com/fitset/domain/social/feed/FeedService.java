@@ -1,5 +1,6 @@
 package com.fitset.domain.social.feed;
 
+import com.fitset.api.dto.FeedDetailResponse;
 import com.fitset.api.dto.FeedListResponse;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.feed.like.FeedLikeRepository;
@@ -80,6 +81,20 @@ public class FeedService {
                 reactionCounts,
                 likedFeedIds,
                 feedIds.hasNext());
+    }
+
+    @Transactional(readOnly = true)
+    public FeedDetailResponse getFeed(UUID loginUserId, UUID feedId) {
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
+
+        List<FeedCard> cards = feedCardReader.readAll(List.of(feedId));
+        List<FeedAuthor> authors = feedAuthorReader.readAll(List.of(feed.getUserId()));
+        FeedReactionCounts reactionCounts = feedReactionCountReader.readAll(List.of(feedId));
+        boolean likedByMe = feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId);
+
+        return FeedDetailResponse.of(loginUserId, cards.getFirst(), authors.getFirst(), reactionCounts, likedByMe);
     }
 
     @Transactional

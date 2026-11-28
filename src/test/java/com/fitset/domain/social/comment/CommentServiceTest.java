@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.api.dto.CommentListResponse;
 import com.fitset.api.dto.CreateCommentResponse;
 import com.fitset.domain.social.block.BlockRepository;
 import com.fitset.domain.social.feed.Feed;
@@ -18,10 +19,13 @@ import com.fitset.domain.social.feed.FeedVisibility;
 import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -50,6 +54,96 @@ class CommentServiceTest {
 
     private final UUID feedId = UUID.randomUUID();
     private final UUID commentId = UUID.randomUUID();
+
+    @Nested
+    @DisplayName("댓글 목록을 조회할 때")
+    class GetComments {
+
+        private final UUID viewer = UUID.randomUUID();
+        private final UUID commenter = UUID.randomUUID();
+
+        private Feed feedExists(FeedVisibility visibility) {
+            Feed feed = FeedFixture.benchFeed(UUID.randomUUID(), visibility, false);
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
+
+            return feed;
+        }
+
+        private FeedComment commentBy(UUID userId) {
+            FeedComment comment = new FeedComment(feedId, userId, FeedFixture.COMMENT_CONTENT);
+            ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
+
+            return comment;
+        }
+
+        @Test
+        @DisplayName("댓글마다 작성자 프로필과 좋아요 수, 내가 좋아요했는지를 붙여 돌려준다")
+        void returnsCommentsWithAuthorAndLikes() {
+            // given
+            feedExists(FeedVisibility.PUBLIC);
+            FeedComment liked = commentBy(commenter);
+            FeedComment plain = commentBy(commenter);
+            given(feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of()))
+                    .willReturn(List.of(liked, plain));
+            given(userProfileRepository.findAllByUserIdIn(Set.of(commenter)))
+                    .willReturn(List.of(UserProfileFixture.profile(commenter)));
+            given(feedCommentLikeRepository.countAllByFeedId(feedId))
+                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(liked.getId(), 2))));
+            given(feedCommentLikeRepository.findCommentIdsLikedBy(feedId, viewer)).willReturn(List.of(liked.getId()));
+
+            // when
+            CommentListResponse response = commentService.getComments(viewer, feedId);
+
+            // then
+            assertThat(response.items()).extracting(CommentListResponse.CommentResponse::id)
+                    .containsExactly(liked.getId(), plain.getId());
+            assertThat(response.items()).extracting(CommentListResponse.CommentResponse::likeCount).containsExactly(2L, 0L);
+            assertThat(response.items()).extracting(CommentListResponse.CommentResponse::likedByMe).containsExactly(true, false);
+            assertThat(response.items().getFirst().author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(commenter));
+        }
+
+        @Test
+        @DisplayName("나와 차단 관계인 사용자의 댓글은 빼고 조회한다")
+        void excludesCommentsOfUnreachableUsers() {
+            // given
+            feedExists(FeedVisibility.PUBLIC);
+            UUID blockedUser = UUID.randomUUID();
+            given(blockRepository.findUnreachableUserIds(viewer)).willReturn(List.of(blockedUser));
+            given(feedCommentLikeRepository.countAllByFeedId(feedId)).willReturn(new CommentLikeCounts(List.of()));
+
+            // when
+            CommentListResponse response = commentService.getComments(viewer, feedId);
+
+            // then
+            assertThat(response.items()).isEmpty();
+            verify(feedCommentRepository).findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of(blockedUser));
+        }
+
+        @Test
+        @DisplayName("피드 작성자와 차단 관계면 FEED_NOT_FOUND 예외가 발생하고 댓글을 읽지 않는다")
+        void notFoundWhenBlocked() {
+            Feed feed = feedExists(FeedVisibility.PUBLIC);
+            given(blockRepository.existsBetween(viewer, feed.getUserId())).willReturn(true);
+
+            assertThatThrownBy(() -> commentService.getComments(viewer, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedCommentRepository, never()).findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(any(), any());
+        }
+
+        @Test
+        @DisplayName("남의 비공개 피드면 FEED_FORBIDDEN 예외가 발생하고 댓글을 읽지 않는다")
+        void forbiddenWhenPrivate() {
+            feedExists(FeedVisibility.PRIVATE);
+
+            assertThatThrownBy(() -> commentService.getComments(viewer, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
+            verify(feedCommentRepository, never()).findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(any(), any());
+        }
+    }
 
     @Nested
     @DisplayName("댓글을 달 때")

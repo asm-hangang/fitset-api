@@ -3,6 +3,7 @@ package com.fitset.api;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -42,6 +43,35 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
                         .content(COMMENT_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.commentId").exists());
+    }
+
+    @Test
+    @DisplayName("댓글 목록을 조회하면 좋아요 수와 내가 눌렀는지가 함께 오고, 차단한 사용자의 댓글은 빠진다")
+    void getComments() throws Exception {
+        // given
+        UUID me = UUID.randomUUID();
+        UUID friend = UUID.randomUUID();
+        UUID blocked = UUID.randomUUID();
+        userProfileRepository.save(UserProfileFixture.profile(me));
+        userProfileRepository.save(UserProfileFixture.profile(friend));
+        userProfileRepository.save(UserProfileFixture.profile(blocked));
+        UUID feedId = saveBenchFeed(me);
+        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, friend, FeedFixture.COMMENT_CONTENT)).getId();
+        feedCommentRepository.save(new FeedComment(feedId, blocked, FeedFixture.COMMENT_CONTENT));
+        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
+        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", blocked)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isNoContent());
+
+        // when & then
+        mockMvc.perform(get("/api/v1/feeds/{feedId}/comments", feedId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(commentId.toString()))
+                .andExpect(jsonPath("$.items[0].author.userId").value(friend.toString()))
+                .andExpect(jsonPath("$.items[0].likeCount").value(1))
+                .andExpect(jsonPath("$.items[0].likedByMe").value(true));
     }
 
     @Test

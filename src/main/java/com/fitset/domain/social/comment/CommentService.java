@@ -1,5 +1,8 @@
 package com.fitset.domain.social.comment;
 
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
+import com.fitset.api.dto.CommentListResponse;
 import com.fitset.api.dto.CreateCommentRequest;
 import com.fitset.api.dto.CreateCommentResponse;
 import com.fitset.domain.social.block.BlockRepository;
@@ -7,7 +10,10 @@ import com.fitset.domain.social.feed.Feed;
 import com.fitset.domain.social.feed.reaction.FeedReaction;
 import com.fitset.domain.social.feed.reaction.FeedReactionChangedEvent;
 import com.fitset.domain.social.feed.FeedRepository;
+import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -25,6 +31,23 @@ public class CommentService {
     private final BlockRepository blockRepository;
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional(readOnly = true)
+    public CommentListResponse getComments(UUID loginUserId, UUID feedId) {
+        Feed feed = feedRepository.getById(feedId);
+        boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
+        feed.verifyVisibleTo(loginUserId, blocked);
+
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
+        List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
+                feedId, unreachableUserIds);
+        Set<UUID> commenterIds = comments.stream().map(FeedComment::getUserId).collect(toUnmodifiableSet());
+        List<UserProfile> commenters = userProfileRepository.findAllByUserIdIn(commenterIds);
+        CommentLikeCounts likeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);
+        List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId);
+
+        return CommentListResponse.of(comments, commenters, likeCounts, likedCommentIds);
+    }
 
     @Transactional
     public CreateCommentResponse createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {

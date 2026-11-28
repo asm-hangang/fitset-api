@@ -66,6 +66,20 @@ class RequestLoggingFilterTest {
         }
 
         @Test
+        @DisplayName("v2 경로의 요청도 남긴다")
+        void logsV2Path(CapturedOutput output) throws Exception {
+            // given
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v2/workouts");
+
+            // when
+            filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+            });
+
+            // then
+            assertThat(output).contains("GET /api/v2/workouts 200");
+        }
+
+        @Test
         @DisplayName("API 경로가 아니면 남기지 않는다")
         void skipsNonApiPath(CapturedOutput output) throws Exception {
             // given

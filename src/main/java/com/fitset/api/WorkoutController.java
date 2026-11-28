@@ -3,6 +3,7 @@ package com.fitset.api;
 import com.fitset.api.dto.CreateWorkoutRequest;
 import com.fitset.api.dto.UpdateWorkoutRequest;
 import com.fitset.api.dto.WorkoutDetailResponse;
+import com.fitset.api.dto.WorkoutDetailV2Response;
 import com.fitset.api.dto.WorkoutListResponse;
 import com.fitset.domain.social.feed.detail.WorkoutDetailService;
 import com.fitset.domain.training.workout.WorkoutService;
@@ -54,6 +55,15 @@ public class WorkoutController {
             @PathVariable UUID workoutId
     ) {
         return workoutDetailService.getWorkout(loginUserId, workoutId);
+    }
+
+    @ResponseStatus(HttpStatus.OK)
+    @GetMapping("/api/v2/workouts/{workoutId}")
+    public WorkoutDetailV2Response getWorkoutV2(
+            @LoginUser UUID loginUserId,
+            @PathVariable UUID workoutId
+    ) {
+        return workoutDetailService.getWorkoutV2(loginUserId, workoutId);
     }
 
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)

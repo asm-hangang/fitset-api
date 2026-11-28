@@ -76,6 +76,41 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
     }
 
     @Test
+    @DisplayName("v2 기록 상세의 feedId 로 피드 글과 댓글을 따로 받는다")
+    void getPostFromWorkoutFeedAndComments() throws Exception {
+        // given
+        UUID author = UUID.randomUUID();
+        UUID commenter = UUID.randomUUID();
+        userProfileRepository.save(UserProfileFixture.profile(author, "헬창러"));
+        userProfileRepository.save(UserProfileFixture.profile(commenter, "득근왕"));
+        UUID feedId = saveBenchFeed(author);
+        feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT));
+
+        // when & then
+        mockMvc.perform(get("/api/v2/workouts/{workoutId}", workoutIdOf(feedId))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises[0].sets.length()").value(2))
+                .andExpect(jsonPath("$.feedId").value(feedId.toString()))
+                .andExpect(jsonPath("$.feed").doesNotExist());
+        mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(feedId.toString()))
+                .andExpect(jsonPath("$.workoutId").value(workoutIdOf(feedId).toString()))
+                .andExpect(jsonPath("$.author.nickname").value("헬창러"))
+                .andExpect(jsonPath("$.title").value(FeedFixture.BENCH_FEED_TITLE))
+                .andExpect(jsonPath("$.primaryMuscles[0].name").value("가슴"))
+                .andExpect(jsonPath("$.likedByMe").value(false));
+        mockMvc.perform(get("/api/v1/feeds/{feedId}/comments", feedId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].author.nickname").value("득근왕"))
+                .andExpect(jsonPath("$.items[0].content").value(FeedFixture.COMMENT_CONTENT));
+    }
+
+    @Test
     @DisplayName("다른 사람의 공개 피드면 칼로리와 최고 기록을 작성자 기준으로 본다")
     void getWorkoutOfOtherUserUsesAuthorStats() throws Exception {
         // given
