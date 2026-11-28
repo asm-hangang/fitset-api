@@ -65,14 +65,25 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 ## 🌐 시스템 구성
 
+출시와 부하 테스트는 EKS에서 진행했고, 지금은 인프라 비용을 줄이기 위해 EC2 한 대로 옮겨 운영하고 있습니다.
+
+**이전: EKS (출시, 부하 테스트)**
+
 <p align="center">
-  <img src="docs/images/architecture.png" width="100%" alt="FitSet 시스템 구성도">
+  <img src="docs/images/architecture.png" width="100%" alt="EKS 기반 FitSet 시스템 구성도">
 </p>
 
-- **앱 API와 관리자 API를 한 서버로 운영합니다.** EKS의 dev, prod 네임스페이스에 같은 이미지를 배포합니다.
+**현재: EC2 t4g.medium 1대 (docker compose)**
+
+<p align="center">
+  <img src="docs/images/architecture-ec2.png" width="100%" alt="EC2 한 대로 옮긴 FitSet 시스템 구성도">
+</p>
+
+- **인프라 비용을 줄이기 위해 EC2 한 대로 옮겼습니다.** ALB, EKS, RDS, ElastiCache를 쓰던 구성을 t4g.medium 한 대의 docker compose로 합쳤습니다. nginx가 HTTPS와 라우팅을 맡고, API 서버(prod, dev), MySQL, Redis를 컨테이너로 실행합니다. SQS와 S3는 그대로 사용합니다.
+- **앱 API와 관리자 API를 한 서버로 운영합니다.** prod와 dev에 같은 이미지를 배포합니다.
 - **원본 데이터는 MySQL에 저장하고, Redis에는 언제든 다시 만들 수 있는 사본을 저장합니다.** 타임라인, 캐시, 카운터, 랭킹은 Redis가 비어 있거나 장애가 발생해도 DB를 조회해 같은 응답을 반환합니다.
 - **팔로워 수에 비례하는 쓰기 작업은 SQS를 통해 처리합니다.** 글을 저장하는 요청은 팔로워가 몇 명이든 바로 끝납니다.
-- **주기 작업은 CronJob으로 내부 API를 호출해 처리합니다.** `@Scheduled`를 쓰면 배포 중에 새 파드와 옛 파드가 같은 작업을 두 번 돌리기 때문입니다.
+- **주기 작업은 서버 밖에서 내부 API를 호출해 처리합니다.** `@Scheduled`를 쓰면 배포 중에 새 인스턴스와 옛 인스턴스가 같은 작업을 두 번 실행하기 때문입니다. EKS에서는 CronJob으로, EC2에서는 cron으로 호출합니다.
 
 <br>
 
@@ -162,10 +173,10 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 ## 🚢 배포와 운영
 
-- **GitHub Actions로 배포합니다.** 이미지를 ECR에 올리고 EKS의 dev, prod 네임스페이스에 롤아웃하며, 새 파드가 뜨지 못하면 이전 버전으로 자동 롤백합니다.
+- **GitHub Actions로 배포합니다.** 이미지를 ECR에 올린 뒤 서버에 배포합니다. EKS에서는 dev, prod 네임스페이스에 롤아웃했고 새 파드가 뜨지 못하면 이전 버전으로 자동 롤백했습니다. EC2에서는 새 컨테이너가 헬스체크를 통과한 뒤에 이전 컨테이너를 내리므로, 배포 중에도 서비스가 끊기지 않습니다.
 - **Datadog, Sentry, Slack으로 모니터링합니다.** Datadog으로 APM, 로그, 메트릭을 모으고 Sentry로 오류를 추적합니다. p95 지연, 5xx 비율, 파드 메모리, 노드 CPU가 기준을 넘거나 파드가 내려가면 슬랙으로 알림이 옵니다.
 - **스토어 심사에 맞춰 출시를 준비했습니다.** 회원 탈퇴(데이터 즉시 삭제), 양방향 차단, 신고 기능을 만들었습니다. 애플 로그인 사용자가 탈퇴하면 애플 토큰도 철회하고, 가입 동의는 항목별로 남깁니다.
-- **주기 작업 6개는 CronJob으로 내부 API(`/internal/v1/**`)를 호출해 처리합니다.**
+- **주기 작업 6개는 cron으로 내부 API(`/internal/v1/**`)를 호출해 처리합니다.** EKS에서는 k8s CronJob을 사용했습니다.
 
 | 작업 | 주기 |
 | --- | --- |
@@ -265,7 +276,7 @@ src/test/java/com/fitset
 | Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
 | Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
 | Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
-| Infra · DevOps | ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
+| Infra · DevOps | ![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
 | Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
 
 <br>
