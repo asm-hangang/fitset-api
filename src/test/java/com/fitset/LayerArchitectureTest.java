@@ -155,7 +155,7 @@ class LayerArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("com.fitset.global.exception.handler..")
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
