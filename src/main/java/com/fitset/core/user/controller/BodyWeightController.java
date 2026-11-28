@@ -4,7 +4,7 @@ import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
 import com.fitset.core.user.dto.CreateBodyWeightHistoryRequest;
 import com.fitset.core.user.dto.CreateBodyWeightHistoryResponse;
 import com.fitset.core.user.service.BodyWeightService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

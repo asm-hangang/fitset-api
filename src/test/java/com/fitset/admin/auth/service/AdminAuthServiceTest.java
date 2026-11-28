@@ -15,7 +15,7 @@ import com.fitset.admin.auth.repository.AdminAccountRepository;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
-import com.fitset.global.security.JwtProvider;
+import com.fitset.global.security.token.JwtProvider;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

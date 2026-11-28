@@ -10,9 +10,9 @@ Gradle 단일 모듈이고 최상위 패키지는 셋이다. `core`·`admin` 바
 
 | 패키지 | 담는 것 |
 | --- | --- |
-| `com.fitset.core` | 앱 API. 바운디드 컨텍스트마다 `controller/`·`service/`·`dto/`·`listener/`·`domain/`·`repository/`·`event/` |
+| `com.fitset.core` | 앱 API. 바운디드 컨텍스트마다 `controller/`·`service/`·`dto/`·`listener/`·`domain/`·`repository/`·`event/`·`infra/` |
 | `com.fitset.admin` | 관리자 API 전부. 도메인마다 `controller/`·`service/`·`dto/`·`domain/`·`repository/` |
-| `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 외부 연동 |
+| `com.fitset.global` | `config/`·`security/`·`exception/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 여러 도메인이 함께 쓰는 외부 연동 |
 
 ```
 src/main/java/com/fitset
@@ -31,11 +31,11 @@ src/main/java/com/fitset
 │   └── auth/ · user/ · exercise/ · social/ · report/ · app/ · metrics/
 └── global/
     ├── config/           WebConfig · QuerydslConfig · 필터
-    ├── security/         JWT · 로그인 사용자 리졸버 · 관리자 인터셉터
-    ├── error/            ErrorCode · 예외 계열 · GlobalExceptionHandler
-    ├── common/           BaseEntity · PageQuery · 공통 응답
+    ├── security/         token/(JWT · 리프레시 토큰) · web/(인증 필터 · 로그인 사용자 리졸버 · 관리자 인터셉터)
+    ├── exception/        예외 계열 · code/(ErrorCode) · handler/(GlobalExceptionHandler)
+    ├── common/           BaseEntity · PageQuery
     ├── event/            UserWithdrawnEvent · UserLoggedOutEvent
-    └── infra/            oauth/ · firebase/ · analytics/ · mlmodel/ · media/ · slack/ · sqs/ · client/
+    └── infra/            media/ · firebase/ · slack/ · client/ — 여러 도메인이 함께 쓰는 외부 연동
 ```
 
 한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 한 도메인 폴더 아래에 모인다. 계층 폴더는 클래스 이름의 접미어를 따르고, 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다.
@@ -76,7 +76,7 @@ graph LR;
 | EventListener | `core/{도메인}/listener/` | 이벤트를 언제·어떤 순서로 받을지(`@EventListener`·`@TransactionalEventListener`·`@Async`·`@Order`)만 정하고 서비스 메서드 하나에 위임 |
 | Service | `{도메인}/service/` | API 마다 공개 메서드 하나 — 흐름과 트랜잭션 경계 |
 | DTO | `{도메인}/dto/` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
-| Repository · Client | `{도메인}/repository/`·`global/infra/` | DB·Redis·외부 공급자 접근 |
+| Repository · Client | `{도메인}/repository/`·`{도메인}/infra/` | DB·Redis·외부 공급자 접근. 여러 도메인이 함께 쓰는 연동만 `global/infra/` |
 | Entity | `{도메인}/domain/` | 값 범위·소유권·상태 규칙. JPA 엔티티가 곧 도메인 모델이다 |
 
 - **서비스 메서드 하나를 읽으면 그 API 의 흐름이 전부 보인다.** 서비스가 리포지토리를 직접 주입하고, 조회 → 검증 → 저장이 메서드 하나에 적힌다.

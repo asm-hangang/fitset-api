@@ -142,7 +142,7 @@ class BoundedContextArchitectureTest {
                 .that()
                 .resideInAPackage("com.fitset.global..")
                 .and()
-                .doNotHaveFullyQualifiedName("com.fitset.global.security.AdminAccessLogInterceptor")
+                .doNotHaveFullyQualifiedName("com.fitset.global.security.web.AdminAccessLogInterceptor")
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage("com.fitset.core..", "com.fitset.admin..")

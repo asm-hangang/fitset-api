@@ -8,7 +8,7 @@ import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
 import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
 import com.fitset.core.ranking.service.RankingService;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

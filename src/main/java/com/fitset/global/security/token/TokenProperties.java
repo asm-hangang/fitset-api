@@ -1,4 +1,4 @@
-package com.fitset.global.security;
+package com.fitset.global.security.token;
 
 import com.fitset.global.exception.FitsetInitializationException;
 import com.fitset.global.exception.code.InitializationErrorCode;

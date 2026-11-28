@@ -1,4 +1,4 @@
-package com.fitset.global.security;
+package com.fitset.global.security.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;

@@ -4,7 +4,7 @@ import com.fitset.admin.auth.dto.AdminLoginRequest;
 import com.fitset.admin.auth.dto.AdminLoginResponse;
 import com.fitset.admin.auth.dto.AdminMeResponse;
 import com.fitset.admin.auth.service.AdminAuthService;
-import com.fitset.global.security.LoginAdmin;
+import com.fitset.global.security.web.LoginAdmin;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

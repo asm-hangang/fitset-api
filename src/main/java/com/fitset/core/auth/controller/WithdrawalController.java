@@ -1,7 +1,7 @@
 package com.fitset.core.auth.controller;
 
 import com.fitset.core.auth.service.AccountService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

@@ -1,7 +1,7 @@
 package com.fitset.core.social.controller;
 
 import com.fitset.core.social.service.FeedLikeService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

@@ -1,4 +1,4 @@
-package com.fitset.global.security;
+package com.fitset.global.security.token;
 
 import java.security.SecureRandom;
 import java.time.Duration;
