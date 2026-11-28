@@ -3,7 +3,6 @@ package com.fitset.api.dto;
 import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
-import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.exercise.ExerciseMuscles;
@@ -191,7 +190,7 @@ public record WorkoutDetailResponse(
     public static WorkoutDetailResponse of(
             Workout workout,
             List<Exercise> exercises,
-            List<WorkoutExerciseSet> personalRecords,
+            List<UUID> personalRecordIds,
             @Nullable BigDecimal bodyWeight,
             @Nullable WorkoutHeartRate heartRate,
             @Nullable FeedResponse feed,
@@ -199,9 +198,7 @@ public record WorkoutDetailResponse(
             UUID viewerId
     ) {
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
-        Set<UUID> personalRecordSetIds = personalRecords.stream()
-                .map(WorkoutExerciseSet::getId)
-                .collect(toUnmodifiableSet());
+        Set<UUID> personalRecordSetIds = Set.copyOf(personalRecordIds);
 
         return new WorkoutDetailResponse(
                 workout.getId(),

@@ -187,10 +187,8 @@ class WorkoutDetailServiceTest {
             workoutExists();
             noFeed();
             WorkoutExerciseSet firstSet = workout.getExercises().getFirst().getSets().getFirst();
-            given(workoutExerciseSetRepository
-                    .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
-                            owner, exerciseId))
-                    .willReturn(Optional.of(firstSet));
+            given(workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(owner, Set.of(exerciseId)))
+                    .willReturn(List.of(firstSet.getId()));
 
             WorkoutDetailResponse response = getWorkout(owner);
 
