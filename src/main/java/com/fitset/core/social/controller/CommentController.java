@@ -4,7 +4,7 @@ import com.fitset.core.social.dto.CommentListResponse;
 import com.fitset.core.social.dto.CreateCommentRequest;
 import com.fitset.core.social.dto.CreateCommentResponse;
 import com.fitset.core.social.service.CommentService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -3,7 +3,7 @@ package com.fitset.core.app.controller;
 import com.fitset.core.app.domain.Platform;
 import com.fitset.core.app.dto.LatestModelsResponse;
 import com.fitset.core.app.service.MlModelService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

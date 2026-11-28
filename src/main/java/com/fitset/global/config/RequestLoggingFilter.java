@@ -1,6 +1,6 @@
 package com.fitset.global.config;
 
-import com.fitset.global.security.JwtAuthenticationFilter;
+import com.fitset.global.security.web.JwtAuthenticationFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

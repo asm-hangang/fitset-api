@@ -1,4 +1,4 @@
-package com.fitset.global.security;
+package com.fitset.global.security.web;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;

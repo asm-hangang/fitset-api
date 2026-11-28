@@ -5,7 +5,7 @@ import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
 import com.fitset.core.notification.dto.UpdateNotificationRequest;
 import com.fitset.core.notification.service.NotificationService;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

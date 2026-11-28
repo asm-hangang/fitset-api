@@ -5,7 +5,7 @@ import com.fitset.admin.report.dto.UpdateReportRequest;
 import com.fitset.admin.report.service.AdminReportService;
 import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.security.LoginAdmin;
+import com.fitset.global.security.web.LoginAdmin;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

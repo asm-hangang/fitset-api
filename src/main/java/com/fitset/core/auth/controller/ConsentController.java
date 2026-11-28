@@ -3,7 +3,7 @@ package com.fitset.core.auth.controller;
 import com.fitset.core.auth.dto.ConsentRequest;
 import com.fitset.core.auth.dto.ConsentResponse;
 import com.fitset.core.auth.service.ConsentService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

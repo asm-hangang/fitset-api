@@ -7,7 +7,7 @@ import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.core.training.dto.UpdateRoutineRequest;
 import com.fitset.core.training.service.RoutineService;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.UUID;

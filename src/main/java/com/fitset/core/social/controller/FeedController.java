@@ -4,7 +4,7 @@ import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

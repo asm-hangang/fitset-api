@@ -2,7 +2,7 @@ package com.fitset.core.report.controller;
 
 import com.fitset.core.report.dto.CreateReportRequest;
 import com.fitset.core.report.service.ReportService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

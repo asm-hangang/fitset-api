@@ -1,4 +1,4 @@
-package com.fitset.global.security;
+package com.fitset.global.security.web;
 
 import com.fitset.admin.auth.service.AdminAccessLogService;
 import jakarta.servlet.http.HttpServletRequest;

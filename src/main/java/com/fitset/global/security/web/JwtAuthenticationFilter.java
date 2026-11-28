@@ -1,6 +1,7 @@
-package com.fitset.global.security;
+package com.fitset.global.security.web;
 
 import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.security.token.JwtProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

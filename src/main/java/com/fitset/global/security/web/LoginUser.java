@@ -1,4 +1,4 @@
-package com.fitset.global.security;
+package com.fitset.global.security.web;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

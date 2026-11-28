@@ -6,7 +6,7 @@ import com.fitset.core.user.dto.NicknameAvailabilityResponse;
 import com.fitset.core.user.dto.UpdateUserProfileRequest;
 import com.fitset.core.user.dto.UserProfileResponse;
 import com.fitset.core.user.service.ProfileService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;

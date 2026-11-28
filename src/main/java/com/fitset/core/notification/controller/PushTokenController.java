@@ -2,7 +2,7 @@ package com.fitset.core.notification.controller;
 
 import com.fitset.core.notification.dto.RegisterPushTokenRequest;
 import com.fitset.core.notification.service.PushService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

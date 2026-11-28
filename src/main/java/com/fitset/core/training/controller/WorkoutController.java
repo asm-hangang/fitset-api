@@ -8,7 +8,7 @@ import com.fitset.core.training.dto.UpdateWorkoutRequest;
 import com.fitset.core.training.dto.WorkoutListResponse;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.YearMonth;

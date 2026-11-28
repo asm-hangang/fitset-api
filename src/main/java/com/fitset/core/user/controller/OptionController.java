@@ -5,7 +5,7 @@ import com.fitset.core.user.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.core.user.dto.UpdateUserSettingRequest;
 import com.fitset.core.user.dto.UserSettingResponse;
 import com.fitset.core.user.service.OptionService;
-import com.fitset.global.security.LoginUser;
+import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
