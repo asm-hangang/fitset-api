@@ -1,19 +1,232 @@
 # FitSet API
 
-갤럭시·애플 워치 IMU 센서로 운동을 자동 기록·코칭하는 AI 운동 코칭 앱 FitSet 의 백엔드 API 서버.
+스마트워치로 웨이트 트레이닝을 자동 기록하고, 운동 기록을 공유하는 앱 **FitSet** 의 백엔드 API 서버.
 
-앱이 부르는 API(`/api/v1/**`)와 관리자 웹이 부르는 API(`/api/v1/admin/**`)가 한 프로세스에서 뜬다.
+[웹사이트](https://fitset.co.kr/) · [Google Play](https://play.google.com/store/apps/details?id=com.teamhangang.fitset&hl=ko) · [App Store](https://apps.apple.com/kr/app/%ED%94%BC%ED%8A%B8%EC%85%8B-%ED%97%AC%EC%8A%A4-%EC%9A%B4%EB%8F%99%EC%9D%BC%EC%A7%80-%ED%9A%9F%EC%88%98-%EC%9E%90%EB%8F%99-%EA%B8%B0%EB%A1%9D-ai-%EB%A3%A8%ED%8B%B4/id6827933616)
 
-| 영역 | 하는 일 |
+<p align="center">
+  <img src="docs/images/demo-watch-record.gif" width="640" alt="워치가 세트와 횟수를 자동으로 기록하는 화면">
+</p>
+
+- AI·SW마에스트로 17기 팀 프로젝트로, 2026년 11월 3일 Google Play 에 출시했다(다운로드 2,600+).
+- 운동 기록·루틴·소셜 피드·랭킹·알림·관리자 API 를 한 서버에서 제공한다.
+- 일일 활성 사용자 100만 명의 피크를 가정한 부하 테스트에서 홈 피드 시나리오 **1,479 TPS**(목표 1,400 TPS, p95 200ms 이하)를 냈다.
+
+## 목차
+
+1. [시스템 구성](#시스템-구성)
+2. [주요 기능과 아키텍처](#주요-기능과-아키텍처)
+   - [운동 기록 저장](#1-운동-기록-저장)
+   - [홈 피드](#2-홈-피드)
+   - [좋아요·댓글 수](#3-좋아요댓글-수)
+   - [피드 전달 보장](#4-피드-전달-보장)
+   - [랭킹](#5-랭킹)
+3. [부하 테스트](#부하-테스트)
+4. [코드 구조](#코드-구조)
+5. [배포와 운영](#배포와-운영)
+6. [기술 스택](#기술-스택)
+7. [로컬 실행](#로컬-실행)
+
+## 시스템 구성
+
+![FitSet 시스템 구성도](docs/images/architecture.png)
+
+| 구성 요소 | 역할 |
 | --- | --- |
-| 계정 | 카카오·구글·애플 소셜 로그인, 토큰 재발급·로그아웃, 가입 동의, 탈퇴 |
-| 종목 카탈로그 | 종목·근육·장비 조회 |
-| 트레이닝 | 루틴, 운동 기록(종목·세트·심박), 근육 회복도 |
-| 소셜 | 기록을 공유한 피드, 좋아요·댓글, 팔로우·차단, 사용자 검색·추천 |
-| 랭킹 | 주·월 운동 볼륨·운동 시간 랭킹(전체·팔로잉) |
-| 알림 | 알림 목록, FCM 푸시 |
-| 신고 | 피드·댓글·사용자 신고 |
-| 관리자 | 종목 관리, 신고 처리, 콘텐츠·사용자 조회, 지표 대시보드, 앱 설정 |
+| API 서버 | 앱 API(`/api/v1/**`)와 관리자 API(`/api/v1/admin/**`)를 한 프로세스에서 제공한다 |
+| MySQL | 운동 기록·피드·사용자의 원본 저장소 |
+| Redis | 홈 타임라인, 피드 카드 캐시, 좋아요·댓글 수, 랭킹 보드. 모두 DB 에서 다시 만들 수 있는 사본이다 |
+| SQS + DLQ | 피드를 팔로워 타임라인에 퍼뜨리는 fan-out 작업 큐 |
+| S3 | 미디어와 워치용 운동 인식 모델 파일 |
+| CronJob | 반영·보정·재전송·랭킹 재구축 주기 작업 6개를 내부 API 로 호출한다 |
+| 외부 서비스 | FCM 푸시, 카카오·구글·애플 로그인, 슬랙 알림, Datadog APM·로그·메트릭 |
+
+## 주요 기능과 아키텍처
+
+### 1. 운동 기록 저장
+
+<p align="center">
+  <img src="docs/images/demo-workout-save.gif" width="640" alt="운동을 마치고 기록을 저장하는 화면">
+</p>
+
+워치가 종목·세트·횟수·심박을 기록하고, 운동이 끝나면 앱이 기록을 한 번에 저장한다. 저장 한 번으로 피드 생성과 랭킹 반영이 이어지지만, 기록을 저장하는 코드는 피드와 랭킹이 있는지 모른다. 컨텍스트 사이는 이벤트로만 잇는다.
+
+```mermaid
+graph LR;
+    A["앱·워치"] -->|"POST /api/v1/workouts"| W["WorkoutService.createWorkout<br/>기록·세트·심박 저장"];
+    W -->|"WorkoutRecordedEvent<br/>같은 트랜잭션"| F["FeedService.createFeed<br/>피드 + 아웃박스 저장"];
+    W -->|"WorkoutChangedEvent<br/>커밋 뒤 · 비동기"| R["RankingService.updateBoards<br/>랭킹 보드 점수 갱신"];
+    F -->|"FeedCreatedEvent<br/>커밋 뒤 · 비동기"| T["FeedTimelineService.relayFanOut<br/>팔로워 타임라인으로 전달"];
+```
+
+- **재전송해도 한 번만 저장된다.** 앱이 기록마다 만든 `clientId` 를 함께 보내고, 같은 사용자의 같은 `clientId` 가 이미 있으면 새로 저장하지 않고 기존 기록을 돌려준다. 워치·폰 사이 연결이 끊겨 앱이 다시 보내도 기록이 둘로 늘지 않는다.
+- **이벤트의 처리 시점은 리스너 애너테이션이 정한다.** 기록과 함께 성공하거나 실패해야 하는 피드 생성은 같은 트랜잭션(`@EventListener`)에서, 되돌릴 수 없는 랭킹 반영과 fan-out 은 커밋 뒤 다른 스레드(`@Async` + `@TransactionalEventListener`)에서 처리해 저장 응답을 붙잡지 않는다.
+- **의존 방향은 빌드가 강제한다.** 트레이닝 → 소셜 방향의 참조는 ArchUnit 테스트(`BoundedContextArchitectureTest`)가 빌드에서 막는다.
+
+### 2. 홈 피드
+
+<p align="center">
+  <img src="docs/images/demo-home-feed.gif" width="320" alt="홈 피드를 스크롤하는 화면">
+</p>
+
+홈 피드는 조회가 쓰기보다 약 100배 많다. 그래서 조회할 때 팔로우한 사용자의 글을 모으지 않고, 글을 쓸 때 팔로워의 타임라인에 미리 넣어 둔다(fan-out on write). 목록에 필요한 카드 내용은 cache-aside 로 읽는다.
+
+```mermaid
+graph LR;
+    subgraph 쓰기
+        P["피드 생성"] --> O["팔로워 타임라인에 id 추가<br/>ZSET timeline:{userId}"];
+    end
+    subgraph 읽기
+        Q["GET /api/v1/feeds"] --> H["HomeTimelineReader<br/>타임라인에서 id 한 페이지"];
+        H --> C["FeedCardReader · FeedAuthorReader<br/>카드·작성자 캐시, 없는 것만 DB"];
+        C --> V["보는 사람 기준 적용<br/>공개 범위 · 무게 숨김"];
+    end
+```
+
+- **타임라인에는 id 만 둔다.** 사용자마다 최신 100개를 Redis ZSET 에 두고 7일 동안 보관한다. 이미 타임라인이 있는 사용자에게만 추가하므로, 메모리는 최근에 접속한 사용자 수에만 비례한다.
+- **타임라인이 없으면 DB 에서 다시 만든다.** 처음 접속했거나 만료됐거나 팔로우 관계가 바뀌어 지운 경우, `HomeTimelineReader` 가 DB 에서 최신 100개를 모아 다시 만든다. 재구축을 시작할 때 짧게 표시를 남겨, 재구축 도중 등록된 글도 fan-out 을 받아 결과에 합쳐지게 한다.
+- **카드는 보는 사람과 무관한 모양으로 캐시한다.** 제목·운동 요약·근육(`feed-card:v1:*`)과 닉네임·프로필 이미지(`feed-author:v1:*`)는 누가 보든 같으므로 하루 동안 캐시해 여러 요청이 나눠 쓴다. 공개 범위와 무게 숨김처럼 보는 사람에 따라 달라지는 것은 응답을 만들 때 적용한다.
+- **수정 직후 옛 값이 다시 캐시되지 않게 한다.** 글이 바뀌면 키를 지우는 대신 30초 동안 빈 값을 두고, 캐시는 `SET NX` 로만 채운다. 수정 전에 시작된 조회가 옛 데이터를 다시 써 넣지 못한다.
+- **Redis 가 비거나 닿지 않으면 DB 로 같은 답을 만든다.** 100개를 넘는 페이지도 DB 쿼리로 읽는다.
+
+이 구조로 한계 처리량이 200 TPS 에서 1,377 TPS 로 올랐고, 요청당 DB CPU 시간은 8.7ms 에서 1.16ms 로 줄었다.
+
+### 3. 좋아요·댓글 수
+
+<p align="center">
+  <img src="docs/images/demo-like-comment.gif" width="320" alt="피드에 좋아요와 댓글을 남기는 화면">
+</p>
+
+좋아요가 생길 때마다 `feed` 행의 수를 고치면 인기 있는 글 한 행에 쓰기가 몰려 행 잠금을 기다리게 된다. 좋아요·댓글 행은 바로 DB 에 저장해 원본으로 두고, **수만 Redis 에서 먼저 바꾼 뒤 1분마다 DB 에 반영한다**(write-back).
+
+```mermaid
+graph LR;
+    L["좋아요 · 댓글<br/>행은 DB 에 바로 저장"] -->|"커밋 뒤"| R["Redis HINCRBY<br/>feed-reaction:count:{feedId}<br/>바뀐 피드 id 를 pending 집합에"];
+    R -->|"1분마다"| F["flushReactionCounts<br/>pending → flushing 으로 바꾸고<br/>현재 수를 DB 컬럼에 쓰기"];
+    R -->|"하루마다"| C["reconcileReactionCounts<br/>좋아요·댓글 행을 다시 세어 보정"];
+    G["피드 조회"] --> R;
+```
+
+- **Redis 에는 증감이 아니라 현재 수를 둔다.** 처음 증감할 때 DB 컬럼 값을 `HSETNX` 로 채운 뒤 `HINCRBY` 로 바꾸므로, Redis 의 값이 곧 화면에 보일 수다. 조회는 이 값을 읽고, 없으면 DB 컬럼을 읽는다.
+- **반영은 다시 실행해도 결과가 같다.** 반영 작업은 바뀐 피드 목록(`pending`)을 `flushing` 으로 옮겨 그 사이 들어온 증감과 섞이지 않게 하고, 현재 수를 그대로 컬럼에 쓴다. 커밋 뒤에 `flushing` 을 지우므로, 중간에 실패하면 다음 반영이 같은 목록을 다시 쓴다. 반영 작업끼리는 토큰을 가진 Redis 락으로 겹치지 않게 한다.
+- **어긋난 수는 원본으로 바로잡는다.** 하루 한 번 최근 반응이 있었던 피드의 좋아요·댓글 행을 다시 세어 컬럼과 맞춘다.
+
+같은 부하(594 TPS)에서 좋아요 API 의 p95 가 원자적 `UPDATE` 방식의 1,034ms 에서 37ms 로 줄었고, 홈 피드 전체 처리량은 1,377 TPS 에서 1,632 TPS 로 올랐다.
+
+### 4. 피드 전달 보장
+
+<p align="center">
+  <img src="docs/images/demo-feed-delivery.gif" width="640" alt="기록을 공유하면 팔로워의 홈 피드에 나타나는 화면">
+</p>
+
+팔로워에게 글을 퍼뜨리는 작업은 팔로워 수만큼 Redis 쓰기가 생긴다(팔로워 3만 7천 명이면 682ms). 그래서 요청 스레드가 아니라 SQS 소비자가 처리한다. DB 저장과 메시지 발행은 한 트랜잭션으로 묶이지 않으므로, **트랜잭셔널 아웃박스**로 둘 중 하나만 성공하는 경우를 막는다.
+
+```mermaid
+graph LR;
+    A["FeedService.createFeed<br/>피드 + 아웃박스 행을<br/>한 트랜잭션으로 저장"] -->|"커밋 뒤"| B["relayFanOut<br/>SQS 로 보내고 아웃박스 행 삭제"];
+    B --> Q[("SQS")];
+    Q --> C["FeedFanOutListener → fanOut<br/>작성자·팔로워 타임라인에 ZADD"];
+    Q -->|"5번 실패"| D[("DLQ")];
+    E["relayLeftFanOuts · 1분마다<br/>10초 넘게 남은 행을 다시 보냄"] --> Q;
+```
+
+- **커밋 직후 서버가 죽어도 전달된다.** 피드와 "팔로워에게 퍼뜨려야 한다"는 기록을 같은 트랜잭션에 남기므로, 발행 전에 파드가 내려가도 아웃박스 행이 남는다. 주기 작업이 10초 넘게 남은 행을 다시 보낸다. 10초는 커밋 직후 정상 전송 중인 행과 겹치지 않게 두는 여유다.
+- **중복 전송을 허용한다.** 재전송할 행을 잠그지 않는 대신, 타임라인 추가가 같은 점수의 `ZADD` 라 여러 번 실행해도 결과가 같다. CDC(Debezium)도 검토했지만 커넥터와 Kafka 를 따로 운영해야 해서 주기 재전송을 골랐다.
+- **큐가 없는 환경에서는 같은 프로세스에서 바로 넣는다.** 로컬과 테스트는 SQS 없이 같은 코드 경로로 돈다.
+
+팔로워 9,556명인 계정으로 SQS 전송 실패, 저장 직후 파드 3개 강제 종료, 전송 전 파드 0개 축소를 직접 만들어 확인했고, 네 경우 모두 유실이 없었다(DLQ 0건). 처리량은 1,632 TPS 에서 1,479 TPS 로 9% 줄었지만 목표를 넘겼다.
+
+### 5. 랭킹
+
+<p align="center">
+  <img src="docs/images/demo-ranking.gif" width="320" alt="주간 운동 볼륨 랭킹 화면">
+</p>
+
+주·월 단위로 운동 볼륨과 운동 시간 랭킹을 전체·팔로잉 범위로 보여 준다. 기간 안의 모든 세트를 매번 집계하지 않도록, 지금 주·달의 보드를 Redis ZSET 으로 둔다.
+
+```mermaid
+graph LR;
+    W["WorkoutChangedEvent<br/>기록 저장·수정·삭제"] -->|"커밋 뒤 · 비동기"| U["updateBoards<br/>그 사용자 점수만 다시 계산해 ZADD"];
+    J["rebuildBoards · 5분마다"] -->|"DB 집계로 새 키를 만들고 RENAME"| B[("ZSET<br/>ranking:workout-volume:*<br/>ranking:workout-duration:*")];
+    U --> B;
+    Q["랭킹 조회"] --> B;
+    Q -.->|"보드가 없거나 Redis 장애"| D["QueryDSL 집계 쿼리"];
+```
+
+- **기록이 바뀐 사용자의 점수만 고친다.** 기록이 저장·수정·삭제되면 커밋 뒤 그 사용자의 이번 주·이번 달 점수를 DB 에서 다시 계산해 보드에 쓴다.
+- **보드를 통째로 갈아 끼운다.** 5분마다 DB 집계로 임시 키에 새 보드를 만든 뒤 `RENAME` 으로 바꾸므로, 재구축 중에도 조회는 비거나 반쯤 찬 보드를 보지 않는다.
+- **팔로잉 범위는 같은 보드에서 고른다.** 팔로잉 랭킹은 보드를 따로 두지 않고, 전체 보드에서 나와 팔로잉한 사용자의 점수만 골라 순위를 매긴다.
+- **보드가 없으면 DB 로 답한다.** 보드가 없거나 Redis 가 닿지 않으면 같은 순위를 QueryDSL 집계 쿼리로 만든다.
+
+## 부하 테스트
+
+목표는 **1,400 TPS 이상, p95 200ms 이하**다. 일일 활성 사용자 100만 명이 1인당 하루 30회 요청하면 평균 초당 약 300건이고, 피크를 평균의 3배로 보면 초당 약 1,000건이다. 피크에서 사용률이 약 70%가 되도록 목표를 정했다. 실제 트래픽이 아니라 부하 테스트 목표를 정하기 위한 가정이다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 인프라 | EKS m7i.large 노드 4대(API 파드 3개, k6 1개), RDS db.m7g.large, ElastiCache cache.m7g.large |
+| 데이터 | 1년치 데이터 — 운동 기록 718만 건, 세트 1.25억 건, 팔로우 472만 건 |
+| 시나리오 | 1만 명의 토큰으로 홈 피드 조회 100번에 기록 저장 1번 비율, k6 ramping arrival rate |
+| 한계 TPS | 10초 구간의 p95 가 200ms 를 넘거나 오류가 난 구간이 두 번 연속 나오기 직전의 도착률 |
+
+| 단계 | 한계 TPS | 요청당 DB CPU 시간 | 다음 병목 |
+| --- | ---: | ---: | --- |
+| 조회할 때 모으기(fan-out on read) | 200 | 8.7ms | 타임라인 쿼리 |
+| [홈 피드](#2-홈-피드) — 쓸 때 퍼뜨리기 + 카드 캐시 | 1,377 | 1.16ms | 좋아요·댓글 수 |
+| [좋아요·댓글 수](#3-좋아요댓글-수) — write-back | 1,632 | 0.92ms | API 파드 CPU |
+| [피드 전달 보장](#4-피드-전달-보장) — 아웃박스 | 1,479 | 0.94ms | API 파드 CPU |
+
+## 코드 구조
+
+Gradle 단일 모듈이고, `core` 바로 아래 폴더가 바운디드 컨텍스트다. 컨텍스트 사이 참조는 아래 방향으로만 흐르며, 거꾸로 알려야 할 일은 이벤트로 알린다.
+
+```mermaid
+graph LR;
+    auth --> user;
+    auth --> app;
+    notification --> social;
+    notification --> user;
+    report --> social;
+    report --> user;
+    ranking --> social;
+    ranking --> user;
+    social --> training;
+    social --> exercise;
+    social --> user;
+    training --> exercise;
+    training --> user;
+    user --> exercise;
+```
+
+```
+src/main/java/com/fitset
+├── core/        앱 API — exercise · training · social · user · notification · auth · ranking · report · app
+├── admin/       관리자 API — 종목 관리, 신고 처리, 콘텐츠·사용자 조회, 지표 대시보드, 앱 설정
+└── global/      설정 · 인증(JWT) · 예외 · 공통 타입 · 여러 도메인이 함께 쓰는 외부 연동
+```
+
+- 컨텍스트 사이 의존 방향과 계층 이름·위치·주입 규칙은 ArchUnit 테스트가 빌드에서 막는다.
+- null 일 수 있는 값만 `@Nullable` 로 표기하고, NullAway 가 어긋난 역참조를 컴파일 오류로 막는다.
+- API 문서는 REST Docs 테스트가 만든다. 응답 필드가 문서와 다르면 테스트가 실패하므로 스펙이 코드와 달라지지 않는다.
+
+계층 규칙, 이벤트 처리 시점, 설계 선택과 그 대가, 테스트 구조는 [아키텍처와 설계 규칙](docs/architecture.md) 에 있다.
+
+## 배포와 운영
+
+- **배포** — GitHub Actions 가 이미지를 ECR 에 올리고 EKS 의 dev·prod 네임스페이스에 롤아웃한다. 새 파드가 뜨지 못하면 이전 버전으로 자동 롤백한다.
+- **주기 작업** — `@Scheduled` 를 쓰면 배포 중 새 파드와 옛 파드가 같은 작업을 두 번 돌린다. 그래서 작업을 `/internal/v1/**` 내부 API 로 열고 k8s CronJob 이 한 번씩 부른다.
+
+  | 작업 | 주기 |
+  | --- | --- |
+  | 남은 fan-out 아웃박스 다시 보내기 | 1분 |
+  | 좋아요·댓글 수를 DB 에 반영 | 1분 |
+  | 랭킹 보드 재구축 | 5분 |
+  | 좋아요·댓글 수 다시 세어 보정 | 하루 |
+  | 팔로워 수 보정 | 하루 |
+  | 접수 1년이 지난 신고 삭제 | 하루 |
+
+- **모니터링** — Datadog 으로 APM·로그·메트릭을 모은다. p95 지연, 5xx 비율, 파드 메모리, 노드 CPU 가 기준을 넘거나 파드가 내려가면 슬랙으로 알린다.
+- **출시 준비** — 스토어 심사에 맞춰 회원 탈퇴(데이터 즉시 삭제), 양방향 차단, 신고를 만들었다. 애플 로그인 사용자가 탈퇴하면 애플 토큰도 철회하고, 가입 동의는 항목별로 기록한다.
 
 ## 기술 스택
 
@@ -22,12 +235,16 @@
 | 언어·프레임워크 | Java 25 · Spring Boot 4.1 (Spring MVC) |
 | 영속성 | Spring Data JPA · QueryDSL(OpenFeign 포크 7.0) · MySQL 8.4 |
 | 캐시·랭킹·타임라인 | Redis (Lettuce) |
-| 작업 큐 | AWS SQS (Spring Cloud AWS) — 홈 피드 fan-out |
+| 작업 큐 | AWS SQS (Spring Cloud AWS) |
 | 외부 연동 | 카카오·구글·애플 OAuth, FCM, S3, 슬랙 웹훅 |
+| 인프라·운영 | AWS EKS · ECR · RDS · ElastiCache · GitHub Actions · Datadog |
 | 정적 분석 | Error Prone · NullAway(JSpecify `@Nullable`) · ArchUnit |
-| 테스트·문서 | JUnit 5 · Mockito · Testcontainers(MySQL·Redis) · Spring REST Docs → OpenAPI 3 · JaCoCo |
+| 테스트·문서 | JUnit 5 · Mockito · Testcontainers(MySQL·Redis) · Spring REST Docs → OpenAPI 3 · JaCoCo · k6 |
 
 ## 로컬 실행
+
+<details>
+<summary>필요한 것, 설정, 명령</summary>
 
 ### 필요한 것
 
@@ -66,249 +283,16 @@ AWS 자격 증명은 운동 인식 모델 URL 발급과 관리자 썸네일 업�
 
 API 스펙은 문서 테스트가 만든다. `bootJar` 가 `build/api-spec/openapi3.yaml` 을 jar 에 담고, 그 jar 를 실행하면 Swagger UI(`/api/swagger-ui.html`)가 이 스펙을 보여 준다.
 
-## 아키텍처
-
-> 새 기능을 만들 때는 `core/training` 의 루틴(`RoutineController` · `RoutineService` · `CreateRoutineRequest`·`RoutineDetailResponse` · `Routine` · `RoutineRepository` · 각 테스트)을 그대로 따라 한다. 규칙이 왜 이렇게 됐는지는 [`docs/decisions/`](docs/decisions/README.md) 에 있다.
-
-### 패키지 구조
-
-Gradle 단일 모듈이고 최상위 패키지는 셋이다. `core`·`admin` 바로 아래가 도메인이고, 도메인 아래는 계층 폴더다. 도메인 아래에 하위 도메인을 다시 두지 않는다.
-
-| 패키지 | 담는 것 |
-| --- | --- |
-| `com.fitset.core` | 앱 API. 바운디드 컨텍스트마다 `controller/`·`service/`·`dto/`·`listener/`·`domain/`·`repository/`·`event/` |
-| `com.fitset.admin` | 관리자 API 전부. 도메인마다 `controller/`·`service/`·`dto/`·`domain/`·`repository/` |
-| `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 외부 연동 |
-
-```
-src/main/java/com/fitset
-├── FitsetApplication
-├── core/
-│   ├── exercise/         종목 카탈로그 — 종목 · 근육 · 장비
-│   ├── training/         기록 · 루틴 · 근육 회복도
-│   ├── social/           피드 · 좋아요 · 홈 타임라인 · 반응 수 · 댓글 · 팔로우 · 차단 · 다른 사용자
-│   ├── user/             프로필 · 체중 · 설정
-│   ├── notification/     알림 · 푸시
-│   ├── auth/             계정 · 토큰 · 동의
-│   ├── ranking/          랭킹 조회 · Redis 랭킹 보드
-│   ├── report/           신고
-│   └── app/              앱 설정 · 운동 인식 모델 배포 정보
-├── admin/
-│   └── auth/ · user/ · exercise/ · social/ · report/ · app/ · metrics/
-└── global/
-    ├── config/           WebConfig · QuerydslConfig · 필터
-    ├── security/         JWT · 로그인 사용자 리졸버 · 관리자 인터셉터
-    ├── error/            ErrorCode · 예외 계열 · GlobalExceptionHandler
-    ├── common/           BaseEntity · PageQuery · 공통 응답
-    ├── event/            UserWithdrawnEvent · UserLoggedOutEvent
-    └── infra/            oauth/ · firebase/ · analytics/ · mlmodel/ · media/ · slack/ · sqs/ · client/
-```
-
-한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 한 도메인 폴더 아래에 모인다. 계층 폴더는 클래스 이름의 접미어를 따르고, 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다.
-
-```
-core/training/
-├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
-├── service/      RoutineService(getRoutines · getRoutine · createRoutine · updateRoutine · deleteRoutine) · WorkoutService · MuscleRecoveryService
-├── dto/          CreateRoutineRequest(toRoutine · exerciseIds) · RoutineDetailResponse(of) …
-├── domain/       Routine · RoutineExercise · RoutineSet · Workout …   규칙을 가진 엔티티
-├── repository/   RoutineRepository · WorkoutRepository · WorkoutQueryDslRepository …
-├── event/        WorkoutRecordedEvent · WorkoutDeletedEvent …
-└── listener/     WorkoutEventListener
-```
-
-### 계층과 규칙
-
-```mermaid
-graph LR;
-    C["Controller<br/>{대상}Controller"];
-    L["EventListener<br/>{대상}EventListener"];
-    S["Service<br/>{대상}Service — 공개 메서드 하나 = API 하나 · 트랜잭션 경계"];
-    T["DTO<br/>Request.toXxx · Response.from/of"];
-    R["Repository · Client<br/>XxxRepository · XxxQueryDslRepository · XxxRedisRepository · XxxClient"];
-    E["Entity<br/>규칙 · 불변식"];
-    C --> S;
-    C --> T;
-    L --> S;
-    S --> T;
-    S --> R;
-    S --> E;
-    T --> E;
-```
-
-| 계층 | 자리 | 하는 일 |
-| --- | --- | --- |
-| Controller | `{도메인}/controller/` | HTTP ↔ `Request`/`Response`, 입력이 비었는지 검증, 서비스에 위임 |
-| EventListener | `core/{도메인}/listener/` | 이벤트를 언제·어떤 순서로 받을지(`@EventListener`·`@TransactionalEventListener`·`@Async`·`@Order`)만 정하고 서비스 메서드 하나에 위임 |
-| Service | `{도메인}/service/` | API 마다 공개 메서드 하나 — 흐름과 트랜잭션 경계 |
-| DTO | `{도메인}/dto/` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
-| Repository · Client | `{도메인}/repository/`·`global/infra/` | DB·Redis·외부 공급자 접근 |
-| Entity | `{도메인}/domain/` | 값 범위·소유권·상태 규칙. JPA 엔티티가 곧 도메인 모델이다 |
-
-- **서비스 메서드 하나를 읽으면 그 API 의 흐름이 전부 보인다.** 서비스가 리포지토리를 직접 주입하고, 조회 → 검증 → 저장이 메서드 하나에 적힌다.
-- **판단은 이름을 가진 자리에 둔다.** 허용·거부·계산은 엔티티 메서드(`routine.verifyOwner`)와 리포지토리 `default` 메서드(`getByIdAndDeletedAtIsNull`)에 있고, 서비스에는 `orElseThrow` 가 남지 않는다.
-- **서비스는 서비스를 주입하지 않는다.** 여러 서비스가 같은 조각을 쓰더라도 우선 각 서비스에 적는다. 서비스가 함께 쓰는 단위는 세 종류뿐이다: 흐름을 가리는 조회 절차를 묶는 Reader(`HomeTimelineReader`·`FeedCardReader` …), 순서를 지켜야 하는 연쇄 삭제를 묶는 Remover(`FeedRemover`·`CommentRemover`), 토큰 발급 `TokenIssuer`.
-- **컨트롤러는 자기 서비스에 위임만 한다.** 결과를 합치는 것은 생성 응답(식별자 → 상세)뿐이다.
-- **null 은 기본 금지다.** null 일 수 있는 값만 `@Nullable` 로 표기하고, 빌드의 NullAway 가 어긋난 역참조를 오류로 막는다.
-
-### 바운디드 컨텍스트와 의존 방향
-
-`core` 바로 아래 폴더가 바운디드 컨텍스트다. 컨텍스트 사이 참조는 아래 방향으로만 흐른다.
-
-```mermaid
-graph LR;
-    auth --> user;
-    auth --> app;
-    notification --> social;
-    notification --> user;
-    report --> social;
-    report --> user;
-    ranking --> social;
-    ranking --> user;
-    social --> training;
-    social --> exercise;
-    social --> user;
-    training --> exercise;
-    training --> user;
-    user --> exercise;
-```
-
-이 방향은 `BoundedContextArchitectureTest`(ArchUnit)가 빌드에서 강제한다.
-
-| 규칙 | 뜻 |
-| --- | --- |
-| 컨텍스트 사이에 순환 의존이 없다 | 두 컨텍스트가 서로를 참조하지 않는다 |
-| 카탈로그(`exercise`)는 다른 컨텍스트를 모른다 | 종목 데이터는 가장 아래에 있다 |
-| 프로필(`user`)은 카탈로그 말고 다른 컨텍스트를 모른다 | |
-| 트레이닝은 소셜과 그 위 컨텍스트를 모른다 | 기록을 저장하는 코드는 피드가 있는지 모른다 |
-| 소셜은 알림을 모른다 | 좋아요·댓글 코드는 알림이 있는지 모른다 |
-| 계정(`auth`)은 소셜·트레이닝·알림을 모른다 | 탈퇴가 다른 컨텍스트의 데이터를 직접 지우지 않는다 |
-| 알림과 신고는 트레이닝·카탈로그를 직접 읽지 않는다 | 피드 제목은 소셜의 `FeedSummaryReader` 로 읽는다 |
-| 이벤트 리스너는 리포지토리를 직접 쓰지 않는다 | 리스너는 서비스에 위임만 한다 |
-
-같은 컨텍스트 안에서는 서비스가 다른 기능의 리포지토리를 직접 쓴다.
-
-### 이벤트로 이어지는 흐름
-
-아래쪽 컨텍스트는 위쪽 컨텍스트를 참조할 수 없으므로, 위쪽이 해야 할 일은 이벤트로 알린다. 이벤트 record 는 발행하는 쪽 도메인의 `event/` 에 있고, 받는 쪽 도메인의 `listener/` 에 있는 `{대상}EventListener` 가 받아 제 서비스에 위임한다. 도메인의 `listener/` 를 열면 그 도메인이 어떤 이벤트를 언제 처리하는지 보인다.
-
-리스너의 애너테이션이 처리 시점을 정한다.
-
-| 애너테이션 | 처리 시점 | 쓰는 곳 |
-| --- | --- | --- |
-| `@EventListener` | 발행한 트랜잭션 안에서 바로 | 함께 성공하거나 함께 실패해야 하는 것 — 피드 생성·삭제, 알림 저장, 탈퇴 정리 |
-| `@TransactionalEventListener` | 커밋 뒤 | 되돌릴 수 없는 외부 반영 — 캐시 무효화, Redis 반응 수, 타임라인 초기화, 슬랙 알림 |
-| `@Async` + `@TransactionalEventListener` | 커밋 뒤, 다른 스레드에서 | 요청을 붙잡지 않아도 되는 것 — 타임라인 fan-out, 푸시 발송, 랭킹 보드 반영 |
-
-운동 기록 하나를 저장하면 다음이 이어진다.
-
-```mermaid
-graph TD;
-    W["WorkoutService.createWorkout"];
-    W -->|"WorkoutRecordedEvent — 같은 트랜잭션"| F["FeedService.createFeed<br/>피드와 fan-out 아웃박스 저장"];
-    W -->|"WorkoutChangedEvent — 커밋 뒤 · 비동기"| R["RankingService.updateBoards<br/>이 사용자의 랭킹 보드 점수 갱신"];
-    F -->|"FeedCreatedEvent — 커밋 뒤 · 비동기"| T["FeedTimelineService.relayFanOut<br/>팔로워 타임라인에 넣기"];
-```
-
-탈퇴는 `AccountService.withdraw` 가 `UserWithdrawnEvent` 를 발행하고, 컨텍스트마다 제 데이터를 같은 트랜잭션에서 지운다. 지우는 순서는 외래 키가 정하므로 리스너의 `@Order` 로 고정한다(알림 → 소셜 → 트레이닝 → 프로필, 마지막에 계정). 테스트 DB 는 엔티티로 만들어 컨텍스트 사이 외래 키가 없으므로, CI 가 `db/schema.sql` 로 만든 스키마에서 `WithdrawalAcceptanceTest` 를 한 번 더 돌려 이 순서를 확인한다.
-
-### 피드 조회 구조
-
-홈 피드는 조회가 쓰기보다 훨씬 잦고, 한 화면을 만들려면 피드·기록·종목 근육·작성자·좋아요 수·댓글 수가 모두 필요하다. 조회 때마다 이것을 전부 조인하지 않도록 네 가지를 미리 만들어 둔다. 모두 Redis 에 두고, **Redis 가 비었거나 닿지 않으면 DB 로 같은 답을 만든다.**
-
-**홈 타임라인 — fan-out on write.** 피드가 생기면 그 피드 id 를 작성자와 팔로워 각자의 타임라인(Redis ZSET `timeline:{userId}`, 최신 100개)에 넣어 둔다. 조회는 내 타임라인에서 id 한 페이지를 읽는 것으로 끝난다.
-
-```mermaid
-graph LR;
-    A["FeedService.createFeed<br/>피드 + 아웃박스 행을 한 트랜잭션으로 저장"];
-    B["FeedTimelineService.relayFanOut<br/>커밋 뒤 SQS 로 보내고 아웃박스 행 삭제"];
-    Q[("SQS")];
-    C["FeedFanOutListener → FeedTimelineService.fanOut<br/>팔로워 타임라인에 id 추가"];
-    D["relayLeftFanOuts<br/>10초 넘게 남은 아웃박스 행을 다시 보낸다"];
-    A --> B --> Q --> C;
-    D --> Q;
-```
-
-- 피드 저장과 "팔로워에게 퍼뜨려야 한다"는 기록(`FeedFanOutOutbox`)을 한 트랜잭션에 넣는다. 커밋 직후 프로세스가 죽어도 아웃박스 행이 남고, 주기 작업 `relayLeftFanOuts` 가 다시 보낸다.
-- 팔로워 수만큼 걸리는 쓰기는 요청 스레드가 아니라 SQS 소비 쪽에서 한다. 큐 주소가 없는 환경(로컬·테스트)에서는 같은 프로세스에서 바로 넣는다.
-- 타임라인이 없거나 일부만 채워진 사용자는 조회할 때 DB 에서 최신 100개를 읽어 다시 만든다(`HomeTimelineReader`). 100개를 넘는 페이지와 Redis 장애 때는 DB 쿼리로 조회한다.
-- 팔로우·언팔로우·차단을 하면 그 사용자의 타임라인을 지워 다음 조회 때 다시 만들게 한다.
-
-**피드 카드·작성자 캐시.** 타임라인에는 id 만 있으므로, 카드 내용(제목·운동 요약·근육)과 작성자(닉네임·프로필 이미지)는 보는 사람과 무관한 모양으로 캐시한다(`feed-card:v1:*`·`feed-author:v1:*`, 하루 보관). `FeedCardReader`·`FeedAuthorReader` 가 캐시에서 읽고 없는 것만 DB 로 만들어 채운다. 기록·피드·프로필이 바뀌면 커밋 뒤 해당 키를 무효화한다. 공개 범위와 무게 숨김처럼 보는 사람에 따라 달라지는 것은 캐시에 넣지 않고 응답을 만들 때 적용한다.
-
-**좋아요·댓글 수 write-back.** 좋아요·댓글이 생길 때마다 `feed` 행의 수를 고치면 인기 있는 피드 한 행에 쓰기가 몰린다. 그래서 수는 Redis 에서 먼저 증감하고(`feed-reaction:count:*`), 1분마다 바뀐 피드의 수만 DB 컬럼에 반영한다(`FeedReactionCountService.flushReactionCounts`). 조회는 Redis 의 수를 읽고 없으면 컬럼을 읽는다. 증감이 유실되더라도 하루 한 번 좋아요·댓글 행을 다시 세어 컬럼을 맞춘다(`reconcileReactionCounts`).
-
-**랭킹 보드.** 주·월 랭킹은 기간 안의 모든 세트를 집계해야 한다. 지금 주·달의 보드를 Redis ZSET 으로 두고, 기록이 바뀐 사용자의 점수만 커밋 뒤 갱신한다(`RankingService.updateBoards`). 5분마다 DB 집계로 보드를 통째로 다시 만들어 어긋남을 바로잡는다(`rebuildBoards`). 보드가 없거나 Redis 가 닿지 않으면 QueryDSL 집계 쿼리로 응답한다.
-
-### 주기 작업
-
-주기 작업은 `@Scheduled` 로 돌리지 않는다. 배포 중에는 새 컨테이너와 옛 컨테이너가 함께 떠 있어 같은 작업이 두 번 돈다. 대신 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음)로 열고, 서버의 cron 이 컨테이너 안에서 한 번 부른다. 밖에서 오는 `/internal`·`/actuator` 요청은 앞단 nginx 가 404 로 막는다.
-
-| 경로 | 하는 일 | 운영 주기 |
-| --- | --- | --- |
-| `POST /internal/v1/feed-fan-out-relays` | 남은 fan-out 아웃박스 다시 보내기 | 1분 |
-| `POST /internal/v1/feed-reaction-count-flushes` | 좋아요·댓글 수를 DB 에 반영 | 1분 |
-| `PUT /internal/v1/ranking-boards` | 랭킹 보드 재구축 | 5분 |
-| `PUT /internal/v1/feed-reaction-counts` | 좋아요·댓글 수 다시 세어 보정 | 하루 |
-| `PUT /internal/v1/follower-counts` | 팔로워 수 보정 | 하루 |
-| `DELETE /internal/v1/expired-reports` | 접수 1년이 지난 신고 삭제 | 하루 |
-
-## 설계 선택과 그 대가
-
-구조를 정하면서 얻은 것과 치른 것을 함께 적는다.
-
-**서비스가 `api.dto` 의 `Request`·`Response` 를 직접 쓰고, DTO 가 자기 변환을 가진다.**
-서비스는 `Request` 를 받아 `Response` 를 돌려주고, 요청 → 엔티티(`request.toRoutine(userId)`)와 조회 결과 → 응답(`RoutineDetailResponse.of(routine, exercises)`)은 DTO 가 한다. 얻는 것은 두 가지다. 서비스 공개 메서드에 흐름만 남아 메서드 하나로 API 를 읽을 수 있고, 매퍼·커맨드 객체 같은 중간 계층이 없어 필드 하나를 더할 때 고칠 파일이 적다. 대가는 `domain` 의 서비스가 `api.dto` 를 참조하고 `api.dto` 가 다시 `domain` 의 엔티티를 참조해, 두 패키지가 서로를 안다는 점이다. 서비스를 HTTP 가 아닌 진입점에서 다시 쓰려면 그 DTO 를 함께 가져가야 하고, 응답 모양이 바뀌면 서비스 테스트도 바뀐다. 엔티티만은 `Request`·`Response` 를 참조하지 않게 지킨다. 2026-10-25 에 유스케이스·`Input`·`Output`·매퍼로 나눈 구조를 써 보았으나 흐름 한 줄에 파일 다섯 개가 걸려 지금 구조로 돌아왔다.
-
-**JPA 엔티티가 곧 도메인 모델이다.**
-도메인 모델과 영속성 엔티티를 따로 두고 변환하지 않는다. 변환 코드와 같은 값을 담은 사본이 없는 대신, 도메인 규칙이 JPA 애너테이션·지연 로딩과 같은 클래스에 산다.
-
-**서비스는 서비스를 주입하지 않고, 재사용 계층을 미리 만들지 않는다.**
-같은 조회 몇 줄이 여러 서비스에 반복되는 것을 받아들인다. 대신 API 하나를 고칠 때 다른 API 가 함께 바뀌지 않는다. 반복이 실제로 문제를 일으킨 곳만 떼어 냈다 — 같은 삭제 순서를 세 서비스가 각자 적어 외래 키 오류가 났던 연쇄 삭제(`FeedRemover`·`CommentRemover`)와, 타임라인·캐시 절차가 서비스의 흐름을 가리던 피드 조회(Reader)다.
-
-**컨텍스트 사이를 이벤트로 잇는다.**
-트레이닝이 소셜을, 소셜이 알림을 모르게 되어 의존이 한 방향으로 유지된다. 대가는 "기록을 저장하면 무슨 일이 일어나는가"가 `WorkoutService` 한 파일에서 보이지 않는다는 점이다. 리스너를 도메인마다 `listener/` 에 모으고 리스너에는 위임만 두어, 이벤트를 따라가는 길을 줄였다.
-
-**Redis 를 주 저장소가 아니라 다시 만들 수 있는 사본으로 쓴다.**
-타임라인·카드 캐시·반응 수·랭킹 보드는 모두 DB 에서 다시 만들 수 있고, Redis 장애 때는 DB 로 응답한다. 대가는 같은 조회에 경로가 둘씩 있다는 점과, 반응 수·랭킹이 짧은 시간 동안 DB 와 다를 수 있다는 점이다. 주기 작업이 이 차이를 바로잡는다.
-
-**단일 모듈이다.**
-2026-10-31 에 Gradle 멀티모듈을 한 모듈로 합쳤다. 빌드가 단순하고 기능 하나를 고치려고 모듈을 오가지 않는다. 대신 모듈 경계가 막아 주던 의존을 컴파일러가 막지 않으므로, 컨텍스트 사이 의존은 ArchUnit 테스트가 대신 막는다.
-
-## 테스트
-
-테스트는 대상 클래스와 같은 패키지에 둔다. 종류는 클래스 이름이 말한다.
-
-```
-src/test/java/com/fitset
-├── BoundedContextArchitectureTest   컨텍스트 의존 규칙(ArchUnit)
-├── LayerArchitectureTest            계층 이름·위치·주입 규칙(ArchUnit)
-├── core/<도메인>/
-│   ├── controller/         인수 — @SpringBootTest + MockMvc           {기능}AcceptanceTest
-│   │                       문서 — 서비스 목 + REST Docs               {대상}ApiDocumentTest
-│   ├── dto/                요청 계약(Validator)                       XxxRequestTest
-│   ├── domain/             엔티티·값 객체 단위                         XxxTest
-│   ├── service/            서비스 단위 — 리포지토리 목                 {대상}ServiceTest
-│   └── repository/         리포지토리 슬라이스 — @DataJpaTest          XxxRepositoryTest
-│                           Redis 저장소 — Redis 컨테이너               XxxRedisRepositoryTest
-├── core/support/           앱 인수·문서·리포지토리 테스트의 공통 부모
-├── admin/<도메인>/          관리자 — controller/(인수·문서) · service/ · domain/ · repository/ · dto/
-├── admin/support/          관리자 인수·문서 테스트의 공통 부모
-├── fixture/<도메인>/        요청 record·엔티티를 만드는 픽스처           XxxFixture
-└── global/                 설정 · 인증 · 예외 핸들러 · 외부 연동 단위
-```
-
-- 로직은 스프링을 띄우지 않는 단위 테스트로 두껍게, 흐름은 인수 테스트로 얇게 검증한다. 실패 분기는 단위 테스트가 덮고, 인수 테스트에는 인증·검증 연결·롤백·여러 API 시나리오처럼 컨텍스트를 띄워야 보이는 것만 둔다.
-- DB 를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돈다. 내장 DB 로 바꾸지 않는다.
-- 문서 테스트는 응답 필드를 적어 둔 목록과 실제 응답을 대조한다. 어긋나면 실패하므로 API 스펙이 코드와 달라질 수 없다.
-- 클래스·메서드 이름은 영어, 설명은 `@DisplayName` 한글 문장이다.
+</details>
 
 ## 규약 문서
 
 | 문서 | 내용 |
 | --- | --- |
+| [아키텍처와 설계 규칙](docs/architecture.md) | 패키지 구조·계층 규칙·컨텍스트 의존·이벤트 흐름·설계 선택과 그 대가·테스트 구조 |
 | [API 기본 규약](docs/api-conventions.md) | 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답 |
 | [코드 컨벤션](docs/code-conventions.md) | Controller·Service·Domain·Repository 계층별 규칙, Request·Response DTO, 예외·에러 코드 |
 | [테스트 컨벤션](docs/test-conventions.md) | 단위·인수·문서 테스트, 리포지토리 슬라이스, 픽스처·시드 |
 | [Git 컨벤션](docs/git-conventions.md) | 브랜치 전략·커밋 메시지·PR 규칙·라벨 |
+| [결정 기록](docs/decisions/README.md) | 규칙이 왜 이렇게 됐는지와 버린 안 |
 | [ERD](docs/erd.dbml) | 테이블 구조(DBML) |
