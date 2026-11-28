@@ -1,4 +1,4 @@
-package com.fitset.global.infra.analytics;
+package com.fitset.admin.metrics.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

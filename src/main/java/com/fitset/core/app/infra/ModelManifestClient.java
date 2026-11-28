@@ -1,5 +1,6 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.infra;
 
+import com.fitset.core.app.domain.Platform;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Qualifier;

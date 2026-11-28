@@ -1,4 +1,4 @@
-package com.fitset.global.infra.sqs;
+package com.fitset.core.social.infra;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

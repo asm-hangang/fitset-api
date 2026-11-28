@@ -1,4 +1,4 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.infra;
 
 import java.time.Duration;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;

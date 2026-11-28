@@ -3,8 +3,8 @@ package com.fitset.core.app.dto;
 import static java.util.stream.Collectors.toMap;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fitset.global.infra.mlmodel.LatestModels;
-import com.fitset.global.infra.mlmodel.ModelUrlSigner;
+import com.fitset.core.app.infra.LatestModels;
+import com.fitset.core.app.infra.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

@@ -1,4 +1,4 @@
-package com.fitset.global.infra.slack;
+package com.fitset.core.report.infra;
 
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.domain.ReportReason;
 import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.global.infra.slack.SlackProperties;
 import java.util.UUID;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;

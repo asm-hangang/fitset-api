@@ -1,5 +1,7 @@
 package com.fitset.global.infra.slack;
 
+import com.fitset.core.report.infra.SlackReportNotifier;
+import com.fitset.core.user.infra.SlackSignupNotifier;
 import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

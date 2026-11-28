@@ -1,4 +1,4 @@
-package com.fitset.global.infra.analytics;
+package com.fitset.admin.metrics.infra;
 
 import com.fitset.global.infra.client.ClientLoggingInterceptor;
 import com.fitset.global.infra.firebase.FirebaseProperties;

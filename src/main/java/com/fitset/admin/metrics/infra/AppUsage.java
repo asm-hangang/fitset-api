@@ -1,4 +1,4 @@
-package com.fitset.global.infra.analytics;
+package com.fitset.admin.metrics.infra;
 
 import java.time.Instant;
 import java.time.LocalDate;

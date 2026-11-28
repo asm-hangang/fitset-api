@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.RefreshToken;
 import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.auth.infra.KakaoUnlinkClient;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.notification.domain.PushToken;
@@ -21,7 +22,6 @@ import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.BodyWeightHistoryFixture;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.global.infra.oauth.KakaoUnlinkClient;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

@@ -1,10 +1,10 @@
 package com.fitset.core.app.service;
 
+import com.fitset.core.app.domain.Platform;
 import com.fitset.core.app.dto.LatestModelsResponse;
-import com.fitset.global.infra.mlmodel.LatestModels;
-import com.fitset.global.infra.mlmodel.ModelManifestClient;
-import com.fitset.global.infra.mlmodel.ModelUrlSigner;
-import com.fitset.global.infra.mlmodel.Platform;
+import com.fitset.core.app.infra.LatestModels;
+import com.fitset.core.app.infra.ModelManifestClient;
+import com.fitset.core.app.infra.ModelUrlSigner;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;

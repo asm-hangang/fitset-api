@@ -2,8 +2,8 @@ package com.fitset.admin.metrics.service;
 
 import com.fitset.admin.metrics.domain.MetricsPeriod;
 import com.fitset.admin.metrics.dto.AppMetricsResponse;
-import com.fitset.global.infra.analytics.AppAnalyticsClient;
-import com.fitset.global.infra.analytics.AppUsage;
+import com.fitset.admin.metrics.infra.AppAnalyticsClient;
+import com.fitset.admin.metrics.infra.AppUsage;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

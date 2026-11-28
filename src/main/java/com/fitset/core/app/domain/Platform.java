@@ -1,4 +1,4 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.domain;
 
 public enum Platform {
     IOS,

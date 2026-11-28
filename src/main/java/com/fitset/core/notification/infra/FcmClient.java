@@ -1,4 +1,4 @@
-package com.fitset.global.infra.firebase;
+package com.fitset.core.notification.infra;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;

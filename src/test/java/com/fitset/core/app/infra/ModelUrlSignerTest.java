@@ -1,4 +1,4 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

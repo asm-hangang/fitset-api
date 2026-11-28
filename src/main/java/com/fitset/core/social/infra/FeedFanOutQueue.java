@@ -1,4 +1,4 @@
-package com.fitset.global.infra.sqs;
+package com.fitset.core.social.infra;
 
 import static java.util.Objects.requireNonNull;
 

@@ -1,4 +1,4 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.infra;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;

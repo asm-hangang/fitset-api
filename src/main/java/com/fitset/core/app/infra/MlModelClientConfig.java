@@ -1,4 +1,4 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.infra;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

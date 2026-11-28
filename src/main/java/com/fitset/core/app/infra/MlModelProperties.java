@@ -1,4 +1,4 @@
-package com.fitset.global.infra.mlmodel;
+package com.fitset.core.app.infra;
 
 import com.fitset.global.error.FitsetInitializationException;
 import com.fitset.global.error.InitializationErrorCode;
