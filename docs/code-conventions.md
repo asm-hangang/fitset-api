@@ -30,7 +30,7 @@ src/main/java/com/fitset
 │   ├── RoutineController · WorkoutController · AuthController · TokenController · TestLoginController(dev 프로필) · ProfileController · BodyWeightController · OptionController
 │   │   · ExerciseController · FeedController · FeedLikeController · CommentController · FollowController · BlockController · MemberController · NotificationController
 │   │   · PushTokenController · ReportController · AppConfigController · MlModelController · MuscleRecoveryController · RankingController · ConsentController · WithdrawalController
-│   │   · InternalReportController · InternalFeedController · InternalFeedTimelineController(CronJob 이 부르는 /internal/v1/**)
+│   │   · InternalReportController · InternalFeedController · InternalFeedTimelineController(서버의 cron 이 부르는 /internal/v1/**)
 │   └── dto/          CreateRoutineRequest · UpdateRoutineRequest · CreateRoutineResponse · RoutineDetailResponse · RoutineListResponse
 │                     · CreateWorkoutRequest(toWorkout·toHeartRate·toShare) · WorkoutDetailResponse … 앱 API 의 요청·응답 record 50개
 ├── listener/         이벤트 진입점. 리스너 11개가 평평하게 — 애너테이션만 갖고 제 서비스에 위임한다
@@ -140,7 +140,7 @@ src/main/java/com/fitset
 | Presentation | `@RestController` | `{대상}Controller` | HTTP ↔ `Request`/`Response` · 입력 데이터 유효성 검증 · 서비스 위임 |
 | Service | `@Service` | `{대상}Service` | feature 의 API 하나가 메서드 하나. 흐름 · 트랜잭션 경계 |
 | DTO | `dto/` record | `{동작}{대상}Request` · `{대상}Response` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
-| Port | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxDao` · `XxxClient` | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
+| Repository · Client | 스프링 데이터 · `@Repository` · 클라이언트 | `XxxRepository` · `XxxDao` · `XxxClient` | 자원 접근 — DB · 외부 공급자 · 토큰 기술 |
 | Domain | `@Entity` | `domain/` | 비즈니스 규칙 · 불변식 |
 
 - **서비스는 리포지토리·DAO·클라이언트를 직접 주입한다.** 무엇을 읽고 무엇을 쓰는지 메서드 안에서 다 보인다. **다른 feature 의 포트도 직접 주입한다** — `exercise`·`user`·`routine`·`workout`·`social` 은 하나의 바운디드 컨텍스트 안 애그리거트다(`RoutineService` → `WorkoutRepository`·`ExerciseRepository`).
@@ -251,8 +251,8 @@ public class RoutineController {
     - **서비스가 갖는 것**: 흐름과 `@Transactional`. 이벤트 record 가 아니라 값을 받는다 — `NotificationService.notifyFeedLiked(Feed feed, UUID likerId)`·`PushService.sendPushNotification(Notification notification)`·`FeedReactionCountService.addDelta(feedId, reaction, delta)`. 그래서 `FollowedEvent`·`UnfollowedEvent` 두 리스너가 `FeedTimelineService.resetFollowerTimeline(followerId)` 하나를 부른다. 서비스에는 이벤트 애너테이션을 달지 않는다.
     - 리스너 하나는 서비스 하나에 대응한다(`PushEventListener` → `PushService`, `FeedReactionCountEventListener` → `FeedReactionCountService`). 서비스 하나를 두 리스너가 부르는 것은 받는 이벤트의 출처가 달라 리스너를 나눠 둔 경우다(`FeedWorkoutEventListener`·`FeedCacheEventListener` → `FeedService`).
     - `@Async`·`@Transactional(REQUIRES_NEW)` 가 함께 걸리던 메서드는 `@Async` 를 리스너에, `@Transactional` 을 서비스에 둔다 — 리스너가 다른 빈의 메서드를 부르므로 두 프록시가 모두 적용된다.
-  - **주기 작업은 서비스 메서드다**(`AdminReportService.purgeExpiredReports` — CronJob 이 부르는 내부 API).
-  - **주기 작업은 `@Scheduled` 로 돌리지 않는다.** 파드마다 따로 돌아 replicas·롤링 배포에서 중복 실행되기 때문이다. 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, ALB 가 404 로 막음)로 열고, `deploy/k8s/base/cronjob.yaml` 의 CronJob(curl, `concurrencyPolicy: Forbid`)이 Service 로 한 번 부른다. 응답은 `204`.
+  - **주기 작업은 서비스 메서드다**(`AdminReportService.purgeExpiredReports` — 서버의 cron 이 부르는 내부 API).
+  - **주기 작업은 `@Scheduled` 로 돌리지 않는다.** 컨테이너마다 따로 돌아, 배포 중 새 컨테이너와 옛 컨테이너가 함께 떠 있는 동안 중복 실행되기 때문이다. 서비스 메서드를 `Internal{대상}Controller` 의 `/internal/v1/**`(인증 없음, 밖에서 오는 요청은 nginx 가 404 로 막음)로 열고, 서버의 cron(`fitset-platform` 의 `ec2/compose/crontab`)이 컨테이너 안에서 curl 로 한 번 부른다. 응답은 `204`.
   - **의미는 지역 변수 이름으로 드러낸다.** 리포지토리·클라이언트 호출 결과(`followRepository.countByFolloweeId(...)`·`feedRepository.getById(...)`)와 stream 으로 뽑은 조회 키(`routineIds`·`exerciseIds`)는 이름 있는 지역 변수로 받는다. 무엇을 읽었는지가 흐름이기 때문이다. 인자 없는 접근자(`request.exerciseIds()`·`exerciseMuscles.muscleIds()`)·`pageQuery.toPageRequest()`·정적 팩토리(`ImageType.fromContentType(...)`·`FeedVisibility.visibleTo(false)`)·`Instant.now()`·`new X(...)`·람다는 호출 인자에 바로 넣는다. 같은 값을 두 번 이상 쓰면(`exerciseIds` 로 근육 둘 읽기·`feedIds` 로 카운트 셋) 지역 변수다.
   - **공개 메서드만 읽어도 API 가 보이게 적는다.** 한 번만 쓰는 stream·삼항·짧은 분기·여러 줄 삭제 묶음은 공개 메서드에 그대로 둔다(`NotificationService.getNotifications`·`RoutineService.getRoutines`·`MemberService.deleteAllOf`). 따라 내려가도 새로 알게 되는 것이 없는 private 메서드는 만들지 않는다.
     - **private 메서드는 이럴 때만 둔다.** 두 곳 이상에서 쓸 때(`WorkoutService.verifyLinkedRoutineExists`·`RankingService.audienceOf`), 합치면 중첩이 깊어지거나 흐름이 끊기는 독립 단계일 때(`FeedCardReader.buildFeedCards`·`ReportService.reportOnFeed`·`RankingService.volumeStandingOf`), `try/catch`·재시도처럼 다른 관심사를 감쌀 때(`HomeTimelineReader.prepareTimeline`·`FeedReactionCountService.reconcileLocked`). 분기가 있다는 것만으로 빼지 않는다. 요청에서 뽑는 키는 `Request` 의 메서드다(`request.exerciseIds()`).
