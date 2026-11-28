@@ -4,17 +4,13 @@
 > 아키텍처: Controller → Service → Repository · Domain 의 단방향 의존.
 > 서비스가 도메인 하나의 흐름을, 엔티티가 규칙을 가진다. 입·출력은 도메인의 `dto/` 에 `Request`·`Response` 로 두고, DTO 가 자기 변환을 가진다.
 
-## 적용 현황
+## 결정 기록
 
-- **2026-11-28 패키지를 `core`·`admin`·`global` 아래 도메인 한 단계와 계층 폴더로 바꿨다**(강인화 결정). 진입점별(`api`·`listener`)·도메인별(`domain/{컨텍스트}/{하위}`)로 섞여 있던 패키지를 `core/{도메인}/{controller,service,dto,listener,domain,repository,event}` 와 `admin/{도메인}/…` 로 옮기고, 하위 도메인을 없앴다. 아래 2026-11-24 결정 중 "서비스가 더 필요하면 하위 패키지를 만든다"와 "리스너는 최상위 `com.fitset.listener`", 2026-11-25 의 "`service/`·`repository/` 폴더를 두지 않는다"는 이것으로 바뀌었다(패키지 구조).
-- **2026-11-24 패키지마다 서비스를 하나만 둔다**(강인화 결정). 도메인 서비스 34개를 25개로 줄였다. `{대상}EventService` 7개는 이벤트로 불린다는 것 말고 따로 둘 이유가 없어 제 서비스에 합쳤고(`FeedTimelineEventService` 만 `FeedTimelineService` 로 이름을 바꿔 남겼다), 서비스가 더 필요한 feature 는 서비스를 늘리지 않고 하위 패키지를 만든다 — `feed/detail`·`feed/timeline`·`feed/reaction`·`notification/push`(§2).
-- **2026-11-24 이벤트 리스너를 서비스에서 떼어 `{대상}EventListener` 로 옮겼다**(강인화 결정). 리스너 26개가 서비스 12개의 메서드였는데, 이벤트 애너테이션·`@Async`·`@Order` 는 최상위 `com.fitset.listener` 의 리스너 11개가 갖고 서비스는 값을 받는 일반 메서드만 남는다(§2).
-- **2026-11-24 서비스 아래 재사용 컴포넌트(`{대상}Reader`·`{대상}Writer`)를 없앴다**(강인화 결정). 조회·삭제 묶음은 쓰는 서비스마다 직접 적고, 책임 분리는 필요가 드러난 부분만 나중에 한다(§3). 2026-11-25 피드 조회만 예외로 `HomeTimelineReader`·`FeedCardReader`·`FeedAuthorReader`·`FeedReactionCountReader` 를 다시 두었다(강인화 결정). 이에 따라 ArchUnit 의 "알림과 신고는 트레이닝·카탈로그를 직접 읽지 않는다" 규칙도 지웠다가, 2026-11-25 `FeedSummaryReader` 를 다시 두면서 함께 되살렸다.
-- **2026-10-31 앱·관리자 전부 `{대상}Service` + `dto/` 구조다.** 같은 날 Gradle 멀티모듈(`fitset-core:domain`·`fitset-core:infra`·`fitset-api`·`fitset-admin`)을 단일 모듈(`api`·`admin`·`domain`·`global`)로 합쳤다. 2026-10-25 에 옮겼던 유스케이스 구조(`XxxUseCase` 의 `Input`·`Output`·`execute()`, `controller/`·`mapper/` 하위 폴더)는 응집도가 낮아 — 흐름 한 줄에 유스케이스 클래스·`Input`·`Output`·매퍼·`Request` 다섯 파일이 걸렸다 — 이 구조로 바꿨다. 기준 구현은 `routine`(앱)·`appconfig`(관리자)다.
+이 문서에는 지금 따르는 규칙만 적는다. 규칙이 왜 이렇게 됐는지와 버린 안은 [`docs/decisions/`](decisions/README.md) 에 있다. 규칙을 바꾸려면 해당 결정 기록부터 읽는다.
 
 ## 패키지 구조
 
-**Gradle 단일 모듈이다.** 최상위 패키지는 셋이다. 앱 API 는 `core/`, 관리자 API 는 `admin/`, 도메인과 무관한 공통은 `global/` 에 둔다. `core/`·`admin/` 바로 아래가 도메인이고, 도메인 아래는 계층 폴더다. 도메인 아래에 하위 도메인을 다시 두지 않는다(2026-11-28 강인화 결정). 앱 API 와 관리자 API 는 한 jar·한 프로세스에서 뜬다.
+**Gradle 단일 모듈이다.** 최상위 패키지는 셋이다. 앱 API 는 `core/`, 관리자 API 는 `admin/`, 도메인과 무관한 공통은 `global/` 에 둔다. `core/`·`admin/` 바로 아래가 도메인이고, 도메인 아래는 계층 폴더다. 도메인 아래에 하위 도메인을 다시 두지 않는다. 앱 API 와 관리자 API 는 한 jar·한 프로세스에서 뜬다.
 
 | 패키지 | 담는 것 |
 | --- | --- |
@@ -22,12 +18,12 @@
 | `com.fitset.admin.{도메인}` | 관리자 웹이 부르는 `/api/v1/admin/**` 전부. 도메인은 `auth`·`user`·`exercise`·`social`·`report`·`app` 과 관리자에만 있는 `metrics` |
 | `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 컨텍스트 공통 이벤트, 외부 연동 |
 
-도메인 아래 계층 폴더는 아래 일곱이고, 클래스가 있는 폴더만 만든다. 어느 폴더에 둘지는 클래스 이름의 접미어가 정한다.
+도메인 아래 계층 폴더는 아래 일곱이고, 클래스가 있는 폴더만 만든다. 어느 폴더에 둘지는 클래스 이름의 접미어가 정하고, `LayerArchitectureTest`(ArchUnit)가 이름과 위치를 검사한다.
 
 | 폴더 | 담는 것 |
 | --- | --- |
 | `controller/` | `{대상}Controller`·`Internal{대상}Controller`(서버 cron 이 부르는 `/internal/v1/**`)·`Admin{대상}Controller` |
-| `service/` | `{대상}Service`·`Admin{대상}Service`, 예외로 둔 `{대상}Reader`·`{대상}Remover`·`TokenIssuer`(§3) |
+| `service/` | `{대상}Service`·`Admin{대상}Service`(`@Service`)와 서비스가 함께 쓰는 `{대상}Reader`·`{대상}Remover`·`TokenIssuer`(`@Component`, §3) |
 | `dto/` | `{동작}{대상}Request`·`…Response` record |
 | `listener/` | `{대상}EventListener` |
 | `domain/` | JPA 엔티티·enum·값 객체·집계 결과를 담는 작은 record |
@@ -38,86 +34,49 @@
 src/main/java/com/fitset
 ├── FitsetApplication   @EnableAsync · @EnableResilientMethods
 ├── core/
-│   ├── training/       기록 컨텍스트. 소셜을 모른다
-│   │   ├── controller/ RoutineController · WorkoutController · MuscleRecoveryController
-│   │   ├── service/    RoutineService(이 규약의 기준 구현) · WorkoutService(기록 API·탈퇴 정리) · MuscleRecoveryService
-│   │   ├── domain/     Routine · RoutineExercise · RoutineSet · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · HeartRateBar · WeeklyStreak · WorkoutMonth · WorkoutShare · RoutineLastPerformed
-│   │   │               · MuscleRecovery · MuscleFatigue · RecoveryCapacity · RecoveryWindow · HalfLife · ExerciseLoad
-│   │   ├── repository/ RoutineRepository · WorkoutRepository · WorkoutHeartRateRepository · WorkoutQueryDslRepository(동적 조건 목록) · WorkoutExerciseSetRepository(최고 기록 세트·회복도용 운동별 세트 수)
-│   │   ├── event/      WorkoutRecordedEvent · WorkoutUpdatedEvent · WorkoutDeletedEvent · WorkoutChangedEvent
-│   │   ├── listener/   WorkoutEventListener
-│   │   └── dto/
-│   ├── exercise/       카탈로그. ExerciseService(종목·근육·장비를 하나에서) · Exercise · ExerciseMuscle(s) · MuscleCategory · EquipmentCategory …
-│   ├── auth/
-│   │   ├── controller/ AuthController · TokenController · ConsentController · WithdrawalController · TestLoginController(dev 프로필)
-│   │   ├── service/    AccountService(로그인·탈퇴) · TokenService(재발급·로그아웃) · TokenIssuer(토큰 발급 — 로그인·테스트 로그인이 함께 쓴다) · ConsentService · TestLoginService(dev 프로필)
-│   │   ├── domain/     SocialUser · RegisteredUser · SocialIdentity · AuthProvider · RefreshToken · AppleToken · AuthToken · UserConsent(s) · ConsentType
-│   │   └── repository/ UserRepository · RefreshTokenRepository · AppleTokenRepository · UserConsentRepository
-│   ├── user/
-│   │   ├── controller/ ProfileController · BodyWeightController · OptionController
-│   │   ├── service/    ProfileService(프로필 생성 커밋 뒤 SlackSignupNotifier 로 가입 알림) · BodyWeightService · OptionService
-│   │   ├── domain/     UserProfile · Nickname · ProfileImageUrl · Gender · Level · WorkoutGoal · BodyWeightHistory · UserSetting · UserAvoidedMuscle
-│   │   ├── repository/ UserProfileRepository · NicknameReservationRedisRepository(Redis 선점) · BodyWeightHistoryRepository · UserSettingRepository · UserAvoidedMuscleRepository
-│   │   ├── event/      UserProfileCreatedEvent · UserProfileChangedEvent
-│   │   └── listener/   ProfileEventListener
-│   ├── social/
-│   │   ├── controller/ FeedController · FeedLikeController · CommentController · FollowController · BlockController · MemberController
-│   │   │               · InternalFeedController · InternalFeedTimelineController · InternalFollowController
-│   │   ├── service/    FeedService(목록·기록 이벤트로 피드 생성과 연쇄 삭제·커밋 뒤 카드와 작성자 캐시 무효화) · FeedLikeService · CommentService · FollowService(팔로워 수를 같은 트랜잭션에서 증감, 하루 한 번 보정) · BlockService
-│   │   │               · MemberService(다른 사용자 프로필·닉네임 검색·추천) · WorkoutDetailService(기록 상세 — 권한이 피드 공개 범위를 따른다)
-│   │   │               · FeedTimelineService(새 피드를 팔로워 타임라인에 넣는 fan-out on write — 아웃박스 → SQS → 소비) · FeedReactionCountService(좋아요·댓글 수 write-back: 1분 반영·하루 보정)
-│   │   │               · HomeTimelineReader · FeedCardReader · FeedAuthorReader · FeedReactionCountReader · FeedSummaryReader · FeedRemover · CommentRemover
-│   │   ├── domain/     Feed · FeedVisibility · FeedSharing · FeedCount(s) · FeedSummary · FeedLike · FeedComment · FeedCommentLike · CommentLikeCount(s) · Follow · Block
-│   │   │               · FeedCard · FeedWorkoutCard · FeedAuthor(보는 사람과 무관한 카드·작성자 캐시 사본) · FeedFanOutOutbox · HomeTimelinePage · TimelineEntry · FeedReaction · FeedReactionCount(s)
-│   │   ├── repository/ FeedRepository · FeedLikeRepository · FeedCommentRepository · FeedCommentLikeRepository · FollowRepository · BlockRepository · FeedFanOutOutboxRepository
-│   │   │               · FeedCardRedisRepository · FeedAuthorRedisRepository(Redis JSON, 키에 v1 — 모양을 바꾸면 버전을 올린다) · FeedTimelineRedisRepository · FeedReactionCountRedisRepository
-│   │   ├── event/      FeedCreatedEvent · FeedChangedEvent · FeedDeletingEvent · FeedLikedEvent · FeedReactionChangedEvent · FeedReactionCountsFlushedEvent · CommentCreatedEvent · CommentLikedEvent · CommentDeletingEvent · FollowedEvent · UnfollowedEvent
-│   │   ├── listener/   FeedWorkoutEventListener · FeedCacheEventListener · FeedTimelineEventListener · FeedReactionCountEventListener · MemberEventListener
-│   │   └── dto/
-│   ├── notification/   NotificationService(목록·안 읽은 개수·읽음·소셜 이벤트 → 알림) · PushService(토큰 등록·발송·삭제) · Notification · PushToken · PushMessage(푸시 문구)
-│   │                   · NotificationCreatedEvent · NotificationEventListener · PushEventListener
-│   ├── report/         ReportService(신고 — 커밋 뒤 SlackReportNotifier 로 종류·사유·신고 ID 만) · Report · ReportReason · ReportStatus · ReportTargetType · ReportCreatedEvent · ReportEventListener
-│   ├── ranking/        RankingService(랭킹 조회, Redis 랭킹 보드: 기록이 바뀐 사용자만 커밋 뒤 반영·5분마다 재구축) · RankingBoardRedisRepository(지금 주·달 ZSET, 없거나 장애면 DB 집계)
-│   │                   · WorkoutVolumeRankingQueryDslRepository · WorkoutDurationRankingQueryDslRepository · RankingBoardEventListener · InternalRankingController
-│   └── app/            앱이 실행할 때 서버에서 받아 가는 운영 정보. AppConfigService · AppConfig · MlModelService(제 테이블 없이 global/infra/mlmodel 로 ML 서버가 S3 에 쓴 배포 정보 파일을 읽는다)
-│                       src/main/resources/db/schema.sql — 현재 스키마 참고 파일
+│   ├── training/       기록 · 루틴 · 근육 회복도. 소셜을 모른다 — 기준 구현은 RoutineController·RoutineService·Routine
+│   ├── exercise/       종목 카탈로그(종목·근육·장비). 다른 컨텍스트를 모른다
+│   ├── social/         피드 · 좋아요 · 홈 타임라인(fan-out) · 반응 수(write-back) · 댓글 · 팔로우 · 차단 · 다른 사용자 · 기록 상세
+│   ├── user/           프로필 · 체중 · 설정
+│   ├── notification/   알림 · 푸시
+│   ├── auth/           계정(로그인·탈퇴) · 토큰 · 동의
+│   ├── ranking/        랭킹 조회 · Redis 랭킹 보드
+│   ├── report/         신고
+│   └── app/            앱 설정 · 운동 인식 모델 배포 정보
 ├── admin/
-│   ├── auth/           AdminAuthController·AdminAuthService(관리자 로그인·내 정보) · AdminAccessLogController·AdminAccessLogService(접속기록 남기기·기간별 조회 — IP 포함, 2년 이상 보관) · AdminAccount · AdminAccessLog · 리포지토리
-│   ├── user/           AdminUserController · AdminUserService(사용자 목록·상세)
-│   ├── exercise/       AdminExerciseController · AdminExerciseService(조회·수정·썸네일 교체)
-│   ├── social/         AdminContentController · AdminContentService(최근 피드·댓글, 댓글을 모은 피드 상세 조회와 삭제)
-│   ├── report/         AdminReportController · InternalReportController · AdminReportService(목록·처리, purgeExpiredReports 가 접수 1년 지난 신고를 매일 삭제)
-│   ├── app/            AdminAppConfigController · AdminAppConfigService(조회·수정)
-│   └── metrics/        AdminDashboardController·AdminDashboardService · AdminMetricsController·AdminMetricsService(기간별 운동·사용자·소셜 지표) · AdminAppMetricsController·AdminAppMetricsService(BigQuery 앱 이용 지표)
-│                       · AdminStatsRepository(가입·운동·세트·종목·소셜 집계) · domain/(DailyMetrics · DailyCount(s) · DailyWorkout · MetricsPeriod(기간·지난 기간) · WorkoutTotal · ExerciseStat(s) · WorkoutTimeSlot · WorkoutDurationCount · WorkoutDurationRange · ProviderCount · ProfileSegment(s) · SignupFunnel · UserWorkoutStat · VisibilityCount)
+│   ├── auth/ · user/ · exercise/ · social/ · report/ · app/
+│   └── metrics/        대시보드 · 운동·사용자·소셜 지표 · 앱 이용 지표(BigQuery)
 └── global/
-    ├── config/       WebConfig(GlobalExceptionHandler·RequestLoggingFilter·SlackClientConfig @Import) · QuerydslConfig(JPAQueryFactory · QueryDSL 리포지토리 @Import)
-    │                 · ReferenceDataEtagFilter · RequestLoggingFilter · TestLoginConfig · TestLoginProperties
-    ├── security/     AuthConfig(인증 리졸버 등록 · 관리자 인터셉터 등록 · PasswordEncoder) · JwtConfig · JwtProvider · RsaKeyProvider · RefreshTokenGenerator · TokenProperties · JwtAuthenticationFilter
-    │                 · LoginUser · LoginUserArgumentResolver · LoginAdmin · LoginAdminArgumentResolver · AdminAuthInterceptor · AdminAccessLogInterceptor
-    ├── error/        ErrorCode · ErrorType · ClientErrorCode · ServerErrorCode · InitializationErrorCode
-    │                 · FitsetErrorResponseException · FitsetClientErrorException · FitsetServerErrorException · FitsetInitializationException · GlobalExceptionHandler · ApiError · FieldErrorDetail
-    ├── common/       BaseEntity · ListApiResponse · PaginationResponse · PageQuery
-    └── infra/        외부 연동과 그 설정
-        ├── oauth/    OAuthClientConfig · 공급자별 토큰 검증기(XxxTokenVerifier)와 선택(OAuthTokenVerifiers) · AppleTokenClient · KakaoUnlinkClient · OAuthProperties — RestClient·jjwt
-        ├── firebase/ FcmConfig · FcmClient · FirebaseProperties — firebase-admin
-        ├── analytics/ AnalyticsClientConfig · AppAnalyticsClient · AppUsage · AnalyticsProperties — Firebase Analytics·Crashlytics 를 BigQuery REST 로 읽는다(FCM 서비스 계정 키, google-auth)
-        ├── mlmodel/  MlModelClientConfig · ModelManifestClient · ModelUrlSigner · LatestModels · Platform · MlModelProperties — 배포 정보 파일 읽기(S3Client)와 presigned URL(AWS SDK)
-        ├── media/    MediaStorageConfig · MediaStorage · MediaProperties — 썸네일을 미디어 버킷에 올리고 지운다(AWS SDK S3Client)
-        ├── slack/    SlackClientConfig · SlackErrorNotifier · SlackReportNotifier · SlackSignupNotifier · SlackProperties — 5xx·신고 접수·신규 가입을 슬랙으로
-        ├── sqs/      FeedFanOutQueueConfig · FeedFanOutQueue(보내기) · FeedFanOutListener(@SqsListener 받기) · FeedFanOutQueueProperties — 홈 피드 fan-out 작업 큐(Spring Cloud AWS SQS)
-        └── client/   ClientLoggingInterceptor — 외부 호출 RestClient 의 요청 로그
+    ├── config/         WebConfig · QuerydslConfig · 필터
+    ├── security/       JWT · 로그인 사용자·관리자 리졸버 · 관리자 인터셉터 · AuthConfig
+    ├── error/          ErrorCode 계열 · Fitset*Exception 계열 · GlobalExceptionHandler
+    ├── common/         BaseEntity · ListApiResponse · PageQuery
+    ├── event/          UserWithdrawnEvent · UserLoggedOutEvent — 여러 컨텍스트가 함께 받는 이벤트
+    └── infra/          oauth/ · firebase/ · analytics/ · mlmodel/ · media/ · slack/ · sqs/ · client/ — 외부 연동과 그 설정
+```
+
+도메인 안의 클래스 목록은 코드를 본다(문서에 나열하면 코드보다 먼저 낡는다). 한 도메인은 아래처럼 생겼다.
+
+```
+core/training/
+├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
+├── service/      RoutineService · WorkoutService · MuscleRecoveryService
+├── dto/          CreateRoutineRequest · RoutineDetailResponse · …
+├── domain/       Routine · RoutineExercise · RoutineSet · Workout · …
+├── repository/   RoutineRepository · WorkoutRepository · WorkoutQueryDslRepository · …
+├── event/        WorkoutRecordedEvent · WorkoutDeletedEvent · …
+└── listener/     WorkoutEventListener
 ```
 
 - **도메인을 먼저 나누고, 그 아래는 계층으로 나눈다.** 한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 `core/{도메인}/` 한 곳에 모여, 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않는다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `core.training`).
-- **도메인은 한 단계뿐이다.** `core/` 의 도메인은 바운디드 컨텍스트 아홉이고, 그 아래를 `feed/like`·`training/workout` 같은 하위 도메인으로 다시 나누지 않는다(2026-11-28 강인화 결정 — 하위 패키지가 세 단계까지 깊어지고, 어느 깊이에 무엇을 둘지가 서비스 개수에 따라 달라졌다). 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다(`social/service/` 의 `FeedService`·`FeedLikeService`·`CommentService` …). 컨텍스트 사이 의존 규칙(`BoundedContextArchitectureTest`, 컨트롤러·DTO 에서 나가는 의존은 진입점이라 제외한다)이 이 아홉 단위로 걸린다.
-- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service`·Reader·Remover 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더는 두지 않는다.
+- **도메인은 한 단계뿐이다.** `core/` 의 도메인은 바운디드 컨텍스트 아홉이고, 그 아래를 `feed/like`·`training/workout` 같은 하위 도메인으로 다시 나누지 않는다([결정 기록](decisions/2026-11-28-package-structure.md)). 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다(`social/service/` 의 `FeedService`·`FeedLikeService`·`CommentService` …). 컨텍스트 사이 의존 규칙(`BoundedContextArchitectureTest`, 컨트롤러·DTO 에서 나가는 의존은 진입점이라 제외한다)이 이 아홉 단위로 걸린다.
+- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service`·Reader·Remover 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
 - **컨트롤러·리스너·DTO 는 그것이 위임하는 서비스의 도메인에 둔다.** 리스너는 받는 이벤트가 아니라 위임하는 서비스를 따른다 — `NotificationEventListener` 는 소셜 이벤트를 받지만 `NotificationService` 에 위임하므로 `core/notification/listener/` 에 있다. 기록 상세처럼 다른 도메인의 서비스도 부르는 컨트롤러(`WorkoutController` → 소셜의 `WorkoutDetailService`)는 URL 의 리소스를 따른다. 서비스가 같은 도메인의 `dto/` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 서비스에는 흐름만 남는다.
 - **관리자 쪽은 `admin/{도메인}/` 에 둔다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 도메인별 계층 폴더로 둔다. 도메인 이름은 `core/` 와 같은 말을 쓰고(`AdminContentService` → `admin/social`, `AdminAppConfigService` → `admin/app`), 지표(대시보드·운동·사용자·소셜·앱 이용)는 관리자에만 있는 `admin/metrics` 다. 관리자 서비스는 앱 쪽 엔티티·리포지토리(`core/{도메인}/domain`·`repository`)를 직접 주입하고, `core/` 는 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이고, cron 진입점 `InternalReportController` 는 `admin/report/controller/` 에 있다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다.
-- **액터가 다르면 서비스를 따로 둔다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 앱과 관리자가 같은 일을 하더라도 각자 둔다(우발적 중복). 종목·장비·앱 설정 조회는 앱 쪽(`ExerciseService.getExercises` …)과 관리자 쪽(`AdminExerciseService.getExercises` …)이 따로 있고 `dto/` 도 각자라, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 같은 순서를 지켜야 하는 연쇄 삭제만은 예외로 `FeedRemover`·`CommentRemover` 한 곳에 두고 앱·관리자 서비스가 함께 쓴다(§3). 연쇄 삭제는 이벤트로 다른 도메인에 미루지 않는다 — `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 둔다.
+- **액터가 다르면 서비스를 따로 둔다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 앱과 관리자가 같은 일을 하더라도 각자 둔다(우발적 중복). 종목·장비·앱 설정 조회는 앱 쪽(`ExerciseService.getExercises` …)과 관리자 쪽(`AdminExerciseService.getExercises` …)이 따로 있고 `dto/` 도 각자라, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 순서를 지켜야 하는 연쇄 삭제는 흐름이 아니라 규칙이므로 Remover(§3)에 두고 앱·관리자 서비스가 함께 쓴다. 연쇄 삭제는 이벤트로 다른 도메인에 미루지 않는다 — `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 둔다.
 - **`domain/` 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
-- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. 구현 역할(`XxxReader`·`XxxWriter`·`XxxManager`·`XxxValidator`)을 서비스 아래 계층으로 두지 않는다 — 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다. 예외는 피드 조회의 Reader 넷, 연쇄 삭제의 Remover 둘, 피드 요약의 `FeedSummaryReader` 다(§3). 둘 이상의 서비스가 같이 쓰는 조각도 우선 각 서비스에 적는다(§3).
-- **재사용 컴포넌트를 두지 않는다.** 둘 이상의 서비스가 같은 판단·같은 묶음을 쓰더라도 각 서비스에 적고, 책임 분리는 필요가 드러난 부분만 나중에 한다(§3). `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 `global/infra/<기술>/` 이다.
+- **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. `XxxWriter`·`XxxManager`·`XxxValidator` 같은 구현 역할을 서비스 아래 계층으로 두지 않는다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다. 서비스가 함께 쓰는 단위는 Reader·Remover·`TokenIssuer` 세 종류뿐이다(§3).
+- **같은 조각은 우선 각 서비스에 적는다.** 둘 이상의 서비스가 같은 판단·같은 묶음을 쓰더라도 각 서비스에 적고, 실제 문제가 난 부분만 Reader·Remover 로 뗀다(§3). `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 `global/infra/<기술>/` 이다.
 - **공통 설정은 `global/` 에 두고 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고(`JwtConfig`·`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`), 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
 - **외부 기술(SDK·외부 API 호출)은 `global/infra/<기술>/` 에 둔다.** 외부 연동은 입출력에 가까운 저수준 세부사항이라 서비스와 다른 속도로 바뀐다. infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 도메인에 남긴다(`core/notification/domain/PushMessage`).
 - **인증·인가 장치는 `global/security/` 에 모은다.** 토큰 기술(jjwt)·`JwtAuthenticationFilter`·로그인 사용자 리졸버(`LoginUser`)·관리자 리졸버(`LoginAdmin`)·관리자 인터셉터가 여기 있고, `AuthConfig` 하나가 리졸버·인터셉터·`PasswordEncoder` 를 등록한다.
@@ -203,7 +162,7 @@ public record CreateRoutineResponse(
   - **feature 당 컨트롤러 하나, 서비스 하나.** API 가 여럿이어도 컨트롤러는 하나다 — 한 feature 는 스웨거 태그도 하나다.
   - 클래스명 `{대상}Controller`, `@RestController`. 경로는 클래스에 묶지 않고 **핸들러마다 전체 경로**를 적는다.
   - 상태 코드는 `@ResponseStatus`로 **모든 핸들러에** 명시한다(조회 200, 생성 201, 본문 없는 성공 204).
-  - **핸들러 하나는 서비스 메서드 하나를 부른다.** 예외는 만든 결과를 그 자리에서 보여 줘야 하는 **생성 응답**뿐이다 — 운동 기록 커밋은 상세를 돌려준다. 이때도 **생성 메서드는 식별자만 돌려주고 컨트롤러가 조회 메서드로 상세를 만든다**(`WorkoutController.createWorkout` → `createWorkout` 의 id 로 `getWorkout`). 그 밖에 생성은 만들어진 리소스 식별자만 돌려준다.
+  - **핸들러 하나는 서비스 메서드 하나를 부른다. 상세를 돌려주는 생성 응답은 생성 → 조회 두 메서드를 부른다.** 운동 기록 커밋이 그렇다 — **생성 메서드는 식별자만 돌려주고 컨트롤러가 조회 메서드로 상세를 만든다**(`WorkoutController.createWorkout` → `createWorkout` 의 id 로 `getWorkout`). 그 밖에 생성은 만들어진 리소스 식별자만 돌려준다.
   - **전체 교체(PUT)는 응답 본문을 주지 않는다** → `void` + 204.
   - **재전송 충돌 재시도는 컨트롤러에 건다.** `clientId` 유니크 제약에 걸린 `DataIntegrityViolationException` 은 `@Retryable(maxRetries = 1)` 로 한 번 더 부르면 멱등 조회가 받는다 — 트랜잭션 밖이어야 해서 서비스가 아니라 컨트롤러다.
   - **스웨거 애너테이션을 달지 않는다.** API 스펙은 문서 테스트(`XxxApiDocumentTest`)가 만든다 — [테스트 컨벤션 §6](test-conventions.md).
@@ -251,7 +210,7 @@ public class RoutineController {
   - **인자는 로그인 사용자 id·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받는다.** `createRoutine(UUID loginUserId, CreateRoutineRequest request)`·`updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request)`·`getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery)`. 인자를 묶는 record 를 따로 만들지 않는다 — 본문이 없는 API 의 입력은 두세 개뿐이고, 본문은 이미 `Request` 다. 페이지는 `PageQuery` 하나로 받아 `pageQuery.toPageRequest()` 로 리포지토리에 넘긴다.
   - **`Response` 를 돌려준다.** 응답이 없는 API 는 `void`. 생성은 `{동작}{대상}Response`(식별자만), 상세는 `{대상}DetailResponse`, 목록은 `{대상}ListResponse`(§7).
   - **변환은 DTO 가 한다.** 요청 → 엔티티는 `request.toRoutine(loginUserId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`, 조회 결과 → 응답은 `RoutineDetailResponse.of(routine, exercises)`·`CreateRoutineResponse.from(routine)`(§7). 서비스에는 `new XxxResponse(...)` 가 남지 않는다. 그래서 서비스에는 흐름과 조회 키 가공만 남는다.
-  - **트랜잭션 경계다.** 읽기 메서드는 `@Transactional(readOnly = true)`, 쓰기 메서드는 `@Transactional`. 클래스가 아니라 메서드에 붙여 메서드를 읽을 때 경계가 함께 보이게 한다. 리포지토리에는 두지 않는다.
+  - **트랜잭션 경계다.** DB 를 읽는 메서드는 `@Transactional(readOnly = true)`, DB 에 쓰는 메서드는 `@Transactional`. Redis·외부 호출만 하는 메서드에는 달지 않는다(`FeedService.invalidateCards`·`FeedReactionCountService.addDelta`). 클래스가 아니라 메서드에 붙여 메서드를 읽을 때 경계가 함께 보이게 한다. 리포지토리에는 두지 않는다.
   - **이벤트 리스너는 `{대상}EventListener` 에 두고 서비스에 위임한다.** 리스너는 컨트롤러처럼 프레임워크가 부르는 진입점이다 — `@Component` + `@RequiredArgsConstructor`, 위임하는 서비스가 있는 도메인의 `listener/` 에 둔다. 도메인의 `listener/` 를 열면 그 도메인이 어떤 이벤트를 언제·어떤 순서로 처리하는지(탈퇴 `@Order` 포함) 보인다. 리스너는 리포지토리를 주입하지 않는다 — `BoundedContextArchitectureTest.listenersDelegateToServices` 가 막는다. SQS 메시지를 받는 `FeedFanOutListener` 는 큐 설정이 `@Import` 하는 infra 구성요소라 `global/infra/sqs/` 에 그대로 둔다.
     - **리스너가 갖는 것**: 언제·어떤 순서로 불리는지다. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`(롤백 뒤는 `phase = AFTER_ROLLBACK`), 요청 스레드를 붙잡지 않으려면 `@Async`, 탈퇴 순서는 `@Order(UserWithdrawnEvent.*_ORDER)`. 메서드 하나가 이벤트에서 값을 꺼내 서비스 메서드 하나를 부른다 — 분기·조회·저장을 두지 않는다.
     - **서비스가 갖는 것**: 흐름과 `@Transactional`. 이벤트 record 가 아니라 값을 받는다 — `NotificationService.notifyFeedLiked(Feed feed, UUID likerId)`·`PushService.sendPushNotification(Notification notification)`·`FeedReactionCountService.addDelta(feedId, reaction, delta)`. 그래서 `FollowedEvent`·`UnfollowedEvent` 두 리스너가 `FeedTimelineService.resetFollowerTimeline(followerId)` 하나를 부른다. 서비스에는 이벤트 애너테이션을 달지 않는다.
@@ -275,7 +234,7 @@ public class RoutineController {
   - 유스케이스·`Input`·`Output`·매퍼를 두지 않는다. 흐름은 서비스 메서드, 변환은 DTO 다.
 - **규칙**
   - 클래스명 `{대상}Service`(`RoutineService`·`WorkoutService`, 관리자는 `Admin{대상}Service`), `@Service` + `@RequiredArgsConstructor`. 
-  - **feature 마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 한 도메인에 feature 가 여럿이면 그 도메인의 `service/` 에 feature 마다 서비스를 하나씩 나란히 둔다 — 소셜은 `FeedService`·`FeedLikeService`·`FeedTimelineService`·`FeedReactionCountService`·`WorkoutDetailService`·`CommentService`·`FollowService`·`BlockService`·`MemberService`, 알림은 `NotificationService`·`PushService`. 엔티티·리포지토리·이벤트는 feature 로 나누지 않고 도메인의 `domain/`·`repository/`·`event/` 에 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`AuthController`·`WithdrawalController` → `AccountService`). 예외는 프로필에 따라 뜨는 빈(`TestLoginService`, `@Profile("dev")`)이다.
+  - **feature 마다 서비스는 하나다.** API 로 불리든 이벤트·주기 작업으로 불리든 그 feature 의 흐름은 한 서비스에 둔다 — 호출 경로로 서비스를 나누지 않는다(`{대상}EventService` 를 두지 않는다). 한 도메인에 feature 가 여럿이면 그 도메인의 `service/` 에 feature 마다 서비스를 하나씩 나란히 둔다 — 소셜은 `FeedService`·`FeedLikeService`·`FeedTimelineService`·`FeedReactionCountService`·`WorkoutDetailService`·`CommentService`·`FollowService`·`BlockService`·`MemberService`, 알림은 `NotificationService`·`PushService`. 엔티티·리포지토리·이벤트는 feature 로 나누지 않고 도메인의 `domain/`·`repository/`·`event/` 에 함께 둔다. 컨트롤러는 URL 단위로 나눠 둬도 된다 — 여러 컨트롤러가 서비스 하나를 주입한다(`AuthController`·`WithdrawalController` → `AccountService`). dev 프로필에서만 뜨는 테스트 로그인도 feature 하나라 `TestLoginService`(`@Profile("dev")`)로 따로 둔다.
   - **공개 메서드 하나 = API 하나.** 이름은 동작으로 — 조회 `get{대상}`·`get{대상}s`, 생성 `create{대상}`, 전체 교체 `update{대상}`, 삭제 `delete{대상}`, 그 밖은 동사로(`likeFeed`·`follow`·`readAllNotifications`·`registerPushToken`). 액터가 다르면(사용자·관리자) 같은 조회라도 따로 둔다(`AdminExerciseService.getExercises`).
 
 ```java
@@ -325,19 +284,30 @@ public class RoutineService {
 
 ---
 
-## 3. 서비스 아래에 계층을 두지 않는다
+## 3. 서비스가 함께 쓰는 단위
 
-**서비스가 리포지토리·클라이언트를 직접 써서 흐름을 끝낸다.** `{대상}Reader`·`{대상}Writer` 같은 구현 계층을 서비스 아래에 두지 않는다(2026-11-24 강인화 결정 — `FeedReader`·`FeedReactionCountReader`·`FeedSummaryReader`·`UserReachabilityReader`·`WorkoutDetailReader`·`FeedWriter`·`CommentWriter` 를 지우고 쓰던 서비스로 옮겼다). 예외는 피드 조회다(2026-11-25 강인화 결정) — `FeedService` 에 타임라인 선택(Redis·재구축·DB)과 캐시 조회 절차가 쌓여 흐름이 가려졌으므로 `HomeTimelineReader`·`FeedCardReader`·`FeedAuthorReader`·`FeedReactionCountReader` 를 `@Component` 로 두고, `FeedService`·`WorkoutDetailService` 에는 순서만 남긴다. Reader 는 `@Transactional` 을 달지 않고 호출한 서비스의 트랜잭션에 참여하며, 서비스를 주입하지 않는다. 캐시 무효화는 리스너가 `FeedService.invalidateCards`·`invalidateAuthor` 로 부르고 서비스가 Reader 에 넘긴다.
+**서비스 아래에 계층을 두지 않는다. 여러 서비스가 함께 쓰는 단위는 `service/` 의 `@Component` 로 두고, 종류는 셋뿐이다**([결정 기록](decisions/2026-11-25-reader-remover.md)).
+
+| 종류 | 하는 일 | 지금 있는 것 |
+| --- | --- | --- |
+| `{대상}Reader` | 서비스의 흐름을 가리는 조회 절차(캐시 → 재구축 → DB)를 묶는다 | `HomeTimelineReader`·`FeedCardReader`·`FeedAuthorReader`·`FeedReactionCountReader`·`FeedSummaryReader` |
+| `{대상}Remover` | 순서를 지켜야 하는 연쇄 삭제를 묶는다 | `FeedRemover`·`CommentRemover` |
+| `TokenIssuer` | 로그인·테스트 로그인이 함께 쓰는 토큰 발급 | `TokenIssuer` |
+
+세 종류 모두 같은 규칙을 따른다.
+
+- `@Transactional` 을 달지 않고, 호출한 서비스의 트랜잭션에 참여한다.
+- 서비스를 주입하지 않는다(`LayerArchitectureTest` 가 막는다).
+- 누가 할 수 있는지(소유권·관리자·신고 처리)는 판단하지 않는다. 부르는 서비스가 확인한다.
+- 새로 만드는 것은 같은 절차가 둘 이상의 서비스에 복사돼 실제 문제(외래 키 오류, 흐름이 읽히지 않음)가 났을 때뿐이다. 처음부터 계층을 만들어 두지 않는다.
 
 - **여러 서비스가 같은 조각을 쓰더라도 우선 각 서비스에 적는다.**
   - 이름 붙은 호출 몇 줄이면 공개 메서드에 그대로 둔다 — "피드를 찾고, 차단 사이거나 비공개면 볼 수 없다" 는 `feedRepository.getById` · `blockRepository.existsBetween` · `feed.verifyVisibleTo` 세 문장으로 `FeedLikeService.likeFeed`·`CommentService.createComment`·`likeComment` 에 각각 있다.
   - 한 서비스 안에서 두 번 이상 쓰거나 흐름이 끊기는 독립 단계면 그 서비스의 private 메서드로 둔다(§2) — `WorkoutDetailService.workoutDetailOf`·`RankingService.audienceOf`.
-  - **피드 요약(제목)은 `FeedSummaryReader` 로 읽는다**(2026-11-25 강인화 결정). 피드 제목은 기록의 주동근으로 만들므로 기록 → 종목 → 근육을 차례로 읽어야 한다. 알림 목록(`NotificationService`)·푸시(`PushService`)·신고(`ReportService`)가 이 조회를 각자 적느라 기록·근육 리포지토리 셋을 주입했는데, 이제 피드를 넘겨 `read(feed)`·`readAll(feeds)` 로 요약을 받는다. 피드가 있는지(없으면 `FEED_NOT_FOUND` 인지, 건너뛰는지)는 전과 같이 부르는 서비스가 정한다. 덕분에 알림·신고 컨텍스트는 트레이닝·카탈로그를 모르고, ArchUnit 이 이를 막는다.
-  - **연쇄 삭제는 Remover 한 곳에 둔다**(2026-11-25 강인화 결정). 피드는 삭제 예고 이벤트 → 댓글 좋아요 → 댓글 → 좋아요 → 피드 → 카드 캐시 무효화 이벤트 순서이고 `FeedRemover.remove(feed)` 에 있다 — `FeedService.deleteFeed`·`AdminContentService.deleteFeed`·`AdminReportService.updateReport` 가 부른다. 댓글은 댓글 좋아요 → 삭제 예고 이벤트 → 댓글 → 댓글 수 감소 이벤트 순서이고 `CommentRemover.remove(comment)` 에 있다 — `CommentService.deleteComment`·`AdminContentService.deleteComment`·`AdminReportService.updateReport` 가 부른다. 전에는 세 서비스가 같은 순서를 각자 적어, 딸린 테이블이 늘 때 한 곳만 고치면 외래 키 오류가 났다. 누가 지울 수 있는지(소유권·관리자·신고 처리)는 Remover 가 아니라 부르는 서비스가 확인한다. Remover 는 `@Component` 이고 `@Transactional` 없이 호출한 서비스의 트랜잭션에 참여한다.
-- **책임 분리는 필요가 드러난 부분만 나중에 한다.** 반복이 실제로 고칠 자리를 놓치게 만들거나 서비스가 읽기 어려울 만큼 커졌을 때 그 부분만 떼어 낸다. 처음부터 계층을 만들어 두지 않는다.
+  - **피드 요약(제목)은 `FeedSummaryReader` 로 읽는다.** 피드 제목은 기록의 주동근으로 만들므로 기록 → 종목 → 근육을 차례로 읽어야 한다. 알림 목록(`NotificationService`)·푸시(`PushService`)·신고(`ReportService`)는 피드를 넘겨 `read(feed)`·`readAll(feeds)` 로 요약을 받는다. 피드가 있는지(없으면 `FEED_NOT_FOUND` 인지, 건너뛰는지)는 전과 같이 부르는 서비스가 정한다. 덕분에 알림·신고 컨텍스트는 트레이닝·카탈로그를 모르고, ArchUnit 이 이를 막는다.
+  - **연쇄 삭제는 Remover 한 곳에 둔다.** 피드는 삭제 예고 이벤트 → 댓글 좋아요 → 댓글 → 좋아요 → 피드 → 카드 캐시 무효화 이벤트 순서이고 `FeedRemover.remove(feed)` 에 있다 — `FeedService.deleteFeed`·`AdminContentService.deleteFeed`·`AdminReportService.updateReport` 가 부른다. 댓글은 댓글 좋아요 → 삭제 예고 이벤트 → 댓글 → 댓글 수 감소 이벤트 순서이고 `CommentRemover.remove(comment)` 에 있다 — `CommentService.deleteComment`·`AdminContentService.deleteComment`·`AdminReportService.updateReport` 가 부른다. 딸린 테이블이 늘면 Remover 한 곳만 고친다.
 - **판단은 서비스가 아니라 이름을 가진 자리에 둔다.** 엔티티 하나의 값에 달린 규칙은 엔티티 메서드(`feed.verifyVisibleTo`·`block.counterpartOf`), "있으면·없으면 예외" 는 리포지토리 `default` 다 — 조회는 `getXxx`, 존재 확인은 `verifyExistsByXxx`·`verifyAllExistByXxx`, 차단으로 닿을 수 없는 사용자 목록은 `blockRepository.findUnreachableUserIds`(내가 차단했든 당했든 상대 id — `MemberService`·`FollowService`·`WorkoutDetailService` 가 목록에서 뺄 때 쓴다), 차단 관계 확인은 `blockRepository.verifyNotBlockedBetween`(`USER_NOT_FOUND`). 같은 조회가 상황마다 다른 코드를 던지면 이름으로 구분한다 — 상대 사용자는 `userProfileRepository.getByUserId`(`USER_NOT_FOUND`), 로그인 사용자 자신의 프로필은 `getMyProfile`·`verifyMyProfileExists`(`PROFILE_NOT_FOUND`, 온보딩 전).
 - **여러 엔티티를 맞물려 값을 만드는 조립은 그 값의 정적 팩토리가 한다**(`FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles)`·`FeedReactionCounts.of(cached, persisted)`). 서비스는 읽어 온 것을 넘기기만 한다.
-- **남은 `@Component` 는 `TokenIssuer` 하나다.** 로그인·테스트 로그인이 함께 쓰는 토큰 발급이다. 새 컴포넌트를 이 모양으로 늘리지 않는다.
 
 ---
 
@@ -596,6 +566,7 @@ public class GlobalExceptionHandler {
 ### 6.4 기동 실패 (InitializationErrorCode)
 
 - **설정값이 비면 요청을 받기 전에 기동을 멈춘다.** `@ConfigurationProperties` record 의 compact 생성자에서 검증하고 `FitsetInitializationException` 을 던진다.
+- **기동 중 실패는 모두 `FitsetInitializationException` 이다.** 설정값이 비었을 때뿐 아니라 키를 읽지 못했을 때(`JWT_PRIVATE_KEY_INVALID`·`OAUTH_APPLE_PRIVATE_KEY_INVALID`)도 `InitializationErrorCode` 를 하나 더하고 원인 예외를 넘긴다(`new FitsetInitializationException(code, e)`). `IllegalStateException` 을 직접 던지지 않는다.
 - 이건 **HTTP 에러가 아니다.** `InitializationErrorCode` 는 `ErrorCode` 를 구현하지 않고 상태 코드도 없다. `FitsetInitializationException` 도 `FitsetErrorResponseException` 을 상속하지 않는다 — 전역 핸들러가 잡을 일이 없다.
 - **선택값은 검증하지 않는다.** `fitset.jwt.private-key`·`key-id`(미주입 시 `RsaKeyProvider` 가 기동 시 키페어 생성) · `fitset.oauth.google.client-id`·`apple.client-ids`(미설정 시 `aud` 검증 생략)가 그렇다. 기본값이 있는 설정을 필수로 막으면 로컬 기동이 깨진다.
 
@@ -634,7 +605,7 @@ public record MediaProperties(String baseUrl) {
   - 그 DTO 를 쓰는 서비스가 있는 도메인의 `dto/` 에 둔다. 요청은 `{동작}{대상}Request`(`CreateRoutineRequest`·`UpdateRoutineRequest`·`UpdateAvoidedMusclesRequest`), 응답은 생성 `{동작}{대상}Response`(`CreateRoutineResponse`), 상세 `{대상}DetailResponse`, 목록 `{대상}ListResponse`, 그 밖은 `{대상}Response`(`AppConfigResponse`·`UserSettingResponse`).
   - **중첩 record 는 `{내용}Request`·`{내용}Response` 로 짓고 응답 모양대로 중첩한다**(`CreateRoutineRequest.ExerciseRequest`·`SetRequest`, `RoutineDetailResponse.ExerciseResponse`·`SetResponse`, `WorkoutDetailResponse.FeedResponse.AuthorResponse`). `Inner` 접두어는 쓰지 않는다 — 접미어가 엔티티(`Exercise`)와의 충돌을 막고, 바깥 이름이 중첩임을 말한다. 그래서 최상위는 중첩과 겹치지 않게 `Detail`·`List` 가 붙는다.
   - **중첩 record 는 import 하지 않고 바깥 이름을 붙여 쓴다**(`RoutineDetailResponse.ExerciseResponse`). 테스트도 같다.
-  - **API 마다 제 것이다. 중첩 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `ExerciseRequest` 를 둔다. 예외는 같은 서비스의 두 조회가 같은 모양을 같은 이유로 돌려줄 때 하나의 `ListResponse` 를 쓰는 것(`FeedListResponse`·`UserListResponse`)뿐이다.
+  - **API 마다 제 것이다. 중첩 record 도 공유하지 않는다.** 생성과 수정이 같은 종목·세트를 받아도 각자 `ExerciseRequest` 를 둔다. 같은 서비스의 두 조회가 같은 모양을 같은 이유로 돌려주면 `ListResponse` 하나를 함께 쓴다(`FeedListResponse`·`UserListResponse`) — 공유는 같은 서비스 안에서만이다.
 - **검증 애너테이션**
   - **입력 데이터 유효성만 건다** — `@NotNull`·`@NotBlank`·`@NotEmpty`, 중첩을 타고 들어가는 `@Valid`. `Request` 의 최상위 필드와 중첩 record 에 붙는다.
   - **값 범위·개수 상한(`@Size(max)`·`@PositiveOrZero`)은 걸지 않는다.** 그건 도메인 정책이라 엔티티가 지킨다(§4).
@@ -707,7 +678,7 @@ public record RoutineListResponse(
 - **규칙**
   - 모두 **`record`** 로 정의(불변). `Request`·`Response`·중첩 record 는 `public`. 본문에는 중첩 record 와 변환(`toXxx`·`from`·`of`·조회 키)만 두고, 계산·정책은 두지 않는다 — 그건 엔티티·값 객체다(§4).
   - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다.
-  - **생성 응답은 식별자만 담는다.** 예외는 §1 참고.
+  - **생성 응답은 식별자만 담는다.** 상세를 돌려주는 생성 응답은 §1 참고.
   - JSON 키는 camelCase(api-conventions §2). `Response` 의 필드 순서는 응답 스키마와 맞춘다. JSON 키가 `isAiGenerated` 면 `Response` 필드도 `isAiGenerated` 다 — record 는 접두어를 떼지 않는다.
 
 ## 8. 응답 형식
