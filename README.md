@@ -196,20 +196,98 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 ## 코드 구조
 
-Gradle 단일 모듈이고, `core` 바로 아래 폴더 하나가 바운디드 컨텍스트 하나입니다.
+Gradle 단일 모듈이고 최상위 패키지는 세 개입니다. `core`와 `admin` 바로 아래가 도메인이고, 도메인 아래에는 계층 폴더만 둡니다. 도메인 안에 하위 도메인을 다시 두지 않습니다.
 
 ```
 src/main/java/com/fitset
-├── core/     앱 API (exercise · training · social · user · notification · auth · ranking · report · app)
-├── admin/    관리자 API (종목 관리, 신고 처리, 콘텐츠·사용자 조회, 지표 대시보드, 앱 설정)
-└── global/   설정 · 인증(JWT) · 예외 · 공통 타입 · 여러 도메인이 함께 쓰는 외부 연동
+├── core/                 앱 API (/api/v1/**)
+│   ├── exercise/         종목 카탈로그: 종목, 근육, 장비
+│   ├── training/         운동 기록, 루틴, 근육 회복도
+│   ├── social/           피드, 좋아요, 댓글, 홈 타임라인, 팔로우, 차단
+│   ├── user/             프로필, 체중, 설정
+│   ├── notification/     알림, FCM 푸시
+│   ├── auth/             소셜 로그인, 토큰, 가입 동의, 탈퇴
+│   ├── ranking/          랭킹 조회, Redis 랭킹 보드
+│   ├── report/           신고
+│   └── app/              앱 설정, 운동 인식 모델 배포 정보
+├── admin/                관리자 API (/api/v1/admin/**)
+│   └── auth · user · exercise · social · report · app · metrics
+└── global/               설정, 인증(JWT), 예외, 공통 타입, 여러 도메인이 함께 쓰는 외부 연동
 ```
 
-- **컨텍스트 사이 참조는 한 방향으로만 흐릅니다.** 트레이닝은 소셜을, 소셜은 알림을 모릅니다. 거꾸로 알려야 할 일은 이벤트로 보내고, 이 규칙은 ArchUnit 테스트가 빌드에서 확인합니다.
-- **null이 될 수 있는 값만 `@Nullable`로 표시합니다.** NullAway가 표시와 어긋난 역참조를 컴파일 오류로 막습니다.
-- **API 문서는 테스트가 만듭니다.** REST Docs 테스트가 응답 필드를 문서와 대조하므로, 스펙이 코드와 달라지면 빌드가 실패합니다.
+한 기능의 컨트롤러, 서비스, DTO, 엔티티, 리스너가 한 도메인 폴더에 모입니다. 계층 폴더는 클래스 이름의 접미어를 따릅니다.
 
-계층 규칙, 이벤트 처리 시점, 설계 선택과 그 대가, 테스트 구조는 [아키텍처와 설계 규칙](docs/architecture.md)에 자세히 적었습니다.
+```
+core/training/
+├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
+├── service/      RoutineService · WorkoutService · MuscleRecoveryService
+├── dto/          CreateRoutineRequest · RoutineDetailResponse · CreateWorkoutRequest …
+├── domain/       Routine · Workout · WorkoutExerciseSet · MuscleFatigue …
+├── repository/   RoutineRepository · WorkoutRepository · WorkoutQueryDslRepository …
+├── event/        WorkoutRecordedEvent · WorkoutChangedEvent · WorkoutDeletedEvent …
+└── listener/     WorkoutEventListener
+```
+
+### 계층
+
+| 계층 | 하는 일 |
+| --- | --- |
+| Controller | HTTP 요청과 응답을 DTO로 바꾸고, 입력이 비었는지만 검증한 뒤 서비스에 넘깁니다 |
+| EventListener | 이벤트를 언제, 어떤 순서로 받을지만 정하고 서비스 메서드 하나에 넘깁니다 |
+| Service | API 하나에 공개 메서드 하나를 둡니다. 흐름과 트랜잭션 경계가 여기 있습니다 |
+| DTO | 요청을 엔티티로(`toXxx`), 엔티티를 응답으로(`from`, `of`) 바꿉니다 |
+| Repository · Client | DB, Redis, 외부 공급자에 접근합니다 |
+| Entity | 값 범위, 소유권, 상태 규칙을 가집니다. JPA 엔티티가 곧 도메인 모델입니다 |
+
+- **서비스 메서드 하나만 읽으면 API 흐름이 다 보입니다.** 서비스가 리포지토리를 직접 주입하고, 조회, 검증, 저장을 메서드 하나에 순서대로 적습니다.
+- **판단은 이름이 붙은 자리에 둡니다.** 허용과 거부는 엔티티 메서드(`routine.verifyOwner`)와 리포지토리 `default` 메서드(`getXxx`, `verifyExistsByXxx`)가 맡아서, 서비스에는 `orElseThrow`가 남지 않습니다.
+- **서비스는 다른 서비스를 주입하지 않습니다.** 여러 서비스가 함께 쓰는 단위는 세 가지뿐입니다. 조회 절차를 묶은 Reader(`HomeTimelineReader`, `FeedCardReader` 등), 순서를 지켜야 하는 연쇄 삭제를 묶은 Remover(`FeedRemover`, `CommentRemover`), 토큰을 발급하는 `TokenIssuer`입니다.
+- **null은 기본으로 쓰지 않습니다.** null이 될 수 있는 값만 `@Nullable`로 표시하고, NullAway가 표시와 어긋난 역참조를 컴파일 오류로 막습니다.
+
+### 컨텍스트 사이 의존
+
+`core` 바로 아래 폴더 하나가 바운디드 컨텍스트 하나이고, 컨텍스트 사이 참조는 한 방향으로만 흐릅니다. 이 규칙은 ArchUnit 테스트(`BoundedContextArchitectureTest`, `LayerArchitectureTest`)가 빌드에서 확인합니다.
+
+| 규칙 | 의미 |
+| --- | --- |
+| 컨텍스트 사이에 순환 의존이 없습니다 | 두 컨텍스트가 서로를 참조하지 않습니다 |
+| 카탈로그(`exercise`)는 다른 컨텍스트를 모릅니다 | 종목 데이터가 가장 아래에 있습니다 |
+| 트레이닝은 소셜을 모릅니다 | 운동 기록을 저장하는 코드는 피드가 있는지 모릅니다 |
+| 소셜은 알림을 모릅니다 | 좋아요, 댓글 코드는 알림이 있는지 모릅니다 |
+| 계정(`auth`)은 소셜, 트레이닝, 알림을 모릅니다 | 탈퇴가 다른 컨텍스트의 데이터를 직접 지우지 않습니다 |
+| 리스너는 리포지토리를 쓰지 않습니다 | 리스너는 서비스에 넘기기만 합니다 |
+
+### 이벤트로 이어지는 흐름
+
+아래쪽 컨텍스트는 위쪽을 참조할 수 없으므로, 위쪽이 할 일은 이벤트로 알립니다. 이벤트는 보내는 도메인의 `event/`에 있고, 받는 도메인의 `listener/`가 받아 자기 서비스에 넘깁니다. 처리 시점은 리스너의 애너테이션이 정합니다.
+
+| 애너테이션 | 처리 시점 | 쓰는 곳 |
+| --- | --- | --- |
+| `@EventListener` | 보낸 트랜잭션 안에서 바로 | 함께 성공하거나 함께 실패해야 하는 일: 피드 생성과 삭제, 알림 저장, 탈퇴 정리 |
+| `@TransactionalEventListener` | 커밋 뒤 | 되돌릴 수 없는 외부 반영: 캐시 무효화, Redis 반응 수, 타임라인 초기화, 슬랙 알림 |
+| `@Async` + `@TransactionalEventListener` | 커밋 뒤, 다른 스레드에서 | 요청을 붙잡지 않아도 되는 일: 타임라인 fan-out, 푸시 발송, 랭킹 보드 반영 |
+
+탈퇴도 같은 방식입니다. `AccountService.withdraw`가 `UserWithdrawnEvent`를 보내면 컨텍스트마다 자기 데이터를 같은 트랜잭션에서 지웁니다. 지우는 순서는 외래 키가 정하므로 리스너의 `@Order`로 고정했습니다(알림 → 소셜 → 트레이닝 → 프로필 → 계정). 테스트 DB에는 컨텍스트 사이 외래 키가 없어서, CI가 실제 스키마(`db/schema.sql`)로 탈퇴 인수 테스트를 한 번 더 돌려 이 순서를 확인합니다.
+
+### 테스트
+
+```
+src/test/java/com/fitset
+├── BoundedContextArchitectureTest   컨텍스트 의존 규칙
+├── LayerArchitectureTest            계층 이름, 위치, 주입 규칙
+├── core/<도메인>/
+│   ├── controller/   인수 테스트(@SpringBootTest + MockMvc), 문서 테스트(REST Docs)
+│   ├── service/      서비스 단위 테스트(리포지토리 목)
+│   ├── domain/       엔티티, 값 객체 단위 테스트
+│   ├── dto/          요청 검증 테스트
+│   └── repository/   리포지토리 슬라이스(@DataJpaTest), Redis 저장소 테스트
+├── admin/<도메인>/   관리자 API 테스트
+└── fixture/          요청과 엔티티를 만드는 픽스처
+```
+
+- **로직은 단위 테스트로 두껍게, 흐름은 인수 테스트로 얇게 검증합니다.** 실패 분기는 단위 테스트가 맡고, 인수 테스트에는 인증, 검증 연결, 롤백처럼 스프링을 띄워야 보이는 것만 둡니다.
+- **DB를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돌립니다.** 내장 DB로 바꾸지 않습니다.
+- **API 문서는 테스트가 만듭니다.** 문서 테스트가 응답 필드 목록과 실제 응답을 대조하므로, 스펙이 코드와 달라지면 빌드가 실패합니다.
 
 <br>
 
@@ -284,17 +362,3 @@ AWS 자격 증명은 운동 인식 모델 URL 발급과 관리자 썸네일 업�
 API 스펙은 문서 테스트가 만듭니다. `bootJar`가 `build/api-spec/openapi3.yaml`을 jar에 담으며, jar를 실행한 뒤 Swagger UI(`/api/swagger-ui.html`)에서 스펙을 확인하면 됩니다.
 
 </details>
-
-<br>
-
-## 문서
-
-| 문서 | 내용 |
-| --- | --- |
-| [아키텍처와 설계 규칙](docs/architecture.md) | 패키지 구조, 계층 규칙, 컨텍스트 의존, 이벤트 흐름, 설계 선택과 그 대가, 테스트 구조 |
-| [API 기본 규약](docs/api-conventions.md) | 응답 포맷, 데이터 표기, 리소스 URL, HTTP 메서드와 상태 코드, 오류 응답 |
-| [코드 컨벤션](docs/code-conventions.md) | 계층별 규칙, Request·Response DTO, 예외와 에러 코드 |
-| [테스트 컨벤션](docs/test-conventions.md) | 단위·인수·문서 테스트, 리포지토리 슬라이스, 픽스처와 시드 |
-| [Git 컨벤션](docs/git-conventions.md) | 브랜치 전략, 커밋 메시지, PR 규칙, 라벨 |
-| [결정 기록](docs/decisions/README.md) | 규칙이 왜 이렇게 정해졌는지와 버린 안 |
-| [ERD](docs/erd.dbml) | 테이블 구조(DBML) |
