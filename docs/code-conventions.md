@@ -116,31 +116,8 @@ core/training/
 
 ## 포맷
 
-- **import 순서·안 쓰는 import·공백은 Spotless 가 맞춘다.** static import 를 먼저 한 묶음, 나머지를 알파벳 순서로 한 묶음 둔다. 커밋 전에 `./gradlew spotlessApply` 를 돌리고, CI 가 `spotlessCheck` 로 막는다. 코드 모양(줄바꿈·괄호 위치)은 바꾸지 않는다 — google-java-format 같은 전체 포매터는 아래의 "닫는 괄호를 내린다" 규칙과 맞지 않아 쓰지 않는다.
-- **파라미터·컴포넌트가 여러 줄이면 닫는 괄호를 내린다.** 메서드·생성자·record 모두 마지막 줄 뒤에 `) {` 를 붙이지 않는다. 항목이 늘거나 줄 때 마지막 줄을 건드리지 않아, 그 변경이 diff 에 섞이지 않는다. 한 줄에 들어가는 시그니처는 그대로 둔다.
-
-```java
-public static Exercise create(
-        String name,
-        String thumbnailKey,
-        String videoKey,
-        Difficulty difficulty,
-        ExerciseType exerciseType,
-        UUID equipmentId,
-        List<Instruction> instructions
-) {
-    ...
-}
-```
-
-```java
-public record CreateRoutineResponse(
-        UUID routineId
-) {
-}
-```
-
-- **record 컴포넌트는 한 줄에 하나씩 쓴다**(§7 참고). 개수가 적어도 마찬가지다.
+- **코드 모양은 Palantir Java Format 이 맞춘다.** Spotless 가 [palantir-java-format](https://github.com/palantir/palantir-java-format) 으로 줄바꿈·줄 길이(120자)·들여쓰기를 맞추고, import 순서(static import 한 묶음 → 나머지 알파벳 한 묶음)·안 쓰는 import·공백도 함께 정리한다. 커밋 전에 `./gradlew spotlessApply` 를 돌리고, CI 가 `spotlessCheck` 로 막는다.
+- **포매터가 만든 모양을 손으로 고치지 않는다.** 고쳐도 다음 `spotlessApply` 가 되돌리고, 손으로 맞춘 모양은 `spotlessCheck` 를 통과하지 못한다. 줄바꿈·괄호 위치·record 컴포넌트 배치는 리뷰에서 지적하지 않는다.
 
 ---
 
@@ -678,7 +655,6 @@ public record RoutineListResponse(
 
 - **규칙**
   - 모두 **`record`** 로 정의(불변). `Request`·`Response`·중첩 record 는 `public`. 본문에는 중첩 record 와 변환(`toXxx`·`from`·`of`·조회 키)만 두고, 계산·정책은 두지 않는다 — 그건 엔티티·값 객체다(§4).
-  - **컴포넌트는 한 줄에 하나씩 쓴다.** 개수가 적어도 마찬가지다.
   - **생성 응답은 식별자만 담는다.** 상세를 돌려주는 생성 응답은 §1 참고.
   - JSON 키는 camelCase(api-conventions §2). `Response` 의 필드 순서는 응답 스키마와 맞춘다. JSON 키가 `isAiGenerated` 면 `Response` 필드도 `isAiGenerated` 다 — record 는 접두어를 떼지 않는다.
 

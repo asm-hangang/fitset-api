@@ -12,3 +12,4 @@
 | 2026-11-25 | [서비스가 함께 쓰는 단위는 Reader·Remover 뿐](2026-11-25-reader-remover.md) | 유지 |
 | 2026-11-28 | [패키지는 `core`·`admin`·`global` 아래 도메인 한 단계 + 계층 폴더](2026-11-28-package-structure.md) | 유지 |
 | 2026-11-28 | [규칙을 도구로 지킨다 — 계층 규칙 ArchUnit](2026-11-28-layer-rules-by-archunit.md) | 유지 |
+| 2026-11-29 | [코드 모양은 Palantir Java Format 이 맞춘다](2026-11-29-palantir-java-format.md) | 유지 |
