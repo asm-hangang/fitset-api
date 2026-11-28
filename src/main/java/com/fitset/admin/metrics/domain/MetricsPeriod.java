@@ -1,7 +1,7 @@
 package com.fitset.admin.metrics.domain;
 
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;

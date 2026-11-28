@@ -2,8 +2,8 @@ package com.fitset.admin.metrics.infra;
 
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.global.error.FitsetServerErrorException;
-import com.fitset.global.error.ServerErrorCode;
+import com.fitset.global.exception.FitsetServerErrorException;
+import com.fitset.global.exception.code.ServerErrorCode;
 import com.google.auth.oauth2.GoogleCredentials;
 import java.io.IOException;
 import java.time.Instant;

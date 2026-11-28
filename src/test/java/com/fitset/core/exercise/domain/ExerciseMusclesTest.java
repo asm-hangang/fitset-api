@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetErrorResponseException;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

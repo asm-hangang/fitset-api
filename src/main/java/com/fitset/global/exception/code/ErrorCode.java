@@ -1,4 +1,4 @@
-package com.fitset.global.error;
+package com.fitset.global.exception.code;
 
 public interface ErrorCode {
 

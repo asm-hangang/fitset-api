@@ -7,8 +7,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 
-import com.fitset.global.error.FitsetErrorResponseException;
-import com.fitset.global.error.ServerErrorCode;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.code.ServerErrorCode;
 import com.google.auth.oauth2.AccessToken;
 import com.google.auth.oauth2.GoogleCredentials;
 import java.nio.charset.StandardCharsets;

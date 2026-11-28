@@ -7,7 +7,7 @@ import com.fitset.core.auth.controller.TestLoginController;
 import com.fitset.core.auth.repository.UserRepository;
 import com.fitset.core.auth.service.TestLoginService;
 import com.fitset.core.auth.service.TokenIssuer;
-import com.fitset.global.error.FitsetInitializationException;
+import com.fitset.global.exception.FitsetInitializationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

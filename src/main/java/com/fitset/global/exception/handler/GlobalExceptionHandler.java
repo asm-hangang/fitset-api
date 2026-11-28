@@ -1,5 +1,11 @@
-package com.fitset.global.error;
+package com.fitset.global.exception.handler;
 
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetServerErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
+import com.fitset.global.exception.code.ErrorCode;
+import com.fitset.global.exception.code.ErrorType;
+import com.fitset.global.exception.code.ServerErrorCode;
 import com.fitset.global.infra.slack.SlackErrorNotifier;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;

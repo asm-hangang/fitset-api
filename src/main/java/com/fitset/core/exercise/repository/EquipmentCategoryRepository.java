@@ -1,8 +1,8 @@
 package com.fitset.core.exercise.repository;
 
 import com.fitset.core.exercise.domain.EquipmentCategory;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 

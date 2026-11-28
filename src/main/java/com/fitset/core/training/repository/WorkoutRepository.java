@@ -2,8 +2,8 @@ package com.fitset.core.training.repository;
 
 import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;

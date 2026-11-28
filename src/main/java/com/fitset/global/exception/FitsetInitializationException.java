@@ -1,4 +1,6 @@
-package com.fitset.global.error;
+package com.fitset.global.exception;
+
+import com.fitset.global.exception.code.InitializationErrorCode;
 
 public class FitsetInitializationException extends RuntimeException {
 

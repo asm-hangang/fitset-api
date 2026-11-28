@@ -3,7 +3,7 @@ package com.fitset.global.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.global.error.FitsetInitializationException;
+import com.fitset.global.exception.FitsetInitializationException;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;

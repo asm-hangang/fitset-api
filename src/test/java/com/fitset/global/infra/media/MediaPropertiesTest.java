@@ -3,7 +3,7 @@ package com.fitset.global.infra.media;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.global.error.FitsetInitializationException;
+import com.fitset.global.exception.FitsetInitializationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
