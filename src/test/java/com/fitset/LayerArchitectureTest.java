@@ -1,5 +1,6 @@
 package com.fitset;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -15,13 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 @DisplayName("계층 규칙")
 class LayerArchitectureTest {
 
-    private static final JavaClasses CLASSES = new ClassFileImporter()
-            .withImportOption(new ImportOption.DoNotIncludeTests())
-            .importPackages("com.fitset.core", "com.fitset.admin");
-
     private static final JavaClasses ALL_CLASSES = new ClassFileImporter()
             .withImportOption(new ImportOption.DoNotIncludeTests())
             .importPackages("com.fitset");
+
+    private static final JavaClasses CLASSES =
+            ALL_CLASSES.that(resideInAnyPackage("com.fitset.core..", "com.fitset.admin.."));
 
     @Test
     @DisplayName("controller 패키지에는 이름이 Controller 로 끝나는 @RestController 만 둔다")
