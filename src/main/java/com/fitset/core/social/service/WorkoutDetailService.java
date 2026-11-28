@@ -59,43 +59,66 @@ public class WorkoutDetailService {
     @Transactional(readOnly = true)
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
-        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
-        if (feed == null) {
-            workout.verifyOwner(loginUserId);
-            return workoutDetailOf(workout, false, false, null, loginUserId);
-        }
+        Feed feed = visibleFeedOf(workout, loginUserId);
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
+        List<UUID> personalRecordIds = workoutExerciseSetRepository
+                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
 
-        boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
-        feed.verifyVisibleTo(loginUserId, blocked);
-
-        WorkoutDetailResponse.FeedResponse feedResponse = feedOf(feed, workout, loginUserId);
-
-        return workoutDetailOf(
+        return WorkoutDetailResponse.of(
                 workout,
-                feed.isWeightHiddenFrom(loginUserId),
-                feed.isHeartRateHiddenFrom(loginUserId),
-                feedResponse,
+                exercises,
+                personalRecordIds,
+                bodyWeightOf(workout),
+                heartRateOf(workout, feed, loginUserId),
+                feed == null ? null : feedOf(feed, workout, loginUserId),
+                feed != null && feed.isWeightHiddenFrom(loginUserId),
                 loginUserId);
     }
 
     @Transactional(readOnly = true)
     public WorkoutDetailV2Response getWorkoutV2(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
-        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        Feed feed = visibleFeedOf(workout, loginUserId);
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
+        List<UUID> personalRecordIds = workoutExerciseSetRepository
+                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
+
+        return WorkoutDetailV2Response.of(
+                workout,
+                exercises,
+                personalRecordIds,
+                bodyWeightOf(workout),
+                heartRateOf(workout, feed, loginUserId),
+                feed == null ? null : feed.getId(),
+                feed != null && feed.isWeightHiddenFrom(loginUserId),
+                loginUserId);
+    }
+
+    private @Nullable Feed visibleFeedOf(Workout workout, UUID loginUserId) {
+        Feed feed = feedRepository.findByWorkoutId(workout.getId()).orElse(null);
         if (feed == null) {
             workout.verifyOwner(loginUserId);
-            return workoutDetailV2Of(workout, false, false, null, loginUserId);
+            return null;
         }
 
         boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
+        return feed;
+    }
 
-        return workoutDetailV2Of(
-                workout,
-                feed.isWeightHiddenFrom(loginUserId),
-                feed.isHeartRateHiddenFrom(loginUserId),
-                feed.getId(),
-                loginUserId);
+    private @Nullable BigDecimal bodyWeightOf(Workout workout) {
+        return bodyWeightHistoryRepository
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
+                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
+                .map(BodyWeightHistory::getWeight)
+                .orElse(null);
+    }
+
+    private @Nullable WorkoutHeartRate heartRateOf(Workout workout, @Nullable Feed feed, UUID loginUserId) {
+        if (feed != null && feed.isHeartRateHiddenFrom(loginUserId)) {
+            return null;
+        }
+        return workoutHeartRateRepository.findByWorkoutId(workout.getId()).orElse(null);
     }
 
     private WorkoutDetailResponse.FeedResponse feedOf(Feed feed, Workout workout, UUID loginUserId) {
@@ -114,71 +137,5 @@ public class WorkoutDetailService {
 
         return WorkoutDetailResponse.FeedResponse.of(feed, workout, exerciseMuscles, muscles, comments, participants,
                 likeCount, likedByMe, commentLikeCounts, likedCommentIds);
-    }
-
-    private WorkoutDetailResponse workoutDetailOf(
-            Workout workout,
-            boolean weightHidden,
-            boolean heartRateHidden,
-            WorkoutDetailResponse.@Nullable FeedResponse feed,
-            UUID loginUserId
-    ) {
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
-
-        BigDecimal bodyWeight = bodyWeightHistoryRepository
-                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
-                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
-                .map(BodyWeightHistory::getWeight)
-                .orElse(null);
-
-        WorkoutHeartRate heartRate = heartRateHidden
-                ? null
-                : workoutHeartRateRepository.findByWorkoutId(workout.getId()).orElse(null);
-
-        List<UUID> personalRecordIds = workoutExerciseSetRepository
-                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
-
-        return WorkoutDetailResponse.of(
-                workout,
-                exercises,
-                personalRecordIds,
-                bodyWeight,
-                heartRate,
-                feed,
-                weightHidden,
-                loginUserId);
-    }
-
-    private WorkoutDetailV2Response workoutDetailV2Of(
-            Workout workout,
-            boolean weightHidden,
-            boolean heartRateHidden,
-            @Nullable UUID feedId,
-            UUID loginUserId
-    ) {
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
-
-        BigDecimal bodyWeight = bodyWeightHistoryRepository
-                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
-                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
-                .map(BodyWeightHistory::getWeight)
-                .orElse(null);
-
-        WorkoutHeartRate heartRate = heartRateHidden
-                ? null
-                : workoutHeartRateRepository.findByWorkoutId(workout.getId()).orElse(null);
-
-        List<UUID> personalRecordIds = workoutExerciseSetRepository
-                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
-
-        return WorkoutDetailV2Response.of(
-                workout,
-                exercises,
-                personalRecordIds,
-                bodyWeight,
-                heartRate,
-                feedId,
-                weightHidden,
-                loginUserId);
     }
 }
