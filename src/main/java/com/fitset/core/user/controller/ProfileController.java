@@ -35,27 +35,20 @@ public class ProfileController {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/nickname-availability")
     public NicknameAvailabilityResponse getNicknameAvailability(
-            @LoginUser UUID loginUserId,
-            @RequestParam @NotBlank String nickname
-    ) {
+            @LoginUser UUID loginUserId, @RequestParam @NotBlank String nickname) {
         return profileService.getNicknameAvailability(loginUserId, nickname);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/users/me/profile")
     public CreateUserProfileResponse createProfile(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateUserProfileRequest request
-    ) {
+            @LoginUser UUID loginUserId, @Valid @RequestBody CreateUserProfileRequest request) {
         return profileService.createProfile(loginUserId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/profile")
-    public void updateProfile(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody UpdateUserProfileRequest request
-    ) {
+    public void updateProfile(@LoginUser UUID loginUserId, @Valid @RequestBody UpdateUserProfileRequest request) {
         profileService.updateProfile(loginUserId, request);
     }
 }

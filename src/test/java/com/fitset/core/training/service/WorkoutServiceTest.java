@@ -54,14 +54,29 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("운동 기록 서비스")
 class WorkoutServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
-    @Mock WorkoutQueryDslRepository workoutQueryDslRepository;
-    @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
-    @Mock RoutineRepository routineRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks WorkoutService workoutService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    WorkoutQueryDslRepository workoutQueryDslRepository;
+
+    @Mock
+    WorkoutHeartRateRepository workoutHeartRateRepository;
+
+    @Mock
+    RoutineRepository routineRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    WorkoutService workoutService;
 
     private final UUID owner = UUID.randomUUID();
     private final UUID stranger = UUID.randomUUID();
@@ -111,7 +126,8 @@ class WorkoutServiceTest {
         @Test
         @DisplayName("루틴 이름이 붙고 루틴 없는 기록은 비어 있다")
         void attachesRoutineNameOrEmpty() {
-            Workout fromRoutine = WorkoutFixture.toWorkout(owner, WorkoutFixture.benchWorkoutRequest(routineId, exerciseId));
+            Workout fromRoutine =
+                    WorkoutFixture.toWorkout(owner, WorkoutFixture.benchWorkoutRequest(routineId, exerciseId));
             Workout freeWorkout = WorkoutFixture.toWorkout(owner, WorkoutFixture.benchWorkoutRequest(null, exerciseId));
             foundWorkouts(List.of(fromRoutine, freeWorkout), true);
             given(routineRepository.findAllByIdIn(List.of(routineId)))
@@ -119,9 +135,11 @@ class WorkoutServiceTest {
 
             WorkoutListResponse response = getWorkouts(0, 20);
 
-            assertThat(response.items()).extracting(WorkoutListResponse.WorkoutResponse::routineName)
+            assertThat(response.items())
+                    .extracting(WorkoutListResponse.WorkoutResponse::routineName)
                     .containsExactly(RoutineFixture.CHEST_TEMPLATE_NAME, null);
-            assertThat(response.items()).extracting(WorkoutListResponse.WorkoutResponse::exerciseCount)
+            assertThat(response.items())
+                    .extracting(WorkoutListResponse.WorkoutResponse::exerciseCount)
                     .containsExactly(1, 1);
             assertThat(response.hasNext()).isTrue();
         }
@@ -134,7 +152,8 @@ class WorkoutServiceTest {
         private final CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId);
 
         private void firstRequest(CreateWorkoutRequest request) {
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
+            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
             exercisesExist(exerciseId);
             given(workoutRepository.save(any())).willAnswer(invocation -> {
                 Workout workout = invocation.getArgument(0);
@@ -145,7 +164,8 @@ class WorkoutServiceTest {
 
         private Workout savedWorkoutWithSameClientId() {
             Workout saved = WorkoutFixture.benchWorkout(owner, workoutId, routineId, exerciseId);
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.of(saved));
+            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.of(saved));
 
             return saved;
         }
@@ -196,9 +216,11 @@ class WorkoutServiceTest {
         @Test
         @DisplayName("없는 루틴이면 ROUTINE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void routineNotFoundAndNotSaved() {
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
+            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
             willThrow(new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND))
-                    .given(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
+                    .given(routineRepository)
+                    .verifyExistsByIdAndDeletedAtIsNull(routineId);
 
             assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -210,7 +232,8 @@ class WorkoutServiceTest {
         @Test
         @DisplayName("없는 종목이 있으면 EXERCISE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void exerciseNotFoundAndNotSaved() {
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
+            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
             given(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).willReturn(List.of());
 
             assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
@@ -257,8 +280,13 @@ class WorkoutServiceTest {
         private final Workout workout = WorkoutFixture.benchWorkout(owner, workoutId, null, exerciseId);
 
         private UpdateWorkoutRequest newContent(Instant startedAt, Instant endedAt) {
-            return new UpdateWorkoutRequest(newRoutineId, startedAt, endedAt, 1200,
-                    List.of(new UpdateWorkoutRequest.ExerciseRequest(newExerciseId,
+            return new UpdateWorkoutRequest(
+                    newRoutineId,
+                    startedAt,
+                    endedAt,
+                    1200,
+                    List.of(new UpdateWorkoutRequest.ExerciseRequest(
+                            newExerciseId,
                             List.of(new UpdateWorkoutRequest.SetRequest(new BigDecimal("100.00"), 5, null, 60)))));
         }
 
@@ -310,7 +338,8 @@ class WorkoutServiceTest {
             workoutExists(workout);
             exercisesExist(newExerciseId);
 
-            assertThatThrownBy(() -> workoutService.updateWorkout(owner, workoutId, newContent(NEW_ENDED_AT, NEW_STARTED_AT)))
+            assertThatThrownBy(() ->
+                            workoutService.updateWorkout(owner, workoutId, newContent(NEW_ENDED_AT, NEW_STARTED_AT)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -323,7 +352,8 @@ class WorkoutServiceTest {
         void notFoundWhenMissing() {
             noWorkout();
 
-            assertThatThrownBy(() -> workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT)))
+            assertThatThrownBy(() ->
+                            workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
@@ -335,7 +365,7 @@ class WorkoutServiceTest {
             workoutExists(workout);
 
             assertThatThrownBy(() -> workoutService.updateWorkout(
-                    UUID.randomUUID(), workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT)))
+                            UUID.randomUUID(), workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);

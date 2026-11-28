@@ -31,9 +31,11 @@ class AdminUserAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("닉네임으로 찾으면 200과 일치하는 사용자를 응답한다")
     void getUsersByNickname() throws Exception {
         // given
-        UUID jinho = userRepository.save(UserFixture.userEntity("jinho@fitset.app")).getId();
+        UUID jinho =
+                userRepository.save(UserFixture.userEntity("jinho@fitset.app")).getId();
         userProfileRepository.save(UserProfileFixture.profile(jinho, "김진호"));
-        UUID juhan = userRepository.save(UserFixture.userEntity("juhan@fitset.app")).getId();
+        UUID juhan =
+                userRepository.save(UserFixture.userEntity("juhan@fitset.app")).getId();
         userProfileRepository.save(UserProfileFixture.profile(juhan, "이주한"));
 
         // when & then
@@ -53,7 +55,9 @@ class AdminUserAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("이메일로 찾으면 프로필이 없는 사용자도 200과 닉네임 null 로 응답한다")
     void getUsersByEmail() throws Exception {
         // given
-        UUID noProfile = userRepository.save(UserFixture.userEntity("new-user@fitset.app")).getId();
+        UUID noProfile = userRepository
+                .save(UserFixture.userEntity("new-user@fitset.app"))
+                .getId();
 
         // when & then
         mockMvc.perform(get("/api/v1/admin/users")
@@ -73,8 +77,7 @@ class AdminUserAcceptanceTest extends AcceptanceTestSupport {
         userRepository.save(UserFixture.userEntity("b@fitset.app"));
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/users")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/users").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2));
     }
@@ -83,7 +86,8 @@ class AdminUserAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("사용자 상세를 조회하면 200과 프로필 및 활동 수를 응답한다")
     void getUser() throws Exception {
         // given
-        UUID user = userRepository.save(UserFixture.userEntity("jinho@fitset.app")).getId();
+        UUID user =
+                userRepository.save(UserFixture.userEntity("jinho@fitset.app")).getId();
         userProfileRepository.save(UserProfileFixture.profile(user, "김진호"));
         UUID other = userRepository.save(UserFixture.userEntity()).getId();
         saveBenchFeed(user);

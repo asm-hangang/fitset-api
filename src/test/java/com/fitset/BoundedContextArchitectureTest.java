@@ -21,16 +21,23 @@ class BoundedContextArchitectureTest {
     private static final String[] ENTRY_POINTS = {"..controller..", "..dto.."};
 
     private void verifyNoDependency(String context, String... forbidden) {
-        noClasses().that().resideInAPackage("com.fitset.core." + context + "..")
-                .and().resideOutsideOfPackages(ENTRY_POINTS)
-                .should().dependOnClassesThat().resideInAnyPackage(forbidden)
+        noClasses()
+                .that()
+                .resideInAPackage("com.fitset.core." + context + "..")
+                .and()
+                .resideOutsideOfPackages(ENTRY_POINTS)
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(forbidden)
                 .check(CLASSES);
     }
 
     @Test
     @DisplayName("컨텍스트 사이에 순환 의존이 없다")
     void contextsAreFreeOfCycles() {
-        slices().matching("com.fitset.core.(*)..").should().beFreeOfCycles()
+        slices().matching("com.fitset.core.(*)..")
+                .should()
+                .beFreeOfCycles()
                 .ignoreDependency(resideInAnyPackage(ENTRY_POINTS), alwaysTrue())
                 .check(CLASSES);
     }
@@ -38,42 +45,63 @@ class BoundedContextArchitectureTest {
     @Test
     @DisplayName("카탈로그는 다른 컨텍스트를 모른다")
     void exerciseDependsOnNoContext() {
-        verifyNoDependency("exercise",
-                "com.fitset.core.training..", "com.fitset.core.social..", "com.fitset.core.user..",
-                "com.fitset.core.notification..", "com.fitset.core.auth..", "com.fitset.core.ranking..",
+        verifyNoDependency(
+                "exercise",
+                "com.fitset.core.training..",
+                "com.fitset.core.social..",
+                "com.fitset.core.user..",
+                "com.fitset.core.notification..",
+                "com.fitset.core.auth..",
+                "com.fitset.core.ranking..",
                 "com.fitset.core.report..");
     }
 
     @Test
     @DisplayName("프로필은 카탈로그 말고 다른 컨텍스트를 모른다")
     void userDependsOnlyOnExercise() {
-        verifyNoDependency("user",
-                "com.fitset.core.training..", "com.fitset.core.social..", "com.fitset.core.notification..",
-                "com.fitset.core.auth..", "com.fitset.core.ranking..", "com.fitset.core.report..");
+        verifyNoDependency(
+                "user",
+                "com.fitset.core.training..",
+                "com.fitset.core.social..",
+                "com.fitset.core.notification..",
+                "com.fitset.core.auth..",
+                "com.fitset.core.ranking..",
+                "com.fitset.core.report..");
     }
 
     @Test
     @DisplayName("트레이닝은 소셜과 그 아래 컨텍스트를 모른다")
     void trainingDoesNotKnowSocial() {
-        verifyNoDependency("training",
-                "com.fitset.core.social..", "com.fitset.core.notification..", "com.fitset.core.auth..",
-                "com.fitset.core.ranking..", "com.fitset.core.report..");
+        verifyNoDependency(
+                "training",
+                "com.fitset.core.social..",
+                "com.fitset.core.notification..",
+                "com.fitset.core.auth..",
+                "com.fitset.core.ranking..",
+                "com.fitset.core.report..");
     }
 
     @Test
     @DisplayName("소셜은 알림을 모른다")
     void socialDoesNotKnowNotification() {
-        verifyNoDependency("social",
-                "com.fitset.core.notification..", "com.fitset.core.auth..", "com.fitset.core.ranking..",
+        verifyNoDependency(
+                "social",
+                "com.fitset.core.notification..",
+                "com.fitset.core.auth..",
+                "com.fitset.core.ranking..",
                 "com.fitset.core.report..");
     }
 
     @Test
     @DisplayName("계정은 소셜·트레이닝·알림을 모른다")
     void authDoesNotKnowDownstream() {
-        verifyNoDependency("auth",
-                "com.fitset.core.training..", "com.fitset.core.social..", "com.fitset.core.notification..",
-                "com.fitset.core.ranking..", "com.fitset.core.report..");
+        verifyNoDependency(
+                "auth",
+                "com.fitset.core.training..",
+                "com.fitset.core.social..",
+                "com.fitset.core.notification..",
+                "com.fitset.core.ranking..",
+                "com.fitset.core.report..");
     }
 
     @Test
@@ -86,8 +114,12 @@ class BoundedContextArchitectureTest {
     @Test
     @DisplayName("이벤트 리스너는 리포지토리를 직접 쓰지 않고 서비스에 위임한다")
     void listenersDelegateToServices() {
-        noClasses().that().resideInAPackage("com.fitset.core..listener..")
-                .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository")
+        noClasses()
+                .that()
+                .resideInAPackage("com.fitset.core..listener..")
+                .should()
+                .dependOnClassesThat()
+                .haveSimpleNameEndingWith("Repository")
                 .check(CLASSES);
     }
 }

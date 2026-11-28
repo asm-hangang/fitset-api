@@ -2,5 +2,4 @@ package com.fitset.global.event;
 
 import java.util.UUID;
 
-public record UserLoggedOutEvent(UUID userId) {
-}
+public record UserLoggedOutEvent(UUID userId) {}

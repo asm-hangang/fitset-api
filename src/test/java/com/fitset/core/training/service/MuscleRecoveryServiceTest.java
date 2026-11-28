@@ -37,11 +37,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("근육 회복 서비스")
 class MuscleRecoveryServiceTest {
 
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
-    @Mock WorkoutExerciseSetRepository workoutExerciseSetRepository;
-    @InjectMocks MuscleRecoveryService muscleRecoveryService;
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    WorkoutExerciseSetRepository workoutExerciseSetRepository;
+
+    @InjectMocks
+    MuscleRecoveryService muscleRecoveryService;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
@@ -53,7 +62,8 @@ class MuscleRecoveryServiceTest {
     }
 
     private void noWorkout() {
-        given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any())).willReturn(List.of());
+        given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
+                .willReturn(List.of());
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
     }
 
@@ -61,15 +71,18 @@ class MuscleRecoveryServiceTest {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
-                .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(benchId, chest.getId(), MuscleRole.PRIMARY),
+                .willReturn(new ExerciseMuscles(List.of(
+                        new ExerciseMuscle(benchId, chest.getId(), MuscleRole.PRIMARY),
                         new ExerciseMuscle(benchId, triceps.getId(), MuscleRole.SECONDARY))));
     }
 
     private void profileExists() {
-        given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
+        given(userProfileRepository.findByUserId(loginUserId))
+                .willReturn(Optional.of(UserProfileFixture.profile(loginUserId)));
     }
 
-    private int recoveryRateOf(List<MuscleRecoveryListResponse.MuscleRecoveryResponse> recoveries, MuscleCategory muscle) {
+    private int recoveryRateOf(
+            List<MuscleRecoveryListResponse.MuscleRecoveryResponse> recoveries, MuscleCategory muscle) {
         return recoveries.stream()
                 .filter(recovery -> recovery.muscleId().equals(muscle.getId()))
                 .findFirst()

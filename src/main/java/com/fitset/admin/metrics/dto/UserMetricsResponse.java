@@ -44,52 +44,21 @@ public record UserMetricsResponse(
         List<LevelResponse> levels,
         List<GoalResponse> goals,
         List<AgeGroupResponse> ageGroups,
-        List<TopUserResponse> topUsers
-) {
+        List<TopUserResponse> topUsers) {
 
-    public record FunnelResponse(
-            long signupCount,
-            long profileCount,
-            long workoutUserCount
-    ) {
-    }
+    public record FunnelResponse(long signupCount, long profileCount, long workoutUserCount) {}
 
-    public record DailyResponse(
-            LocalDate date,
-            long signupCount,
-            long activeUserCount
-    ) {
-    }
+    public record DailyResponse(LocalDate date, long signupCount, long activeUserCount) {}
 
-    public record ProviderResponse(
-            AuthProvider provider,
-            long userCount
-    ) {
-    }
+    public record ProviderResponse(AuthProvider provider, long userCount) {}
 
-    public record GenderResponse(
-            Gender gender,
-            long userCount
-    ) {
-    }
+    public record GenderResponse(Gender gender, long userCount) {}
 
-    public record LevelResponse(
-            Level level,
-            long userCount
-    ) {
-    }
+    public record LevelResponse(Level level, long userCount) {}
 
-    public record GoalResponse(
-            WorkoutGoal workoutGoal,
-            long userCount
-    ) {
-    }
+    public record GoalResponse(WorkoutGoal workoutGoal, long userCount) {}
 
-    public record AgeGroupResponse(
-            int ageGroup,
-            long userCount
-    ) {
-    }
+    public record AgeGroupResponse(int ageGroup, long userCount) {}
 
     public record TopUserResponse(
             UUID userId,
@@ -97,9 +66,7 @@ public record UserMetricsResponse(
             @Nullable String profileImageUrl,
             long workoutCount,
             long totalDuration,
-            BigDecimal totalVolume
-    ) {
-    }
+            BigDecimal totalVolume) {}
 
     public static UserMetricsResponse of(
             MetricsPeriod period,
@@ -114,13 +81,13 @@ public record UserMetricsResponse(
             List<ProviderCount> providers,
             ProfileSegments profileSegments,
             List<UserWorkoutStat> topUsers,
-            List<UserProfile> topUserProfiles
-    ) {
-        Map<LocalDate, DailyWorkout> workoutByDate = dailyWorkouts.stream().collect(toMap(DailyWorkout::date, identity()));
-        Map<AuthProvider, Long> userCountByProvider = providers.stream()
-                .collect(toMap(ProviderCount::provider, ProviderCount::userCount));
-        Map<UUID, UserProfile> profileByUserId = topUserProfiles.stream()
-                .collect(toMap(UserProfile::getUserId, identity()));
+            List<UserProfile> topUserProfiles) {
+        Map<LocalDate, DailyWorkout> workoutByDate =
+                dailyWorkouts.stream().collect(toMap(DailyWorkout::date, identity()));
+        Map<AuthProvider, Long> userCountByProvider =
+                providers.stream().collect(toMap(ProviderCount::provider, ProviderCount::userCount));
+        Map<UUID, UserProfile> profileByUserId =
+                topUserProfiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new UserMetricsResponse(
                 period.startDate(),
@@ -139,7 +106,9 @@ public record UserMetricsResponse(
                         .map(date -> new DailyResponse(
                                 date,
                                 dailySignups.countOn(date),
-                                Optional.ofNullable(workoutByDate.get(date)).map(DailyWorkout::userCount).orElse(0L)))
+                                Optional.ofNullable(workoutByDate.get(date))
+                                        .map(DailyWorkout::userCount)
+                                        .orElse(0L)))
                         .toList(),
                 Arrays.stream(AuthProvider.values())
                         .map(provider -> new ProviderResponse(provider, userCountByProvider.getOrDefault(provider, 0L)))

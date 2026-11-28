@@ -41,10 +41,6 @@ public class AdminDashboardService {
         DailyMetrics dailyMetrics = DailyMetrics.of(period, dailySignups, dailyWorkouts);
 
         return DashboardResponse.of(
-                totalUserCount,
-                totalWorkoutCount,
-                totalFeedCount,
-                receivedReportCount,
-                dailyMetrics);
+                totalUserCount, totalWorkoutCount, totalFeedCount, receivedReportCount, dailyMetrics);
     }
 }

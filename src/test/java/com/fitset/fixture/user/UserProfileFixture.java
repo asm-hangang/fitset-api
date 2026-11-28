@@ -30,8 +30,15 @@ public final class UserProfileFixture {
     }
 
     public static UserProfile profile(UUID userId, String nickname) {
-        return new UserProfile(userId, new Nickname(nickname), new ProfileImageUrl(PROFILE_IMAGE_URL), Gender.MALE,
-                BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+        return new UserProfile(
+                userId,
+                new Nickname(nickname),
+                new ProfileImageUrl(PROFILE_IMAGE_URL),
+                Gender.MALE,
+                BIRTH_DATE,
+                HEIGHT,
+                WorkoutGoal.HYPERTROPHY,
+                Level.INTERMEDIATE);
     }
 
     /** 팔로워 수는 팔로우 때 DB 에서만 바뀌는 컬럼이라, 저장 없이 그 값이 필요한 단위 테스트가 심는다. */

@@ -18,10 +18,7 @@ public class ModelManifestClient {
     private final String env;
 
     public ModelManifestClient(
-            @Qualifier("mlModelS3Client") S3Client s3Client,
-            JsonMapper jsonMapper,
-            MlModelProperties properties
-    ) {
+            @Qualifier("mlModelS3Client") S3Client s3Client, JsonMapper jsonMapper, MlModelProperties properties) {
         this.s3Client = s3Client;
         this.jsonMapper = jsonMapper;
         this.bucket = properties.classifierBucket();

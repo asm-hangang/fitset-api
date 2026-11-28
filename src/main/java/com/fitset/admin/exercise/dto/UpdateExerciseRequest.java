@@ -19,18 +19,12 @@ public record UpdateExerciseRequest(
         @NotNull UUID equipmentId,
         @NotEmpty List<@NotNull UUID> primaryMuscleIds,
         @NotNull List<@NotNull UUID> secondaryMuscleIds,
-        @NotEmpty @Valid List<@NotNull InstructionRequest> instructions
-) {
+        @NotEmpty @Valid List<@NotNull InstructionRequest> instructions) {
 
-    public record InstructionRequest(
-            @NotNull Integer stepOrder,
-            @NotBlank String content
-    ) {
-    }
+    public record InstructionRequest(@NotNull Integer stepOrder, @NotBlank String content) {}
 
     public Set<UUID> targetMuscleIds() {
-        return concat(primaryMuscleIds.stream(), secondaryMuscleIds.stream())
-                .collect(toUnmodifiableSet());
+        return concat(primaryMuscleIds.stream(), secondaryMuscleIds.stream()).collect(toUnmodifiableSet());
     }
 
     public List<Instruction> toInstructions() {

@@ -38,17 +38,13 @@ public class RoutineController {
             @LoginUser UUID loginUserId,
             @RequestParam @Nullable Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return routineService.getRoutines(loginUserId, updatedSince, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines/{routineId}")
-    public RoutineDetailResponse getRoutine(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID routineId
-    ) {
+    public RoutineDetailResponse getRoutine(@LoginUser UUID loginUserId, @PathVariable UUID routineId) {
         return routineService.getRoutine(loginUserId, routineId);
     }
 
@@ -56,9 +52,7 @@ public class RoutineController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/routines")
     public CreateRoutineResponse createRoutine(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateRoutineRequest request
-    ) {
+            @LoginUser UUID loginUserId, @Valid @RequestBody CreateRoutineRequest request) {
         return routineService.createRoutine(loginUserId, request);
     }
 
@@ -67,17 +61,13 @@ public class RoutineController {
     public void updateRoutine(
             @LoginUser UUID loginUserId,
             @PathVariable UUID routineId,
-            @Valid @RequestBody UpdateRoutineRequest request
-    ) {
+            @Valid @RequestBody UpdateRoutineRequest request) {
         routineService.updateRoutine(loginUserId, routineId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/routines/{routineId}")
-    public void deleteRoutine(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID routineId
-    ) {
+    public void deleteRoutine(@LoginUser UUID loginUserId, @PathVariable UUID routineId) {
         routineService.deleteRoutine(loginUserId, routineId);
     }
 }

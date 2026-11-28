@@ -36,8 +36,7 @@ public record WorkoutDetailResponse(
         @Nullable Integer calories,
         List<ExerciseResponse> exercises,
         @Nullable HeartRateResponse heartRate,
-        @Nullable FeedResponse feed
-) {
+        @Nullable FeedResponse feed) {
 
     public record ExerciseResponse(
             UUID id,
@@ -45,9 +44,7 @@ public record WorkoutDetailResponse(
             String exerciseName,
             ExerciseType exerciseType,
             int sortOrder,
-            List<SetResponse> sets
-    ) {
-    }
+            List<SetResponse> sets) {}
 
     public record SetResponse(
             UUID id,
@@ -57,23 +54,12 @@ public record WorkoutDetailResponse(
             @Nullable Integer duration,
             int rest,
             @Nullable BigDecimal oneRepMax,
-            boolean personalRecord
-    ) {
-    }
+            boolean personalRecord) {}
 
     public record HeartRateResponse(
-            int averageBpm,
-            @Nullable Integer maxBpm,
-            List<BarResponse> bars,
-            List<Integer> zoneSeconds
-    ) {
-    }
+            int averageBpm, @Nullable Integer maxBpm, List<BarResponse> bars, List<Integer> zoneSeconds) {}
 
-    public record BarResponse(
-            int min,
-            int max
-    ) {
-    }
+    public record BarResponse(int min, int max) {}
 
     public record FeedResponse(
             UUID id,
@@ -88,8 +74,7 @@ public record WorkoutDetailResponse(
             long likeCount,
             boolean likedByMe,
             List<CommentResponse> comments,
-            Instant createdAt
-    ) {
+            Instant createdAt) {
 
         public static FeedResponse of(
                 Feed feed,
@@ -101,10 +86,9 @@ public record WorkoutDetailResponse(
                 long likeCount,
                 boolean likedByMe,
                 CommentLikeCounts commentLikeCounts,
-                List<UUID> likedCommentIds
-        ) {
-            Map<UUID, UserProfile> profileByUserId = participants.stream()
-                    .collect(toMap(UserProfile::getUserId, identity()));
+                List<UUID> likedCommentIds) {
+            Map<UUID, UserProfile> profileByUserId =
+                    participants.stream().collect(toMap(UserProfile::getUserId, identity()));
             Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
             Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
             UserProfile author = requireNonNull(profileByUserId.get(feed.getUserId()));
@@ -132,23 +116,15 @@ public record WorkoutDetailResponse(
         }
 
         private static List<MuscleResponse> toMuscles(
-                List<MuscleCategory> muscles,
-                Map<UUID, Integer> activationByMuscleId
-        ) {
+                List<MuscleCategory> muscles, Map<UUID, Integer> activationByMuscleId) {
             return muscles.stream()
                     .map(muscle -> new MuscleResponse(
-                            muscle.getId(),
-                            muscle.getName(),
-                            requireNonNull(activationByMuscleId.get(muscle.getId()))))
+                            muscle.getId(), muscle.getName(), requireNonNull(activationByMuscleId.get(muscle.getId()))))
                     .toList();
         }
 
         private static CommentResponse toComment(
-                FeedComment comment,
-                UserProfile commenter,
-                long likeCount,
-                boolean likedByMe
-        ) {
+                FeedComment comment, UserProfile commenter, long likeCount, boolean likedByMe) {
             return new CommentResponse(
                     comment.getId(),
                     AuthorResponse.from(commenter),
@@ -159,33 +135,20 @@ public record WorkoutDetailResponse(
         }
     }
 
-    public record AuthorResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl
-    ) {
+    public record AuthorResponse(UUID userId, String nickname, String profileImageUrl) {
 
         public static AuthorResponse from(UserProfile profile) {
-            return new AuthorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
+            return new AuthorResponse(
+                    profile.getUserId(),
+                    profile.getNickname().getValue(),
+                    profile.getProfileImageUrl().getValue());
         }
     }
 
-    public record MuscleResponse(
-            UUID muscleId,
-            String name,
-            int activation
-    ) {
-    }
+    public record MuscleResponse(UUID muscleId, String name, int activation) {}
 
     public record CommentResponse(
-            UUID id,
-            AuthorResponse author,
-            String content,
-            long likeCount,
-            boolean likedByMe,
-            Instant createdAt
-    ) {
-    }
+            UUID id, AuthorResponse author, String content, long likeCount, boolean likedByMe, Instant createdAt) {}
 
     public static WorkoutDetailResponse of(
             Workout workout,
@@ -195,8 +158,7 @@ public record WorkoutDetailResponse(
             @Nullable WorkoutHeartRate heartRate,
             @Nullable FeedResponse feed,
             boolean weightHidden,
-            UUID viewerId
-    ) {
+            UUID viewerId) {
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Set<UUID> personalRecordSetIds = Set.copyOf(personalRecordIds);
 
@@ -220,11 +182,7 @@ public record WorkoutDetailResponse(
     }
 
     private static ExerciseResponse toExercise(
-            WorkoutExercise workoutExercise,
-            Exercise exercise,
-            Set<UUID> personalRecordSetIds,
-            boolean weightHidden
-    ) {
+            WorkoutExercise workoutExercise, Exercise exercise, Set<UUID> personalRecordSetIds, boolean weightHidden) {
         return new ExerciseResponse(
                 workoutExercise.getId(),
                 exercise.getId(),

@@ -44,12 +44,7 @@ public class WorkoutHeartRate extends BaseEntity {
     private List<Integer> zoneSeconds;
 
     public WorkoutHeartRate(
-            Workout workout,
-            int averageBpm,
-            int maxBpm,
-            List<HeartRateBar> bars,
-            List<Integer> zoneSeconds
-    ) {
+            Workout workout, int averageBpm, int maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
         verifyBpm(averageBpm, maxBpm);
         verifyBarCount(bars);
         verifyZoneSeconds(zoneSeconds);

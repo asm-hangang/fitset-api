@@ -25,50 +25,32 @@ public class CommentController {
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds/{feedId}/comments")
-    public CommentListResponse getComments(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
+    public CommentListResponse getComments(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
         return commentService.getComments(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/feeds/{feedId}/comments")
     public CreateCommentResponse createComment(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId,
-            @Valid @RequestBody CreateCommentRequest request
-    ) {
+            @LoginUser UUID loginUserId, @PathVariable UUID feedId, @Valid @RequestBody CreateCommentRequest request) {
         return commentService.createComment(loginUserId, feedId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/comments/{commentId}")
-    public void deleteComment(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId,
-            @PathVariable UUID commentId
-    ) {
+    public void deleteComment(@LoginUser UUID loginUserId, @PathVariable UUID feedId, @PathVariable UUID commentId) {
         commentService.deleteComment(loginUserId, feedId, commentId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/feeds/{feedId}/comments/{commentId}/likes")
-    public void likeComment(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId,
-            @PathVariable UUID commentId
-    ) {
+    public void likeComment(@LoginUser UUID loginUserId, @PathVariable UUID feedId, @PathVariable UUID commentId) {
         commentService.likeComment(loginUserId, feedId, commentId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/comments/{commentId}/likes")
-    public void unlikeComment(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId,
-            @PathVariable UUID commentId
-    ) {
+    public void unlikeComment(@LoginUser UUID loginUserId, @PathVariable UUID feedId, @PathVariable UUID commentId) {
         commentService.unlikeComment(loginUserId, feedId, commentId);
     }
 }

@@ -12,10 +12,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record AccessLogListResponse(
-        List<AccessLogResponse> items,
-        boolean hasNext
-) {
+public record AccessLogListResponse(List<AccessLogResponse> items, boolean hasNext) {
 
     public record AccessLogResponse(
             UUID id,
@@ -26,9 +23,7 @@ public record AccessLogListResponse(
             String uri,
             int status,
             @Nullable String ipAddress,
-            Instant createdAt
-    ) {
-    }
+            Instant createdAt) {}
 
     public static AccessLogListResponse of(Slice<AdminAccessLog> accessLogs, List<AdminAccount> admins) {
         Map<UUID, AdminAccount> adminById = admins.stream().collect(toMap(AdminAccount::getId, identity()));

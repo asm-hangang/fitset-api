@@ -23,10 +23,7 @@ public class MemberController {
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/profile")
-    public SocialProfileResponse getProfile(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID userId
-    ) {
+    public SocialProfileResponse getProfile(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
         return memberService.getProfile(loginUserId, userId);
     }
 
@@ -36,8 +33,7 @@ public class MemberController {
             @LoginUser UUID loginUserId,
             @RequestParam @NotBlank String nickname,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return memberService.getUsers(loginUserId, nickname, PageQuery.of(page, limit));
     }
 
@@ -46,8 +42,7 @@ public class MemberController {
     public UserListResponse getRecommendedUsers(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return memberService.getRecommendedUsers(loginUserId, PageQuery.of(page, limit));
     }
 }

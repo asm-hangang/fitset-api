@@ -17,9 +17,11 @@ import org.springframework.mock.env.MockEnvironment;
 @DisplayName("JwtProvider")
 class JwtProviderTest {
 
-    private static final TokenProperties PROPERTIES = new TokenProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
+    private static final TokenProperties PROPERTIES =
+            new TokenProperties(null, null, Duration.ofMinutes(15), Duration.ofDays(30));
 
-    private final JwtProvider jwtProvider = new JwtProvider(new RsaKeyProvider(PROPERTIES, new MockEnvironment()), PROPERTIES);
+    private final JwtProvider jwtProvider =
+            new JwtProvider(new RsaKeyProvider(PROPERTIES, new MockEnvironment()), PROPERTIES);
 
     @Nested
     @DisplayName("토큰을 발급하고 파싱할 때")

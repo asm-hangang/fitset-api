@@ -51,7 +51,9 @@ public class FeedAuthorRedisRepository {
 
     private List<String> valuesOf(Collection<UUID> ids) {
         try {
-            List<String> values = redisTemplate.opsForValue().multiGet(ids.stream().map(FeedAuthorRedisRepository::keyOf).toList());
+            List<String> values = redisTemplate
+                    .opsForValue()
+                    .multiGet(ids.stream().map(FeedAuthorRedisRepository::keyOf).toList());
             return values == null ? List.of() : values;
         } catch (DataAccessException e) {
             log.warn("FeedAuthor 캐시를 읽지 못해 DB 로 채운다: {}", e.getMessage());
@@ -62,8 +64,13 @@ public class FeedAuthorRedisRepository {
     @SuppressWarnings("NullAway")
     private void setAllIfAbsent(Collection<FeedAuthor> authors) {
         redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            authors.forEach(author -> connection.stringCommands().set(
-                    bytesOf(keyOf(author.userId())), jsonMapper.writeValueAsBytes(author), Expiration.from(TTL), SetOption.ifAbsent()));
+            authors.forEach(author -> connection
+                    .stringCommands()
+                    .set(
+                            bytesOf(keyOf(author.userId())),
+                            jsonMapper.writeValueAsBytes(author),
+                            Expiration.from(TTL),
+                            SetOption.ifAbsent()));
             return null;
         });
     }

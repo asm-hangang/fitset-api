@@ -54,13 +54,26 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("알림 서비스")
 class NotificationServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) NotificationRepository notificationRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FeedSummaryReader feedSummaryReader;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks NotificationService notificationService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    NotificationRepository notificationRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedSummaryReader feedSummaryReader;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    NotificationService notificationService;
 
     private final UUID recipient = UUID.randomUUID();
     private final UUID actor = UUID.randomUUID();
@@ -105,7 +118,8 @@ class NotificationServiceTest {
 
             NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
 
-            NotificationListResponse.NotificationResponse item = response.items().getFirst();
+            NotificationListResponse.NotificationResponse item =
+                    response.items().getFirst();
             assertThat(item.id()).isEqualTo(notification.getId());
             assertThat(item.type()).isEqualTo(NotificationType.FOLLOW);
             assertThat(item.actor().userId()).isEqualTo(actor);
@@ -122,7 +136,8 @@ class NotificationServiceTest {
         @Test
         @DisplayName("댓글 알림에는 피드 제목과 댓글 내용이 붙는다")
         void attachesFeedTitleAndCommentForComment() {
-            CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
+            CreateWorkoutRequest workoutRequest =
+                    WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), UUID.randomUUID());
             Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
             Feed feed = Feed.of(workout, workoutRequest.toShare());
@@ -134,13 +149,15 @@ class NotificationServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor)));
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
-            given(feedSummaryReader.readAll(List.of(feed))).willReturn(List.of(
-                    new FeedSummary(feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent())));
+            given(feedSummaryReader.readAll(List.of(feed)))
+                    .willReturn(List.of(new FeedSummary(
+                            feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent())));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
 
             NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
 
-            NotificationListResponse.NotificationResponse item = response.items().getFirst();
+            NotificationListResponse.NotificationResponse item =
+                    response.items().getFirst();
             assertThat(item.type()).isEqualTo(NotificationType.COMMENT);
             assertThat(item.feedId()).isEqualTo(feed.getId());
             assertThat(item.workoutId()).isEqualTo(workout.getId());
@@ -157,7 +174,8 @@ class NotificationServiceTest {
         @Test
         @DisplayName("본인 앞으로 온 안 읽은 알림 수를 돌려준다")
         void returnsUnreadCountOfRecipient() {
-            given(notificationRepository.countByRecipientIdAndReadAtIsNull(recipient)).willReturn(3L);
+            given(notificationRepository.countByRecipientIdAndReadAtIsNull(recipient))
+                    .willReturn(3L);
 
             UnreadNotificationCountResponse response = notificationService.getUnreadNotificationCount(recipient);
 

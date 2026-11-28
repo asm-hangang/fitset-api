@@ -26,8 +26,10 @@ class AdminAccessLogAcceptanceTest extends AcceptanceTestSupport {
     @BeforeEach
     void setUp() {
         adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
-        otherAdminId = adminAccountRepository.save(new AdminAccount(
-                "viewer", AdminAccountFixture.PASSWORD_ENCODER.encode(AdminAccountFixture.PASSWORD), "조회자")).getId();
+        otherAdminId = adminAccountRepository
+                .save(new AdminAccount(
+                        "viewer", AdminAccountFixture.PASSWORD_ENCODER.encode(AdminAccountFixture.PASSWORD), "조회자"))
+                .getId();
     }
 
     @Test

@@ -3,10 +3,7 @@ package com.fitset.core.exercise.domain;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 
-public record Instruction(
-        int stepOrder,
-        String content
-) {
+public record Instruction(int stepOrder, String content) {
 
     private static final int MAX_CONTENT_LENGTH = 500;
 

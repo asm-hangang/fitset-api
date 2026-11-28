@@ -21,7 +21,8 @@ class UpdateAppConfigRequestTest {
             .buildValidatorFactory()
             .getValidator();
 
-    private static UpdateAppConfigRequest request(String androidMinVersion, String iosMinVersion, String updateMessage) {
+    private static UpdateAppConfigRequest request(
+            String androidMinVersion, String iosMinVersion, String updateMessage) {
         return new UpdateAppConfigRequest(androidMinVersion, iosMinVersion, null, null, updateMessage, "2026-10-23");
     }
 
@@ -32,7 +33,8 @@ class UpdateAppConfigRequestTest {
         @Test
         @DisplayName("다 채우면 통과한다")
         void passesWhenAllFilled() {
-            assertThat(VALIDATOR.validate(request("1.2.0", "10.0.3", "업데이트해 주세요"))).isEmpty();
+            assertThat(VALIDATOR.validate(request("1.2.0", "10.0.3", "업데이트해 주세요")))
+                    .isEmpty();
         }
 
         @Test

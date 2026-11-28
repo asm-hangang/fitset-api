@@ -12,16 +12,14 @@ public record SocialProfileResponse(
         int weeklyStreak,
         long followerCount,
         long followingCount,
-        boolean followedByMe
-) {
+        boolean followedByMe) {
 
     public static SocialProfileResponse of(
             UserProfile profile,
             long workoutCount,
             WeeklyStreak weeklyStreak,
             long followingCount,
-            boolean followedByMe
-    ) {
+            boolean followedByMe) {
         return new SocialProfileResponse(
                 profile.getUserId(),
                 profile.getNickname().getValue(),

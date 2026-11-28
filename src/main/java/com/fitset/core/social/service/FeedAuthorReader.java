@@ -22,7 +22,9 @@ public class FeedAuthorReader {
     public List<FeedAuthor> readAll(List<UUID> userIds) {
         List<FeedAuthor> cachedAuthors = feedAuthorRedisRepository.findAllByUserIdIn(userIds);
         Set<UUID> cachedUserIds = cachedAuthors.stream().map(FeedAuthor::userId).collect(toUnmodifiableSet());
-        List<UUID> missingUserIds = userIds.stream().filter(userId -> !cachedUserIds.contains(userId)).toList();
+        List<UUID> missingUserIds = userIds.stream()
+                .filter(userId -> !cachedUserIds.contains(userId))
+                .toList();
         if (missingUserIds.isEmpty()) {
             return cachedAuthors;
         }

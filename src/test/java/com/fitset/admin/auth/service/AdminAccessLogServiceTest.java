@@ -37,9 +37,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("관리자 접근 기록 서비스")
 class AdminAccessLogServiceTest {
 
-    @Mock AdminAccessLogRepository adminAccessLogRepository;
-    @Mock AdminAccountRepository adminAccountRepository;
-    @InjectMocks AdminAccessLogService adminAccessLogService;
+    @Mock
+    AdminAccessLogRepository adminAccessLogRepository;
+
+    @Mock
+    AdminAccountRepository adminAccountRepository;
+
+    @InjectMocks
+    AdminAccessLogService adminAccessLogService;
 
     @Nested
     @DisplayName("접속기록 목록을 조회할 때")
@@ -70,12 +75,16 @@ class AdminAccessLogServiceTest {
             // given
             AdminAccessLog accessLog = accessLogOf(adminId);
             given(adminAccessLogRepository.findPageInPeriod(
-                    eq(adminId), eq(Instant.parse("2026-10-31T15:00:00Z")), eq(Instant.parse("2026-11-30T15:00:00Z")), any()))
+                            eq(adminId),
+                            eq(Instant.parse("2026-10-31T15:00:00Z")),
+                            eq(Instant.parse("2026-11-30T15:00:00Z")),
+                            any()))
                     .willReturn(new SliceImpl<>(List.of(accessLog), PageRequest.of(0, 50), true));
             given(adminAccountRepository.findAllByIdIn(List.of(adminId))).willReturn(List.of(admin()));
 
             // when
-            AccessLogListResponse response = adminAccessLogService.getAccessLogs(adminId, from, to, PageQuery.of(0, 50));
+            AccessLogListResponse response =
+                    adminAccessLogService.getAccessLogs(adminId, from, to, PageQuery.of(0, 50));
 
             // then
             AccessLogListResponse.AccessLogResponse item = response.items().getFirst();

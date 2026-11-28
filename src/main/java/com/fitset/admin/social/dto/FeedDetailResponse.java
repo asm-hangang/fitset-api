@@ -35,8 +35,7 @@ public record FeedDetailResponse(
         long commentCount,
         Instant createdAt,
         WorkoutResponse workout,
-        List<CommentResponse> comments
-) {
+        List<CommentResponse> comments) {
 
     public record WorkoutResponse(
             UUID id,
@@ -45,22 +44,11 @@ public record FeedDetailResponse(
             int activeDuration,
             BigDecimal totalVolume,
             int setCount,
-            List<ExerciseResponse> exercises
-    ) {
+            List<ExerciseResponse> exercises) {
 
-        public record ExerciseResponse(
-                UUID exerciseId,
-                @Nullable String name,
-                List<SetResponse> sets
-        ) {
-        }
+        public record ExerciseResponse(UUID exerciseId, @Nullable String name, List<SetResponse> sets) {}
 
-        public record SetResponse(
-                @Nullable BigDecimal weight,
-                @Nullable Integer reps,
-                @Nullable Integer duration
-        ) {
-        }
+        public record SetResponse(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration) {}
     }
 
     public record CommentResponse(
@@ -70,9 +58,7 @@ public record FeedDetailResponse(
             @Nullable String profileImageUrl,
             String content,
             long likeCount,
-            Instant createdAt
-    ) {
-    }
+            Instant createdAt) {}
 
     public static FeedDetailResponse of(
             Feed feed,
@@ -83,8 +69,7 @@ public record FeedDetailResponse(
             long likeCount,
             List<FeedComment> comments,
             CommentLikeCounts commentLikeCounts,
-            List<UserProfile> profiles
-    ) {
+            List<UserProfile> profiles) {
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
         Optional<UserProfile> author = Optional.ofNullable(profileByUserId.get(feed.getUserId()));
@@ -128,10 +113,7 @@ public record FeedDetailResponse(
     }
 
     private static CommentResponse toComment(
-            FeedComment comment,
-            @Nullable UserProfile profile,
-            CommentLikeCounts commentLikeCounts
-    ) {
+            FeedComment comment, @Nullable UserProfile profile, CommentLikeCounts commentLikeCounts) {
         return new CommentResponse(
                 comment.getId(),
                 comment.getUserId(),

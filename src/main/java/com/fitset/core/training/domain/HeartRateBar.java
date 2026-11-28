@@ -3,10 +3,7 @@ package com.fitset.core.training.domain;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 
-public record HeartRateBar(
-        int min,
-        int max
-) {
+public record HeartRateBar(int min, int max) {
 
     public static final int MAX_BPM = 250;
 

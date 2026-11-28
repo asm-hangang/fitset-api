@@ -28,7 +28,6 @@ public final class EquipmentCategoryFixture {
     }
 
     public static List<EquipmentCategory> defaultEntities() {
-        return List.of(barbellEntity(),
-                new EquipmentCategory("equipments/dumbbell.webp", "덤벨", DUMBBELL_DESCRIPTION));
+        return List.of(barbellEntity(), new EquipmentCategory("equipments/dumbbell.webp", "덤벨", DUMBBELL_DESCRIPTION));
     }
 }

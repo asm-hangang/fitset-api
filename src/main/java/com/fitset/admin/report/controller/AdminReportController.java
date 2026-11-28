@@ -31,8 +31,7 @@ public class AdminReportController {
             @RequestParam @Nullable ReportStatus status,
             @RequestParam @Nullable UUID targetUserId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return adminReportService.getReports(status, targetUserId, PageQuery.of(page, limit));
     }
 
@@ -41,8 +40,7 @@ public class AdminReportController {
     public void updateReport(
             @LoginAdmin UUID loginAdminId,
             @PathVariable UUID reportId,
-            @Valid @RequestBody UpdateReportRequest request
-    ) {
+            @Valid @RequestBody UpdateReportRequest request) {
         adminReportService.updateReport(loginAdminId, reportId, request);
     }
 }

@@ -82,7 +82,8 @@ class MediaPropertiesTest {
                     .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
                     .withUserConfiguration(MediaPropertiesConfig.class)
                     .withPropertyValues("fitset.media.base-url=https://cdn.test", "fitset.media.bucket=media-test")
-                    .run(context -> assertThat(context).hasNotFailed()
+                    .run(context -> assertThat(context)
+                            .hasNotFailed()
                             .getBean(MediaProperties.class)
                             .extracting(MediaProperties::baseUrl)
                             .isEqualTo("https://cdn.test"));
@@ -90,6 +91,5 @@ class MediaPropertiesTest {
     }
 
     @EnableConfigurationProperties(MediaProperties.class)
-    static class MediaPropertiesConfig {
-    }
+    static class MediaPropertiesConfig {}
 }

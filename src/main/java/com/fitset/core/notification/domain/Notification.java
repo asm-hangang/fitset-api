@@ -43,7 +43,8 @@ public class Notification extends BaseEntity {
     @Column(name = "read_at")
     private @Nullable Instant readAt;
 
-    private Notification(UUID recipientId, UUID actorId, NotificationType type, @Nullable UUID feedId, @Nullable UUID commentId) {
+    private Notification(
+            UUID recipientId, UUID actorId, NotificationType type, @Nullable UUID feedId, @Nullable UUID commentId) {
         this.recipientId = recipientId;
         this.actorId = actorId;
         this.type = type;

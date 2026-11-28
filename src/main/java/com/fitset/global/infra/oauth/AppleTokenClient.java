@@ -39,10 +39,7 @@ public class AppleTokenClient {
     private final RestClient restClient;
 
     public AppleTokenClient(
-            OAuthProperties properties,
-            @Qualifier("oauthRestClient") RestClient restClient,
-            Environment environment
-    ) {
+            OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient, Environment environment) {
         OAuthProperties.Apple apple = properties.apple();
         boolean configured = StringUtils.isNoneBlank(apple.teamId(), apple.keyId(), apple.privateKey());
         if (environment.matchesProfiles("dev | prod") && !configured) {
@@ -67,7 +64,8 @@ public class AppleTokenClient {
         form.add("code", authorizationCode);
         form.add("grant_type", "authorization_code");
         try {
-            Map<?, ?> body = restClient.post()
+            Map<?, ?> body = restClient
+                    .post()
                     .uri(tokenUri)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
@@ -90,7 +88,8 @@ public class AppleTokenClient {
         form.add("token", refreshToken);
         form.add("token_type_hint", "refresh_token");
         try {
-            restClient.post()
+            restClient
+                    .post()
                     .uri(revokeUri)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
@@ -104,10 +103,14 @@ public class AppleTokenClient {
     private String clientSecret() {
         Instant now = Instant.now();
         return Jwts.builder()
-                .header().keyId(keyId).and()
+                .header()
+                .keyId(keyId)
+                .and()
                 .issuer(teamId)
                 .subject(clientId)
-                .audience().add(AUDIENCE).and()
+                .audience()
+                .add(AUDIENCE)
+                .and()
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(CLIENT_SECRET_TTL)))
                 .signWith(privateKey, Jwts.SIG.ES256)
@@ -115,8 +118,7 @@ public class AppleTokenClient {
     }
 
     private static ECPrivateKey loadPrivateKey(String pem) {
-        String base64 = pem
-                .replace("-----BEGIN PRIVATE KEY-----", "")
+        String base64 = pem.replace("-----BEGIN PRIVATE KEY-----", "")
                 .replace("-----END PRIVATE KEY-----", "")
                 .replaceAll("\\s", "");
         try {

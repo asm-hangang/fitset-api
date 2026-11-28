@@ -16,7 +16,8 @@ public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
 
     long countByFeedId(UUID feedId);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.social.domain.FeedCount(l.feedId, count(l))
             from FeedLike l
             where l.feedId in :feedIds
@@ -37,7 +38,8 @@ public interface FeedLikeRepository extends JpaRepository<FeedLike, UUID> {
     void deleteAllByFeedId(UUID feedId);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
             delete from FeedLike l
             where l.userId = :userId
                or l.feedId in (select f.id from Feed f where f.userId = :userId)""")

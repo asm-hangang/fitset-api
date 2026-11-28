@@ -42,14 +42,29 @@ class PushServiceTest {
 
     private static final String TOKEN = "fcm-token";
 
-    @Mock UserSettingRepository userSettingRepository;
-    @Mock PushTokenRepository pushTokenRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FeedSummaryReader feedSummaryReader;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FcmClient fcmClient;
-    @InjectMocks PushService pushService;
+    @Mock
+    UserSettingRepository userSettingRepository;
+
+    @Mock
+    PushTokenRepository pushTokenRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedSummaryReader feedSummaryReader;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FcmClient fcmClient;
+
+    @InjectMocks
+    PushService pushService;
 
     @Nested
     @DisplayName("푸시 토큰을 등록할 때")
@@ -128,9 +143,8 @@ class PushServiceTest {
         void sendsToAllByDefaultAndDeletesInvalidTokens() {
             // given
             given(userSettingRepository.findByUserId(followee)).willReturn(Optional.empty());
-            given(pushTokenRepository.findAllByUserId(followee)).willReturn(List.of(
-                    new PushToken(followee, "alive"),
-                    new PushToken(followee, "dead")));
+            given(pushTokenRepository.findAllByUserId(followee))
+                    .willReturn(List.of(new PushToken(followee, "alive"), new PushToken(followee, "dead")));
             given(userProfileRepository.findByUserId(follower))
                     .willReturn(Optional.of(UserProfileFixture.profile(follower)));
             given(fcmClient.send(any(), any(), any(), any())).willReturn(List.of("dead"));

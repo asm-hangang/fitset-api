@@ -27,13 +27,11 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target, "이주한"));
 
         // when
-        mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].userId").value(me.toString()))
@@ -52,13 +50,11 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         saveFollow(me, target);
 
         // when
-        mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.items.length()").value(1));
         expectFollowerCount(me, target, 1);
     }
@@ -86,8 +82,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.items.length()").value(0));
         expectFollowerCount(me, target, 0);
     }
@@ -124,8 +119,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         saveFollow(target, older);
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].nickname").value("박서준"))
@@ -186,8 +180,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         blockRepository.save(new Block(blockingMe, me));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].nickname").value("최유리"));
@@ -210,8 +203,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         saveFollow(me, newer);
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/followings", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followings", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].nickname").value("박서준"))
@@ -243,8 +235,7 @@ class FollowAcceptanceTest extends AcceptanceTestSupport {
         blockRepository.save(new Block(blockingMe, me));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/followings", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/followings", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].nickname").value("최유리"));

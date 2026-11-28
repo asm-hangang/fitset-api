@@ -29,17 +29,17 @@ public class FcmClient {
         }
         MulticastMessage multicast = MulticastMessage.builder()
                 .addAllTokens(tokens)
-                .setNotification(Notification.builder()
-                        .setTitle(title)
-                        .setBody(body)
-                        .build())
+                .setNotification(
+                        Notification.builder().setTitle(title).setBody(body).build())
                 .putAllData(data)
                 .build();
         try {
-            List<SendResponse> responses = firebaseMessaging.sendEachForMulticast(multicast).getResponses();
+            List<SendResponse> responses =
+                    firebaseMessaging.sendEachForMulticast(multicast).getResponses();
             return IntStream.range(0, tokens.size())
                     .filter(i -> !responses.get(i).isSuccessful()
-                            && INVALID_TOKEN_CODES.contains(responses.get(i).getException().getMessagingErrorCode()))
+                            && INVALID_TOKEN_CODES.contains(
+                                    responses.get(i).getException().getMessagingErrorCode()))
                     .mapToObj(tokens::get)
                     .toList();
         } catch (FirebaseMessagingException e) {

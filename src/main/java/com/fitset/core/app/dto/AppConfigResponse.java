@@ -9,8 +9,7 @@ public record AppConfigResponse(
         @Nullable String androidStoreUrl,
         @Nullable String iosStoreUrl,
         String updateMessage,
-        String consentVersion
-) {
+        String consentVersion) {
 
     public static AppConfigResponse from(AppConfig config) {
         return new AppConfigResponse(

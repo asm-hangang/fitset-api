@@ -25,16 +25,15 @@ public class AdminAccessLogService {
 
     @Transactional(readOnly = true)
     public AccessLogListResponse getAccessLogs(
-            @Nullable UUID adminId,
-            LocalDate from,
-            LocalDate to,
-            PageQuery pageQuery
-    ) {
+            @Nullable UUID adminId, LocalDate from, LocalDate to, PageQuery pageQuery) {
         MetricsPeriod period = MetricsPeriod.between(from, to);
         Slice<AdminAccessLog> accessLogs = adminAccessLogRepository.findPageInPeriod(
                 adminId, period.startInclusive(), period.endExclusive(), pageQuery.toPageRequest());
 
-        List<UUID> adminIds = accessLogs.getContent().stream().map(AdminAccessLog::getAdminId).distinct().toList();
+        List<UUID> adminIds = accessLogs.getContent().stream()
+                .map(AdminAccessLog::getAdminId)
+                .distinct()
+                .toList();
         List<AdminAccount> admins = adminAccountRepository.findAllByIdIn(adminIds);
 
         return AccessLogListResponse.of(accessLogs, admins);

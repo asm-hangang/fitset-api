@@ -25,17 +25,13 @@ public class FeedController {
     public FeedListResponse getFeeds(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return feedService.getFeeds(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/feeds/{feedId}")
-    public FeedDetailResponse getFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
+    public FeedDetailResponse getFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
         return feedService.getFeed(loginUserId, feedId);
     }
 
@@ -45,8 +41,7 @@ public class FeedController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return feedService.getUserFeeds(loginUserId, userId, PageQuery.of(page, limit));
     }
 }

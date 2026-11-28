@@ -3,11 +3,7 @@ package com.fitset.core.ranking.dto;
 import com.fitset.core.ranking.domain.RankingStanding;
 import org.jspecify.annotations.Nullable;
 
-public record MyWorkoutDurationRankResponse(
-        @Nullable Integer rank,
-        int duration,
-        int participantCount
-) {
+public record MyWorkoutDurationRankResponse(@Nullable Integer rank, int duration, int participantCount) {
 
     public static MyWorkoutDurationRankResponse from(RankingStanding standing) {
         Long score = standing.score();

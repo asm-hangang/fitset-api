@@ -4,7 +4,6 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 
 public enum AuthProvider {
-
     KAKAO,
     GOOGLE,
     APPLE;

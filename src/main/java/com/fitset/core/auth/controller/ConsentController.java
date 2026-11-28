@@ -28,10 +28,7 @@ public class ConsentController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/consents")
-    public void updateConsents(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody ConsentRequest request
-    ) {
+    public void updateConsents(@LoginUser UUID loginUserId, @Valid @RequestBody ConsentRequest request) {
         consentService.updateConsents(loginUserId, request);
     }
 }

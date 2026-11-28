@@ -43,7 +43,8 @@ import org.springframework.data.domain.Limit;
 @DisplayName("관리자 통계 리포지토리")
 class AdminStatsRepositoryTest extends RepositoryTestSupport {
 
-    @Autowired AdminStatsRepository adminStatsRepository;
+    @Autowired
+    AdminStatsRepository adminStatsRepository;
 
     private final UUID me = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
@@ -56,7 +57,9 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
 
     private UUID workoutOf(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900))).getId();
+        return workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900)))
+                .getId();
     }
 
     @Nested
@@ -73,7 +76,8 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             assertThat(adminStatsRepository.findDailySignupsSince(since))
                     .singleElement()
                     .isEqualTo(new DailyCount(LocalDate.now(ZoneId.of("Asia/Seoul")), 2));
-            assertThat(adminStatsRepository.findDailySignupsSince(Instant.now().plus(1, ChronoUnit.HOURS))).isEmpty();
+            assertThat(adminStatsRepository.findDailySignupsSince(Instant.now().plus(1, ChronoUnit.HOURS)))
+                    .isEmpty();
         }
     }
 
@@ -88,7 +92,9 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             workoutOf(me, "2026-07-03T09:00:00Z");
             workoutOf(other, "2026-07-03T14:59:00Z");
             workoutOf(other, "2026-07-03T15:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z")).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z"))
+                    .delete();
             workoutOf(me, "2026-06-30T09:00:00Z");
 
             assertThat(adminStatsRepository.findDailyWorkoutsSince(Instant.parse("2026-07-01T00:00:00Z")))
@@ -107,11 +113,13 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
         void sumsWorkoutsInPeriodExceptDeleted() {
             workoutOf(me, "2026-07-03T09:00:00Z");
             workoutOf(other, "2026-07-03T10:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T11:00:00Z")).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T11:00:00Z"))
+                    .delete();
             workoutOf(me, "2026-07-05T09:00:00Z");
 
             assertThat(adminStatsRepository.findWorkoutTotalBetween(
-                    Instant.parse("2026-07-03T00:00:00Z"), Instant.parse("2026-07-04T00:00:00Z")))
+                            Instant.parse("2026-07-03T00:00:00Z"), Instant.parse("2026-07-04T00:00:00Z")))
                     .isEqualTo(new WorkoutTotal(2, 2, 7200, new BigDecimal("2160.00")));
         }
 
@@ -178,8 +186,10 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("기간에 운동한 사용자를 중복 없이 센다")
         void countsDistinctActiveUsers() {
-            assertThat(adminStatsRepository.countActiveUsersBetween(since, until)).isEqualTo(2);
-            assertThat(adminStatsRepository.countActiveUsersBetween(Instant.parse("2026-07-04T00:00:00Z"), until)).isEqualTo(1);
+            assertThat(adminStatsRepository.countActiveUsersBetween(since, until))
+                    .isEqualTo(2);
+            assertThat(adminStatsRepository.countActiveUsersBetween(Instant.parse("2026-07-04T00:00:00Z"), until))
+                    .isEqualTo(1);
         }
 
         @Test
@@ -200,8 +210,10 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("기간에 가입한 사용자 중 프로필을 만든 사람과 운동한 사람을 센다")
         void countsSignupFunnel() {
-            UUID profiled = userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
-            UUID worked = userRepository.save(UserFixture.userEntity("b@fitset.app")).getId();
+            UUID profiled =
+                    userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
+            UUID worked =
+                    userRepository.save(UserFixture.userEntity("b@fitset.app")).getId();
             userRepository.save(UserFixture.userEntity("c@fitset.app"));
             userProfileRepository.save(UserProfileFixture.profile(profiled, "가입자하나"));
             userProfileRepository.save(UserProfileFixture.profile(worked, "가입자둘"));
@@ -209,22 +221,27 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             workoutOf(worked, "2026-07-04T09:00:00Z");
 
             assertThat(adminStatsRepository.countSignupsBetween(since, until)).isEqualTo(3);
-            assertThat(adminStatsRepository.countProfilesSignedUpBetween(since, until)).isEqualTo(2);
-            assertThat(adminStatsRepository.countWorkoutUsersSignedUpBetween(since, until)).isEqualTo(1);
+            assertThat(adminStatsRepository.countProfilesSignedUpBetween(since, until))
+                    .isEqualTo(2);
+            assertThat(adminStatsRepository.countWorkoutUsersSignedUpBetween(since, until))
+                    .isEqualTo(1);
         }
 
         @Test
         @DisplayName("가입 경로와 프로필 속성별로 사용자를 센다")
         void countsProvidersAndProfileSegments() {
-            UUID first = userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
-            UUID second = userRepository.save(UserFixture.userEntity("b@fitset.app")).getId();
+            UUID first =
+                    userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
+            UUID second =
+                    userRepository.save(UserFixture.userEntity("b@fitset.app")).getId();
             userProfileRepository.save(UserProfileFixture.profile(first, "가입자하나"));
             userProfileRepository.save(UserProfileFixture.profile(second, "가입자둘"));
 
             assertThat(adminStatsRepository.findProviderCounts())
                     .containsExactly(new ProviderCount(AuthProvider.KAKAO, 2));
             assertThat(adminStatsRepository.findProfileSegments())
-                    .containsExactly(new ProfileSegment(Gender.MALE, Level.INTERMEDIATE, WorkoutGoal.HYPERTROPHY, 1998, 2));
+                    .containsExactly(
+                            new ProfileSegment(Gender.MALE, Level.INTERMEDIATE, WorkoutGoal.HYPERTROPHY, 1998, 2));
         }
     }
 
@@ -245,11 +262,16 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             feedLikeRepository.save(new FeedLike(feedId, other));
             followRepository.save(new Follow(other, me));
 
-            assertThat(adminStatsRepository.findDailyFeedsBetween(since, until)).containsExactly(new DailyCount(today, 1));
-            assertThat(adminStatsRepository.findDailyCommentsBetween(since, until)).containsExactly(new DailyCount(today, 2));
-            assertThat(adminStatsRepository.findDailyLikesBetween(since, until)).containsExactly(new DailyCount(today, 1));
-            assertThat(adminStatsRepository.findDailyFollowsBetween(since, until)).containsExactly(new DailyCount(today, 1));
-            assertThat(adminStatsRepository.findDailyFeedsBetween(until, until.plus(1, ChronoUnit.HOURS))).isEmpty();
+            assertThat(adminStatsRepository.findDailyFeedsBetween(since, until))
+                    .containsExactly(new DailyCount(today, 1));
+            assertThat(adminStatsRepository.findDailyCommentsBetween(since, until))
+                    .containsExactly(new DailyCount(today, 2));
+            assertThat(adminStatsRepository.findDailyLikesBetween(since, until))
+                    .containsExactly(new DailyCount(today, 1));
+            assertThat(adminStatsRepository.findDailyFollowsBetween(since, until))
+                    .containsExactly(new DailyCount(today, 1));
+            assertThat(adminStatsRepository.findDailyFeedsBetween(until, until.plus(1, ChronoUnit.HOURS)))
+                    .isEmpty();
         }
 
         @Test

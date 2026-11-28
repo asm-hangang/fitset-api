@@ -45,7 +45,13 @@ public class AppConfig extends BaseEntity {
 
     public static AppConfig initial() {
         AppConfig config = new AppConfig();
-        config.update(UNRESTRICTED_VERSION, UNRESTRICTED_VERSION, null, null, DEFAULT_UPDATE_MESSAGE, INITIAL_CONSENT_VERSION);
+        config.update(
+                UNRESTRICTED_VERSION,
+                UNRESTRICTED_VERSION,
+                null,
+                null,
+                DEFAULT_UPDATE_MESSAGE,
+                INITIAL_CONSENT_VERSION);
 
         return config;
     }
@@ -56,8 +62,7 @@ public class AppConfig extends BaseEntity {
             @Nullable String androidStoreUrl,
             @Nullable String iosStoreUrl,
             String updateMessage,
-            String consentVersion
-    ) {
+            String consentVersion) {
         verifyMinVersions(androidMinVersion, iosMinVersion);
         verifyStoreUrls(androidStoreUrl, iosStoreUrl);
         verifyUpdateMessage(updateMessage);

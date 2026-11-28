@@ -26,7 +26,8 @@ public class AnalyticsClientConfig {
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(25);
 
     @Bean
-    public AppAnalyticsClient appAnalyticsClient(AnalyticsProperties properties, FirebaseProperties firebaseProperties) throws IOException {
+    public AppAnalyticsClient appAnalyticsClient(AnalyticsProperties properties, FirebaseProperties firebaseProperties)
+            throws IOException {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
         factory.setReadTimeout(READ_TIMEOUT);

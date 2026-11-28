@@ -23,9 +23,7 @@ class ExerciseStatsTest {
     private final UUID legs = UUID.randomUUID();
 
     private final ExerciseStats stats = new ExerciseStats(List.of(
-            new ExerciseStat(squat, 3, 2, 12),
-            new ExerciseStat(bench, 5, 3, 20),
-            new ExerciseStat(dip, 3, 1, 15)));
+            new ExerciseStat(squat, 3, 2, 12), new ExerciseStat(bench, 5, 3, 20), new ExerciseStat(dip, 3, 1, 15)));
 
     @Nested
     @DisplayName("인기 종목을 고를 때")
@@ -67,10 +65,7 @@ class ExerciseStatsTest {
 
             // when & then
             assertThat(stats.setCountByPrimaryMuscle(muscles))
-                    .containsOnly(
-                            entry(chest, 35L),
-                            entry(triceps, 15L),
-                            entry(legs, 12L));
+                    .containsOnly(entry(chest, 35L), entry(triceps, 15L), entry(legs, 12L));
         }
     }
 }

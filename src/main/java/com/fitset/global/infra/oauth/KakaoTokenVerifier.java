@@ -44,7 +44,8 @@ public class KakaoTokenVerifier implements OAuthTokenVerifier {
 
     private Map<?, ?> fetchUserInfo(String providerToken) {
         try {
-            Map<?, ?> body = restClient.get()
+            Map<?, ?> body = restClient
+                    .get()
                     .uri(userInfoUri)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + providerToken)
                     .retrieve()

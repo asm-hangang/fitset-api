@@ -49,14 +49,29 @@ class ReportServiceTest {
 
     private static final String DETAIL = "광고 링크를 반복해서 올립니다";
 
-    @Mock ReportRepository reportRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock FeedSummaryReader feedSummaryReader;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
-    @Mock SlackReportNotifier slackReportNotifier;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks ReportService reportService;
+    @Mock
+    ReportRepository reportRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedSummaryReader feedSummaryReader;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    SlackReportNotifier slackReportNotifier;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    ReportService reportService;
 
     private final UUID reporter = UUID.randomUUID();
     private final UUID author = UUID.randomUUID();
@@ -67,7 +82,8 @@ class ReportServiceTest {
     }
 
     private void notReportedYet(ReportTargetType targetType) {
-        given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, targetType, targetId)).willReturn(false);
+        given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, targetType, targetId))
+                .willReturn(false);
     }
 
     private Report savedReport() {
@@ -86,8 +102,10 @@ class ReportServiceTest {
             Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            lenient().when(feedSummaryReader.read(feed)).thenReturn(
-                    new FeedSummary(feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent()));
+            lenient()
+                    .when(feedSummaryReader.read(feed))
+                    .thenReturn(new FeedSummary(
+                            feed.getId(), feed.getUserId(), workout.getId(), "금요일 저녁 운동", feed.getContent()));
 
             return feed;
         }
@@ -95,7 +113,8 @@ class ReportServiceTest {
         @Test
         @DisplayName("이미 신고한 피드면 다시 저장하지 않는다")
         void doesNotSaveWhenAlreadyReported() {
-            given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, ReportTargetType.FEED, targetId))
+            given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(
+                            reporter, ReportTargetType.FEED, targetId))
                     .willReturn(true);
 
             report(ReportTargetType.FEED);
@@ -175,7 +194,8 @@ class ReportServiceTest {
             notReportedYet(ReportTargetType.COMMENT);
             given(feedCommentRepository.findById(targetId))
                     .willReturn(Optional.of(new FeedComment(UUID.randomUUID(), author, FeedFixture.COMMENT_CONTENT)));
-            given(userProfileRepository.findByUserId(author)).willReturn(Optional.of(UserProfileFixture.profile(author)));
+            given(userProfileRepository.findByUserId(author))
+                    .willReturn(Optional.of(UserProfileFixture.profile(author)));
 
             report(ReportTargetType.COMMENT);
 
@@ -206,12 +226,15 @@ class ReportServiceTest {
         @Test
         @DisplayName("자기 자신을 신고하면 REPORT_SELF_NOT_ALLOWED 예외가 발생한다")
         void selfNotAllowedWhenReportingSelf() {
-            given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporter, ReportTargetType.USER, reporter))
+            given(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(
+                            reporter, ReportTargetType.USER, reporter))
                     .willReturn(false);
-            given(userProfileRepository.findByUserId(reporter)).willReturn(Optional.of(UserProfileFixture.profile(reporter)));
+            given(userProfileRepository.findByUserId(reporter))
+                    .willReturn(Optional.of(UserProfileFixture.profile(reporter)));
 
             assertThatThrownBy(() -> reportService.createReport(
-                    reporter, new CreateReportRequest(ReportTargetType.USER, reporter, ReportReason.SPAM, null)))
+                            reporter,
+                            new CreateReportRequest(ReportTargetType.USER, reporter, ReportReason.SPAM, null)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);

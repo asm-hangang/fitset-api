@@ -65,9 +65,13 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     void getReportsByStatus() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
-        UUID handled = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
+        UUID handled = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.USER, author, author))
+                .getId();
         updateReport(handled, "DISMISSED");
-        UUID received = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author)).getId();
+        UUID received = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author))
+                .getId();
 
         // when & then
         mockMvc.perform(get("/api/v1/admin/reports")
@@ -85,13 +89,14 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("상태를 주지 않으면 전체를 200 으로 응답한다")
     void getReportsWithoutStatus() throws Exception {
         // given
-        UUID handled = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
+        UUID handled = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.USER, author, author))
+                .getId();
         updateReport(handled, "DISMISSED");
         reportRepository.save(ReportFixture.report(otherReporter, ReportTargetType.USER, author, author));
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/reports")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/reports").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2));
     }
@@ -100,7 +105,9 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("대상 사용자로 거르면 그 사람이 받은 신고만 200 으로 응답한다")
     void getReportsOfTargetUser() throws Exception {
         // given
-        UUID onAuthor = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author)).getId();
+        UUID onAuthor = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.USER, author, author))
+                .getId();
         reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, otherReporter, otherReporter));
 
         // when & then
@@ -115,8 +122,7 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("앱 사용자 토큰이면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithUserToken() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/reports")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(reporter)))
+        mockMvc.perform(get("/api/v1/admin/reports").header(HttpHeaders.AUTHORIZATION, bearer(reporter)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -125,10 +131,16 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     void resolveFeedReport() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, reporter, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, reporter, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedLikeRepository.save(new FeedLike(feedId, reporter));
-        UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author)).getId();
-        UUID sameTargetReportId = reportRepository.save(ReportFixture.report(otherReporter, ReportTargetType.FEED, feedId, author)).getId();
+        UUID reportId = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author))
+                .getId();
+        UUID sameTargetReportId = reportRepository
+                .save(ReportFixture.report(otherReporter, ReportTargetType.FEED, feedId, author))
+                .getId();
 
         // when
         updateReport(reportId, "RESOLVED").andExpect(status().isNoContent());
@@ -145,9 +157,13 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     void resolveCommentReport() throws Exception {
         // given
         UUID feedId = saveBenchFeed(reporter);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), reporter));
-        UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.COMMENT, commentId, author)).getId();
+        UUID reportId = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.COMMENT, commentId, author))
+                .getId();
 
         // when
         updateReport(reportId, "RESOLVED").andExpect(status().isNoContent());
@@ -162,7 +178,9 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     void dismissReport() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
-        UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author)).getId();
+        UUID reportId = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.FEED, feedId, author))
+                .getId();
 
         // when
         updateReport(reportId, "DISMISSED").andExpect(status().isNoContent());
@@ -182,7 +200,9 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("대상이 이미 지워졌어도 조치하면 204 를 응답한다")
     void resolveReportOfDeletedTarget() throws Exception {
         // given
-        UUID reportId = reportRepository.save(ReportFixture.report(reporter, ReportTargetType.FEED, UUID.randomUUID(), author)).getId();
+        UUID reportId = reportRepository
+                .save(ReportFixture.report(reporter, ReportTargetType.FEED, UUID.randomUUID(), author))
+                .getId();
 
         // when
         updateReport(reportId, "RESOLVED").andExpect(status().isNoContent());

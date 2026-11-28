@@ -22,8 +22,8 @@ public class TestLoginService {
 
     @Transactional
     public TokenResponse login() {
-        SocialUser user = userRepository.getByProviderAndProviderUserId(
-                AuthProvider.KAKAO, testLoginProperties.providerUserId());
+        SocialUser user =
+                userRepository.getByProviderAndProviderUserId(AuthProvider.KAKAO, testLoginProperties.providerUserId());
 
         AuthToken token = tokenIssuer.issue(user.getId());
 

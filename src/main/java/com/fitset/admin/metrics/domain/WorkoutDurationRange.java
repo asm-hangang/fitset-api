@@ -4,7 +4,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public enum WorkoutDurationRange {
-
     UNDER_20_MINUTES(0, 20),
     UNDER_40_MINUTES(20, 40),
     UNDER_60_MINUTES(40, 60),
@@ -29,7 +28,8 @@ public enum WorkoutDurationRange {
 
     public long countIn(List<WorkoutDurationCount> durations) {
         return durations.stream()
-                .filter(duration -> duration.minutes() >= minMinutes && (maxMinutes == null || duration.minutes() < maxMinutes))
+                .filter(duration ->
+                        duration.minutes() >= minMinutes && (maxMinutes == null || duration.minutes() < maxMinutes))
                 .mapToLong(WorkoutDurationCount::workoutCount)
                 .sum();
     }

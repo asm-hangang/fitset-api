@@ -54,18 +54,41 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("피드 서비스")
 class FeedServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
-    @Mock FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    @Mock HomeTimelineReader homeTimelineReader;
-    @Mock FeedCardReader feedCardReader;
-    @Mock FeedAuthorReader feedAuthorReader;
-    @Mock FeedReactionCountReader feedReactionCountReader;
-    @Mock FeedRemover feedRemover;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks FeedService feedService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    BlockRepository blockRepository;
+
+    @Mock
+    FeedFanOutOutboxRepository feedFanOutOutboxRepository;
+
+    @Mock
+    HomeTimelineReader homeTimelineReader;
+
+    @Mock
+    FeedCardReader feedCardReader;
+
+    @Mock
+    FeedAuthorReader feedAuthorReader;
+
+    @Mock
+    FeedReactionCountReader feedReactionCountReader;
+
+    @Mock
+    FeedRemover feedRemover;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    FeedService feedService;
 
     private final UUID viewer = UUID.randomUUID();
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
@@ -78,7 +101,9 @@ class FeedServiceTest {
     }
 
     private void reactionCounts(List<UUID> feedIds, FeedReactionCount... counts) {
-        lenient().when(feedReactionCountReader.readAll(feedIds)).thenReturn(FeedReactionCounts.of(List.of(counts), List.of()));
+        lenient()
+                .when(feedReactionCountReader.readAll(feedIds))
+                .thenReturn(FeedReactionCounts.of(List.of(counts), List.of()));
     }
 
     @Nested
@@ -88,7 +113,8 @@ class FeedServiceTest {
         private final UUID followee = UUID.randomUUID();
 
         private void timelineOf(boolean hasNext, FeedCard... cards) {
-            given(homeTimelineReader.read(viewer, PageQuery.of(0, 20))).willReturn(new HomeTimelinePage(List.of(cards), hasNext));
+            given(homeTimelineReader.read(viewer, PageQuery.of(0, 20)))
+                    .willReturn(new HomeTimelinePage(List.of(cards), hasNext));
             reactionCounts(List.of(cards).stream().map(FeedCard::feedId).toList());
         }
 
@@ -110,19 +136,22 @@ class FeedServiceTest {
             FeedCard followeeCard = cardOf(followee);
             FeedCard myCard = cardOf(viewer);
             timelineOf(true, followeeCard, myCard);
-            given(feedAuthorReader.readAll(List.of(followee, viewer))).willReturn(List.of(
-                    FeedAuthor.from(UserProfileFixture.profile(followee)),
-                    FeedAuthor.from(UserProfileFixture.profile(viewer))));
+            given(feedAuthorReader.readAll(List.of(followee, viewer)))
+                    .willReturn(List.of(
+                            FeedAuthor.from(UserProfileFixture.profile(followee)),
+                            FeedAuthor.from(UserProfileFixture.profile(viewer))));
 
             // when
             FeedListResponse response = feedService.getFeeds(viewer, PageQuery.of(0, 20));
 
             // then
             assertThat(response.hasNext()).isTrue();
-            assertThat(response.items()).extracting(FeedListResponse.FeedResponse::id)
+            assertThat(response.items())
+                    .extracting(FeedListResponse.FeedResponse::id)
                     .containsExactly(followeeCard.feedId(), myCard.feedId());
             assertThat(response.items().getFirst().author().userId()).isEqualTo(followee);
-            assertThat(response.items().getFirst().author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(followee));
+            assertThat(response.items().getFirst().author().nickname())
+                    .isEqualTo(UserProfileFixture.nicknameOf(followee));
         }
 
         @Test
@@ -151,7 +180,8 @@ class FeedServiceTest {
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(likedCard.feedId()));
 
             // when
-            List<FeedListResponse.FeedResponse> items = feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
+            List<FeedListResponse.FeedResponse> items =
+                    feedService.getFeeds(viewer, PageQuery.of(0, 20)).items();
 
             // then
             assertThat(items.get(0).likeCount()).isEqualTo(3);
@@ -216,7 +246,9 @@ class FeedServiceTest {
 
             FeedListResponse response = feedService.getUserFeeds(author, author, PageQuery.of(0, 20));
 
-            assertThat(response.items()).extracting(FeedListResponse.FeedResponse::id).containsExactly(card.feedId());
+            assertThat(response.items())
+                    .extracting(FeedListResponse.FeedResponse::id)
+                    .containsExactly(card.feedId());
         }
 
         @Test
@@ -230,7 +262,10 @@ class FeedServiceTest {
             given(feedLikeRepository.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
             // when
-            FeedListResponse.FeedResponse item = feedService.getUserFeeds(viewer, author, PageQuery.of(0, 20)).items().getFirst();
+            FeedListResponse.FeedResponse item = feedService
+                    .getUserFeeds(viewer, author, PageQuery.of(0, 20))
+                    .items()
+                    .getFirst();
 
             // then
             assertThat(item.likeCount()).isEqualTo(5);
@@ -269,7 +304,8 @@ class FeedServiceTest {
             Feed feed = feedExists(FeedVisibility.PUBLIC, false);
             cardAndAuthorOf(feed);
             reactionCounts(List.of(feed.getId()), new FeedReactionCount(feed.getId(), 5, 1));
-            given(feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), viewer)).willReturn(true);
+            given(feedLikeRepository.existsByFeedIdAndUserId(feed.getId(), viewer))
+                    .willReturn(true);
 
             // when
             FeedDetailResponse response = feedService.getFeed(viewer, feed.getId());
@@ -373,7 +409,8 @@ class FeedServiceTest {
 
             feedService.createFeed(workout, new WorkoutShare(null, true, null, null));
 
-            verify(feedFanOutOutboxRepository).save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
+            verify(feedFanOutOutboxRepository)
+                    .save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
             verify(eventPublisher).publishEvent(new FeedCreatedEvent(feedId));
         }
     }

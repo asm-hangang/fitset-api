@@ -64,48 +64,70 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected AppConfigService appConfigService;
+
     @MockitoBean
     protected AccountService accountService;
+
     @MockitoBean
     protected TokenService tokenService;
+
     @MockitoBean
     protected ConsentService consentService;
+
     @MockitoBean
     protected ExerciseService exerciseService;
+
     @MockitoBean
     protected MlModelService mlModelService;
+
     @MockitoBean
     protected PushService pushService;
+
     @MockitoBean
     protected NotificationService notificationService;
+
     @MockitoBean
     protected RankingService rankingService;
+
     @MockitoBean
     protected MuscleRecoveryService muscleRecoveryService;
+
     @MockitoBean
     protected ReportService reportService;
+
     @MockitoBean
     protected FeedService feedService;
+
     @MockitoBean
     protected WorkoutDetailService workoutDetailService;
+
     @MockitoBean
     protected FeedLikeService feedLikeService;
+
     @MockitoBean
     protected CommentService commentService;
+
     @MockitoBean
     protected MemberService memberService;
+
     @MockitoBean
     protected FollowService followService;
+
     @MockitoBean
     protected BlockService blockService;
+
     @MockitoBean
     protected ProfileService profileService;
+
     @MockitoBean
     protected BodyWeightService bodyWeightService;
+
     @MockitoBean
     protected OptionService optionService;
+
     @MockitoBean
     protected WorkoutService workoutService;
+
     @MockitoBean
     protected RoutineService routineService;
 
@@ -124,7 +146,8 @@ public abstract class ApiDocumentTestSupport {
     }
 
     protected ResultHandler document(String identifier, ResourceSnippetParameters parameters) {
-        return MockMvcRestDocumentation.document(identifier,
+        return MockMvcRestDocumentation.document(
+                identifier,
                 preprocessRequest(prettyPrint()),
                 preprocessResponse(prettyPrint()),
                 ResourceDocumentation.resource(parameters));

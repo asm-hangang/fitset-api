@@ -22,10 +22,15 @@ public final class RoutineFixture {
     }
 
     public static CreateRoutineRequest templateRequest(String name, UUID exerciseId) {
-        return new CreateRoutineRequest(UUID.randomUUID(), name, false,
-                List.of(new CreateRoutineRequest.ExerciseRequest(exerciseId, List.of(
-                        new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 10, 0),
-                        new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 8, 0)))));
+        return new CreateRoutineRequest(
+                UUID.randomUUID(),
+                name,
+                false,
+                List.of(new CreateRoutineRequest.ExerciseRequest(
+                        exerciseId,
+                        List.of(
+                                new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 10, 0),
+                                new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 8, 0)))));
     }
 
     public static Routine chestTemplateEntity(UUID userId, UUID exerciseId) {

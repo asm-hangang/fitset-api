@@ -8,10 +8,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-public record MetricsPeriod(
-        LocalDate startDate,
-        LocalDate endDate
-) {
+public record MetricsPeriod(LocalDate startDate, LocalDate endDate) {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final int DEFAULT_DAYS = 30;

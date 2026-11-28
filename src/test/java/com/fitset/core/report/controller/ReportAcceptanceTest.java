@@ -44,13 +44,15 @@ class ReportAcceptanceTest extends AcceptanceTestSupport {
         return mockMvc.perform(post("/api/v1/reports")
                 .header(HttpHeaders.AUTHORIZATION, bearer(me))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+                .content(
+                        """
                         {
                           "targetType": "%s",
                           "targetId": "%s",
                           "reason": "OTHER",
                           "detail": "불쾌한 표현"
-                        }""".formatted(targetType, targetId)));
+                        }"""
+                                .formatted(targetType, targetId)));
     }
 
     private List<Report> reports() {
@@ -69,19 +71,17 @@ class ReportAcceptanceTest extends AcceptanceTestSupport {
         report("FEED", feedId).andExpect(status().isNoContent());
 
         // then
-        assertThat(reports())
-                .singleElement()
-                .satisfies(report -> {
-                    assertThat(report.getReporterId()).isEqualTo(me);
-                    assertThat(report.getTargetType()).isEqualTo(ReportTargetType.FEED);
-                    assertThat(report.getTargetId()).isEqualTo(feedId);
-                    assertThat(report.getTargetUserId()).isEqualTo(target);
-                    assertThat(report.getTargetNickname()).isEqualTo("이주한");
-                    assertThat(report.getTargetTitle()).isNotBlank();
-                    assertThat(report.getReason()).isEqualTo(ReportReason.OTHER);
-                    assertThat(report.getDetail()).isEqualTo("불쾌한 표현");
-                    assertThat(report.getStatus()).isEqualTo(ReportStatus.RECEIVED);
-                });
+        assertThat(reports()).singleElement().satisfies(report -> {
+            assertThat(report.getReporterId()).isEqualTo(me);
+            assertThat(report.getTargetType()).isEqualTo(ReportTargetType.FEED);
+            assertThat(report.getTargetId()).isEqualTo(feedId);
+            assertThat(report.getTargetUserId()).isEqualTo(target);
+            assertThat(report.getTargetNickname()).isEqualTo("이주한");
+            assertThat(report.getTargetTitle()).isNotBlank();
+            assertThat(report.getReason()).isEqualTo(ReportReason.OTHER);
+            assertThat(report.getDetail()).isEqualTo("불쾌한 표현");
+            assertThat(report.getStatus()).isEqualTo(ReportStatus.RECEIVED);
+        });
     }
 
     @Test
@@ -103,20 +103,21 @@ class ReportAcceptanceTest extends AcceptanceTestSupport {
     void reportComment() throws Exception {
         // given
         UUID feedId = saveBenchFeed(me);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, target, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, target, FeedFixture.COMMENT_CONTENT))
+                .getId();
 
         // when
         report("COMMENT", commentId).andExpect(status().isNoContent());
 
         // then
-        assertThat(reports())
-                .singleElement()
-                .satisfies(report -> {
-                    assertThat(report.getTargetId()).isEqualTo(commentId);
-                    assertThat(report.getTargetUserId()).isEqualTo(target);
-                    assertThat(report.getTargetNickname()).isEqualTo("이주한");
-                    assertThat(report.getTargetContent()).isEqualTo(FeedFixture.commentRequest().content());
-                });
+        assertThat(reports()).singleElement().satisfies(report -> {
+            assertThat(report.getTargetId()).isEqualTo(commentId);
+            assertThat(report.getTargetUserId()).isEqualTo(target);
+            assertThat(report.getTargetNickname()).isEqualTo("이주한");
+            assertThat(report.getTargetContent())
+                    .isEqualTo(FeedFixture.commentRequest().content());
+        });
     }
 
     @Test
@@ -124,12 +125,10 @@ class ReportAcceptanceTest extends AcceptanceTestSupport {
     void reportUser() throws Exception {
         report("USER", target).andExpect(status().isNoContent());
 
-        assertThat(reports())
-                .singleElement()
-                .satisfies(report -> {
-                    assertThat(report.getTargetUserId()).isEqualTo(target);
-                    assertThat(report.getTargetNickname()).isEqualTo("이주한");
-                });
+        assertThat(reports()).singleElement().satisfies(report -> {
+            assertThat(report.getTargetUserId()).isEqualTo(target);
+            assertThat(report.getTargetNickname()).isEqualTo("이주한");
+        });
     }
 
     @Test

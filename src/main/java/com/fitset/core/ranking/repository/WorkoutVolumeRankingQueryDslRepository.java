@@ -23,16 +23,11 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class WorkoutVolumeRankingQueryDslRepository {
 
-    private static final NumberExpression<BigDecimal> VOLUME =
-            workout.totalVolume.sumBigDecimal();
+    private static final NumberExpression<BigDecimal> VOLUME = workout.totalVolume.sumBigDecimal();
 
     private final JPAQueryFactory queryFactory;
 
-    public Slice<UserVolume> findPage(
-            RankingWindow window,
-            RankingAudience audience,
-            PageQuery pageQuery
-    ) {
+    public Slice<UserVolume> findPage(RankingWindow window, RankingAudience audience, PageQuery pageQuery) {
         List<Tuple> rows = queryFactory
                 .select(workout.userId, VOLUME)
                 .from(workout)
@@ -95,8 +90,7 @@ public class WorkoutVolumeRankingQueryDslRepository {
     }
 
     private BooleanExpression startedIn(RankingWindow window) {
-        return workout.startedAt.goe(window.startInclusive())
-                .and(workout.startedAt.lt(window.endExclusive()));
+        return workout.startedAt.goe(window.startInclusive()).and(workout.startedAt.lt(window.endExclusive()));
     }
 
     private @Nullable BooleanExpression within(RankingAudience audience) {

@@ -16,13 +16,15 @@ class FeedSharingTest {
         @Test
         @DisplayName("무게 숨기기를 비우면 무게를 보인다")
         void showsWeightWhenHideWeightNull() {
-            assertThat(new FeedSharing(FeedVisibility.PUBLIC, null, false).isHideWeight()).isFalse();
+            assertThat(new FeedSharing(FeedVisibility.PUBLIC, null, false).isHideWeight())
+                    .isFalse();
         }
 
         @Test
         @DisplayName("심박 숨기기를 비우면 심박을 숨긴다")
         void hidesHeartRateWhenHideHeartRateNull() {
-            assertThat(new FeedSharing(FeedVisibility.PUBLIC, false, null).isHideHeartRate()).isTrue();
+            assertThat(new FeedSharing(FeedVisibility.PUBLIC, false, null).isHideHeartRate())
+                    .isTrue();
         }
 
         @Test

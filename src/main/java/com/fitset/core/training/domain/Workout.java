@@ -42,7 +42,10 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(
         name = "workout_history",
-        uniqueConstraints = @UniqueConstraint(name = "uk_workout_history_client", columnNames = {"user_id", "client_id"}))
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_workout_history_client",
+                        columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Workout extends BaseEntity {
@@ -90,8 +93,7 @@ public class Workout extends BaseEntity {
             @Nullable UUID routineId,
             Instant startedAt,
             Instant endedAt,
-            int activeDuration
-    ) {
+            int activeDuration) {
         verifyPeriod(startedAt, endedAt, activeDuration);
         this.userId = userId;
         this.clientId = clientId;
@@ -184,7 +186,9 @@ public class Workout extends BaseEntity {
     }
 
     public int setCount() {
-        return exercises.stream().mapToInt(exercise -> exercise.getSets().size()).sum();
+        return exercises.stream()
+                .mapToInt(exercise -> exercise.getSets().size())
+                .sum();
     }
 
     public @Nullable BigDecimal maxWeight() {
@@ -211,10 +215,7 @@ public class Workout extends BaseEntity {
     }
 
     private List<MuscleCategory> musclesOf(
-            MuscleRole role,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles
-    ) {
+            MuscleRole role, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
         Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
         return exercises.stream()
@@ -227,17 +228,18 @@ public class Workout extends BaseEntity {
     public Map<UUID, Integer> muscleActivations(ExerciseMuscles exerciseMuscles) {
         Map<UUID, Double> effectiveSetsByMuscleId = exercises.stream()
                 .flatMap(exercise -> exerciseMuscles.ofExercise(exercise.getExerciseId()).stream()
-                        .map(exerciseMuscle -> Map.entry(exerciseMuscle.getMuscleId(),
-                                exercise.getSets().size() * exerciseMuscle.getRole().getWeight())))
+                        .map(exerciseMuscle -> Map.entry(
+                                exerciseMuscle.getMuscleId(),
+                                exercise.getSets().size()
+                                        * exerciseMuscle.getRole().getWeight())))
                 .collect(toMap(Map.Entry::getKey, Map.Entry::getValue, Double::sum));
         double maxEffectiveSets = effectiveSetsByMuscleId.values().stream()
                 .mapToDouble(Double::doubleValue)
                 .max()
                 .orElse(0);
 
-        return effectiveSetsByMuscleId.entrySet().stream()
-                .collect(toMap(Map.Entry::getKey,
-                        entry -> (int) Math.round(entry.getValue() / maxEffectiveSets * FULL_ACTIVATION)));
+        return effectiveSetsByMuscleId.entrySet().stream().collect(toMap(Map.Entry::getKey, entry ->
+                (int) Math.round(entry.getValue() / maxEffectiveSets * FULL_ACTIVATION)));
     }
 
     public String title(ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
@@ -249,8 +251,11 @@ public class Workout extends BaseEntity {
             return "%s %s 운동".formatted(weekday, timeOfDay);
         }
 
-        return "%s %s %s 운동".formatted(
-                weekday, timeOfDay, primaryMuscles.stream().map(MuscleCategory::getName).collect(joining("·")));
+        return "%s %s %s 운동"
+                .formatted(
+                        weekday,
+                        timeOfDay,
+                        primaryMuscles.stream().map(MuscleCategory::getName).collect(joining("·")));
     }
 
     private static String timeOfDayOf(int hour) {

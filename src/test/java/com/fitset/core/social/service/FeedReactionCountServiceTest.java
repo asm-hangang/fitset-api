@@ -37,13 +37,26 @@ import org.springframework.transaction.support.TransactionTemplate;
 @DisplayName("피드 반응 수 서비스")
 class FeedReactionCountServiceTest {
 
-    @Mock FeedRepository feedRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedReactionCountRedisRepository feedReactionCountRedisRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @Spy TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
-    @InjectMocks FeedReactionCountService feedReactionCountService;
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedReactionCountRedisRepository feedReactionCountRedisRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @Spy
+    TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
+
+    @InjectMocks
+    FeedReactionCountService feedReactionCountService;
 
     private final UUID feed = UUID.randomUUID();
 
@@ -116,8 +129,10 @@ class FeedReactionCountServiceTest {
     void reconcilesTouchedFeedsWithSource() {
         given(feedReactionCountRedisRepository.popTouched(anyInt())).willReturn(List.of(feed), List.of());
         given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
-        given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willReturn(new FeedCounts(List.of(new FeedCount(feed, 10))));
-        given(feedCommentRepository.countAllByFeedIdIn(List.of(feed))).willReturn(new FeedCounts(List.of(new FeedCount(feed, 4))));
+        given(feedLikeRepository.countAllByFeedIdIn(List.of(feed)))
+                .willReturn(new FeedCounts(List.of(new FeedCount(feed, 10))));
+        given(feedCommentRepository.countAllByFeedIdIn(List.of(feed)))
+                .willReturn(new FeedCounts(List.of(new FeedCount(feed, 4))));
 
         feedReactionCountService.reconcileReactionCounts(false);
 
@@ -133,7 +148,8 @@ class FeedReactionCountServiceTest {
         given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
         given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willThrow(new IllegalStateException("db down"));
 
-        assertThatThrownBy(() -> feedReactionCountService.reconcileReactionCounts(false)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> feedReactionCountService.reconcileReactionCounts(false))
+                .isInstanceOf(IllegalStateException.class);
 
         verify(feedReactionCountRedisRepository).touchAll(List.of(feed));
         verify(feedReactionCountRedisRepository).unlock("lock");

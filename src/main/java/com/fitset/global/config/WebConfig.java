@@ -7,5 +7,4 @@ import org.springframework.context.annotation.Import;
 
 @Import({GlobalExceptionHandler.class, RequestLoggingFilter.class, SlackClientConfig.class})
 @Configuration(proxyBeanMethods = false)
-public class WebConfig {
-}
+public class WebConfig {}

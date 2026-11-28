@@ -33,8 +33,11 @@ class FeedReactionCountRedisRepositoryTest {
 
     @BeforeEach
     void clear() {
-        redisTemplate.delete(List.of("feed-reaction:{dirty}:pending", "feed-reaction:{dirty}:flushing",
-                "feed-reaction:touched", "feed-reaction:lock"));
+        redisTemplate.delete(List.of(
+                "feed-reaction:{dirty}:pending",
+                "feed-reaction:{dirty}:flushing",
+                "feed-reaction:touched",
+                "feed-reaction:lock"));
     }
 
     @Nested
@@ -66,20 +69,20 @@ class FeedReactionCountRedisRepositoryTest {
         void savesOnlyIfAbsent() {
             feedReactionCountRedisRepository.add(new FeedReactionCount(feed, 5, 0), FeedReaction.LIKE, 1);
 
-            feedReactionCountRedisRepository.saveAllIfAbsent(List.of(
-                    new FeedReactionCount(feed, 5, 0), new FeedReactionCount(other, 7, 2)));
+            feedReactionCountRedisRepository.saveAllIfAbsent(
+                    List.of(new FeedReactionCount(feed, 5, 0), new FeedReactionCount(other, 7, 2)));
 
-            assertThat(feedReactionCountRedisRepository.findAllByFeedIdIn(List.of(feed, other))).containsExactly(
-                    new FeedReactionCount(feed, 6, 0),
-                    new FeedReactionCount(other, 7, 2));
-            assertThat(redisTemplate.getExpire("feed-reaction:count:" + other, TimeUnit.HOURS)).isBetween(23L, 24L);
+            assertThat(feedReactionCountRedisRepository.findAllByFeedIdIn(List.of(feed, other)))
+                    .containsExactly(new FeedReactionCount(feed, 6, 0), new FeedReactionCount(other, 7, 2));
+            assertThat(redisTemplate.getExpire("feed-reaction:count:" + other, TimeUnit.HOURS))
+                    .isBetween(23L, 24L);
         }
 
         @Test
         @DisplayName("지운 피드는 캐시에서 사라진다")
         void deletes() {
-            feedReactionCountRedisRepository.saveAllIfAbsent(List.of(
-                    new FeedReactionCount(feed, 5, 0), new FeedReactionCount(other, 7, 2)));
+            feedReactionCountRedisRepository.saveAllIfAbsent(
+                    List.of(new FeedReactionCount(feed, 5, 0), new FeedReactionCount(other, 7, 2)));
 
             feedReactionCountRedisRepository.deleteAllByFeedIdIn(List.of(feed));
 
@@ -103,7 +106,8 @@ class FeedReactionCountRedisRepositoryTest {
             feedReactionCountRedisRepository.finishFlush();
 
             assertThat(flushing).containsExactly(new FeedReactionCount(feed, 12, 0));
-            assertThat(feedReactionCountRedisRepository.startFlush()).containsExactly(new FeedReactionCount(other, 7, 3));
+            assertThat(feedReactionCountRedisRepository.startFlush())
+                    .containsExactly(new FeedReactionCount(other, 7, 3));
         }
 
         @Test
@@ -118,9 +122,8 @@ class FeedReactionCountRedisRepositoryTest {
             feedReactionCountRedisRepository.finishFlush();
 
             assertThat(retried).containsExactly(new FeedReactionCount(feed, 3, 0));
-            assertThat(feedReactionCountRedisRepository.startFlush()).containsExactlyInAnyOrder(
-                    new FeedReactionCount(feed, 3, 0),
-                    new FeedReactionCount(other, 1, 0));
+            assertThat(feedReactionCountRedisRepository.startFlush())
+                    .containsExactlyInAnyOrder(new FeedReactionCount(feed, 3, 0), new FeedReactionCount(other, 1, 0));
         }
 
         @Test
@@ -136,7 +139,8 @@ class FeedReactionCountRedisRepositoryTest {
             feedReactionCountRedisRepository.add(new FeedReactionCount(other, 0, 0), FeedReaction.LIKE, 1);
             feedReactionCountRedisRepository.deleteAllByFeedIdIn(List.of(other));
 
-            assertThat(feedReactionCountRedisRepository.startFlush()).containsExactly(new FeedReactionCount(feed, 1, 0));
+            assertThat(feedReactionCountRedisRepository.startFlush())
+                    .containsExactly(new FeedReactionCount(feed, 1, 0));
         }
     }
 

@@ -25,10 +25,17 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("댓글 리무버")
 class CommentRemoverTest {
 
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks CommentRemover commentRemover;
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    CommentRemover commentRemover;
 
     @Nested
     @DisplayName("댓글을 지울 때")

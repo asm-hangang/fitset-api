@@ -23,19 +23,13 @@ public class FollowController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/users/{userId}/followers")
-    public void createFollow(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID userId
-    ) {
+    public void createFollow(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
         followService.createFollow(loginUserId, userId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/{userId}/followers")
-    public void deleteFollow(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID userId
-    ) {
+    public void deleteFollow(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
         followService.deleteFollow(loginUserId, userId);
     }
 
@@ -45,8 +39,7 @@ public class FollowController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return followService.getFollowers(loginUserId, userId, PageQuery.of(page, limit));
     }
 
@@ -56,8 +49,7 @@ public class FollowController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return followService.getFollowings(loginUserId, userId, PageQuery.of(page, limit));
     }
 }

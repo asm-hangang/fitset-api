@@ -25,17 +25,14 @@ public record AppMetricsResponse(
         List<VersionResponse> versions,
         List<SourceResponse> sources,
         List<CrashResponse> crashes,
-        List<CrashIssueResponse> crashIssues
-) {
+        List<CrashIssueResponse> crashIssues) {
 
     public record SummaryResponse(
             long activeUserCount,
             long newUserCount,
             long sessionCount,
             long removedUserCount,
-            long engagementSeconds
-    ) {
-    }
+            long engagementSeconds) {}
 
     public record DailyResponse(
             LocalDate date,
@@ -43,24 +40,17 @@ public record AppMetricsResponse(
             long newUserCount,
             long sessionCount,
             long removedUserCount,
-            long engagementSeconds
-    ) {
-    }
+            long engagementSeconds) {}
 
-    public record EventResponse(String name, long eventCount, long userCount) {
-    }
+    public record EventResponse(String name, long eventCount, long userCount) {}
 
-    public record ScreenResponse(String name, long viewCount, long userCount) {
-    }
+    public record ScreenResponse(String name, long viewCount, long userCount) {}
 
-    public record VersionResponse(String platform, String version, long userCount) {
-    }
+    public record VersionResponse(String platform, String version, long userCount) {}
 
-    public record SourceResponse(String source, String medium, long userCount) {
-    }
+    public record SourceResponse(String source, String medium, long userCount) {}
 
-    public record CrashResponse(LocalDate date, long fatalCount, long nonFatalCount, long userCount) {
-    }
+    public record CrashResponse(LocalDate date, long fatalCount, long nonFatalCount, long userCount) {}
 
     public record CrashIssueResponse(
             String issueId,
@@ -70,13 +60,13 @@ public record AppMetricsResponse(
             long eventCount,
             long userCount,
             @Nullable String latestVersion,
-            Instant lastSeenAt
-    ) {
-    }
+            Instant lastSeenAt) {}
 
     public static AppMetricsResponse of(MetricsPeriod period, AppUsage usage) {
-        Map<LocalDate, AppUsage.Daily> dailyByDate = usage.daily().stream().collect(toMap(AppUsage.Daily::date, identity()));
-        Map<LocalDate, AppUsage.DailyCrash> crashByDate = usage.crashes().stream().collect(toMap(AppUsage.DailyCrash::date, identity()));
+        Map<LocalDate, AppUsage.Daily> dailyByDate =
+                usage.daily().stream().collect(toMap(AppUsage.Daily::date, identity()));
+        Map<LocalDate, AppUsage.DailyCrash> crashByDate =
+                usage.crashes().stream().collect(toMap(AppUsage.DailyCrash::date, identity()));
 
         return new AppMetricsResponse(
                 period.startDate(),
@@ -91,31 +81,56 @@ public record AppMetricsResponse(
                 period.dates().stream()
                         .map(date -> toDaily(date, dailyByDate.get(date)))
                         .toList(),
-                usage.events().stream().map(event -> new EventResponse(event.name(), event.eventCount(), event.userCount())).toList(),
-                usage.screens().stream().map(screen -> new ScreenResponse(screen.name(), screen.viewCount(), screen.userCount())).toList(),
+                usage.events().stream()
+                        .map(event -> new EventResponse(event.name(), event.eventCount(), event.userCount()))
+                        .toList(),
+                usage.screens().stream()
+                        .map(screen -> new ScreenResponse(screen.name(), screen.viewCount(), screen.userCount()))
+                        .toList(),
                 usage.versions().stream()
                         .map(version -> new VersionResponse(version.platform(), version.version(), version.userCount()))
                         .toList(),
-                usage.sources().stream().map(source -> new SourceResponse(source.source(), source.medium(), source.userCount())).toList(),
+                usage.sources().stream()
+                        .map(source -> new SourceResponse(source.source(), source.medium(), source.userCount()))
+                        .toList(),
                 period.dates().stream()
                         .map(date -> Optional.ofNullable(crashByDate.get(date))
-                                .map(crash -> new CrashResponse(date, crash.fatalCount(), crash.nonFatalCount(), crash.userCount()))
+                                .map(crash -> new CrashResponse(
+                                        date, crash.fatalCount(), crash.nonFatalCount(), crash.userCount()))
                                 .orElse(new CrashResponse(date, 0, 0, 0)))
                         .toList(),
                 usage.crashIssues().stream()
-                        .map(issue -> new CrashIssueResponse(issue.issueId(), issue.title(), issue.subtitle(), issue.fatal(),
-                                issue.eventCount(), issue.userCount(), issue.latestVersion(), issue.lastSeenAt()))
+                        .map(issue -> new CrashIssueResponse(
+                                issue.issueId(),
+                                issue.title(),
+                                issue.subtitle(),
+                                issue.fatal(),
+                                issue.eventCount(),
+                                issue.userCount(),
+                                issue.latestVersion(),
+                                issue.lastSeenAt()))
                         .toList());
     }
 
     private static SummaryResponse toSummary(AppUsage.Total total) {
-        return new SummaryResponse(total.activeUsers(), total.newUsers(), total.sessions(), total.removedUsers(), total.engagementSeconds());
+        return new SummaryResponse(
+                total.activeUsers(),
+                total.newUsers(),
+                total.sessions(),
+                total.removedUsers(),
+                total.engagementSeconds());
     }
 
     private static DailyResponse toDaily(LocalDate date, AppUsage.@Nullable Daily daily) {
         if (daily == null) {
             return new DailyResponse(date, 0, 0, 0, 0, 0);
         }
-        return new DailyResponse(date, daily.activeUsers(), daily.newUsers(), daily.sessions(), daily.removedUsers(), daily.engagementSeconds());
+        return new DailyResponse(
+                date,
+                daily.activeUsers(),
+                daily.newUsers(),
+                daily.sessions(),
+                daily.removedUsers(),
+                daily.engagementSeconds());
     }
 }

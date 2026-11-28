@@ -26,9 +26,7 @@ public class BodyWeightController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/body-weight-logs")
     public CreateBodyWeightHistoryResponse createBodyWeightHistory(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateBodyWeightHistoryRequest request
-    ) {
+            @LoginUser UUID loginUserId, @Valid @RequestBody CreateBodyWeightHistoryRequest request) {
         return bodyWeightService.createBodyWeightHistory(loginUserId, request);
     }
 
@@ -40,10 +38,7 @@ public class BodyWeightController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/body-weight-logs/{bodyWeightHistoryId}")
-    public void deleteBodyWeightHistory(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID bodyWeightHistoryId
-    ) {
+    public void deleteBodyWeightHistory(@LoginUser UUID loginUserId, @PathVariable UUID bodyWeightHistoryId) {
         bodyWeightService.deleteBodyWeightHistory(loginUserId, bodyWeightHistoryId);
     }
 }

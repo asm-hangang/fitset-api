@@ -35,8 +35,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("체중 서비스")
 class BodyWeightServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) BodyWeightHistoryRepository bodyWeightHistoryRepository;
-    @InjectMocks BodyWeightService bodyWeightService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    BodyWeightHistoryRepository bodyWeightHistoryRepository;
+
+    @InjectMocks
+    BodyWeightService bodyWeightService;
 
     private final UUID loginUserId = UUID.randomUUID();
 
@@ -64,7 +67,8 @@ class BodyWeightServiceTest {
 
             // when
             CreateBodyWeightHistoryResponse response = bodyWeightService.createBodyWeightHistory(
-                    loginUserId, new CreateBodyWeightHistoryRequest(new BigDecimal("72.50"), BodyWeightHistoryFixture.MEASURED_AT));
+                    loginUserId,
+                    new CreateBodyWeightHistoryRequest(new BigDecimal("72.50"), BodyWeightHistoryFixture.MEASURED_AT));
 
             // then
             assertThat(response.bodyWeightHistoryId()).isEqualTo(bodyWeightHistoryId);
@@ -79,7 +83,8 @@ class BodyWeightServiceTest {
         @DisplayName("체중이 0 이하면 INVALID_REQUEST 예외가 발생하고 저장하지 않는다")
         void invalidRequestAndNotSavedWhenNotPositive() {
             assertThatThrownBy(() -> bodyWeightService.createBodyWeightHistory(
-                    loginUserId, new CreateBodyWeightHistoryRequest(BigDecimal.ZERO, BodyWeightHistoryFixture.MEASURED_AT)))
+                            loginUserId,
+                            new CreateBodyWeightHistoryRequest(BigDecimal.ZERO, BodyWeightHistoryFixture.MEASURED_AT)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -94,7 +99,8 @@ class BodyWeightServiceTest {
         @Test
         @DisplayName("기록이 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoHistory() {
-            given(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(loginUserId)).willReturn(List.of());
+            given(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(loginUserId))
+                    .willReturn(List.of());
 
             BodyWeightHistoryListResponse response = bodyWeightService.getBodyWeightHistories(loginUserId);
 
@@ -107,19 +113,23 @@ class BodyWeightServiceTest {
             // given
             UUID latestId = UUID.randomUUID();
             UUID olderId = UUID.randomUUID();
-            given(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(loginUserId)).willReturn(List.of(
-                    historyOf(latestId, "72.50", "2026-07-25T07:30:00Z"),
-                    historyOf(olderId, "73.00", "2026-07-18T07:30:00Z")));
+            given(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(loginUserId))
+                    .willReturn(List.of(
+                            historyOf(latestId, "72.50", "2026-07-25T07:30:00Z"),
+                            historyOf(olderId, "73.00", "2026-07-18T07:30:00Z")));
 
             // when
             BodyWeightHistoryListResponse response = bodyWeightService.getBodyWeightHistories(loginUserId);
 
             // then
-            assertThat(response.items()).extracting(BodyWeightHistoryListResponse.BodyWeightHistoryResponse::id)
+            assertThat(response.items())
+                    .extracting(BodyWeightHistoryListResponse.BodyWeightHistoryResponse::id)
                     .containsExactly(latestId, olderId);
-            assertThat(response.items()).extracting(BodyWeightHistoryListResponse.BodyWeightHistoryResponse::weight)
+            assertThat(response.items())
+                    .extracting(BodyWeightHistoryListResponse.BodyWeightHistoryResponse::weight)
                     .containsExactly(new BigDecimal("72.50"), new BigDecimal("73.00"));
-            assertThat(response.items()).extracting(BodyWeightHistoryListResponse.BodyWeightHistoryResponse::measuredAt)
+            assertThat(response.items())
+                    .extracting(BodyWeightHistoryListResponse.BodyWeightHistoryResponse::measuredAt)
                     .containsExactly(Instant.parse("2026-07-25T07:30:00Z"), Instant.parse("2026-07-18T07:30:00Z"));
         }
     }

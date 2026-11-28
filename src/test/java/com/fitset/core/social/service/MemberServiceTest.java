@@ -49,16 +49,35 @@ import org.springframework.data.domain.SliceImpl;
 @DisplayName("회원 서비스")
 class MemberServiceTest {
 
-    @Mock FollowRepository followRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks MemberService memberService;
+    @Mock
+    FollowRepository followRepository;
+
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    BlockRepository blockRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    MemberService memberService;
 
     private final UUID me = UUID.randomUUID();
     private final UUID alice = UUID.randomUUID();
@@ -131,8 +150,11 @@ class MemberServiceTest {
             // given
             given(userProfileRepository.findPageByNicknameStartingWith(eq("헬창"), eq(me), eq(List.of()), any()))
                     .willReturn(new SliceImpl<>(
-                            List.of(UserProfileFixture.profile(alice, "헬창러"), UserProfileFixture.profileWithFollowers(bob, "헬창왕", 7L)),
-                            PageRequest.of(0, 20), true));
+                            List.of(
+                                    UserProfileFixture.profile(alice, "헬창러"),
+                                    UserProfileFixture.profileWithFollowers(bob, "헬창왕", 7L)),
+                            PageRequest.of(0, 20),
+                            true));
             given(followRepository.findFolloweeIdsFollowedBy(me, List.of(alice, bob)))
                     .willReturn(List.of(alice));
 
@@ -141,11 +163,12 @@ class MemberServiceTest {
 
             // then
             assertThat(response.items())
-                    .extracting(UserListResponse.UserResponse::userId, UserListResponse.UserResponse::nickname,
-                            UserListResponse.UserResponse::followerCount, UserListResponse.UserResponse::followedByMe)
-                    .containsExactly(
-                            tuple(alice, "헬창러", 0L, true),
-                            tuple(bob, "헬창왕", 7L, false));
+                    .extracting(
+                            UserListResponse.UserResponse::userId,
+                            UserListResponse.UserResponse::nickname,
+                            UserListResponse.UserResponse::followerCount,
+                            UserListResponse.UserResponse::followedByMe)
+                    .containsExactly(tuple(alice, "헬창러", 0L, true), tuple(bob, "헬창왕", 7L, false));
             assertThat(response.hasNext()).isTrue();
         }
     }
@@ -196,19 +219,23 @@ class MemberServiceTest {
             // given
             given(userProfileRepository.findRecommendedPage(eq(Set.of(me)), any()))
                     .willReturn(new SliceImpl<>(
-                            List.of(UserProfileFixture.profileWithFollowers(popular, "인기인", 120L), UserProfileFixture.profile(newcomer, "신입")),
-                            PageRequest.of(0, 20), true));
+                            List.of(
+                                    UserProfileFixture.profileWithFollowers(popular, "인기인", 120L),
+                                    UserProfileFixture.profile(newcomer, "신입")),
+                            PageRequest.of(0, 20),
+                            true));
 
             // when
             UserListResponse response = memberService.getRecommendedUsers(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())
-                    .extracting(UserListResponse.UserResponse::userId, UserListResponse.UserResponse::nickname,
-                            UserListResponse.UserResponse::followerCount, UserListResponse.UserResponse::followedByMe)
-                    .containsExactly(
-                            tuple(popular, "인기인", 120L, false),
-                            tuple(newcomer, "신입", 0L, false));
+                    .extracting(
+                            UserListResponse.UserResponse::userId,
+                            UserListResponse.UserResponse::nickname,
+                            UserListResponse.UserResponse::followerCount,
+                            UserListResponse.UserResponse::followedByMe)
+                    .containsExactly(tuple(popular, "인기인", 120L, false), tuple(newcomer, "신입", 0L, false));
             assertThat(response.hasNext()).isTrue();
         }
     }
@@ -251,7 +278,8 @@ class MemberServiceTest {
             UUID likedFeed = UUID.randomUUID();
             UUID commentedFeed = UUID.randomUUID();
             given(feedLikeRepository.findFeedIdsLikedBy(userId)).willReturn(List.of(likedFeed));
-            given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId)).willReturn(List.of(new FeedCount(commentedFeed, 3)));
+            given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId))
+                    .willReturn(List.of(new FeedCount(commentedFeed, 3)));
 
             memberService.deleteAllOf(userId);
 

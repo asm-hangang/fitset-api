@@ -15,7 +15,8 @@ class WeeklyStreakTest {
     private static final Instant NOW = Instant.parse("2026-07-03T09:00:00Z");
 
     private static int weeklyStreakOf(String... workoutStartedAts) {
-        List<Instant> startedAts = List.of(workoutStartedAts).stream().map(Instant::parse).toList();
+        List<Instant> startedAts =
+                List.of(workoutStartedAts).stream().map(Instant::parse).toList();
         return WeeklyStreak.of(startedAts, NOW).weeks();
     }
 
@@ -26,8 +27,7 @@ class WeeklyStreakTest {
         @Test
         @DisplayName("이번 주부터 거슬러 운동한 주가 이어진 만큼 센다")
         void countsConsecutiveWeeksBackFromThisWeek() {
-            int weeklyStreak = weeklyStreakOf(
-                    "2026-07-01T09:00:00Z", "2026-06-24T09:00:00Z", "2026-06-17T09:00:00Z");
+            int weeklyStreak = weeklyStreakOf("2026-07-01T09:00:00Z", "2026-06-24T09:00:00Z", "2026-06-17T09:00:00Z");
 
             assertThat(weeklyStreak).isEqualTo(3);
         }
@@ -59,8 +59,7 @@ class WeeklyStreakTest {
         @Test
         @DisplayName("한 주에 여러 번 운동해도 한 주로 센다")
         void countsWeekOnceDespiteMultipleWorkouts() {
-            int weeklyStreak = weeklyStreakOf(
-                    "2026-06-29T09:00:00Z", "2026-07-01T09:00:00Z", "2026-07-03T08:00:00Z");
+            int weeklyStreak = weeklyStreakOf("2026-06-29T09:00:00Z", "2026-07-01T09:00:00Z", "2026-07-03T08:00:00Z");
 
             assertThat(weeklyStreak).isEqualTo(1);
         }

@@ -23,7 +23,8 @@ public class FcmConfig {
         }
         GoogleCredentials credentials = GoogleCredentials.fromStream(
                 new ByteArrayInputStream(properties.serviceAccount().getBytes(StandardCharsets.UTF_8)));
-        FirebaseApp app = FirebaseApp.initializeApp(FirebaseOptions.builder().setCredentials(credentials).build());
+        FirebaseApp app = FirebaseApp.initializeApp(
+                FirebaseOptions.builder().setCredentials(credentials).build());
         return new FcmClient(FirebaseMessaging.getInstance(app));
     }
 }

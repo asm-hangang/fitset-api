@@ -32,11 +32,20 @@ import org.springframework.context.ApplicationEventPublisher;
 @DisplayName("토큰 서비스")
 class TokenServiceTest {
 
-    @Mock JwtProvider jwtProvider;
-    @Mock RefreshTokenGenerator refreshTokenGenerator;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) RefreshTokenRepository refreshTokenRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks TokenService tokenService;
+    @Mock
+    JwtProvider jwtProvider;
+
+    @Mock
+    RefreshTokenGenerator refreshTokenGenerator;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    TokenService tokenService;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -72,7 +81,8 @@ class TokenServiceTest {
         @DisplayName("유효하면 저장된 토큰을 새 값으로 교체하고 새 액세스 토큰과 함께 Bearer 로 돌려준다")
         void rotatesTokenAndReturnsBearer() {
             Instant newExpiresAt = Instant.now().plus(30, ChronoUnit.DAYS);
-            RefreshToken stored = new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
+            RefreshToken stored =
+                    new RefreshToken(userId, "old-refresh", Instant.now().plus(1, ChronoUnit.DAYS));
             given(refreshTokenRepository.findByTokenValue("old-refresh")).willReturn(Optional.of(stored));
             given(refreshTokenGenerator.generate()).willReturn("new-refresh");
             given(refreshTokenGenerator.expiresAt()).willReturn(newExpiresAt);

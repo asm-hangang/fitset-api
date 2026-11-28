@@ -59,10 +59,11 @@ public class FollowService {
         blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
-        Slice<Follow> follows = followRepository.findFollowerPage(
-                userId, unreachableUserIds, pageQuery.toPageRequest());
+        Slice<Follow> follows =
+                followRepository.findFollowerPage(userId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> followerIds = follows.getContent().stream().map(Follow::getFollowerId).toList();
+        List<UUID> followerIds =
+                follows.getContent().stream().map(Follow::getFollowerId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followerIds);
 
@@ -75,10 +76,11 @@ public class FollowService {
         blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
-        Slice<Follow> follows = followRepository.findFollowingPage(
-                userId, unreachableUserIds, pageQuery.toPageRequest());
+        Slice<Follow> follows =
+                followRepository.findFollowingPage(userId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> followeeIds = follows.getContent().stream().map(Follow::getFolloweeId).toList();
+        List<UUID> followeeIds =
+                follows.getContent().stream().map(Follow::getFolloweeId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followeeIds);
 

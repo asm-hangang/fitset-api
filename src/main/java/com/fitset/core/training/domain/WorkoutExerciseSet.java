@@ -67,8 +67,7 @@ public class WorkoutExerciseSet extends BaseEntity {
             @Nullable BigDecimal weight,
             @Nullable Integer reps,
             @Nullable Integer duration,
-            int rest
-    ) {
+            int rest) {
         verifyRange(weight, reps, duration, rest);
         this.workoutExercise = workoutExercise;
         this.userId = userId;
@@ -81,7 +80,8 @@ public class WorkoutExerciseSet extends BaseEntity {
         this.recordValue = recordValueOf(exerciseType);
     }
 
-    WorkoutExerciseSet(WorkoutExercise workoutExercise, UUID userId, UUID exerciseId, int sortOrder, WorkoutExerciseSet source) {
+    WorkoutExerciseSet(
+            WorkoutExercise workoutExercise, UUID userId, UUID exerciseId, int sortOrder, WorkoutExerciseSet source) {
         this.workoutExercise = workoutExercise;
         this.userId = userId;
         this.exerciseId = exerciseId;
@@ -93,11 +93,13 @@ public class WorkoutExerciseSet extends BaseEntity {
         this.recordValue = source.recordValue;
     }
 
-    private static void verifyRange(@Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
+    private static void verifyRange(
+            @Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, int rest) {
         if ((weight != null && (weight.signum() < 0 || weight.compareTo(MAX_WEIGHT) > 0))
                 || (reps != null && (reps < 0 || reps > MAX_REPS))
                 || (duration != null && (duration < 0 || duration > MAX_SECONDS))
-                || rest < 0 || rest > MAX_SECONDS) {
+                || rest < 0
+                || rest > MAX_SECONDS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }
@@ -123,11 +125,12 @@ public class WorkoutExerciseSet extends BaseEntity {
     }
 
     private @Nullable BigDecimal recordValueOf(ExerciseType exerciseType) {
-        BigDecimal measured = switch (exerciseType) {
-            case WEIGHT_AND_REPS -> oneRepMax();
-            case REPS_ONLY -> reps == null ? null : BigDecimal.valueOf(reps);
-            case DURATION -> duration == null ? null : BigDecimal.valueOf(duration);
-        };
+        BigDecimal measured =
+                switch (exerciseType) {
+                    case WEIGHT_AND_REPS -> oneRepMax();
+                    case REPS_ONLY -> reps == null ? null : BigDecimal.valueOf(reps);
+                    case DURATION -> duration == null ? null : BigDecimal.valueOf(duration);
+                };
         if (measured == null || measured.signum() <= 0) {
             return null;
         }

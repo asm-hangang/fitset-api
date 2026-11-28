@@ -32,20 +32,23 @@ class MlModelAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("최신 모델을 조회하면 200과 서명된 URL 과 최신 여부를 응답한다")
     void getLatestModels() throws Exception {
         // given
-        given(modelManifestClient.getLatestModels(Platform.IOS)).willReturn(new LatestModels(
-                new LatestModels.Classifier(
-                        "v1.3",
-                        "ios/v1.3/FitSet.mlpackage.zip",
-                        "https://cdn.test/models/class-mapping.json",
-                        Instant.parse("2026-09-26T09:00:00Z")),
-                List.of(new LatestModels.PhaseModel(
-                        "PUSHUP",
-                        "v1.1",
-                        "ios/001_PUSHUP/v1.1/FitSetPhase.mlpackage.zip",
-                        "ios/001_PUSHUP/v1.1/meta.json",
-                        Instant.parse("2026-09-27T01:00:00Z")))));
-        given(modelUrlSigner.classifierUrl(anyString())).willAnswer(invocation -> "https://signed.test/" + invocation.getArgument(0));
-        given(modelUrlSigner.phaseUrl(anyString())).willAnswer(invocation -> "https://signed.test/" + invocation.getArgument(0));
+        given(modelManifestClient.getLatestModels(Platform.IOS))
+                .willReturn(new LatestModels(
+                        new LatestModels.Classifier(
+                                "v1.3",
+                                "ios/v1.3/FitSet.mlpackage.zip",
+                                "https://cdn.test/models/class-mapping.json",
+                                Instant.parse("2026-09-26T09:00:00Z")),
+                        List.of(new LatestModels.PhaseModel(
+                                "PUSHUP",
+                                "v1.1",
+                                "ios/001_PUSHUP/v1.1/FitSetPhase.mlpackage.zip",
+                                "ios/001_PUSHUP/v1.1/meta.json",
+                                Instant.parse("2026-09-27T01:00:00Z")))));
+        given(modelUrlSigner.classifierUrl(anyString()))
+                .willAnswer(invocation -> "https://signed.test/" + invocation.getArgument(0));
+        given(modelUrlSigner.phaseUrl(anyString()))
+                .willAnswer(invocation -> "https://signed.test/" + invocation.getArgument(0));
 
         // when & then
         mockMvc.perform(get("/api/v1/models/latest")
@@ -60,14 +63,14 @@ class MlModelAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.classifier.updatedAt").value("2026-09-26T09:00:00Z"))
                 .andExpect(jsonPath("$.classifier.isUpToDate").value(false))
                 .andExpect(jsonPath("$.phaseModels[0].class").value("PUSHUP"))
-                .andExpect(jsonPath("$.phaseModels[0].metaUrl").value("https://signed.test/ios/001_PUSHUP/v1.1/meta.json"))
+                .andExpect(
+                        jsonPath("$.phaseModels[0].metaUrl").value("https://signed.test/ios/001_PUSHUP/v1.1/meta.json"))
                 .andExpect(jsonPath("$.phaseModels[0].isUpToDate").value(true));
     }
 
     @Test
     @DisplayName("토큰이 없으면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithoutToken() throws Exception {
-        mockMvc.perform(get("/api/v1/models/latest").param("platform", "IOS"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/models/latest").param("platform", "IOS")).andExpect(status().isUnauthorized());
     }
 }

@@ -33,7 +33,8 @@ class WorkoutVolumeRankingAcceptanceTest extends AcceptanceTestSupport {
     // 기간은 서버가 지금 시각에서 끊으므로, 기록도 지금 시각에 남겨야 이번 주에 든다.
     private void saveWorkoutJustNow(UUID userId) {
         Instant now = Instant.now();
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now.minusSeconds(3600), now));
+        workoutRepository.save(
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now.minusSeconds(3600), now));
     }
 
     private ResultActions requestRanking() throws Exception {
@@ -54,7 +55,9 @@ class WorkoutVolumeRankingAcceptanceTest extends AcceptanceTestSupport {
         // given
         userProfileRepository.save(UserProfileFixture.profile(ownerId, "본인"));
         Instant now = Instant.now();
-        UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), now.minusSeconds(3600), now)).getId();
+        UUID workoutId = workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), now.minusSeconds(3600), now))
+                .getId();
         workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
 
         // when & then

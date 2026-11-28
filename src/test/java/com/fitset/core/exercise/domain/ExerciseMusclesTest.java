@@ -69,7 +69,8 @@ class ExerciseMusclesTest {
         @DisplayName("한 종목의 역할별 근육 id 를 고른다")
         void picksMuscleIdsByRole() {
             assertThat(exerciseMuscles.muscleIdsOf(benchId, MuscleRole.PRIMARY)).containsExactly(chestId);
-            assertThat(exerciseMuscles.muscleIdsOf(benchId, MuscleRole.SECONDARY)).containsExactly(tricepsId, shoulderId);
+            assertThat(exerciseMuscles.muscleIdsOf(benchId, MuscleRole.SECONDARY))
+                    .containsExactly(tricepsId, shoulderId);
         }
 
         @Test

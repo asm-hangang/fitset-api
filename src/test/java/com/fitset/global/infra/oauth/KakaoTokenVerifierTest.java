@@ -41,7 +41,14 @@ class KakaoTokenVerifierTest {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao(USER_INFO_URI, "https://kapi.kakao.com/v1/user/unlink", null),
                 new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"),
-                new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
+                new OAuthProperties.Apple(
+                        "https://appleid.test/keys",
+                        List.of(),
+                        "https://appleid.test/token",
+                        "https://appleid.test/revoke",
+                        null,
+                        null,
+                        null));
         return new KakaoTokenVerifier(properties, builder.build());
     }
 
@@ -53,8 +60,10 @@ class KakaoTokenVerifierTest {
         @DisplayName("이메일이 있으면 카카오 이메일을 쓴다")
         void usesKakaoEmailWhenPresent() {
             // given
-            server.expect(requestTo(USER_INFO_URI)).andRespond(withSuccess(
-                    "{\"id\":123,\"kakao_account\":{\"email\":\"user@kakao.com\"}}", MediaType.APPLICATION_JSON));
+            server.expect(requestTo(USER_INFO_URI))
+                    .andRespond(withSuccess(
+                            "{\"id\":123,\"kakao_account\":{\"email\":\"user@kakao.com\"}}",
+                            MediaType.APPLICATION_JSON));
 
             // when
             SocialIdentity identity = verifier().verify("token");
@@ -68,8 +77,10 @@ class KakaoTokenVerifierTest {
         @DisplayName("이메일이 없으면 카카오 id 로 만든 대체 이메일을 쓴다")
         void usesFallbackEmailFromKakaoId() {
             // given
-            server.expect(requestTo(USER_INFO_URI)).andRespond(withSuccess(
-                    "{\"id\":123,\"kakao_account\":{\"profile\":{\"nickname\":\"핏셋\"}}}", MediaType.APPLICATION_JSON));
+            server.expect(requestTo(USER_INFO_URI))
+                    .andRespond(withSuccess(
+                            "{\"id\":123,\"kakao_account\":{\"profile\":{\"nickname\":\"핏셋\"}}}",
+                            MediaType.APPLICATION_JSON));
 
             // when
             SocialIdentity identity = verifier().verify("token");

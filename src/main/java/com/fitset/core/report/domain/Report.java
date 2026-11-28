@@ -80,8 +80,7 @@ public class Report extends BaseEntity {
             @Nullable String targetTitle,
             @Nullable String targetContent,
             ReportReason reason,
-            @Nullable String detail
-    ) {
+            @Nullable String detail) {
         if (reporterId.equals(targetUserId)) {
             throw new FitsetClientErrorException(ClientErrorCode.REPORT_SELF_NOT_ALLOWED);
         }

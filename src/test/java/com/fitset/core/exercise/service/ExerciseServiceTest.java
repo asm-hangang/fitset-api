@@ -39,10 +39,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("종목 서비스")
 class ExerciseServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) EquipmentCategoryRepository equipmentCategoryRepository;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    EquipmentCategoryRepository equipmentCategoryRepository;
 
     ExerciseService exerciseService;
 
@@ -53,8 +60,12 @@ class ExerciseServiceTest {
 
     @BeforeEach
     void setUp() {
-        exerciseService = new ExerciseService(exerciseRepository, exerciseMuscleRepository, muscleCategoryRepository,
-                equipmentCategoryRepository, new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
+        exerciseService = new ExerciseService(
+                exerciseRepository,
+                exerciseMuscleRepository,
+                muscleCategoryRepository,
+                equipmentCategoryRepository,
+                new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
     }
 
     @Nested
@@ -65,25 +76,32 @@ class ExerciseServiceTest {
         @DisplayName("종목마다 역할별 근육과 기구와 CDN 주소가 붙는다")
         void attachesMusclesEquipmentAndCdnPerExercise() {
             UUID squatId = UUID.randomUUID();
-            given(exerciseRepository.findAll()).willReturn(List.of(
-                    ExerciseFixture.benchPressEntity(benchPressId, barbellId),
-                    ExerciseFixture.squatEntity(squatId, barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
+            given(exerciseRepository.findAll())
+                    .willReturn(List.of(
+                            ExerciseFixture.benchPressEntity(benchPressId, barbellId),
+                            ExerciseFixture.squatEntity(squatId, barbellId)));
+            given(exerciseMuscleRepository.findByExerciseIdIn(any()))
+                    .willReturn(new ExerciseMuscles(List.of(
+                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
+                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
             given(muscleCategoryRepository.findAll())
-                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chestId),
+                            MuscleCategoryFixture.tricepsEntity(tricepsId)));
             given(equipmentCategoryRepository.findAll())
                     .willReturn(List.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
 
             ExerciseListResponse response = exerciseService.getExercises();
 
-            assertThat(response.items()).extracting(ExerciseListResponse.ExerciseResponse::id)
+            assertThat(response.items())
+                    .extracting(ExerciseListResponse.ExerciseResponse::id)
                     .containsExactly(benchPressId, squatId);
             ExerciseListResponse.ExerciseResponse benchPress = response.items().getFirst();
-            assertThat(benchPress.primaryMuscles()).extracting(ExerciseListResponse.MuscleResponse::id)
+            assertThat(benchPress.primaryMuscles())
+                    .extracting(ExerciseListResponse.MuscleResponse::id)
                     .containsExactly(chestId);
-            assertThat(benchPress.secondaryMuscles()).extracting(ExerciseListResponse.MuscleResponse::id)
+            assertThat(benchPress.secondaryMuscles())
+                    .extracting(ExerciseListResponse.MuscleResponse::id)
                     .containsExactly(tricepsId);
             assertThat(benchPress.equipment().id()).isEqualTo(barbellId);
             assertThat(benchPress.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
@@ -142,11 +160,14 @@ class ExerciseServiceTest {
             benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId))).willReturn(new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId)))
+                    .willReturn(new ExerciseMuscles(List.of(
+                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
+                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByIdIn(any()))
-                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chestId),
+                            MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
             // when
             ExerciseDetailResponse response = exerciseService.getExercise(benchPressId);
@@ -154,13 +175,16 @@ class ExerciseServiceTest {
             // then
             assertThat(response.id()).isEqualTo(benchPressId);
             assertThat(response.name()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-            assertThat(response.primaryMuscles()).extracting(ExerciseDetailResponse.MuscleResponse::id)
+            assertThat(response.primaryMuscles())
+                    .extracting(ExerciseDetailResponse.MuscleResponse::id)
                     .containsExactly(chestId);
-            assertThat(response.secondaryMuscles()).extracting(ExerciseDetailResponse.MuscleResponse::id)
+            assertThat(response.secondaryMuscles())
+                    .extracting(ExerciseDetailResponse.MuscleResponse::id)
                     .containsExactly(tricepsId);
             assertThat(response.equipment().id()).isEqualTo(barbellId);
             assertThat(response.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
-            assertThat(response.instructions()).extracting(ExerciseDetailResponse.InstructionResponse::stepOrder)
+            assertThat(response.instructions())
+                    .extracting(ExerciseDetailResponse.InstructionResponse::stepOrder)
                     .containsExactly(1, 2);
             assertThat(response.thumbnailUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL);
             assertThat(response.videoUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_VIDEO_URL);

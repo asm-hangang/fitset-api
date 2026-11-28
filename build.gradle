@@ -7,7 +7,7 @@ plugins {
     // null 안전성 검사 (Error Prone · NullAway)
     id 'net.ltgt.errorprone' version '5.1.1'
     id 'jacoco'
-    // import 순서·안 쓰는 import·공백 검사 (코드 모양은 바꾸지 않는다)
+    // 코드 모양(Palantir Java Format)·import 순서·안 쓰는 import·공백 검사
     id 'com.diffplug.spotless' version '7.2.1'
 }
 
@@ -139,6 +139,7 @@ spotless {
     java {
         target 'src/*/java/**/*.java'
         importOrder('\\#', '')
+        palantirJavaFormat('2.75.0')
         removeUnusedImports()
         trimTrailingWhitespace()
         leadingTabsToSpaces(4)

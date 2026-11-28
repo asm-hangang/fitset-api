@@ -17,9 +17,11 @@ class OAuthPropertiesTest {
     private static final String GOOGLE_CERTS_URI = "https://www.googleapis.com/oauth2/v3/certs";
     private static final String APPLE_CERTS_URI = "https://appleid.apple.com/auth/keys";
 
-    private static final OAuthProperties.Kakao KAKAO = new OAuthProperties.Kakao(KAKAO_USER_INFO_URI, KAKAO_UNLINK_URI, null);
+    private static final OAuthProperties.Kakao KAKAO =
+            new OAuthProperties.Kakao(KAKAO_USER_INFO_URI, KAKAO_UNLINK_URI, null);
     private static final OAuthProperties.Google GOOGLE = new OAuthProperties.Google(GOOGLE_CERTS_URI, null);
-    private static final OAuthProperties.Apple APPLE = new OAuthProperties.Apple(APPLE_CERTS_URI, null, "https://appleid.test/token", "https://appleid.test/revoke", null, null, null);
+    private static final OAuthProperties.Apple APPLE = new OAuthProperties.Apple(
+            APPLE_CERTS_URI, null, "https://appleid.test/token", "https://appleid.test/revoke", null, null, null);
 
     @Nested
     @DisplayName("OAuth 구성을 검증할 때")
@@ -76,7 +78,14 @@ class OAuthPropertiesTest {
         @Test
         @DisplayName("애플 certsUri 가 비면 예외가 발생한다")
         void throwsWhenAppleCertsUriBlank() {
-            assertThatThrownBy(() -> new OAuthProperties.Apple(" ", List.of("com.fitset.app"), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null))
+            assertThatThrownBy(() -> new OAuthProperties.Apple(
+                            " ",
+                            List.of("com.fitset.app"),
+                            "https://appleid.test/token",
+                            "https://appleid.test/revoke",
+                            null,
+                            null,
+                            null))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("애플 OAuth 구성 요소들이 입력되지 않았습니다");
         }
@@ -90,8 +99,7 @@ class OAuthPropertiesTest {
         @Test
         @DisplayName("구글 clientId 와 애플 clientIds 가 없어도 기동한다")
         void startsWithoutGoogleAndAppleClientIds() {
-            assertThatCode(() -> new OAuthProperties(KAKAO, GOOGLE, APPLE))
-                    .doesNotThrowAnyException();
+            assertThatCode(() -> new OAuthProperties(KAKAO, GOOGLE, APPLE)).doesNotThrowAnyException();
         }
     }
 }

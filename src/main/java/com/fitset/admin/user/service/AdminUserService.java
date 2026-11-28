@@ -43,7 +43,8 @@ public class AdminUserService {
     @Transactional(readOnly = true)
     public UserDetailResponse getUser(UUID userId) {
         SocialUser user = userRepository.getById(userId);
-        @Nullable UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
+        @Nullable
+        UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
 
         long workoutCount = workoutRepository.countByUserIdAndDeletedAtIsNull(userId);
         long feedCount = feedRepository.countByUserId(userId);
@@ -52,12 +53,6 @@ public class AdminUserService {
         long reportedCount = reportRepository.countByTargetUserId(userId);
 
         return UserDetailResponse.of(
-                user,
-                profile,
-                workoutCount,
-                feedCount,
-                followerCount,
-                followingCount,
-                reportedCount);
+                user, profile, workoutCount, feedCount, followerCount, followingCount, reportedCount);
     }
 }

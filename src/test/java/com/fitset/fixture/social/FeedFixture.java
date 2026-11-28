@@ -43,7 +43,10 @@ public final class FeedFixture {
 
     /** 저장된 것처럼 id 가 심긴, 주어진 기록의 공개 피드. */
     public static Feed benchFeed(Workout workout) {
-        Feed feed = Feed.of(workout, WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false).toShare());
+        Feed feed = Feed.of(
+                workout,
+                WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
+                        .toShare());
         ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
 
         return feed;
@@ -51,7 +54,8 @@ public final class FeedFixture {
 
     /** 워치 심박 요약까지 붙은 기록과 함께 만든 공개 피드. */
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
+        CreateWorkoutRequest request =
+                WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
 
         return Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
     }

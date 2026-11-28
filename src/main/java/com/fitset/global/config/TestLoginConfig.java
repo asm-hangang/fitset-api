@@ -7,5 +7,4 @@ import org.springframework.context.annotation.Profile;
 @Profile("dev")
 @Configuration
 @EnableConfigurationProperties(TestLoginProperties.class)
-public class TestLoginConfig {
-}
+public class TestLoginConfig {}

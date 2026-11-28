@@ -17,7 +17,8 @@ public class AdminAppMetricsService {
     public AppMetricsResponse getAppMetrics(int days) {
         MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.now(), days);
 
-        AppUsage usage = appAnalyticsClient.fetchUsage(period.startDate(), period.endDate(), period.previous().startDate());
+        AppUsage usage = appAnalyticsClient.fetchUsage(
+                period.startDate(), period.endDate(), period.previous().startDate());
 
         return AppMetricsResponse.of(period, usage);
     }

@@ -26,10 +26,9 @@ public class LoginAdminArgumentResolver implements HandlerMethodArgumentResolver
             MethodParameter parameter,
             @Nullable ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
-            @Nullable WebDataBinderFactory binderFactory
-    ) {
-        Object adminId = webRequest.getAttribute(
-                JwtAuthenticationFilter.ADMIN_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+            @Nullable WebDataBinderFactory binderFactory) {
+        Object adminId =
+                webRequest.getAttribute(JwtAuthenticationFilter.ADMIN_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         if (adminId == null) {
             throw new FitsetClientErrorException(ClientErrorCode.UNAUTHORIZED);
         }

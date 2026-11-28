@@ -29,8 +29,7 @@ public record WorkoutDetailV2Response(
         @Nullable Integer calories,
         List<ExerciseResponse> exercises,
         @Nullable HeartRateResponse heartRate,
-        @Nullable UUID feedId
-) {
+        @Nullable UUID feedId) {
 
     public record ExerciseResponse(
             UUID id,
@@ -38,9 +37,7 @@ public record WorkoutDetailV2Response(
             String exerciseName,
             ExerciseType exerciseType,
             int sortOrder,
-            List<SetResponse> sets
-    ) {
-    }
+            List<SetResponse> sets) {}
 
     public record SetResponse(
             UUID id,
@@ -50,23 +47,12 @@ public record WorkoutDetailV2Response(
             @Nullable Integer duration,
             int rest,
             @Nullable BigDecimal oneRepMax,
-            boolean personalRecord
-    ) {
-    }
+            boolean personalRecord) {}
 
     public record HeartRateResponse(
-            int averageBpm,
-            @Nullable Integer maxBpm,
-            List<BarResponse> bars,
-            List<Integer> zoneSeconds
-    ) {
-    }
+            int averageBpm, @Nullable Integer maxBpm, List<BarResponse> bars, List<Integer> zoneSeconds) {}
 
-    public record BarResponse(
-            int min,
-            int max
-    ) {
-    }
+    public record BarResponse(int min, int max) {}
 
     public static WorkoutDetailV2Response of(
             Workout workout,
@@ -76,8 +62,7 @@ public record WorkoutDetailV2Response(
             @Nullable WorkoutHeartRate heartRate,
             @Nullable UUID feedId,
             boolean weightHidden,
-            UUID viewerId
-    ) {
+            UUID viewerId) {
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Set<UUID> personalRecordSetIds = Set.copyOf(personalRecordIds);
 
@@ -101,11 +86,7 @@ public record WorkoutDetailV2Response(
     }
 
     private static ExerciseResponse toExercise(
-            WorkoutExercise workoutExercise,
-            Exercise exercise,
-            Set<UUID> personalRecordSetIds,
-            boolean weightHidden
-    ) {
+            WorkoutExercise workoutExercise, Exercise exercise, Set<UUID> personalRecordSetIds, boolean weightHidden) {
         return new ExerciseResponse(
                 workoutExercise.getId(),
                 exercise.getId(),

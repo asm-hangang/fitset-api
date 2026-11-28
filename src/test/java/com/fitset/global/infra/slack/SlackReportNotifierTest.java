@@ -25,8 +25,16 @@ class SlackReportNotifierTest {
     private static final String WEBHOOK_URL = "https://hooks.slack.test/services/T/B/R";
 
     private static Report commentReport() {
-        return new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(), UUID.randomUUID(),
-                "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "같은 댓글을 여러 피드에 남김");
+        return new Report(
+                UUID.randomUUID(),
+                ReportTargetType.COMMENT,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "헬린이",
+                null,
+                "광고 링크 도배",
+                ReportReason.OTHER,
+                "같은 댓글을 여러 피드에 남김");
     }
 
     @Nested
@@ -42,14 +50,17 @@ class SlackReportNotifierTest {
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             server.expect(requestTo(WEBHOOK_URL))
                     .andExpect(method(HttpMethod.POST))
-                    .andExpect(content().string(Matchers.allOf(
-                            Matchers.containsString("COMMENT"),
-                            Matchers.containsString("OTHER"),
-                            Matchers.not(Matchers.containsString(report.getTargetId().toString())),
-                            Matchers.not(Matchers.containsString(report.getTargetUserId().toString())),
-                            Matchers.not(Matchers.containsString("헬린이")),
-                            Matchers.not(Matchers.containsString("광고 링크 도배")),
-                            Matchers.not(Matchers.containsString("같은 댓글을 여러 피드에 남김")))))
+                    .andExpect(content()
+                            .string(Matchers.allOf(
+                                    Matchers.containsString("COMMENT"),
+                                    Matchers.containsString("OTHER"),
+                                    Matchers.not(Matchers.containsString(
+                                            report.getTargetId().toString())),
+                                    Matchers.not(Matchers.containsString(
+                                            report.getTargetUserId().toString())),
+                                    Matchers.not(Matchers.containsString("헬린이")),
+                                    Matchers.not(Matchers.containsString("광고 링크 도배")),
+                                    Matchers.not(Matchers.containsString("같은 댓글을 여러 피드에 남김")))))
                     .andRespond(withSuccess());
             SlackReportNotifier notifier = new SlackReportNotifier(
                     new SlackProperties(null, WEBHOOK_URL, null), builder.build(), new SyncTaskExecutor());

@@ -56,8 +56,7 @@ public class Exercise extends BaseEntity {
             Difficulty difficulty,
             ExerciseType exerciseType,
             UUID equipmentId,
-            List<Instruction> instructions
-    ) {
+            List<Instruction> instructions) {
         verifyInstructions(instructions);
         this.name = name;
         this.thumbnailKey = thumbnailKey;
@@ -68,12 +67,7 @@ public class Exercise extends BaseEntity {
         this.instructions = instructions;
     }
 
-    public void update(
-            String name,
-            Difficulty difficulty,
-            UUID equipmentId,
-            List<Instruction> instructions
-    ) {
+    public void update(String name, Difficulty difficulty, UUID equipmentId, List<Instruction> instructions) {
         verifyName(name);
         verifyInstructions(instructions);
         this.name = name;
@@ -90,7 +84,8 @@ public class Exercise extends BaseEntity {
     }
 
     private static void verifyInstructions(List<Instruction> instructions) {
-        if (IntStream.range(0, instructions.size()).anyMatch(i -> instructions.get(i).stepOrder() != i + 1)) {
+        if (IntStream.range(0, instructions.size())
+                .anyMatch(i -> instructions.get(i).stepOrder() != i + 1)) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

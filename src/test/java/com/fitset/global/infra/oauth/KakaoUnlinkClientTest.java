@@ -42,7 +42,14 @@ class KakaoUnlinkClientTest {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", UNLINK_URI, adminKey),
                 new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"),
-                new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
+                new OAuthProperties.Apple(
+                        "https://appleid.test/keys",
+                        List.of(),
+                        "https://appleid.test/token",
+                        "https://appleid.test/revoke",
+                        null,
+                        null,
+                        null));
         return new KakaoUnlinkClient(properties, builder.build(), environment);
     }
 
@@ -57,9 +64,10 @@ class KakaoUnlinkClientTest {
             server.expect(requestTo(UNLINK_URI))
                     .andExpect(method(HttpMethod.POST))
                     .andExpect(header(HttpHeaders.AUTHORIZATION, "KakaoAK admin-key"))
-                    .andExpect(content().formDataContains(Map.of(
-                            "target_id_type", "user_id",
-                            "target_id", "123")))
+                    .andExpect(content()
+                            .formDataContains(Map.of(
+                                    "target_id_type", "user_id",
+                                    "target_id", "123")))
                     .andRespond(withSuccess("{\"id\":123}", MediaType.APPLICATION_JSON));
 
             // when

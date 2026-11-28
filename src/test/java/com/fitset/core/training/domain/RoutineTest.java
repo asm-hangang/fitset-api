@@ -55,10 +55,11 @@ class RoutineTest {
             Routine routine = new Routine(UUID.randomUUID(), UUID.randomUUID(), "가슴·삼두 루틴 A", false);
 
             assertThatCode(() -> {
-                for (int i = 0; i < 100; i++) {
-                    routine.addExercise(UUID.randomUUID());
-                }
-            }).doesNotThrowAnyException();
+                        for (int i = 0; i < 100; i++) {
+                            routine.addExercise(UUID.randomUUID());
+                        }
+                    })
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -135,7 +136,8 @@ class RoutineTest {
         @Test
         @DisplayName("무게 1000kg·횟수 1000·시간 86400초까지는 담긴다")
         void acceptsUpperBounds() {
-            assertThatCode(() -> exercise().addSet(new BigDecimal("1000.00"), 1000, 86_400)).doesNotThrowAnyException();
+            assertThatCode(() -> exercise().addSet(new BigDecimal("1000.00"), 1000, 86_400))
+                    .doesNotThrowAnyException();
         }
 
         @Test

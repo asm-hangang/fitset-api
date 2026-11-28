@@ -14,10 +14,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record WorkoutListResponse(
-        List<WorkoutResponse> items,
-        boolean hasNext
-) {
+public record WorkoutListResponse(List<WorkoutResponse> items, boolean hasNext) {
 
     public record WorkoutResponse(
             UUID id,
@@ -29,9 +26,7 @@ public record WorkoutListResponse(
             int exerciseCount,
             BigDecimal totalVolume,
             Instant updatedAt,
-            @Nullable Instant deletedAt
-    ) {
-    }
+            @Nullable Instant deletedAt) {}
 
     public static WorkoutListResponse of(Slice<Workout> workouts, List<Routine> routines) {
         Map<UUID, Routine> routineById = routines.stream().collect(toMap(Routine::getId, identity()));

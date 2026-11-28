@@ -29,8 +29,7 @@ public class NotificationController {
     public NotificationListResponse getNotifications(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return notificationService.getNotifications(loginUserId, PageQuery.of(page, limit));
     }
 
@@ -45,17 +44,14 @@ public class NotificationController {
     public void updateNotification(
             @LoginUser UUID loginUserId,
             @PathVariable UUID notificationId,
-            @Valid @RequestBody UpdateNotificationRequest request
-    ) {
+            @Valid @RequestBody UpdateNotificationRequest request) {
         notificationService.readNotification(loginUserId, notificationId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PatchMapping("/api/v1/notifications")
     public void updateNotifications(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody UpdateNotificationRequest request
-    ) {
+            @LoginUser UUID loginUserId, @Valid @RequestBody UpdateNotificationRequest request) {
         notificationService.readAllNotifications(loginUserId);
     }
 }

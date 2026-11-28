@@ -7,20 +7,12 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-public record MuscleRecovery(
-        UUID muscleId,
-        int recoveryRate,
-        @Nullable Instant readyAt
-) {
+public record MuscleRecovery(UUID muscleId, int recoveryRate, @Nullable Instant readyAt) {
 
     private static final int FULL_RATE = 100;
     private static final int READY_RATE = 90;
 
-    public static List<MuscleRecovery> ofAll(
-            List<MuscleFatigue> fatigues,
-            RecoveryCapacity capacity,
-            Instant now
-    ) {
+    public static List<MuscleRecovery> ofAll(List<MuscleFatigue> fatigues, RecoveryCapacity capacity, Instant now) {
         return fatigues.stream()
                 .map(fatigue -> of(fatigue, capacity, now))
                 .sorted(comparingInt(MuscleRecovery::recoveryRate).thenComparing(MuscleRecovery::muscleId))
@@ -30,9 +22,8 @@ public record MuscleRecovery(
     private static MuscleRecovery of(MuscleFatigue fatigue, RecoveryCapacity capacity, Instant now) {
         double used = capacity.usedRatioBy(fatigue.effectiveSets());
 
-        return new MuscleRecovery(fatigue.muscleId(),
-                (int) Math.round(FULL_RATE * (1 - used)),
-                readyAtOf(fatigue, capacity, now));
+        return new MuscleRecovery(
+                fatigue.muscleId(), (int) Math.round(FULL_RATE * (1 - used)), readyAtOf(fatigue, capacity, now));
     }
 
     private static @Nullable Instant readyAtOf(MuscleFatigue fatigue, RecoveryCapacity capacity, Instant now) {

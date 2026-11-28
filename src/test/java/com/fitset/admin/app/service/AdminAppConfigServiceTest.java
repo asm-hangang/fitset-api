@@ -29,11 +29,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("관리자 앱 설정 서비스")
 class AdminAppConfigServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
-    @InjectMocks AdminAppConfigService adminAppConfigService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    AppConfigRepository appConfigRepository;
+
+    @InjectMocks
+    AdminAppConfigService adminAppConfigService;
 
     private final UpdateAppConfigRequest request = new UpdateAppConfigRequest(
-            "1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset", "지금 업데이트하세요.",
+            "1.2.0",
+            "1.3.0",
+            "https://play.google.com/fitset",
+            "https://apps.apple.com/fitset",
+            "지금 업데이트하세요.",
             "2026-11-01");
 
     @Nested
@@ -60,8 +67,13 @@ class AdminAppConfigServiceTest {
         void returnsSavedValuesWhenRowExists() {
             // given
             AppConfig config = AppConfig.initial();
-            config.update("1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset",
-                    "지금 업데이트하세요.", "2026-11-01");
+            config.update(
+                    "1.2.0",
+                    "1.3.0",
+                    "https://play.google.com/fitset",
+                    "https://apps.apple.com/fitset",
+                    "지금 업데이트하세요.",
+                    "2026-11-01");
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(config));
 
             // when
@@ -123,8 +135,8 @@ class AdminAppConfigServiceTest {
         void invalidRequestAndNotSavedWhenBadVersionFormat() {
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(AppConfig.initial()));
 
-            assertThatThrownBy(() -> adminAppConfigService.updateAppConfig(new UpdateAppConfigRequest(
-                    "1.2", "1.3.0", null, null, "지금 업데이트하세요.", "2026-11-01")))
+            assertThatThrownBy(() -> adminAppConfigService.updateAppConfig(
+                            new UpdateAppConfigRequest("1.2", "1.3.0", null, null, "지금 업데이트하세요.", "2026-11-01")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

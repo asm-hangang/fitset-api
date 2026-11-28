@@ -48,7 +48,8 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
 
     private void saveWorkout(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900)));
+        workoutRepository.save(
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900)));
     }
 
     private void saveBodyweightWorkout(UUID userId, String startedAt) {
@@ -57,7 +58,8 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
     }
 
     private Slice<UserVolume> findPage(int page, int limit) {
-        return workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, RankingAudience.everyone(), PageQuery.of(page, limit));
+        return workoutVolumeRankingQueryDslRepository.findPage(
+                JULY_FIRST_WEEK, RankingAudience.everyone(), PageQuery.of(page, limit));
     }
 
     @Nested
@@ -164,7 +166,8 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         void nullWhenNoWeightedWorkout() {
             saveBodyweightWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(EARLIER_ID, JULY_FIRST_WEEK)).isNull();
+            assertThat(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(EARLIER_ID, JULY_FIRST_WEEK))
+                    .isNull();
         }
 
         @Test
@@ -175,7 +178,9 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             saveBodyweightWorkout(UUID.randomUUID(), "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, RankingAudience.everyone())).isEqualTo(2);
+            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(
+                            JULY_FIRST_WEEK, RankingAudience.everyone()))
+                    .isEqualTo(2);
         }
 
         @Test
@@ -185,8 +190,12 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(EARLIER_ID, "2026-07-02T09:00:00Z");
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(LATER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone())).isEqualTo(1);
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(EARLIER_ID, new BigDecimal("2160.00"), JULY_FIRST_WEEK, RankingAudience.everyone())).isZero();
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(
+                            LATER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone()))
+                    .isEqualTo(1);
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(
+                            EARLIER_ID, new BigDecimal("2160.00"), JULY_FIRST_WEEK, RankingAudience.everyone()))
+                    .isZero();
         }
 
         @Test
@@ -195,8 +204,12 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(LATER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone())).isEqualTo(1);
-            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(EARLIER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone())).isZero();
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(
+                            LATER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone()))
+                    .isEqualTo(1);
+            assertThat(workoutVolumeRankingQueryDslRepository.countAhead(
+                            EARLIER_ID, ONE_WORKOUT_VOLUME, JULY_FIRST_WEEK, RankingAudience.everyone()))
+                    .isZero();
         }
     }
 
@@ -211,13 +224,25 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(followee, "2026-06-30T09:00:00Z");
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(workoutRepository.save(WorkoutFixture.benchWorkoutEntity(followee, null, bench.getId(), Instant.parse("2026-07-01T09:00:00Z"), Instant.parse("2026-07-01T10:05:00Z"))).getId()).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(workoutRepository
+                            .save(WorkoutFixture.benchWorkoutEntity(
+                                    followee,
+                                    null,
+                                    bench.getId(),
+                                    Instant.parse("2026-07-01T09:00:00Z"),
+                                    Instant.parse("2026-07-01T10:05:00Z")))
+                            .getId())
+                    .delete();
             RankingAudience audience = RankingAudience.followingOf(EARLIER_ID, List.of(followee));
 
-            assertThat(workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, audience, PageQuery.of(0, 20)).getContent())
+            assertThat(workoutVolumeRankingQueryDslRepository
+                            .findPage(JULY_FIRST_WEEK, audience, PageQuery.of(0, 20))
+                            .getContent())
                     .extracting(UserVolume::userId)
                     .containsExactly(EARLIER_ID, followee);
-            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience)).isEqualTo(2);
+            assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience))
+                    .isEqualTo(2);
         }
     }
 }

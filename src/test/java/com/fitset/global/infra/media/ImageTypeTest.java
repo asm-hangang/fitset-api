@@ -19,12 +19,7 @@ class ImageTypeTest {
     class FromContentType {
 
         @ParameterizedTest
-        @CsvSource({
-                "image/webp, WEBP",
-                "image/png, PNG",
-                "image/jpeg, JPEG",
-                "IMAGE/PNG, PNG"
-        })
+        @CsvSource({"image/webp, WEBP", "image/png, PNG", "image/jpeg, JPEG", "IMAGE/PNG, PNG"})
         @DisplayName("콘텐츠 타입으로 이미지 종류를 정한다")
         void resolvesFromContentType(String contentType, ImageType expected) {
             assertThat(ImageType.fromContentType(contentType)).isEqualTo(expected);

@@ -14,31 +14,30 @@ public record AppUsage(
         List<Version> versions,
         List<Source> sources,
         List<DailyCrash> crashes,
-        List<CrashIssue> crashIssues
-) {
+        List<CrashIssue> crashIssues) {
 
-    public record Daily(LocalDate date, long activeUsers, long newUsers, long sessions, long removedUsers, long engagementSeconds) {
-    }
+    public record Daily(
+            LocalDate date,
+            long activeUsers,
+            long newUsers,
+            long sessions,
+            long removedUsers,
+            long engagementSeconds) {}
 
     public record Total(long activeUsers, long newUsers, long sessions, long removedUsers, long engagementSeconds) {
 
         public static final Total EMPTY = new Total(0, 0, 0, 0, 0);
     }
 
-    public record Event(String name, long eventCount, long userCount) {
-    }
+    public record Event(String name, long eventCount, long userCount) {}
 
-    public record Screen(String name, long viewCount, long userCount) {
-    }
+    public record Screen(String name, long viewCount, long userCount) {}
 
-    public record Version(String platform, String version, long userCount) {
-    }
+    public record Version(String platform, String version, long userCount) {}
 
-    public record Source(String source, String medium, long userCount) {
-    }
+    public record Source(String source, String medium, long userCount) {}
 
-    public record DailyCrash(LocalDate date, long fatalCount, long nonFatalCount, long userCount) {
-    }
+    public record DailyCrash(LocalDate date, long fatalCount, long nonFatalCount, long userCount) {}
 
     public record CrashIssue(
             String issueId,
@@ -48,7 +47,5 @@ public record AppUsage(
             long eventCount,
             long userCount,
             @Nullable String latestVersion,
-            Instant lastSeenAt
-    ) {
-    }
+            Instant lastSeenAt) {}
 }

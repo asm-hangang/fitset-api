@@ -9,19 +9,14 @@ import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-public record PushMessage(
-        String title,
-        String body,
-        Map<String, String> data
-) {
+public record PushMessage(String title, String body, Map<String, String> data) {
 
     public static PushMessage of(
             Notification notification,
             UserProfile actor,
             @Nullable UUID workoutId,
             @Nullable String feedTitle,
-            @Nullable FeedComment comment
-    ) {
+            @Nullable FeedComment comment) {
         String who = actor.getNickname().getValue() + "님이";
         Map<String, String> data = new HashMap<>();
         data.put("notificationId", notification.getId().toString());
@@ -39,8 +34,10 @@ public record PushMessage(
 
         return switch (notification.getType()) {
             case FEED_LIKE -> new PushMessage(who + " 응원했어요", feedTitle + " 기록에 응원을 보냈어요", data);
-            case COMMENT -> new PushMessage(who + " 댓글을 남겼어요", requireNonNull(comment).getContent(), data);
-            case COMMENT_LIKE -> new PushMessage(who + " 내 댓글을 좋아해요", requireNonNull(comment).getContent(), data);
+            case COMMENT ->
+                new PushMessage(who + " 댓글을 남겼어요", requireNonNull(comment).getContent(), data);
+            case COMMENT_LIKE ->
+                new PushMessage(who + " 내 댓글을 좋아해요", requireNonNull(comment).getContent(), data);
             case FOLLOW -> new PushMessage(who + " 나를 팔로우했어요", "프로필을 둘러보세요", data);
         };
     }

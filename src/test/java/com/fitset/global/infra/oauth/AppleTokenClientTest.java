@@ -58,19 +58,31 @@ class AppleTokenClientTest {
         OAuthProperties properties = new OAuthProperties(
                 new OAuthProperties.Kakao("https://kapi.test/me", "https://kapi.test/unlink", null),
                 new OAuthProperties.Google("https://oauth2.test/certs", "fitset-client"),
-                new OAuthProperties.Apple("https://appleid.test/keys", List.of(CLIENT_ID),
-                        TOKEN_URI, REVOKE_URI, TEAM_ID, KEY_ID, privateKey));
+                new OAuthProperties.Apple(
+                        "https://appleid.test/keys",
+                        List.of(CLIENT_ID),
+                        TOKEN_URI,
+                        REVOKE_URI,
+                        TEAM_ID,
+                        KEY_ID,
+                        privateKey));
         return new AppleTokenClient(properties, builder.build(), environment);
     }
 
     private static Map<String, String> formOf(org.springframework.http.client.ClientHttpRequest request) {
         String body = ((MockClientHttpRequest) request).getBodyAsString();
-        return UriComponentsBuilder.fromUriString("?" + body).build().getQueryParams().toSingleValueMap();
+        return UriComponentsBuilder.fromUriString("?" + body)
+                .build()
+                .getQueryParams()
+                .toSingleValueMap();
     }
 
     private static Claims clientSecretOf(Map<String, String> form) {
-        return Jwts.parser().verifyWith(KEY_PAIR.getPublic()).build()
-                .parseSignedClaims(form.get("client_secret")).getPayload();
+        return Jwts.parser()
+                .verifyWith(KEY_PAIR.getPublic())
+                .build()
+                .parseSignedClaims(form.get("client_secret"))
+                .getPayload();
     }
 
     @Nested
@@ -86,7 +98,8 @@ class AppleTokenClientTest {
                     .andExpect(content().contentType(MediaType.APPLICATION_FORM_URLENCODED))
                     .andExpect(request -> {
                         Map<String, String> form = formOf(request);
-                        assertThat(form).containsEntry("client_id", CLIENT_ID)
+                        assertThat(form)
+                                .containsEntry("client_id", CLIENT_ID)
                                 .containsEntry("code", "auth-code")
                                 .containsEntry("grant_type", "authorization_code");
                         Claims claims = clientSecretOf(form);
@@ -94,12 +107,13 @@ class AppleTokenClientTest {
                         assertThat(claims.getSubject()).isEqualTo(CLIENT_ID);
                         assertThat(claims.getAudience()).containsExactly("https://appleid.apple.com");
                     })
-                    .andRespond(withSuccess("{\"access_token\":\"a\",\"refresh_token\":\"apple-refresh\"}",
+                    .andRespond(withSuccess(
+                            "{\"access_token\":\"a\",\"refresh_token\":\"apple-refresh\"}",
                             MediaType.APPLICATION_JSON));
 
             // when
-            Optional<String> refreshToken = client(PRIVATE_KEY_PEM, new MockEnvironment())
-                    .exchange(AuthProvider.APPLE, "auth-code");
+            Optional<String> refreshToken =
+                    client(PRIVATE_KEY_PEM, new MockEnvironment()).exchange(AuthProvider.APPLE, "auth-code");
 
             // then
             assertThat(refreshToken).contains("apple-refresh");
@@ -131,7 +145,8 @@ class AppleTokenClientTest {
         void skipsWithoutKey() {
             server.expect(never(), requestTo(TOKEN_URI));
 
-            assertThat(client(null, new MockEnvironment()).exchange(AuthProvider.APPLE, "auth-code")).isEmpty();
+            assertThat(client(null, new MockEnvironment()).exchange(AuthProvider.APPLE, "auth-code"))
+                    .isEmpty();
             server.verify();
         }
     }
@@ -148,7 +163,8 @@ class AppleTokenClientTest {
                     .andExpect(method(HttpMethod.POST))
                     .andExpect(request -> {
                         Map<String, String> form = formOf(request);
-                        assertThat(form).containsEntry("client_id", CLIENT_ID)
+                        assertThat(form)
+                                .containsEntry("client_id", CLIENT_ID)
                                 .containsEntry("token", "apple-refresh")
                                 .containsEntry("token_type_hint", "refresh_token");
                         assertThat(clientSecretOf(form).getIssuer()).isEqualTo(TEAM_ID);
@@ -200,8 +216,9 @@ class AppleTokenClientTest {
         @Test
         @DisplayName("개인키가 PKCS8 EC 키가 아니면 예외가 발생한다")
         void throwsWhenPrivateKeyNotPkcs8Ec() {
-            assertThatThrownBy(() -> client("-----BEGIN PRIVATE KEY-----\nbm90LWEta2V5\n-----END PRIVATE KEY-----",
-                    new MockEnvironment()))
+            assertThatThrownBy(() -> client(
+                            "-----BEGIN PRIVATE KEY-----\nbm90LWEta2V5\n-----END PRIVATE KEY-----",
+                            new MockEnvironment()))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("애플 Sign in with Apple 개인키(PKCS#8 PEM) 로딩에 실패했습니다");
         }
@@ -219,8 +236,10 @@ class AppleTokenClientTest {
 
     private static String toPem(byte[] pkcs8) {
         return "-----BEGIN PRIVATE KEY-----\n"
-                + new String(Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.UTF_8)).encode(pkcs8),
-                StandardCharsets.UTF_8)
+                + new String(
+                        Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.UTF_8))
+                                .encode(pkcs8),
+                        StandardCharsets.UTF_8)
                 + "\n-----END PRIVATE KEY-----";
     }
 }

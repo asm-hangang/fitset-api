@@ -50,20 +50,15 @@ public class FeedService {
         HomeTimelinePage timeline = homeTimelineReader.read(loginUserId, pageQuery);
         List<FeedCard> cards = timeline.cards();
 
-        List<UUID> cardAuthorIds = cards.stream().map(FeedCard::userId).distinct().toList();
+        List<UUID> cardAuthorIds =
+                cards.stream().map(FeedCard::userId).distinct().toList();
         List<FeedAuthor> authors = feedAuthorReader.readAll(cardAuthorIds);
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
         FeedReactionCounts reactionCounts = feedReactionCountReader.readAll(visibleFeedIds);
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
-        return FeedListResponse.of(
-                loginUserId,
-                cards,
-                authors,
-                reactionCounts,
-                likedFeedIds,
-                timeline.hasNext());
+        return FeedListResponse.of(loginUserId, cards, authors, reactionCounts, likedFeedIds, timeline.hasNext());
     }
 
     @Transactional(readOnly = true)
@@ -80,12 +75,7 @@ public class FeedService {
         List<UUID> likedFeedIds = feedLikeRepository.findFeedIdsLikedBy(loginUserId, visibleFeedIds);
 
         return FeedListResponse.of(
-                loginUserId,
-                cards,
-                List.of(FeedAuthor.from(author)),
-                reactionCounts,
-                likedFeedIds,
-                feedIds.hasNext());
+                loginUserId, cards, List.of(FeedAuthor.from(author)), reactionCounts, likedFeedIds, feedIds.hasNext());
     }
 
     @Transactional(readOnly = true)
@@ -111,7 +101,8 @@ public class FeedService {
 
     @Transactional
     public void notifyFeedChanged(UUID workoutId) {
-        feedRepository.findByWorkoutId(workoutId)
+        feedRepository
+                .findByWorkoutId(workoutId)
                 .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
     }
 

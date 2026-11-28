@@ -54,15 +54,16 @@ public class AccountService {
         AuthProvider provider = AuthProvider.from(request.provider());
         SocialIdentity identity = oauthTokenVerifiers.verify(provider, request.providerToken());
         AppConfig appConfig = appConfigRepository.getCurrent();
-        RegisteredUser registeredUser = userRepository.findByProviderAndProviderUserId(provider, identity.providerUserId())
+        RegisteredUser registeredUser = userRepository
+                .findByProviderAndProviderUserId(provider, identity.providerUserId())
                 .map(user -> new RegisteredUser(user, false))
                 .orElseGet(() -> new RegisteredUser(register(provider, identity, request.consent(), appConfig), true));
         UUID userId = registeredUser.userId();
 
-        appleTokenClient.exchange(provider, request.authorizationCode())
-                .ifPresent(refreshToken -> appleTokenRepository.findByUserId(userId)
-                        .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
-                        .apply(refreshToken));
+        appleTokenClient.exchange(provider, request.authorizationCode()).ifPresent(refreshToken -> appleTokenRepository
+                .findByUserId(userId)
+                .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
+                .apply(refreshToken));
 
         AuthToken token = tokenIssuer.issue(userId);
         boolean hasProfile = userProfileRepository.existsByUserId(userId);

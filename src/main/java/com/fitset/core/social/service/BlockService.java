@@ -29,7 +29,8 @@ public class BlockService {
     public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
         Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
 
-        List<UUID> blockedIds = blocks.getContent().stream().map(Block::getBlockedId).toList();
+        List<UUID> blockedIds =
+                blocks.getContent().stream().map(Block::getBlockedId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
 
         return BlockListResponse.of(blocks, profiles);

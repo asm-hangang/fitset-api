@@ -14,16 +14,16 @@ public class GoogleTokenVerifier extends OidcTokenVerifier {
     private static final Set<String> VALID_ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
 
     public GoogleTokenVerifier(
-            OAuthProperties properties,
-            @Qualifier("oauthRestClient") RestClient restClient,
-            Environment environment
-    ) {
+            OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient, Environment environment) {
         String clientId = properties.google().clientId();
         if (environment.matchesProfiles("dev | prod") && StringUtils.isBlank(clientId)) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_GOOGLE_CLIENT_ID_EMPTY);
         }
-        super(properties.google().certsUri(), VALID_ISSUERS,
-                StringUtils.isBlank(clientId) ? Set.of() : Set.of(clientId), restClient);
+        super(
+                properties.google().certsUri(),
+                VALID_ISSUERS,
+                StringUtils.isBlank(clientId) ? Set.of() : Set.of(clientId),
+                restClient);
     }
 
     @Override

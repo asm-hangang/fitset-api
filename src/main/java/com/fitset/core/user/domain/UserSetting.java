@@ -52,8 +52,7 @@ public class UserSetting extends BaseEntity {
             boolean likeNotificationEnabled,
             boolean commentNotificationEnabled,
             boolean followNotificationEnabled,
-            int defaultRest
-    ) {
+            int defaultRest) {
         verifyDefaultRest(defaultRest);
         this.restEndNotificationEnabled = restEndNotificationEnabled;
         this.likeNotificationEnabled = likeNotificationEnabled;

@@ -10,7 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserConsentRepository extends JpaRepository<UserConsent, UUID> {
 
-    @Query("""
+    @Query(
+            """
             select c from UserConsent c
             where c.userId = :userId
               and c.createdAt = (

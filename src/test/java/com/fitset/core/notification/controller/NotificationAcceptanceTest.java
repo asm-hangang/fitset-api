@@ -34,20 +34,19 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         UUID feedId = saveBenchFeed(owner);
 
         // when
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(actor)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(actor)))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].type").value("FEED_LIKE"))
                 .andExpect(jsonPath("$.items[0].actor.userId").value(actor.toString()))
                 .andExpect(jsonPath("$.items[0].actor.nickname").value("이주한"))
                 .andExpect(jsonPath("$.items[0].feedId").value(feedId.toString()))
-                .andExpect(jsonPath("$.items[0].workoutId").value(em.find(Feed.class, feedId).getWorkoutId().toString()))
+                .andExpect(jsonPath("$.items[0].workoutId")
+                        .value(em.find(Feed.class, feedId).getWorkoutId().toString()))
                 .andExpect(jsonPath("$.items[0].feedTitle").value(FeedFixture.BENCH_FEED_TITLE))
                 .andExpect(jsonPath("$.items[0].commentId").isEmpty())
                 .andExpect(jsonPath("$.items[0].read").value(false))
@@ -72,8 +71,7 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isCreated());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
                 .andExpect(jsonPath("$.items[0].commentContent").value("무게 많이 올랐네요"));
     }
@@ -89,7 +87,9 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(commenter));
         userProfileRepository.save(UserProfileFixture.profile(actor));
         UUID feedId = saveBenchFeed(owner);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT))
+                .getId();
 
         // when
         mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -97,8 +97,7 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].type").value("COMMENT_LIKE"))
                 .andExpect(jsonPath("$.items[0].commentId").value(commentId.toString()))
@@ -115,13 +114,11 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target));
 
         // when
-        mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(target)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(target)))
                 .andExpect(jsonPath("$.items[0].type").value("FOLLOW"))
                 .andExpect(jsonPath("$.items[0].actor.userId").value(me.toString()))
                 .andExpect(jsonPath("$.items[0].feedId").isEmpty());
@@ -136,13 +133,11 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         UUID feedId = saveBenchFeed(owner);
 
         // when
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
 
@@ -155,17 +150,17 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(owner));
         userProfileRepository.save(UserProfileFixture.profile(actor));
         UUID feedId = saveBenchFeed(owner);
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                .header(HttpHeaders.AUTHORIZATION, bearer(actor)));
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(actor)));
 
         // when
-        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", em.find(Feed.class, feedId).getWorkoutId())
+        mockMvc.perform(delete(
+                                "/api/v1/workouts/{workoutId}",
+                                em.find(Feed.class, feedId).getWorkoutId())
                         .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
 
@@ -178,22 +173,24 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(owner));
         userProfileRepository.save(UserProfileFixture.profile(actor));
         UUID feedId = saveBenchFeed(owner);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT)).getId();
-        notificationRepository.save(Notification.comment(
-                feedRepository.getById(feedId),
-                feedCommentRepository.getById(commentId)));
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT))
+                .getId();
+        notificationRepository.save(
+                Notification.comment(feedRepository.getById(feedId), feedCommentRepository.getById(commentId)));
         em.flush();
         em.clear();
 
         // when
-        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", em.find(Feed.class, feedId).getWorkoutId())
+        mockMvc.perform(delete(
+                                "/api/v1/workouts/{workoutId}",
+                                em.find(Feed.class, feedId).getWorkoutId())
                         .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(status().isNoContent());
         em.flush();
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
 
@@ -206,10 +203,11 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(owner));
         userProfileRepository.save(UserProfileFixture.profile(actor));
         UUID feedId = saveBenchFeed(owner);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT)).getId();
-        notificationRepository.save(Notification.comment(
-                feedRepository.getById(feedId),
-                feedCommentRepository.getById(commentId)));
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT))
+                .getId();
+        notificationRepository.save(
+                Notification.comment(feedRepository.getById(feedId), feedCommentRepository.getById(commentId)));
         em.flush();
         em.clear();
 
@@ -219,8 +217,7 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
 
@@ -232,7 +229,9 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(me));
         UUID actor = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(actor));
-        UUID notificationId = notificationRepository.save(Notification.follow(new Follow(actor, me))).getId();
+        UUID notificationId = notificationRepository
+                .save(Notification.follow(new Follow(actor, me)))
+                .getId();
         notificationRepository.save(Notification.follow(new Follow(actor, me)));
 
         // when
@@ -243,8 +242,7 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/notifications/unread-count")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/notifications/unread-count").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(1));
     }
@@ -270,11 +268,9 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         em.clear();
 
         // then
-        mockMvc.perform(get("/api/v1/notifications/unread-count")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/notifications/unread-count").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.count").value(0));
-        mockMvc.perform(get("/api/v1/notifications")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.items[0].read").value(true))
                 .andExpect(jsonPath("$.items[1].read").value(true));
     }

@@ -6,10 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-public record CreateBodyWeightHistoryRequest(
-        @NotNull BigDecimal weight,
-        @NotNull Instant measuredAt
-) {
+public record CreateBodyWeightHistoryRequest(@NotNull BigDecimal weight, @NotNull Instant measuredAt) {
 
     public BodyWeightHistory toBodyWeightHistory(UUID userId) {
         return new BodyWeightHistory(userId, weight, measuredAt);

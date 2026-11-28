@@ -24,7 +24,8 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("지웠으면 id 로도 찾지 못한다")
         void excludesDeletedById() {
-            UUID deleted = routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
+            UUID deleted =
+                    routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
             routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
 
             assertThat(routineRepository.findByIdAndDeletedAtIsNull(deleted)).isEmpty();
@@ -33,13 +34,17 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("내 루틴만 최근에 고친 순으로 준다")
         void returnsMineOrderByUpdatedDesc() {
-            UUID older = routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
-            UUID deleted = routineRepository.save(RoutineFixture.routine(me, "등 루틴")).getId();
-            UUID newer = routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
+            UUID older =
+                    routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
+            UUID deleted =
+                    routineRepository.save(RoutineFixture.routine(me, "등 루틴")).getId();
+            UUID newer =
+                    routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
             routineRepository.save(RoutineFixture.routine(UUID.randomUUID(), "남의 루틴"));
             routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
 
-            assertThat(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(me, PageRequest.of(0, 20)))
+            assertThat(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
+                            me, PageRequest.of(0, 20)))
                     .extracting(Routine::getId)
                     .containsExactly(newer, older);
         }
@@ -52,17 +57,20 @@ class RoutineRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("기준 시각에 바뀐 루틴은 빠지고 지운 루틴은 오래된 순으로 온다")
         void excludesBoundaryAndIncludesDeleted() {
-            UUID boundary = routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
+            UUID boundary =
+                    routineRepository.save(RoutineFixture.routine(me, "가슴 루틴")).getId();
             em.flush();
             em.clear();
             Instant since = routineRepository.findById(boundary).orElseThrow().getUpdatedAt();
-            UUID changed = routineRepository.save(RoutineFixture.routine(me, "등 루틴")).getId();
-            UUID deleted = routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
+            UUID changed =
+                    routineRepository.save(RoutineFixture.routine(me, "등 루틴")).getId();
+            UUID deleted =
+                    routineRepository.save(RoutineFixture.routine(me, "하체 루틴")).getId();
             routineRepository.save(RoutineFixture.routine(UUID.randomUUID(), "남의 루틴"));
             routineRepository.getByIdAndDeletedAtIsNull(deleted).delete();
 
             assertThat(routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                    me, since, PageRequest.of(0, 20)))
+                            me, since, PageRequest.of(0, 20)))
                     .extracting(Routine::getId)
                     .containsExactly(changed, deleted);
         }

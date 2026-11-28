@@ -32,9 +32,10 @@ public record ProfileSegments(List<ProfileSegment> values) {
     }
 
     public Map<Integer, Long> countByAgeGroup(LocalDate today) {
-        return values.stream().collect(groupingBy(
-                segment -> (today.getYear() - segment.birthYear()) / DECADE * DECADE,
-                TreeMap::new,
-                summingLong(ProfileSegment::userCount)));
+        return values.stream()
+                .collect(groupingBy(
+                        segment -> (today.getYear() - segment.birthYear()) / DECADE * DECADE,
+                        TreeMap::new,
+                        summingLong(ProfileSegment::userCount)));
     }
 }

@@ -55,14 +55,29 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("관리자 신고 서비스")
 class AdminReportServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) ReportRepository reportRepository;
-    @Mock AdminAccountRepository adminAccountRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedRemover feedRemover;
-    @Mock CommentRemover commentRemover;
-    @InjectMocks AdminReportService adminReportService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    ReportRepository reportRepository;
+
+    @Mock
+    AdminAccountRepository adminAccountRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedRemover feedRemover;
+
+    @Mock
+    CommentRemover commentRemover;
+
+    @InjectMocks
+    AdminReportService adminReportService;
 
     private final UUID reporter = UUID.randomUUID();
     private final UUID anotherReporter = UUID.randomUUID();
@@ -91,7 +106,8 @@ class AdminReportServiceTest {
         void returnsEmptyWhenNoReport() {
             reportsExist(ReportStatus.RESOLVED, List.of(), false);
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.RESOLVED, null, PageQuery.of(0, 20));
+            ReportListResponse response =
+                    adminReportService.getReports(ReportStatus.RESOLVED, null, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -105,7 +121,8 @@ class AdminReportServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(reporter)))
                     .willReturn(List.of(UserProfileFixture.profile(reporter, "신고자")));
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.RECEIVED, null, PageQuery.of(0, 20));
+            ReportListResponse response =
+                    adminReportService.getReports(ReportStatus.RECEIVED, null, PageQuery.of(0, 20));
 
             ReportListResponse.ReportResponse item = response.items().getFirst();
             assertThat(item.id()).isEqualTo(report.getId());
@@ -128,7 +145,8 @@ class AdminReportServiceTest {
             ReflectionTestUtils.setField(admin, "id", adminId);
             given(adminAccountRepository.findAllByIdIn(List.of(adminId))).willReturn(List.of(admin));
 
-            ReportListResponse response = adminReportService.getReports(ReportStatus.DISMISSED, null, PageQuery.of(0, 20));
+            ReportListResponse response =
+                    adminReportService.getReports(ReportStatus.DISMISSED, null, PageQuery.of(0, 20));
 
             ReportListResponse.ReportResponse item = response.items().getFirst();
             assertThat(item.handlerName()).isEqualTo(AdminAccountFixture.NAME);
@@ -176,7 +194,7 @@ class AdminReportServiceTest {
             given(reportRepository.findById(unknownId)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminReportService.updateReport(
-                    adminId, unknownId, new UpdateReportRequest(ReportStatus.RESOLVED, null)))
+                            adminId, unknownId, new UpdateReportRequest(ReportStatus.RESOLVED, null)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_NOT_FOUND);
@@ -211,7 +229,8 @@ class AdminReportServiceTest {
         @DisplayName("같은 대상의 접수 신고를 모두 같은 상태·처리자·메모로 바꾼다")
         void updatesAllReceivedReportsOfSameTarget() {
             Report report = receivedReport(reporter, ReportTargetType.USER);
-            Report sameTargetReport = ReportFixture.report(anotherReporter, ReportTargetType.USER, targetId, targetUser);
+            Report sameTargetReport =
+                    ReportFixture.report(anotherReporter, ReportTargetType.USER, targetId, targetUser);
             receivedReportsOfSameTarget(ReportTargetType.USER, List.of(report, sameTargetReport));
 
             adminReportService.updateReport(
@@ -300,7 +319,8 @@ class AdminReportServiceTest {
             // then
             ArgumentCaptor<Instant> before = ArgumentCaptor.forClass(Instant.class);
             verify(reportRepository).deleteAllByCreatedAtBefore(before.capture());
-            Instant oneYearAgo = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).minusYears(1).toInstant();
+            Instant oneYearAgo =
+                    ZonedDateTime.now(ZoneId.of("Asia/Seoul")).minusYears(1).toInstant();
             assertThat(Duration.between(before.getValue(), oneYearAgo).abs()).isLessThan(Duration.ofMinutes(1));
         }
     }

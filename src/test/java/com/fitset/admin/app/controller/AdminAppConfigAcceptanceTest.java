@@ -35,7 +35,8 @@ class AdminAppConfigAcceptanceTest extends AcceptanceTestSupport {
                   "iosStoreUrl": null,
                   "updateMessage": "새 기능을 쓰려면 업데이트가 필요해요.",
                   "consentVersion": "2026-10-23"
-                }""".formatted(androidMinVersion, iosMinVersion);
+                }"""
+                .formatted(androidMinVersion, iosMinVersion);
     }
 
     private ResultActions update(String bearer, String body) throws Exception {
@@ -58,8 +59,7 @@ class AdminAppConfigAcceptanceTest extends AcceptanceTestSupport {
         update(adminBearer(adminId), body("1.1.0", "1.0.0")).andExpect(status().isNoContent());
 
         assertThat(configRowCount()).isEqualTo(1);
-        mockMvc.perform(get("/api/v1/admin/app-config")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/app-config").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.androidMinVersion").value("1.1.0"));
     }
@@ -75,7 +75,6 @@ class AdminAppConfigAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("앱 사용자 토큰으로는 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithUserToken() throws Exception {
-        update(bearer(UUID.randomUUID()), body("1.2.0", "1.2.0"))
-                .andExpect(status().isUnauthorized());
+        update(bearer(UUID.randomUUID()), body("1.2.0", "1.2.0")).andExpect(status().isUnauthorized());
     }
 }

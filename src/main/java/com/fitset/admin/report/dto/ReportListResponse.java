@@ -17,10 +17,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record ReportListResponse(
-        List<ReportResponse> items,
-        boolean hasNext
-) {
+public record ReportListResponse(List<ReportResponse> items, boolean hasNext) {
 
     public record ReportResponse(
             UUID id,
@@ -38,18 +35,14 @@ public record ReportListResponse(
             Instant createdAt,
             @Nullable Instant handledAt,
             @Nullable String handlerName,
-            @Nullable String handleMemo
-    ) {
-    }
+            @Nullable String handleMemo) {}
 
     public static ReportListResponse of(
-            Slice<Report> reports,
-            List<UserProfile> reporterProfiles,
-            List<AdminAccount> handlers
-    ) {
+            Slice<Report> reports, List<UserProfile> reporterProfiles, List<AdminAccount> handlers) {
         Map<UUID, UserProfile> profileByUserId =
                 reporterProfiles.stream().collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, String> handlerNameById = handlers.stream().collect(toMap(AdminAccount::getId, AdminAccount::getName));
+        Map<UUID, String> handlerNameById =
+                handlers.stream().collect(toMap(AdminAccount::getId, AdminAccount::getName));
 
         return new ReportListResponse(
                 reports.getContent().stream()
@@ -62,7 +55,9 @@ public record ReportListResponse(
     }
 
     private static @Nullable String nicknameOf(Map<UUID, UserProfile> profileByUserId, UUID userId) {
-        return Optional.ofNullable(profileByUserId.get(userId)).map(profile -> profile.getNickname().getValue()).orElse(null);
+        return Optional.ofNullable(profileByUserId.get(userId))
+                .map(profile -> profile.getNickname().getValue())
+                .orElse(null);
     }
 
     private static @Nullable String handlerNameOf(Map<UUID, String> handlerNameById, @Nullable UUID handledBy) {
@@ -70,10 +65,7 @@ public record ReportListResponse(
     }
 
     private static ReportResponse toReport(
-            Report report,
-            @Nullable String reporterNickname,
-            @Nullable String handlerName
-    ) {
+            Report report, @Nullable String reporterNickname, @Nullable String handlerName) {
         return new ReportResponse(
                 report.getId(),
                 report.getReporterId(),

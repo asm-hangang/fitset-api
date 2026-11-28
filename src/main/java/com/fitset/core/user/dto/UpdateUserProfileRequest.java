@@ -17,8 +17,7 @@ public record UpdateUserProfileRequest(
         @NotNull LocalDate birthDate,
         @NotNull BigDecimal height,
         @NotNull WorkoutGoal workoutGoal,
-        @NotNull Level level
-) {
+        @NotNull Level level) {
 
     public Nickname toNickname() {
         return new Nickname(nickname);

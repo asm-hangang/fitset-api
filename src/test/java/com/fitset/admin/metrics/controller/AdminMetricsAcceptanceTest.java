@@ -40,7 +40,8 @@ class AdminMetricsAcceptanceTest extends AcceptanceTestSupport {
     void getWorkoutMetrics() throws Exception {
         // given
         Instant startedAt = Instant.now().minus(3, ChronoUnit.HOURS);
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(member, null, bench.getId(), startedAt, startedAt.plus(2, ChronoUnit.HOURS)));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                member, null, bench.getId(), startedAt, startedAt.plus(2, ChronoUnit.HOURS)));
 
         // when & then
         mockMvc.perform(get("/api/v1/admin/metrics/workouts")
@@ -63,11 +64,11 @@ class AdminMetricsAcceptanceTest extends AcceptanceTestSupport {
     void getUserMetrics() throws Exception {
         // given
         Instant startedAt = Instant.now().minus(3, ChronoUnit.HOURS);
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(member, null, bench.getId(), startedAt, startedAt.plus(2, ChronoUnit.HOURS)));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                member, null, bench.getId(), startedAt, startedAt.plus(2, ChronoUnit.HOURS)));
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/metrics/users")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/metrics/users").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.daily.length()").value(30))
                 .andExpect(jsonPath("$.totalUserCount").value(1))
@@ -89,8 +90,7 @@ class AdminMetricsAcceptanceTest extends AcceptanceTestSupport {
         feedLikeRepository.save(new FeedLike(feedId, fan));
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/metrics/social")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/metrics/social").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.current.feedCount").value(1))
                 .andExpect(jsonPath("$.current.likeCount").value(1))

@@ -39,24 +39,44 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     }
 
     private static ParameterDescriptorWithType scope() {
-        return parameterWithName("scope").description("순위를 매길 범위 (ALL · FOLLOWING). FOLLOWING 은 나와 내가 팔로우한 사람. 기본 ALL").optional();
+        return parameterWithName("scope")
+                .description("순위를 매길 범위 (ALL · FOLLOWING). FOLLOWING 은 나와 내가 팔로우한 사람. 기본 ALL")
+                .optional();
     }
 
     private static ParameterDescriptorWithType page() {
-        return parameterWithName("page").type(SimpleType.INTEGER).description("0 부터 시작하는 페이지 번호. 기본 0").optional();
+        return parameterWithName("page")
+                .type(SimpleType.INTEGER)
+                .description("0 부터 시작하는 페이지 번호. 기본 0")
+                .optional();
     }
 
     private static ParameterDescriptorWithType limit() {
-        return parameterWithName("limit").type(SimpleType.INTEGER).description("페이지당 개수 (1~100). 기본 20").optional();
+        return parameterWithName("limit")
+                .type(SimpleType.INTEGER)
+                .description("페이지당 개수 (1~100). 기본 20")
+                .optional();
     }
 
     @Test
     @DisplayName("기간별 운동 볼륨 랭킹 조회")
     void getWorkoutVolumeRanking() throws Exception {
-        given(rankingService.getWorkoutVolumeRanking(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20)))
-                .willReturn(new WorkoutVolumeRankingResponse(List.of(
-                        new WorkoutVolumeRankingResponse.UserResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", new BigDecimal("32400.00")),
-                        new WorkoutVolumeRankingResponse.UserResponse(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", new BigDecimal("18750.50"))),
+        given(rankingService.getWorkoutVolumeRanking(
+                        LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20)))
+                .willReturn(new WorkoutVolumeRankingResponse(
+                        List.of(
+                                new WorkoutVolumeRankingResponse.UserResponse(
+                                        1,
+                                        OTHER_USER_ID,
+                                        "헬스왕",
+                                        "https://k.kakaocdn.net/dn/profile/other.jpg",
+                                        new BigDecimal("32400.00")),
+                                new WorkoutVolumeRankingResponse.UserResponse(
+                                        2,
+                                        LOGIN_USER_ID,
+                                        "핏셋러",
+                                        "https://k.kakaocdn.net/dn/profile/me.jpg",
+                                        new BigDecimal("18750.50"))),
                         true));
 
         mockMvc.perform(get("/api/v1/rankings/workout-volume")
@@ -66,23 +86,36 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
                         .param("page", "0")
                         .param("limit", "20"))
                 .andExpect(status().isOk())
-                .andDo(document("ranking-workout-volume", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("기간별 운동 볼륨 랭킹 조회")
-                        .description("""
+                .andDo(document(
+                        "ranking-workout-volume",
+                        ResourceSnippetParameters.builder()
+                                .tag(TAG)
+                                .summary("기간별 운동 볼륨 랭킹 조회")
+                                .description(
+                                        """
                                 기간 총 볼륨(weight × reps 합)으로 줄 세워 돌려준다. scope=FOLLOWING 이면 나와 내가 팔로우한 사람만 센다. 기간은 KST 기준 이번 주(월요일 시작)·이번 달이다.
                                 중량·횟수를 기록한 세트만 센다 — 맨몸·시간 종목만 한 사용자는 볼륨이 쌓이지 않아 순위에 오르지 않는다.
                                 동점은 묶지 않고 순번을 준다. 정렬은 볼륨 내림차순, 같으면 userId 오름차순으로 고정한다.""")
-                        .queryParameters(period(), scope(), page(), limit())
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("순위 목록"),
-                                fieldWithPath("items[].rank").type(NUMBER).description("순위 (1 부터, 동점도 순번)"),
-                                fieldWithPath("items[].userId").type(STRING).description("사용자 ID"),
-                                fieldWithPath("items[].nickname").type(STRING).description("닉네임"),
-                                fieldWithPath("items[].profileImageUrl").type(STRING).description("프로필 사진 URL"),
-                                fieldWithPath("items[].volume").type(NUMBER).description("기간 총 볼륨(kg), 소수 둘째 자리"),
-                                fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
-                        .build()));
+                                .queryParameters(period(), scope(), page(), limit())
+                                .responseFields(
+                                        fieldWithPath("items").type(ARRAY).description("순위 목록"),
+                                        fieldWithPath("items[].rank")
+                                                .type(NUMBER)
+                                                .description("순위 (1 부터, 동점도 순번)"),
+                                        fieldWithPath("items[].userId")
+                                                .type(STRING)
+                                                .description("사용자 ID"),
+                                        fieldWithPath("items[].nickname")
+                                                .type(STRING)
+                                                .description("닉네임"),
+                                        fieldWithPath("items[].profileImageUrl")
+                                                .type(STRING)
+                                                .description("프로필 사진 URL"),
+                                        fieldWithPath("items[].volume")
+                                                .type(NUMBER)
+                                                .description("기간 총 볼륨(kg), 소수 둘째 자리"),
+                                        fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
+                                .build()));
     }
 
     @Test
@@ -96,27 +129,41 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
                         .param("period", "WEEKLY")
                         .param("scope", "ALL"))
                 .andExpect(status().isOk())
-                .andDo(document("ranking-workout-volume-me", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("기간별 운동 볼륨 내 순위 조회")
-                        .description("""
+                .andDo(document(
+                        "ranking-workout-volume-me",
+                        ResourceSnippetParameters.builder()
+                                .tag(TAG)
+                                .summary("기간별 운동 볼륨 내 순위 조회")
+                                .description(
+                                        """
                                 같은 기간·같은 기준으로 본인 순위만 돌려준다. 목록과 함께 그리라고 나눠 둔 것이라 페이지를 넘겨도 다시 부르지 않아도 된다.
                                 기간 안에 중량 기록이 없으면 순위가 없으므로 rank 는 null, volume 은 0 이다.""")
-                        .queryParameters(period(), scope())
-                        .responseFields(
-                                fieldWithPath("rank").type(NUMBER).description("내 순위. 기간 안에 중량 기록이 없으면 null").optional(),
-                                fieldWithPath("volume").type(NUMBER).description("내 기간 총 볼륨(kg), 소수 둘째 자리. 기록이 없으면 0"),
-                                fieldWithPath("participantCount").type(NUMBER).description("순위에 오른 사람 수 (같은 기간·범위에서 중량 기록이 있는 사용자 수)"))
-                        .build()));
+                                .queryParameters(period(), scope())
+                                .responseFields(
+                                        fieldWithPath("rank")
+                                                .type(NUMBER)
+                                                .description("내 순위. 기간 안에 중량 기록이 없으면 null")
+                                                .optional(),
+                                        fieldWithPath("volume")
+                                                .type(NUMBER)
+                                                .description("내 기간 총 볼륨(kg), 소수 둘째 자리. 기록이 없으면 0"),
+                                        fieldWithPath("participantCount")
+                                                .type(NUMBER)
+                                                .description("순위에 오른 사람 수 (같은 기간·범위에서 중량 기록이 있는 사용자 수)"))
+                                .build()));
     }
 
     @Test
     @DisplayName("기간별 운동 시간 랭킹 조회")
     void getWorkoutDurationRanking() throws Exception {
-        given(rankingService.getWorkoutDurationRanking(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, PageQuery.of(0, 20)))
-                .willReturn(new WorkoutDurationRankingResponse(List.of(
-                        new WorkoutDurationRankingResponse.UserResponse(1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
-                        new WorkoutDurationRankingResponse.UserResponse(2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),
+        given(rankingService.getWorkoutDurationRanking(
+                        LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, PageQuery.of(0, 20)))
+                .willReturn(new WorkoutDurationRankingResponse(
+                        List.of(
+                                new WorkoutDurationRankingResponse.UserResponse(
+                                        1, OTHER_USER_ID, "헬스왕", "https://k.kakaocdn.net/dn/profile/other.jpg", 54000),
+                                new WorkoutDurationRankingResponse.UserResponse(
+                                        2, LOGIN_USER_ID, "핏셋러", "https://k.kakaocdn.net/dn/profile/me.jpg", 43200)),
                         false));
 
         mockMvc.perform(get("/api/v1/rankings/workout-duration")
@@ -126,23 +173,36 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
                         .param("page", "0")
                         .param("limit", "20"))
                 .andExpect(status().isOk())
-                .andDo(document("ranking-workout-duration", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("기간별 운동 시간 랭킹 조회")
-                        .description("""
+                .andDo(document(
+                        "ranking-workout-duration",
+                        ResourceSnippetParameters.builder()
+                                .tag(TAG)
+                                .summary("기간별 운동 시간 랭킹 조회")
+                                .description(
+                                        """
                                 기간 동안 실제 운동 시간(activeDuration 합, 초)으로 줄 세워 돌려준다. 기간은 KST 기준 이번 주(월요일 시작)·이번 달이다.
                                 scope=FOLLOWING 이면 나와 내가 팔로우한 사람만 센다.
                                 동점은 묶지 않고 순번을 준다. 정렬은 운동 시간 내림차순, 같으면 userId 오름차순으로 고정한다.""")
-                        .queryParameters(period(), scope(), page(), limit())
-                        .responseFields(
-                                fieldWithPath("items").type(ARRAY).description("순위 목록"),
-                                fieldWithPath("items[].rank").type(NUMBER).description("순위 (1 부터, 동점도 순번)"),
-                                fieldWithPath("items[].userId").type(STRING).description("사용자 ID"),
-                                fieldWithPath("items[].nickname").type(STRING).description("닉네임"),
-                                fieldWithPath("items[].profileImageUrl").type(STRING).description("프로필 사진 URL"),
-                                fieldWithPath("items[].duration").type(NUMBER).description("기간 실제 운동 시간 합(초)"),
-                                fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
-                        .build()));
+                                .queryParameters(period(), scope(), page(), limit())
+                                .responseFields(
+                                        fieldWithPath("items").type(ARRAY).description("순위 목록"),
+                                        fieldWithPath("items[].rank")
+                                                .type(NUMBER)
+                                                .description("순위 (1 부터, 동점도 순번)"),
+                                        fieldWithPath("items[].userId")
+                                                .type(STRING)
+                                                .description("사용자 ID"),
+                                        fieldWithPath("items[].nickname")
+                                                .type(STRING)
+                                                .description("닉네임"),
+                                        fieldWithPath("items[].profileImageUrl")
+                                                .type(STRING)
+                                                .description("프로필 사진 URL"),
+                                        fieldWithPath("items[].duration")
+                                                .type(NUMBER)
+                                                .description("기간 실제 운동 시간 합(초)"),
+                                        fieldWithPath("hasNext").type(BOOLEAN).description("다음 페이지 존재 여부"))
+                                .build()));
     }
 
     @Test
@@ -156,15 +216,24 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
                         .param("period", "MONTHLY")
                         .param("scope", "FOLLOWING"))
                 .andExpect(status().isOk())
-                .andDo(document("ranking-workout-duration-me", ResourceSnippetParameters.builder()
-                        .tag(TAG)
-                        .summary("기간별 운동 시간 내 순위 조회")
-                        .description("같은 기간·범위로 본인 순위만 돌려준다. 기간 안에 운동 기록이 없으면 rank 는 null, duration 은 0 이다.")
-                        .queryParameters(period(), scope())
-                        .responseFields(
-                                fieldWithPath("rank").type(NUMBER).description("내 순위. 기간 안에 운동 기록이 없으면 null").optional(),
-                                fieldWithPath("duration").type(NUMBER).description("내 기간 실제 운동 시간 합(초). 기록이 없으면 0"),
-                                fieldWithPath("participantCount").type(NUMBER).description("순위에 오른 사람 수 (같은 기간·범위에서 운동 기록이 있는 사용자 수)"))
-                        .build()));
+                .andDo(document(
+                        "ranking-workout-duration-me",
+                        ResourceSnippetParameters.builder()
+                                .tag(TAG)
+                                .summary("기간별 운동 시간 내 순위 조회")
+                                .description("같은 기간·범위로 본인 순위만 돌려준다. 기간 안에 운동 기록이 없으면 rank 는 null, duration 은 0 이다.")
+                                .queryParameters(period(), scope())
+                                .responseFields(
+                                        fieldWithPath("rank")
+                                                .type(NUMBER)
+                                                .description("내 순위. 기간 안에 운동 기록이 없으면 null")
+                                                .optional(),
+                                        fieldWithPath("duration")
+                                                .type(NUMBER)
+                                                .description("내 기간 실제 운동 시간 합(초). 기록이 없으면 0"),
+                                        fieldWithPath("participantCount")
+                                                .type(NUMBER)
+                                                .description("순위에 오른 사람 수 (같은 기간·범위에서 운동 기록이 있는 사용자 수)"))
+                                .build()));
     }
 }

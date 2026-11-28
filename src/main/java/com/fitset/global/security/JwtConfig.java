@@ -7,5 +7,4 @@ import org.springframework.context.annotation.Import;
 @EnableConfigurationProperties(TokenProperties.class)
 @Import({RsaKeyProvider.class, JwtProvider.class, RefreshTokenGenerator.class, JwtAuthenticationFilter.class})
 @Configuration(proxyBeanMethods = false)
-public class JwtConfig {
-}
+public class JwtConfig {}

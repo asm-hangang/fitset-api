@@ -37,19 +37,22 @@ class AuthRequestTest {
         @DisplayName("동의가 없어도 계약은 통과한다")
         void passesWithoutConsent() {
             // 처음 보는 계정이면 동의가 있어야 한다는 규칙은 비즈니스 계층이 본다
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, null))).isEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, null)))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("공급자가 비면 거른다")
         void rejectsBlankProvider() {
-            assertThat(VALIDATOR.validate(new LoginRequest(" ", "social-token", null, null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest(" ", "social-token", null, null)))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("공급자 토큰이 비면 거른다")
         void rejectsBlankProviderToken() {
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", " ", null, null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", " ", null, null)))
+                    .isNotEmpty();
         }
 
         @Test
@@ -57,7 +60,8 @@ class AuthRequestTest {
         void rejectsMissingConsentItem() {
             ConsentRequest consent = new ConsentRequest(ConsentFixture.VERSION, true, null, true, true);
 
-            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, consent))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new LoginRequest("kakao", "social-token", null, consent)))
+                    .isNotEmpty();
         }
     }
 
@@ -75,13 +79,15 @@ class AuthRequestTest {
         @DisplayName("거부한 항목이 있어도 계약은 통과한다")
         void passesWithDeclinedItem() {
             // 필수 항목을 거부할 수 없다는 규칙은 비즈니스 계층이 본다
-            assertThat(VALIDATOR.validate(ConsentFixture.withoutSensitiveHealth())).isEmpty();
+            assertThat(VALIDATOR.validate(ConsentFixture.withoutSensitiveHealth()))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("버전이 비면 거른다")
         void rejectsBlankVersion() {
-            assertThat(VALIDATOR.validate(new ConsentRequest(" ", true, true, true, true))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new ConsentRequest(" ", true, true, true, true)))
+                    .isNotEmpty();
         }
 
         @Test
@@ -99,7 +105,8 @@ class AuthRequestTest {
         @Test
         @DisplayName("유효하면 통과한다")
         void passesWhenValid() {
-            assertThat(VALIDATOR.validate(new TokenRefreshRequest("refresh-opaque"))).isEmpty();
+            assertThat(VALIDATOR.validate(new TokenRefreshRequest("refresh-opaque")))
+                    .isEmpty();
         }
 
         @Test

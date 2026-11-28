@@ -59,7 +59,8 @@ class AppConfigTest {
         @Test
         @DisplayName("스토어 링크가 500자를 넘으면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenStoreLinkOverFiveHundred() {
-            assertThatThrownBy(() -> AppConfig.initial().update("1.2.0", "1.2.0", "a".repeat(501), null, "업데이트해 주세요", CONSENT_VERSION))
+            assertThatThrownBy(() -> AppConfig.initial()
+                            .update("1.2.0", "1.2.0", "a".repeat(501), null, "업데이트해 주세요", CONSENT_VERSION))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -68,7 +69,8 @@ class AppConfigTest {
         @Test
         @DisplayName("iOS 스토어 링크가 500자를 넘으면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenIosStoreLinkOverFiveHundred() {
-            assertThatThrownBy(() -> AppConfig.initial().update("1.2.0", "1.2.0", null, "a".repeat(501), "업데이트해 주세요", CONSENT_VERSION))
+            assertThatThrownBy(() -> AppConfig.initial()
+                            .update("1.2.0", "1.2.0", null, "a".repeat(501), "업데이트해 주세요", CONSENT_VERSION))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -77,7 +79,8 @@ class AppConfigTest {
         @Test
         @DisplayName("스토어 링크가 500자면 바뀐다")
         void updatesWhenStoreLinkFiveHundred() {
-            assertThatCode(() -> AppConfig.initial().update("1.2.0", "1.2.0", "a".repeat(500), "a".repeat(500), "업데이트해 주세요", CONSENT_VERSION))
+            assertThatCode(() -> AppConfig.initial()
+                            .update("1.2.0", "1.2.0", "a".repeat(500), "a".repeat(500), "업데이트해 주세요", CONSENT_VERSION))
                     .doesNotThrowAnyException();
         }
 
@@ -101,7 +104,8 @@ class AppConfigTest {
         @Test
         @DisplayName("현재 버전이면 받는다")
         void passesWhenCurrentVersion() {
-            assertThatCode(() -> AppConfig.initial().verifyCurrentConsentVersion(CONSENT_VERSION)).doesNotThrowAnyException();
+            assertThatCode(() -> AppConfig.initial().verifyCurrentConsentVersion(CONSENT_VERSION))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -119,7 +123,8 @@ class AppConfigTest {
             AppConfig config = AppConfig.initial();
             config.update("1.2.0", "1.2.0", null, null, "업데이트해 주세요", "2026-11-01");
 
-            assertThatCode(() -> config.verifyCurrentConsentVersion("2026-11-01")).doesNotThrowAnyException();
+            assertThatCode(() -> config.verifyCurrentConsentVersion("2026-11-01"))
+                    .doesNotThrowAnyException();
         }
 
         @Test

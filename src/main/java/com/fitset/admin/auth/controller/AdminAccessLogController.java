@@ -26,8 +26,7 @@ public class AdminAccessLogController {
             @RequestParam LocalDate from,
             @RequestParam LocalDate to,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int limit
-    ) {
+            @RequestParam(defaultValue = "50") int limit) {
         return adminAccessLogService.getAccessLogs(adminId, from, to, PageQuery.of(page, limit));
     }
 }

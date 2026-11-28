@@ -4,10 +4,7 @@ import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
 import org.springframework.data.domain.PageRequest;
 
-public record PageQuery(
-        int page,
-        int limit
-) {
+public record PageQuery(int page, int limit) {
 
     private static final int MIN_PAGE = 0;
     private static final int MIN_LIMIT = 1;

@@ -54,8 +54,7 @@ public class MemberService {
         long followingCount = followRepository.countByFollowerId(userId);
         boolean followedByMe = followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId);
 
-        return SocialProfileResponse.of(
-                profile, workoutStartedAts.size(), weeklyStreak, followingCount, followedByMe);
+        return SocialProfileResponse.of(profile, workoutStartedAts.size(), weeklyStreak, followingCount, followedByMe);
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +63,8 @@ public class MemberService {
         Slice<UserProfile> profiles = userProfileRepository.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, pageQuery.toPageRequest());
 
-        List<UUID> userIds = profiles.getContent().stream().map(UserProfile::getUserId).toList();
+        List<UUID> userIds =
+                profiles.getContent().stream().map(UserProfile::getUserId).toList();
         List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, userIds);
 
         return UserListResponse.of(profiles.getContent(), followedUserIds, profiles.hasNext());
@@ -78,7 +78,8 @@ public class MemberService {
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());
 
-        Slice<UserProfile> profiles = userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
+        Slice<UserProfile> profiles =
+                userProfileRepository.findRecommendedPage(excludedUserIds, pageQuery.toPageRequest());
 
         return UserListResponse.of(profiles.getContent(), List.of(), profiles.hasNext());
     }
@@ -90,7 +91,8 @@ public class MemberService {
                         feedLikeRepository.findFeedIdsLikedBy(userId).stream()
                                 .map(feedId -> new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1)),
                         feedCommentRepository.countAllByUserIdGroupByFeedId(userId).stream()
-                                .map(count -> new FeedReactionChangedEvent(count.feedId(), FeedReaction.COMMENT, -count.count())))
+                                .map(count -> new FeedReactionChangedEvent(
+                                        count.feedId(), FeedReaction.COMMENT, -count.count())))
                 .toList();
 
         feedCommentLikeRepository.deleteAllInvolvingUser(userId);

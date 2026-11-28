@@ -51,14 +51,29 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("댓글 서비스")
 class CommentServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock CommentRemover commentRemover;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock BlockRepository blockRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks CommentService commentService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedRepository feedRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
+    @Mock
+    CommentRemover commentRemover;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    BlockRepository blockRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    CommentService commentService;
 
     private final UUID feedId = UUID.randomUUID();
     private final UUID commentId = UUID.randomUUID();
@@ -97,17 +112,24 @@ class CommentServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(commenter)));
             given(feedCommentLikeRepository.countAllByFeedId(feedId))
                     .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(liked.getId(), 2))));
-            given(feedCommentLikeRepository.findCommentIdsLikedBy(feedId, viewer)).willReturn(List.of(liked.getId()));
+            given(feedCommentLikeRepository.findCommentIdsLikedBy(feedId, viewer))
+                    .willReturn(List.of(liked.getId()));
 
             // when
             CommentListResponse response = commentService.getComments(viewer, feedId);
 
             // then
-            assertThat(response.items()).extracting(CommentListResponse.CommentResponse::id)
+            assertThat(response.items())
+                    .extracting(CommentListResponse.CommentResponse::id)
                     .containsExactly(liked.getId(), plain.getId());
-            assertThat(response.items()).extracting(CommentListResponse.CommentResponse::likeCount).containsExactly(2L, 0L);
-            assertThat(response.items()).extracting(CommentListResponse.CommentResponse::likedByMe).containsExactly(true, false);
-            assertThat(response.items().getFirst().author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(commenter));
+            assertThat(response.items())
+                    .extracting(CommentListResponse.CommentResponse::likeCount)
+                    .containsExactly(2L, 0L);
+            assertThat(response.items())
+                    .extracting(CommentListResponse.CommentResponse::likedByMe)
+                    .containsExactly(true, false);
+            assertThat(response.items().getFirst().author().nickname())
+                    .isEqualTo(UserProfileFixture.nicknameOf(commenter));
         }
 
         @Test
@@ -124,7 +146,8 @@ class CommentServiceTest {
 
             // then
             assertThat(response.items()).isEmpty();
-            verify(feedCommentRepository).findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of(blockedUser));
+            verify(feedCommentRepository)
+                    .findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of(blockedUser));
         }
 
         @Test
@@ -219,7 +242,8 @@ class CommentServiceTest {
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository).verifyMyProfileExists(writer);
+                    .given(userProfileRepository)
+                    .verifyMyProfileExists(writer);
 
             assertThatThrownBy(() -> commentService.createComment(writer, feedId, FeedFixture.commentRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -355,7 +379,8 @@ class CommentServiceTest {
         void savesLikeAndPublishesEventOnFirstLike() {
             // given
             FeedComment comment = commentExists();
-            given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker)).willReturn(false);
+            given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker))
+                    .willReturn(false);
 
             // when
             commentService.likeComment(liker, feedId, commentId);
@@ -374,7 +399,8 @@ class CommentServiceTest {
         void doesNotSaveNorPublishWhenAlreadyLiked() {
             // given
             commentExists();
-            given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker)).willReturn(true);
+            given(feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, liker))
+                    .willReturn(true);
 
             // when
             commentService.likeComment(liker, feedId, commentId);
@@ -388,7 +414,8 @@ class CommentServiceTest {
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository).verifyMyProfileExists(liker);
+                    .given(userProfileRepository)
+                    .verifyMyProfileExists(liker);
 
             assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
                     .isInstanceOf(FitsetErrorResponseException.class)

@@ -25,12 +25,23 @@ import org.springframework.context.ApplicationEventPublisher;
 @DisplayName("피드 리무버")
 class FeedRemoverTest {
 
-    @Mock FeedRepository feedRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks FeedRemover feedRemover;
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    FeedRemover feedRemover;
 
     @Nested
     @DisplayName("피드를 지울 때")
@@ -44,7 +55,11 @@ class FeedRemoverTest {
             feedRemover.remove(feed);
 
             InOrder order = inOrder(
-                    eventPublisher, feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+                    eventPublisher,
+                    feedCommentLikeRepository,
+                    feedCommentRepository,
+                    feedLikeRepository,
+                    feedRepository);
             order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
             order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
             order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());

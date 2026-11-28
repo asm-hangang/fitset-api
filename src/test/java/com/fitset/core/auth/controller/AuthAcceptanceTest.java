@@ -44,19 +44,25 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
     }
 
     private String login() throws Exception {
-        return mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        return mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
     }
 
     @Test
     @DisplayName("최초 소셜 로그인이면 200과 토큰 및 사용자 요약을 응답하고 isNewUser 가 true 다")
     void loginFirstTime() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
@@ -92,8 +98,8 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
         em.flush();
         em.clear();
         assertThat(em.createQuery("select c from UserConsent c where c.userId = :userId", UserConsent.class)
-                .setParameter("userId", userId)
-                .getResultList())
+                        .setParameter("userId", userId)
+                        .getResultList())
                 .extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
                 .containsExactlyInAnyOrder(
                         tuple(ConsentType.AGE_OVER_14, true, "2026-10-23"),
@@ -109,9 +115,11 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
         login();
 
         // when & then
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isNewUser").value(false))
@@ -132,14 +140,18 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("처음 보는 계정이 동의 없이 오면 403 CONSENT_REQUIRED 를 응답하고 계정을 만들지 않는다")
     void loginNewAccountWithoutConsent() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token"}"""))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
 
-        assertThat(em.createQuery("select count(u) from SocialUser u", Long.class).getSingleResult()).isZero();
+        assertThat(em.createQuery("select count(u) from SocialUser u", Long.class)
+                        .getSingleResult())
+                .isZero();
     }
 
     @Test
@@ -147,14 +159,17 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
     void loginWithOutdatedConsent() throws Exception {
         // given
         UUID userId = UUID.fromString(JsonPath.read(login(), "$.user.id"));
-        em.createQuery("delete from UserConsent c where c.userId = :userId").setParameter("userId", userId)
+        em.createQuery("delete from UserConsent c where c.userId = :userId")
+                .setParameter("userId", userId)
                 .executeUpdate();
         userConsentRepository.saveAll(ConsentFixture.consents(userId, ConsentFixture.allAgreed("2026-01-01")));
 
         // when & then
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.consentRequired").value(true));
@@ -163,9 +178,11 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("프로필이 없으면 로그인 응답의 hasProfile 이 false 다")
     void loginWithoutProfile() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                 .andExpect(jsonPath("$.hasProfile").value(false));
     }
@@ -178,9 +195,11 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(userId));
 
         // when & then
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                 .andExpect(jsonPath("$.isNewUser").value(false))
                 .andExpect(jsonPath("$.hasProfile").value(true));
@@ -193,9 +212,11 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
         login();
 
         // when & then
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"provider":"kakao","providerToken":"social-token","consent":{"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}}"""))
                 .andExpect(jsonPath("$.isNewUser").value(false))
                 .andExpect(jsonPath("$.hasProfile").value(false));
@@ -223,8 +244,7 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
         String accessToken = JsonPath.read(login(), "$.accessToken");
 
         // when & then
-        mockMvc.perform(post("/api/v1/auth/logout")
-                        .header("Authorization", "Bearer " + accessToken))
+        mockMvc.perform(post("/api/v1/auth/logout").header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isNoContent());
     }
 
@@ -240,21 +260,20 @@ class AuthAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // when
-        mockMvc.perform(post("/api/v1/auth/logout")
-                        .header("Authorization", "Bearer " + accessToken))
+        mockMvc.perform(post("/api/v1/auth/logout").header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isNoContent());
 
         // then
         em.flush();
         em.clear();
-        assertThat(em.createQuery("select count(p) from PushToken p", Long.class).getSingleResult())
+        assertThat(em.createQuery("select count(p) from PushToken p", Long.class)
+                        .getSingleResult())
                 .isZero();
     }
 
     @Test
     @DisplayName("토큰이 없으면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithoutToken() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/logout"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/auth/logout")).andExpect(status().isUnauthorized());
     }
 }

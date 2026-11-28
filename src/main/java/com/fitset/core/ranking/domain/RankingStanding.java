@@ -5,11 +5,7 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
-public record RankingStanding(
-        @Nullable Long score,
-        int rank,
-        int participantCount
-) {
+public record RankingStanding(@Nullable Long score, int rank, int participantCount) {
 
     public static RankingStanding ranked(long score, int rank, int participantCount) {
         return new RankingStanding(score, rank, participantCount);

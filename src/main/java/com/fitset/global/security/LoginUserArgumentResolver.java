@@ -26,10 +26,9 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
             MethodParameter parameter,
             @Nullable ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
-            @Nullable WebDataBinderFactory binderFactory
-    ) {
-        Object userId = webRequest.getAttribute(
-                JwtAuthenticationFilter.USER_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+            @Nullable WebDataBinderFactory binderFactory) {
+        Object userId =
+                webRequest.getAttribute(JwtAuthenticationFilter.USER_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
         if (userId == null) {
             throw new FitsetClientErrorException(ClientErrorCode.UNAUTHORIZED);
         }

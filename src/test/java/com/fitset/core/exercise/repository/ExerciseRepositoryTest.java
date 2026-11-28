@@ -31,7 +31,8 @@ class ExerciseRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("모두 있으면 예외 없이 지나간다")
         void passesWhenAllExist() {
-            assertThatCode(() -> exerciseRepository.verifyAllExistByIdIn(Set.of(bench.getId()))).doesNotThrowAnyException();
+            assertThatCode(() -> exerciseRepository.verifyAllExistByIdIn(Set.of(bench.getId())))
+                    .doesNotThrowAnyException();
         }
 
         @Test

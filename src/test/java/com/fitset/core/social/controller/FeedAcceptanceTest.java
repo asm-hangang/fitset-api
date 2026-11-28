@@ -49,10 +49,12 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID userId = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(userId, "헬창러"));
         UUID feedId = saveBenchFeed(userId);
-        String workoutId = JsonPath.read(mockMvc.perform(get("/api/v1/feeds")
-                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        String workoutId = JsonPath.read(
+                mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                         .andExpect(jsonPath("$.items[0].id").value(feedId.toString()))
-                        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8),
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8),
                 "$.items[0].workoutId");
 
         // when & then
@@ -94,8 +96,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.exercises[0].sets.length()").value(2))
                 .andExpect(jsonPath("$.feedId").value(feedId.toString()))
                 .andExpect(jsonPath("$.feed").doesNotExist());
-        mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
+        mockMvc.perform(get("/api/v1/feeds/{feedId}", feedId).header(HttpHeaders.AUTHORIZATION, bearer(commenter)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(feedId.toString()))
                 .andExpect(jsonPath("$.workoutId").value(workoutIdOf(feedId).toString()))
@@ -119,7 +120,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID viewer = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(author));
         userProfileRepository.save(UserProfileFixture.profile(viewer));
-        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(author, "70.0", "2026-07-01T00:00:00Z"));
+        bodyWeightHistoryRepository.save(
+                BodyWeightHistoryFixture.bodyWeightHistory(author, "70.0", "2026-07-01T00:00:00Z"));
         UUID feedId = saveBenchFeed(author);
 
         // when & then
@@ -144,7 +146,8 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {
                                   "startedAt": "2026-07-03T09:00:00Z",
                                   "endedAt": "2026-07-03T10:05:00Z",
@@ -152,12 +155,12 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                                   "exercises": [
                                     { "exerciseId": "%s", "sets": [ { "weight": 80, "reps": 5 } ] }
                                   ]
-                                }""".formatted(bench.getId())))
+                                }"""
+                                        .formatted(bench.getId())))
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/feeds")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].activeDuration").value(1800))
                 .andExpect(jsonPath("$.items[0].setCount").value(1))
@@ -180,8 +183,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/feeds")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(0));
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -248,14 +250,15 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID third = saveBenchFeed(author, bench);
 
         // when & then
-        mockMvc.perform(get("/api/v1/feeds").param("limit", "2")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(author)))
+        mockMvc.perform(get("/api/v1/feeds").param("limit", "2").header(HttpHeaders.AUTHORIZATION, bearer(author)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].id").value(third.toString()))
                 .andExpect(jsonPath("$.items[1].id").value(second.toString()))
                 .andExpect(jsonPath("$.hasNext").value(true));
-        mockMvc.perform(get("/api/v1/feeds").param("limit", "2").param("page", "1")
+        mockMvc.perform(get("/api/v1/feeds")
+                        .param("limit", "2")
+                        .param("page", "1")
                         .header(HttpHeaders.AUTHORIZATION, bearer(author)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
@@ -272,8 +275,12 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(owner, "글쓴이"));
         userProfileRepository.save(UserProfileFixture.profile(commenter, "댓글러"));
         UUID feedId = saveBenchFeed(owner);
-        UUID firstCommentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
-        UUID secondCommentId = feedCommentRepository.save(new FeedComment(feedId, owner, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID firstCommentId = feedCommentRepository
+                .save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT))
+                .getId();
+        UUID secondCommentId = feedCommentRepository
+                .save(new FeedComment(feedId, owner, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedLikeRepository.save(new FeedLike(feedId, commenter));
         // 좋아요·댓글 수는 커밋 뒤 Redis 에 쌓였다가 컬럼에 반영된다. 시드는 원본으로 다시 세어 반영된 상태로 맞춘다
         feedReactionCountService.reconcileReactionCounts(true);
@@ -305,8 +312,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         UUID feedId = saveBenchFeed(owner);
 
         // when & then
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -326,10 +332,10 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         feedLikeRepository.save(new FeedLike(feedId, me));
 
         // when & then
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
-        assertThat(feedLikeRepository.countAllByFeedIdIn(List.of(feedId)).countOf(feedId)).isEqualTo(1);
+        assertThat(feedLikeRepository.countAllByFeedIdIn(List.of(feedId)).countOf(feedId))
+                .isEqualTo(1);
     }
 
     @Test
@@ -344,8 +350,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         feedLikeRepository.save(new FeedLike(feedId, me));
 
         // when & then
-        mockMvc.perform(delete("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(delete("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/workouts/{workoutId}", workoutIdOf(feedId))
                         .header(HttpHeaders.AUTHORIZATION, bearer(me)))
@@ -370,8 +375,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         feedReactionCountService.reconcileReactionCounts(true);
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/feeds", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].id").value(newerId.toString()))
@@ -505,8 +509,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
                         .content(COMMENT_BODY))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FEED_FORBIDDEN"));
     }
@@ -527,15 +530,12 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         saveBenchFeed(author, bench, FeedVisibility.PRIVATE, false);
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(author)))
+        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author).header(HttpHeaders.AUTHORIZATION, bearer(author)))
                 .andExpect(jsonPath("$.items.length()").value(2));
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(follower)))
+        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author).header(HttpHeaders.AUTHORIZATION, bearer(follower)))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(stranger)))
+        mockMvc.perform(get("/api/v1/users/{userId}/feeds", author).header(HttpHeaders.AUTHORIZATION, bearer(stranger)))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].visibility").value("PUBLIC"));
     }

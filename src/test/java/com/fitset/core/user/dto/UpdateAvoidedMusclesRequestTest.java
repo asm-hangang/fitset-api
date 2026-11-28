@@ -27,20 +27,23 @@ class UpdateAvoidedMusclesRequestTest {
         @Test
         @DisplayName("유효하면 통과한다")
         void passesWhenValid() {
-            assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(List.of(UUID.randomUUID())))).isEmpty();
+            assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(List.of(UUID.randomUUID()))))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("빈 목록도 통과한다")
         void passesWithEmptyList() {
             // 전체 해제를 빈 배열로 표현하므로 비어 있는 것은 유효하다
-            assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(List.of()))).isEmpty();
+            assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(List.of())))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("목록이 없으면 거른다")
         void rejectsMissingList() {
-            assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new UpdateAvoidedMusclesRequest(null)))
+                    .isNotEmpty();
         }
     }
 }

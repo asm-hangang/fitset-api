@@ -47,8 +47,10 @@ public class FeedReactionCountService {
             return;
         }
 
-        feedReactionCountRedisRepository.startFlush().forEach(count ->
-                feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount()));
+        feedReactionCountRedisRepository
+                .startFlush()
+                .forEach(count ->
+                        feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount()));
 
         eventPublisher.publishEvent(new FeedReactionCountsFlushedEvent(lockToken));
     }

@@ -36,11 +36,7 @@ public class RankingBoardRedisRepository {
     private final StringRedisTemplate redisTemplate;
 
     public Optional<Slice<RankingEntry>> findPage(
-            RankingBoard board,
-            RankingWindow window,
-            RankingAudience audience,
-            PageQuery pageQuery
-    ) {
+            RankingBoard board, RankingWindow window, RankingAudience audience, PageQuery pageQuery) {
         try {
             return readIfExists(board.keyOf(window), key -> toPage(entriesOf(key, audience, pageQuery), pageQuery));
         } catch (DataAccessException e) {
@@ -50,11 +46,7 @@ public class RankingBoardRedisRepository {
     }
 
     public Optional<RankingStanding> findStanding(
-            RankingBoard board,
-            RankingWindow window,
-            RankingAudience audience,
-            UUID userId
-    ) {
+            RankingBoard board, RankingWindow window, RankingAudience audience, UUID userId) {
         try {
             return readIfExists(board.keyOf(window), key -> standingOf(key, audience, userId));
         } catch (DataAccessException e) {
@@ -108,7 +100,8 @@ public class RankingBoardRedisRepository {
         }
         Double score = redisTemplate.opsForZSet().score(key, userId.toString());
         Long rank = redisTemplate.opsForZSet().rank(key, userId.toString());
-        int participantCount = Math.toIntExact(Objects.requireNonNullElse(redisTemplate.opsForZSet().zCard(key), 0L));
+        int participantCount = Math.toIntExact(
+                Objects.requireNonNullElse(redisTemplate.opsForZSet().zCard(key), 0L));
         if (score == null || rank == null) {
             return RankingStanding.unranked(participantCount);
         }
@@ -125,7 +118,9 @@ public class RankingBoardRedisRepository {
 
     private List<RankingEntry> rankedEntriesOf(String key, Collection<UUID> userIds) {
         List<UUID> orderedUserIds = List.copyOf(userIds);
-        List<Double> scores = redisTemplate.opsForZSet().score(key, orderedUserIds.stream().map(UUID::toString).toArray());
+        List<Double> scores = redisTemplate
+                .opsForZSet()
+                .score(key, orderedUserIds.stream().map(UUID::toString).toArray());
         if (scores == null) {
             return List.of();
         }

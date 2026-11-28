@@ -47,7 +47,8 @@ class TestLoginServiceTest {
             UUID userId = UUID.randomUUID();
             SocialUser user = new SocialUser(AuthProvider.KAKAO, "seed-00", "seed00@fitset.invalid");
             ReflectionTestUtils.setField(user, "id", userId);
-            given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00")).willReturn(Optional.of(user));
+            given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00"))
+                    .willReturn(Optional.of(user));
             given(tokenIssuer.issue(userId)).willReturn(new AuthToken("access", "refresh", 900));
 
             TokenResponse response = testLoginService().login();
@@ -60,7 +61,8 @@ class TestLoginServiceTest {
         @Test
         @DisplayName("테스트 계정이 없으면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenNoTestAccount() {
-            given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00")).willReturn(Optional.empty());
+            given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00"))
+                    .willReturn(Optional.empty());
 
             assertThatThrownBy(() -> testLoginService().login())
                     .isInstanceOf(FitsetErrorResponseException.class)

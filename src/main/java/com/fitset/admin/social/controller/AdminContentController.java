@@ -27,8 +27,7 @@ public class AdminContentController {
     public FeedListResponse getFeeds(
             @RequestParam @Nullable UUID userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return adminContentService.getFeeds(userId, PageQuery.of(page, limit));
     }
 
@@ -47,9 +46,7 @@ public class AdminContentController {
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/comments")
     public CommentListResponse getComments(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int limit) {
         return adminContentService.getComments(PageQuery.of(page, limit));
     }
 

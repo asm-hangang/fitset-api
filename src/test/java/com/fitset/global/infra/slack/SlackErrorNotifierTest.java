@@ -34,16 +34,19 @@ class SlackErrorNotifierTest {
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             server.expect(requestTo(WEBHOOK_URL))
                     .andExpect(method(HttpMethod.POST))
-                    .andExpect(content().string(Matchers.allOf(
-                            Matchers.containsString("INTERNAL_ERROR"),
-                            Matchers.containsString("POST /api/v1/workouts"),
-                            Matchers.containsString("java.lang.IllegalStateException: boom"))))
+                    .andExpect(content()
+                            .string(Matchers.allOf(
+                                    Matchers.containsString("INTERNAL_ERROR"),
+                                    Matchers.containsString("POST /api/v1/workouts"),
+                                    Matchers.containsString("java.lang.IllegalStateException: boom"))))
                     .andRespond(withSuccess());
             SlackErrorNotifier notifier = new SlackErrorNotifier(
                     new SlackProperties(WEBHOOK_URL, null, null), builder.build(), new SyncTaskExecutor());
 
             // when
-            notifier.notify(ServerErrorCode.INTERNAL_ERROR, new IllegalStateException("boom"),
+            notifier.notify(
+                    ServerErrorCode.INTERNAL_ERROR,
+                    new IllegalStateException("boom"),
                     new MockHttpServletRequest("POST", "/api/v1/workouts"));
 
             // then
@@ -60,7 +63,9 @@ class SlackErrorNotifierTest {
                     new SlackProperties("", null, null), builder.build(), new SyncTaskExecutor());
 
             // when
-            notifier.notify(ServerErrorCode.INTERNAL_ERROR, new IllegalStateException("boom"),
+            notifier.notify(
+                    ServerErrorCode.INTERNAL_ERROR,
+                    new IllegalStateException("boom"),
                     new MockHttpServletRequest("GET", "/api/v1/workouts"));
 
             // then
@@ -78,7 +83,9 @@ class SlackErrorNotifierTest {
                     new SlackProperties(WEBHOOK_URL, null, null), builder.build(), new SyncTaskExecutor());
 
             // when
-            notifier.notify(ServerErrorCode.INTERNAL_ERROR, new IllegalStateException("boom"),
+            notifier.notify(
+                    ServerErrorCode.INTERNAL_ERROR,
+                    new IllegalStateException("boom"),
                     new MockHttpServletRequest("GET", "/api/v1/workouts"));
 
             // then

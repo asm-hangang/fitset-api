@@ -43,7 +43,10 @@ class FeedLikeRepositoryTest extends RepositoryTestSupport {
                         assertThat(count.feedId()).isEqualTo(feed);
                         assertThat(count.count()).isEqualTo(2);
                     });
-            assertThat(feedLikeRepository.countAllByFeedIdIn(List.of(feed, another)).countOf(another)).isEqualTo(1);
+            assertThat(feedLikeRepository
+                            .countAllByFeedIdIn(List.of(feed, another))
+                            .countOf(another))
+                    .isEqualTo(1);
         }
 
         @Test
@@ -54,7 +57,8 @@ class FeedLikeRepositoryTest extends RepositoryTestSupport {
             feedLikeRepository.save(new FeedLike(liked, me));
             feedLikeRepository.save(new FeedLike(likedByOther, other));
 
-            assertThat(feedLikeRepository.findFeedIdsLikedBy(me, List.of(liked, likedByOther))).containsExactly(liked);
+            assertThat(feedLikeRepository.findFeedIdsLikedBy(me, List.of(liked, likedByOther)))
+                    .containsExactly(liked);
         }
     }
 

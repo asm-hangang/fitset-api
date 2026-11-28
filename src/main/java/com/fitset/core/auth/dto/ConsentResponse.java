@@ -10,8 +10,7 @@ public record ConsentResponse(
         boolean ageOver14,
         boolean terms,
         boolean sensitiveHealth,
-        boolean analytics
-) {
+        boolean analytics) {
 
     public static ConsentResponse of(AppConfig appConfig, UserConsents latestConsents, boolean consentRequired) {
         return new ConsentResponse(

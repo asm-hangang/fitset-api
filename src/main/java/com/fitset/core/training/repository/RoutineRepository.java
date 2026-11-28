@@ -36,10 +36,7 @@ public interface RoutineRepository extends JpaRepository<Routine, UUID> {
     Slice<Routine> findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(UUID userId, Pageable pageable);
 
     Slice<Routine> findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-            UUID userId,
-            Instant updatedSince,
-            Pageable pageable
-    );
+            UUID userId, Instant updatedSince, Pageable pageable);
 
     void deleteAllByUserId(UUID userId);
 }

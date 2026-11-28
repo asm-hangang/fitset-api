@@ -20,10 +20,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record FeedListResponse(
-        List<FeedResponse> items,
-        boolean hasNext
-) {
+public record FeedListResponse(List<FeedResponse> items, boolean hasNext) {
 
     public record FeedResponse(
             UUID id,
@@ -38,9 +35,7 @@ public record FeedListResponse(
             int activeDuration,
             int exerciseCount,
             int setCount,
-            BigDecimal totalVolume
-    ) {
-    }
+            BigDecimal totalVolume) {}
 
     public static FeedListResponse of(
             Slice<Feed> feeds,
@@ -49,8 +44,7 @@ public record FeedListResponse(
             List<MuscleCategory> muscles,
             List<UserProfile> authors,
             FeedCounts likeCounts,
-            FeedCounts commentCounts
-    ) {
+            FeedCounts commentCounts) {
         Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
 
@@ -69,7 +63,9 @@ public record FeedListResponse(
     }
 
     private static @Nullable String nicknameOf(Map<UUID, UserProfile> authorByUserId, UUID userId) {
-        return Optional.ofNullable(authorByUserId.get(userId)).map(profile -> profile.getNickname().getValue()).orElse(null);
+        return Optional.ofNullable(authorByUserId.get(userId))
+                .map(profile -> profile.getNickname().getValue())
+                .orElse(null);
     }
 
     private static FeedResponse toFeed(
@@ -79,8 +75,7 @@ public record FeedListResponse(
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             long likeCount,
-            long commentCount
-    ) {
+            long commentCount) {
         return new FeedResponse(
                 feed.getId(),
                 feed.getUserId(),

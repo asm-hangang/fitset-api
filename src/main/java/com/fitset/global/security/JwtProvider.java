@@ -27,7 +27,9 @@ public class JwtProvider {
     public String createAccessToken(UUID userId) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .header().keyId(keyProvider.keyId()).and()
+                .header()
+                .keyId(keyProvider.keyId())
+                .and()
                 .subject(userId.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(accessTokenTtl)))
@@ -38,7 +40,9 @@ public class JwtProvider {
     public String createAdminAccessToken(UUID adminId) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .header().keyId(keyProvider.keyId()).and()
+                .header()
+                .keyId(keyProvider.keyId())
+                .and()
                 .subject(adminId.toString())
                 .claim(SCOPE_CLAIM, ADMIN_SCOPE)
                 .issuedAt(Date.from(now))
@@ -65,8 +69,11 @@ public class JwtProvider {
 
     private Claims parseClaims(String token) {
         try {
-            return Jwts.parser().verifyWith(keyProvider.publicKey()).build()
-                    .parseSignedClaims(token).getPayload();
+            return Jwts.parser()
+                    .verifyWith(keyProvider.publicKey())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
         } catch (JwtException | IllegalArgumentException e) {
             throw new FitsetClientErrorException(ClientErrorCode.AUTH_TOKEN_INVALID, e);
         }

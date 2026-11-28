@@ -33,7 +33,8 @@ class TestLoginConfigTest {
         void loadsBeansOnDev() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
-                    .run(context -> assertThat(context).hasNotFailed()
+                    .run(context -> assertThat(context)
+                            .hasNotFailed()
                             .hasSingleBean(TestLoginProperties.class)
                             .hasSingleBean(TestLoginService.class)
                             .hasSingleBean(TestLoginController.class));
@@ -44,7 +45,8 @@ class TestLoginConfigTest {
         void loadsNothingWhenNotDev() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("prod"))
                     .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
-                    .run(context -> assertThat(context).hasNotFailed()
+                    .run(context -> assertThat(context)
+                            .hasNotFailed()
                             .doesNotHaveBean(TestLoginProperties.class)
                             .doesNotHaveBean(TestLoginService.class)
                             .doesNotHaveBean(TestLoginController.class));
@@ -54,7 +56,8 @@ class TestLoginConfigTest {
         @DisplayName("dev 인데 테스트 계정이 비면 기동을 막는다")
         void failsOnDevWithoutAccount() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
-                    .run(context -> assertThat(context).hasFailed()
+                    .run(context -> assertThat(context)
+                            .hasFailed()
                             .getFailure()
                             .hasRootCauseInstanceOf(FitsetInitializationException.class));
         }

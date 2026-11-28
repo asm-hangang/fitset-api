@@ -44,10 +44,10 @@ import org.springframework.context.annotation.Import;
 
 @DataJpaTest
 @Import({
-        RepositoryTestSupport.QuerydslTestConfig.class,
-        WorkoutQueryDslRepository.class,
-        WorkoutDurationRankingQueryDslRepository.class,
-        WorkoutVolumeRankingQueryDslRepository.class,
+    RepositoryTestSupport.QuerydslTestConfig.class,
+    WorkoutQueryDslRepository.class,
+    WorkoutDurationRankingQueryDslRepository.class,
+    WorkoutVolumeRankingQueryDslRepository.class,
 })
 public abstract class RepositoryTestSupport {
 
@@ -128,7 +128,8 @@ public abstract class RepositoryTestSupport {
         MuscleCategory chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         MuscleCategory triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
         Exercise bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+        exerciseMuscleRepository.saveAll(
+                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
         return bench;
     }
 
@@ -143,6 +144,8 @@ public abstract class RepositoryTestSupport {
 
     protected UUID saveBenchFeed(UUID userId, Exercise bench, FeedVisibility visibility, boolean hideWeight) {
         Workout workout = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId()));
-        return feedRepository.save(FeedFixture.feedOf(workout, visibility, hideWeight)).getId();
+        return feedRepository
+                .save(FeedFixture.feedOf(workout, visibility, hideWeight))
+                .getId();
     }
 }

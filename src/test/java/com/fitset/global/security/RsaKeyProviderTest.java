@@ -78,6 +78,7 @@ class RsaKeyProviderTest {
     private static String privateKeyPem() throws NoSuchAlgorithmException {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
-        return Base64.getEncoder().encodeToString(generator.generateKeyPair().getPrivate().getEncoded());
+        return Base64.getEncoder()
+                .encodeToString(generator.generateKeyPair().getPrivate().getEncoded());
     }
 }

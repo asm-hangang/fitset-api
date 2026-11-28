@@ -145,24 +145,48 @@ class ReportTest {
         @Test
         @DisplayName("오백 자면 만들어진다")
         void createdWithFiveHundredChars() {
-            assertThatCode(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
-                    UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "가".repeat(500)))
+            assertThatCode(() -> new Report(
+                            UUID.randomUUID(),
+                            ReportTargetType.COMMENT,
+                            UUID.randomUUID(),
+                            UUID.randomUUID(),
+                            "헬린이",
+                            null,
+                            "광고 링크 도배",
+                            ReportReason.OTHER,
+                            "가".repeat(500)))
                     .doesNotThrowAnyException();
         }
 
         @Test
         @DisplayName("상세는 비워도 된다")
         void allowsEmptyDetail() {
-            assertThatCode(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
-                    UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.SPAM, null))
+            assertThatCode(() -> new Report(
+                            UUID.randomUUID(),
+                            ReportTargetType.COMMENT,
+                            UUID.randomUUID(),
+                            UUID.randomUUID(),
+                            "헬린이",
+                            null,
+                            "광고 링크 도배",
+                            ReportReason.SPAM,
+                            null))
                     .doesNotThrowAnyException();
         }
 
         @Test
         @DisplayName("오백 자를 넘으면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenOverFiveHundredChars() {
-            assertThatThrownBy(() -> new Report(UUID.randomUUID(), ReportTargetType.COMMENT, UUID.randomUUID(),
-                    UUID.randomUUID(), "헬린이", null, "광고 링크 도배", ReportReason.OTHER, "가".repeat(501)))
+            assertThatThrownBy(() -> new Report(
+                            UUID.randomUUID(),
+                            ReportTargetType.COMMENT,
+                            UUID.randomUUID(),
+                            UUID.randomUUID(),
+                            "헬린이",
+                            null,
+                            "광고 링크 도배",
+                            ReportReason.OTHER,
+                            "가".repeat(501)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

@@ -43,8 +43,10 @@ class NicknameReservationRedisRepositoryTest {
 
             nicknameReservationRedisRepository.reserve(nickname, me);
 
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other)).isTrue();
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, me)).isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other))
+                    .isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, me))
+                    .isFalse();
         }
 
         @Test
@@ -61,7 +63,8 @@ class NicknameReservationRedisRepositoryTest {
         void ignoresCase() {
             nicknameReservationRedisRepository.reserve(new Nickname("Lifter03"), me);
 
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(new Nickname("lifter03"), other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(new Nickname("lifter03"), other))
+                    .isTrue();
         }
 
         @Test
@@ -73,8 +76,10 @@ class NicknameReservationRedisRepositoryTest {
 
             nicknameReservationRedisRepository.reserve(second, me);
 
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(first, other)).isFalse();
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(second, other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(first, other))
+                    .isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(second, other))
+                    .isTrue();
         }
 
         @Test
@@ -85,7 +90,8 @@ class NicknameReservationRedisRepositoryTest {
 
             nicknameReservationRedisRepository.reserve(nickname, me);
 
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other)).isTrue();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other))
+                    .isTrue();
         }
     }
 
@@ -101,7 +107,8 @@ class NicknameReservationRedisRepositoryTest {
 
             nicknameReservationRedisRepository.release(nickname);
 
-            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other)).isFalse();
+            assertThat(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, other))
+                    .isFalse();
         }
     }
 
@@ -127,7 +134,8 @@ class NicknameReservationRedisRepositoryTest {
             Nickname mine = new Nickname("내선점8");
             nicknameReservationRedisRepository.reserve(mine, me);
 
-            assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(mine, me)).doesNotThrowAnyException();
+            assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(mine, me))
+                    .doesNotThrowAnyException();
             assertThatCode(() -> nicknameReservationRedisRepository.verifyNotReservedByOther(new Nickname("빈닉네임8"), me))
                     .doesNotThrowAnyException();
         }

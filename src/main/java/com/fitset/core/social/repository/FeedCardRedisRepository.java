@@ -49,15 +49,22 @@ public class FeedCardRedisRepository {
     @SuppressWarnings("NullAway")
     public void invalidateAll(Collection<UUID> feedIds) {
         redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            feedIds.forEach(feedId -> connection.stringCommands().set(
-                    bytesOf(keyOf(feedId)), INVALIDATED, Expiration.from(INVALIDATION_WINDOW), SetOption.upsert()));
+            feedIds.forEach(feedId -> connection
+                    .stringCommands()
+                    .set(
+                            bytesOf(keyOf(feedId)),
+                            INVALIDATED,
+                            Expiration.from(INVALIDATION_WINDOW),
+                            SetOption.upsert()));
             return null;
         });
     }
 
     private List<String> valuesOf(Collection<UUID> ids) {
         try {
-            List<String> values = redisTemplate.opsForValue().multiGet(ids.stream().map(FeedCardRedisRepository::keyOf).toList());
+            List<String> values = redisTemplate
+                    .opsForValue()
+                    .multiGet(ids.stream().map(FeedCardRedisRepository::keyOf).toList());
             return values == null ? List.of() : values;
         } catch (DataAccessException e) {
             log.warn("FeedCard 캐시를 읽지 못해 DB 로 채운다: {}", e.getMessage());
@@ -68,8 +75,13 @@ public class FeedCardRedisRepository {
     @SuppressWarnings("NullAway")
     private void setAllIfAbsent(Collection<FeedCard> cards) {
         redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            cards.forEach(card -> connection.stringCommands().set(
-                    bytesOf(keyOf(card.feedId())), jsonMapper.writeValueAsBytes(card), Expiration.from(TTL), SetOption.ifAbsent()));
+            cards.forEach(card -> connection
+                    .stringCommands()
+                    .set(
+                            bytesOf(keyOf(card.feedId())),
+                            jsonMapper.writeValueAsBytes(card),
+                            Expiration.from(TTL),
+                            SetOption.ifAbsent()));
             return null;
         });
     }

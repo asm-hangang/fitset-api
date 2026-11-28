@@ -1,8 +1,3 @@
 package com.fitset.core.auth.domain;
 
-
-public record SocialIdentity(
-        String providerUserId,
-        String email
-) {
-}
+public record SocialIdentity(String providerUserId, String email) {}

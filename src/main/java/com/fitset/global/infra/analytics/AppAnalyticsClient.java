@@ -31,7 +31,8 @@ public class AppAnalyticsClient {
     private final @Nullable GoogleCredentials credentials;
     private final AnalyticsProperties properties;
 
-    public AppAnalyticsClient(RestClient restClient, @Nullable GoogleCredentials credentials, AnalyticsProperties properties) {
+    public AppAnalyticsClient(
+            RestClient restClient, @Nullable GoogleCredentials credentials, AnalyticsProperties properties) {
         this.restClient = restClient;
         this.credentials = credentials;
         this.properties = properties;
@@ -40,21 +41,33 @@ public class AppAnalyticsClient {
     public AppUsage fetchUsage(LocalDate startDate, LocalDate endDate, LocalDate previousStartDate) {
         Map<String, String> period = Map.of("since", SUFFIX.format(startDate), "until", SUFFIX.format(endDate));
         Map<String, String> comparison = Map.of(
-                "since", SUFFIX.format(previousStartDate), "start", SUFFIX.format(startDate), "until", SUFFIX.format(endDate));
+                "since",
+                SUFFIX.format(previousStartDate),
+                "start",
+                SUFFIX.format(startDate),
+                "until",
+                SUFFIX.format(endDate));
 
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<List<AppUsage.Daily>> daily = executor.submit(() -> query(dailySql(), period, AppAnalyticsClient::toDaily));
+            Future<List<AppUsage.Daily>> daily =
+                    executor.submit(() -> query(dailySql(), period, AppAnalyticsClient::toDaily));
             Future<List<Map.Entry<String, AppUsage.Total>>> totals =
                     executor.submit(() -> query(totalSql(), comparison, AppAnalyticsClient::toTotal));
-            Future<List<AppUsage.Event>> events = executor.submit(() -> query(eventSql(), period, AppAnalyticsClient::toEvent));
-            Future<List<AppUsage.Screen>> screens = executor.submit(() -> query(screenSql(), period, AppAnalyticsClient::toScreen));
-            Future<List<AppUsage.Version>> versions = executor.submit(() -> query(versionSql(), period, AppAnalyticsClient::toVersion));
-            Future<List<AppUsage.Source>> sources = executor.submit(() -> query(sourceSql(), period, AppAnalyticsClient::toSource));
-            Future<List<AppUsage.DailyCrash>> crashes = executor.submit(() -> query(crashSql(), period, AppAnalyticsClient::toCrash));
-            Future<List<AppUsage.CrashIssue>> issues = executor.submit(() -> query(issueSql(), period, AppAnalyticsClient::toIssue));
+            Future<List<AppUsage.Event>> events =
+                    executor.submit(() -> query(eventSql(), period, AppAnalyticsClient::toEvent));
+            Future<List<AppUsage.Screen>> screens =
+                    executor.submit(() -> query(screenSql(), period, AppAnalyticsClient::toScreen));
+            Future<List<AppUsage.Version>> versions =
+                    executor.submit(() -> query(versionSql(), period, AppAnalyticsClient::toVersion));
+            Future<List<AppUsage.Source>> sources =
+                    executor.submit(() -> query(sourceSql(), period, AppAnalyticsClient::toSource));
+            Future<List<AppUsage.DailyCrash>> crashes =
+                    executor.submit(() -> query(crashSql(), period, AppAnalyticsClient::toCrash));
+            Future<List<AppUsage.CrashIssue>> issues =
+                    executor.submit(() -> query(issueSql(), period, AppAnalyticsClient::toIssue));
 
-            Map<String, AppUsage.Total> totalByPeriod = totals.get().stream()
-                    .collect(toMap(Map.Entry::getKey, Map.Entry::getValue));
+            Map<String, AppUsage.Total> totalByPeriod =
+                    totals.get().stream().collect(toMap(Map.Entry::getKey, Map.Entry::getValue));
             return new AppUsage(
                     daily.get(),
                     totalByPeriod.getOrDefault("current", AppUsage.Total.EMPTY),
@@ -76,7 +89,8 @@ public class AppAnalyticsClient {
     private <T> List<T> query(String sql, Map<String, String> parameters, Function<List<@Nullable String>, T> mapper) {
         QueryResponse response;
         try {
-            response = restClient.post()
+            response = restClient
+                    .post()
                     .uri("/projects/{projectId}/queries", properties.projectId())
                     .header("Authorization", "Bearer " + accessToken())
                     .body(QueryRequest.of(sql, parameters, QUERY_TIMEOUT_MILLIS))
@@ -122,7 +136,8 @@ public class AppAnalyticsClient {
                 FROM %s
                 WHERE _TABLE_SUFFIX BETWEEN @since AND @until
                 GROUP BY event_date
-                ORDER BY event_date""".formatted(ENGAGEMENT, events());
+                ORDER BY event_date"""
+                .formatted(ENGAGEMENT, events());
     }
 
     private String totalSql() {
@@ -135,7 +150,8 @@ public class AppAnalyticsClient {
                   DIV(COALESCE(SUM(%s), 0), 1000)
                 FROM %s
                 WHERE _TABLE_SUFFIX BETWEEN @since AND @until
-                GROUP BY 1""".formatted(ENGAGEMENT, events());
+                GROUP BY 1"""
+                .formatted(ENGAGEMENT, events());
     }
 
     private String eventSql() {
@@ -144,7 +160,8 @@ public class AppAnalyticsClient {
                 FROM %s
                 WHERE _TABLE_SUFFIX BETWEEN @since AND @until
                 GROUP BY event_name
-                ORDER BY 2 DESC""".formatted(events());
+                ORDER BY 2 DESC"""
+                .formatted(events());
     }
 
     private String screenSql() {
@@ -156,7 +173,8 @@ public class AppAnalyticsClient {
                 GROUP BY screen
                 HAVING screen IS NOT NULL
                 ORDER BY 2 DESC
-                LIMIT 15""".formatted(events());
+                LIMIT 15"""
+                .formatted(events());
     }
 
     private String versionSql() {
@@ -165,7 +183,8 @@ public class AppAnalyticsClient {
                 FROM %s
                 WHERE _TABLE_SUFFIX BETWEEN @since AND @until
                 GROUP BY 1, 2
-                ORDER BY 3 DESC""".formatted(events());
+                ORDER BY 3 DESC"""
+                .formatted(events());
     }
 
     private String sourceSql() {
@@ -176,7 +195,8 @@ public class AppAnalyticsClient {
                 WHERE _TABLE_SUFFIX BETWEEN @since AND @until AND event_name = 'first_open'
                 GROUP BY 1, 2
                 ORDER BY 3 DESC
-                LIMIT 10""".formatted(events());
+                LIMIT 10"""
+                .formatted(events());
     }
 
     private String crashSql() {
@@ -186,7 +206,8 @@ public class AppAnalyticsClient {
                 FROM %s
                 WHERE DATE(event_timestamp, 'Asia/Seoul') BETWEEN PARSE_DATE('%%Y%%m%%d', @since) AND PARSE_DATE('%%Y%%m%%d', @until)
                 GROUP BY 1
-                ORDER BY 1""".formatted(crashlytics());
+                ORDER BY 1"""
+                .formatted(crashlytics());
     }
 
     private String issueSql() {
@@ -198,15 +219,19 @@ public class AppAnalyticsClient {
                 WHERE DATE(event_timestamp, 'Asia/Seoul') BETWEEN PARSE_DATE('%%Y%%m%%d', @since) AND PARSE_DATE('%%Y%%m%%d', @until)
                 GROUP BY issue_id
                 ORDER BY 5 DESC
-                LIMIT 10""".formatted(crashlytics());
+                LIMIT 10"""
+                .formatted(crashlytics());
     }
 
     private static AppUsage.Daily toDaily(List<@Nullable String> row) {
-        return new AppUsage.Daily(date(row, 0), number(row, 1), number(row, 2), number(row, 3), number(row, 4), number(row, 5));
+        return new AppUsage.Daily(
+                date(row, 0), number(row, 1), number(row, 2), number(row, 3), number(row, 4), number(row, 5));
     }
 
     private static Map.Entry<String, AppUsage.Total> toTotal(List<@Nullable String> row) {
-        return Map.entry(text(row, 0), new AppUsage.Total(number(row, 1), number(row, 2), number(row, 3), number(row, 4), number(row, 5)));
+        return Map.entry(
+                text(row, 0),
+                new AppUsage.Total(number(row, 1), number(row, 2), number(row, 3), number(row, 4), number(row, 5)));
     }
 
     private static AppUsage.Event toEvent(List<@Nullable String> row) {
@@ -256,28 +281,27 @@ public class AppAnalyticsClient {
     }
 
     record QueryRequest(
-            String query,
-            boolean useLegacySql,
-            String parameterMode,
-            List<Parameter> queryParameters,
-            long timeoutMs
-    ) {
+            String query, boolean useLegacySql, String parameterMode, List<Parameter> queryParameters, long timeoutMs) {
 
         static QueryRequest of(String query, Map<String, String> parameters, long timeoutMs) {
-            return new QueryRequest(query, false, "NAMED",
+            return new QueryRequest(
+                    query,
+                    false,
+                    "NAMED",
                     parameters.entrySet().stream()
-                            .map(entry -> new Parameter(entry.getKey(), new Parameter.Type("STRING"), new Parameter.Value(entry.getValue())))
+                            .map(entry -> new Parameter(
+                                    entry.getKey(),
+                                    new Parameter.Type("STRING"),
+                                    new Parameter.Value(entry.getValue())))
                             .toList(),
                     timeoutMs);
         }
 
         record Parameter(String name, Type parameterType, Value parameterValue) {
 
-            record Type(String type) {
-            }
+            record Type(String type) {}
 
-            record Value(String value) {
-            }
+            record Value(String value) {}
         }
     }
 
@@ -287,13 +311,13 @@ public class AppAnalyticsClient {
             if (rows == null) {
                 return List.of();
             }
-            return rows.stream().map(row -> row.f().stream().map(Cell::v).toList()).toList();
+            return rows.stream()
+                    .map(row -> row.f().stream().map(Cell::v).toList())
+                    .toList();
         }
 
-        record Row(List<Cell> f) {
-        }
+        record Row(List<Cell> f) {}
 
-        record Cell(@Nullable String v) {
-        }
+        record Cell(@Nullable String v) {}
     }
 }

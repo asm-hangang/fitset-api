@@ -39,13 +39,26 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("관리자 사용자 서비스")
 class AdminUserServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) UserRepository userRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FollowRepository followRepository;
-    @Mock ReportRepository reportRepository;
-    @InjectMocks AdminUserService adminUserService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    UserRepository userRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FollowRepository followRepository;
+
+    @Mock
+    ReportRepository reportRepository;
+
+    @InjectMocks
+    AdminUserService adminUserService;
 
     private SocialUser userOf(UUID userId, String email) {
         SocialUser user = UserFixture.userEntity(email);
@@ -64,9 +77,11 @@ class AdminUserServiceTest {
             // given
             UUID withProfile = UUID.randomUUID();
             UUID withoutProfile = UUID.randomUUID();
-            given(userRepository.findPageByKeyword(null, PageRequest.of(0, 20))).willReturn(new SliceImpl<>(
-                    List.of(userOf(withProfile, "a@fitset.app"), userOf(withoutProfile, "b@fitset.app")),
-                    PageRequest.of(0, 20), true));
+            given(userRepository.findPageByKeyword(null, PageRequest.of(0, 20)))
+                    .willReturn(new SliceImpl<>(
+                            List.of(userOf(withProfile, "a@fitset.app"), userOf(withoutProfile, "b@fitset.app")),
+                            PageRequest.of(0, 20),
+                            true));
             given(userProfileRepository.findAllByUserIdIn(List.of(withProfile, withoutProfile)))
                     .willReturn(List.of(UserProfileFixture.profile(withProfile, "헬창러")));
 
@@ -74,11 +89,14 @@ class AdminUserServiceTest {
             UserListResponse response = adminUserService.getUsers(null, PageQuery.of(0, 20));
 
             // then
-            assertThat(response.items()).extracting(UserListResponse.UserResponse::id)
+            assertThat(response.items())
+                    .extracting(UserListResponse.UserResponse::id)
                     .containsExactly(withProfile, withoutProfile);
-            assertThat(response.items()).extracting(UserListResponse.UserResponse::nickname)
+            assertThat(response.items())
+                    .extracting(UserListResponse.UserResponse::nickname)
                     .containsExactly("헬창러", null);
-            assertThat(response.items()).extracting(UserListResponse.UserResponse::email)
+            assertThat(response.items())
+                    .extracting(UserListResponse.UserResponse::email)
                     .containsExactly("a@fitset.app", "b@fitset.app");
             assertThat(response.hasNext()).isTrue();
         }
@@ -123,7 +141,8 @@ class AdminUserServiceTest {
         void attachesProfileAndActivityCounts() {
             // given
             userExists();
-            given(userProfileRepository.findByUserId(userId)).willReturn(Optional.of(UserProfileFixture.profile(userId)));
+            given(userProfileRepository.findByUserId(userId))
+                    .willReturn(Optional.of(UserProfileFixture.profile(userId)));
             given(workoutRepository.countByUserIdAndDeletedAtIsNull(userId)).willReturn(12L);
             given(feedRepository.countByUserId(userId)).willReturn(5L);
             given(followRepository.countByFolloweeId(userId)).willReturn(30L);

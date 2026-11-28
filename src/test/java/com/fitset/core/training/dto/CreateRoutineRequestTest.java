@@ -52,7 +52,8 @@ class CreateRoutineRequestTest {
         @Test
         @DisplayName("한 개면 통과한다")
         void passesWithOneExercise() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(set("60.00", 10, null))))))).isEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(set("60.00", 10, null)))))))
+                    .isEmpty();
         }
     }
 
@@ -63,14 +64,15 @@ class CreateRoutineRequestTest {
         @Test
         @DisplayName("세트가 비면 거른다")
         void rejectsEmptySets() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of()))))).isNotEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of())))))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("종목 ID 가 없으면 거른다")
         void rejectsMissingExerciseId() {
-            CreateRoutineRequest request = request(List.of(
-                    new CreateRoutineRequest.ExerciseRequest(null, List.of(set("60.00", 10, null)))));
+            CreateRoutineRequest request =
+                    request(List.of(new CreateRoutineRequest.ExerciseRequest(null, List.of(set("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
         }
@@ -83,8 +85,8 @@ class CreateRoutineRequestTest {
         @Test
         @DisplayName("이름이 비면 거른다")
         void rejectsBlankName() {
-            CreateRoutineRequest request = new CreateRoutineRequest(UUID.randomUUID(),
-                    " ", false, List.of(exercise(List.of(set("60.00", 10, null)))));
+            CreateRoutineRequest request = new CreateRoutineRequest(
+                    UUID.randomUUID(), " ", false, List.of(exercise(List.of(set("60.00", 10, null)))));
 
             assertThat(VALIDATOR.validate(request)).isNotEmpty();
         }
@@ -114,8 +116,8 @@ class CreateRoutineRequestTest {
         @DisplayName("isAiGenerated 가 null 이면 false 로 채운다")
         void fillsNullAiGeneratedWithFalse() {
             // given
-            CreateRoutineRequest request = new CreateRoutineRequest(UUID.randomUUID(),
-                    "가슴·삼두 루틴 A", null, List.of(exercise(List.of(set("60.00", 10, null)))));
+            CreateRoutineRequest request = new CreateRoutineRequest(
+                    UUID.randomUUID(), "가슴·삼두 루틴 A", null, List.of(exercise(List.of(set("60.00", 10, null)))));
 
             // when & then
             assertThat(request.toRoutine(UUID.randomUUID()).isAiGenerated()).isFalse();

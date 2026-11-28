@@ -51,14 +51,29 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("프로필 서비스")
 class ProfileServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) UserProfileRepository userProfileRepository;
-    @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
-    @Mock NicknameReservationRedisRepository nicknameReservationRedisRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @Mock SlackSignupNotifier slackSignupNotifier;
-    @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    @Mock UserSettingRepository userSettingRepository;
-    @InjectMocks ProfileService profileService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    BodyWeightHistoryRepository bodyWeightHistoryRepository;
+
+    @Mock
+    NicknameReservationRedisRepository nicknameReservationRedisRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    SlackSignupNotifier slackSignupNotifier;
+
+    @Mock
+    UserAvoidedMuscleRepository userAvoidedMuscleRepository;
+
+    @Mock
+    UserSettingRepository userSettingRepository;
+
+    @InjectMocks
+    ProfileService profileService;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final Nickname nickname = new Nickname(UserProfileFixture.NICKNAME);
@@ -98,9 +113,11 @@ class ProfileServiceTest {
         @Test
         @DisplayName("다른 사람이 프로필에 쓰는 닉네임이면 사용 불가이고 선점하지 않는다")
         void unavailableWhenUsedByOther() {
-            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(true);
 
-            NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+            NicknameAvailabilityResponse response =
+                    profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
             verify(nicknameReservationRedisRepository, never()).reserve(any(), any());
@@ -109,10 +126,13 @@ class ProfileServiceTest {
         @Test
         @DisplayName("다른 사람이 선점한 닉네임이면 사용 불가이고 선점하지 않는다")
         void unavailableWhenReservedByOther() {
-            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
-            given(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(false);
+            given(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(true);
 
-            NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+            NicknameAvailabilityResponse response =
+                    profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isFalse();
             verify(nicknameReservationRedisRepository, never()).reserve(any(), any());
@@ -121,10 +141,13 @@ class ProfileServiceTest {
         @Test
         @DisplayName("아무도 쓰지 않으면 사용 가능이고 로그인 사용자 몫으로 선점한다")
         void availableAndReservedWhenFree() {
-            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
-            given(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(false);
+            given(nicknameReservationRedisRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(false);
 
-            NicknameAvailabilityResponse response = profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
+            NicknameAvailabilityResponse response =
+                    profileService.getNicknameAvailability(loginUserId, UserProfileFixture.NICKNAME);
 
             assertThat(response.available()).isTrue();
             verify(nicknameReservationRedisRepository).reserve(nickname, loginUserId);
@@ -138,9 +161,15 @@ class ProfileServiceTest {
         private final BigDecimal weight = new BigDecimal("72.50");
 
         private CreateUserProfileRequest createRequest() {
-            return new CreateUserProfileRequest(UserProfileFixture.NICKNAME,
-                    UserProfileFixture.PROFILE_IMAGE_URL, Gender.MALE, UserProfileFixture.BIRTH_DATE,
-                    UserProfileFixture.HEIGHT, weight, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+            return new CreateUserProfileRequest(
+                    UserProfileFixture.NICKNAME,
+                    UserProfileFixture.PROFILE_IMAGE_URL,
+                    Gender.MALE,
+                    UserProfileFixture.BIRTH_DATE,
+                    UserProfileFixture.HEIGHT,
+                    weight,
+                    WorkoutGoal.HYPERTROPHY,
+                    Level.INTERMEDIATE);
         }
 
         @Test
@@ -160,7 +189,8 @@ class ProfileServiceTest {
         @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 아무것도 저장하지 않는다")
         void duplicatedWhenNicknameUsedByOther() {
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
-            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(true);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(true);
 
             assertThatThrownBy(() -> profileService.createProfile(loginUserId, createRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -174,9 +204,11 @@ class ProfileServiceTest {
         @DisplayName("다른 사람이 선점한 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 아무것도 저장하지 않는다")
         void duplicatedWhenNicknameReservedByOther() {
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
-            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(false);
             willThrow(new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED))
-                    .given(nicknameReservationRedisRepository).verifyNotReservedByOther(nickname, loginUserId);
+                    .given(nicknameReservationRedisRepository)
+                    .verifyNotReservedByOther(nickname, loginUserId);
 
             assertThatThrownBy(() -> profileService.createProfile(loginUserId, createRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -191,7 +223,8 @@ class ProfileServiceTest {
             // given
             UUID profileId = UUID.randomUUID();
             given(userProfileRepository.existsByUserId(loginUserId)).willReturn(false);
-            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId))
+                    .willReturn(false);
             given(userProfileRepository.save(any())).willAnswer(invocation -> {
                 UserProfile profile = invocation.getArgument(0);
                 ReflectionTestUtils.setField(profile, "id", profileId);
@@ -236,15 +269,22 @@ class ProfileServiceTest {
         private final Nickname newNickname = new Nickname("새닉네임");
 
         private UpdateUserProfileRequest updateRequest() {
-            return new UpdateUserProfileRequest(newNickname.getValue(), "https://placehold.co/200x200?text=P2",
-                    Gender.FEMALE, LocalDate.of(2000, 1, 1), new BigDecimal("180.0"), WorkoutGoal.STRENGTH, Level.ADVANCED);
+            return new UpdateUserProfileRequest(
+                    newNickname.getValue(),
+                    "https://placehold.co/200x200?text=P2",
+                    Gender.FEMALE,
+                    LocalDate.of(2000, 1, 1),
+                    new BigDecimal("180.0"),
+                    WorkoutGoal.STRENGTH,
+                    Level.ADVANCED);
         }
 
         @Test
         @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생하고 프로필은 그대로다")
         void duplicatedWhenNicknameUsedByOther() {
             UserProfile profile = UserProfileFixture.profile(loginUserId);
-            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(true);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId))
+                    .willReturn(true);
 
             assertThatThrownBy(() -> profileService.updateProfile(loginUserId, updateRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -256,7 +296,8 @@ class ProfileServiceTest {
         @Test
         @DisplayName("프로필이 없어도 다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생한다")
         void duplicatedBeforeProfileNotFound() {
-            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(true);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId))
+                    .willReturn(true);
 
             assertThatThrownBy(() -> profileService.updateProfile(loginUserId, updateRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -270,7 +311,8 @@ class ProfileServiceTest {
             // given
             UserProfile profile = UserProfileFixture.profile(loginUserId);
             given(userProfileRepository.findByUserId(loginUserId)).willReturn(Optional.of(profile));
-            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId)).willReturn(false);
+            given(userProfileRepository.existsByNicknameAndUserIdNot(newNickname, loginUserId))
+                    .willReturn(false);
 
             // when
             profileService.updateProfile(loginUserId, updateRequest());

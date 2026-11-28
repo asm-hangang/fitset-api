@@ -14,12 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public record RoutineDetailResponse(
-        UUID id,
-        String name,
-        boolean isAiGenerated,
-        List<ExerciseResponse> exercises
-) {
+public record RoutineDetailResponse(UUID id, String name, boolean isAiGenerated, List<ExerciseResponse> exercises) {
 
     public record ExerciseResponse(
             UUID id,
@@ -27,18 +22,9 @@ public record RoutineDetailResponse(
             String exerciseName,
             ExerciseType exerciseType,
             int sortOrder,
-            List<SetResponse> sets
-    ) {
-    }
+            List<SetResponse> sets) {}
 
-    public record SetResponse(
-            UUID id,
-            int sortOrder,
-            BigDecimal defaultWeight,
-            int targetReps,
-            int targetDuration
-    ) {
-    }
+    public record SetResponse(UUID id, int sortOrder, BigDecimal defaultWeight, int targetReps, int targetDuration) {}
 
     public static RoutineDetailResponse of(Routine routine, List<Exercise> exercises) {
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
@@ -60,15 +46,13 @@ public record RoutineDetailResponse(
                 exercise.getName(),
                 exercise.getExerciseType(),
                 routineExercise.getSortOrder(),
-                routineExercise.getSets().stream().map(RoutineDetailResponse::toSet).toList());
+                routineExercise.getSets().stream()
+                        .map(RoutineDetailResponse::toSet)
+                        .toList());
     }
 
     private static SetResponse toSet(RoutineSet set) {
         return new SetResponse(
-                set.getId(),
-                set.getSortOrder(),
-                set.getDefaultWeight(),
-                set.getTargetReps(),
-                set.getTargetDuration());
+                set.getId(), set.getSortOrder(), set.getDefaultWeight(), set.getTargetReps(), set.getTargetDuration());
     }
 }

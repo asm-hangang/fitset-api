@@ -85,7 +85,8 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
         chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
         bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+        exerciseMuscleRepository.saveAll(
+                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
     }
 
     @AfterEach
@@ -113,11 +114,11 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
         List<String> fromQuery = rankingResponsesOf(me);
 
         // when
-        mockMvc.perform(put("/internal/v1/ranking-boards"))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(put("/internal/v1/ranking-boards")).andExpect(status().isNoContent());
 
         // then
-        assertThat(redisTemplate.hasKey(RankingBoard.WORKOUT_VOLUME.keyOf(currentWeek()))).isTrue();
+        assertThat(redisTemplate.hasKey(RankingBoard.WORKOUT_VOLUME.keyOf(currentWeek())))
+                .isTrue();
         assertThat(rankingResponsesOf(me)).isEqualTo(fromQuery);
     }
 
@@ -126,8 +127,7 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
     void appliesWorkoutChangesAfterCommit() throws Exception {
         // given
         saveWorkoutJustNow(followee);
-        mockMvc.perform(put("/internal/v1/ranking-boards"))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(put("/internal/v1/ranking-boards")).andExpect(status().isNoContent());
 
         // when
         UUID workoutId = createWorkoutJustNow(me);
@@ -135,28 +135,33 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
         // then
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
             assertThat(standingOf(RankingBoard.WORKOUT_DURATION, me).score()).isEqualTo(3600L);
-            assertThat(standingOf(RankingBoard.WORKOUT_VOLUME, me).participantCount()).isEqualTo(2);
+            assertThat(standingOf(RankingBoard.WORKOUT_VOLUME, me).participantCount())
+                    .isEqualTo(2);
         });
 
-        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
-        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
-                assertThat(standingOf(RankingBoard.WORKOUT_DURATION, me)).isEqualTo(RankingStanding.unranked(1)));
+        await().atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(standingOf(RankingBoard.WORKOUT_DURATION, me))
+                        .isEqualTo(RankingStanding.unranked(1)));
     }
 
     private RankingStanding standingOf(RankingBoard board, UUID userId) {
-        return rankingBoardRedisRepository.findStanding(board, currentWeek(), RankingAudience.everyone(), userId).orElseThrow();
+        return rankingBoardRedisRepository
+                .findStanding(board, currentWeek(), RankingAudience.everyone(), userId)
+                .orElseThrow();
     }
 
     private void saveWorkoutJustNow(UUID userId) {
         Instant now = Instant.now();
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now.minusSeconds(3600), now));
+        workoutRepository.save(
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), now.minusSeconds(3600), now));
     }
 
     private UUID createWorkoutJustNow(UUID userId) throws Exception {
         Instant now = Instant.now();
-        String body = """
+        String body =
+                """
                 {
                   "clientId": "%s",
                   "startedAt": "%s",
@@ -166,13 +171,16 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
                     { "exerciseId": "%s", "sets": [ { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 } ] }
                   ],
                   "feed": { "content": "오운완", "visibility": "PUBLIC", "hideWeight": false }
-                }""".formatted(UUID.randomUUID(), now.minusSeconds(3600), now, bench.getId());
+                }"""
+                        .formatted(UUID.randomUUID(), now.minusSeconds(3600), now, bench.getId());
         String response = mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         return UUID.fromString(jsonMapper.readTree(response).get("id").asString());
     }
@@ -186,7 +194,9 @@ class RankingBoardIntegrationTest extends AcceptanceTestSupport {
                                 .param("scope", scope)
                                 .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                         .andExpect(status().isOk())
-                        .andReturn().getResponse().getContentAsString());
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString());
             }
         }
         return responses;

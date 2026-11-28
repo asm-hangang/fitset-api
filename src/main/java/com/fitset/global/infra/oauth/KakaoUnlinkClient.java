@@ -21,10 +21,7 @@ public class KakaoUnlinkClient {
     private final RestClient restClient;
 
     public KakaoUnlinkClient(
-            OAuthProperties properties,
-            @Qualifier("oauthRestClient") RestClient restClient,
-            Environment environment
-    ) {
+            OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient, Environment environment) {
         String adminKey = properties.kakao().adminKey();
         if (environment.matchesProfiles("dev | prod") && StringUtils.isBlank(adminKey)) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_KAKAO_ADMIN_KEY_EMPTY);
@@ -42,7 +39,8 @@ public class KakaoUnlinkClient {
         form.add("target_id_type", "user_id");
         form.add("target_id", providerUserId);
         try {
-            restClient.post()
+            restClient
+                    .post()
                     .uri(unlinkUri)
                     .header(HttpHeaders.AUTHORIZATION, "KakaoAK " + adminKey)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)

@@ -72,8 +72,7 @@ class RequestLoggingFilterTest {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v2/workouts");
 
             // when
-            filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
-            });
+            filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {});
 
             // then
             assertThat(output).contains("GET /api/v2/workouts 200");
@@ -86,8 +85,7 @@ class RequestLoggingFilterTest {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health/liveness");
 
             // when
-            filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
-            });
+            filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {});
 
             // then
             assertThat(output).doesNotContain("/actuator/health/liveness");

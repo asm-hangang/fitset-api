@@ -45,8 +45,7 @@ public class RoutineSet extends BaseEntity {
             int sortOrder,
             BigDecimal defaultWeight,
             int targetReps,
-            int targetDuration
-    ) {
+            int targetDuration) {
         verifyRange(defaultWeight, targetReps, targetDuration);
         this.routineExercise = routineExercise;
         this.sortOrder = sortOrder;
@@ -56,9 +55,12 @@ public class RoutineSet extends BaseEntity {
     }
 
     private static void verifyRange(BigDecimal defaultWeight, int targetReps, int targetDuration) {
-        if (defaultWeight.signum() < 0 || defaultWeight.compareTo(MAX_WEIGHT) > 0
-                || targetReps < 0 || targetReps > MAX_REPS
-                || targetDuration < 0 || targetDuration > MAX_SECONDS) {
+        if (defaultWeight.signum() < 0
+                || defaultWeight.compareTo(MAX_WEIGHT) > 0
+                || targetReps < 0
+                || targetReps > MAX_REPS
+                || targetDuration < 0
+                || targetDuration > MAX_SECONDS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
     }

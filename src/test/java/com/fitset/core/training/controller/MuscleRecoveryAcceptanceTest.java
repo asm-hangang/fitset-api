@@ -31,12 +31,12 @@ class MuscleRecoveryAcceptanceTest extends AcceptanceTestSupport {
 
     private void finishWorkoutJustNow() {
         Instant end = Instant.now().minusSeconds(60);
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end));
+        workoutRepository.save(
+                WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end));
     }
 
     private ResultActions requestRecovery() throws Exception {
-        return mockMvc.perform(get("/api/v1/muscles/recovery")
-                .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)));
+        return mockMvc.perform(get("/api/v1/muscles/recovery").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)));
     }
 
     @Test
@@ -56,7 +56,9 @@ class MuscleRecoveryAcceptanceTest extends AcceptanceTestSupport {
     void recoveryExcludesDeletedWorkout() throws Exception {
         userProfileRepository.save(UserProfileFixture.profile(ownerId));
         Instant end = Instant.now().minusSeconds(60);
-        UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end)).getId();
+        UUID workoutId = workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), end.minusSeconds(3900), end))
+                .getId();
         workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
 
         requestRecovery()
@@ -83,7 +85,6 @@ class MuscleRecoveryAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("인증이 없으면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithoutToken() throws Exception {
-        mockMvc.perform(get("/api/v1/muscles/recovery"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/muscles/recovery")).andExpect(status().isUnauthorized());
     }
 }

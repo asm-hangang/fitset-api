@@ -54,8 +54,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
         saveFollow(target, me);
 
         // when
-        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
@@ -65,7 +64,8 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
                     assertThat(block.getBlockerId()).isEqualTo(me);
                     assertThat(block.getBlockedId()).isEqualTo(target);
                 });
-        assertThat(em.createQuery("select count(f) from Follow f", Long.class).getSingleResult()).isZero();
+        assertThat(em.createQuery("select count(f) from Follow f", Long.class).getSingleResult())
+                .isZero();
         assertThat(userProfileRepository.getByUserId(me).getFollowerCount()).isZero();
         assertThat(userProfileRepository.getByUserId(target).getFollowerCount()).isZero();
     }
@@ -77,8 +77,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
         blockRepository.save(new Block(me, target));
 
         // when
-        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
@@ -98,8 +97,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
 
         // then
         assertThat(blockCount()).isZero();
-        mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/profile", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk());
     }
 
@@ -128,8 +126,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
         blockRepository.save(new Block(blocker, me));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/me/blocks")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/blocks").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].userId").value(target.toString()))
@@ -143,8 +140,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
     void getProfileOfBlockedUser() throws Exception {
         blockRepository.save(new Block(me, target));
 
-        mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/profile", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
@@ -154,8 +150,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
     void getFeedsOfBlockingUser() throws Exception {
         blockRepository.save(new Block(target, me));
 
-        mockMvc.perform(get("/api/v1/users/{userId}/feeds", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/feeds", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
@@ -184,8 +179,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
                         .content("{\"content\":\"" + FeedFixture.COMMENT_CONTENT + "\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("FEED_NOT_FOUND"));
     }
@@ -195,8 +189,7 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
     void followBlockingUser() throws Exception {
         blockRepository.save(new Block(target, me));
 
-        mockMvc.perform(post("/api/v1/users/{userId}/followers", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(post("/api/v1/users/{userId}/followers", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
@@ -209,7 +202,9 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(author, "박서준"));
         UUID feedId = saveBenchFeed(author);
         feedCommentRepository.save(new FeedComment(feedId, target, FeedFixture.COMMENT_CONTENT));
-        UUID authorCommentId = feedCommentRepository.save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID authorCommentId = feedCommentRepository
+                .save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT))
+                .getId();
         blockRepository.save(new Block(me, target));
 
         // when & then
@@ -225,13 +220,10 @@ class BlockAcceptanceTest extends AcceptanceTestSupport {
     void searchAndRecommendationExcludeBlocked() throws Exception {
         blockRepository.save(new Block(target, me));
 
-        mockMvc.perform(get("/api/v1/users")
-                        .param("nickname", "이주한")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users").param("nickname", "이주한").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
-        mockMvc.perform(get("/api/v1/users/recommendations")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(target)))
+        mockMvc.perform(get("/api/v1/users/recommendations").header(HttpHeaders.AUTHORIZATION, bearer(target)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
     }

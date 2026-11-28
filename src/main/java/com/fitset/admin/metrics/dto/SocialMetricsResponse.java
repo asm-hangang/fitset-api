@@ -31,31 +31,13 @@ public record SocialMetricsResponse(
         SummaryResponse previous,
         List<DailyResponse> daily,
         List<VisibilityResponse> visibilities,
-        List<FeedResponse> topFeeds
-) {
+        List<FeedResponse> topFeeds) {
 
-    public record SummaryResponse(
-            long feedCount,
-            long commentCount,
-            long likeCount,
-            long followCount
-    ) {
-    }
+    public record SummaryResponse(long feedCount, long commentCount, long likeCount, long followCount) {}
 
-    public record DailyResponse(
-            LocalDate date,
-            long feedCount,
-            long commentCount,
-            long likeCount,
-            long followCount
-    ) {
-    }
+    public record DailyResponse(LocalDate date, long feedCount, long commentCount, long likeCount, long followCount) {}
 
-    public record VisibilityResponse(
-            FeedVisibility visibility,
-            long feedCount
-    ) {
-    }
+    public record VisibilityResponse(FeedVisibility visibility, long feedCount) {}
 
     public record FeedResponse(
             UUID id,
@@ -65,9 +47,7 @@ public record SocialMetricsResponse(
             @Nullable String content,
             long likeCount,
             long commentCount,
-            Instant createdAt
-    ) {
-    }
+            Instant createdAt) {}
 
     public static SocialMetricsResponse of(
             MetricsPeriod period,
@@ -82,10 +62,9 @@ public record SocialMetricsResponse(
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             List<UserProfile> authors,
-            FeedCounts commentCounts
-    ) {
-        Map<FeedVisibility, Long> feedCountByVisibility = visibilities.stream()
-                .collect(toMap(VisibilityCount::visibility, VisibilityCount::feedCount));
+            FeedCounts commentCounts) {
+        Map<FeedVisibility, Long> feedCountByVisibility =
+                visibilities.stream().collect(toMap(VisibilityCount::visibility, VisibilityCount::feedCount));
         Map<UUID, Feed> feedById = topFeeds.stream().collect(toMap(Feed::getId, identity()));
         Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
@@ -97,10 +76,15 @@ public record SocialMetricsResponse(
                 toSummary(period.previous(), feeds, comments, likes, follows),
                 period.dates().stream()
                         .map(date -> new DailyResponse(
-                                date, feeds.countOn(date), comments.countOn(date), likes.countOn(date), follows.countOn(date)))
+                                date,
+                                feeds.countOn(date),
+                                comments.countOn(date),
+                                likes.countOn(date),
+                                follows.countOn(date)))
                         .toList(),
                 Arrays.stream(FeedVisibility.values())
-                        .map(visibility -> new VisibilityResponse(visibility, feedCountByVisibility.getOrDefault(visibility, 0L)))
+                        .map(visibility ->
+                                new VisibilityResponse(visibility, feedCountByVisibility.getOrDefault(visibility, 0L)))
                         .toList(),
                 mostLikedFeeds.stream()
                         .filter(liked -> feedById.containsKey(liked.feedId()))
@@ -110,9 +94,11 @@ public record SocialMetricsResponse(
                                     feed.getId(),
                                     feed.getUserId(),
                                     Optional.ofNullable(authorByUserId.get(feed.getUserId()))
-                                            .map(profile -> profile.getNickname().getValue())
+                                            .map(profile ->
+                                                    profile.getNickname().getValue())
                                             .orElse(null),
-                                    requireNonNull(workoutById.get(feed.getWorkoutId())).title(exerciseMuscles, muscles),
+                                    requireNonNull(workoutById.get(feed.getWorkoutId()))
+                                            .title(exerciseMuscles, muscles),
                                     feed.getContent(),
                                     liked.count(),
                                     commentCounts.countOf(feed.getId()),
@@ -122,12 +108,8 @@ public record SocialMetricsResponse(
     }
 
     private static SummaryResponse toSummary(
-            MetricsPeriod period,
-            DailyCounts feeds,
-            DailyCounts comments,
-            DailyCounts likes,
-            DailyCounts follows
-    ) {
-        return new SummaryResponse(feeds.sumIn(period), comments.sumIn(period), likes.sumIn(period), follows.sumIn(period));
+            MetricsPeriod period, DailyCounts feeds, DailyCounts comments, DailyCounts likes, DailyCounts follows) {
+        return new SummaryResponse(
+                feeds.sumIn(period), comments.sumIn(period), likes.sumIn(period), follows.sumIn(period));
     }
 }

@@ -20,8 +20,7 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
     Optional<UserProfile> findByUserId(UUID userId);
 
     default UserProfile getByUserId(UUID userId) {
-        return findByUserId(userId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+        return findByUserId(userId).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
     }
 
     default UserProfile getMyProfile(UUID loginUserId) {
@@ -31,7 +30,8 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
 
     List<UserProfile> findAllByUserIdIn(Collection<UUID> userIds);
 
-    @Query("""
+    @Query(
+            """
             select p from UserProfile p
             where p.nickname.value like concat(:#{escape(#nickname)}, '%') escape :#{escapeCharacter()}
               and p.userId <> :excludedUserId
@@ -41,30 +41,32 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
             @Param("nickname") String nickname,
             @Param("excludedUserId") UUID excludedUserId,
             @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
-            Pageable pageable
-    );
+            Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
             select p from UserProfile p
             where p.userId not in :excludedUserIds
             order by p.followerCount desc, p.userId asc""")
     Slice<UserProfile> findRecommendedPage(
-            @Param("excludedUserIds") Collection<UUID> excludedUserIds,
-            Pageable pageable
-    );
+            @Param("excludedUserIds") Collection<UUID> excludedUserIds, Pageable pageable);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update UserProfile p set p.followerCount = p.followerCount + :delta where p.userId = :userId")
     void addFollowerCount(@Param("userId") UUID userId, @Param("delta") long delta);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
+    @Query(
+            """
             update UserProfile p set p.followerCount = p.followerCount - 1
             where p.userId in (select f.followeeId from Follow f where f.followerId = :followerId)""")
     void subtractFollowerCountOfFolloweesOf(@Param("followerId") UUID followerId);
 
     @Modifying
-    @Query(nativeQuery = true, value = """
+    @Query(
+            nativeQuery = true,
+            value =
+                    """
             update user_profile p
             left join (select followee_id, count(*) as follower_count from follow group by followee_id) f
               on f.followee_id = p.user_id

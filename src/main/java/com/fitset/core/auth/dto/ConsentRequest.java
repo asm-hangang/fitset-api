@@ -10,8 +10,7 @@ public record ConsentRequest(
         @NotNull Boolean ageOver14,
         @NotNull Boolean terms,
         @NotNull Boolean sensitiveHealth,
-        @NotNull Boolean analytics
-) {
+        @NotNull Boolean analytics) {
 
     public UserConsents toConsents(UUID userId) {
         return UserConsents.of(userId, version, ageOver14, terms, sensitiveHealth, analytics);

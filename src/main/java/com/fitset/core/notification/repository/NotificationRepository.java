@@ -17,8 +17,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     Slice<Notification> findAllByRecipientIdOrderByCreatedAtDescIdDesc(UUID recipientId, Pageable pageable);
 
     default Notification getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_NOT_FOUND));
     }
 
     long countByRecipientIdAndReadAtIsNull(UUID recipientId);
@@ -32,7 +31,8 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     void deleteAllByCommentId(UUID commentId);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
             delete from Notification n
             where n.recipientId = :userId
                or n.actorId = :userId

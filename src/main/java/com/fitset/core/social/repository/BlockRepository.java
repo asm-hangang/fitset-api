@@ -27,7 +27,8 @@ public interface BlockRepository extends JpaRepository<Block, UUID> {
 
     boolean existsByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
-    @Query("""
+    @Query(
+            """
             select count(b) > 0 from Block b
             where (b.blockerId = :userId and b.blockedId = :otherUserId)
                or (b.blockerId = :otherUserId and b.blockedId = :userId)""")

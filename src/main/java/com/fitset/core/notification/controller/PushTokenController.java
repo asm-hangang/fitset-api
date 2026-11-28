@@ -23,10 +23,7 @@ public class PushTokenController {
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/push-tokens")
-    public void registerPushToken(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody RegisterPushTokenRequest request
-    ) {
+    public void registerPushToken(@LoginUser UUID loginUserId, @Valid @RequestBody RegisterPushTokenRequest request) {
         pushService.registerPushToken(loginUserId, request);
     }
 }

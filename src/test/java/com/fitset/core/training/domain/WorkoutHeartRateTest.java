@@ -35,7 +35,8 @@ class WorkoutHeartRateTest {
         @Test
         @DisplayName("막대 40개·구간 5개면 만들어진다")
         void createdWithFortyBarsAndFiveZones() {
-            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), ZONES)).doesNotThrowAnyException();
+            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), ZONES))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -44,7 +45,8 @@ class WorkoutHeartRateTest {
             List<HeartRateBar> bars = new ArrayList<>(barsOf(40));
             bars.set(39, null);
 
-            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 135, 190, bars, ZONES)).doesNotThrowAnyException();
+            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 135, 190, bars, ZONES))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -63,7 +65,8 @@ class WorkoutHeartRateTest {
         @Test
         @DisplayName("구간이 5개가 아니면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenZonesNotFive() {
-            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, 1800, 900)))
+            assertThatThrownBy(
+                            () -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, 1800, 900)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -90,7 +93,8 @@ class WorkoutHeartRateTest {
         @Test
         @DisplayName("최대 심박이 250 을 넘거나 평균이 최대보다 크면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenBpmOutOfRange() {
-            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 250, 250, barsOf(40), ZONES)).doesNotThrowAnyException();
+            assertThatCode(() -> new WorkoutHeartRate(workoutOf(), 250, 250, barsOf(40), ZONES))
+                    .doesNotThrowAnyException();
             assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 251, barsOf(40), ZONES))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
@@ -118,7 +122,8 @@ class WorkoutHeartRateTest {
         @Test
         @DisplayName("구간 시간이 음수면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenZoneSecondsNegative() {
-            assertThatThrownBy(() -> new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, -1, 900, 300)))
+            assertThatThrownBy(() ->
+                            new WorkoutHeartRate(workoutOf(), 135, 190, barsOf(40), List.of(0, 600, -1, 900, 300)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

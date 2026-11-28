@@ -34,7 +34,10 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
 
     private UUID workoutOf(UUID userId, UUID routineId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, routineId, bench.getId(), start, start.plusSeconds(3900))).getId();
+        return workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(
+                        userId, routineId, bench.getId(), start, start.plusSeconds(3900)))
+                .getId();
     }
 
     private Slice<Workout> findPage(WorkoutMonth month, UUID routineId, Instant updatedSince, int limit) {
@@ -50,10 +53,14 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
         void excludesOthersAndDeleted() {
             UUID older = workoutOf(me, null, "2026-07-03T09:00:00Z");
             UUID newer = workoutOf(me, null, "2026-07-05T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(me, null, "2026-07-06T09:00:00Z")).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(workoutOf(me, null, "2026-07-06T09:00:00Z"))
+                    .delete();
             workoutOf(UUID.randomUUID(), null, "2026-07-07T09:00:00Z");
 
-            assertThat(findPage(null, null, null, 20)).extracting(Workout::getId).containsExactly(newer, older);
+            assertThat(findPage(null, null, null, 20))
+                    .extracting(Workout::getId)
+                    .containsExactly(newer, older);
         }
 
         @Test
@@ -93,7 +100,9 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
             workoutOf(me, UUID.randomUUID(), "2026-07-04T09:00:00Z");
             workoutOf(me, null, "2026-07-05T09:00:00Z");
 
-            assertThat(findPage(null, routine, null, 20)).extracting(Workout::getId).containsExactly(ofRoutine);
+            assertThat(findPage(null, routine, null, 20))
+                    .extracting(Workout::getId)
+                    .containsExactly(ofRoutine);
         }
     }
 
@@ -112,7 +121,9 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
             UUID deleted = workoutOf(me, null, "2026-07-02T09:00:00Z");
             workoutRepository.getByIdAndDeletedAtIsNull(deleted).delete();
 
-            assertThat(findPage(null, null, since, 20)).extracting(Workout::getId).containsExactly(changed, deleted);
+            assertThat(findPage(null, null, since, 20))
+                    .extracting(Workout::getId)
+                    .containsExactly(changed, deleted);
         }
     }
 }

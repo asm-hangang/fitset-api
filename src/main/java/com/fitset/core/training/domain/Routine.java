@@ -26,7 +26,10 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(
         name = "workout_template",
-        uniqueConstraints = @UniqueConstraint(name = "uk_workout_template_client", columnNames = {"user_id", "client_id"}))
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_workout_template_client",
+                        columnNames = {"user_id", "client_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Routine extends BaseEntity {
@@ -107,12 +110,14 @@ public class Routine extends BaseEntity {
     }
 
     public int setCount() {
-        return exercises.stream().mapToInt(exercise -> exercise.getSets().size()).sum();
+        return exercises.stream()
+                .mapToInt(exercise -> exercise.getSets().size())
+                .sum();
     }
 
     private void copy(RoutineExercise source) {
         RoutineExercise added = addExercise(source.getExerciseId());
-        source.getSets().forEach(set ->
-                added.addSet(set.getDefaultWeight(), set.getTargetReps(), set.getTargetDuration()));
+        source.getSets()
+                .forEach(set -> added.addSet(set.getDefaultWeight(), set.getTargetReps(), set.getTargetDuration()));
     }
 }

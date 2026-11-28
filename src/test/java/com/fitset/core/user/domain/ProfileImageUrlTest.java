@@ -19,30 +19,35 @@ class ProfileImageUrlTest {
     class Create {
 
         @ParameterizedTest(name = "\"{0}\"")
-        @ValueSource(strings = {
-                "https://placehold.co/200x200?text=FitSet",
-                "https://k.kakaocdn.net/dn/abc/img_640x640.jpg",
-                "https://img1.kakaocdn.net/thumb/R640x640.q70/?fname=http://t1.kakaocdn.net/account_images/default_profile.jpeg",
-                "https://t1.kakaocdn.net/account_images/default_profile.jpeg"})
+        @ValueSource(
+                strings = {
+                    "https://placehold.co/200x200?text=FitSet",
+                    "https://k.kakaocdn.net/dn/abc/img_640x640.jpg",
+                    "https://img1.kakaocdn.net/thumb/R640x640.q70/?fname=http://t1.kakaocdn.net/account_images/default_profile.jpeg",
+                    "https://t1.kakaocdn.net/account_images/default_profile.jpeg"
+                })
         @DisplayName("https 이고 허용 호스트면 그대로 만든다")
         void createdWhenAllowedHost(String value) {
             assertThat(new ProfileImageUrl(value).getValue()).isEqualTo(value);
         }
 
         @ParameterizedTest(name = "\"{0}\"")
-        @ValueSource(strings = {
-                "http://placehold.co/200x200",
-                "https://evil.example.com/pixel.gif",
-                "https://placehold.co.evil.com/x.png",
-                "javascript:alert(1)",
-                "data:image/png;base64,AAAA",
-                "placehold.co/200x200",
-                "https://"})
+        @ValueSource(
+                strings = {
+                    "http://placehold.co/200x200",
+                    "https://evil.example.com/pixel.gif",
+                    "https://placehold.co.evil.com/x.png",
+                    "javascript:alert(1)",
+                    "data:image/png;base64,AAAA",
+                    "placehold.co/200x200",
+                    "https://"
+                })
         @DisplayName("https 가 아니거나 허용 호스트가 아니거나 URL 이 아니면 INVALID_REQUEST 예외가 발생한다")
         void invalidWhenNotAllowed(String value) {
             assertThatThrownBy(() -> new ProfileImageUrl(value))
                     .isInstanceOf(FitsetClientErrorException.class)
-                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
 
         @Test
@@ -52,7 +57,8 @@ class ProfileImageUrlTest {
 
             assertThatThrownBy(() -> new ProfileImageUrl(url))
                     .isInstanceOf(FitsetClientErrorException.class)
-                    .extracting("errorCode").isEqualTo(ClientErrorCode.INVALID_REQUEST);
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.INVALID_REQUEST);
         }
     }
 }

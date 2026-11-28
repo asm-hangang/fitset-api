@@ -35,9 +35,14 @@ class ConsentServiceTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
-    @Mock UserConsentRepository userConsentRepository;
-    @InjectMocks ConsentService consentService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    AppConfigRepository appConfigRepository;
+
+    @Mock
+    UserConsentRepository userConsentRepository;
+
+    @InjectMocks
+    ConsentService consentService;
 
     @Nested
     @DisplayName("동의 현황을 조회할 때")
@@ -112,7 +117,8 @@ class ConsentServiceTest {
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
 
             // then
-            assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
+            assertThat(saved())
+                    .extracting(UserConsent::getType, UserConsent::isAgreed, UserConsent::getVersion)
                     .containsExactly(
                             tuple(ConsentType.AGE_OVER_14, true, ConsentFixture.VERSION),
                             tuple(ConsentType.TERMS, true, ConsentFixture.VERSION),
@@ -131,7 +137,8 @@ class ConsentServiceTest {
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
 
             // then
-            assertThat(saved()).extracting(UserConsent::getType, UserConsent::isAgreed)
+            assertThat(saved())
+                    .extracting(UserConsent::getType, UserConsent::isAgreed)
                     .containsExactly(tuple(ConsentType.ANALYTICS, false));
         }
 
@@ -140,15 +147,15 @@ class ConsentServiceTest {
         void savesAllAgainWhenVersionBumped() {
             // given
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(new UserConsents(
-                            ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01"))));
+                    .willReturn(
+                            new UserConsents(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01"))));
 
             // when
             consentService.updateConsents(USER_ID, ConsentFixture.allAgreed());
 
             // then
-            assertThat(saved()).hasSize(4)
-                    .allSatisfy(consent -> assertThat(consent.getVersion()).isEqualTo(ConsentFixture.VERSION));
+            assertThat(saved()).hasSize(4).allSatisfy(consent -> assertThat(consent.getVersion())
+                    .isEqualTo(ConsentFixture.VERSION));
         }
 
         @SuppressWarnings("unchecked")

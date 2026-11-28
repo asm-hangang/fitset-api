@@ -18,10 +18,7 @@ public class MlModelService {
     private final ModelUrlSigner modelUrlSigner;
 
     public LatestModelsResponse getLatestModels(
-            Platform platform,
-            @Nullable String classifierVersion,
-            List<String> phaseVersions
-    ) {
+            Platform platform, @Nullable String classifierVersion, List<String> phaseVersions) {
         LatestModels latestModels = modelManifestClient.getLatestModels(platform);
 
         return LatestModelsResponse.of(latestModels, classifierVersion, phaseVersions, modelUrlSigner);

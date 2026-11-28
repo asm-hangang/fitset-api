@@ -19,7 +19,9 @@ class ReportRepositoryTest extends RepositoryTestSupport {
     private final UUID feedId = UUID.randomUUID();
 
     private UUID reportOf(UUID targetId, ReportTargetType targetType, ReportStatus status) {
-        return reportRepository.save(ReportFixture.report(UUID.randomUUID(), targetType, targetId, UUID.randomUUID(), status)).getId();
+        return reportRepository
+                .save(ReportFixture.report(UUID.randomUUID(), targetType, targetId, UUID.randomUUID(), status))
+                .getId();
     }
 
     @Nested
@@ -32,7 +34,9 @@ class ReportRepositoryTest extends RepositoryTestSupport {
             UUID older = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
             UUID newer = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RESOLVED);
 
-            assertThat(reportRepository.findPageByStatusAndTargetUserId(null, null, PageRequest.of(0, 20)).getContent())
+            assertThat(reportRepository
+                            .findPageByStatusAndTargetUserId(null, null, PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Report::getId)
                     .containsExactly(newer, older);
         }
@@ -43,7 +47,9 @@ class ReportRepositoryTest extends RepositoryTestSupport {
             UUID received = reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
             reportOf(feedId, ReportTargetType.FEED, ReportStatus.DISMISSED);
 
-            assertThat(reportRepository.findPageByStatusAndTargetUserId(ReportStatus.RECEIVED, null, PageRequest.of(0, 20)).getContent())
+            assertThat(reportRepository
+                            .findPageByStatusAndTargetUserId(ReportStatus.RECEIVED, null, PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Report::getId)
                     .containsExactly(received);
         }
@@ -52,11 +58,14 @@ class ReportRepositoryTest extends RepositoryTestSupport {
         @DisplayName("대상 사용자를 고르면 그 사람이 받은 신고만 준다")
         void returnsOnlyReportsOnSelectedTargetUser() {
             UUID targetUserId = UUID.randomUUID();
-            UUID onTarget = reportRepository.save(ReportFixture.report(
-                    UUID.randomUUID(), ReportTargetType.USER, targetUserId, targetUserId)).getId();
+            UUID onTarget = reportRepository
+                    .save(ReportFixture.report(UUID.randomUUID(), ReportTargetType.USER, targetUserId, targetUserId))
+                    .getId();
             reportOf(feedId, ReportTargetType.FEED, ReportStatus.RECEIVED);
 
-            assertThat(reportRepository.findPageByStatusAndTargetUserId(null, targetUserId, PageRequest.of(0, 20)).getContent())
+            assertThat(reportRepository
+                            .findPageByStatusAndTargetUserId(null, targetUserId, PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Report::getId)
                     .containsExactly(onTarget);
         }
@@ -75,7 +84,7 @@ class ReportRepositoryTest extends RepositoryTestSupport {
             reportOf(UUID.randomUUID(), ReportTargetType.FEED, ReportStatus.RECEIVED);
 
             assertThat(reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
-                    ReportTargetType.FEED, feedId, ReportStatus.RECEIVED))
+                            ReportTargetType.FEED, feedId, ReportStatus.RECEIVED))
                     .extracting(Report::getId)
                     .containsExactly(matched);
         }

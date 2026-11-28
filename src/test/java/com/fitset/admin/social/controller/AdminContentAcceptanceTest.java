@@ -51,8 +51,7 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
         feedLikeRepository.save(new FeedLike(hiddenFeedId, viewer));
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/feeds")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/feeds").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].id").value(hiddenFeedId.toString()))
@@ -85,11 +84,12 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
     void getComments() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT))
+                .getId();
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/comments")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/comments").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(commentId.toString()))
@@ -104,7 +104,9 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
         // given
         Exercise bench = saveBenchPress();
         UUID feedId = saveBenchFeed(author, bench, FeedVisibility.PRIVATE, true);
-        UUID first = feedCommentRepository.save(new FeedComment(feedId, viewer, "첫 댓글")).getId();
+        UUID first = feedCommentRepository
+                .save(new FeedComment(feedId, viewer, "첫 댓글"))
+                .getId();
         feedCommentRepository.save(new FeedComment(feedId, author, "답글"));
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(first), author));
         feedLikeRepository.save(new FeedLike(feedId, viewer));
@@ -142,7 +144,9 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
     void deleteFeed() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), author));
 
         // when
@@ -160,7 +164,9 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
     void deleteComment() throws Exception {
         // given
         UUID feedId = saveBenchFeed(author);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT))
+                .getId();
 
         // when
         mockMvc.perform(delete("/api/v1/admin/comments/{commentId}", commentId)

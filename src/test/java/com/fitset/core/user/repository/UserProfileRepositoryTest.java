@@ -40,7 +40,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             userProfileRepository.save(UserProfileFixture.profile(blocked, "득근맨"));
             userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "헬린이"));
 
-            assertThat(userProfileRepository.findPageByNicknameStartingWith("득근", me, List.of(blocked), PageRequest.of(0, 20)))
+            assertThat(userProfileRepository.findPageByNicknameStartingWith(
+                            "득근", me, List.of(blocked), PageRequest.of(0, 20)))
                     .extracting(UserProfile::getUserId)
                     .containsExactly(first, second);
         }
@@ -50,8 +51,10 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         void treatsWildcardsAsLiterals() {
             userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
 
-            assertThat(userProfileRepository.findPageByNicknameStartingWith("득_", me, List.of(), PageRequest.of(0, 20))).isEmpty();
-            assertThat(userProfileRepository.findPageByNicknameStartingWith("%근", me, List.of(), PageRequest.of(0, 20))).isEmpty();
+            assertThat(userProfileRepository.findPageByNicknameStartingWith("득_", me, List.of(), PageRequest.of(0, 20)))
+                    .isEmpty();
+            assertThat(userProfileRepository.findPageByNicknameStartingWith("%근", me, List.of(), PageRequest.of(0, 20)))
+                    .isEmpty();
         }
 
         @Test
@@ -106,7 +109,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         void trueWhenOtherUsesSameNickname() {
             userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
 
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me)).isTrue();
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me))
+                    .isTrue();
         }
 
         @Test
@@ -114,7 +118,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         void trueWhenOnlyCaseDiffers() {
             userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "Lifter01"));
 
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("lifter01"), me)).isTrue();
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("lifter01"), me))
+                    .isTrue();
         }
 
         @Test
@@ -122,8 +127,10 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         void falseWhenMineOrUnused() {
             userProfileRepository.save(UserProfileFixture.profile(me, "득근왕"));
 
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me)).isFalse();
-            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("헬린이"), me)).isFalse();
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me))
+                    .isFalse();
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("헬린이"), me))
+                    .isFalse();
         }
 
         @Test
@@ -190,8 +197,14 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             UserProfile loaded = userProfileRepository.getByUserId(me);
 
             userProfileRepository.addFollowerCount(me, 3);
-            loaded.apply(new Nickname("새이름"), loaded.getProfileImageUrl(), loaded.getGender(), loaded.getBirthDate(),
-                    loaded.getHeight(), loaded.getWorkoutGoal(), loaded.getLevel());
+            loaded.apply(
+                    new Nickname("새이름"),
+                    loaded.getProfileImageUrl(),
+                    loaded.getGender(),
+                    loaded.getBirthDate(),
+                    loaded.getHeight(),
+                    loaded.getWorkoutGoal(),
+                    loaded.getLevel());
 
             assertThat(followerCountOf(me)).isEqualTo(3);
         }
@@ -219,7 +232,8 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
             UUID drifted = UUID.randomUUID();
             UUID stale = UUID.randomUUID();
             UUID correct = UUID.randomUUID();
-            List.of(drifted, stale, correct).forEach(userId -> userProfileRepository.save(UserProfileFixture.profile(userId)));
+            List.of(drifted, stale, correct)
+                    .forEach(userId -> userProfileRepository.save(UserProfileFixture.profile(userId)));
             followRepository.save(new Follow(me, drifted));
             followRepository.save(new Follow(stale, drifted));
             followRepository.save(new Follow(me, correct));
