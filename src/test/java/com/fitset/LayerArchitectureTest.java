@@ -172,11 +172,11 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("jjwt 는 global/security 와 infra 패키지에서만 쓴다")
-    void jjwtStaysInSecurityAndInfra() {
+    @DisplayName("jjwt 는 global/security/token 과 infra 패키지에서만 쓴다")
+    void jjwtStaysInSecurityTokenAndInfra() {
         noClasses()
                 .that()
-                .resideOutsideOfPackages("com.fitset.global.security..", "..infra..")
+                .resideOutsideOfPackages("com.fitset.global.security.token..", "..infra..")
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("io.jsonwebtoken..")
