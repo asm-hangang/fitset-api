@@ -7,6 +7,8 @@ plugins {
     // null 안전성 검사 (Error Prone · NullAway)
     id 'net.ltgt.errorprone' version '5.1.1'
     id 'jacoco'
+    // import 순서·안 쓰는 import·공백 검사 (코드 모양은 바꾸지 않는다)
+    id 'com.diffplug.spotless' version '7.2.1'
 }
 
 group = 'com'
@@ -130,5 +132,16 @@ bootJar {
     dependsOn 'openapi3'
     from(layout.buildDirectory.dir('api-spec')) {
         into 'BOOT-INF/classes/static/api/docs'
+    }
+}
+
+spotless {
+    java {
+        target 'src/*/java/**/*.java'
+        importOrder('\\#', '')
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        leadingTabsToSpaces(4)
+        endWithNewline()
     }
 }
