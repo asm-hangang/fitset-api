@@ -16,7 +16,7 @@
 
 ## 서비스 소개
 
-FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박이 자동으로 기록되고 이 기록을 피드로 공유하는 앱입니다. AI·SW마에스트로 17기 팀 프로젝트로 개발해 2026년 11월 3일 Google Play에 출시했습니다.
+FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박이 자동으로 기록되고 이 기록을 피드로 공유하는 앱입니다. AI·SW마에스트로 17기 팀 프로젝트로 개발해 2026년 11월 3일 Google Play, 11월 5일 App Store에 출시했습니다.
 
 이 저장소는 앱 API와 관리자 API를 함께 제공하는 백엔드 서버입니다. 운동 기록, 루틴, 소셜 피드, 랭킹, 알림 기능을 담당합니다.
 
@@ -42,6 +42,24 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 | 홈 피드 | 좋아요·댓글 | 기록 공유 | 랭킹 |
 | :-: | :-: | :-: | :-: |
 | <img src="docs/images/demo-home-feed.gif" width="200" alt="홈 피드를 스크롤하는 화면"> | <img src="docs/images/demo-like-comment.gif" width="200" alt="피드에 좋아요를 누르고 댓글을 남기는 화면"> | <img src="docs/images/demo-feed-delivery.gif" width="200" alt="기록을 전체 공개로 저장하면 피드 맨 위에 나타나는 화면"> | <img src="docs/images/demo-ranking.gif" width="200" alt="운동 시간과 볼륨, 주간과 월간 랭킹을 바꿔 보는 화면"> |
+
+<br>
+
+## 출시 성과
+
+<div align="center">
+
+| 가입자 | 운동 세트 기록 | 워치가 자동으로 기록한 세트 | Google Play 건강/피트니스 |
+| :-: | :-: | :-: | :-: |
+| **660명** | **1,300건** | **82%** | **인기 무료 32위** |
+
+</div>
+
+- **출시 10일 만에 Google Play 인기 무료 건강/피트니스 앱 32위에 올랐습니다.** (2026년 11월 13일 기준)
+- **워치 사용자가 남긴 세트 446개 중 364개를 워치가 자동으로 기록했습니다.** 이 가운데 348개(96%)는 수정이나 삭제 없이 그대로 저장됐습니다.
+- **AI 루틴 생성 804건, AI 채팅 157건이 쌓였습니다.**
+
+<sub>가입자와 기록 수는 2026년 11월 2일부터 13일까지 GA와 운영 DB 기준입니다. 워치 세트 비율은 11월 2일부터 14일까지 워치 사용자 21명 기준입니다.</sub>
 
 <br>
 
@@ -151,7 +169,7 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 ## 배포와 운영
 
 - **GitHub Actions로 배포합니다.** 이미지를 ECR에 올리고 EKS의 dev, prod 네임스페이스에 롤아웃하며, 새 파드가 뜨지 못하면 이전 버전으로 자동 롤백합니다.
-- **Datadog으로 지켜봅니다.** APM, 로그, 메트릭을 한곳에 모으고, p95 지연, 5xx 비율, 파드 메모리, 노드 CPU가 기준을 넘거나 파드가 내려가면 슬랙으로 알림이 옵니다.
+- **Datadog, Sentry, Slack으로 지켜봅니다.** Datadog으로 APM, 로그, 메트릭을 모으고 Sentry로 오류를 추적합니다. p95 지연, 5xx 비율, 파드 메모리, 노드 CPU가 기준을 넘거나 파드가 내려가면 슬랙으로 알림이 옵니다.
 - **스토어 심사에 맞춰 출시를 준비했습니다.** 회원 탈퇴(데이터 즉시 삭제), 양방향 차단, 신고 기능을 만들었습니다. 애플 로그인 사용자가 탈퇴하면 애플 토큰도 철회하고, 가입 동의는 항목별로 남깁니다.
 - **주기 작업 6개는 CronJob이 내부 API(`/internal/v1/**`)를 불러 처리합니다.**
 
@@ -163,6 +181,16 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 | 좋아요·댓글 수 다시 세어 보정 | 하루 |
 | 팔로워 수 보정 | 하루 |
 | 접수한 지 1년이 지난 신고 삭제 | 하루 |
+
+### 운영 중 장애 대응: 가입 API 400 급증
+
+<p align="center">
+  <img src="docs/images/incident-signup.png" width="520" alt="Datadog에서 가입 API 400 응답이 급증한 그래프와 핫픽스 커밋">
+</p>
+
+- **Datadog 대시보드에서 이상을 먼저 발견했습니다.** 2026년 11월 5일 13시쯤 가입 단계의 프로필 등록 API(`POST /api/v1/users/me/profile`)에서 400 응답이 갑자기 늘었습니다.
+- **원인은 구버전 앱이었습니다.** 구버전 앱이 보내는 닉네임이 새로 추가한 형식 검증에 걸리고 있었습니다.
+- **당일 핫픽스로 약 1시간 만에 정상화했습니다.** 닉네임 형식 검증을 빼서 구버전 앱과 호환되게 한 핫픽스(#552)를 배포했고, 14시 이후 가입 요청은 다시 정상 처리됐습니다.
 
 <br>
 
@@ -192,8 +220,22 @@ src/main/java/com/fitset
 | Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
 | Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
 | Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
-| Infra · DevOps | ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) |
+| Infra · DevOps | ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
 | Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
+
+<br>
+
+## 팀
+
+<div align="center">
+
+| <img src="https://github.com/kih1015.png" width="100" alt="강인화"> | <img src="https://github.com/ItzTree.png" width="100" alt="강준형"> | <img src="https://github.com/LeeJuhan0.png" width="100" alt="이주한"> |
+| :-: | :-: | :-: |
+| [**강인화**](https://github.com/kih1015) | [**강준형**](https://github.com/ItzTree) | [**이주한**](https://github.com/LeeJuhan0) |
+| Backend, Infra | Mobile | AI, ML |
+| Spring Boot API와 DB 설계<br>AWS EKS, CI/CD<br>부하 테스트와 성능 개선 | Android, iOS 앱(KMP)<br>Wear OS, watchOS 앱<br>온디바이스 추론과 연동 | 운동 분류, 반복 횟수 모델<br>FastAPI AI 채팅 서버<br>ML 서버와 배포 파이프라인 |
+
+</div>
 
 <br>
 
