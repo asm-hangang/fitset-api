@@ -40,8 +40,7 @@ class GlobalExceptionHandlerIntegrationTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("필수 파라미터가 없으면 400 INVALID_REQUEST 를 응답한다")
     void invalidRequestWhenRequiredParamMissing() throws Exception {
-        mockMvc.perform(get("/api/v1/users")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+        mockMvc.perform(get("/api/v1/users").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.details[0].field").value("nickname"));

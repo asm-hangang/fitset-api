@@ -14,10 +14,7 @@ public class AppleTokenVerifier extends OidcTokenVerifier {
     private static final Set<String> VALID_ISSUERS = Set.of("https://appleid.apple.com");
 
     public AppleTokenVerifier(
-            OAuthProperties properties,
-            @Qualifier("oauthRestClient") RestClient restClient,
-            Environment environment
-    ) {
+            OAuthProperties properties, @Qualifier("oauthRestClient") RestClient restClient, Environment environment) {
         List<String> clientIds = properties.apple().clientIds();
         if (environment.matchesProfiles("dev | prod") && clientIds.isEmpty()) {
             throw new FitsetInitializationException(InitializationErrorCode.OAUTH_APPLE_CLIENT_IDS_EMPTY);

@@ -11,9 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(
-        name = "feed_like",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"feed_id", "user_id"}))
+@Table(name = "feed_like", uniqueConstraints = @UniqueConstraint(columnNames = {"feed_id", "user_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class FeedLike extends BaseEntity {

@@ -74,7 +74,8 @@ class UserConsentsTest {
         void keepsAllWhenNoPrevious() {
             UserConsents consents = UserConsents.of(USER_ID, "v1", true, true, true, false);
 
-            assertThat(consents.changedFrom(new UserConsents(List.of())).values()).hasSize(4);
+            assertThat(consents.changedFrom(new UserConsents(List.of())).values())
+                    .hasSize(4);
         }
     }
 

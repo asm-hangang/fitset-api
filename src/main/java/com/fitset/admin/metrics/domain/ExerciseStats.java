@@ -12,8 +12,8 @@ import java.util.UUID;
 
 public record ExerciseStats(List<ExerciseStat> values) {
 
-    private static final Comparator<ExerciseStat> POPULAR_FIRST = Comparator
-            .comparingLong(ExerciseStat::workoutCount).reversed()
+    private static final Comparator<ExerciseStat> POPULAR_FIRST = Comparator.comparingLong(ExerciseStat::workoutCount)
+            .reversed()
             .thenComparing(Comparator.comparingLong(ExerciseStat::setCount).reversed())
             .thenComparing(ExerciseStat::exerciseId);
 

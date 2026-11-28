@@ -43,26 +43,19 @@ public class WorkoutController {
             @RequestParam @Nullable UUID routineId,
             @RequestParam @Nullable Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return workoutService.getWorkouts(loginUserId, yearMonth, routineId, updatedSince, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/workouts/{workoutId}")
-    public WorkoutDetailResponse getWorkout(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID workoutId
-    ) {
+    public WorkoutDetailResponse getWorkout(@LoginUser UUID loginUserId, @PathVariable UUID workoutId) {
         return workoutDetailService.getWorkout(loginUserId, workoutId);
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v2/workouts/{workoutId}")
-    public WorkoutDetailV2Response getWorkoutV2(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID workoutId
-    ) {
+    public WorkoutDetailV2Response getWorkoutV2(@LoginUser UUID loginUserId, @PathVariable UUID workoutId) {
         return workoutDetailService.getWorkoutV2(loginUserId, workoutId);
     }
 
@@ -70,9 +63,7 @@ public class WorkoutController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/workouts")
     public WorkoutDetailResponse createWorkout(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateWorkoutRequest request
-    ) {
+            @LoginUser UUID loginUserId, @Valid @RequestBody CreateWorkoutRequest request) {
         UUID workoutId = workoutService.createWorkout(loginUserId, request).workoutId();
 
         return workoutDetailService.getWorkout(loginUserId, workoutId);
@@ -83,17 +74,13 @@ public class WorkoutController {
     public void updateWorkout(
             @LoginUser UUID loginUserId,
             @PathVariable UUID workoutId,
-            @Valid @RequestBody UpdateWorkoutRequest request
-    ) {
+            @Valid @RequestBody UpdateWorkoutRequest request) {
         workoutService.updateWorkout(loginUserId, workoutId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/workouts/{workoutId}")
-    public void deleteWorkout(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID workoutId
-    ) {
+    public void deleteWorkout(@LoginUser UUID loginUserId, @PathVariable UUID workoutId) {
         workoutService.deleteWorkout(loginUserId, workoutId);
     }
 }

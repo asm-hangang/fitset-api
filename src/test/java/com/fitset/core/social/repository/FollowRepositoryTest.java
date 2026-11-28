@@ -29,7 +29,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             followRepository.save(new Follow(b, me));
             followRepository.save(new Follow(me, a));
 
-            assertThat(followRepository.findFollowerPage(me, List.of(), PageRequest.of(0, 20)).getContent())
+            assertThat(followRepository
+                            .findFollowerPage(me, List.of(), PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Follow::getFollowerId)
                     .containsExactly(b, a);
         }
@@ -41,7 +43,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             followRepository.save(new Follow(me, b));
             followRepository.save(new Follow(a, me));
 
-            assertThat(followRepository.findFollowingPage(me, List.of(), PageRequest.of(0, 20)).getContent())
+            assertThat(followRepository
+                            .findFollowingPage(me, List.of(), PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Follow::getFolloweeId)
                     .containsExactly(b, a);
         }
@@ -52,7 +56,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             followRepository.save(new Follow(a, me));
             followRepository.save(new Follow(b, me));
 
-            assertThat(followRepository.findFollowerPage(me, List.of(b), PageRequest.of(0, 20)).getContent())
+            assertThat(followRepository
+                            .findFollowerPage(me, List.of(b), PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Follow::getFollowerId)
                     .containsExactly(a);
         }
@@ -63,7 +69,9 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             followRepository.save(new Follow(me, a));
             followRepository.save(new Follow(me, b));
 
-            assertThat(followRepository.findFollowingPage(me, List.of(b), PageRequest.of(0, 20)).getContent())
+            assertThat(followRepository
+                            .findFollowingPage(me, List.of(b), PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Follow::getFolloweeId)
                     .containsExactly(a);
         }
@@ -94,7 +102,8 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             followRepository.save(new Follow(b, me));
             followRepository.save(new Follow(a, b));
 
-            assertThat(followRepository.findFolloweeIdsFollowedBy(me, List.of(a, b))).containsExactly(a);
+            assertThat(followRepository.findFolloweeIdsFollowedBy(me, List.of(a, b)))
+                    .containsExactly(a);
             assertThat(followRepository.findFolloweeIdsByFollowerId(me)).containsExactly(a);
         }
     }
@@ -113,7 +122,8 @@ class FollowRepositoryTest extends RepositoryTestSupport {
             followRepository.deleteAllInvolvingUser(me);
 
             assertThat(followRepository.findFolloweeIdsByFollowerId(me)).isEmpty();
-            assertThat(followRepository.findFollowerPage(me, List.of(), PageRequest.of(0, 20))).isEmpty();
+            assertThat(followRepository.findFollowerPage(me, List.of(), PageRequest.of(0, 20)))
+                    .isEmpty();
             assertThat(followRepository.findFolloweeIdsByFollowerId(a)).containsExactly(b);
         }
     }

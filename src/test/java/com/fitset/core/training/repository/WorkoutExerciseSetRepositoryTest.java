@@ -41,7 +41,8 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
 
     private void finishWorkout(UUID userId, String endedAt) {
         Instant end = Instant.parse(endedAt);
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), end.minusSeconds(3900), end));
+        workoutRepository.save(
+                WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), end.minusSeconds(3900), end));
     }
 
     private List<ExerciseLoad> exerciseLoads() {
@@ -60,12 +61,11 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
 
             List<ExerciseLoad> loads = exerciseLoads();
 
-            assertThat(loads).singleElement()
-                    .satisfies(load -> {
-                        assertThat(load.exerciseId()).isEqualTo(bench.getId());
-                        assertThat(load.endedAt()).isEqualTo(Instant.parse("2026-09-19T10:00:00Z"));
-                        assertThat(load.setCount()).isEqualTo(2);
-                    });
+            assertThat(loads).singleElement().satisfies(load -> {
+                assertThat(load.exerciseId()).isEqualTo(bench.getId());
+                assertThat(load.endedAt()).isEqualTo(Instant.parse("2026-09-19T10:00:00Z"));
+                assertThat(load.setCount()).isEqualTo(2);
+            });
         }
 
         @Test
@@ -76,7 +76,8 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
 
             List<ExerciseLoad> loads = exerciseLoads();
 
-            assertThat(loads).hasSize(2)
+            assertThat(loads)
+                    .hasSize(2)
                     .extracting(ExerciseLoad::endedAt)
                     .containsExactlyInAnyOrder(
                             Instant.parse("2026-09-19T10:00:00Z"), Instant.parse("2026-09-17T10:00:00Z"));
@@ -118,8 +119,13 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         WorkoutRepository workoutRepository;
 
         private Workout oneSetWorkout(UUID userId, Exercise exercise, String weight, int reps) {
-            Workout workout = new Workout(userId, UUID.randomUUID(), null,
-                    Instant.parse("2026-09-19T09:00:00Z"), Instant.parse("2026-09-19T10:05:00Z"), 3600);
+            Workout workout = new Workout(
+                    userId,
+                    UUID.randomUUID(),
+                    null,
+                    Instant.parse("2026-09-19T09:00:00Z"),
+                    Instant.parse("2026-09-19T10:05:00Z"),
+                    3600);
             workout.addExercise(exercise.getId())
                     .addSet(exercise.getExerciseType(), new BigDecimal(weight), reps, null, 60);
             return workoutRepository.save(workout);
@@ -140,7 +146,10 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         @DisplayName("지운 기록과 남의 기록이 더 커도 내 기록에서 고른다")
         void picksMineEvenIfDeletedOrOthersBigger() {
             UUID mine = setIdOf(oneSetWorkout(ownerId, bench, "60.00", 10));
-            workoutRepository.getByIdAndDeletedAtIsNull(oneSetWorkout(ownerId, bench, "100.00", 10).getId()).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(
+                            oneSetWorkout(ownerId, bench, "100.00", 10).getId())
+                    .delete();
             oneSetWorkout(UUID.randomUUID(), bench, "120.00", 10);
 
             assertThat(personalRecordIds(bench)).containsExactly(mine);

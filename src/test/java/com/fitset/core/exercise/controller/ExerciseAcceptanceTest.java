@@ -55,8 +55,8 @@ class ExerciseAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.items[0].primaryMuscles[0].name").value("가슴"))
                 .andExpect(jsonPath("$.items[0].secondaryMuscles[0].name").value("삼두"))
                 .andExpect(jsonPath("$.items[0].equipment.name").value("바벨"))
-                .andExpect(jsonPath("$.items[0].equipment.thumbnailUrl")
-                        .value("https://cdn.test/equipments/barbell.webp"))
+                .andExpect(
+                        jsonPath("$.items[0].equipment.thumbnailUrl").value("https://cdn.test/equipments/barbell.webp"))
                 .andExpect(jsonPath("$.items[0].thumbnailUrl")
                         .value("https://cdn.test/thumbnails/barbell-bench-press.webp"));
     }
@@ -79,7 +79,9 @@ class ExerciseAcceptanceTest extends AcceptanceTestSupport {
         // given
         saveBenchPress();
         String etag = mockMvc.perform(get("/api/v1/exercises"))
-                .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+                .andReturn()
+                .getResponse()
+                .getHeader(HttpHeaders.ETAG);
 
         // when & then
         mockMvc.perform(get("/api/v1/exercises").header(HttpHeaders.IF_NONE_MATCH, etag))

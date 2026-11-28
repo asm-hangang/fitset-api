@@ -12,8 +12,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AdminAccountRepository extends JpaRepository<AdminAccount, UUID> {
 
     default AdminAccount getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_NOT_FOUND));
     }
 
     List<AdminAccount> findAllByIdIn(Collection<UUID> ids);

@@ -10,9 +10,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Import({
-        WorkoutQueryDslRepository.class,
-        WorkoutDurationRankingQueryDslRepository.class,
-        WorkoutVolumeRankingQueryDslRepository.class,
+    WorkoutQueryDslRepository.class,
+    WorkoutDurationRankingQueryDslRepository.class,
+    WorkoutVolumeRankingQueryDslRepository.class,
 })
 @Configuration(proxyBeanMethods = false)
 public class QuerydslConfig {

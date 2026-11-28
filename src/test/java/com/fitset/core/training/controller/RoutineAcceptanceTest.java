@@ -30,7 +30,8 @@ import org.springframework.http.MediaType;
 @DisplayName("루틴 관련 기능")
 class RoutineAcceptanceTest extends AcceptanceTestSupport {
 
-    private static final String WORKOUT_BODY = """
+    private static final String WORKOUT_BODY =
+            """
             {
               "clientId": "%s",
               "routineId": "%s",
@@ -47,7 +48,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
 
         return UUID.fromString(JsonPath.read(response, "$.routineId"));
     }
@@ -66,7 +69,8 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
                       ]
                     }
                   ]
-                }""".formatted(UUID.randomUUID(), exerciseId);
+                }"""
+                .formatted(UUID.randomUUID(), exerciseId);
     }
 
     @Test
@@ -99,7 +103,8 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("새 루틴"))
-                .andExpect(jsonPath("$.exercises[0].exerciseId").value(bench.getId().toString()))
+                .andExpect(jsonPath("$.exercises[0].exerciseId")
+                        .value(bench.getId().toString()))
                 .andExpect(jsonPath("$.exercises[0].exerciseType").value("WEIGHT_AND_REPS"))
                 .andExpect(jsonPath("$.exercises[0].sortOrder").value(0))
                 .andExpect(jsonPath("$.exercises[0].sets[0].targetReps").value(10));
@@ -239,7 +244,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
 
         // when & then
         mockMvc.perform(get("/api/v1/routines/{routineId}", routineId)
@@ -248,7 +255,8 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.id").value(routineId.toString()))
                 .andExpect(jsonPath("$.name").value("가슴·삼두 루틴 A"))
                 .andExpect(jsonPath("$.isAiGenerated").value(false))
-                .andExpect(jsonPath("$.exercises[0].exerciseId").value(bench.getId().toString()))
+                .andExpect(jsonPath("$.exercises[0].exerciseId")
+                        .value(bench.getId().toString()))
                 .andExpect(jsonPath("$.exercises[0].exerciseName").value("바벨 벤치프레스"))
                 .andExpect(jsonPath("$.exercises[0].sortOrder").value(0))
                 .andExpect(jsonPath("$.exercises[0].sets[0].sortOrder").value(0))
@@ -286,10 +294,27 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId(), Instant.parse("2026-07-10T09:00:00Z"), Instant.parse("2026-07-10T10:05:00Z")));
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId(), Instant.parse("2026-07-17T09:00:00Z"), Instant.parse("2026-07-17T10:05:00Z")));
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), Instant.parse("2026-07-20T09:00:00Z"), Instant.parse("2026-07-20T10:05:00Z")));
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                ownerId,
+                routineId,
+                bench.getId(),
+                Instant.parse("2026-07-10T09:00:00Z"),
+                Instant.parse("2026-07-10T10:05:00Z")));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                ownerId,
+                routineId,
+                bench.getId(),
+                Instant.parse("2026-07-17T09:00:00Z"),
+                Instant.parse("2026-07-17T10:05:00Z")));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                ownerId,
+                null,
+                bench.getId(),
+                Instant.parse("2026-07-20T09:00:00Z"),
+                Instant.parse("2026-07-20T10:05:00Z")));
 
         // when & then
         mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
@@ -306,7 +331,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
         Exercise squat = exerciseRepository.save(ExerciseFixture.squatEntity(bench.getEquipmentId()));
-        commit(ownerId, """
+        commit(
+                ownerId,
+                """
                 {
                   "clientId": "%s",
                   "name": "하체·가슴",
@@ -314,15 +341,18 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
                     { "exerciseId": "%s", "sets": [ { "targetReps": 10 } ] },
                     { "exerciseId": "%s", "sets": [ { "targetReps": 10 } ] }
                   ]
-                }""".formatted(UUID.randomUUID(), squat.getId(), bench.getId()));
+                }"""
+                        .formatted(UUID.randomUUID(), squat.getId(), bench.getId()));
 
         // when & then
         mockMvc.perform(get("/api/v1/routines").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].exercises.length()").value(2))
-                .andExpect(jsonPath("$.items[0].exercises[0].exerciseId").value(squat.getId().toString()))
+                .andExpect(jsonPath("$.items[0].exercises[0].exerciseId")
+                        .value(squat.getId().toString()))
                 .andExpect(jsonPath("$.items[0].exercises[0].exerciseName").value("바벨 스쿼트"))
-                .andExpect(jsonPath("$.items[0].exercises[1].exerciseId").value(bench.getId().toString()))
+                .andExpect(jsonPath("$.items[0].exercises[1].exerciseId")
+                        .value(bench.getId().toString()))
                 .andExpect(jsonPath("$.items[0].exercises[1].exerciseName").value("바벨 벤치프레스"));
     }
 
@@ -344,8 +374,7 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         saveThreeRoutines(ownerId);
 
         // when & then
-        mockMvc.perform(get("/api/v1/routines").param("limit", "2")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
+        mockMvc.perform(get("/api/v1/routines").param("limit", "2").header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].name").value("루틴 3"))
@@ -361,7 +390,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         saveThreeRoutines(ownerId);
 
         // when & then
-        mockMvc.perform(get("/api/v1/routines").param("limit", "2").param("page", "1")
+        mockMvc.perform(get("/api/v1/routines")
+                        .param("limit", "2")
+                        .param("page", "1")
                         .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
@@ -382,7 +413,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
 
         // when & then
         mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
@@ -398,7 +431,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
         mockMvc.perform(put("/api/v1/routines/{routineId}", routineId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(ownerId))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -420,7 +455,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
 
         // when & then
         mockMvc.perform(delete("/api/v1/routines/{routineId}", routineId)
@@ -434,7 +471,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
         remove(ownerId, routineId);
 
         // when & then
@@ -452,9 +491,13 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("지운 루틴은 목록에 잡히지 않고 그 루틴으로 운동을 시작할 수 없다")
     void listOrStartWorkoutWithDeletedRoutine() throws Exception {
         // given
-        UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+        UUID ownerId = userProfileRepository
+                .save(UserProfileFixture.profile(UUID.randomUUID()))
+                .getUserId();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
         remove(ownerId, routineId);
 
         // when & then
@@ -472,10 +515,16 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("루틴을 지우면 그 루틴으로 한 운동 기록은 루틴 없이 한 운동이 된다")
     void deleteRoutineUnlinksWorkouts() throws Exception {
         // given
-        UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+        UUID ownerId = userProfileRepository
+                .save(UserProfileFixture.profile(UUID.randomUUID()))
+                .getUserId();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-        UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
+        UUID workoutId = workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId()))
+                .getId();
 
         // when
         remove(ownerId, routineId);
@@ -493,10 +542,16 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("루틴을 지우면 떼어 낸 운동 기록이 updatedSince 동기화에 잡힌다")
     void deleteRoutineMarksWorkoutsUpdated() throws Exception {
         // given
-        UUID ownerId = userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID())).getUserId();
+        UUID ownerId = userProfileRepository
+                .save(UserProfileFixture.profile(UUID.randomUUID()))
+                .getUserId();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-        UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
+        UUID workoutId = workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId()))
+                .getId();
         em.flush();
         em.clear();
         Instant since = em.find(Workout.class, workoutId).getUpdatedAt();
@@ -507,7 +562,8 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         em.clear();
 
         // then
-        mockMvc.perform(get("/api/v1/workouts").param("updatedSince", since.toString())
+        mockMvc.perform(get("/api/v1/workouts")
+                        .param("updatedSince", since.toString())
                         .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
@@ -521,7 +577,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
 
         // when
         remove(ownerId, routineId);
@@ -561,14 +619,21 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID first = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-        UUID second = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-        Instant since = updatedAtOf(routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId());
+        UUID first = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
+        UUID second = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
+        Instant since = updatedAtOf(routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId());
         replace(ownerId, second, bench);
         replace(ownerId, first, bench);
 
         // when & then
-        mockMvc.perform(get("/api/v1/routines").param("updatedSince", since.toString())
+        mockMvc.perform(get("/api/v1/routines")
+                        .param("updatedSince", since.toString())
                         .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains(second.toString(), first.toString())));
@@ -580,7 +645,9 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.templateEntity(ownerId, bench.getId(), "새 루틴")).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.templateEntity(ownerId, bench.getId(), "새 루틴"))
+                .getId();
         Instant since = updatedAtOf(routineId);
 
         // when
@@ -596,12 +663,15 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
         Instant since = updatedAtOf(routineId);
         remove(ownerId, routineId);
 
         // when & then
-        mockMvc.perform(get("/api/v1/routines").param("updatedSince", since.toString())
+        mockMvc.perform(get("/api/v1/routines")
+                        .param("updatedSince", since.toString())
                         .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(routineId.toString()))
@@ -614,8 +684,12 @@ class RoutineAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID ownerId = UUID.randomUUID();
         Exercise bench = saveBenchPress();
-        UUID routineId = routineRepository.save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId())).getId();
-        UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId())).getId();
+        UUID routineId = routineRepository
+                .save(RoutineFixture.chestTemplateEntity(ownerId, bench.getId()))
+                .getId();
+        UUID workoutId = workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(ownerId, routineId, bench.getId()))
+                .getId();
         mockMvc.perform(delete("/api/v1/workouts/{workoutId}", workoutId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(ownerId)))
                 .andExpect(status().isNoContent());

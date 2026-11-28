@@ -17,8 +17,7 @@ class FeedReactionCountsTest {
     void mergesCachedAndPersisted() {
         UUID other = UUID.randomUUID();
         FeedReactionCounts counts = FeedReactionCounts.of(
-                List.of(new FeedReactionCount(feed, 10, 3)),
-                List.of(new FeedReactionCount(other, 2, 1)));
+                List.of(new FeedReactionCount(feed, 10, 3)), List.of(new FeedReactionCount(other, 2, 1)));
 
         assertThat(counts.likeCountOf(feed)).isEqualTo(10);
         assertThat(counts.commentCountOf(feed)).isEqualTo(3);

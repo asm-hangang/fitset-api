@@ -27,7 +27,8 @@ public class OptionService {
     @Transactional(readOnly = true)
     public AvoidedMuscleListResponse getAvoidedMuscles(UUID loginUserId) {
         List<UserAvoidedMuscle> avoidedMuscles = userAvoidedMuscleRepository.findAllByUserId(loginUserId);
-        List<UUID> muscleIds = avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
+        List<UUID> muscleIds =
+                avoidedMuscles.stream().map(UserAvoidedMuscle::getMuscleId).toList();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
 
         return AvoidedMuscleListResponse.from(muscles);
@@ -43,15 +44,16 @@ public class OptionService {
 
     @Transactional(readOnly = true)
     public UserSettingResponse getSetting(UUID loginUserId) {
-        UserSetting userSetting = userSettingRepository.findByUserId(loginUserId)
-                .orElseGet(() -> UserSetting.defaultOf(loginUserId));
+        UserSetting userSetting =
+                userSettingRepository.findByUserId(loginUserId).orElseGet(() -> UserSetting.defaultOf(loginUserId));
 
         return UserSettingResponse.from(userSetting);
     }
 
     @Transactional
     public void updateSetting(UUID loginUserId, UpdateUserSettingRequest request) {
-        UserSetting userSetting = userSettingRepository.findByUserId(loginUserId)
+        UserSetting userSetting = userSettingRepository
+                .findByUserId(loginUserId)
                 .orElseGet(() -> userSettingRepository.save(UserSetting.defaultOf(loginUserId)));
 
         userSetting.apply(

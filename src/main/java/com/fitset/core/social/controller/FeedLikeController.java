@@ -19,19 +19,13 @@ public class FeedLikeController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/feeds/{feedId}/likes")
-    public void likeFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
+    public void likeFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
         feedLikeService.likeFeed(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/likes")
-    public void unlikeFeed(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID feedId
-    ) {
+    public void unlikeFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
         feedLikeService.unlikeFeed(loginUserId, feedId);
     }
 }

@@ -10,19 +10,10 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-public record LatestModelsResponse(
-        @Nullable ClassifierResponse classifier,
-        List<PhaseModelResponse> phaseModels
-) {
+public record LatestModelsResponse(@Nullable ClassifierResponse classifier, List<PhaseModelResponse> phaseModels) {
 
     public record ClassifierResponse(
-            String latestVersion,
-            String modelUrl,
-            String metaUrl,
-            Instant updatedAt,
-            boolean isUpToDate
-    ) {
-    }
+            String latestVersion, String modelUrl, String metaUrl, Instant updatedAt, boolean isUpToDate) {}
 
     public record PhaseModelResponse(
             @JsonProperty("class") String exerciseClass,
@@ -30,16 +21,13 @@ public record LatestModelsResponse(
             String modelUrl,
             String metaUrl,
             Instant updatedAt,
-            boolean isUpToDate
-    ) {
-    }
+            boolean isUpToDate) {}
 
     public static LatestModelsResponse of(
             LatestModels latestModels,
             @Nullable String classifierVersion,
             List<String> phaseVersions,
-            ModelUrlSigner signer
-    ) {
+            ModelUrlSigner signer) {
         Map<String, String> phaseVersionByClass = phaseVersions.stream()
                 .map(phaseVersion -> phaseVersion.split(":", 2))
                 .filter(pair -> pair.length == 2)
@@ -49,16 +37,13 @@ public record LatestModelsResponse(
         return new LatestModelsResponse(
                 classifier == null ? null : toClassifier(classifier, classifierVersion, signer),
                 latestModels.phaseModels().stream()
-                        .map(phaseModel -> toPhaseModel(
-                                phaseModel, phaseVersionByClass.get(phaseModel.exerciseClass()), signer))
+                        .map(phaseModel ->
+                                toPhaseModel(phaseModel, phaseVersionByClass.get(phaseModel.exerciseClass()), signer))
                         .toList());
     }
 
     private static ClassifierResponse toClassifier(
-            LatestModels.Classifier classifier,
-            @Nullable String classifierVersion,
-            ModelUrlSigner signer
-    ) {
+            LatestModels.Classifier classifier, @Nullable String classifierVersion, ModelUrlSigner signer) {
         return new ClassifierResponse(
                 classifier.latestVersion(),
                 signer.classifierUrl(classifier.modelUrl()),
@@ -68,10 +53,7 @@ public record LatestModelsResponse(
     }
 
     private static PhaseModelResponse toPhaseModel(
-            LatestModels.PhaseModel phaseModel,
-            @Nullable String phaseVersion,
-            ModelUrlSigner signer
-    ) {
+            LatestModels.PhaseModel phaseModel, @Nullable String phaseVersion, ModelUrlSigner signer) {
         return new PhaseModelResponse(
                 phaseModel.exerciseClass(),
                 phaseModel.latestVersion(),

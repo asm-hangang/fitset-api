@@ -21,8 +21,11 @@ import org.springframework.mock.web.MockHttpServletResponse;
 @DisplayName("관리자 접속기록 인터셉터")
 class AdminAccessLogInterceptorTest {
 
-    @Mock AdminAccessLogService adminAccessLogService;
-    @InjectMocks AdminAccessLogInterceptor interceptor;
+    @Mock
+    AdminAccessLogService adminAccessLogService;
+
+    @InjectMocks
+    AdminAccessLogInterceptor interceptor;
 
     @Nested
     @DisplayName("관리자 API 호출이 끝날 때")
@@ -44,8 +47,7 @@ class AdminAccessLogInterceptorTest {
             interceptor.afterCompletion(request, response, new Object(), null);
 
             // then
-            verify(adminAccessLogService).record(
-                    adminId, "GET", "/api/v1/admin/users?keyword=kim", 200, "203.0.113.7");
+            verify(adminAccessLogService).record(adminId, "GET", "/api/v1/admin/users?keyword=kim", 200, "203.0.113.7");
         }
 
         @Test

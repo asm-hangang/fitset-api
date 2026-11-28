@@ -24,9 +24,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("피드 작성자 리더")
 class FeedAuthorReaderTest {
 
-    @Mock FeedAuthorRedisRepository feedAuthorRedisRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @InjectMocks FeedAuthorReader feedAuthorReader;
+    @Mock
+    FeedAuthorRedisRepository feedAuthorRedisRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @InjectMocks
+    FeedAuthorReader feedAuthorReader;
 
     @Nested
     @DisplayName("작성자를 읽을 때")
@@ -39,7 +44,8 @@ class FeedAuthorReaderTest {
         @Test
         @DisplayName("모두 캐시에 있으면 프로필을 DB 에서 읽지 않는다")
         void returnsCachedAuthorsWithoutDatabase() {
-            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(cachedUserId))).willReturn(List.of(cachedAuthor));
+            given(feedAuthorRedisRepository.findAllByUserIdIn(List.of(cachedUserId)))
+                    .willReturn(List.of(cachedAuthor));
 
             List<FeedAuthor> authors = feedAuthorReader.readAll(List.of(cachedUserId));
 

@@ -18,7 +18,8 @@ class NicknameTest {
     class Create {
 
         @ParameterizedTest(name = "\"{0}\"")
-        @ValueSource(strings = {"헬창", "득근러2", "Lifter01", "헬", "열세글자가넘는닉네임열세글자", "헬 창러", "Lifter_01", "득근러!", "🔥🔥", "ㅋㅋㅋ"})
+        @ValueSource(
+                strings = {"헬창", "득근러2", "Lifter01", "헬", "열세글자가넘는닉네임열세글자", "헬 창러", "Lifter_01", "득근러!", "🔥🔥", "ㅋㅋㅋ"})
         @DisplayName("글자 종류·길이와 상관없이 그대로 만든다")
         void createdWhenValid(String value) {
             assertThat(new Nickname(value).getValue()).isEqualTo(value);
@@ -30,7 +31,8 @@ class NicknameTest {
         void notAllowedWhenReservedWord(String value) {
             assertThatThrownBy(() -> new Nickname(value))
                     .isInstanceOf(FitsetClientErrorException.class)
-                    .extracting("errorCode").isEqualTo(ClientErrorCode.NICKNAME_NOT_ALLOWED);
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.NICKNAME_NOT_ALLOWED);
         }
     }
 }

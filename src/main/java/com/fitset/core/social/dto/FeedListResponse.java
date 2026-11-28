@@ -17,10 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-public record FeedListResponse(
-        List<FeedResponse> items,
-        boolean hasNext
-) {
+public record FeedListResponse(List<FeedResponse> items, boolean hasNext) {
 
     public record FeedResponse(
             UUID id,
@@ -42,26 +39,16 @@ public record FeedListResponse(
             long likeCount,
             boolean likedByMe,
             long commentCount,
-            Instant createdAt
-    ) {
-    }
+            Instant createdAt) {}
 
-    public record AuthorResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl
-    ) {
+    public record AuthorResponse(UUID userId, String nickname, String profileImageUrl) {
 
         public static AuthorResponse from(FeedAuthor author) {
             return new AuthorResponse(author.userId(), author.nickname(), author.profileImageUrl());
         }
     }
 
-    public record MuscleResponse(
-            UUID muscleId,
-            String name,
-            int activation
-    ) {
+    public record MuscleResponse(UUID muscleId, String name, int activation) {
 
         public static MuscleResponse from(FeedWorkoutCard.Muscle muscle) {
             return new MuscleResponse(muscle.muscleId(), muscle.name(), muscle.activation());
@@ -74,32 +61,26 @@ public record FeedListResponse(
             List<FeedAuthor> authors,
             FeedReactionCounts reactionCounts,
             List<UUID> likedFeedIds,
-            boolean hasNext
-    ) {
+            boolean hasNext) {
         Map<UUID, FeedAuthor> authorByUserId = authors.stream().collect(toMap(FeedAuthor::userId, identity()));
         Set<UUID> likedFeedIdSet = Set.copyOf(likedFeedIds);
 
-        return new FeedListResponse(cards.stream()
-                .filter(card -> authorByUserId.containsKey(card.userId()))
-                .map(card -> toFeed(
-                        viewerId,
-                        card,
-                        requireNonNull(authorByUserId.get(card.userId())),
-                        reactionCounts.likeCountOf(card.feedId()),
-                        likedFeedIdSet.contains(card.feedId()),
-                        reactionCounts.commentCountOf(card.feedId())))
-                .toList(),
+        return new FeedListResponse(
+                cards.stream()
+                        .filter(card -> authorByUserId.containsKey(card.userId()))
+                        .map(card -> toFeed(
+                                viewerId,
+                                card,
+                                requireNonNull(authorByUserId.get(card.userId())),
+                                reactionCounts.likeCountOf(card.feedId()),
+                                likedFeedIdSet.contains(card.feedId()),
+                                reactionCounts.commentCountOf(card.feedId())))
+                        .toList(),
                 hasNext);
     }
 
     private static FeedResponse toFeed(
-            UUID viewerId,
-            FeedCard card,
-            FeedAuthor author,
-            long likeCount,
-            boolean likedByMe,
-            long commentCount
-    ) {
+            UUID viewerId, FeedCard card, FeedAuthor author, long likeCount, boolean likedByMe, long commentCount) {
         FeedWorkoutCard workout = card.workout();
         boolean weightHidden = card.isWeightHiddenFrom(viewerId);
 

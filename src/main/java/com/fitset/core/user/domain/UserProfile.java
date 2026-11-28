@@ -20,7 +20,9 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 
 @Entity
-@Table(name = "user_profile", uniqueConstraints = @UniqueConstraint(name = "uk_user_profile_nickname", columnNames = "nickname"))
+@Table(
+        name = "user_profile",
+        uniqueConstraints = @UniqueConstraint(name = "uk_user_profile_nickname", columnNames = "nickname"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserProfile extends BaseEntity {
@@ -69,8 +71,7 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal height,
             WorkoutGoal workoutGoal,
-            Level level
-    ) {
+            Level level) {
         verifyAge(birthDate);
         verifyHeight(height);
         this.userId = userId;
@@ -90,8 +91,7 @@ public class UserProfile extends BaseEntity {
             LocalDate birthDate,
             BigDecimal height,
             WorkoutGoal workoutGoal,
-            Level level
-    ) {
+            Level level) {
         verifyAge(birthDate);
         verifyHeight(height);
         this.nickname = nickname;

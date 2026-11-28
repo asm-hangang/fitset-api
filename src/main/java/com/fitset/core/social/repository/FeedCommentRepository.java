@@ -28,8 +28,7 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
     Slice<FeedComment> findLatestPage(Pageable pageable);
 
     default FeedComment getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
     }
 
     Optional<FeedComment> findByIdAndFeedId(UUID id, UUID feedId);
@@ -49,14 +48,16 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
 
     List<FeedComment> findAllByIdIn(Collection<UUID> ids);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.social.domain.FeedCount(c.feedId, count(c))
             from FeedComment c
             where c.feedId in :feedIds
             group by c.feedId""")
     FeedCounts countAllByFeedIdIn(@Param("feedIds") Collection<UUID> feedIds);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.social.domain.FeedCount(c.feedId, count(c))
             from FeedComment c
             where c.userId = :userId
@@ -69,7 +70,8 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
     void deleteAllByFeedId(UUID feedId);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
             delete from FeedComment c
             where c.userId = :userId
                or c.feedId in (select f.id from Feed f where f.userId = :userId)""")

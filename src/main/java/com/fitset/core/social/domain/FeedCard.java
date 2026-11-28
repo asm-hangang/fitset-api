@@ -17,10 +17,10 @@ public record FeedCard(
         boolean hideWeight,
         boolean hideHeartRate,
         Instant createdAt,
-        FeedWorkoutCard workout
-) {
+        FeedWorkoutCard workout) {
 
-    public static FeedCard of(Feed feed, Workout workout, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
+    public static FeedCard of(
+            Feed feed, Workout workout, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
         return new FeedCard(
                 feed.getId(),
                 feed.getUserId(),

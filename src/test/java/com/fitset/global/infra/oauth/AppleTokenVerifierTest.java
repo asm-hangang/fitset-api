@@ -46,20 +46,28 @@ class AppleTokenVerifierTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        server.expect(requestTo(CERTS_URI))
-                .andRespond(withSuccess(jwksJson(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(CERTS_URI)).andRespond(withSuccess(jwksJson(), MediaType.APPLICATION_JSON));
         restClient = builder.build();
     }
 
     private AppleTokenVerifier verifier() {
-        return new AppleTokenVerifier(properties(List.of(IOS_BUNDLE_ID, ANDROID_SERVICE_ID)), restClient, new MockEnvironment());
+        return new AppleTokenVerifier(
+                properties(List.of(IOS_BUNDLE_ID, ANDROID_SERVICE_ID)), restClient, new MockEnvironment());
     }
 
     private static OAuthProperties properties(List<String> clientIds) {
         return new OAuthProperties(
-                new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
+                new OAuthProperties.Kakao(
+                        "https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                 new OAuthProperties.Google("https://oauth2.test/certs", null),
-                new OAuthProperties.Apple(CERTS_URI, clientIds, "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
+                new OAuthProperties.Apple(
+                        CERTS_URI,
+                        clientIds,
+                        "https://appleid.test/token",
+                        "https://appleid.test/revoke",
+                        null,
+                        null,
+                        null));
     }
 
     @Nested
@@ -138,9 +146,13 @@ class AppleTokenVerifierTest {
 
     private static String identityToken(String issuer, String audience) {
         return Jwts.builder()
-                .header().keyId(KID).and()
+                .header()
+                .keyId(KID)
+                .and()
                 .issuer(issuer)
-                .audience().add(audience).and()
+                .audience()
+                .add(audience)
+                .and()
                 .subject("001234.abcdef.5678")
                 .claim("email", "relay@privaterelay.appleid.com")
                 .expiration(Date.from(Instant.now().plusSeconds(300)))

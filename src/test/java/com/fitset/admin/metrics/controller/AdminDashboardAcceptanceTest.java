@@ -31,13 +31,15 @@ class AdminDashboardAcceptanceTest extends AcceptanceTestSupport {
         UUID reporter = userRepository.save(UserFixture.userEntity()).getId();
         Exercise bench = saveBenchPress();
         saveBenchFeed(author, bench);
-        Instant todayStart = LocalDate.now(ZoneId.of("Asia/Seoul")).atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant();
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), todayStart, Instant.now()));
+        Instant todayStart = LocalDate.now(ZoneId.of("Asia/Seoul"))
+                .atStartOfDay(ZoneId.of("Asia/Seoul"))
+                .toInstant();
+        workoutRepository.save(
+                WorkoutFixture.benchWorkoutEntity(reporter, null, bench.getId(), todayStart, Instant.now()));
         reportRepository.save(ReportFixture.report(reporter, ReportTargetType.USER, author, author));
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/dashboard")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/dashboard").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalUserCount").value(2))
                 .andExpect(jsonPath("$.todaySignupCount").value(2))

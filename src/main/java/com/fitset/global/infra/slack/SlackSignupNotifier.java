@@ -19,8 +19,7 @@ public class SlackSignupNotifier {
     public SlackSignupNotifier(
             SlackProperties properties,
             @Qualifier("slackRestClient") RestClient restClient,
-            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor
-    ) {
+            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor) {
         this.webhookUrl = properties.signupWebhookUrl();
         this.restClient = restClient;
         this.taskExecutor = taskExecutor;
@@ -33,7 +32,8 @@ public class SlackSignupNotifier {
         String text = ":tada: *신규 가입* `%s`".formatted(nickname);
         taskExecutor.execute(() -> {
             try {
-                restClient.post()
+                restClient
+                        .post()
                         .uri(webhookUrl)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(Map.of("text", text))

@@ -16,9 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public record ExerciseListResponse(
-        List<ExerciseResponse> items
-) {
+public record ExerciseListResponse(List<ExerciseResponse> items) {
 
     public record ExerciseResponse(
             UUID id,
@@ -29,30 +27,18 @@ public record ExerciseListResponse(
             List<MuscleResponse> secondaryMuscles,
             EquipmentResponse equipment,
             String thumbnailUrl,
-            String videoUrl
-    ) {
-    }
+            String videoUrl) {}
 
-    public record MuscleResponse(
-            UUID id,
-            String name
-    ) {
-    }
+    public record MuscleResponse(UUID id, String name) {}
 
-    public record EquipmentResponse(
-            UUID id,
-            String name,
-            String thumbnailUrl
-    ) {
-    }
+    public record EquipmentResponse(UUID id, String name, String thumbnailUrl) {}
 
     public static ExerciseListResponse of(
             List<Exercise> exercises,
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             List<EquipmentCategory> equipments,
-            MediaProperties mediaProperties
-    ) {
+            MediaProperties mediaProperties) {
         Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
         Map<UUID, EquipmentCategory> equipmentById =
                 equipments.stream().collect(toMap(EquipmentCategory::getId, identity()));
@@ -72,8 +58,7 @@ public record ExerciseListResponse(
             ExerciseMuscles exerciseMuscles,
             Map<UUID, MuscleCategory> muscleById,
             EquipmentCategory equipment,
-            MediaProperties mediaProperties
-    ) {
+            MediaProperties mediaProperties) {
         return new ExerciseResponse(
                 exercise.getId(),
                 exercise.getName(),
@@ -82,9 +67,7 @@ public record ExerciseListResponse(
                 toMuscles(exerciseMuscles.muscleIdsOf(exercise.getId(), MuscleRole.PRIMARY), muscleById),
                 toMuscles(exerciseMuscles.muscleIdsOf(exercise.getId(), MuscleRole.SECONDARY), muscleById),
                 new EquipmentResponse(
-                        equipment.getId(),
-                        equipment.getName(),
-                        mediaProperties.url(equipment.getThumbnailKey())),
+                        equipment.getId(), equipment.getName(), mediaProperties.url(equipment.getThumbnailKey())),
                 mediaProperties.url(exercise.getThumbnailKey()),
                 mediaProperties.url(exercise.getVideoKey()));
     }

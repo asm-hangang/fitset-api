@@ -42,11 +42,7 @@ public class RankingService {
 
     @Transactional(readOnly = true)
     public WorkoutVolumeRankingResponse getWorkoutVolumeRanking(
-            UUID loginUserId,
-            RankingPeriod period,
-            RankingScope scope,
-            PageQuery pageQuery
-    ) {
+            UUID loginUserId, RankingPeriod period, RankingScope scope, PageQuery pageQuery) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
@@ -55,7 +51,8 @@ public class RankingService {
                 .map(entries -> entries.map(UserVolume::from))
                 .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
 
-        List<UUID> userIds = volumes.getContent().stream().map(UserVolume::userId).toList();
+        List<UUID> userIds =
+                volumes.getContent().stream().map(UserVolume::userId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutVolumeRankingResponse.of(volumes, profiles, pageQuery.firstRank());
@@ -63,10 +60,7 @@ public class RankingService {
 
     @Transactional(readOnly = true)
     public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(
-            UUID loginUserId,
-            RankingPeriod period,
-            RankingScope scope
-    ) {
+            UUID loginUserId, RankingPeriod period, RankingScope scope) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
@@ -79,11 +73,7 @@ public class RankingService {
 
     @Transactional(readOnly = true)
     public WorkoutDurationRankingResponse getWorkoutDurationRanking(
-            UUID loginUserId,
-            RankingPeriod period,
-            RankingScope scope,
-            PageQuery pageQuery
-    ) {
+            UUID loginUserId, RankingPeriod period, RankingScope scope, PageQuery pageQuery) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
@@ -92,7 +82,8 @@ public class RankingService {
                 .map(entries -> entries.map(UserDuration::from))
                 .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
 
-        List<UUID> userIds = durations.getContent().stream().map(UserDuration::userId).toList();
+        List<UUID> userIds =
+                durations.getContent().stream().map(UserDuration::userId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutDurationRankingResponse.of(durations, profiles, pageQuery.firstRank());
@@ -100,10 +91,7 @@ public class RankingService {
 
     @Transactional(readOnly = true)
     public MyWorkoutDurationRankResponse getMyWorkoutDurationRank(
-            UUID loginUserId,
-            RankingPeriod period,
-            RankingScope scope
-    ) {
+            UUID loginUserId, RankingPeriod period, RankingScope scope) {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 

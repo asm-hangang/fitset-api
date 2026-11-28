@@ -14,35 +14,24 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import org.springframework.data.domain.Slice;
 
-public record WorkoutVolumeRankingResponse(
-        List<UserResponse> items,
-        boolean hasNext
-) {
+public record WorkoutVolumeRankingResponse(List<UserResponse> items, boolean hasNext) {
 
     private static final int VOLUME_SCALE = 2;
 
-    public record UserResponse(
-            int rank,
-            UUID userId,
-            String nickname,
-            String profileImageUrl,
-            BigDecimal volume
-    ) {
-    }
+    public record UserResponse(int rank, UUID userId, String nickname, String profileImageUrl, BigDecimal volume) {}
 
     public static WorkoutVolumeRankingResponse of(
-            Slice<UserVolume> volumes,
-            List<UserProfile> profiles,
-            int firstRank
-    ) {
+            Slice<UserVolume> volumes, List<UserProfile> profiles, int firstRank) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new WorkoutVolumeRankingResponse(
                 IntStream.range(0, volumes.getContent().size())
-                        .filter(index -> profileByUserId.containsKey(volumes.getContent().get(index).userId()))
+                        .filter(index -> profileByUserId.containsKey(
+                                volumes.getContent().get(index).userId()))
                         .mapToObj(index -> toUser(
                                 firstRank + index,
-                                requireNonNull(profileByUserId.get(volumes.getContent().get(index).userId())),
+                                requireNonNull(profileByUserId.get(
+                                        volumes.getContent().get(index).userId())),
                                 volumes.getContent().get(index).volume()))
                         .toList(),
                 volumes.hasNext());

@@ -18,11 +18,7 @@ import lombok.NoArgsConstructor;
 public class Nickname {
 
     private static final List<String> RESERVED_WORDS = List.of(
-            "fitset", "핏셋", "피트셋",
-            "admin", "관리자", "운영자", "운영팀",
-            "official", "공식",
-            "moderator", "고객센터",
-            "test", "테스트");
+            "fitset", "핏셋", "피트셋", "admin", "관리자", "운영자", "운영팀", "official", "공식", "moderator", "고객센터", "test", "테스트");
 
     @Column(name = "nickname", nullable = false)
     private String value;

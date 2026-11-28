@@ -29,14 +29,26 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("관리자 대시보드 서비스")
 class AdminDashboardServiceTest {
 
-    @Mock UserRepository userRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock ReportRepository reportRepository;
-    @Mock AdminStatsRepository adminStatsRepository;
-    @InjectMocks AdminDashboardService adminDashboardService;
+    @Mock
+    UserRepository userRepository;
 
-    private final List<LocalDate> dates = MetricsPeriod.recentDaysUntil(Instant.now()).dates();
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    ReportRepository reportRepository;
+
+    @Mock
+    AdminStatsRepository adminStatsRepository;
+
+    @InjectMocks
+    AdminDashboardService adminDashboardService;
+
+    private final List<LocalDate> dates =
+            MetricsPeriod.recentDaysUntil(Instant.now()).dates();
 
     @Nested
     @DisplayName("대시보드를 조회할 때")
@@ -46,10 +58,11 @@ class AdminDashboardServiceTest {
         @DisplayName("전체 수와 일별 지표의 오늘·최근 7일 값을 모아 준다")
         void assemblesTotalsAndDailyMetrics() {
             // given
-            given(adminStatsRepository.findDailySignupsSince(any())).willReturn(List.of(
-                    new DailyCount(dates.get(22), 5),
-                    new DailyCount(dates.get(23), 2),
-                    new DailyCount(dates.getLast(), 3)));
+            given(adminStatsRepository.findDailySignupsSince(any()))
+                    .willReturn(List.of(
+                            new DailyCount(dates.get(22), 5),
+                            new DailyCount(dates.get(23), 2),
+                            new DailyCount(dates.getLast(), 3)));
             given(adminStatsRepository.findDailyWorkoutsSince(any()))
                     .willReturn(List.of(new DailyWorkout(dates.getLast(), 8, 6, 0, BigDecimal.ZERO)));
             given(userRepository.count()).willReturn(100L);

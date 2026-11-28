@@ -20,9 +20,8 @@ public class ProfileImageUrl {
 
     private static final int MAX_LENGTH = 500;
     private static final String SCHEME = "https";
-    private static final Set<String> ALLOWED_HOSTS = Set.of(
-            "placehold.co",
-            "k.kakaocdn.net", "img1.kakaocdn.net", "t1.kakaocdn.net");
+    private static final Set<String> ALLOWED_HOSTS =
+            Set.of("placehold.co", "k.kakaocdn.net", "img1.kakaocdn.net", "t1.kakaocdn.net");
 
     @Column(name = "profile_image_url", nullable = false)
     private String value;

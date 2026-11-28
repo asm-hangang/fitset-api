@@ -21,6 +21,7 @@ public class MediaStorage {
     }
 
     public void delete(String key) {
-        mediaS3Client.deleteObject(request -> request.bucket(mediaProperties.bucket()).key(key));
+        mediaS3Client.deleteObject(
+                request -> request.bucket(mediaProperties.bucket()).key(key));
     }
 }

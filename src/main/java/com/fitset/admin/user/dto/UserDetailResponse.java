@@ -22,8 +22,7 @@ public record UserDetailResponse(
         long feedCount,
         long followerCount,
         long followingCount,
-        long reportedCount
-) {
+        long reportedCount) {
 
     public record ProfileResponse(
             String nickname,
@@ -32,8 +31,7 @@ public record UserDetailResponse(
             LocalDate birthDate,
             BigDecimal height,
             WorkoutGoal workoutGoal,
-            Level level
-    ) {
+            Level level) {
 
         public static ProfileResponse from(UserProfile profile) {
             return new ProfileResponse(
@@ -54,8 +52,7 @@ public record UserDetailResponse(
             long feedCount,
             long followerCount,
             long followingCount,
-            long reportedCount
-    ) {
+            long reportedCount) {
         return new UserDetailResponse(
                 user.getId(),
                 user.getProvider(),

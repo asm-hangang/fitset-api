@@ -12,7 +12,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface AdminAccessLogRepository extends JpaRepository<AdminAccessLog, UUID> {
 
-    @Query("""
+    @Query(
+            """
             select l from AdminAccessLog l
             where (:adminId is null or l.adminId = :adminId)
               and l.createdAt >= :start and l.createdAt < :end
@@ -21,6 +22,5 @@ public interface AdminAccessLogRepository extends JpaRepository<AdminAccessLog, 
             @Param("adminId") @Nullable UUID adminId,
             @Param("start") Instant start,
             @Param("end") Instant end,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

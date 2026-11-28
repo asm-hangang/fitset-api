@@ -7,11 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "fitset.oauth")
-public record OAuthProperties(
-        Kakao kakao,
-        Google google,
-        Apple apple
-) {
+public record OAuthProperties(Kakao kakao, Google google, Apple apple) {
 
     public OAuthProperties {
         if (kakao == null) {
@@ -25,11 +21,7 @@ public record OAuthProperties(
         }
     }
 
-    public record Kakao(
-            String userInfoUri,
-            String unlinkUri,
-            String adminKey
-    ) {
+    public record Kakao(String userInfoUri, String unlinkUri, String adminKey) {
 
         public Kakao {
             if (StringUtils.isAnyBlank(userInfoUri, unlinkUri)) {
@@ -38,10 +30,7 @@ public record OAuthProperties(
         }
     }
 
-    public record Google(
-            String certsUri,
-            String clientId
-    ) {
+    public record Google(String certsUri, String clientId) {
 
         public Google {
             if (StringUtils.isBlank(certsUri)) {
@@ -57,8 +46,7 @@ public record OAuthProperties(
             String revokeUri,
             String teamId,
             String keyId,
-            String privateKey
-    ) {
+            String privateKey) {
 
         public Apple {
             if (StringUtils.isAnyBlank(certsUri, tokenUri, revokeUri)) {

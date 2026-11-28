@@ -32,9 +32,8 @@ class SlackSignupNotifierTest {
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
             server.expect(requestTo(WEBHOOK_URL))
                     .andExpect(method(HttpMethod.POST))
-                    .andExpect(content().string(Matchers.allOf(
-                            Matchers.containsString("신규 가입"),
-                            Matchers.containsString("헬린이"))))
+                    .andExpect(content()
+                            .string(Matchers.allOf(Matchers.containsString("신규 가입"), Matchers.containsString("헬린이"))))
                     .andRespond(withSuccess());
             SlackSignupNotifier notifier = new SlackSignupNotifier(
                     new SlackProperties(null, null, WEBHOOK_URL), builder.build(), new SyncTaskExecutor());

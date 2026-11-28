@@ -11,12 +11,12 @@ import org.springframework.web.client.RestClient;
 
 @EnableConfigurationProperties(OAuthProperties.class)
 @Import({
-        KakaoTokenVerifier.class,
-        GoogleTokenVerifier.class,
-        AppleTokenVerifier.class,
-        OAuthTokenVerifiers.class,
-        AppleTokenClient.class,
-        KakaoUnlinkClient.class,
+    KakaoTokenVerifier.class,
+    GoogleTokenVerifier.class,
+    AppleTokenVerifier.class,
+    OAuthTokenVerifiers.class,
+    AppleTokenClient.class,
+    KakaoUnlinkClient.class,
 })
 @Configuration(proxyBeanMethods = false)
 public class OAuthClientConfig {

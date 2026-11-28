@@ -60,8 +60,7 @@ public class AdminExerciseService {
         EquipmentCategory equipment = equipmentCategoryRepository.getById(equipmentId);
 
         String previousKey = equipment.getThumbnailKey();
-        String thumbnailKey = mediaStorage.upload(
-                EQUIPMENT_DIRECTORY, ImageType.fromContentType(contentType), content);
+        String thumbnailKey = mediaStorage.upload(EQUIPMENT_DIRECTORY, ImageType.fromContentType(contentType), content);
         equipment.changeThumbnail(thumbnailKey);
 
         equipmentCategoryRepository.save(equipment);
@@ -124,8 +123,8 @@ public class AdminExerciseService {
         equipmentCategoryRepository.verifyExistsById(request.equipmentId());
         muscleCategoryRepository.verifyAllExistByIdIn(request.targetMuscleIds());
 
-        ExerciseMuscles exerciseMuscles = ExerciseMuscles.of(
-                exerciseId, request.primaryMuscleIds(), request.secondaryMuscleIds());
+        ExerciseMuscles exerciseMuscles =
+                ExerciseMuscles.of(exerciseId, request.primaryMuscleIds(), request.secondaryMuscleIds());
         exercise.update(request.name(), request.difficulty(), request.equipmentId(), request.toInstructions());
 
         exerciseRepository.save(exercise);
@@ -138,8 +137,8 @@ public class AdminExerciseService {
         Exercise exercise = exerciseRepository.getById(exerciseId);
 
         String previousKey = exercise.getThumbnailKey();
-        String thumbnailKey = mediaStorage.upload(
-                EXERCISE_THUMBNAIL_DIRECTORY, ImageType.fromContentType(contentType), content);
+        String thumbnailKey =
+                mediaStorage.upload(EXERCISE_THUMBNAIL_DIRECTORY, ImageType.fromContentType(contentType), content);
         exercise.changeThumbnail(thumbnailKey);
 
         exerciseRepository.save(exercise);

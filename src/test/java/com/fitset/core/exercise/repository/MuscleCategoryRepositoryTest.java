@@ -36,7 +36,8 @@ class MuscleCategoryRepositoryTest extends RepositoryTestSupport {
 
             exerciseMuscleRepository.deleteAllByExerciseId(bench.getId());
 
-            assertThat(muscleCategoryRepository.findAllByExerciseIdIn(List.of(bench.getId()))).isEmpty();
+            assertThat(muscleCategoryRepository.findAllByExerciseIdIn(List.of(bench.getId())))
+                    .isEmpty();
         }
     }
 }

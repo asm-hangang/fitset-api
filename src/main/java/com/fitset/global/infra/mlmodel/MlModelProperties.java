@@ -6,11 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "fitset.ml-model")
-public record MlModelProperties(
-        String env,
-        String classifierBucket,
-        String phaseBucket
-) {
+public record MlModelProperties(String env, String classifierBucket, String phaseBucket) {
 
     public MlModelProperties {
         if (StringUtils.isAnyBlank(env, classifierBucket, phaseBucket)) {

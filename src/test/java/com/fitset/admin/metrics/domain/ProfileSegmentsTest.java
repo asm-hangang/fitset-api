@@ -28,7 +28,8 @@ class ProfileSegmentsTest {
         @DisplayName("값마다 사용자를 더하고 없는 값은 0 으로 채운다")
         void sumsPerValueAndFillsZero() {
             assertThat(segments.countBy(Level.class, ProfileSegment::level))
-                    .containsExactly(entry(Level.BEGINNER, 7L), entry(Level.INTERMEDIATE, 0L), entry(Level.ADVANCED, 2L));
+                    .containsExactly(
+                            entry(Level.BEGINNER, 7L), entry(Level.INTERMEDIATE, 0L), entry(Level.ADVANCED, 2L));
             assertThat(segments.userCount()).isEqualTo(9);
         }
     }

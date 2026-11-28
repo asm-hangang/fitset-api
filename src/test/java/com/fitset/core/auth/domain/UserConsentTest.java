@@ -19,19 +19,22 @@ class UserConsentTest {
         @Test
         @DisplayName("필수 항목을 거부하면 declinesRequired 가 참이다")
         void trueWhenRequiredDeclined() {
-            assertThat(new UserConsent(USER_ID, ConsentType.TERMS, false, "v1").declinesRequired()).isTrue();
+            assertThat(new UserConsent(USER_ID, ConsentType.TERMS, false, "v1").declinesRequired())
+                    .isTrue();
         }
 
         @Test
         @DisplayName("필수 항목에 동의하면 거짓이다")
         void falseWhenRequiredAgreed() {
-            assertThat(new UserConsent(USER_ID, ConsentType.TERMS, true, "v1").declinesRequired()).isFalse();
+            assertThat(new UserConsent(USER_ID, ConsentType.TERMS, true, "v1").declinesRequired())
+                    .isFalse();
         }
 
         @Test
         @DisplayName("선택 항목은 거부해도 거짓이다")
         void falseWhenOptionalDeclined() {
-            assertThat(new UserConsent(USER_ID, ConsentType.ANALYTICS, false, "v1").declinesRequired()).isFalse();
+            assertThat(new UserConsent(USER_ID, ConsentType.ANALYTICS, false, "v1").declinesRequired())
+                    .isFalse();
         }
     }
 
@@ -44,7 +47,8 @@ class UserConsentTest {
         void trueWhenAgreementAndVersionSame() {
             UserConsent consent = new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1");
 
-            assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1"))).isTrue();
+            assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1")))
+                    .isTrue();
         }
 
         @Test
@@ -52,7 +56,8 @@ class UserConsentTest {
         void falseWhenAgreementDiffers() {
             UserConsent consent = new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1");
 
-            assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, false, "v1"))).isFalse();
+            assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, false, "v1")))
+                    .isFalse();
         }
 
         @Test
@@ -60,13 +65,15 @@ class UserConsentTest {
         void falseWhenVersionDiffers() {
             UserConsent consent = new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1");
 
-            assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v2"))).isFalse();
+            assertThat(consent.sameAs(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v2")))
+                    .isFalse();
         }
 
         @Test
         @DisplayName("비교 대상이 없으면 거짓이다")
         void falseWhenNull() {
-            assertThat(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1").sameAs(null)).isFalse();
+            assertThat(new UserConsent(USER_ID, ConsentType.ANALYTICS, true, "v1").sameAs(null))
+                    .isFalse();
         }
     }
 }

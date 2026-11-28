@@ -24,8 +24,7 @@ public class SlackErrorNotifier {
     public SlackErrorNotifier(
             SlackProperties properties,
             @Qualifier("slackRestClient") RestClient restClient,
-            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor
-    ) {
+            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor) {
         this.webhookUrl = properties.errorWebhookUrl();
         this.restClient = restClient;
         this.taskExecutor = taskExecutor;
@@ -35,11 +34,12 @@ public class SlackErrorNotifier {
         if (StringUtils.isBlank(webhookUrl)) {
             return;
         }
-        String text = ":rotating_light: *%s* `%s %s`\n```%s```\ntrace_id: %s".formatted(
-                code.name(), request.getMethod(), request.getRequestURI(), e, MDC.get(TRACE_ID_KEY));
+        String text = ":rotating_light: *%s* `%s %s`\n```%s```\ntrace_id: %s"
+                .formatted(code.name(), request.getMethod(), request.getRequestURI(), e, MDC.get(TRACE_ID_KEY));
         taskExecutor.execute(() -> {
             try {
-                restClient.post()
+                restClient
+                        .post()
                         .uri(webhookUrl)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(Map.of("text", text))

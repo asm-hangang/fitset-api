@@ -20,10 +20,7 @@ public class ReportController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/reports")
-    public void createReport(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody CreateReportRequest request
-    ) {
+    public void createReport(@LoginUser UUID loginUserId, @Valid @RequestBody CreateReportRequest request) {
         reportService.createReport(loginUserId, request);
     }
 }

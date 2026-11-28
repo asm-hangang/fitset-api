@@ -14,24 +14,16 @@ public record DashboardResponse(
         long todayWorkoutUserCount,
         long totalFeedCount,
         long receivedReportCount,
-        List<DailyResponse> daily
-) {
+        List<DailyResponse> daily) {
 
-    public record DailyResponse(
-            LocalDate date,
-            long signupCount,
-            long workoutCount,
-            long workoutUserCount
-    ) {
-    }
+    public record DailyResponse(LocalDate date, long signupCount, long workoutCount, long workoutUserCount) {}
 
     public static DashboardResponse of(
             long totalUserCount,
             long totalWorkoutCount,
             long totalFeedCount,
             long receivedReportCount,
-            DailyMetrics dailyMetrics
-    ) {
+            DailyMetrics dailyMetrics) {
         DailyMetric today = dailyMetrics.today();
 
         return new DashboardResponse(

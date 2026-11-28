@@ -15,15 +15,11 @@ public class MlModelClientConfig {
 
     @Bean(destroyMethod = "close")
     public S3Client mlModelS3Client() {
-        return S3Client.builder()
-                .region(Region.AP_NORTHEAST_2)
-                .build();
+        return S3Client.builder().region(Region.AP_NORTHEAST_2).build();
     }
 
     @Bean(destroyMethod = "close")
     public S3Presigner s3Presigner() {
-        return S3Presigner.builder()
-                .region(Region.AP_NORTHEAST_2)
-                .build();
+        return S3Presigner.builder().region(Region.AP_NORTHEAST_2).build();
     }
 }

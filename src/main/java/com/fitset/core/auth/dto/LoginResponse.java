@@ -13,16 +13,11 @@ public record LoginResponse(
         boolean isNewUser,
         boolean hasProfile,
         boolean consentRequired,
-        UserResponse user
-) {
+        UserResponse user) {
 
     private static final String TOKEN_TYPE = "Bearer";
 
-    public record UserResponse(
-            UUID id,
-            String provider,
-            String email
-    ) {
+    public record UserResponse(UUID id, String provider, String email) {
 
         public static UserResponse from(SocialUser user) {
             return new UserResponse(user.getId(), user.getProvider().name(), user.getEmail());
@@ -30,11 +25,7 @@ public record LoginResponse(
     }
 
     public static LoginResponse of(
-            AuthToken token,
-            RegisteredUser registeredUser,
-            boolean hasProfile,
-            boolean consentRequired
-    ) {
+            AuthToken token, RegisteredUser registeredUser, boolean hasProfile, boolean consentRequired) {
         return new LoginResponse(
                 TOKEN_TYPE,
                 token.accessToken(),

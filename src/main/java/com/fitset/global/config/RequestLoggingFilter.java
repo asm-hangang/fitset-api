@@ -24,15 +24,15 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         long startedAt = System.currentTimeMillis();
         try {
             filterChain.doFilter(request, response);
         } finally {
             String query = request.getQueryString();
-            log.info("{} {} {} {}ms userId={}",
+            log.info(
+                    "{} {} {} {}ms userId={}",
                     request.getMethod(),
                     query == null ? request.getRequestURI() : request.getRequestURI() + "?" + query,
                     response.getStatus(),

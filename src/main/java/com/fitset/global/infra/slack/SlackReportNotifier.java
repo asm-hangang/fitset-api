@@ -20,8 +20,7 @@ public class SlackReportNotifier {
     public SlackReportNotifier(
             SlackProperties properties,
             @Qualifier("slackRestClient") RestClient restClient,
-            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor
-    ) {
+            @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor) {
         this.webhookUrl = properties.reportWebhookUrl();
         this.restClient = restClient;
         this.taskExecutor = taskExecutor;
@@ -31,13 +30,15 @@ public class SlackReportNotifier {
         if (StringUtils.isBlank(webhookUrl)) {
             return;
         }
-        String text = """
+        String text =
+                """
                 :rotating_light: *신고 접수* `%s` %s
-                신고 ID: `%s` — 대상·내용은 관리자 웹에서 확인""".formatted(
-                report.getTargetType(), report.getReason(), report.getId());
+                신고 ID: `%s` — 대상·내용은 관리자 웹에서 확인"""
+                        .formatted(report.getTargetType(), report.getReason(), report.getId());
         taskExecutor.execute(() -> {
             try {
-                restClient.post()
+                restClient
+                        .post()
                         .uri(webhookUrl)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(Map.of("text", text))

@@ -40,16 +40,25 @@ class CreateWorkoutRequestTest {
         return request(exercises, feed(null, FeedVisibility.PUBLIC, false));
     }
 
-    private static CreateWorkoutRequest request(List<CreateWorkoutRequest.ExerciseRequest> exercises, CreateWorkoutRequest.FeedRequest feed) {
+    private static CreateWorkoutRequest request(
+            List<CreateWorkoutRequest.ExerciseRequest> exercises, CreateWorkoutRequest.FeedRequest feed) {
         return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, exercises, null, feed);
     }
 
     private static CreateWorkoutRequest requestWithHeartRate(CreateWorkoutRequest.HeartRateRequest heartRate) {
-        return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, List.of(exercise(List.of(defaultSet()))),
-                heartRate, feed(null, FeedVisibility.PUBLIC, false));
+        return new CreateWorkoutRequest(
+                UUID.randomUUID(),
+                null,
+                STARTED,
+                ENDED,
+                3600,
+                List.of(exercise(List.of(defaultSet()))),
+                heartRate,
+                feed(null, FeedVisibility.PUBLIC, false));
     }
 
-    private static CreateWorkoutRequest.HeartRateRequest heartRate(Integer averageBpm, Integer maxBpm, List<CreateWorkoutRequest.BarRequest> bars, List<Integer> zoneSeconds) {
+    private static CreateWorkoutRequest.HeartRateRequest heartRate(
+            Integer averageBpm, Integer maxBpm, List<CreateWorkoutRequest.BarRequest> bars, List<Integer> zoneSeconds) {
         return new CreateWorkoutRequest.HeartRateRequest(averageBpm, maxBpm, bars, zoneSeconds);
     }
 
@@ -57,11 +66,13 @@ class CreateWorkoutRequestTest {
         return Collections.nCopies(count, new CreateWorkoutRequest.BarRequest(120, 150));
     }
 
-    private static CreateWorkoutRequest.FeedRequest feed(String content, FeedVisibility visibility, Boolean hideWeight) {
+    private static CreateWorkoutRequest.FeedRequest feed(
+            String content, FeedVisibility visibility, Boolean hideWeight) {
         return feed(content, visibility, hideWeight, null);
     }
 
-    private static CreateWorkoutRequest.FeedRequest feed(String content, FeedVisibility visibility, Boolean hideWeight, Boolean hideHeartRate) {
+    private static CreateWorkoutRequest.FeedRequest feed(
+            String content, FeedVisibility visibility, Boolean hideWeight, Boolean hideHeartRate) {
         return new CreateWorkoutRequest.FeedRequest(content, visibility, hideWeight, hideHeartRate);
     }
 
@@ -70,7 +81,8 @@ class CreateWorkoutRequestTest {
     }
 
     private static CreateWorkoutRequest.SetRequest set(String weight, Integer reps, Integer duration, Integer rest) {
-        return new CreateWorkoutRequest.SetRequest(weight == null ? null : new BigDecimal(weight), reps, duration, rest);
+        return new CreateWorkoutRequest.SetRequest(
+                weight == null ? null : new BigDecimal(weight), reps, duration, rest);
     }
 
     private static CreateWorkoutRequest.SetRequest defaultSet() {
@@ -90,7 +102,8 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("한 개면 통과한다")
         void passesWithOneExercise() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet())))))).isEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet()))))))
+                    .isEmpty();
         }
     }
 
@@ -101,19 +114,23 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("세트가 비면 거른다")
         void rejectsEmptySets() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of()))))).isNotEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of())))))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("종목 ID 가 없으면 거른다")
         void rejectsMissingExerciseId() {
-            assertThat(VALIDATOR.validate(request(List.of(new CreateWorkoutRequest.ExerciseRequest(null, List.of(defaultSet())))))).isNotEmpty();
+            assertThat(VALIDATOR.validate(
+                            request(List.of(new CreateWorkoutRequest.ExerciseRequest(null, List.of(defaultSet()))))))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("세트 값이 없으면 통과한다")
         void passesWithEmptySetValues() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(set(null, null, null, null))))))).isEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(set(null, null, null, null)))))))
+                    .isEmpty();
         }
     }
 
@@ -124,19 +141,22 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("피드가 없으면 거른다")
         void rejectsMissingFeed() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet()))), null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet()))), null)))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("공개 범위가 없으면 거른다")
         void rejectsMissingVisibility() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet()))), feed(null, null, false)))).isNotEmpty();
+            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet()))), feed(null, null, false))))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("한마디와 무게 숨기기는 비워도 통과한다")
         void passesWithoutContentAndHideWeight() {
-            assertThat(VALIDATOR.validate(request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PRIVATE, null))))
+            assertThat(VALIDATOR.validate(request(
+                            List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PRIVATE, null))))
                     .isEmpty();
         }
     }
@@ -156,7 +176,8 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("막대 40개 구간 5개면 통과한다")
         void passesWith40BarsAnd5Zones() {
-            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, barsOf(40), ZONE_SECONDS)))).isEmpty();
+            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, barsOf(40), ZONE_SECONDS))))
+                    .isEmpty();
         }
 
         @Test
@@ -165,7 +186,8 @@ class CreateWorkoutRequestTest {
             List<CreateWorkoutRequest.BarRequest> bars = new ArrayList<>(barsOf(40));
             bars.set(0, null);
 
-            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, bars, ZONE_SECONDS)))).isEmpty();
+            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, bars, ZONE_SECONDS))))
+                    .isEmpty();
         }
 
         @Test
@@ -174,21 +196,25 @@ class CreateWorkoutRequestTest {
             List<CreateWorkoutRequest.BarRequest> bars = new ArrayList<>(barsOf(40));
             bars.set(0, new CreateWorkoutRequest.BarRequest(null, 150));
 
-            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, bars, ZONE_SECONDS)))).isNotEmpty();
+            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, bars, ZONE_SECONDS))))
+                    .isNotEmpty();
         }
 
         @Test
         @DisplayName("구간 시간이 비면 거른다")
         void rejectsMissingZoneSeconds() {
-            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, 190, barsOf(40), Arrays.asList(0, 600, null, 900, 300)))))
+            assertThat(VALIDATOR.validate(requestWithHeartRate(
+                            heartRate(135, 190, barsOf(40), Arrays.asList(0, 600, null, 900, 300)))))
                     .isNotEmpty();
         }
 
         @Test
         @DisplayName("평균 최대 심박이 없으면 거른다")
         void rejectsMissingAverageOrMaxBpm() {
-            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(null, 190, barsOf(40), ZONE_SECONDS)))).isNotEmpty();
-            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, null, barsOf(40), ZONE_SECONDS)))).isNotEmpty();
+            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(null, 190, barsOf(40), ZONE_SECONDS))))
+                    .isNotEmpty();
+            assertThat(VALIDATOR.validate(requestWithHeartRate(heartRate(135, null, barsOf(40), ZONE_SECONDS))))
+                    .isNotEmpty();
         }
     }
 
@@ -203,7 +229,8 @@ class CreateWorkoutRequestTest {
             List<CreateWorkoutRequest.BarRequest> bars = new ArrayList<>(barsOf(40));
             bars.set(39, null);
             UUID userId = UUID.randomUUID();
-            CreateWorkoutRequest request = requestWithHeartRate(heartRate(135, 190, bars, List.of(0, 600, 1800, 900, 300)));
+            CreateWorkoutRequest request =
+                    requestWithHeartRate(heartRate(135, 190, bars, List.of(0, 600, 1800, 900, 300)));
             Workout workout = WorkoutFixture.toWorkout(userId, request);
 
             // when
@@ -223,7 +250,8 @@ class CreateWorkoutRequestTest {
         void emptyWhenNoWatch() {
             CreateWorkoutRequest request = requestWithHeartRate(null);
 
-            assertThat(request.toHeartRate(WorkoutFixture.toWorkout(UUID.randomUUID(), request))).isEmpty();
+            assertThat(request.toHeartRate(WorkoutFixture.toWorkout(UUID.randomUUID(), request)))
+                    .isEmpty();
         }
     }
 
@@ -236,7 +264,8 @@ class CreateWorkoutRequestTest {
         void keepsContentVisibilityAndHideWeight() {
             // given
             UUID userId = UUID.randomUUID();
-            CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed("오운완", FeedVisibility.PRIVATE, true));
+            CreateWorkoutRequest request =
+                    request(List.of(exercise(List.of(defaultSet()))), feed("오운완", FeedVisibility.PRIVATE, true));
 
             // when
             Feed feed = Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
@@ -251,25 +280,37 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("무게 숨기기를 비우면 보인다")
         void showsWeightWhenHideWeightOmitted() {
-            CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null));
+            CreateWorkoutRequest request =
+                    request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare()).getSharing().isHideWeight()).isFalse();
+            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+                            .getSharing()
+                            .isHideWeight())
+                    .isFalse();
         }
 
         @Test
         @DisplayName("심박 숨기기를 비우면 숨긴다")
         void hidesHeartRateWhenHideHeartRateOmitted() {
-            CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, null));
+            CreateWorkoutRequest request =
+                    request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, null));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare()).getSharing().isHideHeartRate()).isTrue();
+            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+                            .getSharing()
+                            .isHideHeartRate())
+                    .isTrue();
         }
 
         @Test
         @DisplayName("심박 숨기기를 끄면 보인다")
         void showsHeartRateWhenHideHeartRateOff() {
-            CreateWorkoutRequest request = request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, false));
+            CreateWorkoutRequest request =
+                    request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, false));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare()).getSharing().isHideHeartRate()).isFalse();
+            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+                            .getSharing()
+                            .isHideHeartRate())
+                    .isFalse();
         }
     }
 }

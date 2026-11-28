@@ -44,11 +44,20 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("홈 타임라인 리더")
 class HomeTimelineReaderTest {
 
-    @Mock FeedTimelineRedisRepository feedTimelineRedisRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FollowRepository followRepository;
-    @Mock FeedCardReader feedCardReader;
-    @InjectMocks HomeTimelineReader homeTimelineReader;
+    @Mock
+    FeedTimelineRedisRepository feedTimelineRedisRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FollowRepository followRepository;
+
+    @Mock
+    FeedCardReader feedCardReader;
+
+    @InjectMocks
+    HomeTimelineReader homeTimelineReader;
 
     private final UUID viewer = UUID.randomUUID();
     private final UUID followee = UUID.randomUUID();
@@ -69,7 +78,8 @@ class HomeTimelineReaderTest {
         List<UUID> feedIds = Stream.of(cards).map(FeedCard::feedId).toList();
         given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
         followingFollowee();
-        given(feedTimelineRedisRepository.findFeedIds(eq(viewer), eq(0L), anyInt())).willReturn(feedIds);
+        given(feedTimelineRedisRepository.findFeedIds(eq(viewer), eq(0L), anyInt()))
+                .willReturn(feedIds);
         given(feedRepository.findIdsByIdIn(feedIds)).willReturn(feedIds);
         given(feedCardReader.readAll(feedIds)).willReturn(List.of(cards));
     }
@@ -104,8 +114,12 @@ class HomeTimelineReaderTest {
             List<TimelineEntry> entries = List.of(new TimelineEntry(UUID.randomUUID(), Instant.now()));
             given(feedTimelineRedisRepository.isReady(viewer)).willReturn(false);
             followingFollowee();
-            given(feedRepository.findTimelineEntries(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC),
-                    PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY))).willReturn(entries);
+            given(feedRepository.findTimelineEntries(
+                            viewer,
+                            List.of(viewer, followee),
+                            List.of(FeedVisibility.PUBLIC),
+                            PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY)))
+                    .willReturn(entries);
 
             // when
             homeTimelineReader.read(viewer, PageQuery.of(0, 20));
@@ -126,7 +140,8 @@ class HomeTimelineReaderTest {
             PageRequest firstPage = PageQuery.of(0, 20).toPageRequest();
             given(feedTimelineRedisRepository.isReady(viewer)).willThrow(redisDown);
             followingFollowee();
-            given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), firstPage))
+            given(feedRepository.findTimelineIdPage(
+                            viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), firstPage))
                     .willReturn(new SliceImpl<>(List.of(), firstPage, false));
 
             // when
@@ -143,7 +158,8 @@ class HomeTimelineReaderTest {
             // given
             PageRequest fifthPage = PageQuery.of(4, 20).toPageRequest();
             followingFollowee();
-            given(feedRepository.findTimelineIdPage(viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), fifthPage))
+            given(feedRepository.findTimelineIdPage(
+                            viewer, List.of(viewer, followee), List.of(FeedVisibility.PUBLIC), fifthPage))
                     .willReturn(new SliceImpl<>(List.of(), fifthPage, false));
 
             // when
@@ -166,7 +182,8 @@ class HomeTimelineReaderTest {
             FeedCard first = cardOf(followee, FeedVisibility.PUBLIC);
             given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
             followingFollowee();
-            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 2)).willReturn(List.of(first.feedId(), UUID.randomUUID()));
+            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 2))
+                    .willReturn(List.of(first.feedId(), UUID.randomUUID()));
             given(feedRepository.findIdsByIdIn(List.of(first.feedId()))).willReturn(List.of(first.feedId()));
             given(feedCardReader.readAll(List.of(first.feedId()))).willReturn(List.of(first));
 
@@ -186,8 +203,10 @@ class HomeTimelineReaderTest {
             UUID deletedFeedId = UUID.randomUUID();
             given(feedTimelineRedisRepository.isReady(viewer)).willReturn(true);
             followingFollowee();
-            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 21)).willReturn(List.of(kept.feedId(), deletedFeedId));
-            given(feedRepository.findIdsByIdIn(List.of(kept.feedId(), deletedFeedId))).willReturn(List.of(kept.feedId()));
+            given(feedTimelineRedisRepository.findFeedIds(viewer, 0, 21))
+                    .willReturn(List.of(kept.feedId(), deletedFeedId));
+            given(feedRepository.findIdsByIdIn(List.of(kept.feedId(), deletedFeedId)))
+                    .willReturn(List.of(kept.feedId()));
             given(feedCardReader.readAll(List.of(kept.feedId()))).willReturn(List.of(kept));
 
             // when

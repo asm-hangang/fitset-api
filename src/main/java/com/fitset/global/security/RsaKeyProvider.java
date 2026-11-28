@@ -62,14 +62,12 @@ public class RsaKeyProvider {
     }
 
     private static RSAPrivateCrtKey loadPrivateKey(String pem) {
-        String base64 = pem
-                .replace("-----BEGIN PRIVATE KEY-----", "")
+        String base64 = pem.replace("-----BEGIN PRIVATE KEY-----", "")
                 .replace("-----END PRIVATE KEY-----", "")
                 .replaceAll("\\s", "");
         try {
             byte[] der = Base64.getDecoder().decode(base64);
-            return (RSAPrivateCrtKey) KeyFactory.getInstance("RSA")
-                    .generatePrivate(new PKCS8EncodedKeySpec(der));
+            return (RSAPrivateCrtKey) KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(der));
         } catch (Exception e) {
             throw new FitsetInitializationException(InitializationErrorCode.JWT_PRIVATE_KEY_INVALID, e);
         }
@@ -78,8 +76,8 @@ public class RsaKeyProvider {
     // PKCS#8 RSA 개인키(CRT)는 공개 지수를 포함하므로 공개키를 파생할 수 있다.
     private static RSAPublicKey derivePublicKey(RSAPrivateCrtKey privateKey) {
         try {
-            return (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(
-                    new RSAPublicKeySpec(privateKey.getModulus(), privateKey.getPublicExponent()));
+            return (RSAPublicKey) KeyFactory.getInstance("RSA")
+                    .generatePublic(new RSAPublicKeySpec(privateKey.getModulus(), privateKey.getPublicExponent()));
         } catch (Exception e) {
             throw new FitsetInitializationException(InitializationErrorCode.JWT_PUBLIC_KEY_DERIVATION_FAILED, e);
         }

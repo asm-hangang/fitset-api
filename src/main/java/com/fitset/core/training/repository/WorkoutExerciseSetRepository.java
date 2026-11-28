@@ -12,7 +12,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface WorkoutExerciseSetRepository extends JpaRepository<WorkoutExerciseSet, UUID> {
 
-    @Query("""
+    @Query(
+            """
             select ranked.id
             from (
                 select s.id as id,
@@ -25,18 +26,14 @@ public interface WorkoutExerciseSetRepository extends JpaRepository<WorkoutExerc
             ) ranked
             where ranked.recordRank = 1""")
     List<UUID> findPersonalRecordIdsByUserIdAndExerciseIdIn(
-            @Param("userId") UUID userId,
-            @Param("exerciseIds") Collection<UUID> exerciseIds
-    );
+            @Param("userId") UUID userId, @Param("exerciseIds") Collection<UUID> exerciseIds);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.training.domain.ExerciseLoad(s.exerciseId, w.endedAt, count(s))
             from WorkoutExerciseSet s join s.workoutExercise e join e.workout w
             where w.userId = :userId and w.endedAt between :from and :to and w.deletedAt is null
             group by w.id, w.endedAt, s.exerciseId""")
     List<ExerciseLoad> findExerciseLoadsByUserIdAndEndedAtBetween(
-            @Param("userId") UUID userId,
-            @Param("from") Instant from,
-            @Param("to") Instant to
-    );
+            @Param("userId") UUID userId, @Param("from") Instant from, @Param("to") Instant to);
 }

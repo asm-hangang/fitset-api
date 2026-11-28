@@ -34,11 +34,13 @@ public class HomeTimelineReader {
         TimelineSource source = prepareTimeline(loginUserId, pageQuery);
 
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> authorIds = Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
+        List<UUID> authorIds =
+                Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
         Slice<UUID> feedIds = feedIdPageOf(loginUserId, authorIds, pageQuery, source);
 
         Set<UUID> existingIds = Set.copyOf(feedRepository.findIdsByIdIn(feedIds.getContent()));
-        List<UUID> existingFeedIds = feedIds.getContent().stream().filter(existingIds::contains).toList();
+        List<UUID> existingFeedIds =
+                feedIds.getContent().stream().filter(existingIds::contains).toList();
 
         Set<UUID> authorIdSet = Set.copyOf(authorIds);
         List<FeedCard> timelineCards = feedCardReader.readAll(existingFeedIds);
@@ -68,22 +70,21 @@ public class HomeTimelineReader {
     }
 
     private Slice<UUID> feedIdPageOf(
-            UUID loginUserId,
-            List<UUID> authorIds,
-            PageQuery pageQuery,
-            TimelineSource source
-    ) {
+            UUID loginUserId, List<UUID> authorIds, PageQuery pageQuery, TimelineSource source) {
         if (source == TimelineSource.DATABASE) {
             return feedRepository.findTimelineIdPage(
                     loginUserId, authorIds, FeedVisibility.visibleTo(false), pageQuery.toPageRequest());
         }
         if (source == TimelineSource.REDIS_AFTER_REBUILD) {
             List<TimelineEntry> entries = feedRepository.findTimelineEntries(
-                    loginUserId, authorIds, FeedVisibility.visibleTo(false),
+                    loginUserId,
+                    authorIds,
+                    FeedVisibility.visibleTo(false),
                     PageRequest.of(0, FeedTimelineRedisRepository.CAPACITY));
             feedTimelineRedisRepository.rebuild(loginUserId, entries);
         }
-        List<UUID> feedIds = feedTimelineRedisRepository.findFeedIds(loginUserId, pageQuery.offset(), pageQuery.limit() + 1);
+        List<UUID> feedIds =
+                feedTimelineRedisRepository.findFeedIds(loginUserId, pageQuery.offset(), pageQuery.limit() + 1);
 
         return new SliceImpl<>(
                 feedIds.stream().limit(pageQuery.limit()).toList(),

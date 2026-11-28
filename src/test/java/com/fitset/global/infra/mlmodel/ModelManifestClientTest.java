@@ -22,7 +22,9 @@ import tools.jackson.databind.json.JsonMapper;
 class ModelManifestClientTest {
 
     private final S3Client s3Client = mock(S3Client.class);
-    private final ModelManifestClient client = new ModelManifestClient(s3Client, JsonMapper.builder().build(),
+    private final ModelManifestClient client = new ModelManifestClient(
+            s3Client,
+            JsonMapper.builder().build(),
             new MlModelProperties("dev", "fitset-models", "fitset-phase-models"));
 
     @Nested
@@ -33,9 +35,10 @@ class ModelManifestClientTest {
         @DisplayName("모델 버킷에서 배포 환경과 소문자 플랫폼의 배포 정보 파일을 읽는다")
         void readsManifestOfEnvAndLowercasePlatform() {
             // given
-            given(s3Client.getObjectAsBytes(any(GetObjectRequest.class))).willReturn(ResponseBytes.fromByteArray(
-                    GetObjectResponse.builder().build(),
-                    """
+            given(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
+                    .willReturn(ResponseBytes.fromByteArray(
+                            GetObjectResponse.builder().build(),
+                            """
                             {
                               "env": "dev",
                               "classifier": {
@@ -54,23 +57,24 @@ class ModelManifestClientTest {
                                 }
                               ]
                             }
-                            """.getBytes(StandardCharsets.UTF_8)));
+                            """
+                                    .getBytes(StandardCharsets.UTF_8)));
 
             // when
             LatestModels latestModels = client.getLatestModels(Platform.IOS);
 
             // then
-            verify(s3Client).getObjectAsBytes(GetObjectRequest.builder()
-                    .bucket("fitset-models")
-                    .key("deployments/dev/ios.json")
-                    .build());
+            verify(s3Client)
+                    .getObjectAsBytes(GetObjectRequest.builder()
+                            .bucket("fitset-models")
+                            .key("deployments/dev/ios.json")
+                            .build());
             assertThat(latestModels.classifier().latestVersion()).isEqualTo("v1.3");
             assertThat(latestModels.classifier().updatedAt()).isEqualTo(Instant.parse("2026-09-26T09:00:00Z"));
-            assertThat(latestModels.phaseModels()).singleElement()
-                    .satisfies(phaseModel -> {
-                        assertThat(phaseModel.exerciseClass()).isEqualTo("PUSHUP");
-                        assertThat(phaseModel.metaUrl()).isEqualTo("ios/001_PUSHUP/v1.1/meta.json");
-                    });
+            assertThat(latestModels.phaseModels()).singleElement().satisfies(phaseModel -> {
+                assertThat(phaseModel.exerciseClass()).isEqualTo("PUSHUP");
+                assertThat(phaseModel.metaUrl()).isEqualTo("ios/001_PUSHUP/v1.1/meta.json");
+            });
         }
 
         @Test

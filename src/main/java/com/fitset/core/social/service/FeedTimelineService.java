@@ -48,13 +48,16 @@ public class FeedTimelineService {
                 relayedIds.add(outbox.getId());
             });
         } finally {
-            transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.deleteAllByIdInBatch(relayedIds));
+            transactionTemplate.executeWithoutResult(
+                    status -> feedFanOutOutboxRepository.deleteAllByIdInBatch(relayedIds));
         }
     }
 
     public void fanOut(UUID feedId) {
-        feedRepository.findById(feedId).ifPresent(feed -> feedTimelineRedisRepository.pushToAll(
-                timelineOwnerIdsOf(feed), new TimelineEntry(feed.getId(), feed.getCreatedAt())));
+        feedRepository
+                .findById(feedId)
+                .ifPresent(feed -> feedTimelineRedisRepository.pushToAll(
+                        timelineOwnerIdsOf(feed), new TimelineEntry(feed.getId(), feed.getCreatedAt())));
     }
 
     public void resetFollowerTimeline(UUID followerId) {

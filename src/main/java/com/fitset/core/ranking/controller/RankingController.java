@@ -30,8 +30,7 @@ public class RankingController {
             @RequestParam RankingPeriod period,
             @RequestParam(defaultValue = "ALL") RankingScope scope,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return rankingService.getWorkoutVolumeRanking(loginUserId, period, scope, PageQuery.of(page, limit));
     }
 
@@ -40,8 +39,7 @@ public class RankingController {
     public MyWorkoutVolumeRankResponse getMyWorkoutVolumeRank(
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
-            @RequestParam(defaultValue = "ALL") RankingScope scope
-    ) {
+            @RequestParam(defaultValue = "ALL") RankingScope scope) {
         return rankingService.getMyWorkoutVolumeRank(loginUserId, period, scope);
     }
 
@@ -52,8 +50,7 @@ public class RankingController {
             @RequestParam RankingPeriod period,
             @RequestParam(defaultValue = "ALL") RankingScope scope,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return rankingService.getWorkoutDurationRanking(loginUserId, period, scope, PageQuery.of(page, limit));
     }
 
@@ -62,8 +59,7 @@ public class RankingController {
     public MyWorkoutDurationRankResponse getMyWorkoutDurationRank(
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
-            @RequestParam(defaultValue = "ALL") RankingScope scope
-    ) {
+            @RequestParam(defaultValue = "ALL") RankingScope scope) {
         return rankingService.getMyWorkoutDurationRank(loginUserId, period, scope);
     }
 }

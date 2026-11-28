@@ -29,7 +29,9 @@ class BlockRepositoryTest extends RepositoryTestSupport {
             blockRepository.save(new Block(me, b));
             blockRepository.save(new Block(a, me));
 
-            assertThat(blockRepository.findPageByBlockerId(me, PageRequest.of(0, 20)).getContent())
+            assertThat(blockRepository
+                            .findPageByBlockerId(me, PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(Block::getBlockedId)
                     .containsExactly(b, a);
         }
@@ -59,8 +61,7 @@ class BlockRepositoryTest extends RepositoryTestSupport {
 
             assertThat(blockRepository.findAllByBlockerIdOrBlockedId(me, me))
                     .extracting(Block::getBlockerId, Block::getBlockedId)
-                    .containsExactlyInAnyOrder(
-                            tuple(me, a), tuple(b, me));
+                    .containsExactlyInAnyOrder(tuple(me, a), tuple(b, me));
         }
 
         @Test

@@ -32,13 +32,13 @@ class InternalReportAcceptanceTest extends AcceptanceTestSupport {
                 ReportFixture.report(UUID.randomUUID(), ReportTargetType.USER, UUID.randomUUID(), UUID.randomUUID()));
         Report kept = reportRepository.saveAndFlush(
                 ReportFixture.report(UUID.randomUUID(), ReportTargetType.USER, UUID.randomUUID(), UUID.randomUUID()));
-        jdbcTemplate.update("update report set created_at = ? where id = ?",
+        jdbcTemplate.update(
+                "update report set created_at = ? where id = ?",
                 Timestamp.from(Report.expiredBefore(Instant.now()).minus(1, ChronoUnit.DAYS)),
                 uuidBytesOf(expired.getId()));
 
         // when
-        mockMvc.perform(delete("/internal/v1/expired-reports"))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/internal/v1/expired-reports")).andExpect(status().isNoContent());
 
         // then
         assertThat(reportRepository.findAll()).extracting(Report::getId).containsExactly(kept.getId());

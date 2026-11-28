@@ -30,7 +30,6 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID> {
     }
 
     default Exercise getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
     }
 }

@@ -6,11 +6,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import org.jspecify.annotations.Nullable;
 
-public record MyWorkoutVolumeRankResponse(
-        @Nullable Integer rank,
-        BigDecimal volume,
-        int participantCount
-) {
+public record MyWorkoutVolumeRankResponse(@Nullable Integer rank, BigDecimal volume, int participantCount) {
 
     private static final int VOLUME_SCALE = 2;
 

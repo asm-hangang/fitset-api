@@ -22,15 +22,9 @@ public record FeedWorkoutCard(
         BigDecimal totalVolume,
         @Nullable BigDecimal maxWeight,
         List<Muscle> primaryMuscles,
-        List<Muscle> secondaryMuscles
-) {
+        List<Muscle> secondaryMuscles) {
 
-    public record Muscle(
-            UUID muscleId,
-            String name,
-            int activation
-    ) {
-    }
+    public record Muscle(UUID muscleId, String name, int activation) {}
 
     public static FeedWorkoutCard of(Workout workout, ExerciseMuscles exerciseMuscles, List<MuscleCategory> muscles) {
         Map<UUID, Integer> activationByMuscleId = workout.muscleActivations(exerciseMuscles);
@@ -51,9 +45,7 @@ public record FeedWorkoutCard(
     private static List<Muscle> toMuscles(List<MuscleCategory> muscles, Map<UUID, Integer> activationByMuscleId) {
         return muscles.stream()
                 .map(muscle -> new Muscle(
-                        muscle.getId(),
-                        muscle.getName(),
-                        requireNonNull(activationByMuscleId.get(muscle.getId()))))
+                        muscle.getId(), muscle.getName(), requireNonNull(activationByMuscleId.get(muscle.getId()))))
                 .toList();
     }
 }

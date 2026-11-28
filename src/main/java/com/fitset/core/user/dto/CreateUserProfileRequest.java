@@ -20,8 +20,7 @@ public record CreateUserProfileRequest(
         @NotNull BigDecimal height,
         @NotNull BigDecimal weight,
         @NotNull WorkoutGoal workoutGoal,
-        @NotNull Level level
-) {
+        @NotNull Level level) {
 
     public Nickname toNickname() {
         return new Nickname(nickname);
@@ -32,6 +31,7 @@ public record CreateUserProfileRequest(
     }
 
     public UserProfile toProfile(UUID userId) {
-        return new UserProfile(userId, toNickname(), toProfileImageUrl(), gender, birthDate, height, workoutGoal, level);
+        return new UserProfile(
+                userId, toNickname(), toProfileImageUrl(), gender, birthDate, height, workoutGoal, level);
     }
 }

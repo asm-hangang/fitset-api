@@ -14,19 +14,10 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record UserListResponse(
-        List<UserResponse> items,
-        boolean hasNext
-) {
+public record UserListResponse(List<UserResponse> items, boolean hasNext) {
 
     public record UserResponse(
-            UUID id,
-            @Nullable String nickname,
-            String email,
-            AuthProvider provider,
-            Instant createdAt
-    ) {
-    }
+            UUID id, @Nullable String nickname, String email, AuthProvider provider, Instant createdAt) {}
 
     public static UserListResponse of(Slice<SocialUser> users, List<UserProfile> profiles) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
@@ -39,7 +30,9 @@ public record UserListResponse(
     }
 
     private static @Nullable String nicknameOf(Map<UUID, UserProfile> profileByUserId, UUID userId) {
-        return Optional.ofNullable(profileByUserId.get(userId)).map(profile -> profile.getNickname().getValue()).orElse(null);
+        return Optional.ofNullable(profileByUserId.get(userId))
+                .map(profile -> profile.getNickname().getValue())
+                .orElse(null);
     }
 
     private static UserResponse toUser(SocialUser user, @Nullable String nickname) {

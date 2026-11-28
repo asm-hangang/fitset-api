@@ -38,10 +38,13 @@ public class RoutineService {
     public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
         PageRequest pageRequest = pageQuery.toPageRequest();
         Slice<Routine> routines = updatedSince == null
-                ? routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(loginUserId, pageRequest)
-                : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(loginUserId, updatedSince, pageRequest);
+                ? routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
+                        loginUserId, pageRequest)
+                : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
+                        loginUserId, updatedSince, pageRequest);
 
-        List<UUID> routineIds = routines.getContent().stream().map(Routine::getId).toList();
+        List<UUID> routineIds =
+                routines.getContent().stream().map(Routine::getId).toList();
         List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
 
         Set<UUID> exerciseIds = routines.getContent().stream()
@@ -64,7 +67,9 @@ public class RoutineService {
 
     @Transactional
     public CreateRoutineResponse createRoutine(UUID loginUserId, CreateRoutineRequest request) {
-        Routine created = routineRepository.findByUserIdAndClientId(loginUserId, request.clientId()).orElse(null);
+        Routine created = routineRepository
+                .findByUserIdAndClientId(loginUserId, request.clientId())
+                .orElse(null);
         if (created != null) {
             created.verifyNotDeleted();
             return CreateRoutineResponse.from(created);

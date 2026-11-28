@@ -57,8 +57,7 @@ public class WorkoutExercise extends BaseEntity {
             @Nullable BigDecimal weight,
             @Nullable Integer reps,
             @Nullable Integer duration,
-            int rest
-    ) {
+            int rest) {
         if (sets.size() >= MAX_SETS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }

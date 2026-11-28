@@ -36,12 +36,17 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
             UUID blocked = UUID.randomUUID();
-            UUID first = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID first = feedCommentRepository
+                    .save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
             feedCommentRepository.save(new FeedComment(feed, blocked, FeedFixture.COMMENT_CONTENT));
-            UUID second = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID second = feedCommentRepository
+                    .save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT))
+                    .getId();
             feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT));
 
-            assertThat(feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feed, List.of(blocked)))
+            assertThat(feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
+                            feed, List.of(blocked)))
                     .extracting(FeedComment::getId)
                     .containsExactly(first, second);
         }
@@ -55,10 +60,16 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
         @DisplayName("최신순으로 준다")
         void returnsLatestFirst() {
             UUID feed = saveBenchFeed(me, bench);
-            UUID older = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID newer = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID older = feedCommentRepository
+                    .save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID newer = feedCommentRepository
+                    .save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT))
+                    .getId();
 
-            assertThat(feedCommentRepository.findLatestPage(PageRequest.of(0, 20)).getContent())
+            assertThat(feedCommentRepository
+                            .findLatestPage(PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(FeedComment::getId)
                     .containsExactly(newer, older);
         }
@@ -97,11 +108,15 @@ class FeedCommentRepositoryTest extends RepositoryTestSupport {
             UUID otherFeed = saveBenchFeed(other, bench);
             feedCommentRepository.save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT));
             feedCommentRepository.save(new FeedComment(otherFeed, me, FeedFixture.COMMENT_CONTENT));
-            UUID kept = feedCommentRepository.save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID kept = feedCommentRepository
+                    .save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
 
             feedCommentRepository.deleteAllInvolvingUser(me);
 
-            assertThat(feedCommentRepository.findLatestPage(PageRequest.of(0, 20)).getContent())
+            assertThat(feedCommentRepository
+                            .findLatestPage(PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(FeedComment::getId)
                     .containsExactly(kept);
         }

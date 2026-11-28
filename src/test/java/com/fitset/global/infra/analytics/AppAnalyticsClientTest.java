@@ -49,13 +49,16 @@ class AppAnalyticsClientTest {
     }
 
     private AppAnalyticsClient clientWithToken() {
-        GoogleCredentials credentials = GoogleCredentials.create(new AccessToken("test-token", Date.from(Instant.now().plusSeconds(3600))));
+        GoogleCredentials credentials = GoogleCredentials.create(
+                new AccessToken("test-token", Date.from(Instant.now().plusSeconds(3600))));
         return new AppAnalyticsClient(builder.build(), credentials, PROPERTIES);
     }
 
     private static String rowsFor(String sql) {
         if (sql.contains("'current', 'previous'")) {
-            return rows("[\"current\",\"585\",\"565\",\"765\",\"172\",\"78378\"]", "[\"previous\",\"10\",\"8\",\"12\",\"1\",\"900\"]");
+            return rows(
+                    "[\"current\",\"585\",\"565\",\"765\",\"172\",\"78378\"]",
+                    "[\"previous\",\"10\",\"8\",\"12\",\"1\",\"900\"]");
         }
         if (sql.contains("GROUP BY event_date")) {
             return rows("[\"20261109\",\"161\",\"113\",\"173\",\"46\",\"20775\"]");
@@ -70,7 +73,8 @@ class AppAnalyticsClientTest {
             return rows("[\"ANDROID\",\"1.0\",\"567\"]");
         }
         if (sql.contains("issue_id")) {
-            return rows("[\"abc\",\"WearableException\",null,\"false\",\"58\",\"17\",\"1.0\",\"2026-11-08T03:56:27Z\"]");
+            return rows(
+                    "[\"abc\",\"WearableException\",null,\"false\",\"58\",\"17\",\"1.0\",\"2026-11-08T03:56:27Z\"]");
         }
         if (sql.contains("COUNTIF(is_fatal)")) {
             return rows("[\"20261107\",\"0\",\"30\",\"11\"]");
@@ -84,7 +88,10 @@ class AppAnalyticsClientTest {
             json.append(i == 0 ? "" : ",").append("{\"f\":[");
             String[] cells = values[i].substring(1, values[i].length() - 1).split(",");
             for (int c = 0; c < cells.length; c++) {
-                json.append(c == 0 ? "" : ",").append("{\"v\":").append(cells[c]).append("}");
+                json.append(c == 0 ? "" : ",")
+                        .append("{\"v\":")
+                        .append(cells[c])
+                        .append("}");
             }
             json.append("]}");
         }
@@ -104,7 +111,8 @@ class AppAnalyticsClientTest {
                     .andExpect(header("Authorization", "Bearer test-token"))
                     .andRespond(request -> {
                         String body = ((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8);
-                        MockClientHttpResponse response = new MockClientHttpResponse(rowsFor(body).getBytes(StandardCharsets.UTF_8), HttpStatus.OK);
+                        MockClientHttpResponse response = new MockClientHttpResponse(
+                                rowsFor(body).getBytes(StandardCharsets.UTF_8), HttpStatus.OK);
                         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
                         return response;
                     });
@@ -115,12 +123,14 @@ class AppAnalyticsClientTest {
             // then
             assertThat(usage.current()).isEqualTo(new AppUsage.Total(585, 565, 765, 172, 78378));
             assertThat(usage.previous().activeUsers()).isEqualTo(10);
-            assertThat(usage.daily()).containsExactly(new AppUsage.Daily(LocalDate.parse("2026-11-09"), 161, 113, 173, 46, 20775));
+            assertThat(usage.daily())
+                    .containsExactly(new AppUsage.Daily(LocalDate.parse("2026-11-09"), 161, 113, 173, 46, 20775));
             assertThat(usage.events()).containsExactly(new AppUsage.Event("workout_start", 255, 192));
             assertThat(usage.screens()).containsExactly(new AppUsage.Screen("Home", 1118, 273));
             assertThat(usage.sources()).containsExactly(new AppUsage.Source("apps.instagram.com", "(none)", 383));
             assertThat(usage.versions()).containsExactly(new AppUsage.Version("ANDROID", "1.0", 567));
-            assertThat(usage.crashes()).containsExactly(new AppUsage.DailyCrash(LocalDate.parse("2026-11-07"), 0, 30, 11));
+            assertThat(usage.crashes())
+                    .containsExactly(new AppUsage.DailyCrash(LocalDate.parse("2026-11-07"), 0, 30, 11));
             assertThat(usage.crashIssues()).singleElement().satisfies(issue -> {
                 assertThat(issue.subtitle()).isNull();
                 assertThat(issue.fatal()).isFalse();

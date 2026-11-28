@@ -54,8 +54,7 @@ public class RoutineExercise extends BaseEntity {
         if (sets.size() >= MAX_SETS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-        RoutineSet set = new RoutineSet(
-                this, sets.size(), defaultWeight, targetReps, targetDuration);
+        RoutineSet set = new RoutineSet(this, sets.size(), defaultWeight, targetReps, targetDuration);
         sets.add(set);
 
         return set;

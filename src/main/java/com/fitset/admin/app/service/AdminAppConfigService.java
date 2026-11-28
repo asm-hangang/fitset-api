@@ -24,8 +24,13 @@ public class AdminAppConfigService {
     @Transactional
     public void updateAppConfig(UpdateAppConfigRequest request) {
         AppConfig config = appConfigRepository.getCurrent();
-        config.update(request.androidMinVersion(), request.iosMinVersion(), request.androidStoreUrl(),
-                request.iosStoreUrl(), request.updateMessage(), request.consentVersion());
+        config.update(
+                request.androidMinVersion(),
+                request.iosMinVersion(),
+                request.androidStoreUrl(),
+                request.iosStoreUrl(),
+                request.updateMessage(),
+                request.consentVersion());
 
         appConfigRepository.save(config);
     }

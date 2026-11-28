@@ -6,6 +6,4 @@ public record WorkoutShare(
         @Nullable String content,
         boolean publiclyVisible,
         @Nullable Boolean hideWeight,
-        @Nullable Boolean hideHeartRate
-) {
-}
+        @Nullable Boolean hideHeartRate) {}

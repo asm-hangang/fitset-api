@@ -4,10 +4,7 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
 
-public record WorkoutMonth(
-        Instant startInclusive,
-        Instant endExclusive
-) {
+public record WorkoutMonth(Instant startInclusive, Instant endExclusive) {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 

@@ -57,18 +57,41 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("관리자 콘텐츠 서비스")
 class AdminContentServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedCommentRepository feedCommentRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock ExerciseRepository exerciseRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock FeedRemover feedRemover;
-    @Mock CommentRemover commentRemover;
-    @InjectMocks AdminContentService adminContentService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedRepository feedRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
+    @Mock
+    FeedRemover feedRemover;
+
+    @Mock
+    CommentRemover commentRemover;
+
+    @InjectMocks
+    AdminContentService adminContentService;
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
 
@@ -84,7 +107,8 @@ class AdminContentServiceTest {
         @Test
         @DisplayName("피드가 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoFeed() {
-            given(feedRepository.findLatestPage(null, pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
+            given(feedRepository.findLatestPage(null, pageable))
+                    .willReturn(new SliceImpl<>(List.of(), pageable, false));
 
             FeedListResponse response = adminContentService.getFeeds(null, PageQuery.of(0, 20));
 
@@ -118,7 +142,8 @@ class AdminContentServiceTest {
 
             // then
             assertThat(response.hasNext()).isTrue();
-            assertThat(response.items()).extracting(FeedListResponse.FeedResponse::id)
+            assertThat(response.items())
+                    .extracting(FeedListResponse.FeedResponse::id)
                     .containsExactly(popularFeed.getId(), quietFeed.getId());
             assertThat(response.items()).allSatisfy(item -> {
                 assertThat(item.userId()).isEqualTo(author);
@@ -163,11 +188,13 @@ class AdminContentServiceTest {
             given(feedRepository.findById(feed.getId())).willReturn(Optional.of(feed));
             given(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId())).willReturn(Optional.of(workout));
             given(feedLikeRepository.countByFeedId(feed.getId())).willReturn(5L);
-            given(feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feed.getId())).willReturn(List.of(comment));
+            given(feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feed.getId()))
+                    .willReturn(List.of(comment));
             given(feedCommentLikeRepository.countAllByFeedId(feed.getId()))
                     .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(commentId, 2))));
             given(userProfileRepository.findAllByUserIdIn(List.of(author, commenter)))
-                    .willReturn(List.of(UserProfileFixture.profile(author), UserProfileFixture.profile(commenter, "댓글러")));
+                    .willReturn(
+                            List.of(UserProfileFixture.profile(author), UserProfileFixture.profile(commenter, "댓글러")));
 
             // when
             FeedDetailResponse response = adminContentService.getFeed(feed.getId());
@@ -178,7 +205,8 @@ class AdminContentServiceTest {
             assertThat(response.commentCount()).isEqualTo(1);
             assertThat(response.workout().setCount()).isEqualTo(2);
             assertThat(response.comments())
-                    .extracting(FeedDetailResponse.CommentResponse::nickname, FeedDetailResponse.CommentResponse::likeCount)
+                    .extracting(
+                            FeedDetailResponse.CommentResponse::nickname, FeedDetailResponse.CommentResponse::likeCount)
                     .containsExactly(tuple("댓글러", 2L));
         }
     }
@@ -220,7 +248,8 @@ class AdminContentServiceTest {
         @Test
         @DisplayName("댓글이 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoComment() {
-            given(feedCommentRepository.findLatestPage(pageable)).willReturn(new SliceImpl<>(List.of(), pageable, false));
+            given(feedCommentRepository.findLatestPage(pageable))
+                    .willReturn(new SliceImpl<>(List.of(), pageable, false));
 
             CommentListResponse response = adminContentService.getComments(PageQuery.of(0, 20));
 
@@ -247,7 +276,8 @@ class AdminContentServiceTest {
             // then
             assertThat(response.hasNext()).isTrue();
             assertThat(response.items())
-                    .extracting(CommentListResponse.CommentResponse::userId,
+                    .extracting(
+                            CommentListResponse.CommentResponse::userId,
                             CommentListResponse.CommentResponse::nickname,
                             CommentListResponse.CommentResponse::content)
                     .containsExactly(

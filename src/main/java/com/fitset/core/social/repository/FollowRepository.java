@@ -13,7 +13,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
-    @Query("""
+    @Query(
+            """
             select f from Follow f
             where f.followeeId = :userId and f.followerId not in :unreachableUserIds
             order by f.createdAt desc, f.id desc""")
@@ -22,7 +23,8 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
             @Param("unreachableUserIds") Collection<UUID> unreachableUserIds,
             Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
             select f from Follow f
             where f.followerId = :userId and f.followeeId not in :unreachableUserIds
             order by f.createdAt desc, f.id desc""")
@@ -33,9 +35,7 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
     @Query("select f.followeeId from Follow f where f.followerId = :followerId and f.followeeId in :userIds")
     List<UUID> findFolloweeIdsFollowedBy(
-            @Param("followerId") UUID followerId,
-            @Param("userIds") Collection<UUID> userIds
-    );
+            @Param("followerId") UUID followerId, @Param("userIds") Collection<UUID> userIds);
 
     @Query("select f.followeeId from Follow f where f.followerId = :followerId")
     List<UUID> findFolloweeIdsByFollowerId(@Param("followerId") UUID followerId);

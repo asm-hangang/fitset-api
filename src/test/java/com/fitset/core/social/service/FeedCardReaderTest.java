@@ -34,12 +34,23 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("피드 카드 리더")
 class FeedCardReaderTest {
 
-    @Mock FeedCardRedisRepository feedCardRedisRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @InjectMocks FeedCardReader feedCardReader;
+    @Mock
+    FeedCardRedisRepository feedCardRedisRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @InjectMocks
+    FeedCardReader feedCardReader;
 
     private final UUID author = UUID.randomUUID();
 
@@ -54,7 +65,8 @@ class FeedCardReaderTest {
             Workout workout = FeedFixture.benchWorkout(author);
             Feed feed = FeedFixture.benchFeed(workout);
             FeedCard cachedCard = FeedCard.of(feed, workout, new ExerciseMuscles(List.of()), List.of());
-            given(feedCardRedisRepository.findAllByFeedIdIn(List.of(feed.getId()))).willReturn(List.of(cachedCard));
+            given(feedCardRedisRepository.findAllByFeedIdIn(List.of(feed.getId())))
+                    .willReturn(List.of(cachedCard));
 
             // when
             List<FeedCard> cards = feedCardReader.readAll(List.of(feed.getId()));
@@ -77,7 +89,8 @@ class FeedCardReaderTest {
             List<UUID> feedIds = List.of(missingFeed.getId(), cachedFeed.getId());
             given(feedCardRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(cachedCard));
             given(feedRepository.findAllByIdIn(List.of(missingFeed.getId()))).willReturn(List.of(missingFeed));
-            given(workoutRepository.findAllByIdIn(List.of(missingWorkout.getId()))).willReturn(List.of(missingWorkout));
+            given(workoutRepository.findAllByIdIn(List.of(missingWorkout.getId())))
+                    .willReturn(List.of(missingWorkout));
             given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of()));
 
             // when
@@ -99,7 +112,8 @@ class FeedCardReaderTest {
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
+                    .willReturn(
+                            new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
 

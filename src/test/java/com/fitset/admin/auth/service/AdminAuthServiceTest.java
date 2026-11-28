@@ -32,8 +32,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("관리자 인증 서비스")
 class AdminAuthServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) AdminAccountRepository adminAccountRepository;
-    @Mock JwtProvider jwtProvider;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    AdminAccountRepository adminAccountRepository;
+
+    @Mock
+    JwtProvider jwtProvider;
 
     AdminAuthService adminAuthService;
 
@@ -41,8 +44,8 @@ class AdminAuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        adminAuthService = new AdminAuthService(
-                adminAccountRepository, AdminAccountFixture.PASSWORD_ENCODER, jwtProvider);
+        adminAuthService =
+                new AdminAuthService(adminAccountRepository, AdminAccountFixture.PASSWORD_ENCODER, jwtProvider);
     }
 
     private AdminAccount adminAccount() {
@@ -63,7 +66,8 @@ class AdminAuthServiceTest {
         @Test
         @DisplayName("없는 아이디면 ADMIN_LOGIN_FAILED 예외가 발생한다")
         void loginFailedWhenUnknownLoginId() {
-            given(adminAccountRepository.findByLoginId(AdminAccountFixture.LOGIN_ID)).willReturn(Optional.empty());
+            given(adminAccountRepository.findByLoginId(AdminAccountFixture.LOGIN_ID))
+                    .willReturn(Optional.empty());
 
             assertThatThrownBy(() -> login(AdminAccountFixture.PASSWORD))
                     .isInstanceOf(FitsetErrorResponseException.class)

@@ -1,6 +1,3 @@
 package com.fitset.core.social.event;
 
-public record FeedReactionCountsFlushedEvent(
-        String lockToken
-) {
-}
+public record FeedReactionCountsFlushedEvent(String lockToken) {}

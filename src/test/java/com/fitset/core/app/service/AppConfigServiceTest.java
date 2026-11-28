@@ -21,8 +21,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("앱 설정 서비스")
 class AppConfigServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
-    @InjectMocks AppConfigService appConfigService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    AppConfigRepository appConfigRepository;
+
+    @InjectMocks
+    AppConfigService appConfigService;
 
     @Nested
     @DisplayName("앱 설정을 조회할 때")
@@ -48,8 +51,13 @@ class AppConfigServiceTest {
         void returnsSavedValuesWhenRowExists() {
             // given
             AppConfig config = AppConfig.initial();
-            config.update("1.2.0", "1.3.0", "https://play.google.com/fitset", "https://apps.apple.com/fitset",
-                    "지금 업데이트하세요.", "2026-11-01");
+            config.update(
+                    "1.2.0",
+                    "1.3.0",
+                    "https://play.google.com/fitset",
+                    "https://apps.apple.com/fitset",
+                    "지금 업데이트하세요.",
+                    "2026-11-01");
             given(appConfigRepository.findFirstByOrderByIdAsc()).willReturn(Optional.of(config));
 
             // when

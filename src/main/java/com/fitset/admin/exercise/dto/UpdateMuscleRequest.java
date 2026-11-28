@@ -4,8 +4,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record UpdateMuscleRequest(
-        @NotBlank String name,
-        @NotBlank String description,
-        @NotNull Integer recoveryHalfLifeHours
-) {
-}
+        @NotBlank String name, @NotBlank String description, @NotNull Integer recoveryHalfLifeHours) {}

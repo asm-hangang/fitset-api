@@ -57,7 +57,8 @@ class FeedTimelineRedisRepositoryTest {
             rebuild(older, newer);
 
             assertThat(feedTimelineRedisRepository.isReady(owner)).isTrue();
-            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10)).containsExactly(newer.feedId(), older.feedId());
+            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10))
+                    .containsExactly(newer.feedId(), older.feedId());
         }
 
         @Test
@@ -69,7 +70,8 @@ class FeedTimelineRedisRepositoryTest {
             rebuild(older, newer);
             rebuild(older, newer);
 
-            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10)).containsExactly(newer.feedId(), older.feedId());
+            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10))
+                    .containsExactly(newer.feedId(), older.feedId());
         }
 
         @Test
@@ -82,10 +84,14 @@ class FeedTimelineRedisRepositoryTest {
             rebuild(entries.toArray(TimelineEntry[]::new));
 
             List<UUID> feedIds = feedTimelineRedisRepository.findFeedIds(owner, 0, 200);
-            assertThat(feedIds).hasSize(FeedTimelineRedisRepository.CAPACITY)
+            assertThat(feedIds)
+                    .hasSize(FeedTimelineRedisRepository.CAPACITY)
                     .doesNotContain(entries.getFirst().feedId())
                     .startsWith(entries.getLast().feedId());
-            assertThat(ttlSecondsOf(owner)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
+            assertThat(ttlSecondsOf(owner))
+                    .isBetween(
+                            Duration.ofDays(7).minusMinutes(1).toSeconds(),
+                            Duration.ofDays(7).toSeconds());
         }
 
         @Test
@@ -111,9 +117,13 @@ class FeedTimelineRedisRepositoryTest {
 
             feedTimelineRedisRepository.pushToAll(List.of(owner), created);
 
-            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10)).containsExactly(created.feedId(), old.feedId());
+            assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10))
+                    .containsExactly(created.feedId(), old.feedId());
             assertThat(feedTimelineRedisRepository.isReady(owner)).isTrue();
-            assertThat(ttlSecondsOf(owner)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
+            assertThat(ttlSecondsOf(owner))
+                    .isBetween(
+                            Duration.ofDays(7).minusMinutes(1).toSeconds(),
+                            Duration.ofDays(7).toSeconds());
         }
 
         @Test
@@ -155,7 +165,10 @@ class FeedTimelineRedisRepositoryTest {
             assertThat(feedTimelineRedisRepository.isReady(owner)).isTrue();
             assertThat(feedTimelineRedisRepository.findFeedIds(owner, 0, 10))
                     .containsExactly(createdMeanwhile.feedId(), readFromDatabase.feedId());
-            assertThat(ttlSecondsOf(owner)).isBetween(Duration.ofDays(7).minusMinutes(1).toSeconds(), Duration.ofDays(7).toSeconds());
+            assertThat(ttlSecondsOf(owner))
+                    .isBetween(
+                            Duration.ofDays(7).minusMinutes(1).toSeconds(),
+                            Duration.ofDays(7).toSeconds());
         }
     }
 

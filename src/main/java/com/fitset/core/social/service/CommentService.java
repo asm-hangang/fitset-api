@@ -46,8 +46,8 @@ public class CommentService {
         feed.verifyVisibleTo(loginUserId, blocked);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
-        List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
-                feedId, unreachableUserIds);
+        List<FeedComment> comments =
+                feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, unreachableUserIds);
         Set<UUID> commenterIds = comments.stream().map(FeedComment::getUserId).collect(toUnmodifiableSet());
         List<UserProfile> commenters = userProfileRepository.findAllByUserIdIn(commenterIds);
         CommentLikeCounts likeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);

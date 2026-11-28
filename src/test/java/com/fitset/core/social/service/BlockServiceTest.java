@@ -42,11 +42,20 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("차단 서비스")
 class BlockServiceTest {
 
-    @Mock BlockRepository blockRepository;
-    @Mock FollowRepository followRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks BlockService blockService;
+    @Mock
+    BlockRepository blockRepository;
+
+    @Mock
+    FollowRepository followRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    BlockService blockService;
 
     private final UUID me = UUID.randomUUID();
     private final UUID target = UUID.randomUUID();
@@ -87,17 +96,22 @@ class BlockServiceTest {
             Instant latest = Instant.parse("2026-07-03T09:00:00Z");
             Instant earlier = Instant.parse("2026-07-01T09:00:00Z");
             given(blockRepository.findPageByBlockerId(eq(me), any()))
-                    .willReturn(new SliceImpl<>(List.of(blockOf(bob, latest), blockOf(alice, earlier)), PageRequest.of(0, 20), true));
+                    .willReturn(new SliceImpl<>(
+                            List.of(blockOf(bob, latest), blockOf(alice, earlier)), PageRequest.of(0, 20), true));
             given(userProfileRepository.findAllByUserIdIn(List.of(bob, alice)))
-                    .willReturn(List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
+                    .willReturn(
+                            List.of(UserProfileFixture.profile(alice, "앨리스"), UserProfileFixture.profile(bob, "바비")));
 
             // when
             BlockListResponse response = blockService.getBlocks(me, PageQuery.of(0, 20));
 
             // then
             assertThat(response.items())
-                    .extracting(BlockListResponse.UserResponse::userId, BlockListResponse.UserResponse::nickname,
-                            BlockListResponse.UserResponse::profileImageUrl, BlockListResponse.UserResponse::blockedAt)
+                    .extracting(
+                            BlockListResponse.UserResponse::userId,
+                            BlockListResponse.UserResponse::nickname,
+                            BlockListResponse.UserResponse::profileImageUrl,
+                            BlockListResponse.UserResponse::blockedAt)
                     .containsExactly(
                             tuple(bob, "바비", UserProfileFixture.PROFILE_IMAGE_URL, latest),
                             tuple(alice, "앨리스", UserProfileFixture.PROFILE_IMAGE_URL, earlier));
@@ -157,7 +171,8 @@ class BlockServiceTest {
         @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void userNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(userProfileRepository).verifyExistsByUserId(target);
+                    .given(userProfileRepository)
+                    .verifyExistsByUserId(target);
 
             assertThatThrownBy(() -> blockService.createBlock(me, target))
                     .isInstanceOf(FitsetErrorResponseException.class)

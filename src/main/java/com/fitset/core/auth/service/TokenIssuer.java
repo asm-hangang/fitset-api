@@ -29,9 +29,11 @@ public class TokenIssuer {
         String tokenValue = refreshTokenGenerator.generate();
         Instant expiresAt = refreshTokenGenerator.expiresAt();
 
-        refreshTokenRepository.findByUserId(userId).ifPresentOrElse(
-                entity -> entity.apply(tokenValue, expiresAt),
-                () -> refreshTokenRepository.save(new RefreshToken(userId, tokenValue, expiresAt)));
+        refreshTokenRepository
+                .findByUserId(userId)
+                .ifPresentOrElse(
+                        entity -> entity.apply(tokenValue, expiresAt),
+                        () -> refreshTokenRepository.save(new RefreshToken(userId, tokenValue, expiresAt)));
 
         return tokenValue;
     }

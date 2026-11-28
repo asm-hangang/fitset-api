@@ -36,8 +36,7 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
         saveFollow(target, other);
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/profile", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(target.toString()))
                 .andExpect(jsonPath("$.nickname").value("이주한"))
@@ -57,7 +56,10 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target));
         Exercise bench = saveBenchPress();
         Instant thisWeek = Instant.now().minus(2, ChronoUnit.HOURS);
-        UUID workoutId = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS))).getId();
+        UUID workoutId = workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(
+                        target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS)))
+                .getId();
         workoutRepository.getByIdAndDeletedAtIsNull(workoutId).delete();
 
         // when & then
@@ -77,8 +79,7 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(target));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/profile", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workoutCount").value(0))
                 .andExpect(jsonPath("$.weeklyStreak").value(0))
@@ -97,12 +98,13 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
         Exercise bench = saveBenchPress();
         Instant thisWeek = Instant.now().minus(2, ChronoUnit.HOURS);
         Instant lastWeek = thisWeek.minus(7, ChronoUnit.DAYS);
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS)));
-        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(target, null, bench.getId(), lastWeek, lastWeek.plus(1, ChronoUnit.HOURS)));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                target, null, bench.getId(), thisWeek, thisWeek.plus(1, ChronoUnit.HOURS)));
+        workoutRepository.save(WorkoutFixture.benchWorkoutEntity(
+                target, null, bench.getId(), lastWeek, lastWeek.plus(1, ChronoUnit.HOURS)));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/{userId}/profile", target)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/{userId}/profile", target).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.weeklyStreak").value(2));
     }
@@ -115,8 +117,7 @@ class SocialProfileAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(me, "김진호"));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("김진호"))
                 .andExpect(jsonPath("$.gender").exists());

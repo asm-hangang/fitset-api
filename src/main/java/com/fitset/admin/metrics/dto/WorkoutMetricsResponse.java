@@ -35,8 +35,7 @@ public record WorkoutMetricsResponse(
         List<ExerciseResponse> topExercises,
         List<MuscleResponse> muscles,
         List<DurationResponse> durations,
-        List<TimeSlotResponse> timeSlots
-) {
+        List<TimeSlotResponse> timeSlots) {
 
     private static final int TOP_EXERCISES = 10;
 
@@ -46,9 +45,7 @@ public record WorkoutMetricsResponse(
             long setCount,
             long exercisePerformedCount,
             long totalDuration,
-            BigDecimal totalVolume
-    ) {
-    }
+            BigDecimal totalVolume) {}
 
     public record DailyResponse(
             LocalDate date,
@@ -56,40 +53,16 @@ public record WorkoutMetricsResponse(
             long userCount,
             long setCount,
             long totalDuration,
-            BigDecimal totalVolume
-    ) {
-    }
+            BigDecimal totalVolume) {}
 
     public record ExerciseResponse(
-            UUID exerciseId,
-            String name,
-            String thumbnailUrl,
-            long workoutCount,
-            long userCount,
-            long setCount
-    ) {
-    }
+            UUID exerciseId, String name, String thumbnailUrl, long workoutCount, long userCount, long setCount) {}
 
-    public record MuscleResponse(
-            UUID muscleId,
-            String name,
-            long setCount
-    ) {
-    }
+    public record MuscleResponse(UUID muscleId, String name, long setCount) {}
 
-    public record DurationResponse(
-            int minMinutes,
-            @Nullable Integer maxMinutes,
-            long workoutCount
-    ) {
-    }
+    public record DurationResponse(int minMinutes, @Nullable Integer maxMinutes, long workoutCount) {}
 
-    public record TimeSlotResponse(
-            DayOfWeek dayOfWeek,
-            int hour,
-            long workoutCount
-    ) {
-    }
+    public record TimeSlotResponse(DayOfWeek dayOfWeek, int hour, long workoutCount) {}
 
     public static WorkoutMetricsResponse of(
             MetricsPeriod period,
@@ -104,9 +77,9 @@ public record WorkoutMetricsResponse(
             List<Exercise> exercises,
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
-            MediaProperties mediaProperties
-    ) {
-        Map<LocalDate, DailyWorkout> workoutByDate = dailyWorkouts.stream().collect(toMap(DailyWorkout::date, identity()));
+            MediaProperties mediaProperties) {
+        Map<LocalDate, DailyWorkout> workoutByDate =
+                dailyWorkouts.stream().collect(toMap(DailyWorkout::date, identity()));
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
@@ -137,15 +110,18 @@ public record WorkoutMetricsResponse(
                                 entry.getKey(),
                                 requireNonNull(muscleById.get(entry.getKey())).getName(),
                                 entry.getValue()))
-                        .sorted(Comparator.comparingLong(MuscleResponse::setCount).reversed()
+                        .sorted(Comparator.comparingLong(MuscleResponse::setCount)
+                                .reversed()
                                 .thenComparing(MuscleResponse::name))
                         .toList(),
                 Arrays.stream(WorkoutDurationRange.values())
-                        .map(range -> new DurationResponse(range.minMinutes(), range.maxMinutes(), range.countIn(durations)))
+                        .map(range ->
+                                new DurationResponse(range.minMinutes(), range.maxMinutes(), range.countIn(durations)))
                         .toList(),
                 timeSlots.stream()
                         .map(slot -> new TimeSlotResponse(slot.dayOfWeek(), slot.hour(), slot.workoutCount()))
-                        .sorted(Comparator.comparing(TimeSlotResponse::dayOfWeek).thenComparingInt(TimeSlotResponse::hour))
+                        .sorted(Comparator.comparing(TimeSlotResponse::dayOfWeek)
+                                .thenComparingInt(TimeSlotResponse::hour))
                         .toList());
     }
 

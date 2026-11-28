@@ -35,9 +35,15 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
         void countsPerCommentExcludingOtherFeeds() {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
-            UUID comment = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID another = feedCommentRepository.save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID elsewhere = feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID comment = feedCommentRepository
+                    .save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID another = feedCommentRepository
+                    .save(new FeedComment(feed, me, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID elsewhere = feedCommentRepository
+                    .save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(comment), me));
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(comment), other));
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(another), other));
@@ -55,14 +61,21 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
         void findsOnlyCommentsLikedByMeInFeed() {
             UUID feed = saveBenchFeed(me, bench);
             UUID anotherFeed = saveBenchFeed(me, bench);
-            UUID liked = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID likedByOther = feedCommentRepository.save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID elsewhere = feedCommentRepository.save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID liked = feedCommentRepository
+                    .save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID likedByOther = feedCommentRepository
+                    .save(new FeedComment(feed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID elsewhere = feedCommentRepository
+                    .save(new FeedComment(anotherFeed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(liked), me));
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(likedByOther), other));
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(elsewhere), me));
 
-            assertThat(feedCommentLikeRepository.findCommentIdsLikedBy(feed, me)).containsExactly(liked);
+            assertThat(feedCommentLikeRepository.findCommentIdsLikedBy(feed, me))
+                    .containsExactly(liked);
         }
     }
 
@@ -75,9 +88,15 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
         void keepsUnrelatedLikes() {
             UUID myFeed = saveBenchFeed(me, bench);
             UUID otherFeed = saveBenchFeed(other, bench);
-            UUID onMyFeed = feedCommentRepository.save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID myComment = feedCommentRepository.save(new FeedComment(otherFeed, me, FeedFixture.COMMENT_CONTENT)).getId();
-            UUID otherComment = feedCommentRepository.save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT)).getId();
+            UUID onMyFeed = feedCommentRepository
+                    .save(new FeedComment(myFeed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID myComment = feedCommentRepository
+                    .save(new FeedComment(otherFeed, me, FeedFixture.COMMENT_CONTENT))
+                    .getId();
+            UUID otherComment = feedCommentRepository
+                    .save(new FeedComment(otherFeed, other, FeedFixture.COMMENT_CONTENT))
+                    .getId();
             UUID stranger = UUID.randomUUID();
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(onMyFeed), stranger));
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(myComment), stranger));

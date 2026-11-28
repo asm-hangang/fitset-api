@@ -20,9 +20,9 @@ import org.springframework.http.MediaType;
 class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
 
     private String replaceBody(UUID... muscleIds) {
-        String ids = String.join(",", java.util.Arrays.stream(muscleIds)
-                .map(id -> "\"" + id + "\"")
-                .toList());
+        String ids = String.join(
+                ",",
+                java.util.Arrays.stream(muscleIds).map(id -> "\"" + id + "\"").toList());
         return "{\"muscleIds\": [" + ids + "]}";
     }
 
@@ -32,15 +32,16 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID userId = UUID.randomUUID();
         List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
-        userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
+        userAvoidedMuscleRepository.save(
+                new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isArray())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].muscleId").value(muscles.getFirst().getId().toString()))
+                .andExpect(jsonPath("$.items[0].muscleId")
+                        .value(muscles.getFirst().getId().toString()))
                 .andExpect(jsonPath("$.items[0].name").value("가슴"));
     }
 
@@ -49,7 +50,8 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
     void getAvoidedMusclesExcludesOthers() throws Exception {
         // given
         List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
-        userAvoidedMuscleRepository.save(new UserAvoidedMuscle(UUID.randomUUID(), muscles.getFirst().getId()));
+        userAvoidedMuscleRepository.save(
+                new UserAvoidedMuscle(UUID.randomUUID(), muscles.getFirst().getId()));
 
         // when & then
         mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
@@ -79,12 +81,12 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(replaceBody(muscles.get(0).getId(), muscles.get(1).getId())))
+                        .content(replaceBody(
+                                muscles.get(0).getId(), muscles.get(1).getId())))
                 .andExpect(status().isNoContent());
 
         // 설정한 결과는 조회로 확인한다
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(2));
     }
 
@@ -94,7 +96,8 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         // given — 가슴만 설정된 상태에서 등으로 교체
         UUID userId = UUID.randomUUID();
         List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
-        userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
+        userAvoidedMuscleRepository.save(
+                new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
         // when
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -104,8 +107,7 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].name").value("등"));
     }
@@ -116,19 +118,20 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         // given — 가슴 설정 상태에서 가슴은 두고 등을 더한다
         UUID userId = UUID.randomUUID();
         List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
-        userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
+        userAvoidedMuscleRepository.save(
+                new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
         // when
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(replaceBody(muscles.get(0).getId(), muscles.get(1).getId())))
+                        .content(replaceBody(
+                                muscles.get(0).getId(), muscles.get(1).getId())))
                 .andExpect(status().isNoContent());
         em.flush();
 
         // then
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(2));
     }
 
@@ -138,7 +141,8 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         // given
         UUID userId = UUID.randomUUID();
         List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
-        userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
+        userAvoidedMuscleRepository.save(
+                new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
         // when & then
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -147,8 +151,7 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
                         .content("{\"muscleIds\": []}"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
 
@@ -165,11 +168,11 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
                         .header(HttpHeaders.AUTHORIZATION, bearer(userId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(replaceBody(muscles.getFirst().getId(), muscles.getFirst().getId())))
+                        .content(replaceBody(
+                                muscles.getFirst().getId(), muscles.getFirst().getId())))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
@@ -179,7 +182,8 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
         // given — 가슴 설정 상태에서 유효 id + 없는 id 를 함께 보낸다
         UUID userId = UUID.randomUUID();
         List<MuscleCategory> muscles = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
-        userAvoidedMuscleRepository.save(new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
+        userAvoidedMuscleRepository.save(
+                new UserAvoidedMuscle(userId, muscles.getFirst().getId()));
 
         // when
         mockMvc.perform(put("/api/v1/users/me/avoided-muscles")
@@ -189,8 +193,7 @@ class AvoidedMuscleAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNotFound());
 
         // then — 교체가 일어나지 않아 기존 설정 그대로다
-        mockMvc.perform(get("/api/v1/users/me/avoided-muscles")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/users/me/avoided-muscles").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].name").value("가슴"));
     }

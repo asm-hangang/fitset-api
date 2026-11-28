@@ -18,9 +18,8 @@ class ModelUrlSignerTest {
             .region(Region.AP_NORTHEAST_2)
             .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("access", "secret")))
             .build();
-    private final ModelUrlSigner signer = new ModelUrlSigner(
-            presigner,
-            new MlModelProperties("dev", "fitset-models", "fitset-phase-models"));
+    private final ModelUrlSigner signer =
+            new ModelUrlSigner(presigner, new MlModelProperties("dev", "fitset-models", "fitset-phase-models"));
 
     @AfterEach
     void tearDown() {
@@ -52,7 +51,8 @@ class ModelUrlSignerTest {
 
             // then
             assertThat(url)
-                    .startsWith("https://fitset-phase-models.s3.ap-northeast-2.amazonaws.com/ios/001_PUSHUP/v1.1/meta.json?")
+                    .startsWith(
+                            "https://fitset-phase-models.s3.ap-northeast-2.amazonaws.com/ios/001_PUSHUP/v1.1/meta.json?")
                     .contains("X-Amz-Expires=3600");
         }
     }

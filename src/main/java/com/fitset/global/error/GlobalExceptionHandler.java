@@ -45,23 +45,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ApiError> handleMethodValidation(HandlerMethodValidationException e) {
         List<FieldErrorDetail> details = e.getParameterValidationResults().stream()
-                .flatMap(result -> result.getResolvableErrors().stream()
-                        .map(error -> FieldErrorDetail.from(result, error)))
+                .flatMap(result ->
+                        result.getResolvableErrors().stream().map(error -> FieldErrorDetail.from(result, error)))
                 .toList();
         return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
-        List<FieldErrorDetail> details = List.of(
-                FieldErrorDetail.of(e.getName(), e.getValue(), "값의 형식이 올바르지 않습니다."));
+        List<FieldErrorDetail> details = List.of(FieldErrorDetail.of(e.getName(), e.getValue(), "값의 형식이 올바르지 않습니다."));
         return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException e) {
-        List<FieldErrorDetail> details = List.of(
-                FieldErrorDetail.of(e.getParameterName(), null, "필수 파라미터입니다."));
+        List<FieldErrorDetail> details = List.of(FieldErrorDetail.of(e.getParameterName(), null, "필수 파라미터입니다."));
         return clientError(ClientErrorCode.INVALID_REQUEST, details, e);
     }
 
@@ -77,8 +75,7 @@ public class GlobalExceptionHandler {
             String code = (status instanceof HttpStatus httpStatus) ? httpStatus.name() : "ERROR";
             String detail = errorResponse.getBody().getDetail();
             log.warn("[{}] {}", code, e.getMessage());
-            return ResponseEntity.status(status)
-                    .body(new ApiError(code, detail != null ? detail : code, List.of()));
+            return ResponseEntity.status(status).body(new ApiError(code, detail != null ? detail : code, List.of()));
         }
         return serverError(ServerErrorCode.INTERNAL_ERROR, e, request);
     }

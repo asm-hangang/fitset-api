@@ -13,7 +13,8 @@ public interface FeedCommentLikeRepository extends JpaRepository<FeedCommentLike
 
     boolean existsByCommentIdAndUserId(UUID commentId, UUID userId);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.social.domain.CommentLikeCount(l.commentId, count(l))
             from FeedCommentLike l
             where l.feedId = :feedId
@@ -30,7 +31,8 @@ public interface FeedCommentLikeRepository extends JpaRepository<FeedCommentLike
     void deleteAllByFeedId(UUID feedId);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
             delete from FeedCommentLike l
             where l.userId = :userId
                or l.feedId in (select f.id from Feed f where f.userId = :userId)

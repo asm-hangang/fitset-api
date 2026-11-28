@@ -28,8 +28,7 @@ class MuscleAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("가슴", "등")))
-                .andExpect(jsonPath("$.items[*].thumbnailUrl",
-                        hasItem("https://cdn.test/muscles/chest.webp")));
+                .andExpect(jsonPath("$.items[*].thumbnailUrl", hasItem("https://cdn.test/muscles/chest.webp")));
     }
 
     @Test
@@ -39,9 +38,7 @@ class MuscleAcceptanceTest extends AcceptanceTestSupport {
         muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
 
         // when & then
-        mockMvc.perform(get("/api/v1/muscles"))
-                .andExpect(status().isOk())
-                .andExpect(header().exists(HttpHeaders.ETAG));
+        mockMvc.perform(get("/api/v1/muscles")).andExpect(status().isOk()).andExpect(header().exists(HttpHeaders.ETAG));
     }
 
     @Test
@@ -50,7 +47,9 @@ class MuscleAcceptanceTest extends AcceptanceTestSupport {
         // given
         muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
         String etag = mockMvc.perform(get("/api/v1/muscles"))
-                .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+                .andReturn()
+                .getResponse()
+                .getHeader(HttpHeaders.ETAG);
 
         // when & then
         mockMvc.perform(get("/api/v1/muscles").header(HttpHeaders.IF_NONE_MATCH, etag))

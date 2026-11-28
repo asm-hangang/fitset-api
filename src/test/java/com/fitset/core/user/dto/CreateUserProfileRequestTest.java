@@ -31,13 +31,16 @@ class CreateUserProfileRequestTest {
     }
 
     private static CreateUserProfileRequest request(
-            String nickname,
-            String profileImageUrl,
-            Gender gender,
-            BigDecimal weight
-    ) {
-        return new CreateUserProfileRequest(nickname, profileImageUrl, gender, LocalDate.of(1998, 3, 21),
-                new BigDecimal("175.5"), weight, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+            String nickname, String profileImageUrl, Gender gender, BigDecimal weight) {
+        return new CreateUserProfileRequest(
+                nickname,
+                profileImageUrl,
+                gender,
+                LocalDate.of(1998, 3, 21),
+                new BigDecimal("175.5"),
+                weight,
+                WorkoutGoal.HYPERTROPHY,
+                Level.INTERMEDIATE);
     }
 
     @Nested
@@ -47,13 +50,15 @@ class CreateUserProfileRequestTest {
         @Test
         @DisplayName("유효하면 통과한다")
         void passesWhenValid() {
-            assertThat(VALIDATOR.validate(request("헬창러", "https://placehold.co/200x200?text=P1", Gender.MALE))).isEmpty();
+            assertThat(VALIDATOR.validate(request("헬창러", "https://placehold.co/200x200?text=P1", Gender.MALE)))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("닉네임이 비면 거른다")
         void rejectsBlankNickname() {
-            assertThat(VALIDATOR.validate(request(" ", "https://placehold.co/200x200?text=P1", Gender.MALE))).isNotEmpty();
+            assertThat(VALIDATOR.validate(request(" ", "https://placehold.co/200x200?text=P1", Gender.MALE)))
+                    .isNotEmpty();
         }
 
         @Test
@@ -65,7 +70,8 @@ class CreateUserProfileRequestTest {
         @Test
         @DisplayName("성별이 없으면 거른다")
         void rejectsMissingGender() {
-            assertThat(VALIDATOR.validate(request("헬창러", "https://placehold.co/200x200?text=P1", null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(request("헬창러", "https://placehold.co/200x200?text=P1", null)))
+                    .isNotEmpty();
         }
 
         @Test

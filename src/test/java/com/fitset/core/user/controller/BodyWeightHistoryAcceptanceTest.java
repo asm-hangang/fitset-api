@@ -84,9 +84,12 @@ class BodyWeightHistoryAcceptanceTest extends AcceptanceTestSupport {
     void getBodyWeightHistories() throws Exception {
         // given
         UUID userId = UUID.randomUUID();
-        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "73.10", "2026-07-20T07:30:00Z"));
-        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "72.40", "2026-07-25T07:30:00Z"));
-        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "60.00", "2026-07-26T07:30:00Z"));
+        bodyWeightHistoryRepository.save(
+                BodyWeightHistoryFixture.bodyWeightHistory(userId, "73.10", "2026-07-20T07:30:00Z"));
+        bodyWeightHistoryRepository.save(
+                BodyWeightHistoryFixture.bodyWeightHistory(userId, "72.40", "2026-07-25T07:30:00Z"));
+        bodyWeightHistoryRepository.save(
+                BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "60.00", "2026-07-26T07:30:00Z"));
 
         // when & then
         mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
@@ -101,8 +104,7 @@ class BodyWeightHistoryAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("기록이 없으면 빈 배열을 응답한다")
     void getBodyWeightHistoriesWhenEmpty() throws Exception {
-        mockMvc.perform(get("/api/v1/body-weight-logs")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+        mockMvc.perform(get("/api/v1/body-weight-logs").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isArray())
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -113,7 +115,8 @@ class BodyWeightHistoryAcceptanceTest extends AcceptanceTestSupport {
     void deleteBodyWeightHistory() throws Exception {
         // given
         UUID userId = UUID.randomUUID();
-        BodyWeightHistory log = bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(userId, "72.40", "2026-07-25T07:30:00Z"));
+        BodyWeightHistory log = bodyWeightHistoryRepository.save(
+                BodyWeightHistoryFixture.bodyWeightHistory(userId, "72.40", "2026-07-25T07:30:00Z"));
 
         // when & then
         mockMvc.perform(delete("/api/v1/body-weight-logs/{id}", log.getId())

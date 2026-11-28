@@ -7,6 +7,4 @@ public record UpdateUserSettingRequest(
         @NotNull Boolean likeNotificationEnabled,
         @NotNull Boolean commentNotificationEnabled,
         @NotNull Boolean followNotificationEnabled,
-        @NotNull Integer defaultRest
-) {
-}
+        @NotNull Integer defaultRest) {}

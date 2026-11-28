@@ -26,11 +26,12 @@ class InternalFollowAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.addFollowerCount(follower, 3);
 
         // when
-        mockMvc.perform(put("/internal/v1/follower-counts"))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(put("/internal/v1/follower-counts")).andExpect(status().isNoContent());
 
         // then
-        assertThat(userProfileRepository.getByUserId(follower).getFollowerCount()).isZero();
-        assertThat(userProfileRepository.getByUserId(followee).getFollowerCount()).isEqualTo(1);
+        assertThat(userProfileRepository.getByUserId(follower).getFollowerCount())
+                .isZero();
+        assertThat(userProfileRepository.getByUserId(followee).getFollowerCount())
+                .isEqualTo(1);
     }
 }

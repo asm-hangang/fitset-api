@@ -53,11 +53,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("관리자 종목 서비스")
 class AdminExerciseServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) MuscleCategoryRepository muscleCategoryRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) EquipmentCategoryRepository equipmentCategoryRepository;
-    @Mock MediaStorage mediaStorage;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    EquipmentCategoryRepository equipmentCategoryRepository;
+
+    @Mock
+    MediaStorage mediaStorage;
 
     AdminExerciseService adminExerciseService;
 
@@ -69,9 +78,13 @@ class AdminExerciseServiceTest {
 
     @BeforeEach
     void setUp() {
-        adminExerciseService = new AdminExerciseService(exerciseRepository, exerciseMuscleRepository,
-                muscleCategoryRepository, equipmentCategoryRepository,
-                new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET), mediaStorage);
+        adminExerciseService = new AdminExerciseService(
+                exerciseRepository,
+                exerciseMuscleRepository,
+                muscleCategoryRepository,
+                equipmentCategoryRepository,
+                new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET),
+                mediaStorage);
     }
 
     @Nested
@@ -217,8 +230,8 @@ class AdminExerciseServiceTest {
         void muscleNotFoundWhenMissing() {
             given(muscleCategoryRepository.findById(chestId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> adminExerciseService.updateMuscle(
-                    chestId, new UpdateMuscleRequest("대흉근", "가슴 앞면.", 36)))
+            assertThatThrownBy(() ->
+                            adminExerciseService.updateMuscle(chestId, new UpdateMuscleRequest("대흉근", "가슴 앞면.", 36)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.MUSCLE_NOT_FOUND);
@@ -230,8 +243,8 @@ class AdminExerciseServiceTest {
             given(muscleCategoryRepository.findById(chestId))
                     .willReturn(Optional.of(MuscleCategoryFixture.chestEntity(chestId)));
 
-            assertThatThrownBy(() -> adminExerciseService.updateMuscle(
-                    chestId, new UpdateMuscleRequest("대흉근", "가슴 앞면.", 0)))
+            assertThatThrownBy(() ->
+                            adminExerciseService.updateMuscle(chestId, new UpdateMuscleRequest("대흉근", "가슴 앞면.", 0)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -279,25 +292,32 @@ class AdminExerciseServiceTest {
         @DisplayName("종목마다 역할별 근육과 기구와 CDN 주소가 붙는다")
         void attachesMusclesEquipmentAndCdnPerExercise() {
             UUID squatId = UUID.randomUUID();
-            given(exerciseRepository.findAll()).willReturn(List.of(
-                    ExerciseFixture.benchPressEntity(benchPressId, barbellId),
-                    ExerciseFixture.squatEntity(squatId, barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
-            given(muscleCategoryRepository.findAll()).willReturn(
-                    List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+            given(exerciseRepository.findAll())
+                    .willReturn(List.of(
+                            ExerciseFixture.benchPressEntity(benchPressId, barbellId),
+                            ExerciseFixture.squatEntity(squatId, barbellId)));
+            given(exerciseMuscleRepository.findByExerciseIdIn(any()))
+                    .willReturn(new ExerciseMuscles(List.of(
+                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
+                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
+            given(muscleCategoryRepository.findAll())
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chestId),
+                            MuscleCategoryFixture.tricepsEntity(tricepsId)));
             given(equipmentCategoryRepository.findAll())
                     .willReturn(List.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
 
             ExerciseListResponse response = adminExerciseService.getExercises();
 
-            assertThat(response.items()).extracting(ExerciseListResponse.ExerciseResponse::id)
+            assertThat(response.items())
+                    .extracting(ExerciseListResponse.ExerciseResponse::id)
                     .containsExactly(benchPressId, squatId);
             ExerciseListResponse.ExerciseResponse benchPress = response.items().getFirst();
-            assertThat(benchPress.primaryMuscles()).extracting(ExerciseListResponse.MuscleResponse::id)
+            assertThat(benchPress.primaryMuscles())
+                    .extracting(ExerciseListResponse.MuscleResponse::id)
                     .containsExactly(chestId);
-            assertThat(benchPress.secondaryMuscles()).extracting(ExerciseListResponse.MuscleResponse::id)
+            assertThat(benchPress.secondaryMuscles())
+                    .extracting(ExerciseListResponse.MuscleResponse::id)
                     .containsExactly(tricepsId);
             assertThat(benchPress.equipment().id()).isEqualTo(barbellId);
             assertThat(benchPress.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
@@ -360,8 +380,10 @@ class AdminExerciseServiceTest {
                     .willReturn(new ExerciseMuscles(List.of(
                             new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
                             new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
-            given(muscleCategoryRepository.findAllByIdIn(any())).willReturn(
-                    List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+            given(muscleCategoryRepository.findAllByIdIn(any()))
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chestId),
+                            MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
             // when
             ExerciseDetailResponse response = adminExerciseService.getExercise(benchPressId);
@@ -369,13 +391,16 @@ class AdminExerciseServiceTest {
             // then
             assertThat(response.id()).isEqualTo(benchPressId);
             assertThat(response.name()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-            assertThat(response.primaryMuscles()).extracting(ExerciseDetailResponse.MuscleResponse::id)
+            assertThat(response.primaryMuscles())
+                    .extracting(ExerciseDetailResponse.MuscleResponse::id)
                     .containsExactly(chestId);
-            assertThat(response.secondaryMuscles()).extracting(ExerciseDetailResponse.MuscleResponse::id)
+            assertThat(response.secondaryMuscles())
+                    .extracting(ExerciseDetailResponse.MuscleResponse::id)
                     .containsExactly(tricepsId);
             assertThat(response.equipment().id()).isEqualTo(barbellId);
             assertThat(response.equipment().thumbnailUrl()).isEqualTo(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL);
-            assertThat(response.instructions()).extracting(ExerciseDetailResponse.InstructionResponse::stepOrder)
+            assertThat(response.instructions())
+                    .extracting(ExerciseDetailResponse.InstructionResponse::stepOrder)
                     .containsExactly(1, 2);
             assertThat(response.thumbnailUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL);
             assertThat(response.videoUrl()).isEqualTo(ExerciseFixture.BENCH_PRESS_VIDEO_URL);
@@ -389,7 +414,12 @@ class AdminExerciseServiceTest {
         private final Exercise bench = ExerciseFixture.benchPressEntity(benchPressId, barbellId);
 
         private UpdateExerciseRequest updateRequest(List<UUID> primaryIds, List<UUID> secondaryIds) {
-            return new UpdateExerciseRequest("인클라인 벤치프레스", Difficulty.ADVANCED, barbellId, primaryIds, secondaryIds,
+            return new UpdateExerciseRequest(
+                    "인클라인 벤치프레스",
+                    Difficulty.ADVANCED,
+                    barbellId,
+                    primaryIds,
+                    secondaryIds,
                     List.of(new UpdateExerciseRequest.InstructionRequest(1, "벤치를 세우고 민다.")));
         }
 
@@ -398,7 +428,8 @@ class AdminExerciseServiceTest {
         void updatesAndRebuildsMuscleMappings() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(true);
-            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(2L);
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
+                    .willReturn(2L);
 
             adminExerciseService.updateExercise(benchPressId, updateRequest(List.of(chestId), List.of(tricepsId)));
 
@@ -419,7 +450,8 @@ class AdminExerciseServiceTest {
         void exerciseNotFoundWhenMissing() {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> adminExerciseService.updateExercise(benchPressId, updateRequest(List.of(chestId), List.of())))
+            assertThatThrownBy(() -> adminExerciseService.updateExercise(
+                            benchPressId, updateRequest(List.of(chestId), List.of())))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
@@ -431,7 +463,8 @@ class AdminExerciseServiceTest {
             given(exerciseRepository.findById(benchPressId)).willReturn(Optional.of(bench));
             given(equipmentCategoryRepository.existsById(barbellId)).willReturn(false);
 
-            assertThatThrownBy(() -> adminExerciseService.updateExercise(benchPressId, updateRequest(List.of(chestId), List.of())))
+            assertThatThrownBy(() -> adminExerciseService.updateExercise(
+                            benchPressId, updateRequest(List.of(chestId), List.of())))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.EQUIPMENT_NOT_FOUND);
@@ -445,7 +478,7 @@ class AdminExerciseServiceTest {
             given(muscleCategoryRepository.countByIdIn(anyCollection())).willReturn(1L);
 
             assertThatThrownBy(() -> adminExerciseService.updateExercise(
-                    benchPressId, updateRequest(List.of(chestId), List.of(tricepsId))))
+                            benchPressId, updateRequest(List.of(chestId), List.of(tricepsId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.MUSCLE_NOT_FOUND);
@@ -460,7 +493,7 @@ class AdminExerciseServiceTest {
             given(muscleCategoryRepository.countByIdIn(Set.of(chestId))).willReturn(1L);
 
             assertThatThrownBy(() -> adminExerciseService.updateExercise(
-                    benchPressId, updateRequest(List.of(chestId), List.of(chestId))))
+                            benchPressId, updateRequest(List.of(chestId), List.of(chestId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

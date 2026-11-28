@@ -28,13 +28,15 @@ class UpdateUserSettingRequestTest {
         @ValueSource(ints = {0, 90, 600})
         @DisplayName("범위 안의 휴식 시간이면 통과한다")
         void passesWithRestInRange(int defaultRest) {
-            assertThat(VALIDATOR.validate(new UpdateUserSettingRequest(true, true, true, true, defaultRest))).isEmpty();
+            assertThat(VALIDATOR.validate(new UpdateUserSettingRequest(true, true, true, true, defaultRest)))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("빠진 값이 있으면 거른다")
         void rejectsMissingValue() {
-            assertThat(VALIDATOR.validate(new UpdateUserSettingRequest(true, null, true, true, 90))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new UpdateUserSettingRequest(true, null, true, true, 90)))
+                    .isNotEmpty();
         }
     }
 }

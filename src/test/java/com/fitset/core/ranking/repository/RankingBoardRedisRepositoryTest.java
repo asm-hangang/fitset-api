@@ -44,14 +44,19 @@ class RankingBoardRedisRepositoryTest {
 
     @BeforeEach
     void replaceBoard() {
-        rankingBoardRedisRepository.replaceAll(BOARD, window, List.of(
-                new RankingEntry(tiedLarger, 500L),
-                new RankingEntry(first, 900L),
-                new RankingEntry(tiedSmaller, 500L)));
+        rankingBoardRedisRepository.replaceAll(
+                BOARD,
+                window,
+                List.of(
+                        new RankingEntry(tiedLarger, 500L),
+                        new RankingEntry(first, 900L),
+                        new RankingEntry(tiedSmaller, 500L)));
     }
 
     private Slice<RankingEntry> pageOf(RankingAudience audience, int page, int limit) {
-        return rankingBoardRedisRepository.findPage(BOARD, window, audience, PageQuery.of(page, limit)).orElseThrow();
+        return rankingBoardRedisRepository
+                .findPage(BOARD, window, audience, PageQuery.of(page, limit))
+                .orElseThrow();
     }
 
     @Nested
@@ -61,10 +66,11 @@ class RankingBoardRedisRepositoryTest {
         @Test
         @DisplayName("점수 높은 순, 같으면 사용자 id 오름차순으로 준다")
         void ordersByScoreThenUserId() {
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent()).containsExactly(
-                    new RankingEntry(first, 900L),
-                    new RankingEntry(tiedSmaller, 500L),
-                    new RankingEntry(tiedLarger, 500L));
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent())
+                    .containsExactly(
+                            new RankingEntry(first, 900L),
+                            new RankingEntry(tiedSmaller, 500L),
+                            new RankingEntry(tiedLarger, 500L));
         }
 
         @Test
@@ -92,7 +98,8 @@ class RankingBoardRedisRepositoryTest {
         void emptyWhenBoardMissing() {
             RankingWindow monthly = RankingWindow.of(RankingPeriod.MONTHLY, Instant.parse("2020-01-01T00:00:00Z"));
 
-            assertThat(rankingBoardRedisRepository.findPage(BOARD, monthly, RankingAudience.everyone(), PageQuery.of(0, 10)))
+            assertThat(rankingBoardRedisRepository.findPage(
+                            BOARD, monthly, RankingAudience.everyone(), PageQuery.of(0, 10)))
                     .isEmpty();
         }
     }
@@ -146,7 +153,8 @@ class RankingBoardRedisRepositoryTest {
 
             rankingBoardRedisRepository.save(BOARD, window, first, 900L);
 
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent()).containsExactly(new RankingEntry(first, 900L));
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent())
+                    .containsExactly(new RankingEntry(first, 900L));
             assertThat(redisTemplate.getExpire(BOARD.keyOf(window))).isPositive();
         }
 
@@ -170,7 +178,8 @@ class RankingBoardRedisRepositoryTest {
         void replacesWholeBoardWithExpiry() {
             rankingBoardRedisRepository.replaceAll(BOARD, window, List.of(new RankingEntry(outsider, 10L)));
 
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent()).containsExactly(new RankingEntry(outsider, 10L));
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent())
+                    .containsExactly(new RankingEntry(outsider, 10L));
             assertThat(redisTemplate.getExpire(BOARD.keyOf(window))).isPositive();
         }
 

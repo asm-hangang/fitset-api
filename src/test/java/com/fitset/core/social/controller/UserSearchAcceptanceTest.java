@@ -88,8 +88,7 @@ class UserSearchAcceptanceTest extends AcceptanceTestSupport {
         saveFollow(popular, alreadyFollowed);
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/recommendations")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/recommendations").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
                 .andExpect(jsonPath("$.items[0].nickname").value("박서준"))

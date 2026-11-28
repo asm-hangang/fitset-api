@@ -1,10 +1,6 @@
 package com.fitset.admin.auth.dto;
 
-public record AdminLoginResponse(
-        String tokenType,
-        String accessToken,
-        long accessTokenExpiresIn
-) {
+public record AdminLoginResponse(String tokenType, String accessToken, long accessTokenExpiresIn) {
 
     private static final String TOKEN_TYPE = "Bearer";
 

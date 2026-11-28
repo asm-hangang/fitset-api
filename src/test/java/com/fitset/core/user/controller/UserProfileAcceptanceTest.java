@@ -72,8 +72,7 @@ class UserProfileAcceptanceTest extends AcceptanceTestSupport {
         UUID adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/me/profile")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/users/me/profile").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isUnauthorized());
     }
 

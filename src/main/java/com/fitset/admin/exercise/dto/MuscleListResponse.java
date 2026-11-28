@@ -5,18 +5,10 @@ import com.fitset.global.infra.media.MediaProperties;
 import java.util.List;
 import java.util.UUID;
 
-public record MuscleListResponse(
-        List<MuscleResponse> items
-) {
+public record MuscleListResponse(List<MuscleResponse> items) {
 
     public record MuscleResponse(
-            UUID id,
-            String name,
-            String description,
-            int recoveryHalfLifeHours,
-            String thumbnailUrl
-    ) {
-    }
+            UUID id, String name, String description, int recoveryHalfLifeHours, String thumbnailUrl) {}
 
     public static MuscleListResponse of(List<MuscleCategory> muscles, MediaProperties mediaProperties) {
         return new MuscleListResponse(muscles.stream()

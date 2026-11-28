@@ -37,11 +37,12 @@ public class ReportService {
             return;
         }
 
-        Report report = switch (request.targetType()) {
-            case FEED -> reportOnFeed(loginUserId, request);
-            case COMMENT -> reportOnComment(loginUserId, request);
-            case USER -> reportOnUser(loginUserId, request);
-        };
+        Report report =
+                switch (request.targetType()) {
+                    case FEED -> reportOnFeed(loginUserId, request);
+                    case COMMENT -> reportOnComment(loginUserId, request);
+                    case USER -> reportOnUser(loginUserId, request);
+                };
 
         reportRepository.save(report);
         eventPublisher.publishEvent(new ReportCreatedEvent(report));

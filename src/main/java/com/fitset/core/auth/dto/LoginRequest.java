@@ -8,6 +8,4 @@ public record LoginRequest(
         @NotBlank String provider,
         @NotBlank String providerToken,
         @Nullable String authorizationCode,
-        @Valid @Nullable ConsentRequest consent
-) {
-}
+        @Valid @Nullable ConsentRequest consent) {}

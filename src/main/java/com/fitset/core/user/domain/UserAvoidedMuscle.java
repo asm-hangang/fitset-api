@@ -11,9 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(
-        name = "user_avoided_muscle",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "muscle_id"}))
+@Table(name = "user_avoided_muscle", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "muscle_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserAvoidedMuscle extends BaseEntity {

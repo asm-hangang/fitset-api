@@ -21,7 +21,8 @@ class MuscleRecoveryTest {
     }
 
     private MuscleRecovery recoveryOf(double effectiveSets) {
-        return MuscleRecovery.ofAll(List.of(fatigueOf(UUID.randomUUID(), effectiveSets)), CAPACITY, NOW).getFirst();
+        return MuscleRecovery.ofAll(List.of(fatigueOf(UUID.randomUUID(), effectiveSets)), CAPACITY, NOW)
+                .getFirst();
     }
 
     @Nested
@@ -63,8 +64,8 @@ class MuscleRecoveryTest {
             UUID chest = UUID.randomUUID();
             UUID triceps = UUID.randomUUID();
 
-            List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(
-                    List.of(fatigueOf(chest, 2), fatigueOf(triceps, 8)), CAPACITY, NOW);
+            List<MuscleRecovery> recoveries =
+                    MuscleRecovery.ofAll(List.of(fatigueOf(chest, 2), fatigueOf(triceps, 8)), CAPACITY, NOW);
 
             assertThat(recoveries).extracting(MuscleRecovery::muscleId).containsExactly(triceps, chest);
         }
@@ -79,7 +80,8 @@ class MuscleRecoveryTest {
         void returnsWhenRateReachesNinety() {
             MuscleRecovery recovery = recoveryOf(4);
 
-            assertThat(recovery.readyAt()).isEqualTo(NOW.plus(HALF_LIFE.duration().multipliedBy(2)));
+            assertThat(recovery.readyAt())
+                    .isEqualTo(NOW.plus(HALF_LIFE.duration().multipliedBy(2)));
         }
 
         @Test

@@ -39,12 +39,23 @@ import org.springframework.context.ApplicationEventPublisher;
 @DisplayName("피드 좋아요 서비스")
 class FeedLikeServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) FeedRepository feedRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @InjectMocks FeedLikeService feedLikeService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    BlockRepository blockRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    FeedLikeService feedLikeService;
 
     @Nested
     @DisplayName("피드에 좋아요를 누를 때")
@@ -97,7 +108,8 @@ class FeedLikeServiceTest {
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void profileNotFoundAndNotSaved() {
             willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository).verifyMyProfileExists(liker);
+                    .given(userProfileRepository)
+                    .verifyMyProfileExists(liker);
 
             assertThatThrownBy(() -> feedLikeService.likeFeed(liker, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)

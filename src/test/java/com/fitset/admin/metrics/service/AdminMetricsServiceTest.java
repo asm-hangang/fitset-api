@@ -51,20 +51,43 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("관리자 지표 서비스")
 class AdminMetricsServiceTest {
 
-    @Mock AdminStatsRepository adminStatsRepository;
-    @Mock ExerciseRepository exerciseRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
+    @Mock
+    AdminStatsRepository adminStatsRepository;
+
+    @Mock
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
     AdminMetricsService adminMetricsService;
 
     @BeforeEach
     void setUp() {
-        adminMetricsService = new AdminMetricsService(adminStatsRepository, exerciseRepository, exerciseMuscleRepository,
-                muscleCategoryRepository, userProfileRepository, feedRepository, workoutRepository, feedCommentRepository,
+        adminMetricsService = new AdminMetricsService(
+                adminStatsRepository,
+                exerciseRepository,
+                exerciseMuscleRepository,
+                muscleCategoryRepository,
+                userProfileRepository,
+                feedRepository,
+                workoutRepository,
+                feedCommentRepository,
                 new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
     }
 
@@ -80,7 +103,8 @@ class AdminMetricsServiceTest {
             UUID chestId = UUID.randomUUID();
             UUID tricepsId = UUID.randomUUID();
             Exercise bench = ExerciseFixture.benchPressEntity(benchId, UUID.randomUUID());
-            ExerciseMuscles muscles = new ExerciseMuscles(ExerciseFixture.benchPressMuscles(benchId, chestId, tricepsId));
+            ExerciseMuscles muscles =
+                    new ExerciseMuscles(ExerciseFixture.benchPressMuscles(benchId, chestId, tricepsId));
             given(adminStatsRepository.findWorkoutTotalBetween(any(), any()))
                     .willReturn(new WorkoutTotal(4, 2, 14400, new BigDecimal("4320.00")));
             given(adminStatsRepository.findExerciseStatsBetween(any(), any()))
@@ -88,7 +112,9 @@ class AdminMetricsServiceTest {
             given(exerciseRepository.findAllByIdIn(List.of(benchId))).willReturn(List.of(bench));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId))).willReturn(muscles);
             given(muscleCategoryRepository.findAllByIdIn(muscles.muscleIds()))
-                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chestId),
+                            MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
             // when
             WorkoutMetricsResponse response = adminMetricsService.getWorkoutMetrics(7);
@@ -98,10 +124,15 @@ class AdminMetricsServiceTest {
             assertThat(response.current().setCount()).isEqualTo(8);
             assertThat(response.current().totalDuration()).isEqualTo(14400);
             assertThat(response.topExercises())
-                    .extracting(WorkoutMetricsResponse.ExerciseResponse::name, WorkoutMetricsResponse.ExerciseResponse::thumbnailUrl)
-                    .containsExactly(tuple(ExerciseFixture.BENCH_PRESS_NAME, ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL));
+                    .extracting(
+                            WorkoutMetricsResponse.ExerciseResponse::name,
+                            WorkoutMetricsResponse.ExerciseResponse::thumbnailUrl)
+                    .containsExactly(
+                            tuple(ExerciseFixture.BENCH_PRESS_NAME, ExerciseFixture.BENCH_PRESS_THUMBNAIL_URL));
             assertThat(response.muscles())
-                    .extracting(WorkoutMetricsResponse.MuscleResponse::muscleId, WorkoutMetricsResponse.MuscleResponse::setCount)
+                    .extracting(
+                            WorkoutMetricsResponse.MuscleResponse::muscleId,
+                            WorkoutMetricsResponse.MuscleResponse::setCount)
                     .containsExactly(tuple(chestId, 8L));
             assertThat(response.durations()).hasSize(5);
         }
@@ -117,9 +148,11 @@ class AdminMetricsServiceTest {
             // given
             UUID topUser = UUID.randomUUID();
             given(adminStatsRepository.findProviderCounts())
-                    .willReturn(List.of(new ProviderCount(AuthProvider.KAKAO, 5), new ProviderCount(AuthProvider.APPLE, 2)));
+                    .willReturn(List.of(
+                            new ProviderCount(AuthProvider.KAKAO, 5), new ProviderCount(AuthProvider.APPLE, 2)));
             given(adminStatsRepository.findProfileSegments())
-                    .willReturn(List.of(new ProfileSegment(Gender.FEMALE, Level.BEGINNER, WorkoutGoal.STRENGTH, 2000, 6)));
+                    .willReturn(
+                            List.of(new ProfileSegment(Gender.FEMALE, Level.BEGINNER, WorkoutGoal.STRENGTH, 2000, 6)));
             given(adminStatsRepository.findTopWorkoutUsersBetween(any(), any(), any()))
                     .willReturn(List.of(new UserWorkoutStat(topUser, 9, 32400, new BigDecimal("9000.00"))));
             given(userProfileRepository.findAllByUserIdIn(List.of(topUser)))
@@ -132,10 +165,17 @@ class AdminMetricsServiceTest {
             assertThat(response.totalUserCount()).isEqualTo(7);
             assertThat(response.profileUserCount()).isEqualTo(6);
             assertThat(response.providers())
-                    .extracting(UserMetricsResponse.ProviderResponse::provider, UserMetricsResponse.ProviderResponse::userCount)
-                    .containsExactly(tuple(AuthProvider.KAKAO, 5L), tuple(AuthProvider.GOOGLE, 0L), tuple(AuthProvider.APPLE, 2L));
+                    .extracting(
+                            UserMetricsResponse.ProviderResponse::provider,
+                            UserMetricsResponse.ProviderResponse::userCount)
+                    .containsExactly(
+                            tuple(AuthProvider.KAKAO, 5L),
+                            tuple(AuthProvider.GOOGLE, 0L),
+                            tuple(AuthProvider.APPLE, 2L));
             assertThat(response.topUsers())
-                    .extracting(UserMetricsResponse.TopUserResponse::nickname, UserMetricsResponse.TopUserResponse::workoutCount)
+                    .extracting(
+                            UserMetricsResponse.TopUserResponse::nickname,
+                            UserMetricsResponse.TopUserResponse::workoutCount)
                     .containsExactly(tuple(UserProfileFixture.nicknameOf(topUser), 9L));
             assertThat(response.daily()).hasSize(30);
         }
@@ -161,7 +201,8 @@ class AdminMetricsServiceTest {
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of()));
             given(muscleCategoryRepository.findAllByExerciseIdIn(any())).willReturn(List.of());
-            given(userProfileRepository.findAllByUserIdIn(List.of(author))).willReturn(List.of(UserProfileFixture.profile(author)));
+            given(userProfileRepository.findAllByUserIdIn(List.of(author)))
+                    .willReturn(List.of(UserProfileFixture.profile(author)));
 
             // when
             SocialMetricsResponse response = adminMetricsService.getSocialMetrics(30);

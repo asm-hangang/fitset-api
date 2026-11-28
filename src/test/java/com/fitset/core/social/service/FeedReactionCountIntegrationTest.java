@@ -52,8 +52,11 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
 
     @BeforeEach
     void seed() {
-        redisTemplate.delete(List.of("feed-reaction:{dirty}:pending", "feed-reaction:{dirty}:flushing",
-                "feed-reaction:touched", "feed-reaction:lock"));
+        redisTemplate.delete(List.of(
+                "feed-reaction:{dirty}:pending",
+                "feed-reaction:{dirty}:flushing",
+                "feed-reaction:touched",
+                "feed-reaction:lock"));
         userProfileRepository.save(UserProfileFixture.profile(author, "작성자"));
         userProfileRepository.save(UserProfileFixture.profile(fan, "팬이에요"));
         userProfileRepository.save(UserProfileFixture.profile(other, "다른팬"));
@@ -128,8 +131,10 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     void flushIsIdempotentAfterCleanupFailure() throws Exception {
         // given
         like(fan);
-        feedReactionCountRedisRepository.startFlush().forEach(count -> transactionTemplate.executeWithoutResult(status ->
-                feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount())));
+        feedReactionCountRedisRepository
+                .startFlush()
+                .forEach(count -> transactionTemplate.executeWithoutResult(status ->
+                        feedRepository.updateReactionCounts(count.feedId(), count.likeCount(), count.commentCount())));
         like(other);
 
         // when
@@ -149,7 +154,9 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"멋져요\"}"))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         mockMvc.perform(post("/internal/v1/feed-reaction-count-flushes")).andExpect(status().isNoContent());
 
         // then
@@ -178,6 +185,9 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
     }
 
     private long persistedLikeCount() {
-        return feedRepository.findReactionCountsByIdIn(List.of(feedId)).getFirst().likeCount();
+        return feedRepository
+                .findReactionCountsByIdIn(List.of(feedId))
+                .getFirst()
+                .likeCount();
     }
 }

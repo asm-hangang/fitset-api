@@ -23,7 +23,8 @@ class DailyMetricsTest {
         @Test
         @DisplayName("기록이 없는 날은 0 으로 채운다")
         void fillsZeroForDaysWithoutRecords() {
-            DailyMetrics metrics = DailyMetrics.of(period,
+            DailyMetrics metrics = DailyMetrics.of(
+                    period,
                     List.of(new DailyCount(dates.get(13), 2)),
                     List.of(new DailyWorkout(dates.get(13), 4, 3, 0, BigDecimal.ZERO)));
 
@@ -37,8 +38,11 @@ class DailyMetricsTest {
     @DisplayName("오늘과 최근 7일을 답할 때")
     class TodayAndRecentWeek {
 
-        private final DailyMetrics metrics = DailyMetrics.of(period,
-                List.of(new DailyCount(dates.get(22), 5), new DailyCount(dates.get(23), 2),
+        private final DailyMetrics metrics = DailyMetrics.of(
+                period,
+                List.of(
+                        new DailyCount(dates.get(22), 5),
+                        new DailyCount(dates.get(23), 2),
                         new DailyCount(dates.getLast(), 3)),
                 List.of(new DailyWorkout(dates.getLast(), 8, 6, 0, BigDecimal.ZERO)));
 

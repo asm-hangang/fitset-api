@@ -30,10 +30,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("피드 요약 리더")
 class FeedSummaryReaderTest {
 
-    @Mock WorkoutRepository workoutRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @InjectMocks FeedSummaryReader feedSummaryReader;
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @InjectMocks
+    FeedSummaryReader feedSummaryReader;
 
     private final UUID author = UUID.randomUUID();
 
@@ -51,7 +58,8 @@ class FeedSummaryReaderTest {
             UUID chestId = UUID.randomUUID();
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
+                    .willReturn(
+                            new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
             given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
 
@@ -88,7 +96,8 @@ class FeedSummaryReaderTest {
 
             // then
             assertThat(summaries).extracting(FeedSummary::feedId).containsExactly(first.getId(), second.getId());
-            assertThat(summaries).extracting(FeedSummary::workoutId)
+            assertThat(summaries)
+                    .extracting(FeedSummary::workoutId)
                     .containsExactly(firstWorkout.getId(), secondWorkout.getId());
         }
 

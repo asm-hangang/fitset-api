@@ -14,7 +14,8 @@ public interface MuscleCategoryRepository extends JpaRepository<MuscleCategory, 
 
     List<MuscleCategory> findAllByIdIn(Collection<UUID> ids);
 
-    @Query("""
+    @Query(
+            """
             select m from MuscleCategory m
             where m.id in (select em.muscleId from ExerciseMuscle em where em.exerciseId in :exerciseIds)""")
     List<MuscleCategory> findAllByExerciseIdIn(@Param("exerciseIds") Collection<UUID> exerciseIds);
@@ -28,7 +29,6 @@ public interface MuscleCategoryRepository extends JpaRepository<MuscleCategory, 
     }
 
     default MuscleCategory getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND));
     }
 }

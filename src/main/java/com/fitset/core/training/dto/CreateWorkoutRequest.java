@@ -32,44 +32,26 @@ public record CreateWorkoutRequest(
         @NotNull Integer activeDuration,
         @NotEmpty @Valid List<@NotNull ExerciseRequest> exercises,
         @Valid @Nullable HeartRateRequest heartRate,
-        @NotNull @Valid FeedRequest feed
-) {
+        @NotNull @Valid FeedRequest feed) {
 
-    public record ExerciseRequest(
-            @NotNull UUID exerciseId,
-            @NotEmpty @Valid List<@NotNull SetRequest> sets
-    ) {
-    }
+    public record ExerciseRequest(@NotNull UUID exerciseId, @NotEmpty @Valid List<@NotNull SetRequest> sets) {}
 
     public record SetRequest(
-            @Nullable BigDecimal weight,
-            @Nullable Integer reps,
-            @Nullable Integer duration,
-            @Nullable Integer rest
-    ) {
-    }
+            @Nullable BigDecimal weight, @Nullable Integer reps, @Nullable Integer duration, @Nullable Integer rest) {}
 
     public record HeartRateRequest(
             @NotNull Integer averageBpm,
             @NotNull Integer maxBpm,
             @NotNull @Valid List<BarRequest> bars,
-            @NotNull List<@NotNull Integer> zoneSeconds
-    ) {
-    }
+            @NotNull List<@NotNull Integer> zoneSeconds) {}
 
-    public record BarRequest(
-            @NotNull Integer min,
-            @NotNull Integer max
-    ) {
-    }
+    public record BarRequest(@NotNull Integer min, @NotNull Integer max) {}
 
     public record FeedRequest(
             @Nullable String content,
             @NotNull FeedVisibility visibility,
             @Nullable Boolean hideWeight,
-            @Nullable Boolean hideHeartRate
-    ) {
-    }
+            @Nullable Boolean hideHeartRate) {}
 
     public Set<UUID> exerciseIds() {
         return exercises.stream().map(ExerciseRequest::exerciseId).collect(toUnmodifiableSet());
@@ -77,13 +59,18 @@ public record CreateWorkoutRequest(
 
     public Workout toWorkout(UUID userId, List<Exercise> exercises) {
         Workout workout = new Workout(userId, clientId, routineId, startedAt, endedAt, activeDuration);
-        Map<UUID, ExerciseType> exerciseTypeById = exercises.stream()
-                .collect(toMap(Exercise::getId, Exercise::getExerciseType));
+        Map<UUID, ExerciseType> exerciseTypeById =
+                exercises.stream().collect(toMap(Exercise::getId, Exercise::getExerciseType));
         for (ExerciseRequest exercise : this.exercises) {
             ExerciseType exerciseType = requireNonNull(exerciseTypeById.get(exercise.exerciseId()));
             WorkoutExercise added = workout.addExercise(exercise.exerciseId());
-            exercise.sets().forEach(set -> added.addSet(
-                    exerciseType, set.weight(), set.reps(), set.duration(), set.rest() == null ? 0 : set.rest()));
+            exercise.sets()
+                    .forEach(set -> added.addSet(
+                            exerciseType,
+                            set.weight(),
+                            set.reps(),
+                            set.duration(),
+                            set.rest() == null ? 0 : set.rest()));
         }
 
         return workout;
@@ -91,8 +78,12 @@ public record CreateWorkoutRequest(
 
     public Optional<WorkoutHeartRate> toHeartRate(Workout workout) {
         return Optional.ofNullable(heartRate)
-                .map(heartRate -> new WorkoutHeartRate(workout, heartRate.averageBpm(), heartRate.maxBpm(),
-                        toBars(heartRate.bars()), heartRate.zoneSeconds()));
+                .map(heartRate -> new WorkoutHeartRate(
+                        workout,
+                        heartRate.averageBpm(),
+                        heartRate.maxBpm(),
+                        toBars(heartRate.bars()),
+                        heartRate.zoneSeconds()));
     }
 
     public WorkoutShare toShare() {

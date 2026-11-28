@@ -56,7 +56,8 @@ public class AdminContentService {
     public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
         Slice<Feed> feeds = feedRepository.findLatestPage(userId, pageQuery.toPageRequest());
 
-        List<UUID> workoutIds = feeds.getContent().stream().map(Feed::getWorkoutId).toList();
+        List<UUID> workoutIds =
+                feeds.getContent().stream().map(Feed::getWorkoutId).toList();
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
 
         Set<UUID> exerciseIds = workouts.stream()
@@ -96,22 +97,27 @@ public class AdminContentService {
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feedId);
         CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);
 
-        List<UUID> userIds = Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+        List<UUID> userIds = Stream.concat(
+                        Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
                 .distinct()
                 .toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
-        return FeedDetailResponse.of(feed, workout, exercises, exerciseMuscles, muscles, likeCount, comments,
-                commentLikeCounts, profiles);
+        return FeedDetailResponse.of(
+                feed, workout, exercises, exerciseMuscles, muscles, likeCount, comments, commentLikeCounts, profiles);
     }
 
     @Transactional(readOnly = true)
     public CommentListResponse getComments(PageQuery pageQuery) {
         Slice<FeedComment> comments = feedCommentRepository.findLatestPage(pageQuery.toPageRequest());
-        List<UUID> authorIds = comments.getContent().stream().map(FeedComment::getUserId).toList();
+        List<UUID> authorIds =
+                comments.getContent().stream().map(FeedComment::getUserId).toList();
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIds);
 
-        List<UUID> feedIds = comments.getContent().stream().map(FeedComment::getFeedId).distinct().toList();
+        List<UUID> feedIds = comments.getContent().stream()
+                .map(FeedComment::getFeedId)
+                .distinct()
+                .toList();
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
         List<UUID> workoutIds = feeds.stream().map(Feed::getWorkoutId).toList();
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);

@@ -27,13 +27,7 @@ public record UserConsents(List<UserConsent> values) implements Streamable<UserC
     }
 
     public static UserConsents of(
-            UUID userId,
-            String version,
-            boolean ageOver14,
-            boolean terms,
-            boolean sensitiveHealth,
-            boolean analytics
-    ) {
+            UUID userId, String version, boolean ageOver14, boolean terms, boolean sensitiveHealth, boolean analytics) {
         List<UserConsent> consents = List.of(
                 new UserConsent(userId, ConsentType.AGE_OVER_14, ageOver14, version),
                 new UserConsent(userId, ConsentType.TERMS, terms, version),
@@ -51,8 +45,8 @@ public record UserConsents(List<UserConsent> values) implements Streamable<UserC
     }
 
     public UserConsents changedFrom(UserConsents latest) {
-        Map<ConsentType, UserConsent> latestByType = latest.values.stream()
-                .collect(toMap(UserConsent::getType, identity()));
+        Map<ConsentType, UserConsent> latestByType =
+                latest.values.stream().collect(toMap(UserConsent::getType, identity()));
         List<UserConsent> changed = values.stream()
                 .filter(consent -> !consent.sameAs(latestByType.get(consent.getType())))
                 .toList();

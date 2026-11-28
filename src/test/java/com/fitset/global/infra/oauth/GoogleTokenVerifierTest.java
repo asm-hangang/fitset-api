@@ -50,16 +50,23 @@ class GoogleTokenVerifierTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        server.expect(requestTo(CERTS_URI))
-                .andRespond(withSuccess(jwksJson(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(CERTS_URI)).andRespond(withSuccess(jwksJson(), MediaType.APPLICATION_JSON));
         restClient = builder.build();
     }
 
     private GoogleTokenVerifier verifier() {
         OAuthProperties properties = new OAuthProperties(
-                new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
+                new OAuthProperties.Kakao(
+                        "https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                 new OAuthProperties.Google(CERTS_URI, CLIENT_ID),
-                new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
+                new OAuthProperties.Apple(
+                        "https://appleid.test/keys",
+                        List.of(),
+                        "https://appleid.test/token",
+                        "https://appleid.test/revoke",
+                        null,
+                        null,
+                        null));
         return new GoogleTokenVerifier(properties, restClient, new MockEnvironment());
     }
 
@@ -71,9 +78,17 @@ class GoogleTokenVerifierTest {
         @DisplayName("clientId 가 비면 예외가 발생한다")
         void throwsWhenClientIdBlank() {
             OAuthProperties properties = new OAuthProperties(
-                    new OAuthProperties.Kakao("https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
+                    new OAuthProperties.Kakao(
+                            "https://kapi.kakao.com/v2/user/me", "https://kapi.kakao.com/v1/user/unlink", null),
                     new OAuthProperties.Google(CERTS_URI, " "),
-                    new OAuthProperties.Apple("https://appleid.test/keys", List.of(), "https://appleid.test/token", "https://appleid.test/revoke", null, null, null));
+                    new OAuthProperties.Apple(
+                            "https://appleid.test/keys",
+                            List.of(),
+                            "https://appleid.test/token",
+                            "https://appleid.test/revoke",
+                            null,
+                            null,
+                            null));
             MockEnvironment environment = new MockEnvironment();
             environment.setActiveProfiles("prod");
 
@@ -118,7 +133,8 @@ class GoogleTokenVerifierTest {
         @DisplayName("만료된 토큰이면 만료 원인을 예외에 담는다")
         void wrapsExpirationCauseWhenExpired() {
             // given
-            String idToken = idToken("https://accounts.google.com", CLIENT_ID, Instant.now().minusSeconds(300));
+            String idToken = idToken(
+                    "https://accounts.google.com", CLIENT_ID, Instant.now().minusSeconds(300));
 
             // when & then
             assertThatThrownBy(() -> verifier().verify(idToken))
@@ -153,9 +169,13 @@ class GoogleTokenVerifierTest {
 
     private static String idToken(String issuer, String audience, Instant expiration) {
         return Jwts.builder()
-                .header().keyId(KID).and()
+                .header()
+                .keyId(KID)
+                .and()
                 .issuer(issuer)
-                .audience().add(audience).and()
+                .audience()
+                .add(audience)
+                .and()
                 .subject("google-sub-1")
                 .claim("email", "user@gmail.com")
                 .expiration(Date.from(expiration))

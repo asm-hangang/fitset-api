@@ -28,20 +28,20 @@ public class WorkoutQueryDslRepository {
             @Nullable WorkoutMonth month,
             @Nullable UUID routineId,
             @Nullable Instant updatedSince,
-            PageQuery pageQuery
-    ) {
-        BooleanExpression changedSince = updatedSince == null
-                ? workout.deletedAt.isNull()
-                : workout.updatedAt.gt(updatedSince);
+            PageQuery pageQuery) {
+        BooleanExpression changedSince =
+                updatedSince == null ? workout.deletedAt.isNull() : workout.updatedAt.gt(updatedSince);
         BooleanExpression ofRoutine = routineId == null ? null : workout.routineId.eq(routineId);
-        BooleanExpression startedInMonth = month == null ? null
+        BooleanExpression startedInMonth = month == null
+                ? null
                 : workout.startedAt.goe(month.startInclusive()).and(workout.startedAt.lt(month.endExclusive()));
         List<Workout> rows = queryFactory
                 .selectFrom(workout)
                 .where(workout.userId.eq(userId), changedSince, startedInMonth, ofRoutine)
-                .orderBy(updatedSince == null
-                        ? new OrderSpecifier[] {workout.startedAt.desc(), workout.id.desc()}
-                        : new OrderSpecifier[] {workout.updatedAt.asc(), workout.id.asc()})
+                .orderBy(
+                        updatedSince == null
+                                ? new OrderSpecifier[] {workout.startedAt.desc(), workout.id.desc()}
+                                : new OrderSpecifier[] {workout.updatedAt.asc(), workout.id.asc()})
                 .offset(pageQuery.offset())
                 .limit(pageQuery.limit() + 1L)
                 .fetch();

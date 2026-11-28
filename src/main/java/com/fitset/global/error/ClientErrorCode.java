@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ClientErrorCode implements ErrorCode {
-
     INVALID_REQUEST(ErrorType.INVALID_INPUT, "요청값이 올바르지 않습니다."),
     UNAUTHORIZED(ErrorType.UNAUTHENTICATED, "인증에 실패했습니다."),
     AUTH_PROVIDER_UNSUPPORTED(ErrorType.INVALID_INPUT, "지원하지 않는 소셜 로그인 공급자입니다."),

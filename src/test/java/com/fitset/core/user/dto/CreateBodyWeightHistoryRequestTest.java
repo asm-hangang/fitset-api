@@ -29,15 +29,15 @@ class CreateBodyWeightHistoryRequestTest {
         @Test
         @DisplayName("유효하면 통과한다")
         void passesWhenValid() {
-            assertThat(VALIDATOR.validate(
-                    new CreateBodyWeightHistoryRequest(new BigDecimal("72.40"), MEASURED_AT))).isEmpty();
+            assertThat(VALIDATOR.validate(new CreateBodyWeightHistoryRequest(new BigDecimal("72.40"), MEASURED_AT)))
+                    .isEmpty();
         }
 
         @Test
         @DisplayName("측정 시각이 없으면 거른다")
         void rejectsMissingMeasuredAt() {
-            assertThat(VALIDATOR.validate(
-                    new CreateBodyWeightHistoryRequest(new BigDecimal("72.40"), null))).isNotEmpty();
+            assertThat(VALIDATOR.validate(new CreateBodyWeightHistoryRequest(new BigDecimal("72.40"), null)))
+                    .isNotEmpty();
         }
     }
 }

@@ -14,9 +14,8 @@ public record WeeklyStreak(int weeks) {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     public static WeeklyStreak of(List<Instant> workoutStartedAts, Instant now) {
-        Set<LocalDate> workoutWeeks = workoutStartedAts.stream()
-                .map(WeeklyStreak::weekOf)
-                .collect(toUnmodifiableSet());
+        Set<LocalDate> workoutWeeks =
+                workoutStartedAts.stream().map(WeeklyStreak::weekOf).collect(toUnmodifiableSet());
         LocalDate week = weekOf(now);
         if (!workoutWeeks.contains(week)) {
             week = week.minusWeeks(1);

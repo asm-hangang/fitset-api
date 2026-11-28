@@ -24,8 +24,12 @@ class FeedTest {
         @Test
         @DisplayName("공개 피드만 팔로워에게 보인다")
         void onlyPublicIsVisibleToFollowers() {
-            assertThat(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false).isVisibleToFollowers()).isTrue();
-            assertThat(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, false).isVisibleToFollowers()).isFalse();
+            assertThat(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
+                            .isVisibleToFollowers())
+                    .isTrue();
+            assertThat(FeedFixture.benchFeed(UUID.randomUUID(), FeedVisibility.PRIVATE, false)
+                            .isVisibleToFollowers())
+                    .isFalse();
         }
     }
 
@@ -142,7 +146,8 @@ class FeedTest {
         void createdWithFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatCode(() -> new Feed(workout, "가".repeat(500), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+            assertThatCode(() ->
+                            new Feed(workout, "가".repeat(500), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .doesNotThrowAnyException();
         }
 
@@ -161,7 +166,8 @@ class FeedTest {
         void invalidRequestWhenOverFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatThrownBy(() -> new Feed(workout, "가".repeat(501), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+            assertThatThrownBy(() ->
+                            new Feed(workout, "가".repeat(501), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

@@ -1,7 +1,6 @@
 package com.fitset.core.ranking.domain;
 
 public enum RankingBoard {
-
     WORKOUT_VOLUME("ranking:workout-volume:"),
     WORKOUT_DURATION("ranking:workout-duration:");
 

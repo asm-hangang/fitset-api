@@ -22,10 +22,16 @@ class UserRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("검색어가 없으면 모두 최근 가입순으로 준다")
         void returnsAllByRecentWhenNoKeyword() {
-            UUID older = userRepository.save(UserFixture.userEntity("old@fitset.app")).getId();
-            UUID newer = userRepository.save(UserFixture.userEntity("new@fitset.app")).getId();
+            UUID older = userRepository
+                    .save(UserFixture.userEntity("old@fitset.app"))
+                    .getId();
+            UUID newer = userRepository
+                    .save(UserFixture.userEntity("new@fitset.app"))
+                    .getId();
 
-            assertThat(userRepository.findPageByKeyword(null, PageRequest.of(0, 20)).getContent())
+            assertThat(userRepository
+                            .findPageByKeyword(null, PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(SocialUser::getId)
                     .containsExactly(newer, older);
         }
@@ -33,13 +39,18 @@ class UserRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("닉네임이나 이메일에 검색어가 들어간 사람만 준다")
         void returnsOnlyMatchingNicknameOrEmail() {
-            UUID byNickname = userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
+            UUID byNickname =
+                    userRepository.save(UserFixture.userEntity("a@fitset.app")).getId();
             userProfileRepository.save(UserProfileFixture.profile(byNickname, "득근왕"));
-            UUID byEmailWithoutProfile = userRepository.save(UserFixture.userEntity("득근@fitset.app")).getId();
-            UUID unmatched = userRepository.save(UserFixture.userEntity("c@fitset.app")).getId();
+            UUID byEmailWithoutProfile =
+                    userRepository.save(UserFixture.userEntity("득근@fitset.app")).getId();
+            UUID unmatched =
+                    userRepository.save(UserFixture.userEntity("c@fitset.app")).getId();
             userProfileRepository.save(UserProfileFixture.profile(unmatched, "헬린이"));
 
-            assertThat(userRepository.findPageByKeyword("득근", PageRequest.of(0, 20)).getContent())
+            assertThat(userRepository
+                            .findPageByKeyword("득근", PageRequest.of(0, 20))
+                            .getContent())
                     .extracting(SocialUser::getId)
                     .containsExactly(byEmailWithoutProfile, byNickname);
         }

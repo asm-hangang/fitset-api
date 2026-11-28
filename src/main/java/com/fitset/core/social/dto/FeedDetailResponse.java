@@ -31,25 +31,16 @@ public record FeedDetailResponse(
         long likeCount,
         boolean likedByMe,
         long commentCount,
-        Instant createdAt
-) {
+        Instant createdAt) {
 
-    public record AuthorResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl
-    ) {
+    public record AuthorResponse(UUID userId, String nickname, String profileImageUrl) {
 
         public static AuthorResponse from(FeedAuthor author) {
             return new AuthorResponse(author.userId(), author.nickname(), author.profileImageUrl());
         }
     }
 
-    public record MuscleResponse(
-            UUID muscleId,
-            String name,
-            int activation
-    ) {
+    public record MuscleResponse(UUID muscleId, String name, int activation) {
 
         public static MuscleResponse from(FeedWorkoutCard.Muscle muscle) {
             return new MuscleResponse(muscle.muscleId(), muscle.name(), muscle.activation());
@@ -57,12 +48,7 @@ public record FeedDetailResponse(
     }
 
     public static FeedDetailResponse of(
-            UUID viewerId,
-            FeedCard card,
-            FeedAuthor author,
-            FeedReactionCounts reactionCounts,
-            boolean likedByMe
-    ) {
+            UUID viewerId, FeedCard card, FeedAuthor author, FeedReactionCounts reactionCounts, boolean likedByMe) {
         FeedWorkoutCard workout = card.workout();
         boolean weightHidden = card.isWeightHiddenFrom(viewerId);
 

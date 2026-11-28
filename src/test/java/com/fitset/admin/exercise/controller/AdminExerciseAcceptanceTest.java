@@ -58,8 +58,7 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities());
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/equipments")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/equipments").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].thumbnailUrl").value(EquipmentCategoryFixture.BARBELL_THUMBNAIL_URL));
@@ -69,13 +68,16 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("장비를 수정하면 204 이고 이름·설명이 바뀐다")
     void updateEquipment() throws Exception {
         // given
-        EquipmentCategory barbell = equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities()).getFirst();
+        EquipmentCategory barbell = equipmentCategoryRepository
+                .saveAll(EquipmentCategoryFixture.defaultEntities())
+                .getFirst();
 
         // when
         mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", barbell.getId())
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {"name": "올림픽 바벨", "description": "20kg 표준 바."}"""))
                 .andExpect(status().isNoContent());
 
@@ -90,7 +92,9 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("장비 이름이 공백뿐이면 400 INVALID_REQUEST 를 응답한다")
     void updateEquipmentWithBlankName() throws Exception {
-        EquipmentCategory barbell = equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities()).getFirst();
+        EquipmentCategory barbell = equipmentCategoryRepository
+                .saveAll(EquipmentCategoryFixture.defaultEntities())
+                .getFirst();
 
         mockMvc.perform(put("/api/v1/admin/equipments/{equipmentId}", barbell.getId())
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
@@ -106,7 +110,9 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("썸네일을 교체하면 새 키로 올리고 행을 갱신한 뒤 이전 파일을 지운다")
     void updateEquipmentThumbnail() throws Exception {
         // given
-        EquipmentCategory barbell = equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities()).getFirst();
+        EquipmentCategory barbell = equipmentCategoryRepository
+                .saveAll(EquipmentCategoryFixture.defaultEntities())
+                .getFirst();
         given(mediaStorage.upload(eq("equipments"), eq(ImageType.WEBP), any())).willReturn("equipments/new.webp");
 
         // when
@@ -118,7 +124,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         // then
         em.flush();
         em.clear();
-        assertThat(em.find(EquipmentCategory.class, barbell.getId()).getThumbnailKey()).isEqualTo("equipments/new.webp");
+        assertThat(em.find(EquipmentCategory.class, barbell.getId()).getThumbnailKey())
+                .isEqualTo("equipments/new.webp");
         verify(mediaStorage).delete(EquipmentCategoryFixture.BARBELL_THUMBNAIL_KEY);
     }
 
@@ -129,24 +136,28 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities());
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/muscles")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/muscles").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].recoveryHalfLifeHours").value(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS));
+                .andExpect(jsonPath("$.items[0].recoveryHalfLifeHours")
+                        .value(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS));
     }
 
     @Test
     @DisplayName("근육을 수정하면 204 이고 반감기까지 바뀐다")
     void updateMuscle() throws Exception {
         // given
-        MuscleCategory chest = muscleCategoryRepository.saveAll(MuscleCategoryFixture.defaultEntities()).getFirst();
+        MuscleCategory chest = muscleCategoryRepository
+                .saveAll(MuscleCategoryFixture.defaultEntities())
+                .getFirst();
 
         // when
-        mockMvc.perform(put("/api/v1/admin/muscles/{muscleId}", chest.getId())
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        put("/api/v1/admin/muscles/{muscleId}", chest.getId())
+                                .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"name": "대흉근", "description": "가슴 앞면.", "recoveryHalfLifeHours": 36}"""))
                 .andExpect(status().isNoContent());
 
@@ -177,7 +188,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
     void updateExercise() throws Exception {
         // given
         Exercise bench = saveBenchPress();
-        MuscleCategory shoulder = muscleCategoryRepository.save(MuscleCategoryFixture.defaultEntities().getLast());
+        MuscleCategory shoulder = muscleCategoryRepository.save(
+                MuscleCategoryFixture.defaultEntities().getLast());
         UUID chestId = em.createQuery("select m.id from MuscleCategory m where m.name = '가슴'", UUID.class)
                 .getSingleResult();
 
@@ -185,7 +197,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {
                                   "name": "인클라인 벤치프레스",
                                   "difficulty": "ADVANCED",
@@ -193,7 +206,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
                                   "primaryMuscleIds": ["%s"],
                                   "secondaryMuscleIds": ["%s"],
                                   "instructions": [{ "stepOrder": 1, "content": "벤치를 세우고 민다." }]
-                                }""".formatted(bench.getEquipmentId(), chestId, shoulder.getId())))
+                                }"""
+                                        .formatted(bench.getEquipmentId(), chestId, shoulder.getId())))
                 .andExpect(status().isNoContent());
 
         // then
@@ -208,8 +222,10 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
                 .setParameter("id", bench.getId())
                 .getResultList();
         assertThat(mappings).hasSize(2);
-        assertThat(mappings).filteredOn(mapping -> mapping.getRole() == MuscleRole.SECONDARY)
-                .extracting(ExerciseMuscle::getMuscleId).containsExactly(shoulder.getId());
+        assertThat(mappings)
+                .filteredOn(mapping -> mapping.getRole() == MuscleRole.SECONDARY)
+                .extracting(ExerciseMuscle::getMuscleId)
+                .containsExactly(shoulder.getId());
     }
 
     @Test
@@ -224,7 +240,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {
                                   "name": "벤치프레스",
                                   "difficulty": "ADVANCED",
@@ -233,7 +250,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
                                   "primaryMuscleIds": ["%s"],
                                   "secondaryMuscleIds": [],
                                   "instructions": [{ "stepOrder": 1, "content": "민다." }]
-                                }""".formatted(bench.getEquipmentId(), chestId)))
+                                }"""
+                                        .formatted(bench.getEquipmentId(), chestId)))
                 .andExpect(status().isNoContent());
 
         // then
@@ -250,7 +268,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {
                                   "name": "벤치프레스",
                                   "difficulty": "ADVANCED",
@@ -258,7 +277,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
                                   "primaryMuscleIds": [],
                                   "secondaryMuscleIds": [],
                                   "instructions": [{ "stepOrder": 1, "content": "민다." }]
-                                }""".formatted(bench.getEquipmentId())))
+                                }"""
+                                        .formatted(bench.getEquipmentId())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.details[0].field").value("primaryMuscleIds"));
@@ -274,7 +294,8 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/admin/exercises/{exerciseId}", bench.getId())
                         .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {
                                   "name": "벤치프레스",
                                   "difficulty": "ADVANCED",
@@ -282,13 +303,15 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
                                   "primaryMuscleIds": ["%s"],
                                   "secondaryMuscleIds": [],
                                   "instructions": [{ "stepOrder": 1, "content": "민다." }]
-                                }""".formatted(bench.getEquipmentId(), UUID.randomUUID())))
+                                }"""
+                                        .formatted(bench.getEquipmentId(), UUID.randomUUID())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("MUSCLE_NOT_FOUND"));
 
         // then
         assertThat(em.createQuery("select count(em) from ExerciseMuscle em where em.exerciseId = :id", Long.class)
-                .setParameter("id", bench.getId())
-                .getSingleResult()).isEqualTo(2);
+                        .setParameter("id", bench.getId())
+                        .getSingleResult())
+                .isEqualTo(2);
     }
 }

@@ -27,11 +27,13 @@ public class FeedReactionCountRedisRepository {
     private static final String LOCK_KEY = "feed-reaction:lock";
     private static final Duration COUNT_TTL = Duration.ofDays(1);
     private static final Duration LOCK_TTL = Duration.ofSeconds(60);
-    private static final RedisScript<Long> UNLOCK = RedisScript.of("""
+    private static final RedisScript<Long> UNLOCK = RedisScript.of(
+            """
             if redis.call('GET', KEYS[1]) == ARGV[1] then
               return redis.call('DEL', KEYS[1])
             end
-            return 0""", Long.class);
+            return 0""",
+            Long.class);
 
     private final StringRedisTemplate redisTemplate;
 
@@ -41,7 +43,9 @@ public class FeedReactionCountRedisRepository {
         byte[] feedId = bytesOf(persisted.feedId().toString());
         redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
             connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.LIKE.name()), bytesOf(persisted.likeCount()));
-            connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(persisted.commentCount()));
+            connection
+                    .hashCommands()
+                    .hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(persisted.commentCount()));
             connection.hashCommands().hIncrBy(key, bytesOf(reaction.name()), delta);
             connection.keyCommands().expire(key, COUNT_TTL.toSeconds());
             connection.setCommands().sAdd(bytesOf(DIRTY_KEY), feedId);
@@ -56,7 +60,9 @@ public class FeedReactionCountRedisRepository {
             counts.forEach(count -> {
                 byte[] key = bytesOf(keyOf(count.feedId()));
                 connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.LIKE.name()), bytesOf(count.likeCount()));
-                connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(count.commentCount()));
+                connection
+                        .hashCommands()
+                        .hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(count.commentCount()));
                 connection.keyCommands().expire(key, COUNT_TTL.toSeconds());
             });
             return null;
@@ -67,8 +73,12 @@ public class FeedReactionCountRedisRepository {
     public List<FeedReactionCount> findAllByFeedIdIn(Collection<UUID> feedIds) {
         List<UUID> ids = List.copyOf(feedIds);
         List<Object> values = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
-            ids.forEach(feedId -> connection.hashCommands().hMGet(
-                    bytesOf(keyOf(feedId)), bytesOf(FeedReaction.LIKE.name()), bytesOf(FeedReaction.COMMENT.name())));
+            ids.forEach(feedId -> connection
+                    .hashCommands()
+                    .hMGet(
+                            bytesOf(keyOf(feedId)),
+                            bytesOf(FeedReaction.LIKE.name()),
+                            bytesOf(FeedReaction.COMMENT.name())));
             return null;
         });
         return IntStream.range(0, ids.size())
@@ -78,7 +88,8 @@ public class FeedReactionCountRedisRepository {
     }
 
     public void deleteAllByFeedIdIn(Collection<UUID> feedIds) {
-        redisTemplate.delete(feedIds.stream().map(FeedReactionCountRedisRepository::keyOf).toList());
+        redisTemplate.delete(
+                feedIds.stream().map(FeedReactionCountRedisRepository::keyOf).toList());
     }
 
     public Optional<String> lock() {
@@ -119,11 +130,14 @@ public class FeedReactionCountRedisRepository {
         if (feedIds.isEmpty()) {
             return;
         }
-        redisTemplate.opsForSet().add(TOUCHED_KEY, feedIds.stream().map(UUID::toString).toArray(String[]::new));
+        redisTemplate
+                .opsForSet()
+                .add(TOUCHED_KEY, feedIds.stream().map(UUID::toString).toArray(String[]::new));
     }
 
     private static FeedReactionCount toCount(UUID feedId, List<?> values) {
-        return new FeedReactionCount(feedId, Long.parseLong(String.valueOf(values.get(0))), Long.parseLong(String.valueOf(values.get(1))));
+        return new FeedReactionCount(
+                feedId, Long.parseLong(String.valueOf(values.get(0))), Long.parseLong(String.valueOf(values.get(1))));
     }
 
     private static String keyOf(UUID feedId) {

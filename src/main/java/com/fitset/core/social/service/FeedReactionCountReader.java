@@ -21,8 +21,11 @@ public class FeedReactionCountReader {
 
     public FeedReactionCounts readAll(List<UUID> feedIds) {
         List<FeedReactionCount> cachedCounts = feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds);
-        Set<UUID> cachedFeedIds = cachedCounts.stream().map(FeedReactionCount::feedId).collect(toUnmodifiableSet());
-        List<UUID> missingFeedIds = feedIds.stream().filter(feedId -> !cachedFeedIds.contains(feedId)).toList();
+        Set<UUID> cachedFeedIds =
+                cachedCounts.stream().map(FeedReactionCount::feedId).collect(toUnmodifiableSet());
+        List<UUID> missingFeedIds = feedIds.stream()
+                .filter(feedId -> !cachedFeedIds.contains(feedId))
+                .toList();
         if (missingFeedIds.isEmpty()) {
             return FeedReactionCounts.of(cachedCounts, List.of());
         }

@@ -12,17 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-public record MuscleRecoveryListResponse(
-        List<MuscleRecoveryResponse> items
-) {
+public record MuscleRecoveryListResponse(List<MuscleRecoveryResponse> items) {
 
-    public record MuscleRecoveryResponse(
-            UUID muscleId,
-            String name,
-            int recoveryRate,
-            @Nullable Instant readyAt
-    ) {
-    }
+    public record MuscleRecoveryResponse(UUID muscleId, String name, int recoveryRate, @Nullable Instant readyAt) {}
 
     public static MuscleRecoveryListResponse of(List<MuscleRecovery> recoveries, List<MuscleCategory> muscles) {
         Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));

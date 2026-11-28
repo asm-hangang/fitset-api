@@ -46,12 +46,23 @@ import org.springframework.data.domain.SliceImpl;
 @DisplayName("랭킹 서비스")
 class RankingServiceTest {
 
-    @Mock WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
-    @Mock WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock FollowRepository followRepository;
-    @Mock RankingBoardRedisRepository rankingBoardRedisRepository;
-    @InjectMocks RankingService rankingService;
+    @Mock
+    WorkoutVolumeRankingQueryDslRepository workoutVolumeRankingQueryDslRepository;
+
+    @Mock
+    WorkoutDurationRankingQueryDslRepository workoutDurationRankingQueryDslRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    FollowRepository followRepository;
+
+    @Mock
+    RankingBoardRedisRepository rankingBoardRedisRepository;
+
+    @InjectMocks
+    RankingService rankingService;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final UUID otherUserId = UUID.randomUUID();
@@ -63,23 +74,31 @@ class RankingServiceTest {
     class GetWorkoutVolumeRanking {
 
         private WorkoutVolumeRankingResponse getRanking(int page, int limit) {
-            return rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(page, limit));
+            return rankingService.getWorkoutVolumeRanking(
+                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(page, limit));
         }
 
         @Test
         @DisplayName("조회된 차례대로 순번과 프로필이 붙는다")
         void attachesRankAndProfileInOrder() {
-            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any())).willReturn(sliceOf(List.of(
-                    new UserVolume(loginUserId, new BigDecimal("2160.00")),
-                    new UserVolume(otherUserId, new BigDecimal("1080.00"))), true));
-            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
-                    UserProfileFixture.profile(loginUserId, "일등"),
-                    UserProfileFixture.profile(otherUserId, "이등")));
+            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
+                    .willReturn(sliceOf(
+                            List.of(
+                                    new UserVolume(loginUserId, new BigDecimal("2160.00")),
+                                    new UserVolume(otherUserId, new BigDecimal("1080.00"))),
+                            true));
+            given(userProfileRepository.findAllByUserIdIn(any()))
+                    .willReturn(List.of(
+                            UserProfileFixture.profile(loginUserId, "일등"),
+                            UserProfileFixture.profile(otherUserId, "이등")));
 
             WorkoutVolumeRankingResponse page = getRanking(0, 20);
 
-            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse.UserResponse::rank).containsExactly(1, 2);
-            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse.UserResponse::nickname)
+            assertThat(page.items())
+                    .extracting(WorkoutVolumeRankingResponse.UserResponse::rank)
+                    .containsExactly(1, 2);
+            assertThat(page.items())
+                    .extracting(WorkoutVolumeRankingResponse.UserResponse::nickname)
                     .containsExactly("일등", "이등");
             assertThat(page.hasNext()).isTrue();
         }
@@ -87,27 +106,35 @@ class RankingServiceTest {
         @Test
         @DisplayName("다음 페이지는 앞 페이지 다음 번호로 이어진다")
         void continuesRankOnNextPage() {
-            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any())).willReturn(sliceOf(
-                    List.of(new UserVolume(loginUserId, new BigDecimal("500.00"))), false));
+            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
+                    .willReturn(sliceOf(List.of(new UserVolume(loginUserId, new BigDecimal("500.00"))), false));
             given(userProfileRepository.findAllByUserIdIn(any()))
                     .willReturn(List.of(UserProfileFixture.profile(loginUserId)));
 
             WorkoutVolumeRankingResponse page = getRanking(2, 20);
 
-            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse.UserResponse::rank).containsExactly(41);
+            assertThat(page.items())
+                    .extracting(WorkoutVolumeRankingResponse.UserResponse::rank)
+                    .containsExactly(41);
         }
 
         @Test
         @DisplayName("볼륨이 같아도 순위를 묶지 않는다")
         void noTiesWhenSameVolume() {
-            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any())).willReturn(sliceOf(List.of(
-                    new UserVolume(loginUserId, new BigDecimal("1080.00")),
-                    new UserVolume(otherUserId, new BigDecimal("1080.00"))), false));
-            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
-                    UserProfileFixture.profile(loginUserId, "일등"),
-                    UserProfileFixture.profile(otherUserId, "이등")));
+            given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
+                    .willReturn(sliceOf(
+                            List.of(
+                                    new UserVolume(loginUserId, new BigDecimal("1080.00")),
+                                    new UserVolume(otherUserId, new BigDecimal("1080.00"))),
+                            false));
+            given(userProfileRepository.findAllByUserIdIn(any()))
+                    .willReturn(List.of(
+                            UserProfileFixture.profile(loginUserId, "일등"),
+                            UserProfileFixture.profile(otherUserId, "이등")));
 
-            assertThat(getRanking(0, 20).items()).extracting(WorkoutVolumeRankingResponse.UserResponse::rank).containsExactly(1, 2);
+            assertThat(getRanking(0, 20).items())
+                    .extracting(WorkoutVolumeRankingResponse.UserResponse::rank)
+                    .containsExactly(1, 2);
         }
 
         @Test
@@ -134,8 +161,10 @@ class RankingServiceTest {
         void rankIsAheadCountPlusOne() {
             given(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(eq(loginUserId), any()))
                     .willReturn(new BigDecimal("1080.00"));
-            given(workoutVolumeRankingQueryDslRepository.countParticipants(any(), any())).willReturn(10);
-            given(workoutVolumeRankingQueryDslRepository.countAhead(eq(loginUserId), any(), any(), any())).willReturn(3);
+            given(workoutVolumeRankingQueryDslRepository.countParticipants(any(), any()))
+                    .willReturn(10);
+            given(workoutVolumeRankingQueryDslRepository.countAhead(eq(loginUserId), any(), any(), any()))
+                    .willReturn(3);
 
             MyWorkoutVolumeRankResponse rank = getMyRank();
 
@@ -147,8 +176,10 @@ class RankingServiceTest {
         @Test
         @DisplayName("기간 안 중량 기록이 없으면 순위가 없다")
         void noRankWhenNoWeightedWorkout() {
-            given(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(eq(loginUserId), any())).willReturn(null);
-            given(workoutVolumeRankingQueryDslRepository.countParticipants(any(), any())).willReturn(10);
+            given(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(eq(loginUserId), any()))
+                    .willReturn(null);
+            given(workoutVolumeRankingQueryDslRepository.countParticipants(any(), any()))
+                    .willReturn(10);
 
             MyWorkoutVolumeRankResponse rank = getMyRank();
 
@@ -163,26 +194,31 @@ class RankingServiceTest {
     class GetWorkoutDurationRanking {
 
         private WorkoutDurationRankingResponse getRanking(int page, int limit) {
-            return rankingService.getWorkoutDurationRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(page, limit));
+            return rankingService.getWorkoutDurationRanking(
+                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(page, limit));
         }
 
         @Test
         @DisplayName("조회된 차례대로 순번과 프로필이 붙는다")
         void attachesRankAndProfileInOrder() {
             given(workoutDurationRankingQueryDslRepository.findPage(any(), any(), any()))
-                    .willReturn(sliceOf(List.of(
-                            new UserDuration(loginUserId, 5400),
-                            new UserDuration(otherUserId, 3600)), true));
-            given(userProfileRepository.findAllByUserIdIn(any())).willReturn(List.of(
-                    UserProfileFixture.profile(loginUserId, "일등"),
-                    UserProfileFixture.profile(otherUserId, "이등")));
+                    .willReturn(sliceOf(
+                            List.of(new UserDuration(loginUserId, 5400), new UserDuration(otherUserId, 3600)), true));
+            given(userProfileRepository.findAllByUserIdIn(any()))
+                    .willReturn(List.of(
+                            UserProfileFixture.profile(loginUserId, "일등"),
+                            UserProfileFixture.profile(otherUserId, "이등")));
 
             WorkoutDurationRankingResponse page = getRanking(0, 20);
 
-            assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::rank).containsExactly(1, 2);
-            assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::nickname)
+            assertThat(page.items())
+                    .extracting(WorkoutDurationRankingResponse.UserResponse::rank)
+                    .containsExactly(1, 2);
+            assertThat(page.items())
+                    .extracting(WorkoutDurationRankingResponse.UserResponse::nickname)
                     .containsExactly("일등", "이등");
-            assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::duration)
+            assertThat(page.items())
+                    .extracting(WorkoutDurationRankingResponse.UserResponse::duration)
                     .containsExactly(5400, 3600);
             assertThat(page.hasNext()).isTrue();
         }
@@ -197,7 +233,9 @@ class RankingServiceTest {
 
             WorkoutDurationRankingResponse page = getRanking(2, 20);
 
-            assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::rank).containsExactly(41);
+            assertThat(page.items())
+                    .extracting(WorkoutDurationRankingResponse.UserResponse::rank)
+                    .containsExactly(41);
             assertThat(page.hasNext()).isFalse();
         }
     }
@@ -215,7 +253,8 @@ class RankingServiceTest {
         void rankIsAheadCountPlusOne() {
             given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(loginUserId), any()))
                     .willReturn(5400L);
-            given(workoutDurationRankingQueryDslRepository.countParticipants(any(), any())).willReturn(10);
+            given(workoutDurationRankingQueryDslRepository.countParticipants(any(), any()))
+                    .willReturn(10);
             given(workoutDurationRankingQueryDslRepository.countAhead(eq(loginUserId), eq(5400L), any(), any()))
                     .willReturn(3);
 
@@ -229,8 +268,10 @@ class RankingServiceTest {
         @Test
         @DisplayName("기간 안 운동 기록이 없으면 순위가 없다")
         void noRankWhenNoWorkout() {
-            given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(loginUserId), any())).willReturn(null);
-            given(workoutDurationRankingQueryDslRepository.countParticipants(any(), any())).willReturn(10);
+            given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(loginUserId), any()))
+                    .willReturn(null);
+            given(workoutDurationRankingQueryDslRepository.countParticipants(any(), any()))
+                    .willReturn(10);
 
             MyWorkoutDurationRankResponse rank = getMyRank();
 
@@ -255,7 +296,9 @@ class RankingServiceTest {
             WorkoutVolumeRankingResponse page = rankingService.getWorkoutVolumeRanking(
                     loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(1, 20));
 
-            assertThat(page.items()).extracting(WorkoutVolumeRankingResponse.UserResponse::rank,
+            assertThat(page.items())
+                    .extracting(
+                            WorkoutVolumeRankingResponse.UserResponse::rank,
                             WorkoutVolumeRankingResponse.UserResponse::volume)
                     .containsExactly(tuple(21, new BigDecimal("1080.00")));
             then(workoutVolumeRankingQueryDslRepository).shouldHaveNoInteractions();
@@ -265,25 +308,29 @@ class RankingServiceTest {
         @DisplayName("프로필이 먼저 지워진 사용자는 목록에서 뺀다")
         void skipsUserWithoutProfile() {
             given(rankingBoardRedisRepository.findPage(eq(RankingBoard.WORKOUT_DURATION), any(), any(), any()))
-                    .willReturn(Optional.of(sliceOf(List.of(
-                            new RankingEntry(otherUserId, 7200L), new RankingEntry(loginUserId, 3600L)), false)));
+                    .willReturn(Optional.of(sliceOf(
+                            List.of(new RankingEntry(otherUserId, 7200L), new RankingEntry(loginUserId, 3600L)),
+                            false)));
             given(userProfileRepository.findAllByUserIdIn(any()))
                     .willReturn(List.of(UserProfileFixture.profile(loginUserId, "본인")));
 
             WorkoutDurationRankingResponse page = rankingService.getWorkoutDurationRanking(
                     loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20));
 
-            assertThat(page.items()).extracting(WorkoutDurationRankingResponse.UserResponse::userId).containsExactly(loginUserId);
+            assertThat(page.items())
+                    .extracting(WorkoutDurationRankingResponse.UserResponse::userId)
+                    .containsExactly(loginUserId);
         }
 
         @Test
         @DisplayName("내 볼륨 순위는 보드의 순번·점수·인원수로 주고 DB 집계를 쓰지 않는다")
         void readsMyVolumeRankFromBoard() {
-            given(rankingBoardRedisRepository.findStanding(eq(RankingBoard.WORKOUT_VOLUME), any(), any(), eq(loginUserId)))
+            given(rankingBoardRedisRepository.findStanding(
+                            eq(RankingBoard.WORKOUT_VOLUME), any(), any(), eq(loginUserId)))
                     .willReturn(Optional.of(RankingStanding.ranked(250050L, 5, 30)));
 
-            MyWorkoutVolumeRankResponse response = rankingService.getMyWorkoutVolumeRank(
-                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL);
+            MyWorkoutVolumeRankResponse response =
+                    rankingService.getMyWorkoutVolumeRank(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL);
 
             assertThat(response.rank()).isEqualTo(5);
             assertThat(response.volume()).isEqualByComparingTo("2500.50");
@@ -294,11 +341,12 @@ class RankingServiceTest {
         @Test
         @DisplayName("보드에 내가 없으면 순위 없이 참여 인원만 준다")
         void unrankedWhenAbsentFromBoard() {
-            given(rankingBoardRedisRepository.findStanding(eq(RankingBoard.WORKOUT_DURATION), any(), any(), eq(loginUserId)))
+            given(rankingBoardRedisRepository.findStanding(
+                            eq(RankingBoard.WORKOUT_DURATION), any(), any(), eq(loginUserId)))
                     .willReturn(Optional.of(RankingStanding.unranked(7)));
 
-            MyWorkoutDurationRankResponse response = rankingService.getMyWorkoutDurationRank(
-                    loginUserId, RankingPeriod.MONTHLY, RankingScope.ALL);
+            MyWorkoutDurationRankResponse response =
+                    rankingService.getMyWorkoutDurationRank(loginUserId, RankingPeriod.MONTHLY, RankingScope.ALL);
 
             assertThat(response.rank()).isNull();
             assertThat(response.duration()).isZero();
@@ -316,10 +364,13 @@ class RankingServiceTest {
             given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
                     .willReturn(sliceOf(List.of(), false));
 
-            rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20));
+            rankingService.getWorkoutVolumeRanking(
+                    loginUserId, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20));
 
             then(followRepository).shouldHaveNoInteractions();
-            then(workoutVolumeRankingQueryDslRepository).should().findPage(any(), eq(RankingAudience.everyone()), any());
+            then(workoutVolumeRankingQueryDslRepository)
+                    .should()
+                    .findPage(any(), eq(RankingAudience.everyone()), any());
         }
 
         @Test
@@ -329,9 +380,11 @@ class RankingServiceTest {
             given(workoutVolumeRankingQueryDslRepository.findPage(any(), any(), any()))
                     .willReturn(sliceOf(List.of(), false));
 
-            rankingService.getWorkoutVolumeRanking(loginUserId, RankingPeriod.WEEKLY, RankingScope.FOLLOWING, PageQuery.of(0, 20));
+            rankingService.getWorkoutVolumeRanking(
+                    loginUserId, RankingPeriod.WEEKLY, RankingScope.FOLLOWING, PageQuery.of(0, 20));
 
-            then(workoutVolumeRankingQueryDslRepository).should()
+            then(workoutVolumeRankingQueryDslRepository)
+                    .should()
                     .findPage(any(), eq(RankingAudience.followingOf(loginUserId, List.of(otherUserId))), any());
         }
     }
@@ -343,24 +396,35 @@ class RankingServiceTest {
         @Test
         @DisplayName("그 사용자의 주간·월간 볼륨과 운동 시간 합계를 다시 읽어 보드에 반영한다")
         void savesRecomputedTotals() {
-            given(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(eq(userId), any())).willReturn(new BigDecimal("1080.50"));
-            given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(userId), any())).willReturn(3600L);
+            given(workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(eq(userId), any()))
+                    .willReturn(new BigDecimal("1080.50"));
+            given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(userId), any()))
+                    .willReturn(3600L);
 
             rankingService.updateBoards(userId);
 
-            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
-            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
+            then(rankingBoardRedisRepository)
+                    .should(times(2))
+                    .save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(108050L));
+            then(rankingBoardRedisRepository)
+                    .should(times(2))
+                    .save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(3600L));
         }
 
         @Test
         @DisplayName("남은 기록이 없으면 보드에서 뺀다")
         void removesWhenNoWorkoutLeft() {
-            given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(userId), any())).willReturn(null);
+            given(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(eq(userId), any()))
+                    .willReturn(null);
 
             rankingService.updateBoards(userId);
 
-            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
-            then(rankingBoardRedisRepository).should(times(2)).save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));
+            then(rankingBoardRedisRepository)
+                    .should(times(2))
+                    .save(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(userId), eq(null));
+            then(rankingBoardRedisRepository)
+                    .should(times(2))
+                    .save(eq(RankingBoard.WORKOUT_DURATION), any(), eq(userId), eq(null));
         }
     }
 
@@ -378,9 +442,11 @@ class RankingServiceTest {
 
             rankingService.rebuildBoards();
 
-            then(rankingBoardRedisRepository).should(times(2))
+            then(rankingBoardRedisRepository)
+                    .should(times(2))
                     .replaceAll(eq(RankingBoard.WORKOUT_VOLUME), any(), eq(List.of(new RankingEntry(userId, 108050L))));
-            then(rankingBoardRedisRepository).should(times(2))
+            then(rankingBoardRedisRepository)
+                    .should(times(2))
                     .replaceAll(eq(RankingBoard.WORKOUT_DURATION), any(), eq(List.of(new RankingEntry(userId, 3600L))));
         }
     }

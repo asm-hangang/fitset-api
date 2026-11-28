@@ -23,8 +23,8 @@ class RecoveryWindowTest {
         @Test
         @DisplayName("가장 긴 반감기의 여덟 배만큼 거슬러 올라간다")
         void goesBackEightTimesLongestHalfLife() {
-            List<MuscleCategory> muscles = List.of(
-                    MuscleCategoryFixture.chestEntity(), MuscleCategoryFixture.tricepsEntity());
+            List<MuscleCategory> muscles =
+                    List.of(MuscleCategoryFixture.chestEntity(), MuscleCategoryFixture.tricepsEntity());
 
             RecoveryWindow window = RecoveryWindow.of(muscles, NOW);
 

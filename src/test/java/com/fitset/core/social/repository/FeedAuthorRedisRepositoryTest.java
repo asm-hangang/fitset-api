@@ -30,7 +30,8 @@ class FeedAuthorRedisRepositoryTest {
         UUID userId = UUID.randomUUID();
         FeedAuthor author = FeedAuthor.from(UserProfileFixture.profile(userId));
         feedAuthorRedisRepository.saveAllIfAbsent(List.of(author));
-        assertThat(feedAuthorRedisRepository.findAllByUserIdIn(List.of(userId, UUID.randomUUID()))).containsExactly(author);
+        assertThat(feedAuthorRedisRepository.findAllByUserIdIn(List.of(userId, UUID.randomUUID())))
+                .containsExactly(author);
 
         feedAuthorRedisRepository.invalidate(userId);
         feedAuthorRedisRepository.saveAllIfAbsent(List.of(author));

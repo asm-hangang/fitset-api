@@ -16,14 +16,14 @@ import org.springframework.http.MediaType;
 @DisplayName("사용자 설정 관련 기능")
 class UserSettingAcceptanceTest extends AcceptanceTestSupport {
 
-    private static final String SETTING = """
+    private static final String SETTING =
+            """
             {"restEndNotificationEnabled":false,"likeNotificationEnabled":false,"commentNotificationEnabled":true,"followNotificationEnabled":false,"defaultRest":120}""";
 
     @Test
     @DisplayName("설정을 저장한 적 없으면 기본값을 준다")
     void getSettingsWhenNeverSaved() throws Exception {
-        mockMvc.perform(get("/api/v1/users/me/settings")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+        mockMvc.perform(get("/api/v1/users/me/settings").header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.restEndNotificationEnabled").value(true))
                 .andExpect(jsonPath("$.likeNotificationEnabled").value(true))
@@ -46,8 +46,7 @@ class UserSettingAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        mockMvc.perform(get("/api/v1/users/me/settings")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/settings").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.restEndNotificationEnabled").value(false))
                 .andExpect(jsonPath("$.likeNotificationEnabled").value(false))
@@ -74,7 +73,8 @@ class UserSettingAcceptanceTest extends AcceptanceTestSupport {
         // then
         em.flush();
         em.clear();
-        assertThat(em.createQuery("select count(s) from UserSetting s", Long.class).getSingleResult())
+        assertThat(em.createQuery("select count(s) from UserSetting s", Long.class)
+                        .getSingleResult())
                 .isOne();
     }
 }

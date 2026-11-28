@@ -74,7 +74,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
         bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+        exerciseMuscleRepository.saveAll(
+                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
     }
 
     @AfterEach
@@ -111,8 +112,11 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
         // then
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-            assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10)).containsExactly(secondFeedId, firstFeedId);
-            assertThat(feedFanOutOutboxRepository.findAll()).extracting(FeedFanOutOutbox::getFeedId).doesNotContain(secondFeedId);
+            assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10))
+                    .containsExactly(secondFeedId, firstFeedId);
+            assertThat(feedFanOutOutboxRepository.findAll())
+                    .extracting(FeedFanOutOutbox::getFeedId)
+                    .doesNotContain(secondFeedId);
         });
         assertThat(feedTimelineRedisRepository.isReady(follower)).isTrue();
 
@@ -138,7 +142,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/api/v1/workouts/{workoutId}", workoutId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(author))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {
                                   "routineId": null,
                                   "startedAt": "2026-07-03T09:00:00Z",
@@ -149,7 +154,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
                                       { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 },
                                       { "weight": 70.0, "reps": 8, "duration": 40, "rest": 90 } ] }
                                   ]
-                                }""".formatted(bench.getId())))
+                                }"""
+                                        .formatted(bench.getId())))
                 .andExpect(status().isNoContent());
 
         // then
@@ -175,7 +181,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         mockMvc.perform(get("/api/v1/feeds").header(HttpHeaders.AUTHORIZATION, bearer(follower)))
                 .andExpect(jsonPath("$.items[0].id").value(firstFeedId.toString()));
         UUID lostFeedId = transactionTemplate.execute(status -> saveBenchFeed(author, bench));
-        transactionTemplate.executeWithoutResult(status -> feedFanOutOutboxRepository.save(new FeedFanOutOutbox(lostFeedId)));
+        transactionTemplate.executeWithoutResult(
+                status -> feedFanOutOutboxRepository.save(new FeedFanOutOutbox(lostFeedId)));
         jdbcTemplate.update("update feed_fan_out_outbox set created_at = created_at - interval 1 minute");
 
         // when
@@ -183,11 +190,14 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
 
         // then
         assertThat(feedTimelineRedisRepository.findFeedIds(follower, 0, 10)).containsExactly(lostFeedId, firstFeedId);
-        assertThat(feedFanOutOutboxRepository.findAll()).extracting(FeedFanOutOutbox::getFeedId).doesNotContain(lostFeedId);
+        assertThat(feedFanOutOutboxRepository.findAll())
+                .extracting(FeedFanOutOutbox::getFeedId)
+                .doesNotContain(lostFeedId);
     }
 
     private UUID createWorkoutFeed() throws Exception {
-        String body = """
+        String body =
+                """
                 {
                   "clientId": "%s",
                   "startedAt": "2026-07-03T09:00:00Z",
@@ -197,13 +207,16 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
                     { "exerciseId": "%s", "sets": [ { "weight": 62.5, "reps": 10, "duration": 45, "rest": 90 } ] }
                   ],
                   "feed": { "content": "오운완", "visibility": "PUBLIC", "hideWeight": false }
-                }""".formatted(UUID.randomUUID(), bench.getId());
+                }"""
+                        .formatted(UUID.randomUUID(), bench.getId());
         String response = mockMvc.perform(post("/api/v1/workouts")
                         .header(HttpHeaders.AUTHORIZATION, bearer(author))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         UUID workoutId = UUID.fromString(jsonMapper.readTree(response).get("id").asString());
 
         return feedRepository.findByWorkoutId(workoutId).orElseThrow().getId();

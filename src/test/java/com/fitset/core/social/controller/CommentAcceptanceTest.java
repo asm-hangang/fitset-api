@@ -57,16 +57,16 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(friend));
         userProfileRepository.save(UserProfileFixture.profile(blocked));
         UUID feedId = saveBenchFeed(me);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, friend, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, friend, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentRepository.save(new FeedComment(feedId, blocked, FeedFixture.COMMENT_CONTENT));
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
-        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", blocked)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", blocked).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
         // when & then
-        mockMvc.perform(get("/api/v1/feeds/{feedId}/comments", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+        mockMvc.perform(get("/api/v1/feeds/{feedId}/comments", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(commentId.toString()))
@@ -96,7 +96,9 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(owner));
         userProfileRepository.save(UserProfileFixture.profile(commenter));
         UUID feedId = saveBenchFeed(owner);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, commenter, FeedFixture.COMMENT_CONTENT))
+                .getId();
 
         // when & then
         mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
@@ -112,7 +114,9 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
     void deleteCommentByFeedOwner() throws Exception {
         UUID owner = UUID.randomUUID();
         UUID feedId = saveBenchFeed(owner);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT))
+                .getId();
 
         mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
@@ -128,7 +132,9 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(me));
         userProfileRepository.save(UserProfileFixture.profile(other));
         UUID feedId = saveBenchFeed(me);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, other, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, other, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), other));
 
         // when
@@ -150,7 +156,9 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID me = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         UUID feedId = saveBenchFeed(me);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
 
         // when
@@ -171,7 +179,9 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID me = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         UUID feedId = saveBenchFeed(me);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
 
         // when
@@ -193,7 +203,9 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID me = UUID.randomUUID();
         userProfileRepository.save(UserProfileFixture.profile(me));
         UUID feedId = saveBenchFeed(me);
-        UUID commentId = feedCommentRepository.save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT)).getId();
+        UUID commentId = feedCommentRepository
+                .save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT))
+                .getId();
         feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
 
         // when & then

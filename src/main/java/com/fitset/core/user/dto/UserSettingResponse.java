@@ -7,8 +7,7 @@ public record UserSettingResponse(
         boolean likeNotificationEnabled,
         boolean commentNotificationEnabled,
         boolean followNotificationEnabled,
-        int defaultRest
-) {
+        int defaultRest) {
 
     public static UserSettingResponse from(UserSetting userSetting) {
         return new UserSettingResponse(

@@ -9,6 +9,4 @@ public record UpdateAppConfigRequest(
         @Nullable String androidStoreUrl,
         @Nullable String iosStoreUrl,
         @NotBlank String updateMessage,
-        @NotBlank String consentVersion
-) {
-}
+        @NotBlank String consentVersion) {}

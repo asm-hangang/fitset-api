@@ -36,7 +36,8 @@ class AdminLoginLockIntegrationTest extends AcceptanceTestSupport {
         return mockMvc.perform(post("/api/v1/admin/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"loginId":"%s","password":"%s"}""".formatted(AdminAccountFixture.LOGIN_ID, password)));
+                        {"loginId":"%s","password":"%s"}"""
+                        .formatted(AdminAccountFixture.LOGIN_ID, password)));
     }
 
     @Test

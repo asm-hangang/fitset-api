@@ -38,15 +38,17 @@ public class FeedCardReader {
     public List<FeedCard> readAll(List<UUID> feedIds) {
         List<FeedCard> cachedCards = feedCardRedisRepository.findAllByFeedIdIn(feedIds);
         Set<UUID> cachedFeedIds = cachedCards.stream().map(FeedCard::feedId).collect(toUnmodifiableSet());
-        List<UUID> missingFeedIds = feedIds.stream().filter(feedId -> !cachedFeedIds.contains(feedId)).toList();
+        List<UUID> missingFeedIds = feedIds.stream()
+                .filter(feedId -> !cachedFeedIds.contains(feedId))
+                .toList();
         if (missingFeedIds.isEmpty()) {
             return cachedCards;
         }
         List<FeedCard> builtCards = buildFeedCards(missingFeedIds);
         feedCardRedisRepository.saveAllIfAbsent(builtCards);
 
-        Map<UUID, FeedCard> cardById = Stream.concat(cachedCards.stream(), builtCards.stream())
-                .collect(toMap(FeedCard::feedId, identity()));
+        Map<UUID, FeedCard> cardById =
+                Stream.concat(cachedCards.stream(), builtCards.stream()).collect(toMap(FeedCard::feedId, identity()));
 
         return feedIds.stream().map(cardById::get).filter(Objects::nonNull).toList();
     }
@@ -58,8 +60,8 @@ public class FeedCardReader {
     private List<FeedCard> buildFeedCards(List<UUID> feedIds) {
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
         List<UUID> workoutIds = feeds.stream().map(Feed::getWorkoutId).toList();
-        Map<UUID, Workout> workoutById = workoutRepository.findAllByIdIn(workoutIds).stream()
-                .collect(toMap(Workout::getId, identity()));
+        Map<UUID, Workout> workoutById =
+                workoutRepository.findAllByIdIn(workoutIds).stream().collect(toMap(Workout::getId, identity()));
 
         Set<UUID> exerciseIds = workoutById.values().stream()
                 .flatMap(workout -> workout.exerciseIds().stream())
@@ -68,7 +70,8 @@ public class FeedCardReader {
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return feeds.stream()
-                .map(feed -> FeedCard.of(feed, requireNonNull(workoutById.get(feed.getWorkoutId())), exerciseMuscles, muscles))
+                .map(feed -> FeedCard.of(
+                        feed, requireNonNull(workoutById.get(feed.getWorkoutId())), exerciseMuscles, muscles))
                 .toList();
     }
 }

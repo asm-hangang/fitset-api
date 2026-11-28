@@ -17,10 +17,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record NotificationListResponse(
-        List<NotificationResponse> items,
-        boolean hasNext
-) {
+public record NotificationListResponse(List<NotificationResponse> items, boolean hasNext) {
 
     public record NotificationResponse(
             UUID id,
@@ -32,18 +29,15 @@ public record NotificationListResponse(
             @Nullable UUID commentId,
             @Nullable String commentContent,
             boolean read,
-            Instant createdAt
-    ) {
-    }
+            Instant createdAt) {}
 
-    public record ActorResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl
-    ) {
+    public record ActorResponse(UUID userId, String nickname, String profileImageUrl) {
 
         public static ActorResponse from(UserProfile profile) {
-            return new ActorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
+            return new ActorResponse(
+                    profile.getUserId(),
+                    profile.getNickname().getValue(),
+                    profile.getProfileImageUrl().getValue());
         }
     }
 
@@ -51,8 +45,7 @@ public record NotificationListResponse(
             Slice<Notification> notifications,
             List<UserProfile> actors,
             List<FeedSummary> feeds,
-            List<FeedComment> comments
-    ) {
+            List<FeedComment> comments) {
         Map<UUID, UserProfile> actorByUserId = actors.stream().collect(toMap(UserProfile::getUserId, identity()));
         Map<UUID, FeedSummary> feedById = feeds.stream().collect(toMap(FeedSummary::feedId, identity()));
         Map<UUID, FeedComment> commentById = comments.stream().collect(toMap(FeedComment::getId, identity()));
@@ -69,11 +62,7 @@ public record NotificationListResponse(
     }
 
     private static NotificationResponse toNotification(
-            Notification notification,
-            UserProfile actor,
-            @Nullable FeedSummary feed,
-            @Nullable FeedComment comment
-    ) {
+            Notification notification, UserProfile actor, @Nullable FeedSummary feed, @Nullable FeedComment comment) {
         return new NotificationResponse(
                 notification.getId(),
                 notification.getType(),

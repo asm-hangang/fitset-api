@@ -4,10 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.UUID;
 
-public record UserVolume(
-        UUID userId,
-        BigDecimal volume
-) {
+public record UserVolume(UUID userId, BigDecimal volume) {
 
     private static final int SCALE = 2;
 

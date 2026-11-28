@@ -26,8 +26,8 @@ public class ModelUrlSigner {
     }
 
     private String sign(String bucket, String key) {
-        return presigner.presignGetObject(request -> request
-                        .signatureDuration(EXPIRATION)
+        return presigner
+                .presignGetObject(request -> request.signatureDuration(EXPIRATION)
                         .getObjectRequest(object -> object.bucket(bucket).key(key)))
                 .url()
                 .toString();

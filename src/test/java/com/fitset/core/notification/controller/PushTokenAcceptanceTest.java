@@ -85,9 +85,7 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isNoContent());
 
         // then
-        assertThat(pushTokens())
-                .extracting(PushToken::getUserId)
-                .containsExactly(me);
+        assertThat(pushTokens()).extracting(PushToken::getUserId).containsExactly(me);
     }
 
     @Test
@@ -132,8 +130,7 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
         UUID feedId = saveBenchFeed(owner);
 
         // when
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(actor)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(actor)))
                 .andExpect(status().isNoContent());
 
         // then
@@ -151,11 +148,11 @@ class PushTokenAcceptanceTest extends AcceptanceTestSupport {
         UUID feedId = saveBenchFeed(owner);
 
         // when
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(owner)))
                 .andExpect(status().isNoContent());
 
         // then
-        assertThat(events.stream(NotificationCreatedEvent.class).map(NotificationCreatedEvent::notification)).isEmpty();
+        assertThat(events.stream(NotificationCreatedEvent.class).map(NotificationCreatedEvent::notification))
+                .isEmpty();
     }
 }

@@ -44,15 +44,18 @@ class MlModelServiceTest {
                             "ios/002_SQUAT/v1.0/meta.json",
                             Instant.parse("2026-09-27T01:00:00Z"))));
 
-    private LatestModelsResponse getLatestModels(LatestModels models, String classifierVersion, List<String> phaseVersions) {
+    private LatestModelsResponse getLatestModels(
+            LatestModels models, String classifierVersion, List<String> phaseVersions) {
         given(modelManifestClient.getLatestModels(Platform.IOS)).willReturn(models);
 
-        return new MlModelService(modelManifestClient, signer).getLatestModels(Platform.IOS, classifierVersion, phaseVersions);
+        return new MlModelService(modelManifestClient, signer)
+                .getLatestModels(Platform.IOS, classifierVersion, phaseVersions);
     }
 
     @BeforeEach
     void setUp() {
-        given(signer.classifierUrl(anyString())).willAnswer(invocation -> "signed-classifier/" + invocation.getArgument(0));
+        given(signer.classifierUrl(anyString()))
+                .willAnswer(invocation -> "signed-classifier/" + invocation.getArgument(0));
         given(signer.phaseUrl(anyString())).willAnswer(invocation -> "signed-phase/" + invocation.getArgument(0));
     }
 
@@ -71,7 +74,8 @@ class MlModelServiceTest {
             assertThat(response.classifier().metaUrl()).isEqualTo("https://cdn.test/models/class-mapping.json");
             assertThat(response.phaseModels().getFirst().modelUrl())
                     .isEqualTo("signed-phase/ios/001_PUSHUP/v1.1/FitSetPhase.mlpackage.zip");
-            assertThat(response.phaseModels().getFirst().metaUrl()).isEqualTo("signed-phase/ios/001_PUSHUP/v1.1/meta.json");
+            assertThat(response.phaseModels().getFirst().metaUrl())
+                    .isEqualTo("signed-phase/ios/001_PUSHUP/v1.1/meta.json");
         }
 
         @Test
@@ -93,14 +97,23 @@ class MlModelServiceTest {
         @Test
         @DisplayName("분류 모델 버전이 같으면 true, 다르면 false 다")
         void trueWhenClassifierVersionSame() {
-            assertThat(getLatestModels(latestModels, "v1.3", List.of()).classifier().isUpToDate()).isTrue();
-            assertThat(getLatestModels(latestModels, "v1.4", List.of()).classifier().isUpToDate()).isFalse();
+            assertThat(getLatestModels(latestModels, "v1.3", List.of())
+                            .classifier()
+                            .isUpToDate())
+                    .isTrue();
+            assertThat(getLatestModels(latestModels, "v1.4", List.of())
+                            .classifier()
+                            .isUpToDate())
+                    .isFalse();
         }
 
         @Test
         @DisplayName("분류 모델 버전을 보내지 않으면 false 다")
         void falseWhenClassifierVersionMissing() {
-            assertThat(getLatestModels(latestModels, null, List.of()).classifier().isUpToDate()).isFalse();
+            assertThat(getLatestModels(latestModels, null, List.of())
+                            .classifier()
+                            .isUpToDate())
+                    .isFalse();
         }
 
         @Test
@@ -111,11 +124,10 @@ class MlModelServiceTest {
 
             // then
             assertThat(response.phaseModels())
-                    .extracting(LatestModelsResponse.PhaseModelResponse::exerciseClass,
+                    .extracting(
+                            LatestModelsResponse.PhaseModelResponse::exerciseClass,
                             LatestModelsResponse.PhaseModelResponse::isUpToDate)
-                    .containsExactly(
-                            tuple("PUSHUP", true),
-                            tuple("SQUAT", false));
+                    .containsExactly(tuple("PUSHUP", true), tuple("SQUAT", false));
         }
 
         @Test

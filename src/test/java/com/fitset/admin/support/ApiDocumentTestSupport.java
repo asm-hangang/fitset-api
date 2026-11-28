@@ -51,22 +51,31 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected AdminAuthService adminAuthService;
+
     @MockitoBean
     protected AdminAccessLogService adminAccessLogService;
+
     @MockitoBean
     protected AdminAppConfigService adminAppConfigService;
+
     @MockitoBean
     protected AdminAppMetricsService adminAppMetricsService;
+
     @MockitoBean
     protected AdminExerciseService adminExerciseService;
+
     @MockitoBean
     protected AdminReportService adminReportService;
+
     @MockitoBean
     protected AdminContentService adminContentService;
+
     @MockitoBean
     protected AdminDashboardService adminDashboardService;
+
     @MockitoBean
     protected AdminMetricsService adminMetricsService;
+
     @MockitoBean
     protected AdminUserService adminUserService;
 
@@ -85,7 +94,8 @@ public abstract class ApiDocumentTestSupport {
     }
 
     protected ResultHandler document(String identifier, ResourceSnippetParameters parameters) {
-        return MockMvcRestDocumentation.document(identifier,
+        return MockMvcRestDocumentation.document(
+                identifier,
                 preprocessRequest(prettyPrint()),
                 preprocessResponse(prettyPrint()),
                 ResourceDocumentation.resource(parameters));

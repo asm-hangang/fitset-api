@@ -61,8 +61,8 @@ public class WorkoutDetailService {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
         Feed feed = visibleFeedOf(workout, loginUserId);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
-        List<UUID> personalRecordIds = workoutExerciseSetRepository
-                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
+        List<UUID> personalRecordIds = workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(
+                workout.getUserId(), workout.exerciseIds());
 
         return WorkoutDetailResponse.of(
                 workout,
@@ -80,8 +80,8 @@ public class WorkoutDetailService {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
         Feed feed = visibleFeedOf(workout, loginUserId);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
-        List<UUID> personalRecordIds = workoutExerciseSetRepository
-                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
+        List<UUID> personalRecordIds = workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(
+                workout.getUserId(), workout.exerciseIds());
 
         return WorkoutDetailV2Response.of(
                 workout,
@@ -108,7 +108,8 @@ public class WorkoutDetailService {
 
     private @Nullable BigDecimal bodyWeightOf(Workout workout) {
         return bodyWeightHistoryRepository
-                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(workout.getUserId(), workout.getStartedAt())
+                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
+                        workout.getUserId(), workout.getStartedAt())
                 .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(workout.getUserId()))
                 .map(BodyWeightHistory::getWeight)
                 .orElse(null);
@@ -125,7 +126,8 @@ public class WorkoutDetailService {
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(
                 feed.getId(), unreachableUserIds);
-        Set<UUID> participantIds = Stream.concat(Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
+        Set<UUID> participantIds = Stream.concat(
+                        Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
                 .collect(toUnmodifiableSet());
         List<UserProfile> participants = userProfileRepository.findAllByUserIdIn(participantIds);
         ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds());
@@ -135,7 +137,16 @@ public class WorkoutDetailService {
         CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feed.getId());
         List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feed.getId(), loginUserId);
 
-        return WorkoutDetailResponse.FeedResponse.of(feed, workout, exerciseMuscles, muscles, comments, participants,
-                likeCount, likedByMe, commentLikeCounts, likedCommentIds);
+        return WorkoutDetailResponse.FeedResponse.of(
+                feed,
+                workout,
+                exerciseMuscles,
+                muscles,
+                comments,
+                participants,
+                likeCount,
+                likedByMe,
+                commentLikeCounts,
+                likedCommentIds);
     }
 }

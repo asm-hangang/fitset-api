@@ -59,19 +59,44 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("계정 서비스")
 class AccountServiceTest {
 
-    @Mock OAuthTokenVerifiers oauthTokenVerifiers;
-    @Mock AppleTokenClient appleTokenClient;
-    @Mock UserRepository userRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock UserConsentRepository userConsentRepository;
-    @Mock AppleTokenRepository appleTokenRepository;
-    @Mock TokenIssuer tokenIssuer;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) AppConfigRepository appConfigRepository;
-    @Mock RefreshTokenRepository refreshTokenRepository;
-    @Mock KakaoUnlinkClient kakaoUnlinkClient;
-    @Mock ApplicationEventPublisher eventPublisher;
-    @Spy SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-    @InjectMocks AccountService accountService;
+    @Mock
+    OAuthTokenVerifiers oauthTokenVerifiers;
+
+    @Mock
+    AppleTokenClient appleTokenClient;
+
+    @Mock
+    UserRepository userRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    UserConsentRepository userConsentRepository;
+
+    @Mock
+    AppleTokenRepository appleTokenRepository;
+
+    @Mock
+    TokenIssuer tokenIssuer;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    AppConfigRepository appConfigRepository;
+
+    @Mock
+    RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    KakaoUnlinkClient kakaoUnlinkClient;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @Spy
+    SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+
+    @InjectMocks
+    AccountService accountService;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -143,7 +168,8 @@ class AccountServiceTest {
         void registersRecordsConsentAndMarksNew() {
             unknownUser();
 
-            LoginResponse response = accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+            LoginResponse response =
+                    accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
 
             assertThat(response.isNewUser()).isTrue();
             assertThat(response.user().id()).isEqualTo(userId);
@@ -151,7 +177,8 @@ class AccountServiceTest {
             assertThat(response.accessToken()).isEqualTo("access-jwt");
             assertThat(response.refreshToken()).isEqualTo("refresh-opaque");
             assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
-            assertThat(savedConsents()).extracting(UserConsent::getUserId, UserConsent::getType, UserConsent::isAgreed)
+            assertThat(savedConsents())
+                    .extracting(UserConsent::getUserId, UserConsent::getType, UserConsent::isAgreed)
                     .containsExactly(
                             tuple(userId, ConsentType.AGE_OVER_14, true),
                             tuple(userId, ConsentType.TERMS, true),
@@ -256,7 +283,8 @@ class AccountServiceTest {
             registeredUser();
             given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
 
-            assertThat(accountService.login(kakaoLoginRequest()).consentRequired()).isTrue();
+            assertThat(accountService.login(kakaoLoginRequest()).consentRequired())
+                    .isTrue();
         }
 
         @Test
@@ -267,7 +295,8 @@ class AccountServiceTest {
                     .willReturn(new UserConsents(
                             List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION))));
 
-            assertThat(accountService.login(kakaoLoginRequest()).consentRequired()).isFalse();
+            assertThat(accountService.login(kakaoLoginRequest()).consentRequired())
+                    .isFalse();
         }
     }
 
@@ -390,7 +419,8 @@ class AccountServiceTest {
         void revokesAndDeletesAppleToken() {
             given(userRepository.findById(userId))
                     .willReturn(Optional.of(new SocialUser(AuthProvider.APPLE, "apple-123", "user@example.com")));
-            given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(new AppleToken(userId, "apple-refresh")));
+            given(appleTokenRepository.findByUserId(userId))
+                    .willReturn(Optional.of(new AppleToken(userId, "apple-refresh")));
 
             accountService.withdraw(userId);
 

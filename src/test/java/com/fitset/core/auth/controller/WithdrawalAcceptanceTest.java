@@ -54,12 +54,15 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
         userProfileRepository.save(UserProfileFixture.profile(third, "이웃"));
         Exercise bench = saveBenchPress();
         MuscleCategory chest = em.createQuery("select m from MuscleCategory m", MuscleCategory.class)
-                .getResultList().getFirst();
+                .getResultList()
+                .getFirst();
 
         userSettingRepository.save(UserSetting.defaultOf(me));
-        refreshTokenRepository.save(new RefreshToken(me, "refresh-" + me, Instant.now().plus(30, ChronoUnit.DAYS)));
+        refreshTokenRepository.save(
+                new RefreshToken(me, "refresh-" + me, Instant.now().plus(30, ChronoUnit.DAYS)));
         userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.allAgreed()));
-        bodyWeightHistoryRepository.save(BodyWeightHistoryFixture.bodyWeightHistory(me, "70.0", "2026-09-01T00:00:00Z"));
+        bodyWeightHistoryRepository.save(
+                BodyWeightHistoryFixture.bodyWeightHistory(me, "70.0", "2026-09-01T00:00:00Z"));
         userAvoidedMuscleRepository.save(new UserAvoidedMuscle(me, chest.getId()));
         pushTokenRepository.save(new PushToken(me, "fcm-token-me"));
         routineRepository.save(RoutineFixture.chestTemplateEntity(me, bench.getId()));
@@ -85,53 +88,72 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("탈퇴하면 204 이고 나와 내가 남긴 것이 모두 지워진다")
     void withdraw() throws Exception {
         // when
-        mockMvc.perform(delete("/api/v1/users/me")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
         em.flush();
         em.clear();
         assertThat(em.find(SocialUser.class, me)).isNull();
-        assertThat(countInvolvingMe("select count(p) from UserProfile p where p.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(s) from UserSetting s where s.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(t) from RefreshToken t where t.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(c) from UserConsent c where c.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(t) from PushToken t where t.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(h) from BodyWeightHistory h where h.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(a) from UserAvoidedMuscle a where a.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(t) from Routine t where t.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(h) from WorkoutHeartRate h where h.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(f) from Feed f where f.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(c) from FeedComment c where c.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(l) from FeedLike l where l.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(l) from FeedCommentLike l where l.userId = :userId")).isZero();
+        assertThat(countInvolvingMe("select count(p) from UserProfile p where p.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(s) from UserSetting s where s.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(t) from RefreshToken t where t.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(c) from UserConsent c where c.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(t) from PushToken t where t.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(h) from BodyWeightHistory h where h.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(a) from UserAvoidedMuscle a where a.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(t) from Routine t where t.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(h) from WorkoutHeartRate h where h.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(f) from Feed f where f.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(c) from FeedComment c where c.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(l) from FeedLike l where l.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(l) from FeedCommentLike l where l.userId = :userId"))
+                .isZero();
         assertThat(countInvolvingMe(
-                "select count(f) from Follow f where f.followerId = :userId or f.followeeId = :userId")).isZero();
+                        "select count(f) from Follow f where f.followerId = :userId or f.followeeId = :userId"))
+                .isZero();
         assertThat(countInvolvingMe(
-                "select count(n) from Notification n where n.recipientId = :userId or n.actorId = :userId")).isZero();
+                        "select count(n) from Notification n where n.recipientId = :userId or n.actorId = :userId"))
+                .isZero();
         assertThat(countInvolvingMe(
-                "select count(b) from Block b where b.blockerId = :userId or b.blockedId = :userId")).isZero();
+                        "select count(b) from Block b where b.blockerId = :userId or b.blockedId = :userId"))
+                .isZero();
     }
 
     @Test
     @DisplayName("내 피드에 달린 남의 댓글·좋아요와 그 알림도 지워지고 남의 피드는 남는다")
     void withdrawRemovesReactionsOnMyFeedAndKeepsOthersFeed() throws Exception {
         // when
-        mockMvc.perform(delete("/api/v1/users/me")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
         em.flush();
         em.clear();
-        assertThat(em.createQuery("select count(c) from FeedComment c", Long.class).getSingleResult())
+        assertThat(em.createQuery("select count(c) from FeedComment c", Long.class)
+                        .getSingleResult())
                 .isOne();
-        assertThat(em.createQuery("select count(l) from FeedLike l", Long.class).getSingleResult()).isZero();
-        assertThat(em.createQuery("select count(l) from FeedCommentLike l", Long.class).getSingleResult())
+        assertThat(em.createQuery("select count(l) from FeedLike l", Long.class).getSingleResult())
                 .isZero();
-        assertThat(em.createQuery("select count(n) from Notification n", Long.class).getSingleResult())
+        assertThat(em.createQuery("select count(l) from FeedCommentLike l", Long.class)
+                        .getSingleResult())
+                .isZero();
+        assertThat(em.createQuery("select count(n) from Notification n", Long.class)
+                        .getSingleResult())
                 .isZero();
         assertThat(em.createQuery("select f.id from Feed f", UUID.class).getResultList())
                 .containsExactly(otherFeedId);
@@ -146,8 +168,7 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
         String providerUserId = em.find(SocialUser.class, me).getProviderUserId();
 
         // when
-        mockMvc.perform(delete("/api/v1/users/me")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
@@ -158,11 +179,11 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("구글 사용자가 탈퇴하면 카카오 연결 끊기를 부르지 않는다")
     void withdrawGoogleUserSkipsKakaoUnlink() throws Exception {
         // given
-        SocialUser googleUser = userRepository.save(new SocialUser(AuthProvider.GOOGLE, "google-sub", "google@fitset.app"));
+        SocialUser googleUser =
+                userRepository.save(new SocialUser(AuthProvider.GOOGLE, "google-sub", "google@fitset.app"));
 
         // when
-        mockMvc.perform(delete("/api/v1/users/me")
-                        .header("Authorization", bearer(googleUser.getId())))
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", bearer(googleUser.getId())))
                 .andExpect(status().isNoContent());
 
         // then
@@ -173,28 +194,39 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
     @DisplayName("지운 운동 기록과 루틴도 탈퇴하면 모두 지워진다")
     void withdrawRemovesDeletedWorkoutsAndRoutines() throws Exception {
         // given
-        Exercise bench = em.createQuery("select e from Exercise e", Exercise.class).getResultList().getFirst();
-        workoutRepository.getByIdAndDeletedAtIsNull(workoutRepository.save(WorkoutFixture.benchWorkoutEntity(me, null, bench.getId())).getId()).delete();
-        routineRepository.getByIdAndDeletedAtIsNull(routineRepository.save(RoutineFixture.chestTemplateEntity(me, bench.getId())).getId()).delete();
+        Exercise bench = em.createQuery("select e from Exercise e", Exercise.class)
+                .getResultList()
+                .getFirst();
+        workoutRepository
+                .getByIdAndDeletedAtIsNull(workoutRepository
+                        .save(WorkoutFixture.benchWorkoutEntity(me, null, bench.getId()))
+                        .getId())
+                .delete();
+        routineRepository
+                .getByIdAndDeletedAtIsNull(routineRepository
+                        .save(RoutineFixture.chestTemplateEntity(me, bench.getId()))
+                        .getId())
+                .delete();
 
         // when
-        mockMvc.perform(delete("/api/v1/users/me")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", bearer(me)))
                 .andExpect(status().isNoContent());
 
         // then
         em.flush();
         em.clear();
-        assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(t) from Routine t where t.userId = :userId")).isZero();
-        assertThat(countInvolvingMe("select count(s) from WorkoutExerciseSet s where s.userId = :userId")).isZero();
+        assertThat(countInvolvingMe("select count(w) from Workout w where w.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(t) from Routine t where t.userId = :userId"))
+                .isZero();
+        assertThat(countInvolvingMe("select count(s) from WorkoutExerciseSet s where s.userId = :userId"))
+                .isZero();
     }
 
     @Test
     @DisplayName("토큰이 없으면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithoutToken() throws Exception {
-        mockMvc.perform(delete("/api/v1/users/me"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/v1/users/me")).andExpect(status().isUnauthorized());
     }
 
     private long countInvolvingMe(String jpql) {
@@ -202,8 +234,7 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
     }
 
     private void like(UUID userId, UUID feedId) throws Exception {
-        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId)
-                        .header("Authorization", bearer(userId)))
+        mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header("Authorization", bearer(userId)))
                 .andExpect(status().is2xxSuccessful());
     }
 
@@ -213,7 +244,9 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"멋져요\"}"))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         return UUID.fromString(JsonPath.read(response, "$.commentId"));
     }

@@ -47,7 +47,9 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
 
     private UUID saveWorkout(UUID userId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900))).getId();
+        return workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId(), start, start.plusSeconds(3900)))
+                .getId();
     }
 
     private void saveBodyweightWorkout(UUID userId, String startedAt) {
@@ -71,7 +73,9 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveBodyweightWorkout(LATER_ID, "2026-07-02T09:00:00Z");
 
             assertThat(findPage(RankingAudience.everyone(), 0, 20).getContent())
-                    .containsExactly(new UserDuration(LATER_ID, ONE_WORKOUT_SECONDS * 2), new UserDuration(EARLIER_ID, ONE_WORKOUT_SECONDS));
+                    .containsExactly(
+                            new UserDuration(LATER_ID, ONE_WORKOUT_SECONDS * 2),
+                            new UserDuration(EARLIER_ID, ONE_WORKOUT_SECONDS));
         }
 
         @Test
@@ -90,7 +94,9 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
         void excludesOutOfWindowAndDeleted() {
             saveWorkout(EARLIER_ID, "2026-07-05T15:00:00Z");
             saveWorkout(EARLIER_ID, "2026-06-28T14:59:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(saveWorkout(LATER_ID, "2026-06-30T09:00:00Z")).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(saveWorkout(LATER_ID, "2026-06-30T09:00:00Z"))
+                    .delete();
 
             assertThat(findPage(RankingAudience.everyone(), 0, 20).getContent()).isEmpty();
         }
@@ -122,8 +128,11 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             RankingAudience audience = RankingAudience.followingOf(LATER_ID, List.of());
 
-            assertThat(findPage(audience, 0, 20).getContent()).extracting(UserDuration::userId).containsExactly(LATER_ID);
-            assertThat(workoutDurationRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience)).isEqualTo(1);
+            assertThat(findPage(audience, 0, 20).getContent())
+                    .extracting(UserDuration::userId)
+                    .containsExactly(LATER_ID);
+            assertThat(workoutDurationRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience))
+                    .isEqualTo(1);
         }
     }
 
@@ -139,7 +148,8 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
 
             assertThat(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(EARLIER_ID, JULY_FIRST_WEEK))
                     .isEqualTo(ONE_WORKOUT_SECONDS * 2L);
-            assertThat(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(LATER_ID, JULY_FIRST_WEEK)).isNull();
+            assertThat(workoutDurationRankingQueryDslRepository.findDurationOwnedBy(LATER_ID, JULY_FIRST_WEEK))
+                    .isNull();
         }
 
         @Test
@@ -151,9 +161,11 @@ class WorkoutDurationRankingQueryDslRepositoryTest extends RepositoryTestSupport
             saveWorkout(longer, "2026-06-30T09:00:00Z");
             saveWorkout(longer, "2026-07-01T09:00:00Z");
 
-            assertThat(workoutDurationRankingQueryDslRepository.countAhead(LATER_ID, ONE_WORKOUT_SECONDS, JULY_FIRST_WEEK, RankingAudience.everyone()))
+            assertThat(workoutDurationRankingQueryDslRepository.countAhead(
+                            LATER_ID, ONE_WORKOUT_SECONDS, JULY_FIRST_WEEK, RankingAudience.everyone()))
                     .isEqualTo(2);
-            assertThat(workoutDurationRankingQueryDslRepository.countAhead(longer, ONE_WORKOUT_SECONDS * 2L, JULY_FIRST_WEEK, RankingAudience.everyone()))
+            assertThat(workoutDurationRankingQueryDslRepository.countAhead(
+                            longer, ONE_WORKOUT_SECONDS * 2L, JULY_FIRST_WEEK, RankingAudience.everyone()))
                     .isZero();
         }
     }

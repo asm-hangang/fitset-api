@@ -24,7 +24,9 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
     private List<Notification> myNotifications() {
         em.flush();
         em.clear();
-        return notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(me, PageRequest.of(0, 20)).getContent();
+        return notificationRepository
+                .findAllByRecipientIdOrderByCreatedAtDescIdDesc(me, PageRequest.of(0, 20))
+                .getContent();
     }
 
     @Nested
@@ -34,8 +36,12 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("남이 받은 알림은 빠진다")
         void excludesOthersNotifications() {
-            UUID older = notificationRepository.save(Notification.follow(new Follow(other, me))).getId();
-            UUID newer = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), me))).getId();
+            UUID older = notificationRepository
+                    .save(Notification.follow(new Follow(other, me)))
+                    .getId();
+            UUID newer = notificationRepository
+                    .save(Notification.follow(new Follow(UUID.randomUUID(), me)))
+                    .getId();
             notificationRepository.save(Notification.follow(new Follow(me, other)));
 
             assertThat(myNotifications()).extracting(Notification::getId).containsExactly(newer, older);
@@ -51,20 +57,24 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
         void keepsAlreadyReadAndOthers() {
             Instant first = Instant.parse("2026-10-01T00:00:00Z");
             Instant second = Instant.parse("2026-10-02T00:00:00Z");
-            UUID readBefore = notificationRepository.save(Notification.follow(new Follow(other, me))).getId();
+            UUID readBefore = notificationRepository
+                    .save(Notification.follow(new Follow(other, me)))
+                    .getId();
             notificationRepository.readAllByRecipientId(me, first);
-            UUID unread = notificationRepository.save(Notification.follow(new Follow(UUID.randomUUID(), me))).getId();
+            UUID unread = notificationRepository
+                    .save(Notification.follow(new Follow(UUID.randomUUID(), me)))
+                    .getId();
             notificationRepository.save(Notification.follow(new Follow(me, other)));
 
             notificationRepository.readAllByRecipientId(me, second);
 
             assertThat(myNotifications())
                     .extracting(Notification::getId, Notification::getReadAt)
-                    .containsExactly(
-                            tuple(unread, second),
-                            tuple(readBefore, first));
-            assertThat(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(other, PageRequest.of(0, 20)))
-                    .allSatisfy(notification -> assertThat(notification.isRead()).isFalse());
+                    .containsExactly(tuple(unread, second), tuple(readBefore, first));
+            assertThat(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
+                            other, PageRequest.of(0, 20)))
+                    .allSatisfy(
+                            notification -> assertThat(notification.isRead()).isFalse());
         }
     }
 
@@ -81,13 +91,16 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
             notificationRepository.save(Notification.follow(new Follow(other, me)));
             notificationRepository.save(Notification.follow(new Follow(me, other)));
             notificationRepository.save(Notification.feedLike(feedRepository.getById(myFeed), stranger));
-            UUID kept = notificationRepository.save(Notification.follow(new Follow(stranger, other))).getId();
+            UUID kept = notificationRepository
+                    .save(Notification.follow(new Follow(stranger, other)))
+                    .getId();
 
             notificationRepository.deleteAllInvolvingUser(me);
             em.flush();
             em.clear();
 
-            assertThat(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(other, PageRequest.of(0, 20)))
+            assertThat(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
+                            other, PageRequest.of(0, 20)))
                     .extracting(Notification::getId)
                     .containsExactly(kept);
             assertThat(myNotifications()).isEmpty();

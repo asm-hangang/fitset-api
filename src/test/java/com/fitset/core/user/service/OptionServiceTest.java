@@ -37,10 +37,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("옵션 서비스")
 class OptionServiceTest {
 
-    @Mock UserAvoidedMuscleRepository userAvoidedMuscleRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) MuscleCategoryRepository muscleCategoryRepository;
-    @Mock UserSettingRepository userSettingRepository;
-    @InjectMocks OptionService optionService;
+    @Mock
+    UserAvoidedMuscleRepository userAvoidedMuscleRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock
+    UserSettingRepository userSettingRepository;
+
+    @InjectMocks
+    OptionService optionService;
 
     private final UUID loginUserId = UUID.randomUUID();
     private final UUID chestId = UUID.randomUUID();
@@ -65,18 +72,24 @@ class OptionServiceTest {
         @DisplayName("등록한 근육의 id 와 이름이 붙는다")
         void attachesMuscleIdAndName() {
             // given
-            given(userAvoidedMuscleRepository.findAllByUserId(loginUserId)).willReturn(List.of(
-                    new UserAvoidedMuscle(loginUserId, chestId), new UserAvoidedMuscle(loginUserId, tricepsId)));
-            given(muscleCategoryRepository.findAllByIdIn(List.of(chestId, tricepsId))).willReturn(List.of(
-                    MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId)));
+            given(userAvoidedMuscleRepository.findAllByUserId(loginUserId))
+                    .willReturn(List.of(
+                            new UserAvoidedMuscle(loginUserId, chestId),
+                            new UserAvoidedMuscle(loginUserId, tricepsId)));
+            given(muscleCategoryRepository.findAllByIdIn(List.of(chestId, tricepsId)))
+                    .willReturn(List.of(
+                            MuscleCategoryFixture.chestEntity(chestId),
+                            MuscleCategoryFixture.tricepsEntity(tricepsId)));
 
             // when
             AvoidedMuscleListResponse response = optionService.getAvoidedMuscles(loginUserId);
 
             // then
-            assertThat(response.items()).extracting(AvoidedMuscleListResponse.MuscleResponse::muscleId)
+            assertThat(response.items())
+                    .extracting(AvoidedMuscleListResponse.MuscleResponse::muscleId)
                     .containsExactly(chestId, tricepsId);
-            assertThat(response.items()).extracting(AvoidedMuscleListResponse.MuscleResponse::name)
+            assertThat(response.items())
+                    .extracting(AvoidedMuscleListResponse.MuscleResponse::name)
                     .containsExactly("가슴", "삼두");
         }
     }
@@ -96,10 +109,11 @@ class OptionServiceTest {
         @Test
         @DisplayName("존재하지 않는 근육이 섞여 있으면 MUSCLE_NOT_FOUND 예외가 발생하고 기존 목록을 건드리지 않는다")
         void muscleNotFoundAndUnchanged() {
-            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(1L);
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
+                    .willReturn(1L);
 
             assertThatThrownBy(() -> optionService.updateAvoidedMuscles(
-                    loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId))))
+                            loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.MUSCLE_NOT_FOUND);
@@ -110,14 +124,19 @@ class OptionServiceTest {
         @Test
         @DisplayName("전부 존재하면 기존 목록을 지우고 새 목록을 저장한다")
         void replacesWhenAllExist() {
-            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId))).willReturn(2L);
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
+                    .willReturn(2L);
 
-            optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId)));
+            optionService.updateAvoidedMuscles(
+                    loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId)));
 
             verify(userAvoidedMuscleRepository).deleteAllByUserId(loginUserId);
-            assertThat(savedAvoidedMuscles()).extracting(UserAvoidedMuscle::getMuscleId)
+            assertThat(savedAvoidedMuscles())
+                    .extracting(UserAvoidedMuscle::getMuscleId)
                     .containsExactlyInAnyOrder(chestId, tricepsId);
-            assertThat(savedAvoidedMuscles()).extracting(UserAvoidedMuscle::getUserId).containsOnly(loginUserId);
+            assertThat(savedAvoidedMuscles())
+                    .extracting(UserAvoidedMuscle::getUserId)
+                    .containsOnly(loginUserId);
         }
 
         @Test
@@ -127,7 +146,9 @@ class OptionServiceTest {
 
             optionService.updateAvoidedMuscles(loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, chestId)));
 
-            assertThat(savedAvoidedMuscles()).extracting(UserAvoidedMuscle::getMuscleId).containsExactly(chestId);
+            assertThat(savedAvoidedMuscles())
+                    .extracting(UserAvoidedMuscle::getMuscleId)
+                    .containsExactly(chestId);
         }
 
         @Test
@@ -231,7 +252,8 @@ class OptionServiceTest {
         @Test
         @DisplayName("기본 휴식 시간이 범위를 벗어나면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenRestOutOfRange() {
-            given(userSettingRepository.findByUserId(loginUserId)).willReturn(Optional.of(UserSetting.defaultOf(loginUserId)));
+            given(userSettingRepository.findByUserId(loginUserId))
+                    .willReturn(Optional.of(UserSetting.defaultOf(loginUserId)));
 
             assertThatThrownBy(() -> optionService.updateSetting(loginUserId, requestOf(601)))
                     .isInstanceOf(FitsetErrorResponseException.class)

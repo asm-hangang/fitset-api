@@ -18,9 +18,11 @@ import org.springframework.http.MediaType;
 @DisplayName("동의 관련 기능")
 class ConsentAcceptanceTest extends AcceptanceTestSupport {
 
-    private static final String ALL_AGREED = """
+    private static final String ALL_AGREED =
+            """
             {"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":true}""";
-    private static final String ANALYTICS_OFF = """
+    private static final String ANALYTICS_OFF =
+            """
             {"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true,"analytics":false}""";
 
     private UUID me;
@@ -33,8 +35,7 @@ class ConsentAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("동의 기록이 없으면 모두 거짓이고 재동의가 필요하다")
     void getConsentsWhenEmpty() throws Exception {
-        mockMvc.perform(get("/api/v1/users/me/consents")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/consents").header("Authorization", bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value("2026-10-23"))
                 .andExpect(jsonPath("$.consentRequired").value(true))
@@ -51,8 +52,7 @@ class ConsentAcceptanceTest extends AcceptanceTestSupport {
         userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.requiredOnly()));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/me/consents")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/consents").header("Authorization", bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.consentRequired").value(false))
                 .andExpect(jsonPath("$.ageOver14").value(true))
@@ -68,8 +68,7 @@ class ConsentAcceptanceTest extends AcceptanceTestSupport {
         userConsentRepository.saveAll(ConsentFixture.consents(me, ConsentFixture.allAgreed("2026-01-01")));
 
         // when & then
-        mockMvc.perform(get("/api/v1/users/me/consents")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/consents").header("Authorization", bearer(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.consentRequired").value(true))
                 .andExpect(jsonPath("$.terms").value(true));
@@ -78,8 +77,7 @@ class ConsentAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("토큰이 없으면 401 UNAUTHORIZED 를 응답한다")
     void unauthorizedWithoutToken() throws Exception {
-        mockMvc.perform(get("/api/v1/users/me/consents"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/users/me/consents")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -97,8 +95,7 @@ class ConsentAcceptanceTest extends AcceptanceTestSupport {
 
         // then
         assertThat(consentCount()).isEqualTo(5);
-        mockMvc.perform(get("/api/v1/users/me/consents")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/consents").header("Authorization", bearer(me)))
                 .andExpect(jsonPath("$.analytics").value(false))
                 .andExpect(jsonPath("$.terms").value(true));
     }
@@ -118,18 +115,19 @@ class ConsentAcceptanceTest extends AcceptanceTestSupport {
 
         // then
         assertThat(consentCount()).isEqualTo(8);
-        mockMvc.perform(get("/api/v1/users/me/consents")
-                        .header("Authorization", bearer(me)))
+        mockMvc.perform(get("/api/v1/users/me/consents").header("Authorization", bearer(me)))
                 .andExpect(jsonPath("$.consentRequired").value(false));
     }
 
     @Test
     @DisplayName("항목이 빠지면 400 INVALID_REQUEST 를 응답한다")
     void updateConsentsWithMissingItem() throws Exception {
-        mockMvc.perform(put("/api/v1/users/me/consents")
-                        .header("Authorization", bearer(me))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(
+                        put("/api/v1/users/me/consents")
+                                .header("Authorization", bearer(me))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                                 {"version":"2026-10-23","ageOver14":true,"terms":true,"sensitiveHealth":true}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));

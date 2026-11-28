@@ -49,10 +49,10 @@ public class WorkoutService {
             @Nullable YearMonth yearMonth,
             @Nullable UUID routineId,
             @Nullable Instant updatedSince,
-            PageQuery pageQuery
-    ) {
+            PageQuery pageQuery) {
         WorkoutMonth month = yearMonth == null ? null : WorkoutMonth.of(yearMonth);
-        Slice<Workout> workouts = workoutQueryDslRepository.findPage(loginUserId, month, routineId, updatedSince, pageQuery);
+        Slice<Workout> workouts =
+                workoutQueryDslRepository.findPage(loginUserId, month, routineId, updatedSince, pageQuery);
 
         List<UUID> linkedRoutineIds = workouts.getContent().stream()
                 .map(Workout::getRoutineId)
@@ -65,7 +65,9 @@ public class WorkoutService {
 
     @Transactional
     public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
-        Workout created = workoutRepository.findByUserIdAndClientId(loginUserId, request.clientId()).orElse(null);
+        Workout created = workoutRepository
+                .findByUserIdAndClientId(loginUserId, request.clientId())
+                .orElse(null);
         if (created != null) {
             created.verifyNotDeleted();
             return CreateWorkoutResponse.from(created);

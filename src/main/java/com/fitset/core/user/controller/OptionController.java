@@ -31,9 +31,7 @@ public class OptionController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/avoided-muscles")
     public void updateAvoidedMuscles(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody UpdateAvoidedMusclesRequest request
-    ) {
+            @LoginUser UUID loginUserId, @Valid @RequestBody UpdateAvoidedMusclesRequest request) {
         optionService.updateAvoidedMuscles(loginUserId, request);
     }
 
@@ -45,10 +43,7 @@ public class OptionController {
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/settings")
-    public void updateSetting(
-            @LoginUser UUID loginUserId,
-            @Valid @RequestBody UpdateUserSettingRequest request
-    ) {
+    public void updateSetting(@LoginUser UUID loginUserId, @Valid @RequestBody UpdateUserSettingRequest request) {
         optionService.updateSetting(loginUserId, request);
     }
 }

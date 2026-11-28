@@ -1,6 +1,5 @@
 package com.fitset.global.error;
 
-
 public class FitsetClientErrorException extends FitsetErrorResponseException {
 
     public FitsetClientErrorException(ClientErrorCode errorCode) {

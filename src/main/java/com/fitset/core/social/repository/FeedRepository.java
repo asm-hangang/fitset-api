@@ -20,7 +20,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface FeedRepository extends JpaRepository<Feed, UUID> {
 
-    @Query("""
+    @Query(
+            """
             select f.id from Feed f
             where f.userId in :authorIds
               and (f.userId = :userId or f.sharing.visibility in :visibilities)
@@ -29,10 +30,10 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
             @Param("userId") UUID userId,
             @Param("authorIds") Collection<UUID> authorIds,
             @Param("visibilities") Collection<FeedVisibility> visibilities,
-            Pageable pageable
-    );
+            Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.social.domain.TimelineEntry(f.id, f.createdAt) from Feed f
             where f.userId in :authorIds
               and (f.userId = :userId or f.sharing.visibility in :visibilities)
@@ -41,28 +42,27 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
             @Param("userId") UUID userId,
             @Param("authorIds") Collection<UUID> authorIds,
             @Param("visibilities") Collection<FeedVisibility> visibilities,
-            Pageable pageable
-    );
+            Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
             select f.id from Feed f
             where f.userId = :userId and f.sharing.visibility in :visibilities
             order by f.createdAt desc, f.id desc""")
     Slice<UUID> findIdPageByUserId(
             @Param("userId") UUID userId,
             @Param("visibilities") Collection<FeedVisibility> visibilities,
-            Pageable pageable
-    );
+            Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
             select f from Feed f
             where :userId is null or f.userId = :userId
             order by f.createdAt desc, f.id desc""")
     Slice<Feed> findLatestPage(@Param("userId") @Nullable UUID userId, Pageable pageable);
 
     default Feed getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
     }
 
     List<Feed> findAllByIdIn(Collection<UUID> ids);
@@ -77,7 +77,8 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
 
     Optional<Feed> findByWorkoutId(UUID workoutId);
 
-    @Query("""
+    @Query(
+            """
             select new com.fitset.core.social.domain.FeedReactionCount(f.id, f.likeCount, f.commentCount)
             from Feed f
             where f.id in :ids""")
@@ -86,10 +87,7 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
     @Modifying
     @Query("update Feed f set f.likeCount = :likeCount, f.commentCount = :commentCount where f.id = :id")
     void updateReactionCounts(
-            @Param("id") UUID id,
-            @Param("likeCount") long likeCount,
-            @Param("commentCount") long commentCount
-    );
+            @Param("id") UUID id, @Param("likeCount") long likeCount, @Param("commentCount") long commentCount);
 
     @Query("select f.id from Feed f where f.likeCount <> 0 or f.commentCount <> 0")
     List<UUID> findIdsWithReactionCounts();

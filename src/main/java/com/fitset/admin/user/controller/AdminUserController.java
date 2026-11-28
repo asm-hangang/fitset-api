@@ -25,8 +25,7 @@ public class AdminUserController {
     public UserListResponse getUsers(
             @RequestParam @Nullable String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return adminUserService.getUsers(keyword, PageQuery.of(page, limit));
     }
 

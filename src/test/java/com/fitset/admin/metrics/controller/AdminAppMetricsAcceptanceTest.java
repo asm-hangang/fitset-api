@@ -25,8 +25,7 @@ class AdminAppMetricsAcceptanceTest extends AcceptanceTestSupport {
     @Test
     @DisplayName("BigQuery 인증 정보가 없으면 500 ANALYTICS_UNAVAILABLE 을 응답한다")
     void unavailableWithoutCredentials() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/metrics/app")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/metrics/app").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("ANALYTICS_UNAVAILABLE"));
     }

@@ -5,25 +5,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public record UserListResponse(
-        List<UserResponse> items,
-        boolean hasNext
-) {
+public record UserListResponse(List<UserResponse> items, boolean hasNext) {
 
     public record UserResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl,
-            long followerCount,
-            boolean followedByMe
-    ) {
-    }
+            UUID userId, String nickname, String profileImageUrl, long followerCount, boolean followedByMe) {}
 
-    public static UserListResponse of(
-            List<UserProfile> profiles,
-            List<UUID> followedUserIds,
-            boolean hasNext
-    ) {
+    public static UserListResponse of(List<UserProfile> profiles, List<UUID> followedUserIds, boolean hasNext) {
         Set<UUID> followedUserIdSet = Set.copyOf(followedUserIds);
 
         return new UserListResponse(

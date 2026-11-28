@@ -12,33 +12,22 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import org.springframework.data.domain.Slice;
 
-public record WorkoutDurationRankingResponse(
-        List<UserResponse> items,
-        boolean hasNext
-) {
+public record WorkoutDurationRankingResponse(List<UserResponse> items, boolean hasNext) {
 
-    public record UserResponse(
-            int rank,
-            UUID userId,
-            String nickname,
-            String profileImageUrl,
-            int duration
-    ) {
-    }
+    public record UserResponse(int rank, UUID userId, String nickname, String profileImageUrl, int duration) {}
 
     public static WorkoutDurationRankingResponse of(
-            Slice<UserDuration> durations,
-            List<UserProfile> profiles,
-            int firstRank
-    ) {
+            Slice<UserDuration> durations, List<UserProfile> profiles, int firstRank) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new WorkoutDurationRankingResponse(
                 IntStream.range(0, durations.getContent().size())
-                        .filter(index -> profileByUserId.containsKey(durations.getContent().get(index).userId()))
+                        .filter(index -> profileByUserId.containsKey(
+                                durations.getContent().get(index).userId()))
                         .mapToObj(index -> toUser(
                                 firstRank + index,
-                                requireNonNull(profileByUserId.get(durations.getContent().get(index).userId())),
+                                requireNonNull(profileByUserId.get(
+                                        durations.getContent().get(index).userId())),
                                 durations.getContent().get(index).duration()))
                         .toList(),
                 durations.hasNext());

@@ -72,8 +72,8 @@ public class AdminMetricsService {
         WorkoutTotal total = adminStatsRepository.findWorkoutTotalBetween(since, until);
         WorkoutTotal previousTotal = adminStatsRepository.findWorkoutTotalBetween(previous.startInclusive(), since);
         ExerciseStats exerciseStats = new ExerciseStats(adminStatsRepository.findExerciseStatsBetween(since, until));
-        ExerciseStats previousExerciseStats = new ExerciseStats(
-                adminStatsRepository.findExerciseStatsBetween(previous.startInclusive(), since));
+        ExerciseStats previousExerciseStats =
+                new ExerciseStats(adminStatsRepository.findExerciseStatsBetween(previous.startInclusive(), since));
         List<DailyWorkout> dailyWorkouts = adminStatsRepository.findDailyWorkoutsSince(since);
         DailyCounts dailySets = DailyCounts.of(adminStatsRepository.findDailySetsBetween(since, until));
         List<WorkoutTimeSlot> timeSlots = adminStatsRepository.findWorkoutTimeSlotsBetween(since, until);
@@ -111,7 +111,8 @@ public class AdminMetricsService {
         MetricsPeriod week = MetricsPeriod.recentDaysUntil(now, WEEK_DAYS);
         MetricsPeriod month = MetricsPeriod.recentDaysUntil(now, MONTH_DAYS);
 
-        DailyCounts dailySignups = DailyCounts.of(adminStatsRepository.findDailySignupsSince(previous.startInclusive()));
+        DailyCounts dailySignups =
+                DailyCounts.of(adminStatsRepository.findDailySignupsSince(previous.startInclusive()));
         List<DailyWorkout> dailyWorkouts = adminStatsRepository.findDailyWorkoutsSince(since);
         long activeUserCount = adminStatsRepository.countActiveUsersBetween(since, until);
         long previousActiveUserCount = adminStatsRepository.countActiveUsersBetween(previous.startInclusive(), since);
@@ -125,7 +126,8 @@ public class AdminMetricsService {
         List<ProviderCount> providers = adminStatsRepository.findProviderCounts();
         ProfileSegments profileSegments = new ProfileSegments(adminStatsRepository.findProfileSegments());
 
-        List<UserWorkoutStat> topUsers = adminStatsRepository.findTopWorkoutUsersBetween(since, until, Limit.of(TOP_USERS));
+        List<UserWorkoutStat> topUsers =
+                adminStatsRepository.findTopWorkoutUsersBetween(since, until, Limit.of(TOP_USERS));
         List<UUID> topUserIds = topUsers.stream().map(UserWorkoutStat::userId).toList();
         List<UserProfile> topUserProfiles = userProfileRepository.findAllByUserIdIn(topUserIds);
 
@@ -158,7 +160,8 @@ public class AdminMetricsService {
         DailyCounts follows = DailyCounts.of(adminStatsRepository.findDailyFollowsBetween(previousSince, until));
         List<VisibilityCount> visibilities = adminStatsRepository.findFeedVisibilitiesBetween(since, until);
 
-        List<FeedCount> mostLikedFeeds = adminStatsRepository.findMostLikedFeedsBetween(since, until, Limit.of(TOP_FEEDS));
+        List<FeedCount> mostLikedFeeds =
+                adminStatsRepository.findMostLikedFeedsBetween(since, until, Limit.of(TOP_FEEDS));
         List<UUID> topFeedIds = mostLikedFeeds.stream().map(FeedCount::feedId).toList();
         List<Feed> topFeeds = feedRepository.findAllById(topFeedIds);
         FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(topFeedIds);

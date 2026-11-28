@@ -58,21 +58,50 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("운동 기록 상세 서비스")
 class WorkoutDetailServiceTest {
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) WorkoutRepository workoutRepository;
-    @Mock FeedRepository feedRepository;
-    @Mock FeedLikeRepository feedLikeRepository;
-    @Mock FeedReactionCountReader feedReactionCountReader;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) BlockRepository blockRepository;
-    @Mock FeedCommentRepository feedCommentRepository;
-    @Mock FeedCommentLikeRepository feedCommentLikeRepository;
-    @Mock UserProfileRepository userProfileRepository;
-    @Mock(answer = Answers.CALLS_REAL_METHODS) ExerciseRepository exerciseRepository;
-    @Mock ExerciseMuscleRepository exerciseMuscleRepository;
-    @Mock MuscleCategoryRepository muscleCategoryRepository;
-    @Mock WorkoutExerciseSetRepository workoutExerciseSetRepository;
-    @Mock WorkoutHeartRateRepository workoutHeartRateRepository;
-    @Mock BodyWeightHistoryRepository bodyWeightHistoryRepository;
-    @InjectMocks WorkoutDetailService workoutDetailService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    FeedReactionCountReader feedReactionCountReader;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    BlockRepository blockRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    ExerciseRepository exerciseRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock
+    WorkoutExerciseSetRepository workoutExerciseSetRepository;
+
+    @Mock
+    WorkoutHeartRateRepository workoutHeartRateRepository;
+
+    @Mock
+    BodyWeightHistoryRepository bodyWeightHistoryRepository;
+
+    @InjectMocks
+    WorkoutDetailService workoutDetailService;
 
     private void exerciseMusclesEmptyByDefault() {
         lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
@@ -116,7 +145,8 @@ class WorkoutDetailServiceTest {
             Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(feedRepository.findByWorkoutId(workoutId)).willReturn(Optional.of(feed));
-            lenient().when(feedReactionCountReader.readAll(List.of(feed.getId())))
+            lenient()
+                    .when(feedReactionCountReader.readAll(List.of(feed.getId())))
                     .thenReturn(FeedReactionCounts.of(List.of(), List.of()));
 
             return feed;
@@ -161,12 +191,12 @@ class WorkoutDetailServiceTest {
             assertThat(response.id()).isEqualTo(workoutId);
             assertThat(response.feed()).isNull();
             assertThat(response.calories()).isNull();
-            assertThat(response.exercises()).singleElement()
-                    .satisfies(exercise -> {
-                        assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-                        assertThat(exercise.sets()).extracting(WorkoutDetailResponse.SetResponse::weight)
-                                .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
-                    });
+            assertThat(response.exercises()).singleElement().satisfies(exercise -> {
+                assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
+                assertThat(exercise.sets())
+                        .extracting(WorkoutDetailResponse.SetResponse::weight)
+                        .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
+            });
         }
 
         @Test
@@ -175,8 +205,9 @@ class WorkoutDetailServiceTest {
             workoutExists();
             noFeed();
             given(bodyWeightHistoryRepository.findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
-                    owner, WorkoutFixture.STARTED_AT))
-                    .willReturn(Optional.of(new BodyWeightHistory(owner, new BigDecimal("70"), WorkoutFixture.STARTED_AT)));
+                            owner, WorkoutFixture.STARTED_AT))
+                    .willReturn(
+                            Optional.of(new BodyWeightHistory(owner, new BigDecimal("70"), WorkoutFixture.STARTED_AT)));
 
             // 3.5 MET x 70kg x 1시간 = 245kcal
             assertThat(getWorkout(owner).calories()).isEqualTo(245);
@@ -187,7 +218,8 @@ class WorkoutDetailServiceTest {
         void marksPersonalRecordSet() {
             workoutExists();
             noFeed();
-            WorkoutExerciseSet firstSet = workout.getExercises().getFirst().getSets().getFirst();
+            WorkoutExerciseSet firstSet =
+                    workout.getExercises().getFirst().getSets().getFirst();
             given(workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(owner, Set.of(exerciseId)))
                     .willReturn(List.of(firstSet.getId()));
 
@@ -257,11 +289,10 @@ class WorkoutDetailServiceTest {
 
             WorkoutDetailResponse response = getWorkout(stranger);
 
-            assertThat(response.exercises().getFirst().sets())
-                    .allSatisfy(set -> {
-                        assertThat(set.weight()).isNull();
-                        assertThat(set.oneRepMax()).isNull();
-                    });
+            assertThat(response.exercises().getFirst().sets()).allSatisfy(set -> {
+                assertThat(set.weight()).isNull();
+                assertThat(set.oneRepMax()).isNull();
+            });
             assertThat(response.heartRate()).isNull();
             verify(workoutHeartRateRepository, never()).findByWorkoutId(any());
         }
@@ -368,12 +399,12 @@ class WorkoutDetailServiceTest {
 
             assertThat(response.id()).isEqualTo(workoutId);
             assertThat(response.feedId()).isNull();
-            assertThat(response.exercises()).singleElement()
-                    .satisfies(exercise -> {
-                        assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-                        assertThat(exercise.sets()).extracting(WorkoutDetailV2Response.SetResponse::weight)
-                                .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
-                    });
+            assertThat(response.exercises()).singleElement().satisfies(exercise -> {
+                assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
+                assertThat(exercise.sets())
+                        .extracting(WorkoutDetailV2Response.SetResponse::weight)
+                        .containsExactly(new BigDecimal("60.00"), new BigDecimal("60.00"));
+            });
         }
 
         @Test
@@ -393,8 +424,14 @@ class WorkoutDetailServiceTest {
 
             getWorkoutV2(stranger);
 
-            verifyNoInteractions(feedCommentRepository, feedCommentLikeRepository, feedLikeRepository,
-                    feedReactionCountReader, userProfileRepository, exerciseMuscleRepository, muscleCategoryRepository);
+            verifyNoInteractions(
+                    feedCommentRepository,
+                    feedCommentLikeRepository,
+                    feedLikeRepository,
+                    feedReactionCountReader,
+                    userProfileRepository,
+                    exerciseMuscleRepository,
+                    muscleCategoryRepository);
         }
 
         @Test
@@ -430,11 +467,10 @@ class WorkoutDetailServiceTest {
 
             WorkoutDetailV2Response response = getWorkoutV2(stranger);
 
-            assertThat(response.exercises().getFirst().sets())
-                    .allSatisfy(set -> {
-                        assertThat(set.weight()).isNull();
-                        assertThat(set.oneRepMax()).isNull();
-                    });
+            assertThat(response.exercises().getFirst().sets()).allSatisfy(set -> {
+                assertThat(set.weight()).isNull();
+                assertThat(set.oneRepMax()).isNull();
+            });
             assertThat(response.heartRate()).isNull();
             verify(workoutHeartRateRepository, never()).findByWorkoutId(any());
         }
@@ -459,7 +495,8 @@ class WorkoutDetailServiceTest {
         void marksPersonalRecordSet() {
             workoutExists();
             noFeed();
-            WorkoutExerciseSet firstSet = workout.getExercises().getFirst().getSets().getFirst();
+            WorkoutExerciseSet firstSet =
+                    workout.getExercises().getFirst().getSets().getFirst();
             given(workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(owner, Set.of(exerciseId)))
                     .willReturn(List.of(firstSet.getId()));
 

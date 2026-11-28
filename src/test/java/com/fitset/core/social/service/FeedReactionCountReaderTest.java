@@ -24,9 +24,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("피드 반응 수 리더")
 class FeedReactionCountReaderTest {
 
-    @Mock FeedReactionCountRedisRepository feedReactionCountRedisRepository;
-    @Mock FeedRepository feedRepository;
-    @InjectMocks FeedReactionCountReader feedReactionCountReader;
+    @Mock
+    FeedReactionCountRedisRepository feedReactionCountRedisRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @InjectMocks
+    FeedReactionCountReader feedReactionCountReader;
 
     @Nested
     @DisplayName("반응 수를 읽을 때")
@@ -39,7 +44,8 @@ class FeedReactionCountReaderTest {
         @Test
         @DisplayName("모두 캐시에 있으면 DB 를 읽지 않는다")
         void returnsCachedCountsWithoutDatabase() {
-            given(feedReactionCountRedisRepository.findAllByFeedIdIn(List.of(cachedFeedId))).willReturn(List.of(cachedCount));
+            given(feedReactionCountRedisRepository.findAllByFeedIdIn(List.of(cachedFeedId)))
+                    .willReturn(List.of(cachedCount));
 
             FeedReactionCounts counts = feedReactionCountReader.readAll(List.of(cachedFeedId));
 
@@ -55,7 +61,8 @@ class FeedReactionCountReaderTest {
             List<UUID> feedIds = List.of(cachedFeedId, missingFeedId);
             FeedReactionCount persistedCount = new FeedReactionCount(missingFeedId, 5, 1);
             given(feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds)).willReturn(List.of(cachedCount));
-            given(feedRepository.findReactionCountsByIdIn(List.of(missingFeedId))).willReturn(List.of(persistedCount));
+            given(feedRepository.findReactionCountsByIdIn(List.of(missingFeedId)))
+                    .willReturn(List.of(persistedCount));
 
             // when
             FeedReactionCounts counts = feedReactionCountReader.readAll(feedIds);

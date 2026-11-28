@@ -41,7 +41,8 @@ class MetricsPeriodTest {
             MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.parse("2026-10-01T03:00:00Z"));
 
             // when & then
-            assertThat(period.dates()).hasSize(30)
+            assertThat(period.dates())
+                    .hasSize(30)
                     .startsWith(LocalDate.parse("2026-09-02"))
                     .endsWith(LocalDate.parse("2026-10-01"));
             assertThat(period.startInclusive()).isEqualTo(Instant.parse("2026-09-01T15:00:00Z"));
@@ -92,7 +93,8 @@ class MetricsPeriodTest {
             MetricsPeriod previous = period.previous();
 
             // then
-            assertThat(previous).isEqualTo(new MetricsPeriod(LocalDate.parse("2026-09-24"), LocalDate.parse("2026-09-30")));
+            assertThat(previous)
+                    .isEqualTo(new MetricsPeriod(LocalDate.parse("2026-09-24"), LocalDate.parse("2026-09-30")));
             assertThat(previous.endExclusive()).isEqualTo(period.startInclusive());
         }
     }
@@ -125,7 +127,8 @@ class MetricsPeriodTest {
         @Test
         @DisplayName("시작일이 끝날보다 늦으면 INVALID_REQUEST 예외가 발생한다")
         void invalidWhenStartAfterEnd() {
-            assertThatThrownBy(() -> MetricsPeriod.between(LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-12")))
+            assertThatThrownBy(
+                            () -> MetricsPeriod.between(LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-12")))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

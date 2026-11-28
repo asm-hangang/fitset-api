@@ -57,7 +57,10 @@ class ExerciseTest {
             Exercise exercise = ExerciseFixture.benchPressEntity(UUID.randomUUID());
 
             assertThatThrownBy(() -> exercise.update(
-                    "가".repeat(256), Difficulty.INTERMEDIATE, UUID.randomUUID(), ExerciseFixture.instructions()))
+                            "가".repeat(256),
+                            Difficulty.INTERMEDIATE,
+                            UUID.randomUUID(),
+                            ExerciseFixture.instructions()))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

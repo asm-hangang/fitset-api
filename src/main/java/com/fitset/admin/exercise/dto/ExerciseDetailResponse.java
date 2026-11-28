@@ -27,35 +27,20 @@ public record ExerciseDetailResponse(
         EquipmentResponse equipment,
         List<InstructionResponse> instructions,
         String thumbnailUrl,
-        String videoUrl
-) {
+        String videoUrl) {
 
-    public record MuscleResponse(
-            UUID id,
-            String name
-    ) {
-    }
+    public record MuscleResponse(UUID id, String name) {}
 
-    public record EquipmentResponse(
-            UUID id,
-            String name,
-            String thumbnailUrl
-    ) {
-    }
+    public record EquipmentResponse(UUID id, String name, String thumbnailUrl) {}
 
-    public record InstructionResponse(
-            int stepOrder,
-            String content
-    ) {
-    }
+    public record InstructionResponse(int stepOrder, String content) {}
 
     public static ExerciseDetailResponse of(
             Exercise exercise,
             ExerciseMuscles exerciseMuscles,
             List<MuscleCategory> muscles,
             EquipmentCategory equipment,
-            MediaProperties mediaProperties
-    ) {
+            MediaProperties mediaProperties) {
         Map<UUID, MuscleCategory> muscleById = muscles.stream().collect(toMap(MuscleCategory::getId, identity()));
 
         return new ExerciseDetailResponse(

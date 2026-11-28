@@ -47,8 +47,7 @@ class GlobalExceptionHandlerTest {
         @DisplayName("클라이언트 오류면 알리지 않는다")
         void skipsClientError() {
             // when
-            globalExceptionHandler.handleClientError(
-                    new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST));
+            globalExceptionHandler.handleClientError(new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST));
 
             // then
             verifyNoInteractions(slackErrorNotifier);

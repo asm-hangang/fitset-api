@@ -1,6 +1,5 @@
 package com.fitset.core.notification.service;
 
-
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.dto.NotificationListResponse;
 import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
@@ -50,7 +49,10 @@ public class NotificationService {
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
         List<FeedSummary> feedSummaries = feedSummaryReader.readAll(feeds);
 
-        List<UUID> actorIds = notifications.getContent().stream().map(Notification::getActorId).distinct().toList();
+        List<UUID> actorIds = notifications.getContent().stream()
+                .map(Notification::getActorId)
+                .distinct()
+                .toList();
         List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIds);
 
         List<UUID> commentIds = notifications.getContent().stream()
@@ -60,11 +62,7 @@ public class NotificationService {
                 .toList();
         List<FeedComment> comments = feedCommentRepository.findAllByIdIn(commentIds);
 
-        return NotificationListResponse.of(
-                notifications,
-                actors,
-                feedSummaries,
-                comments);
+        return NotificationListResponse.of(notifications, actors, feedSummaries, comments);
     }
 
     @Transactional(readOnly = true)

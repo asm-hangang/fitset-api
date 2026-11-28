@@ -26,11 +26,7 @@ public class WorkoutDurationRankingQueryDslRepository {
 
     private final JPAQueryFactory queryFactory;
 
-    public Slice<UserDuration> findPage(
-            RankingWindow window,
-            RankingAudience audience,
-            PageQuery pageQuery
-    ) {
+    public Slice<UserDuration> findPage(RankingWindow window, RankingAudience audience, PageQuery pageQuery) {
         List<Tuple> rows = queryFactory
                 .select(workout.userId, DURATION)
                 .from(workout)
@@ -93,8 +89,7 @@ public class WorkoutDurationRankingQueryDslRepository {
     }
 
     private BooleanExpression startedIn(RankingWindow window) {
-        return workout.startedAt.goe(window.startInclusive())
-                .and(workout.startedAt.lt(window.endExclusive()));
+        return workout.startedAt.goe(window.startInclusive()).and(workout.startedAt.lt(window.endExclusive()));
     }
 
     private @Nullable BooleanExpression within(RankingAudience audience) {

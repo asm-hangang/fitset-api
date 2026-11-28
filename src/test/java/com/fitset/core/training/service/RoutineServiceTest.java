@@ -56,10 +56,17 @@ class RoutineServiceTest {
     private static final PageRequest FIRST_PAGE = PageRequest.of(0, 20);
     private static final String NEW_NAME = "하체 루틴 B";
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS) RoutineRepository routineRepository;
-    @Mock WorkoutRepository workoutRepository;
-    @Mock ExerciseRepository exerciseRepository;
-    @InjectMocks RoutineService routineService;
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
+    RoutineRepository routineRepository;
+
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    ExerciseRepository exerciseRepository;
+
+    @InjectMocks
+    RoutineService routineService;
 
     private final UUID owner = UUID.randomUUID();
     private final UUID routineId = UUID.randomUUID();
@@ -107,18 +114,23 @@ class RoutineServiceTest {
             Routine neverPerformed = RoutineFixture.chestTemplate(owner, neverPerformedRoutineId, exerciseId);
             given(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(performed, neverPerformed), FIRST_PAGE, true));
-            given(workoutRepository.findLastPerformedByRoutineIdIn(List.of(performedRoutineId, neverPerformedRoutineId)))
+            given(workoutRepository.findLastPerformedByRoutineIdIn(
+                            List.of(performedRoutineId, neverPerformedRoutineId)))
                     .willReturn(List.of(new RoutineLastPerformed(performedRoutineId, LAST_PERFORMED_AT)));
             exercisesExist();
 
             RoutineListResponse response = routineService.getRoutines(owner, null, PageQuery.of(0, 20));
 
-            assertThat(response.items()).extracting(RoutineListResponse.RoutineResponse::lastPerformedAt)
+            assertThat(response.items())
+                    .extracting(RoutineListResponse.RoutineResponse::lastPerformedAt)
                     .containsExactly(LAST_PERFORMED_AT, null);
             assertThat(response.items())
-                    .extracting(RoutineListResponse.RoutineResponse::exerciseCount, RoutineListResponse.RoutineResponse::setCount)
+                    .extracting(
+                            RoutineListResponse.RoutineResponse::exerciseCount,
+                            RoutineListResponse.RoutineResponse::setCount)
                     .containsOnly(tuple(1, 2));
-            assertThat(response.items().getFirst().exercises()).extracting(RoutineListResponse.ExerciseResponse::exerciseName)
+            assertThat(response.items().getFirst().exercises())
+                    .extracting(RoutineListResponse.ExerciseResponse::exerciseName)
                     .containsExactly(ExerciseFixture.BENCH_PRESS_NAME);
             assertThat(response.hasNext()).isTrue();
         }
@@ -129,17 +141,16 @@ class RoutineServiceTest {
             Routine deleted = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
             deleted.delete();
             given(routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                    owner, UPDATED_SINCE, FIRST_PAGE))
+                            owner, UPDATED_SINCE, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(deleted), FIRST_PAGE, false));
             exercisesExist();
 
             RoutineListResponse response = routineService.getRoutines(owner, UPDATED_SINCE, PageQuery.of(0, 20));
 
-            assertThat(response.items()).singleElement()
-                    .satisfies(item -> {
-                        assertThat(item.id()).isEqualTo(performedRoutineId);
-                        assertThat(item.deletedAt()).isNotNull();
-                    });
+            assertThat(response.items()).singleElement().satisfies(item -> {
+                assertThat(item.id()).isEqualTo(performedRoutineId);
+                assertThat(item.deletedAt()).isNotNull();
+            });
         }
     }
 
@@ -158,17 +169,19 @@ class RoutineServiceTest {
             assertThat(response.id()).isEqualTo(routineId);
             assertThat(response.name()).isEqualTo(RoutineFixture.CHEST_TEMPLATE_NAME);
             assertThat(response.isAiGenerated()).isFalse();
-            assertThat(response.exercises()).singleElement()
-                    .satisfies(exercise -> {
-                        assertThat(exercise.exerciseId()).isEqualTo(exerciseId);
-                        assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
-                        assertThat(exercise.exerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
-                        assertThat(exercise.sets())
-                                .extracting(RoutineDetailResponse.SetResponse::sortOrder, RoutineDetailResponse.SetResponse::targetReps)
-                                .containsExactly(tuple(0, 10), tuple(1, 8));
-                        assertThat(exercise.sets()).extracting(RoutineDetailResponse.SetResponse::defaultWeight)
-                                .containsOnly(new BigDecimal("60.00"));
-                    });
+            assertThat(response.exercises()).singleElement().satisfies(exercise -> {
+                assertThat(exercise.exerciseId()).isEqualTo(exerciseId);
+                assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
+                assertThat(exercise.exerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
+                assertThat(exercise.sets())
+                        .extracting(
+                                RoutineDetailResponse.SetResponse::sortOrder,
+                                RoutineDetailResponse.SetResponse::targetReps)
+                        .containsExactly(tuple(0, 10), tuple(1, 8));
+                assertThat(exercise.sets())
+                        .extracting(RoutineDetailResponse.SetResponse::defaultWeight)
+                        .containsOnly(new BigDecimal("60.00"));
+            });
         }
 
         @Test
@@ -201,7 +214,8 @@ class RoutineServiceTest {
         private final CreateRoutineRequest request = RoutineFixture.chestTemplateRequest(exerciseId);
 
         private void firstRequest() {
-            given(routineRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
+            given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
             given(routineRepository.save(any())).willAnswer(invocation -> {
                 Routine routine = invocation.getArgument(0);
                 ReflectionTestUtils.setField(routine, "id", routineId);
@@ -211,7 +225,8 @@ class RoutineServiceTest {
 
         private Routine savedRoutineWithSameClientId() {
             Routine saved = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
-            given(routineRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.of(saved));
+            given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.of(saved));
 
             return saved;
         }
@@ -239,9 +254,11 @@ class RoutineServiceTest {
         @Test
         @DisplayName("없는 종목이 있으면 EXERCISE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void exerciseNotFoundAndNotSaved() {
-            given(routineRepository.findByUserIdAndClientId(owner, request.clientId())).willReturn(Optional.empty());
+            given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
             willThrow(new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
+                    .given(exerciseRepository)
+                    .verifyAllExistByIdIn(Set.of(exerciseId));
 
             assertThatThrownBy(() -> routineService.createRoutine(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -285,8 +302,8 @@ class RoutineServiceTest {
         }
 
         private UpdateRoutineRequest.ExerciseRequest exerciseWithOneSet(UUID exerciseId) {
-            return new UpdateRoutineRequest.ExerciseRequest(exerciseId,
-                    List.of(new UpdateRoutineRequest.SetRequest(new BigDecimal("100.00"), 5, null)));
+            return new UpdateRoutineRequest.ExerciseRequest(
+                    exerciseId, List.of(new UpdateRoutineRequest.SetRequest(new BigDecimal("100.00"), 5, null)));
         }
 
         @Test
@@ -335,7 +352,8 @@ class RoutineServiceTest {
         void notFoundWhenMissing() {
             noRoutine();
 
-            assertThatThrownBy(() -> routineService.updateRoutine(owner, routineId, newContent(List.of(exerciseWithOneSet(newExerciseId)))))
+            assertThatThrownBy(() -> routineService.updateRoutine(
+                            owner, routineId, newContent(List.of(exerciseWithOneSet(newExerciseId)))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
@@ -347,7 +365,7 @@ class RoutineServiceTest {
             Routine routine = savedRoutine();
 
             assertThatThrownBy(() -> routineService.updateRoutine(
-                    UUID.randomUUID(), routineId, newContent(List.of(exerciseWithOneSet(newExerciseId)))))
+                            UUID.randomUUID(), routineId, newContent(List.of(exerciseWithOneSet(newExerciseId)))))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);

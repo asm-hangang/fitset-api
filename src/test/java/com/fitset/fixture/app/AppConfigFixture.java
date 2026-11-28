@@ -11,7 +11,8 @@ public final class AppConfigFixture {
 
     public static AppConfig config(String androidMinVersion, String iosMinVersion) {
         AppConfig config = AppConfig.initial();
-        config.update(androidMinVersion, iosMinVersion, ANDROID_STORE_URL, null, UPDATE_MESSAGE, config.getConsentVersion());
+        config.update(
+                androidMinVersion, iosMinVersion, ANDROID_STORE_URL, null, UPDATE_MESSAGE, config.getConsentVersion());
         return config;
     }
 }

@@ -42,7 +42,9 @@ public class AdminExerciseController {
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PutMapping(value = "/api/v1/admin/equipments/{equipmentId}/thumbnail", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PutMapping(
+            value = "/api/v1/admin/equipments/{equipmentId}/thumbnail",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public void updateEquipmentThumbnail(@PathVariable UUID equipmentId, @RequestPart MultipartFile file)
             throws IOException {
         adminExerciseService.updateEquipmentThumbnail(equipmentId, file.getContentType(), file.getBytes());
@@ -85,7 +87,9 @@ public class AdminExerciseController {
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PutMapping(value = "/api/v1/admin/exercises/{exerciseId}/thumbnail", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PutMapping(
+            value = "/api/v1/admin/exercises/{exerciseId}/thumbnail",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public void updateExerciseThumbnail(@PathVariable UUID exerciseId, @RequestPart MultipartFile file)
             throws IOException {
         adminExerciseService.updateExerciseThumbnail(exerciseId, file.getContentType(), file.getBytes());

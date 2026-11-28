@@ -38,14 +38,12 @@ public class AdminReportService {
 
     @Transactional(readOnly = true)
     public ReportListResponse getReports(
-            @Nullable ReportStatus status,
-            @Nullable UUID targetUserId,
-            PageQuery pageQuery
-    ) {
+            @Nullable ReportStatus status, @Nullable UUID targetUserId, PageQuery pageQuery) {
         Slice<Report> reports =
                 reportRepository.findPageByStatusAndTargetUserId(status, targetUserId, pageQuery.toPageRequest());
 
-        List<UUID> reporterIds = reports.getContent().stream().map(Report::getReporterId).toList();
+        List<UUID> reporterIds =
+                reports.getContent().stream().map(Report::getReporterId).toList();
         List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIds);
 
         List<UUID> handlerIds = reports.getContent().stream()
@@ -67,8 +65,8 @@ public class AdminReportService {
                 report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED);
 
         Instant now = Instant.now();
-        sameTargetReports.forEach(sameTargetReport ->
-                sameTargetReport.handle(request.status(), loginAdminId, request.memo(), now));
+        sameTargetReports.forEach(
+                sameTargetReport -> sameTargetReport.handle(request.status(), loginAdminId, request.memo(), now));
         if (request.status() == ReportStatus.RESOLVED) {
             deleteTargetOf(report);
         }
@@ -83,8 +81,7 @@ public class AdminReportService {
         switch (report.getTargetType()) {
             case FEED -> feedRepository.findById(report.getTargetId()).ifPresent(feedRemover::remove);
             case COMMENT -> feedCommentRepository.findById(report.getTargetId()).ifPresent(commentRemover::remove);
-            case USER -> {
-            }
+            case USER -> {}
         }
     }
 }

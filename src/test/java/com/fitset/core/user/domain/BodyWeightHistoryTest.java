@@ -24,7 +24,8 @@ class BodyWeightHistoryTest {
         @DisplayName("소유자가 아니면 BODY_WEIGHT_LOG_FORBIDDEN 예외가 발생한다")
         void forbiddenWhenNotOwner() {
             // given
-            BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
+            BodyWeightHistory history =
+                    BodyWeightHistoryFixture.bodyWeightHistory(UUID.randomUUID(), "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
             assertThatThrownBy(() -> history.verifyOwner(UUID.randomUUID()))
@@ -38,7 +39,8 @@ class BodyWeightHistoryTest {
         void passesWhenOwner() {
             // given
             UUID ownerId = UUID.randomUUID();
-            BodyWeightHistory history = BodyWeightHistoryFixture.bodyWeightHistory(ownerId, "72.40", "2026-07-25T07:30:00Z");
+            BodyWeightHistory history =
+                    BodyWeightHistoryFixture.bodyWeightHistory(ownerId, "72.40", "2026-07-25T07:30:00Z");
 
             // when & then
             assertThatCode(() -> history.verifyOwner(ownerId)).doesNotThrowAnyException();
@@ -87,9 +89,15 @@ class BodyWeightHistoryTest {
         @Test
         @DisplayName("측정 시각이 지금보다 5분 넘게 뒤면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenMeasuredInFuture() {
-            assertThatCode(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now().plusSeconds(240)))
+            assertThatCode(() -> new BodyWeightHistory(
+                            UUID.randomUUID(),
+                            new BigDecimal("72.40"),
+                            Instant.now().plusSeconds(240)))
                     .doesNotThrowAnyException();
-            assertThatThrownBy(() -> new BodyWeightHistory(UUID.randomUUID(), new BigDecimal("72.40"), Instant.now().plusSeconds(360)))
+            assertThatThrownBy(() -> new BodyWeightHistory(
+                            UUID.randomUUID(),
+                            new BigDecimal("72.40"),
+                            Instant.now().plusSeconds(360)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);

@@ -18,8 +18,13 @@ import org.junit.jupiter.api.Test;
 class WorkoutExerciseSetTest {
 
     private static WorkoutExerciseSet set(ExerciseType exerciseType, String weight, Integer reps, Integer duration) {
-        Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
-                Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
+        Workout workout = new Workout(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                null,
+                Instant.parse("2026-07-03T09:00:00Z"),
+                Instant.parse("2026-07-03T10:05:00Z"),
+                3600);
 
         return workout.addExercise(UUID.randomUUID())
                 .addSet(exerciseType, weight == null ? null : new BigDecimal(weight), reps, duration, 0);
@@ -73,29 +78,37 @@ class WorkoutExerciseSetTest {
         @Test
         @DisplayName("맨몸 종목은 횟수로 비교한다")
         void comparesByRepsForBodyweight() {
-            assertThat(set(ExerciseType.REPS_ONLY, "10.00", 12, 40).getRecordValue()).isEqualByComparingTo("12");
+            assertThat(set(ExerciseType.REPS_ONLY, "10.00", 12, 40).getRecordValue())
+                    .isEqualByComparingTo("12");
         }
 
         @Test
         @DisplayName("시간 종목은 버틴 시간으로 비교한다")
         void comparesByDurationForTime() {
-            assertThat(set(ExerciseType.DURATION, null, null, 90).getRecordValue()).isEqualByComparingTo("90");
+            assertThat(set(ExerciseType.DURATION, null, null, 90).getRecordValue())
+                    .isEqualByComparingTo("90");
         }
 
         @Test
         @DisplayName("비교할 값이 0 이면 기록으로 잡히지 않는다")
         void noRecordWhenValueZero() {
-            assertThat(set(ExerciseType.WEIGHT_AND_REPS, "0", 10, null).getRecordValue()).isNull();
-            assertThat(set(ExerciseType.REPS_ONLY, null, 0, null).getRecordValue()).isNull();
-            assertThat(set(ExerciseType.DURATION, null, null, 0).getRecordValue()).isNull();
+            assertThat(set(ExerciseType.WEIGHT_AND_REPS, "0", 10, null).getRecordValue())
+                    .isNull();
+            assertThat(set(ExerciseType.REPS_ONLY, null, 0, null).getRecordValue())
+                    .isNull();
+            assertThat(set(ExerciseType.DURATION, null, null, 0).getRecordValue())
+                    .isNull();
         }
 
         @Test
         @DisplayName("비교할 값이 비면 기록으로 잡히지 않는다")
         void noRecordWhenValueMissing() {
-            assertThat(set(ExerciseType.WEIGHT_AND_REPS, null, 10, 40).getRecordValue()).isNull();
-            assertThat(set(ExerciseType.REPS_ONLY, "10.00", null, 40).getRecordValue()).isNull();
-            assertThat(set(ExerciseType.DURATION, "20.00", 5, null).getRecordValue()).isNull();
+            assertThat(set(ExerciseType.WEIGHT_AND_REPS, null, 10, 40).getRecordValue())
+                    .isNull();
+            assertThat(set(ExerciseType.REPS_ONLY, "10.00", null, 40).getRecordValue())
+                    .isNull();
+            assertThat(set(ExerciseType.DURATION, "20.00", 5, null).getRecordValue())
+                    .isNull();
         }
     }
 
@@ -106,11 +119,16 @@ class WorkoutExerciseSetTest {
         @Test
         @DisplayName("무게 1000kg·횟수 1000·시간과 휴식 86400초까지는 담긴다")
         void acceptsUpperBounds() {
-            Workout workout = new Workout(UUID.randomUUID(), UUID.randomUUID(), null,
-                    Instant.parse("2026-07-03T09:00:00Z"), Instant.parse("2026-07-03T10:05:00Z"), 3600);
+            Workout workout = new Workout(
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    null,
+                    Instant.parse("2026-07-03T09:00:00Z"),
+                    Instant.parse("2026-07-03T10:05:00Z"),
+                    3600);
 
             assertThatCode(() -> workout.addExercise(UUID.randomUUID())
-                    .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("1000.00"), 1000, 86_400, 86_400))
+                            .addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("1000.00"), 1000, 86_400, 86_400))
                     .doesNotThrowAnyException();
         }
 

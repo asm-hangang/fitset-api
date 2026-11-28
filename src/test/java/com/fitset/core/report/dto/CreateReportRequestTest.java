@@ -29,15 +29,14 @@ class CreateReportRequestTest {
         @DisplayName("상세 없이도 통과한다")
         void passesWithoutDetail() {
             assertThat(VALIDATOR.validate(
-                    new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), ReportReason.SPAM, null)))
+                            new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), ReportReason.SPAM, null)))
                     .isEmpty();
         }
 
         @Test
         @DisplayName("대상 종류가 없으면 거른다")
         void rejectsMissingTargetType() {
-            assertThat(VALIDATOR.validate(
-                    new CreateReportRequest(null, UUID.randomUUID(), ReportReason.SPAM, null)))
+            assertThat(VALIDATOR.validate(new CreateReportRequest(null, UUID.randomUUID(), ReportReason.SPAM, null)))
                     .isNotEmpty();
         }
 
@@ -45,7 +44,7 @@ class CreateReportRequestTest {
         @DisplayName("대상 ID 가 없으면 거른다")
         void rejectsMissingTargetId() {
             assertThat(VALIDATOR.validate(
-                    new CreateReportRequest(ReportTargetType.FEED, null, ReportReason.SPAM, null)))
+                            new CreateReportRequest(ReportTargetType.FEED, null, ReportReason.SPAM, null)))
                     .isNotEmpty();
         }
 
@@ -53,7 +52,7 @@ class CreateReportRequestTest {
         @DisplayName("사유가 없으면 거른다")
         void rejectsMissingReason() {
             assertThat(VALIDATOR.validate(
-                    new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), null, null)))
+                            new CreateReportRequest(ReportTargetType.FEED, UUID.randomUUID(), null, null)))
                     .isNotEmpty();
         }
     }

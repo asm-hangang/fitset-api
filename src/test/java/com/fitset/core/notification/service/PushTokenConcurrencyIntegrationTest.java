@@ -51,20 +51,25 @@ class PushTokenConcurrencyIntegrationTest extends AcceptanceTestSupport {
         // given
         CyclicBarrier bothLookedUp = new CyclicBarrier(2);
         AtomicInteger lookups = new AtomicInteger();
-        Answer<?> realMethod = mockingDetails(pushTokenRepository).getMockCreationSettings().getDefaultAnswer();
+        Answer<?> realMethod =
+                mockingDetails(pushTokenRepository).getMockCreationSettings().getDefaultAnswer();
         doAnswer(invocation -> {
-            Object found = realMethod.answer(invocation);
-            if (lookups.incrementAndGet() <= 2) {
-                bothLookedUp.await(5, TimeUnit.SECONDS);
-            }
-            return found;
-        }).when(pushTokenRepository).findByToken("fcm-token-1");
+                    Object found = realMethod.answer(invocation);
+                    if (lookups.incrementAndGet() <= 2) {
+                        bothLookedUp.await(5, TimeUnit.SECONDS);
+                    }
+                    return found;
+                })
+                .when(pushTokenRepository)
+                .findByToken("fcm-token-1");
 
         Callable<Integer> register = () -> mockMvc.perform(put("/api/v1/users/me/push-tokens")
                         .header(HttpHeaders.AUTHORIZATION, bearer(me))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"fcm-token-1\"}"))
-                .andReturn().getResponse().getStatus();
+                .andReturn()
+                .getResponse()
+                .getStatus();
 
         // when
         List<Integer> statuses;

@@ -16,11 +16,11 @@ import org.springframework.data.repository.query.Param;
 public interface UserRepository extends JpaRepository<SocialUser, UUID> {
 
     default SocialUser getById(UUID id) {
-        return findById(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
     }
 
-    @Query("""
+    @Query(
+            """
             select u
             from SocialUser u left join UserProfile p on p.userId = u.id
             where :keyword is null

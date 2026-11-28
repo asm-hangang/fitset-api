@@ -26,8 +26,7 @@ public class MlModelController {
             @LoginUser UUID loginUserId,
             @RequestParam Platform platform,
             @RequestParam @Nullable String classifierVersion,
-            @RequestParam(defaultValue = "") List<String> phaseVersions
-    ) {
+            @RequestParam(defaultValue = "") List<String> phaseVersions) {
         return mlModelService.getLatestModels(platform, classifierVersion, phaseVersions);
     }
 }

@@ -14,10 +14,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 
-public record RoutineListResponse(
-        List<RoutineResponse> items,
-        boolean hasNext
-) {
+public record RoutineListResponse(List<RoutineResponse> items, boolean hasNext) {
 
     public record RoutineResponse(
             UUID id,
@@ -28,21 +25,12 @@ public record RoutineListResponse(
             @Nullable Instant lastPerformedAt,
             Instant updatedAt,
             @Nullable Instant deletedAt,
-            List<ExerciseResponse> exercises
-    ) {
-    }
+            List<ExerciseResponse> exercises) {}
 
-    public record ExerciseResponse(
-            UUID exerciseId,
-            String exerciseName
-    ) {
-    }
+    public record ExerciseResponse(UUID exerciseId, String exerciseName) {}
 
     public static RoutineListResponse of(
-            Slice<Routine> routines,
-            List<RoutineLastPerformed> lastPerformed,
-            List<Exercise> exercises
-    ) {
+            Slice<Routine> routines, List<RoutineLastPerformed> lastPerformed, List<Exercise> exercises) {
         Map<UUID, Instant> lastPerformedAtByRoutineId = lastPerformed.stream()
                 .collect(toMap(RoutineLastPerformed::routineId, RoutineLastPerformed::lastPerformedAt));
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
@@ -56,10 +44,7 @@ public record RoutineListResponse(
     }
 
     private static RoutineResponse toRoutine(
-            Routine routine,
-            @Nullable Instant lastPerformedAt,
-            Map<UUID, Exercise> exerciseById
-    ) {
+            Routine routine, @Nullable Instant lastPerformedAt, Map<UUID, Exercise> exerciseById) {
         return new RoutineResponse(
                 routine.getId(),
                 routine.getName(),

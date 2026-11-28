@@ -19,9 +19,7 @@ public interface BodyWeightHistoryRepository extends JpaRepository<BodyWeightHis
     }
 
     Optional<BodyWeightHistory> findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
-            UUID userId,
-            Instant measuredAt
-    );
+            UUID userId, Instant measuredAt);
 
     Optional<BodyWeightHistory> findFirstByUserIdOrderByMeasuredAtAsc(UUID userId);
 

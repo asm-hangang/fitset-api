@@ -13,28 +13,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public record CommentListResponse(
-        List<CommentResponse> items
-) {
+public record CommentListResponse(List<CommentResponse> items) {
 
     public record CommentResponse(
-            UUID id,
-            AuthorResponse author,
-            String content,
-            long likeCount,
-            boolean likedByMe,
-            Instant createdAt
-    ) {
-    }
+            UUID id, AuthorResponse author, String content, long likeCount, boolean likedByMe, Instant createdAt) {}
 
-    public record AuthorResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl
-    ) {
+    public record AuthorResponse(UUID userId, String nickname, String profileImageUrl) {
 
         public static AuthorResponse from(UserProfile profile) {
-            return new AuthorResponse(profile.getUserId(), profile.getNickname().getValue(), profile.getProfileImageUrl().getValue());
+            return new AuthorResponse(
+                    profile.getUserId(),
+                    profile.getNickname().getValue(),
+                    profile.getProfileImageUrl().getValue());
         }
     }
 
@@ -42,8 +32,7 @@ public record CommentListResponse(
             List<FeedComment> comments,
             List<UserProfile> commenters,
             CommentLikeCounts likeCounts,
-            List<UUID> likedCommentIds
-    ) {
+            List<UUID> likedCommentIds) {
         Map<UUID, UserProfile> profileByUserId = commenters.stream().collect(toMap(UserProfile::getUserId, identity()));
         Set<UUID> likedCommentIdSet = Set.copyOf(likedCommentIds);
 

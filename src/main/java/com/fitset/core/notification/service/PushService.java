@@ -37,14 +37,17 @@ public class PushService {
 
     @Transactional
     public void registerPushToken(UUID loginUserId, RegisterPushTokenRequest request) {
-        pushTokenRepository.findByToken(request.token()).ifPresentOrElse(
-                pushToken -> pushToken.assignTo(loginUserId),
-                () -> pushTokenRepository.save(request.toPushToken(loginUserId)));
+        pushTokenRepository
+                .findByToken(request.token())
+                .ifPresentOrElse(
+                        pushToken -> pushToken.assignTo(loginUserId),
+                        () -> pushTokenRepository.save(request.toPushToken(loginUserId)));
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void sendPushNotification(Notification notification) {
-        UserSetting setting = userSettingRepository.findByUserId(notification.getRecipientId())
+        UserSetting setting = userSettingRepository
+                .findByUserId(notification.getRecipientId())
                 .orElseGet(() -> UserSetting.defaultOf(notification.getRecipientId()));
         if (!notification.getType().isAllowedBy(setting)) {
             return;

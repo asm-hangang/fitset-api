@@ -125,7 +125,8 @@ public abstract class AcceptanceTestSupport {
         MuscleCategory chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         MuscleCategory triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
         Exercise bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+        exerciseMuscleRepository.saveAll(
+                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
         return bench;
     }
 
@@ -140,6 +141,8 @@ public abstract class AcceptanceTestSupport {
 
     protected UUID saveBenchFeed(UUID userId, Exercise bench, FeedVisibility visibility, boolean hideWeight) {
         Workout workout = workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, null, bench.getId()));
-        return feedRepository.save(FeedFixture.feedOf(workout, visibility, hideWeight)).getId();
+        return feedRepository
+                .save(FeedFixture.feedOf(workout, visibility, hideWeight))
+                .getId();
     }
 }

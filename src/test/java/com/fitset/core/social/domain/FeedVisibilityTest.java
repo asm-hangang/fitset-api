@@ -16,8 +16,7 @@ class FeedVisibilityTest {
         @Test
         @DisplayName("작성자 본인은 모든 공개 범위를 본다")
         void authorSeesAll() {
-            assertThat(FeedVisibility.visibleTo(true))
-                    .containsExactly(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE);
+            assertThat(FeedVisibility.visibleTo(true)).containsExactly(FeedVisibility.PUBLIC, FeedVisibility.PRIVATE);
         }
 
         @Test

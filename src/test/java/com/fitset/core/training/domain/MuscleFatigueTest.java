@@ -25,7 +25,8 @@ class MuscleFatigueTest {
     private final MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
     private ExerciseMuscles exerciseMuscles(UUID exerciseId, MuscleRole chestRole, MuscleRole tricepsRole) {
-        return new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chest.getId(), chestRole),
+        return new ExerciseMuscles(List.of(
+                new ExerciseMuscle(exerciseId, chest.getId(), chestRole),
                 new ExerciseMuscle(exerciseId, triceps.getId(), tricepsRole)));
     }
 
@@ -53,7 +54,8 @@ class MuscleFatigueTest {
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
                     List.of(load(benchId, 4, Duration.ZERO)),
                     exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY),
-                    List.of(chest, triceps), NOW);
+                    List.of(chest, triceps),
+                    NOW);
 
             assertThat(remainingOf(fatigues, chest)).isCloseTo(4, within(1e-9));
             assertThat(remainingOf(fatigues, triceps)).isCloseTo(2, within(1e-9));
@@ -69,7 +71,8 @@ class MuscleFatigueTest {
                     List.of(load(benchId, 4, Duration.ZERO), load(flyId, 3, Duration.ZERO)),
                     ExerciseMuscles.valueOf(exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY)
                             .and(exerciseMuscles(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY))),
-                    List.of(chest, triceps), NOW);
+                    List.of(chest, triceps),
+                    NOW);
 
             assertThat(remainingOf(fatigues, chest)).isCloseTo(7, within(1e-9));
         }
@@ -77,7 +80,8 @@ class MuscleFatigueTest {
         @Test
         @DisplayName("자극이 없던 부위도 0 으로 나온다")
         void zeroForUnloadedMuscle() {
-            List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), new ExerciseMuscles(List.of()), List.of(chest, triceps), NOW);
+            List<MuscleFatigue> fatigues =
+                    MuscleFatigue.foldAll(List.of(), new ExerciseMuscles(List.of()), List.of(chest, triceps), NOW);
 
             assertThat(fatigues).extracting(MuscleFatigue::muscleId).containsExactly(chest.getId(), triceps.getId());
             assertThat(remainingOf(fatigues, chest)).isZero();
@@ -96,7 +100,8 @@ class MuscleFatigueTest {
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
                     List.of(load(benchId, 4, Duration.ofHours(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS))),
                     exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY),
-                    List.of(chest, triceps), NOW);
+                    List.of(chest, triceps),
+                    NOW);
 
             assertThat(remainingOf(fatigues, chest)).isCloseTo(2, within(1e-9));
         }
@@ -109,7 +114,8 @@ class MuscleFatigueTest {
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
                     List.of(load(benchId, 4, Duration.ofHours(24))),
                     exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.PRIMARY),
-                    List.of(chest, triceps), NOW);
+                    List.of(chest, triceps),
+                    NOW);
 
             assertThat(remainingOf(fatigues, triceps)).isLessThan(remainingOf(fatigues, chest));
         }
@@ -117,10 +123,13 @@ class MuscleFatigueTest {
         @Test
         @DisplayName("부위별 반감기를 그대로 들고 나온다")
         void carriesHalfLifePerMuscle() {
-            List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(List.of(), new ExerciseMuscles(List.of()), List.of(chest, triceps), NOW);
+            List<MuscleFatigue> fatigues =
+                    MuscleFatigue.foldAll(List.of(), new ExerciseMuscles(List.of()), List.of(chest, triceps), NOW);
 
-            assertThat(fatigues).extracting(MuscleFatigue::halfLife)
-                    .containsExactly(new HalfLife(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS),
+            assertThat(fatigues)
+                    .extracting(MuscleFatigue::halfLife)
+                    .containsExactly(
+                            new HalfLife(MuscleCategoryFixture.CHEST_HALF_LIFE_HOURS),
                             new HalfLife(MuscleCategoryFixture.TRICEPS_HALF_LIFE_HOURS));
         }
     }

@@ -12,18 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Slice;
 
-public record BlockListResponse(
-        List<UserResponse> items,
-        boolean hasNext
-) {
+public record BlockListResponse(List<UserResponse> items, boolean hasNext) {
 
-    public record UserResponse(
-            UUID userId,
-            String nickname,
-            String profileImageUrl,
-            Instant blockedAt
-    ) {
-    }
+    public record UserResponse(UUID userId, String nickname, String profileImageUrl, Instant blockedAt) {}
 
     public static BlockListResponse of(Slice<Block> blocks, List<UserProfile> profiles) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));

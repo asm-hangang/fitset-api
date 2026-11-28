@@ -26,26 +26,19 @@ public class BlockController {
     public BlockListResponse getBlocks(
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit
-    ) {
+            @RequestParam(defaultValue = "20") int limit) {
         return blockService.getBlocks(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/blocks/{userId}")
-    public void createBlock(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID userId
-    ) {
+    public void createBlock(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
         blockService.createBlock(loginUserId, userId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/me/blocks/{userId}")
-    public void deleteBlock(
-            @LoginUser UUID loginUserId,
-            @PathVariable UUID userId
-    ) {
+    public void deleteBlock(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
         blockService.deleteBlock(loginUserId, userId);
     }
 }

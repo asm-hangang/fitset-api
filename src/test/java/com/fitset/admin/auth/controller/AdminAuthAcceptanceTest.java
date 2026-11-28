@@ -27,8 +27,8 @@ class AdminAuthAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(post("/api/v1/admin/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"loginId":"%s","password":"%s"}""".formatted(
-                                AdminAccountFixture.LOGIN_ID, AdminAccountFixture.PASSWORD)))
+                                {"loginId":"%s","password":"%s"}"""
+                                .formatted(AdminAccountFixture.LOGIN_ID, AdminAccountFixture.PASSWORD)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
@@ -42,8 +42,7 @@ class AdminAuthAcceptanceTest extends AcceptanceTestSupport {
         UUID adminId = adminAccountRepository.save(AdminAccountFixture.admin()).getId();
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/me")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
+        mockMvc.perform(get("/api/v1/admin/me").header(HttpHeaders.AUTHORIZATION, adminBearer(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(adminId.toString()))
                 .andExpect(jsonPath("$.loginId").value(AdminAccountFixture.LOGIN_ID))
@@ -57,8 +56,7 @@ class AdminAuthAcceptanceTest extends AcceptanceTestSupport {
         UUID userId = userRepository.save(UserFixture.userEntity()).getId();
 
         // when & then
-        mockMvc.perform(get("/api/v1/admin/me")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+        mockMvc.perform(get("/api/v1/admin/me").header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }

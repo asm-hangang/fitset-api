@@ -47,26 +47,34 @@ public final class WorkoutFixture {
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(
-            UUID routineId,
-            UUID exerciseId,
-            Instant startedAt,
-            Instant endedAt
-    ) {
-        return benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt, null,
+            UUID routineId, UUID exerciseId, Instant startedAt, Instant endedAt) {
+        return benchWorkoutRequest(
+                routineId,
+                exerciseId,
+                startedAt,
+                endedAt,
+                null,
                 new CreateWorkoutRequest.FeedRequest(null, FeedVisibility.PUBLIC, false, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(
-            UUID exerciseId,
-            FeedVisibility visibility,
-            boolean hideWeight
-    ) {
-        return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, null,
+            UUID exerciseId, FeedVisibility visibility, boolean hideWeight) {
+        return benchWorkoutRequest(
+                null,
+                exerciseId,
+                STARTED_AT,
+                ENDED_AT,
+                null,
                 new CreateWorkoutRequest.FeedRequest(null, visibility, hideWeight, null));
     }
 
     public static CreateWorkoutRequest benchWorkoutRequestWithHeartRate(UUID exerciseId, boolean hideHeartRate) {
-        return benchWorkoutRequest(null, exerciseId, STARTED_AT, ENDED_AT, heartRateRequest(),
+        return benchWorkoutRequest(
+                null,
+                exerciseId,
+                STARTED_AT,
+                ENDED_AT,
+                heartRateRequest(),
                 new CreateWorkoutRequest.FeedRequest(null, FeedVisibility.PUBLIC, false, hideHeartRate));
     }
 
@@ -76,12 +84,18 @@ public final class WorkoutFixture {
             Instant startedAt,
             Instant endedAt,
             CreateWorkoutRequest.HeartRateRequest heartRate,
-            CreateWorkoutRequest.FeedRequest feed
-    ) {
-        return new CreateWorkoutRequest(UUID.randomUUID(), routineId, startedAt, endedAt, ACTIVE_DURATION_SECONDS,
-                List.of(new CreateWorkoutRequest.ExerciseRequest(exerciseId, List.of(
-                        new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
-                        new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
+            CreateWorkoutRequest.FeedRequest feed) {
+        return new CreateWorkoutRequest(
+                UUID.randomUUID(),
+                routineId,
+                startedAt,
+                endedAt,
+                ACTIVE_DURATION_SECONDS,
+                List.of(new CreateWorkoutRequest.ExerciseRequest(
+                        exerciseId,
+                        List.of(
+                                new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
+                                new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
     }
@@ -92,12 +106,7 @@ public final class WorkoutFixture {
     }
 
     public static Workout benchWorkoutEntity(
-            UUID userId,
-            UUID routineId,
-            UUID exerciseId,
-            Instant startedAt,
-            Instant endedAt
-    ) {
+            UUID userId, UUID routineId, UUID exerciseId, Instant startedAt, Instant endedAt) {
         return toWorkout(userId, benchWorkoutRequest(routineId, exerciseId, startedAt, endedAt));
     }
 

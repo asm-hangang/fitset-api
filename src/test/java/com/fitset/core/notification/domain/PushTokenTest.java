@@ -20,7 +20,8 @@ class PushTokenTest {
         @Test
         @DisplayName("512자면 만들어진다")
         void createsAtFiveHundredTwelve() {
-            assertThatCode(() -> new PushToken(UUID.randomUUID(), "a".repeat(512))).doesNotThrowAnyException();
+            assertThatCode(() -> new PushToken(UUID.randomUUID(), "a".repeat(512)))
+                    .doesNotThrowAnyException();
         }
 
         @Test

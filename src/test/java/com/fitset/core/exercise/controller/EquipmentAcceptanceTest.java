@@ -28,8 +28,7 @@ class EquipmentAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("바벨", "덤벨")))
-                .andExpect(jsonPath(
-                        "$.items[*].thumbnailUrl", hasItem("https://cdn.test/equipments/barbell.webp")));
+                .andExpect(jsonPath("$.items[*].thumbnailUrl", hasItem("https://cdn.test/equipments/barbell.webp")));
     }
 
     @Test
@@ -50,7 +49,9 @@ class EquipmentAcceptanceTest extends AcceptanceTestSupport {
         // given
         equipmentCategoryRepository.saveAll(EquipmentCategoryFixture.defaultEntities());
         String etag = mockMvc.perform(get("/api/v1/equipments"))
-                .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+                .andReturn()
+                .getResponse()
+                .getHeader(HttpHeaders.ETAG);
 
         // when & then
         mockMvc.perform(get("/api/v1/equipments").header(HttpHeaders.IF_NONE_MATCH, etag))

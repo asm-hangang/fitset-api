@@ -29,7 +29,8 @@ abstract class OidcTokenVerifier implements OAuthTokenVerifier {
     private final Set<String> audiences;
     private final RestClient restClient;
 
-    protected OidcTokenVerifier(String certsUri, Set<String> validIssuers, Set<String> audiences, RestClient restClient) {
+    protected OidcTokenVerifier(
+            String certsUri, Set<String> validIssuers, Set<String> audiences, RestClient restClient) {
         this.certsUri = certsUri;
         this.validIssuers = validIssuers;
         this.audiences = audiences;

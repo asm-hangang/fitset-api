@@ -34,7 +34,10 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
 
     private UUID routineWorkoutOf(UUID userId, UUID routineId, String startedAt) {
         Instant start = Instant.parse(startedAt);
-        return workoutRepository.save(WorkoutFixture.benchWorkoutEntity(userId, routineId, bench.getId(), start, start.plusSeconds(3900))).getId();
+        return workoutRepository
+                .save(WorkoutFixture.benchWorkoutEntity(
+                        userId, routineId, bench.getId(), start, start.plusSeconds(3900)))
+                .getId();
     }
 
     @Nested
@@ -55,7 +58,8 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             List<Workout> workouts = workoutRepository.findAllByIdIn(List.of(twoExercises, oneExercise));
 
             assertThat(workouts).extracting(Workout::getId).containsExactlyInAnyOrder(twoExercises, oneExercise);
-            assertThat(workouts).filteredOn(found -> found.getId().equals(twoExercises))
+            assertThat(workouts)
+                    .filteredOn(found -> found.getId().equals(twoExercises))
                     .singleElement()
                     .satisfies(found -> assertThat(found.getExercises()).hasSize(2));
         }
@@ -69,10 +73,13 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
         @DisplayName("지운 기록과 남의 기록은 빠진다")
         void excludesDeletedAndOthers() {
             workoutOf(me, "2026-07-03T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z")).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(workoutOf(me, "2026-07-04T09:00:00Z"))
+                    .delete();
             workoutOf(other, "2026-07-05T09:00:00Z");
 
-            assertThat(workoutRepository.findStartedAtByUserId(me)).containsExactly(Instant.parse("2026-07-03T09:00:00Z"));
+            assertThat(workoutRepository.findStartedAtByUserId(me))
+                    .containsExactly(Instant.parse("2026-07-03T09:00:00Z"));
         }
     }
 
@@ -87,7 +94,9 @@ class WorkoutRepositoryTest extends RepositoryTestSupport {
             UUID unselected = UUID.randomUUID();
             routineWorkoutOf(me, routine, "2026-07-03T09:00:00Z");
             routineWorkoutOf(me, routine, "2026-07-05T09:00:00Z");
-            workoutRepository.getByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z")).delete();
+            workoutRepository
+                    .getByIdAndDeletedAtIsNull(routineWorkoutOf(me, routine, "2026-07-07T09:00:00Z"))
+                    .delete();
             routineWorkoutOf(me, unselected, "2026-07-08T09:00:00Z");
 
             assertThat(workoutRepository.findLastPerformedByRoutineIdIn(List.of(routine)))
