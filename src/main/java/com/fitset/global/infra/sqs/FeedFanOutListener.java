@@ -1,6 +1,6 @@
 package com.fitset.global.infra.sqs;
 
-import com.fitset.domain.social.feed.timeline.FeedTimelineService;
+import com.fitset.core.social.service.FeedTimelineService;
 import io.awspring.cloud.sqs.annotation.SqsListener;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

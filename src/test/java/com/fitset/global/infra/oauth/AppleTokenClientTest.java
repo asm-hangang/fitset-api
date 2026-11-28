@@ -10,7 +10,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.fitset.domain.auth.account.AuthProvider;
+import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.global.error.FitsetInitializationException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

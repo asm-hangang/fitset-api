@@ -6,9 +6,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.fitset.domain.report.Report;
-import com.fitset.domain.report.ReportReason;
-import com.fitset.domain.report.ReportTargetType;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportTargetType;
 import java.util.UUID;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;

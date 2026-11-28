@@ -70,38 +70,29 @@ API 스펙은 문서 테스트가 만든다. `bootJar` 가 `build/api-spec/opena
 
 ### 패키지 구조
 
-Gradle 단일 모듈이고 최상위 패키지는 다섯이다.
+Gradle 단일 모듈이고 최상위 패키지는 셋이다. `core`·`admin` 바로 아래가 도메인이고, 도메인 아래는 계층 폴더다. 도메인 아래에 하위 도메인을 다시 두지 않는다.
 
 | 패키지 | 담는 것 |
 | --- | --- |
-| `com.fitset.api` | 앱이 부르는 `{대상}Controller` 와 `dto/`(요청·응답 record). 하위 폴더 없이 평평하게 |
-| `com.fitset.listener` | 이벤트가 부르는 `{대상}EventListener`. 애너테이션만 갖고 제 서비스에 위임한다 |
-| `com.fitset.admin` | 관리자 API 전부 — `controller/`·`service/`·`domain/`·`repository/`·`dto/` |
-| `com.fitset.domain` | 바운디드 컨텍스트마다 서비스·엔티티·리포지토리·이벤트·값 객체 |
+| `com.fitset.core` | 앱 API. 바운디드 컨텍스트마다 `controller/`·`service/`·`dto/`·`listener/`·`domain/`·`repository/`·`event/` |
+| `com.fitset.admin` | 관리자 API 전부. 도메인마다 `controller/`·`service/`·`dto/`·`domain/`·`repository/` |
 | `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 외부 연동 |
 
 ```
 src/main/java/com/fitset
 ├── FitsetApplication
-├── api/                  RoutineController · WorkoutController · FeedController …
-│   └── dto/              CreateRoutineRequest · RoutineDetailResponse …
-├── listener/             NotificationEventListener · FeedTimelineEventListener …
-├── admin/
-│   ├── controller/       AdminExerciseController · AdminReportController …
-│   ├── service/          AdminExerciseService · AdminReportService …
-│   ├── domain/           AdminAccount · AdminAccessLog · 지표 값 객체
-│   ├── repository/       AdminAccountRepository · AdminAccessLogRepository · AdminStatsRepository
-│   └── dto/
-├── domain/
-│   ├── exercise/         종목 카탈로그 — ExerciseService · Exercise · MuscleCategory · EquipmentCategory
-│   ├── training/         workout/ · routine/ · recovery/
-│   ├── social/           feed/(like/ · timeline/ · reaction/ · detail/) · comment/ · follow/ · block/ · member/
-│   ├── user/             profile/ · body/ · option/
-│   ├── notification/     알림 · push/
-│   ├── auth/             account/ · token/ · consent/
+├── core/
+│   ├── exercise/         종목 카탈로그 — 종목 · 근육 · 장비
+│   ├── training/         기록 · 루틴 · 근육 회복도
+│   ├── social/           피드 · 좋아요 · 홈 타임라인 · 반응 수 · 댓글 · 팔로우 · 차단 · 다른 사용자
+│   ├── user/             프로필 · 체중 · 설정
+│   ├── notification/     알림 · 푸시
+│   ├── auth/             계정 · 토큰 · 동의
 │   ├── ranking/          랭킹 조회 · Redis 랭킹 보드
 │   ├── report/           신고
-│   └── app/              config/(앱 설정) · mlmodel/(운동 인식 모델 배포 정보)
+│   └── app/              앱 설정 · 운동 인식 모델 배포 정보
+├── admin/
+│   └── auth/ · user/ · exercise/ · social/ · report/ · app/ · metrics/
 └── global/
     ├── config/           WebConfig · QuerydslConfig · 필터
     ├── security/         JWT · 로그인 사용자 리졸버 · 관리자 인터셉터
@@ -111,17 +102,17 @@ src/main/java/com/fitset
     └── infra/            oauth/ · firebase/ · analytics/ · mlmodel/ · media/ · slack/ · sqs/ · client/
 ```
 
-앱 쪽은 한 기능의 서비스·엔티티·리포지토리가 한 폴더에 함께 있다. `service/`·`repository/` 같은 계층 폴더를 두지 않는다 — 클래스 이름의 접미어가 계층을 알려 준다. 관리자 쪽만 `admin/` 한 곳에 계층별 폴더로 묶었다.
+한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 한 도메인 폴더 아래에 모인다. 계층 폴더는 클래스 이름의 접미어를 따르고, 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다.
 
 ```
-api/
-├── RoutineController          HTTP 진입점 — 서비스 하나에 위임
-└── dto/                       CreateRoutineRequest(toRoutine · exerciseIds) · RoutineDetailResponse(of) …
-
-domain/training/routine/
-├── RoutineService             getRoutines · getRoutine · createRoutine · updateRoutine · deleteRoutine
-├── Routine · RoutineExercise · RoutineSet      규칙을 가진 엔티티
-└── RoutineRepository          엔티티 옆에 둔다
+core/training/
+├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
+├── service/      RoutineService(getRoutines · getRoutine · createRoutine · updateRoutine · deleteRoutine) · WorkoutService · MuscleRecoveryService
+├── dto/          CreateRoutineRequest(toRoutine · exerciseIds) · RoutineDetailResponse(of) …
+├── domain/       Routine · RoutineExercise · RoutineSet · Workout …   규칙을 가진 엔티티
+├── repository/   RoutineRepository · WorkoutRepository · WorkoutQueryDslRepository …
+├── event/        WorkoutRecordedEvent · WorkoutDeletedEvent …
+└── listener/     WorkoutEventListener
 ```
 
 ### 계층과 규칙
@@ -145,12 +136,12 @@ graph LR;
 
 | 계층 | 자리 | 하는 일 |
 | --- | --- | --- |
-| Controller | `api/`·`admin/controller/` | HTTP ↔ `Request`/`Response`, 입력이 비었는지 검증, 서비스에 위임 |
-| EventListener | `listener/` | 이벤트를 언제·어떤 순서로 받을지(`@EventListener`·`@TransactionalEventListener`·`@Async`·`@Order`)만 정하고 서비스 메서드 하나에 위임 |
-| Service | `domain/{컨텍스트}/`·`admin/service/` | API 마다 공개 메서드 하나 — 흐름과 트랜잭션 경계 |
-| DTO | `api/dto/`·`admin/dto/` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
-| Repository · Client | `domain/{컨텍스트}/`·`global/infra/` | DB·Redis·외부 공급자 접근 |
-| Entity | `domain/{컨텍스트}/` | 값 범위·소유권·상태 규칙. JPA 엔티티가 곧 도메인 모델이다 |
+| Controller | `{도메인}/controller/` | HTTP ↔ `Request`/`Response`, 입력이 비었는지 검증, 서비스에 위임 |
+| EventListener | `core/{도메인}/listener/` | 이벤트를 언제·어떤 순서로 받을지(`@EventListener`·`@TransactionalEventListener`·`@Async`·`@Order`)만 정하고 서비스 메서드 하나에 위임 |
+| Service | `{도메인}/service/` | API 마다 공개 메서드 하나 — 흐름과 트랜잭션 경계 |
+| DTO | `{도메인}/dto/` | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) |
+| Repository · Client | `{도메인}/repository/`·`global/infra/` | DB·Redis·외부 공급자 접근 |
+| Entity | `{도메인}/domain/` | 값 범위·소유권·상태 규칙. JPA 엔티티가 곧 도메인 모델이다 |
 
 - **서비스 메서드 하나를 읽으면 그 API 의 흐름이 전부 보인다.** 서비스가 리포지토리를 직접 주입하고, 조회 → 검증 → 저장이 메서드 하나에 적힌다.
 - **판단은 이름을 가진 자리에 둔다.** 허용·거부·계산은 엔티티 메서드(`routine.verifyOwner`)와 리포지토리 `default` 메서드(`getByIdAndDeletedAtIsNull`)에 있고, 서비스에는 `orElseThrow` 가 남지 않는다.
@@ -160,7 +151,7 @@ graph LR;
 
 ### 바운디드 컨텍스트와 의존 방향
 
-`domain` 바로 아래 폴더가 바운디드 컨텍스트다. 컨텍스트 사이 참조는 아래 방향으로만 흐른다.
+`core` 바로 아래 폴더가 바운디드 컨텍스트다. 컨텍스트 사이 참조는 아래 방향으로만 흐른다.
 
 ```mermaid
 graph LR;
@@ -197,7 +188,7 @@ graph LR;
 
 ### 이벤트로 이어지는 흐름
 
-아래쪽 컨텍스트는 위쪽 컨텍스트를 참조할 수 없으므로, 위쪽이 해야 할 일은 이벤트로 알린다. 이벤트 record 는 발행하는 쪽 폴더에 있고, 받는 쪽은 `listener/` 의 `{대상}EventListener` 가 받아 제 서비스에 위임한다. `listener/` 폴더 하나를 열면 어떤 이벤트가 언제 처리되는지 전부 보인다.
+아래쪽 컨텍스트는 위쪽 컨텍스트를 참조할 수 없으므로, 위쪽이 해야 할 일은 이벤트로 알린다. 이벤트 record 는 발행하는 쪽 도메인의 `event/` 에 있고, 받는 쪽 도메인의 `listener/` 에 있는 `{대상}EventListener` 가 받아 제 서비스에 위임한다. 도메인의 `listener/` 를 열면 그 도메인이 어떤 이벤트를 언제 처리하는지 보인다.
 
 리스너의 애너테이션이 처리 시점을 정한다.
 
@@ -274,7 +265,7 @@ graph LR;
 같은 조회 몇 줄이 여러 서비스에 반복되는 것을 받아들인다. 대신 API 하나를 고칠 때 다른 API 가 함께 바뀌지 않는다. 반복이 실제로 문제를 일으킨 곳만 떼어 냈다 — 같은 삭제 순서를 세 서비스가 각자 적어 외래 키 오류가 났던 연쇄 삭제(`FeedRemover`·`CommentRemover`)와, 타임라인·캐시 절차가 서비스의 흐름을 가리던 피드 조회(Reader)다.
 
 **컨텍스트 사이를 이벤트로 잇는다.**
-트레이닝이 소셜을, 소셜이 알림을 모르게 되어 의존이 한 방향으로 유지된다. 대가는 "기록을 저장하면 무슨 일이 일어나는가"가 `WorkoutService` 한 파일에서 보이지 않는다는 점이다. 리스너를 `listener/` 한 폴더에 모으고 리스너에는 위임만 두어, 이벤트를 따라가는 길을 한 곳으로 줄였다.
+트레이닝이 소셜을, 소셜이 알림을 모르게 되어 의존이 한 방향으로 유지된다. 대가는 "기록을 저장하면 무슨 일이 일어나는가"가 `WorkoutService` 한 파일에서 보이지 않는다는 점이다. 리스너를 도메인마다 `listener/` 에 모으고 리스너에는 위임만 두어, 이벤트를 따라가는 길을 줄였다.
 
 **Redis 를 주 저장소가 아니라 다시 만들 수 있는 사본으로 쓴다.**
 타임라인·카드 캐시·반응 수·랭킹 보드는 모두 DB 에서 다시 만들 수 있고, Redis 장애 때는 DB 로 응답한다. 대가는 같은 조회에 경로가 둘씩 있다는 점과, 반응 수·랭킹이 짧은 시간 동안 DB 와 다를 수 있다는 점이다. 주기 작업이 이 차이를 바로잡는다.
@@ -289,14 +280,17 @@ graph LR;
 ```
 src/test/java/com/fitset
 ├── BoundedContextArchitectureTest   컨텍스트 의존 규칙(ArchUnit)
-├── api/                    인수 — @SpringBootTest + MockMvc           {기능}AcceptanceTest
+├── core/<도메인>/
+│   ├── controller/         인수 — @SpringBootTest + MockMvc           {기능}AcceptanceTest
 │   │                       문서 — 서비스 목 + REST Docs               {대상}ApiDocumentTest
-│   └── dto/                요청 계약(Validator)                       XxxRequestTest
-├── admin/                  관리자 — controller/(인수·문서) · service/ · domain/ · repository/ · dto/
-├── domain/<컨텍스트>/       엔티티·값 객체 단위                         XxxTest
-│                           서비스 단위 — 리포지토리 목                 {대상}ServiceTest
-│                           리포지토리 슬라이스 — @DataJpaTest          XxxRepositoryTest
+│   ├── dto/                요청 계약(Validator)                       XxxRequestTest
+│   ├── domain/             엔티티·값 객체 단위                         XxxTest
+│   ├── service/            서비스 단위 — 리포지토리 목                 {대상}ServiceTest
+│   └── repository/         리포지토리 슬라이스 — @DataJpaTest          XxxRepositoryTest
 │                           Redis 저장소 — Redis 컨테이너               XxxRedisRepositoryTest
+├── core/support/           앱 인수·문서·리포지토리 테스트의 공통 부모
+├── admin/<도메인>/          관리자 — controller/(인수·문서) · service/ · domain/ · repository/ · dto/
+├── admin/support/          관리자 인수·문서 테스트의 공통 부모
 ├── fixture/<도메인>/        요청 record·엔티티를 만드는 픽스처           XxxFixture
 └── global/                 설정 · 인증 · 예외 핸들러 · 외부 연동 단위
 ```

@@ -1,10 +1,10 @@
 package com.fitset.fixture.report;
 
-import com.fitset.api.dto.CreateReportRequest;
-import com.fitset.domain.report.Report;
-import com.fitset.domain.report.ReportReason;
-import com.fitset.domain.report.ReportStatus;
-import com.fitset.domain.report.ReportTargetType;
+import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportReason;
+import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.ReportTargetType;
+import com.fitset.core.report.dto.CreateReportRequest;
 import java.time.Instant;
 import java.util.UUID;
 

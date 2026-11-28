@@ -3,10 +3,10 @@ package com.fitset.global.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.fitset.api.TestLoginController;
-import com.fitset.domain.auth.account.TestLoginService;
-import com.fitset.domain.auth.account.UserRepository;
-import com.fitset.domain.auth.token.TokenIssuer;
+import com.fitset.core.auth.controller.TestLoginController;
+import com.fitset.core.auth.repository.UserRepository;
+import com.fitset.core.auth.service.TestLoginService;
+import com.fitset.core.auth.service.TokenIssuer;
 import com.fitset.global.error.FitsetInitializationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

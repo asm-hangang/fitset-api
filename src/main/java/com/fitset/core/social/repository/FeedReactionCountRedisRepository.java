@@ -1,0 +1,140 @@
+package com.fitset.core.social.repository;
+
+import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.domain.FeedReactionCount;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public class FeedReactionCountRedisRepository {
+
+    private static final String COUNT_KEY_PREFIX = "feed-reaction:count:";
+    private static final String DIRTY_KEY = "feed-reaction:{dirty}:pending";
+    private static final String FLUSHING_KEY = "feed-reaction:{dirty}:flushing";
+    private static final String TOUCHED_KEY = "feed-reaction:touched";
+    private static final String LOCK_KEY = "feed-reaction:lock";
+    private static final Duration COUNT_TTL = Duration.ofDays(1);
+    private static final Duration LOCK_TTL = Duration.ofSeconds(60);
+    private static final RedisScript<Long> UNLOCK = RedisScript.of("""
+            if redis.call('GET', KEYS[1]) == ARGV[1] then
+              return redis.call('DEL', KEYS[1])
+            end
+            return 0""", Long.class);
+
+    private final StringRedisTemplate redisTemplate;
+
+    @SuppressWarnings("NullAway")
+    public void add(FeedReactionCount persisted, FeedReaction reaction, long delta) {
+        byte[] key = bytesOf(keyOf(persisted.feedId()));
+        byte[] feedId = bytesOf(persisted.feedId().toString());
+        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.LIKE.name()), bytesOf(persisted.likeCount()));
+            connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(persisted.commentCount()));
+            connection.hashCommands().hIncrBy(key, bytesOf(reaction.name()), delta);
+            connection.keyCommands().expire(key, COUNT_TTL.toSeconds());
+            connection.setCommands().sAdd(bytesOf(DIRTY_KEY), feedId);
+            connection.setCommands().sAdd(bytesOf(TOUCHED_KEY), feedId);
+            return null;
+        });
+    }
+
+    @SuppressWarnings("NullAway")
+    public void saveAllIfAbsent(Collection<FeedReactionCount> counts) {
+        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            counts.forEach(count -> {
+                byte[] key = bytesOf(keyOf(count.feedId()));
+                connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.LIKE.name()), bytesOf(count.likeCount()));
+                connection.hashCommands().hSetNX(key, bytesOf(FeedReaction.COMMENT.name()), bytesOf(count.commentCount()));
+                connection.keyCommands().expire(key, COUNT_TTL.toSeconds());
+            });
+            return null;
+        });
+    }
+
+    @SuppressWarnings("NullAway")
+    public List<FeedReactionCount> findAllByFeedIdIn(Collection<UUID> feedIds) {
+        List<UUID> ids = List.copyOf(feedIds);
+        List<Object> values = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            ids.forEach(feedId -> connection.hashCommands().hMGet(
+                    bytesOf(keyOf(feedId)), bytesOf(FeedReaction.LIKE.name()), bytesOf(FeedReaction.COMMENT.name())));
+            return null;
+        });
+        return IntStream.range(0, ids.size())
+                .filter(index -> !((List<?>) values.get(index)).contains(null))
+                .mapToObj(index -> toCount(ids.get(index), (List<?>) values.get(index)))
+                .toList();
+    }
+
+    public void deleteAllByFeedIdIn(Collection<UUID> feedIds) {
+        redisTemplate.delete(feedIds.stream().map(FeedReactionCountRedisRepository::keyOf).toList());
+    }
+
+    public Optional<String> lock() {
+        String token = UUID.randomUUID().toString();
+        Boolean locked = redisTemplate.opsForValue().setIfAbsent(LOCK_KEY, token, LOCK_TTL);
+        return Boolean.TRUE.equals(locked) ? Optional.of(token) : Optional.empty();
+    }
+
+    public void unlock(String token) {
+        redisTemplate.execute(UNLOCK, List.of(LOCK_KEY), token);
+    }
+
+    public List<FeedReactionCount> startFlush() {
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(DIRTY_KEY))) {
+            redisTemplate.renameIfAbsent(DIRTY_KEY, FLUSHING_KEY);
+        }
+        Set<String> feedIds = redisTemplate.opsForSet().members(FLUSHING_KEY);
+        if (feedIds == null) {
+            return List.of();
+        }
+        return findAllByFeedIdIn(feedIds.stream().map(UUID::fromString).toList());
+    }
+
+    public void finishFlush() {
+        redisTemplate.delete(FLUSHING_KEY);
+    }
+
+    public List<UUID> popTouched(int count) {
+        List<String> members = redisTemplate.opsForSet().pop(TOUCHED_KEY, count);
+        if (members == null) {
+            return List.of();
+        }
+
+        return members.stream().map(UUID::fromString).toList();
+    }
+
+    public void touchAll(Collection<UUID> feedIds) {
+        if (feedIds.isEmpty()) {
+            return;
+        }
+        redisTemplate.opsForSet().add(TOUCHED_KEY, feedIds.stream().map(UUID::toString).toArray(String[]::new));
+    }
+
+    private static FeedReactionCount toCount(UUID feedId, List<?> values) {
+        return new FeedReactionCount(feedId, Long.parseLong(String.valueOf(values.get(0))), Long.parseLong(String.valueOf(values.get(1))));
+    }
+
+    private static String keyOf(UUID feedId) {
+        return COUNT_KEY_PREFIX + feedId;
+    }
+
+    private static byte[] bytesOf(long value) {
+        return bytesOf(String.valueOf(value));
+    }
+
+    private static byte[] bytesOf(String value) {
+        return value.getBytes(StandardCharsets.UTF_8);
+    }
+}
