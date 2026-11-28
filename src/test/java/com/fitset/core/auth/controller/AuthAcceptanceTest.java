@@ -2,7 +2,6 @@ package com.fitset.core.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.ConsentType;
 import com.fitset.core.auth.domain.SocialIdentity;
-import com.fitset.core.auth.domain.SocialUser;
 import com.fitset.core.auth.domain.UserConsent;
 import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.auth.ConsentFixture;

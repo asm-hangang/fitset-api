@@ -1,8 +1,8 @@
 package com.fitset.global.config;
 
-import com.fitset.global.security.JwtAuthenticationFilter;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitset.global.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
