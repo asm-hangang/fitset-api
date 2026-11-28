@@ -1,4 +1,4 @@
-package com.fitset.global.config;
+package com.fitset.core.auth.infra;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
