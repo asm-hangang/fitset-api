@@ -14,13 +14,11 @@
 
 <br>
 
+## 서비스 소개
+
 FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박이 자동으로 기록되고 이 기록을 피드로 공유하는 앱입니다. AI·SW마에스트로 17기 팀 프로젝트로 개발해 2026년 11월 3일 Google Play에 출시했습니다.
 
 이 저장소는 앱 API와 관리자 API를 함께 제공하는 백엔드 서버입니다. 운동 기록, 루틴, 소셜 피드, 랭킹, 알림 기능을 담당합니다.
-
-<p align="center">
-  <img src="docs/images/demo-watch-record.gif" width="560" alt="워치가 덤벨 컬 세트를 감지해 10회를 기록하는 화면">
-</p>
 
 <div align="center">
 
@@ -32,18 +30,18 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 </div>
 
-<br>
+### 주요 화면
 
-## 목차
+<p align="center">
+  <img src="docs/images/demo-watch-record.gif" width="49%" alt="워치가 덤벨 컬 세트를 감지해 10회를 기록하는 화면">
+  <img src="docs/images/demo-workout-save.gif" width="49%" alt="폰에서 무게를 고치면 워치에 반영되고, 운동을 마쳐 기록을 저장하는 화면">
+</p>
 
-- [시스템 구성](#시스템-구성)
-- [주요 기능](#주요-기능)
-  - [운동 기록 저장](#1-운동-기록-저장) · [홈 피드](#2-홈-피드) · [좋아요·댓글 수](#3-좋아요댓글-수) · [피드 전달 보장](#4-피드-전달-보장) · [랭킹](#5-랭킹)
-- [성능 테스트](#성능-테스트)
-- [배포와 운영](#배포와-운영)
-- [코드 구조](#코드-구조)
-- [기술 스택](#기술-스택)
-- [로컬 실행](#로컬-실행)
+<p align="center"><sub>왼쪽은 워치가 세트를 감지해 횟수를 세는 장면, 오른쪽은 폰에서 고친 무게가 워치에 반영되고 기록을 저장하는 장면입니다.</sub></p>
+
+| 홈 피드 | 좋아요·댓글 | 기록 공유 | 랭킹 |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/images/demo-home-feed.gif" width="200" alt="홈 피드를 스크롤하는 화면"> | <img src="docs/images/demo-like-comment.gif" width="200" alt="피드에 좋아요를 누르고 댓글을 남기는 화면"> | <img src="docs/images/demo-feed-delivery.gif" width="200" alt="기록을 전체 공개로 저장하면 피드 맨 위에 나타나는 화면"> | <img src="docs/images/demo-ranking.gif" width="200" alt="운동 시간과 볼륨, 주간과 월간 랭킹을 바꿔 보는 화면"> |
 
 <br>
 
@@ -60,15 +58,11 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 <br>
 
-## 주요 기능
+## 주요 기능과 구조
 
 ### 1. 운동 기록 저장
 
 워치가 인식한 세트를 운동이 끝날 때 한 번에 저장합니다. 저장 한 번으로 피드 생성과 랭킹 반영까지 이어집니다.
-
-<p align="center">
-  <img src="docs/images/demo-workout-save.gif" width="560" alt="폰에서 무게를 고치면 워치에 반영되고, 운동을 마쳐 기록을 저장하는 화면">
-</p>
 
 <p align="center">
   <img src="docs/images/workout-save.png" width="100%" alt="운동 기록 저장 뒤 피드와 랭킹으로 이어지는 흐름">
@@ -81,10 +75,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 ### 2. 홈 피드
 
 팔로우한 사람들의 운동 기록이 최신순으로 쌓입니다.
-
-<p align="center">
-  <img src="docs/images/demo-home-feed.gif" width="280" alt="홈 피드를 스크롤하는 화면">
-</p>
 
 <p align="center">
   <img src="docs/images/home-feed.png" width="100%" alt="홈 피드의 이전 조회 방식과 지금 구조">
@@ -103,10 +93,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 좋아요와 댓글을 남기면 피드의 수가 바로 바뀝니다.
 
 <p align="center">
-  <img src="docs/images/demo-like-comment.gif" width="280" alt="피드에 좋아요를 누르고 댓글을 남기는 화면">
-</p>
-
-<p align="center">
   <img src="docs/images/reaction-count.png" width="100%" alt="좋아요 수 컬럼 직접 갱신과 write-back 구조 비교">
 </p>
 
@@ -120,10 +106,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 ### 4. 피드 전달 보장
 
 운동 기록을 공유하면 팔로워의 홈 피드에 바로 나타납니다. 서버가 도중에 내려가도 빠지지 않습니다.
-
-<p align="center">
-  <img src="docs/images/demo-feed-delivery.gif" width="280" alt="기록을 전체 공개로 저장하면 피드 맨 위에 나타나는 화면">
-</p>
 
 <p align="center">
   <img src="docs/images/feed-delivery.png" width="100%" alt="아웃박스와 SQS로 피드 전달 유실을 막는 구조">
@@ -140,10 +122,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 ### 5. 랭킹
 
 주간·월간 운동 볼륨과 운동 시간 순위를 전체 사용자 기준과 팔로잉 기준으로 보여 줍니다.
-
-<p align="center">
-  <img src="docs/images/demo-ranking.gif" width="280" alt="운동 시간과 볼륨, 주간과 월간 랭킹을 바꿔 보는 화면">
-</p>
 
 <p align="center">
   <img src="docs/images/ranking.png" width="100%" alt="랭킹 보드 갱신, 재구축, 조회 흐름">
