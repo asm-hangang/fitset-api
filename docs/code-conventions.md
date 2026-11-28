@@ -51,7 +51,7 @@ src/main/java/com/fitset
     ├── config/         WebConfig · QuerydslConfig · 필터
     ├── security/       JWT · 로그인 사용자·관리자 리졸버 · 관리자 인터셉터 · AuthConfig
     ├── exception/      Fitset*Exception 계열 · code/(ErrorCode 계열) · handler/(GlobalExceptionHandler · 응답 본문)
-    ├── common/         BaseEntity · ListApiResponse · PageQuery
+    ├── common/         BaseEntity · PageQuery
     ├── event/          UserWithdrawnEvent · UserLoggedOutEvent — 여러 컨텍스트가 함께 받는 이벤트
     └── infra/          media/ · firebase/ · slack/ · client/ — 여러 도메인이 함께 쓰는 외부 연동
 ```
@@ -78,11 +78,11 @@ core/training/
 - **`domain/` 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. `XxxWriter`·`XxxManager`·`XxxValidator` 같은 구현 역할을 서비스 아래 계층으로 두지 않는다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다. 서비스가 함께 쓰는 단위는 Reader·Remover·`TokenIssuer` 세 종류뿐이다(§3).
 - **같은 조각은 우선 각 서비스에 적는다.** 둘 이상의 서비스가 같은 판단·같은 묶음을 쓰더라도 각 서비스에 적고, 실제 문제가 난 부분만 Reader·Remover 로 뗀다(§3). `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 그 기술을 쓰는 도메인의 `infra/` 다.
-- **설정 클래스는 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고, 공통 설정은 `global/`(`JwtConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`)에, 한 도메인만 쓰는 외부 연동의 설정은 그 도메인의 `infra/`(`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`FeedFanOutQueueConfig`·`AnalyticsClientConfig`)에 둔다. 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 설정 없이 공용 빈만 쓰는 도메인 `infra/` 클래스는 `@Component` 다(`SlackReportNotifier`·`SlackSignupNotifier`). 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
+- **설정 클래스는 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고, 공통 설정은 `global/`(`JwtConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`)에, 한 도메인만 쓰는 외부 연동의 설정은 그 도메인의 `infra/`(`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`FeedFanOutQueueConfig`·`AnalyticsClientConfig`)에 둔다. 소셜 로그인 대신 dev 프로필에서만 쓰는 테스트 로그인 설정도 `core/auth/infra/`(`TestLoginConfig`·`TestLoginProperties`)다. 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 설정 없이 공용 빈만 쓰는 도메인 `infra/` 클래스는 `@Component` 다(`SlackReportNotifier`·`SlackSignupNotifier`). 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
 - **외부 기술(SDK·외부 API 호출)은 그 기술을 쓰는 도메인의 `infra/` 에 둔다**([결정 기록](decisions/2026-11-29-infra-in-domain.md)). 소셜 로그인은 `core/auth/infra/`, 푸시는 `core/notification/infra/`, 홈 피드 fan-out 큐는 `core/social/infra/` 에 있어, 한 기능을 보려고 `global/` 을 따로 열지 않는다. 여러 도메인이 함께 쓰는 것만 `global/infra/<기술>/` 에 둔다 — 미디어(`MediaProperties`·`MediaStorage`), Firebase 자격증명(`FirebaseProperties`, 푸시와 앱 이용 지표가 함께 씀), Slack 웹훅 전송(`SlackWebhookClient`)과 오류 알림, 외부 호출 로그(`ClientLoggingInterceptor`). 외부 연동은 입출력에 가까운 저수준 세부사항이라 서비스와 다른 속도로 바뀐다. 그래서 도메인 안에서도 `infra/` 로 떼어 두고, `domain/` 은 `infra/` 를 모른다(`LayerArchitectureTest`). infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 도메인에 남긴다(`core/notification/domain/PushMessage`). Slack 알림도 전송은 `global` 의 `SlackWebhookClient` 가 하고, 문구는 각 도메인의 알림(`core/report/infra/SlackReportNotifier`·`core/user/infra/SlackSignupNotifier`)이 만든다.
 - **인증·인가 장치는 `global/security/` 에 모은다.** 토큰 기술(jjwt)·`JwtAuthenticationFilter`·로그인 사용자 리졸버(`LoginUser`)·관리자 리졸버(`LoginAdmin`)·관리자 인터셉터가 여기 있고, `AuthConfig` 하나가 리졸버·인터셉터·`PasswordEncoder` 를 등록한다.
 - **`@ConfigurationProperties` record 는 그 값을 쓰는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`, `TestLoginConfig` → `TestLoginProperties`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
-- **`global/common` 은 어느 도메인에도 속하지 않는 것만.** 특정 도메인의 예외·DTO 를 여기 두지 않는다.
+- **`global` 은 `core`·`admin` 을 모른다.** 특정 도메인만 쓰는 것은 그 도메인에 두고, `global/common` 에는 어느 도메인에도 속하지 않는 것만 둔다. 예외는 관리자 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`) 하나다. `BoundedContextArchitectureTest.globalDependsOnNoDomain` 이 막는다.
 - **관리자 API 는 `admin/` 진입점과 `Admin{대상}Service` 다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). **앱 서비스를 가져다 쓰지 않는다** — 같은 조회라도 액터가 다르면 따로 둔다(§2). 관리자 영역(인증·신고·사용자 …)마다 컨트롤러·서비스를 하나씩 둔다.
 - **배포 없이 바꿔야 하는 운영 값은 설정 파일이 아니라 `app_config` 한 행에 둔다**(최소 지원 버전·스토어 링크·안내 문구·가입 동의 화면 버전). 관리자 API·웹으로 바꾸고, 판단은 `AppConfig` 가 한다(`verifyCurrentConsentVersion`). 환경변수로 들어오는 값(DB·JWT 키·미디어 CDN)은 배포가 SSM 값을 넣는다.
 - 최상위 패키지 `com.fitset` 에는 애플리케이션 클래스만 둔다.
@@ -368,10 +368,10 @@ public class Routine extends BaseEntity {
   - **QueryDSL 은 조건이 요청마다 달라지는 조회에만 쓴다.**
     - 조건이 고정된 집계는 집계하는 엔티티의 리포지토리에 `@Query` 로 두고 `select new` 로 작은 record 에 담는다(`WorkoutRepository.findDailyWorkoutsSince`·`WorkoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween`). record 는 그 값을 쓰는 도메인의 `domain/` 에 둔다(`admin.metrics.domain.DailyWorkout`·`core.training.domain.ExerciseLoad`).
     - 조건이 요청마다 달라지는 조회는 그 도메인의 `repository/` 에 `XxxQueryDslRepository`(`@Repository`)로 둔다(`WorkoutQueryDslRepository`, 팔로잉 범위가 붙는 랭킹 집계). 조건이 둘뿐이면 파생 쿼리 두 개가 더 읽기 쉽다.
-    - 새 `XxxQueryDslRepository` 는 infra `QuerydslConfig` 의 `@Import` 에 더한다. domain 패키지는 컴포넌트 스캔하지 않는다.
+    - `XxxQueryDslRepository` 는 `@Repository` 라 컴포넌트 스캔이 등록한다. `QuerydslConfig` 는 `JPAQueryFactory` 만 만든다. 리포지토리 테스트(`@DataJpaTest`)는 스캔하지 않으므로 새 리포지토리를 `RepositoryTestSupport` 의 `@Import` 에 더한다.
   - **Q 타입은 static import 로 소문자 그대로 쓴다**(`workout.userId.eq(userId)`). 대문자 상수로 다시 이름 붙이지 않는다 — 이미 싱글턴이다. 같은 테이블을 한 쿼리에서 두 번 가리킬 때만 별칭을 새로 만든다(`new QWorkoutExerciseSet("rival")`).
   - **QueryDSL 은 OpenFeign 포크(`io.github.openfeign.querydsl`)를 쓴다.** 본가 `com.querydsl` 은 5.1.0(2024)에서 멈췄다. 7.0 에서 `sum()` 이 `sumLong()`·`sumBigDecimal()` 로 갈렸으니 집계는 돌려받을 폭을 이름으로 고른다. Q 클래스는 애너테이션 프로세서가 `build/generated` 에 만들고 커밋하지 않는다.
-  - **외부 서버 호출은 `XxxClient`, 캐시는 `XxxCache`** 로 이름 짓고 `client/` 에 둔다. 입·출력은 단일 값·엔티티·record 무엇이든 되지만, 파라미터가 많아지면 `XxxRequest`·`XxxResponse` 로 묶는다. 응답값이 비즈니스 규칙을 갖게 되면 도메인 이름을 붙여 `domain/` 으로 올린다.
+  - **외부 서버 호출은 `XxxClient`** 로 이름 짓고 그 도메인의 `infra/` 에 둔다(패키지 구조). 입·출력은 단일 값·엔티티·record 무엇이든 되지만, 파라미터가 많아지면 `XxxRequest`·`XxxResponse` 로 묶는다. 응답값이 비즈니스 규칙을 갖게 되면 도메인 이름을 붙여 `domain/` 으로 올린다.
 - **하지 말 것**
   - 비즈니스 판단(권한·상태) 금지 → Domain·Service 몫.
   - **`Tuple` 을 밖으로 내보내지 않는다.** 조회하는 쪽에서 `Projections.constructor` 로 값 타입에 바로 담는다.
@@ -678,8 +678,6 @@ public record ApiError(                               // 오류 응답
         List<FieldErrorDetail> details
 ) {
 }
-
-public record ListApiResponse<T>(List<T> items) {}   // 전건 목록(페이지네이션 없음)
 
 public record RoutineListResponse(                    // 페이지네이션 목록 — feature 의 dto/
         List<RoutineResponse> items,
