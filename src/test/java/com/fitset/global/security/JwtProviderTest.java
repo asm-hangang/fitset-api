@@ -3,9 +3,9 @@ package com.fitset.global.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
-import com.fitset.global.error.FitsetErrorResponseException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import io.jsonwebtoken.JwtException;
 import java.time.Duration;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package com.fitset.global.infra.media;
 
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Arrays;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

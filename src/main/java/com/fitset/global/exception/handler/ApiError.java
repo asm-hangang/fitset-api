@@ -1,4 +1,4 @@
-package com.fitset.global.error;
+package com.fitset.global.exception.handler;
 
 import java.util.List;
 

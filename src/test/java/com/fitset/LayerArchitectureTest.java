@@ -149,6 +149,16 @@ class LayerArchitectureTest {
     }
 
     @Test
+    @DisplayName("도메인 코드는 예외의 HTTP 변환(exception.handler)을 모른다")
+    void domainsDoNotDependOnExceptionHandler() {
+        noClasses()
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("com.fitset.global.exception.handler..")
+                .check(classes);
+    }
+
+    @Test
     @DisplayName("외부 SDK 는 infra 패키지에서만 쓴다")
     void externalSdksStayInInfra() {
         noClasses()

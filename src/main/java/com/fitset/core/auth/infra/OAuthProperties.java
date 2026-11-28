@@ -1,7 +1,7 @@
 package com.fitset.core.auth.infra;
 
-import com.fitset.global.error.FitsetInitializationException;
-import com.fitset.global.error.InitializationErrorCode;
+import com.fitset.global.exception.FitsetInitializationException;
+import com.fitset.global.exception.code.InitializationErrorCode;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;

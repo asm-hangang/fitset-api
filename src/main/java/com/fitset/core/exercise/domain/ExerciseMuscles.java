@@ -2,8 +2,8 @@ package com.fitset.core.exercise.domain;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;

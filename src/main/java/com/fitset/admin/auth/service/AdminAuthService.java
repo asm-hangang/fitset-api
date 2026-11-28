@@ -5,7 +5,7 @@ import com.fitset.admin.auth.dto.AdminLoginRequest;
 import com.fitset.admin.auth.dto.AdminLoginResponse;
 import com.fitset.admin.auth.dto.AdminMeResponse;
 import com.fitset.admin.auth.repository.AdminAccountRepository;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.security.JwtProvider;
 import java.time.Instant;
 import java.util.UUID;

@@ -3,8 +3,8 @@ package com.fitset.core.training.domain;
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.global.common.BaseEntity;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

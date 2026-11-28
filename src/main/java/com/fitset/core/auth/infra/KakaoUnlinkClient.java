@@ -1,7 +1,7 @@
 package com.fitset.core.auth.infra;
 
-import com.fitset.global.error.FitsetInitializationException;
-import com.fitset.global.error.InitializationErrorCode;
+import com.fitset.global.exception.FitsetInitializationException;
+import com.fitset.global.exception.code.InitializationErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;

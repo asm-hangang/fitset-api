@@ -2,8 +2,8 @@ package com.fitset.core.training.domain;
 
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.global.common.BaseEntity;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

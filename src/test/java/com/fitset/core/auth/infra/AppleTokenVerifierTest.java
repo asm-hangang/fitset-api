@@ -6,9 +6,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fitset.core.auth.domain.SocialIdentity;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetErrorResponseException;
-import com.fitset.global.error.FitsetInitializationException;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.FitsetInitializationException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.KeyPair;

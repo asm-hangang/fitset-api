@@ -1,10 +1,13 @@
-package com.fitset.global.error;
+package com.fitset.global.exception.handler;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
+import com.fitset.global.exception.code.ServerErrorCode;
 import com.fitset.global.infra.slack.SlackErrorNotifier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

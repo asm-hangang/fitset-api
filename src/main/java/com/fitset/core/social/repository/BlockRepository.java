@@ -1,8 +1,8 @@
 package com.fitset.core.social.repository;
 
 import com.fitset.core.social.domain.Block;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;

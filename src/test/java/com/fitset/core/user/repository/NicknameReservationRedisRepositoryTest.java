@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.global.config.RedisTestContainerConfig;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetErrorResponseException;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;

@@ -14,3 +14,4 @@
 | 2026-11-28 | [규칙을 도구로 지킨다 — 계층 규칙 ArchUnit](2026-11-28-layer-rules-by-archunit.md) | 유지 |
 | 2026-11-29 | [코드 모양은 Palantir Java Format 이 맞춘다](2026-11-29-palantir-java-format.md) | 유지 |
 | 2026-11-29 | [외부 연동은 쓰는 도메인의 `infra/` 에 둔다](2026-11-29-infra-in-domain.md) | 유지 |
+| 2026-11-29 | [예외 처리 코드는 `global/exception` 아래 예외·`code/`·`handler/` 로 나눈다](2026-11-29-exception-package.md) | 유지 |

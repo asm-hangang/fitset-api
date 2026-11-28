@@ -11,7 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fitset.core.auth.domain.AuthProvider;
-import com.fitset.global.error.FitsetInitializationException;
+import com.fitset.global.exception.FitsetInitializationException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import java.nio.charset.StandardCharsets;

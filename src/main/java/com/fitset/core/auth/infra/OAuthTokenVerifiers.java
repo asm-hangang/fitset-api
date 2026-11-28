@@ -2,8 +2,8 @@ package com.fitset.core.auth.infra;
 
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.SocialIdentity;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 

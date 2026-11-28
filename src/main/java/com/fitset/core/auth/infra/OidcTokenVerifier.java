@@ -1,11 +1,11 @@
 package com.fitset.core.auth.infra;
 
 import com.fitset.core.auth.domain.SocialIdentity;
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
-import com.fitset.global.error.FitsetErrorResponseException;
-import com.fitset.global.error.FitsetServerErrorException;
-import com.fitset.global.error.ServerErrorCode;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.FitsetServerErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
+import com.fitset.global.exception.code.ServerErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;

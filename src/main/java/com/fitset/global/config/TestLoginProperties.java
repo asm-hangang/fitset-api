@@ -1,7 +1,7 @@
 package com.fitset.global.config;
 
-import com.fitset.global.error.FitsetInitializationException;
-import com.fitset.global.error.InitializationErrorCode;
+import com.fitset.global.exception.FitsetInitializationException;
+import com.fitset.global.exception.code.InitializationErrorCode;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

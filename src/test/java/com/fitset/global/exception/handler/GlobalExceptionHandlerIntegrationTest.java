@@ -1,4 +1,4 @@
-package com.fitset.global.error;
+package com.fitset.global.exception.handler;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

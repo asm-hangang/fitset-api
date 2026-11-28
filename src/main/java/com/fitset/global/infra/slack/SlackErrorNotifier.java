@@ -1,6 +1,6 @@
 package com.fitset.global.infra.slack;
 
-import com.fitset.global.error.ErrorCode;
+import com.fitset.global.exception.code.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;

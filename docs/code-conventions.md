@@ -16,7 +16,7 @@
 | --- | --- |
 | `com.fitset.core.{도메인}` | 앱 API. 도메인은 바운디드 컨텍스트 아홉 — `exercise`·`training`·`social`·`user`·`notification`·`auth`·`ranking`·`report`·`app` |
 | `com.fitset.admin.{도메인}` | 관리자 웹이 부르는 `/api/v1/admin/**` 전부. 도메인은 `auth`·`user`·`exercise`·`social`·`report`·`app` 과 관리자에만 있는 `metrics` |
-| `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 컨텍스트 공통 이벤트, 여러 도메인이 함께 쓰는 외부 연동 |
+| `com.fitset.global` | `config/`·`security/`·`exception/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 컨텍스트 공통 이벤트, 여러 도메인이 함께 쓰는 외부 연동 |
 
 도메인 아래 계층 폴더는 아래 여덟이고, 클래스가 있는 폴더만 만든다. 어느 폴더에 둘지는 클래스 이름의 접미어가 정하고, `LayerArchitectureTest`(ArchUnit)가 이름과 위치를 검사한다.
 
@@ -50,7 +50,7 @@ src/main/java/com/fitset
 └── global/
     ├── config/         WebConfig · QuerydslConfig · 필터
     ├── security/       JWT · 로그인 사용자·관리자 리졸버 · 관리자 인터셉터 · AuthConfig
-    ├── error/          ErrorCode 계열 · Fitset*Exception 계열 · GlobalExceptionHandler
+    ├── exception/      Fitset*Exception 계열 · code/(ErrorCode 계열) · handler/(GlobalExceptionHandler · 응답 본문)
     ├── common/         BaseEntity · ListApiResponse · PageQuery
     ├── event/          UserWithdrawnEvent · UserLoggedOutEvent — 여러 컨텍스트가 함께 받는 이벤트
     └── infra/          media/ · firebase/ · slack/ · client/ — 여러 도메인이 함께 쓰는 외부 연동
@@ -94,7 +94,7 @@ core/training/
 - **엔티티는 서비스·설정·`Request`·`Response` 를 참조하지 않는다.** 와이어 포맷은 서비스와 진입점의 `dto/` 에서 끝난다.
 - **`XxxService`·`dto/`·엔티티는 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지. `Request` 의 `jakarta.validation` 애너테이션은 웹이 아니라 검증 API 라 허용한다(§7).
 - **외부 SDK 는 `infra/` 안에서만 쓴다.** `io.jsonwebtoken..` 은 `global/security/` 와 `infra/` 안에서만, firebase-admin·Google 인증·AWS SDK·Spring Cloud AWS 는 `infra/` 안에서만 import 한다. 이 줄은 `LayerArchitectureTest` 가 검사한다.
-- **`ErrorCode`는 `ErrorType`(에러의 종류)을 갖는다**(`INVALID_INPUT`·`UNAUTHENTICATED`·`FORBIDDEN`·`NOT_FOUND`·`CONFLICT`·`INTERNAL`). 엔티티·서비스는 HTTP 상태를 모르고, `global/error/GlobalExceptionHandler` 가 `toHttpStatus` switch 로 HTTP 상태를 정한다. switch 에 `default` 를 두지 않아 `ErrorType` 을 늘리고 매핑을 빠뜨리면 컴파일이 막는다. 다른 진입점(배치 등)이 생기면 그쪽이 제 매핑을 둔다.
+- **`ErrorCode`는 `ErrorType`(에러의 종류)을 갖는다**(`INVALID_INPUT`·`UNAUTHENTICATED`·`FORBIDDEN`·`NOT_FOUND`·`CONFLICT`·`INTERNAL`). 엔티티·서비스는 HTTP 상태를 모르고, `global/exception/handler/GlobalExceptionHandler` 가 `toHttpStatus` switch 로 HTTP 상태를 정한다. switch 에 `default` 를 두지 않아 `ErrorType` 을 늘리고 매핑을 빠뜨리면 컴파일이 막는다. 다른 진입점(배치 등)이 생기면 그쪽이 제 매핑을 둔다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). 서비스·클라이언트 모두 구체 클래스다. **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
 - **`@Configuration`은 외부 라이브러리 객체를 만들거나 프로퍼티 record 를 등록할 때만 둔다**(`OAuthClientConfig`의 `RestClient`, `QuerydslConfig` 의 `JPAQueryFactory`, `TestLoginConfig` 의 `TestLoginProperties`).
@@ -408,20 +408,23 @@ public interface RoutineRepository extends JpaRepository<Routine, UUID> {
 **원칙**: 모든 도메인/애플리케이션 예외는 `FitsetErrorResponseException` 계열로 통일하고, HTTP 변환은 전역 핸들러가 전담한다. 각 계층에서 try-catch로 응답을 만들지 않는다. **클라이언트 잘못과 서버 잘못은 타입으로 갈라 둔다** — 핸들러가 상태 코드를 다시 해석하지 않고 로그 레벨을 정할 수 있어야 한다.
 
 ```
-global/error/                            엔티티도 던진다
-├── ErrorCode (interface)
-│   ├── ClientErrorCode (enum, 4xx)
-│   └── ServerErrorCode (enum, 5xx)
-├── InitializationErrorCode (enum)        HTTP 응답이 아니다 — ErrorCode 를 구현하지 않는다
+global/exception/                        엔티티도 던진다
 ├── FitsetErrorResponseException (abstract)
 │   ├── FitsetClientErrorException(ClientErrorCode)  → 핸들러가 warn 로그
 │   └── FitsetServerErrorException(ServerErrorCode)  → 핸들러가 error 로그 + 스택트레이스
 ├── FitsetInitializationException         기동을 멈춘다 — 핸들러를 거치지 않는다
-├── GlobalExceptionHandler                @RestControllerAdvice — HTTP 변환
-└── ApiError · FieldErrorDetail           응답 본문
+├── code/
+│   ├── ErrorType (enum)                  에러의 종류 — 핸들러가 HTTP 상태로 바꾼다
+│   ├── ErrorCode (interface)
+│   │   ├── ClientErrorCode (enum, 4xx)
+│   │   └── ServerErrorCode (enum, 5xx)
+│   └── InitializationErrorCode (enum)    HTTP 응답이 아니다 — ErrorCode 를 구현하지 않는다
+└── handler/
+    ├── GlobalExceptionHandler            @RestControllerAdvice — HTTP 변환
+    └── ApiError · FieldErrorDetail       응답 본문
 ```
 
-`global/error` 는 `에러 정의`·`던질 예외`·`HTTP 변환` 이라는 서로 다른 역할을 한 폴더에 평평하게 둔다. 도메인 개념이 아니라 전부 "오류" 라는 한 관심사라서다.
+`global/exception` 바로 아래에는 도메인이 던지는 예외만 두고, 에러 정의는 `code/`, HTTP 변환과 응답 본문은 `handler/` 에 나눠 둔다([결정 기록](decisions/2026-11-29-exception-package.md)). 도메인 코드는 `exception` 의 예외와 `exception.code` 의 코드만 import 하고 `handler/` 는 모른다.
 
 ### 6.1 ErrorCode · ClientErrorCode · ServerErrorCode
 
@@ -663,7 +666,7 @@ public record RoutineListResponse(
 ## 8. 응답 형식
 
 - **성공 응답은 봉투가 없다.** Controller 가 반환한 `Response` 가 그대로 본문이 된다. 포맷은 api-conventions §5 정본.
-- 오류 응답은 `exception.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다. 4xx 는 `warn`, 5xx 는 `error` 로 로그가 남는다.
+- 오류 응답은 `exception.handler.GlobalExceptionHandler` 가 **`ApiError`**(`code`·`message`·`details`)를 `ResponseEntity` 로 돌려준다. 상태 코드는 `ErrorCode` 가 안다. 4xx 는 `warn`, 5xx 는 `error` 로 로그가 남는다.
 - **목록은 `{대상}ListResponse` 가 `items`(페이지면 + `hasNext`)를 직접 가진다.** 어느 쪽이든 아이템 배열 키는 `items`로 통일한다.
 - **한 페이지는 조회하는 쪽(리포지토리 · `XxxDao`)이 만든다.** 컨트롤러가 만든 `PageQuery`(page + limit)가 범위를 검증하고 서비스가 `Pageable` 로 바꿔 넘기며, 리포지토리가 한 건 더 읽어 `Slice<T>` 로 돌려준다. 정렬키가 무엇인지는 그 쿼리에만 적힌다.
 - **API 버전은 매핑 경로에 직접 적는다**(`@GetMapping("/api/v1/routines")`). 공통 접두어 설정이나 `version` 속성을 두지 않는다 — 경로만 보면 어디로 붙는 엔드포인트인지 알 수 있어야 한다.

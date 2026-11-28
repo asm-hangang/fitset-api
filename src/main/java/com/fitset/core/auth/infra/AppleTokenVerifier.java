@@ -1,8 +1,8 @@
 package com.fitset.core.auth.infra;
 
 import com.fitset.core.auth.domain.AuthProvider;
-import com.fitset.global.error.FitsetInitializationException;
-import com.fitset.global.error.InitializationErrorCode;
+import com.fitset.global.exception.FitsetInitializationException;
+import com.fitset.global.exception.code.InitializationErrorCode;
 import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Qualifier;
