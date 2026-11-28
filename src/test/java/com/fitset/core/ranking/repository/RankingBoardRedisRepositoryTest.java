@@ -9,7 +9,6 @@ import com.fitset.core.ranking.domain.RankingPeriod;
 import com.fitset.core.ranking.domain.RankingStanding;
 import com.fitset.core.ranking.domain.RankingWindow;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import com.fitset.global.config.RedisTestContainerConfig;
 import java.time.Instant;
 import java.util.List;
@@ -21,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.redis.test.autoconfigure.DataRedisTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 @DataRedisTest
@@ -50,7 +50,7 @@ class RankingBoardRedisRepositoryTest {
                 new RankingEntry(tiedSmaller, 500L)));
     }
 
-    private PaginationResponse<RankingEntry> pageOf(RankingAudience audience, int page, int limit) {
+    private Slice<RankingEntry> pageOf(RankingAudience audience, int page, int limit) {
         return rankingBoardRedisRepository.findPage(BOARD, window, audience, PageQuery.of(page, limit)).orElseThrow();
     }
 
@@ -61,7 +61,7 @@ class RankingBoardRedisRepositoryTest {
         @Test
         @DisplayName("점수 높은 순, 같으면 사용자 id 오름차순으로 준다")
         void ordersByScoreThenUserId() {
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).items()).containsExactly(
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent()).containsExactly(
                     new RankingEntry(first, 900L),
                     new RankingEntry(tiedSmaller, 500L),
                     new RankingEntry(tiedLarger, 500L));
@@ -70,9 +70,9 @@ class RankingBoardRedisRepositoryTest {
         @Test
         @DisplayName("쪽 크기만큼 자르고 뒤가 남으면 다음 쪽이 있다고 한다")
         void slicesPage() {
-            PaginationResponse<RankingEntry> page = pageOf(RankingAudience.everyone(), 1, 1);
+            Slice<RankingEntry> page = pageOf(RankingAudience.everyone(), 1, 1);
 
-            assertThat(page.items()).containsExactly(new RankingEntry(tiedSmaller, 500L));
+            assertThat(page.getContent()).containsExactly(new RankingEntry(tiedSmaller, 500L));
             assertThat(page.hasNext()).isTrue();
         }
 
@@ -81,9 +81,9 @@ class RankingBoardRedisRepositoryTest {
         void filtersFollowing() {
             RankingAudience audience = RankingAudience.followingOf(outsider, List.of(tiedLarger, tiedSmaller));
 
-            PaginationResponse<RankingEntry> page = pageOf(audience, 0, 1);
+            Slice<RankingEntry> page = pageOf(audience, 0, 1);
 
-            assertThat(page.items()).containsExactly(new RankingEntry(tiedSmaller, 500L));
+            assertThat(page.getContent()).containsExactly(new RankingEntry(tiedSmaller, 500L));
             assertThat(page.hasNext()).isTrue();
         }
 
@@ -135,7 +135,7 @@ class RankingBoardRedisRepositoryTest {
             rankingBoardRedisRepository.save(BOARD, window, tiedLarger, 1000L);
             rankingBoardRedisRepository.save(BOARD, window, first, null);
 
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).items())
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent())
                     .containsExactly(new RankingEntry(tiedLarger, 1000L), new RankingEntry(tiedSmaller, 500L));
         }
 
@@ -146,7 +146,7 @@ class RankingBoardRedisRepositoryTest {
 
             rankingBoardRedisRepository.save(BOARD, window, first, 900L);
 
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).items()).containsExactly(new RankingEntry(first, 900L));
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent()).containsExactly(new RankingEntry(first, 900L));
             assertThat(redisTemplate.getExpire(BOARD.keyOf(window))).isPositive();
         }
 
@@ -170,7 +170,7 @@ class RankingBoardRedisRepositoryTest {
         void replacesWholeBoardWithExpiry() {
             rankingBoardRedisRepository.replaceAll(BOARD, window, List.of(new RankingEntry(outsider, 10L)));
 
-            assertThat(pageOf(RankingAudience.everyone(), 0, 10).items()).containsExactly(new RankingEntry(outsider, 10L));
+            assertThat(pageOf(RankingAudience.everyone(), 0, 10).getContent()).containsExactly(new RankingEntry(outsider, 10L));
             assertThat(redisTemplate.getExpire(BOARD.keyOf(window))).isPositive();
         }
 

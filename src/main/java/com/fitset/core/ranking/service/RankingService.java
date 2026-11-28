@@ -20,12 +20,12 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,12 +50,12 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
-        PaginationResponse<UserVolume> volumes = rankingBoardRedisRepository
+        Slice<UserVolume> volumes = rankingBoardRedisRepository
                 .findPage(RankingBoard.WORKOUT_VOLUME, window, audience, pageQuery)
                 .map(entries -> entries.map(UserVolume::from))
                 .orElseGet(() -> workoutVolumeRankingQueryDslRepository.findPage(window, audience, pageQuery));
 
-        List<UUID> userIds = volumes.items().stream().map(UserVolume::userId).toList();
+        List<UUID> userIds = volumes.getContent().stream().map(UserVolume::userId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutVolumeRankingResponse.of(volumes, profiles, pageQuery.firstRank());
@@ -87,12 +87,12 @@ public class RankingService {
         RankingWindow window = RankingWindow.of(period, Instant.now());
         RankingAudience audience = audienceOf(scope, loginUserId);
 
-        PaginationResponse<UserDuration> durations = rankingBoardRedisRepository
+        Slice<UserDuration> durations = rankingBoardRedisRepository
                 .findPage(RankingBoard.WORKOUT_DURATION, window, audience, pageQuery)
                 .map(entries -> entries.map(UserDuration::from))
                 .orElseGet(() -> workoutDurationRankingQueryDslRepository.findPage(window, audience, pageQuery));
 
-        List<UUID> userIds = durations.items().stream().map(UserDuration::userId).toList();
+        List<UUID> userIds = durations.getContent().stream().map(UserDuration::userId).toList();
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(userIds);
 
         return WorkoutDurationRankingResponse.of(durations, profiles, pageQuery.firstRank());

@@ -6,11 +6,11 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.core.ranking.domain.UserDuration;
 import com.fitset.core.user.domain.UserProfile;
-import com.fitset.global.common.PaginationResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.springframework.data.domain.Slice;
 
 public record WorkoutDurationRankingResponse(
         List<UserResponse> items,
@@ -27,19 +27,19 @@ public record WorkoutDurationRankingResponse(
     }
 
     public static WorkoutDurationRankingResponse of(
-            PaginationResponse<UserDuration> durations,
+            Slice<UserDuration> durations,
             List<UserProfile> profiles,
             int firstRank
     ) {
         Map<UUID, UserProfile> profileByUserId = profiles.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new WorkoutDurationRankingResponse(
-                IntStream.range(0, durations.items().size())
-                        .filter(index -> profileByUserId.containsKey(durations.items().get(index).userId()))
+                IntStream.range(0, durations.getContent().size())
+                        .filter(index -> profileByUserId.containsKey(durations.getContent().get(index).userId()))
                         .mapToObj(index -> toUser(
                                 firstRank + index,
-                                requireNonNull(profileByUserId.get(durations.items().get(index).userId())),
-                                durations.items().get(index).duration()))
+                                requireNonNull(profileByUserId.get(durations.getContent().get(index).userId())),
+                                durations.getContent().get(index).duration()))
                         .toList(),
                 durations.hasNext());
     }

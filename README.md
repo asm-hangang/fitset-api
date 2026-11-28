@@ -68,6 +68,8 @@ API 스펙은 문서 테스트가 만든다. `bootJar` 가 `build/api-spec/opena
 
 ## 아키텍처
 
+> 새 기능을 만들 때는 `core/training` 의 루틴(`RoutineController` · `RoutineService` · `CreateRoutineRequest`·`RoutineDetailResponse` · `Routine` · `RoutineRepository` · 각 테스트)을 그대로 따라 한다. 규칙이 왜 이렇게 됐는지는 [`docs/decisions/`](docs/decisions/README.md) 에 있다.
+
 ### 패키지 구조
 
 Gradle 단일 모듈이고 최상위 패키지는 셋이다. `core`·`admin` 바로 아래가 도메인이고, 도메인 아래는 계층 폴더다. 도메인 아래에 하위 도메인을 다시 두지 않는다.
@@ -145,7 +147,7 @@ graph LR;
 
 - **서비스 메서드 하나를 읽으면 그 API 의 흐름이 전부 보인다.** 서비스가 리포지토리를 직접 주입하고, 조회 → 검증 → 저장이 메서드 하나에 적힌다.
 - **판단은 이름을 가진 자리에 둔다.** 허용·거부·계산은 엔티티 메서드(`routine.verifyOwner`)와 리포지토리 `default` 메서드(`getByIdAndDeletedAtIsNull`)에 있고, 서비스에는 `orElseThrow` 가 남지 않는다.
-- **서비스는 서비스를 주입하지 않는다.** 여러 서비스가 같은 조각을 쓰더라도 우선 각 서비스에 적는다. 예외는 피드 조회의 Reader(`HomeTimelineReader`·`FeedCardReader`·`FeedAuthorReader`·`FeedReactionCountReader`·`FeedSummaryReader`)와 연쇄 삭제의 Remover(`FeedRemover`·`CommentRemover`)다.
+- **서비스는 서비스를 주입하지 않는다.** 여러 서비스가 같은 조각을 쓰더라도 우선 각 서비스에 적는다. 서비스가 함께 쓰는 단위는 세 종류뿐이다: 흐름을 가리는 조회 절차를 묶는 Reader(`HomeTimelineReader`·`FeedCardReader` …), 순서를 지켜야 하는 연쇄 삭제를 묶는 Remover(`FeedRemover`·`CommentRemover`), 토큰 발급 `TokenIssuer`.
 - **컨트롤러는 자기 서비스에 위임만 한다.** 결과를 합치는 것은 생성 응답(식별자 → 상세)뿐이다.
 - **null 은 기본 금지다.** null 일 수 있는 값만 `@Nullable` 로 표기하고, 빌드의 NullAway 가 어긋난 역참조를 오류로 막는다.
 
@@ -280,6 +282,7 @@ graph LR;
 ```
 src/test/java/com/fitset
 ├── BoundedContextArchitectureTest   컨텍스트 의존 규칙(ArchUnit)
+├── LayerArchitectureTest            계층 이름·위치·주입 규칙(ArchUnit)
 ├── core/<도메인>/
 │   ├── controller/         인수 — @SpringBootTest + MockMvc           {기능}AcceptanceTest
 │   │                       문서 — 서비스 목 + REST Docs               {대상}ApiDocumentTest

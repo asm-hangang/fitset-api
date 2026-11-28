@@ -10,7 +10,6 @@ import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.common.PaginationResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Slice;
 
 @DisplayName("운동 볼륨 랭킹 리포지토리")
 class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
@@ -56,7 +56,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         workoutRepository.save(WorkoutFixture.bodyweightWorkoutEntity(userId, pullUp, start, start.plusSeconds(3900)));
     }
 
-    private PaginationResponse<UserVolume> findPage(int page, int limit) {
+    private Slice<UserVolume> findPage(int page, int limit) {
         return workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, RankingAudience.everyone(), PageQuery.of(page, limit));
     }
 
@@ -71,11 +71,11 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(LATER_ID, "2026-07-02T09:00:00Z");
 
-            PaginationResponse<UserVolume> page = findPage(0, 20);
+            Slice<UserVolume> page = findPage(0, 20);
 
-            assertThat(page.items()).extracting(UserVolume::userId).containsExactly(LATER_ID, EARLIER_ID);
-            assertThat(page.items().getFirst().volume()).isEqualByComparingTo("2160.00");
-            assertThat(page.items().getLast().volume()).isEqualByComparingTo(ONE_WORKOUT_VOLUME);
+            assertThat(page.getContent()).extracting(UserVolume::userId).containsExactly(LATER_ID, EARLIER_ID);
+            assertThat(page.getContent().getFirst().volume()).isEqualByComparingTo("2160.00");
+            assertThat(page.getContent().getLast().volume()).isEqualByComparingTo(ONE_WORKOUT_VOLUME);
         }
 
         @Test
@@ -84,7 +84,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(findPage(0, 20).items())
+            assertThat(findPage(0, 20).getContent())
                     .extracting(UserVolume::userId)
                     .containsExactly(EARLIER_ID, LATER_ID);
         }
@@ -92,7 +92,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         @Test
         @DisplayName("기록이 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoWorkout() {
-            assertThat(findPage(0, 20).items()).isEmpty();
+            assertThat(findPage(0, 20).getContent()).isEmpty();
         }
 
         @Test
@@ -100,7 +100,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         void excludesBodyweightOnly() {
             saveBodyweightWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
 
-            assertThat(findPage(0, 20).items()).isEmpty();
+            assertThat(findPage(0, 20).getContent()).isEmpty();
         }
     }
 
@@ -113,7 +113,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         void countsWhenKstMondayThoughUtcSunday() {
             saveWorkout(EARLIER_ID, "2026-06-28T15:30:00Z");
 
-            assertThat(findPage(0, 20).items()).hasSize(1);
+            assertThat(findPage(0, 20).getContent()).hasSize(1);
         }
 
         @Test
@@ -121,7 +121,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
         void excludesKstNextMonday() {
             saveWorkout(EARLIER_ID, "2026-07-05T15:00:00Z");
 
-            assertThat(findPage(0, 20).items()).isEmpty();
+            assertThat(findPage(0, 20).getContent()).isEmpty();
         }
     }
 
@@ -135,13 +135,13 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             saveWorkout(EARLIER_ID, "2026-06-30T09:00:00Z");
             saveWorkout(LATER_ID, "2026-06-30T09:00:00Z");
 
-            PaginationResponse<UserVolume> first = findPage(0, 1);
-            PaginationResponse<UserVolume> second = findPage(1, 1);
+            Slice<UserVolume> first = findPage(0, 1);
+            Slice<UserVolume> second = findPage(1, 1);
 
             assertThat(first.hasNext()).isTrue();
-            assertThat(first.items()).extracting(UserVolume::userId).containsExactly(EARLIER_ID);
+            assertThat(first.getContent()).extracting(UserVolume::userId).containsExactly(EARLIER_ID);
             assertThat(second.hasNext()).isFalse();
-            assertThat(second.items()).extracting(UserVolume::userId).containsExactly(LATER_ID);
+            assertThat(second.getContent()).extracting(UserVolume::userId).containsExactly(LATER_ID);
         }
     }
 
@@ -214,7 +214,7 @@ class WorkoutVolumeRankingQueryDslRepositoryTest extends RepositoryTestSupport {
             workoutRepository.getByIdAndDeletedAtIsNull(workoutRepository.save(WorkoutFixture.benchWorkoutEntity(followee, null, bench.getId(), Instant.parse("2026-07-01T09:00:00Z"), Instant.parse("2026-07-01T10:05:00Z"))).getId()).delete();
             RankingAudience audience = RankingAudience.followingOf(EARLIER_ID, List.of(followee));
 
-            assertThat(workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, audience, PageQuery.of(0, 20)).items())
+            assertThat(workoutVolumeRankingQueryDslRepository.findPage(JULY_FIRST_WEEK, audience, PageQuery.of(0, 20)).getContent())
                     .extracting(UserVolume::userId)
                     .containsExactly(EARLIER_ID, followee);
             assertThat(workoutVolumeRankingQueryDslRepository.countParticipants(JULY_FIRST_WEEK, audience)).isEqualTo(2);

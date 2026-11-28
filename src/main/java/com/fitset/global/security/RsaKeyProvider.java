@@ -71,7 +71,7 @@ public class RsaKeyProvider {
             return (RSAPrivateCrtKey) KeyFactory.getInstance("RSA")
                     .generatePrivate(new PKCS8EncodedKeySpec(der));
         } catch (Exception e) {
-            throw new IllegalStateException("JWT 개인키(PKCS#8 PEM) 로딩에 실패했습니다.", e);
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_PRIVATE_KEY_INVALID, e);
         }
     }
 
@@ -81,7 +81,7 @@ public class RsaKeyProvider {
             return (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(
                     new RSAPublicKeySpec(privateKey.getModulus(), privateKey.getPublicExponent()));
         } catch (Exception e) {
-            throw new IllegalStateException("JWT 공개키 파생에 실패했습니다.", e);
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_PUBLIC_KEY_DERIVATION_FAILED, e);
         }
     }
 
@@ -91,7 +91,7 @@ public class RsaKeyProvider {
             generator.initialize(EPHEMERAL_KEY_SIZE);
             return generator.generateKeyPair();
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_KEY_PAIR_GENERATION_FAILED, e);
         }
     }
 }
