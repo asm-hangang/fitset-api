@@ -1,7 +1,6 @@
 package com.fitset.fixture.training;
 
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;

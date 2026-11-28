@@ -12,7 +12,6 @@ import com.fitset.core.social.service.FeedSummaryReader;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.infra.slack.SlackReportNotifier;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

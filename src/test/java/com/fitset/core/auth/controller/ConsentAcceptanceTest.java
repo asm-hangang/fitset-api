@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fitset.core.auth.domain.UserConsent;
 import com.fitset.core.support.AcceptanceTestSupport;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.fixture.user.UserFixture;

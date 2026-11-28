@@ -1,6 +1,5 @@
 package com.fitset.global.security;
 
-import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

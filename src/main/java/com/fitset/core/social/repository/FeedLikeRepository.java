@@ -1,7 +1,5 @@
 package com.fitset.core.social.repository;
 
-import com.fitset.core.social.domain.Feed;
-import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedLike;
 import java.util.Collection;

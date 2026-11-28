@@ -7,7 +7,6 @@ import static org.mockito.BDDMockito.given;
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.SocialIdentity;
 import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetClientErrorException;
 import com.fitset.global.error.FitsetErrorResponseException;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

@@ -4,8 +4,6 @@ import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.SocialUser;
 import com.fitset.global.error.ClientErrorCode;
 import com.fitset.global.error.FitsetClientErrorException;
-import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

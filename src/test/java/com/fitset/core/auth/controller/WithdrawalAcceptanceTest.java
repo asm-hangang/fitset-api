@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.RefreshToken;
 import com.fitset.core.auth.domain.SocialUser;
-import com.fitset.core.auth.domain.UserConsent;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.notification.domain.PushToken;
