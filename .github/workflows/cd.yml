@@ -1,7 +1,7 @@
 name: CD
 
 # develop push → dev 자동 배포. prod 는 main 에서 수동 실행(workflow_dispatch)으로만 배포한다.
-# dev·prod 모두 hangang 계정(467433402634)의 EC2 한 대(docker compose, arm64)에 뜬다(api-dev·api 컨테이너).
+# dev·prod 모두 같은 AWS 계정의 EC2 한 대(docker compose, arm64)에 뜬다(api-dev·api 컨테이너). 계정 ID 는 저장소 시크릿 AWS_ACCOUNT_ID 로 둔다.
 on:
   push:
     branches: [develop]
@@ -40,7 +40,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::467433402634:role/fitset-api-${{ github.ref_name == 'main' && 'prod' || 'dev' }}-deploy-role
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/fitset-api-${{ github.ref_name == 'main' && 'prod' || 'dev' }}-deploy-role
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR

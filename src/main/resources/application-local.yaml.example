@@ -30,6 +30,6 @@ logging:
 
 fitset:
   media:
-    base-url: https://d31w3ih1t93w7x.cloudfront.net
+    base-url: https://media.example.com   # 종목 썸네일·영상 URL 의 앞부분. 실제 미디어를 보려면 쓰는 CDN 주소로 바꾼다
   ml-model:
     env: dev
