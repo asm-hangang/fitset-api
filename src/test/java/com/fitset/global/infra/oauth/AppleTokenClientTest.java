@@ -202,7 +202,8 @@ class AppleTokenClientTest {
         void throwsWhenPrivateKeyNotPkcs8Ec() {
             assertThatThrownBy(() -> client("-----BEGIN PRIVATE KEY-----\nbm90LWEta2V5\n-----END PRIVATE KEY-----",
                     new MockEnvironment()))
-                    .isInstanceOf(IllegalStateException.class);
+                    .isInstanceOf(FitsetInitializationException.class)
+                    .hasMessage("애플 Sign in with Apple 개인키(PKCS#8 PEM) 로딩에 실패했습니다");
         }
     }
 

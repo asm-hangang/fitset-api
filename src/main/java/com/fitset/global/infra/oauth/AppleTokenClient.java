@@ -123,7 +123,7 @@ public class AppleTokenClient {
             byte[] der = Base64.getDecoder().decode(base64);
             return (ECPrivateKey) KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(der));
         } catch (Exception e) {
-            throw new IllegalStateException("애플 Sign in with Apple 개인키(PKCS#8 PEM) 로딩에 실패했습니다.", e);
+            throw new FitsetInitializationException(InitializationErrorCode.OAUTH_APPLE_PRIVATE_KEY_INVALID, e);
         }
     }
 }
