@@ -7,6 +7,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Component;
@@ -16,12 +18,22 @@ import org.springframework.web.bind.annotation.RestController;
 @DisplayName("계층 규칙")
 class LayerArchitectureTest {
 
-    private static final JavaClasses ALL_CLASSES = new ClassFileImporter()
-            .withImportOption(new ImportOption.DoNotIncludeTests())
-            .importPackages("com.fitset");
+    private static JavaClasses allClasses;
+    private static JavaClasses classes;
 
-    private static final JavaClasses CLASSES =
-            ALL_CLASSES.that(resideInAnyPackage("com.fitset.core..", "com.fitset.admin.."));
+    @BeforeAll
+    static void importClasses() {
+        allClasses = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages("com.fitset");
+        classes = allClasses.that(resideInAnyPackage("com.fitset.core..", "com.fitset.admin.."));
+    }
+
+    @AfterAll
+    static void releaseClasses() {
+        allClasses = null;
+        classes = null;
+    }
 
     @Test
     @DisplayName("controller 패키지에는 이름이 Controller 로 끝나는 @RestController 만 둔다")
@@ -35,7 +47,7 @@ class LayerArchitectureTest {
                 .beAnnotatedWith(RestController.class)
                 .andShould()
                 .haveSimpleNameEndingWith("Controller")
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -50,7 +62,7 @@ class LayerArchitectureTest {
                 .beAnnotatedWith(Service.class)
                 .orShould()
                 .beAnnotatedWith(Component.class)
-                .check(CLASSES);
+                .check(classes);
         classes()
                 .that()
                 .areAnnotatedWith(Service.class)
@@ -58,7 +70,7 @@ class LayerArchitectureTest {
                 .haveSimpleNameEndingWith("Service")
                 .andShould()
                 .resideInAPackage("..service..")
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -71,7 +83,7 @@ class LayerArchitectureTest {
                 .areTopLevelClasses()
                 .should()
                 .haveSimpleNameEndingWith("EventListener")
-                .check(CLASSES);
+                .check(classes);
         classes()
                 .that()
                 .resideInAPackage("..repository..")
@@ -79,7 +91,7 @@ class LayerArchitectureTest {
                 .areTopLevelClasses()
                 .should()
                 .haveSimpleNameEndingWith("Repository")
-                .check(CLASSES);
+                .check(classes);
         classes()
                 .that()
                 .resideInAPackage("..event..")
@@ -87,7 +99,7 @@ class LayerArchitectureTest {
                 .areTopLevelClasses()
                 .should()
                 .haveSimpleNameEndingWith("Event")
-                .check(CLASSES);
+                .check(classes);
         classes()
                 .that()
                 .resideInAPackage("..dto..")
@@ -97,7 +109,7 @@ class LayerArchitectureTest {
                 .haveSimpleNameEndingWith("Request")
                 .orShould()
                 .haveSimpleNameEndingWith("Response")
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -109,7 +121,7 @@ class LayerArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .areAnnotatedWith(Service.class)
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -121,7 +133,7 @@ class LayerArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("..repository..")
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -133,7 +145,7 @@ class LayerArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage("..controller..", "..service..", "..dto..", "..listener..", "..infra..")
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -146,7 +158,7 @@ class LayerArchitectureTest {
                 .dependOnClassesThat()
                 .resideInAnyPackage(
                         "com.google.firebase..", "com.google.auth..", "software.amazon.awssdk..", "io.awspring..")
-                .check(ALL_CLASSES);
+                .check(allClasses);
     }
 
     @Test
@@ -158,6 +170,6 @@ class LayerArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("io.jsonwebtoken..")
-                .check(ALL_CLASSES);
+                .check(allClasses);
     }
 }

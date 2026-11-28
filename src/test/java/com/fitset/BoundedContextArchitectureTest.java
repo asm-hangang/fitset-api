@@ -8,15 +8,27 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("바운디드 컨텍스트 의존 규칙")
 class BoundedContextArchitectureTest {
 
-    private static final JavaClasses CLASSES = new ClassFileImporter()
-            .withImportOption(new ImportOption.DoNotIncludeTests())
-            .importPackages("com.fitset");
+    private static JavaClasses classes;
+
+    @BeforeAll
+    static void importClasses() {
+        classes = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages("com.fitset");
+    }
+
+    @AfterAll
+    static void releaseClasses() {
+        classes = null;
+    }
 
     private static final String[] ENTRY_POINTS = {"..controller..", "..dto.."};
 
@@ -29,7 +41,7 @@ class BoundedContextArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage(forbidden)
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -39,7 +51,7 @@ class BoundedContextArchitectureTest {
                 .should()
                 .beFreeOfCycles()
                 .ignoreDependency(resideInAnyPackage(ENTRY_POINTS), alwaysTrue())
-                .check(CLASSES);
+                .check(classes);
     }
 
     @Test
@@ -120,6 +132,6 @@ class BoundedContextArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .haveSimpleNameEndingWith("Repository")
-                .check(CLASSES);
+                .check(classes);
     }
 }
