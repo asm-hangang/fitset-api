@@ -10,6 +10,8 @@
 [![App Store](https://img.shields.io/badge/App_Store-0D96F6?style=for-the-badge&logo=appstore&logoColor=white)](https://apps.apple.com/kr/app/%ED%94%BC%ED%8A%B8%EC%85%8B-%ED%97%AC%EC%8A%A4-%EC%9A%B4%EB%8F%99%EC%9D%BC%EC%A7%80-%ED%9A%9F%EC%88%98-%EC%9E%90%EB%8F%99-%EA%B8%B0%EB%A1%9D-ai-%EB%A3%A8%ED%8B%B4/id6827933616)
 [![Website](https://img.shields.io/badge/fitset.co.kr-C8F52E?style=for-the-badge)](https://fitset.co.kr/)
 
+[서비스 소개](#서비스-소개) · [출시 성과](#출시-성과) · [시스템 구성](#시스템-구성) · [주요 기능과 구조](#주요-기능과-구조) · [성능 테스트](#성능-테스트) · [배포와 운영](#배포와-운영) · [코드 구조](#코드-구조) · [기술 스택](#기술-스택) · [팀](#팀)
+
 </div>
 
 <br>
@@ -362,3 +364,11 @@ AWS 자격 증명은 운동 인식 모델 URL 발급과 관리자 썸네일 업�
 API 스펙은 문서 테스트를 통해 생성합니다. `bootJar` 실행 시 `build/api-spec/openapi3.yaml`을 jar에 포함하며, jar를 실행한 뒤 Swagger UI(`/api/swagger-ui.html`)에서 스펙을 확인하면 됩니다.
 
 </details>
+
+<br>
+
+---
+
+<div align="center">
+<sub>AI·SW마에스트로 17기 · 팀 한강 · 2026</sub>
+</div>
