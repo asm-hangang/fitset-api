@@ -357,5 +357,9 @@ API 스펙은 문서 테스트를 통해 생성합니다. `bootJar` 실행 시 `
 ---
 
 <div align="center">
+
+<a href="https://www.swmaestro.ai/"><img src="docs/images/swmaestro.png" width="170" alt="AI·SW마에스트로"></a>
+
 <sub>AI·SW마에스트로 17기 · 팀 한강 · 2026</sub>
+
 </div>
