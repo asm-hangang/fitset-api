@@ -2,8 +2,8 @@ package com.fitset.domain.training.workout;
 
 import com.fitset.domain.training.recovery.ExerciseLoad;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,10 +11,21 @@ import org.springframework.data.repository.query.Param;
 
 public interface WorkoutExerciseSetRepository extends JpaRepository<WorkoutExerciseSet, UUID> {
 
-    Optional<WorkoutExerciseSet>
-    findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
-            UUID userId,
-            UUID exerciseId
+    @Query("""
+            select ranked.id
+            from (
+                select s.id as id,
+                       row_number() over (
+                           partition by s.exerciseId
+                           order by s.recordValue desc, s.createdAt asc, s.id asc) as recordRank
+                from WorkoutExerciseSet s join s.workoutExercise e join e.workout w
+                where s.userId = :userId and s.exerciseId in :exerciseIds
+                  and s.recordValue is not null and w.deletedAt is null
+            ) ranked
+            where ranked.recordRank = 1""")
+    List<UUID> findPersonalRecordIdsByUserIdAndExerciseIdIn(
+            @Param("userId") UUID userId,
+            @Param("exerciseIds") Collection<UUID> exerciseIds
     );
 
     @Query("""

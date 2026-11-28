@@ -19,7 +19,6 @@ import com.fitset.domain.social.feed.FeedRepository;
 import com.fitset.domain.social.feed.like.FeedLikeRepository;
 import com.fitset.domain.social.feed.reaction.FeedReactionCountReader;
 import com.fitset.domain.training.workout.Workout;
-import com.fitset.domain.training.workout.WorkoutExerciseSet;
 import com.fitset.domain.training.workout.WorkoutExerciseSetRepository;
 import com.fitset.domain.training.workout.WorkoutHeartRate;
 import com.fitset.domain.training.workout.WorkoutHeartRateRepository;
@@ -30,7 +29,6 @@ import com.fitset.domain.user.profile.UserProfile;
 import com.fitset.domain.user.profile.UserProfileRepository;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -117,17 +115,13 @@ public class WorkoutDetailService {
                 ? null
                 : workoutHeartRateRepository.findByWorkoutId(workout.getId()).orElse(null);
 
-        List<WorkoutExerciseSet> personalRecords = workout.exerciseIds().stream()
-                .map(exerciseId -> workoutExerciseSetRepository
-                        .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
-                                workout.getUserId(), exerciseId))
-                .flatMap(Optional::stream)
-                .toList();
+        List<UUID> personalRecordIds = workoutExerciseSetRepository
+                .findPersonalRecordIdsByUserIdAndExerciseIdIn(workout.getUserId(), workout.exerciseIds());
 
         return WorkoutDetailResponse.of(
                 workout,
                 exercises,
-                personalRecords,
+                personalRecordIds,
                 bodyWeight,
                 heartRate,
                 feed,

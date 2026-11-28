@@ -6,12 +6,13 @@ import com.fitset.domain.RepositoryTestSupport;
 import com.fitset.domain.exercise.Exercise;
 import com.fitset.domain.training.recovery.ExerciseLoad;
 import com.fitset.domain.training.recovery.RecoveryWindow;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.workout.WorkoutFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -110,50 +111,64 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
 
     @Nested
     @DisplayName("종목 최고 기록을 조회할 때")
-    class FindPersonalRecord {
+    class FindPersonalRecordIds {
 
         @Autowired
         WorkoutRepository workoutRepository;
 
-        private Workout oneSetWorkout(UUID userId, String weight, int reps) {
+        private Workout oneSetWorkout(UUID userId, Exercise exercise, String weight, int reps) {
             Workout workout = new Workout(userId, UUID.randomUUID(), null,
                     Instant.parse("2026-09-19T09:00:00Z"), Instant.parse("2026-09-19T10:05:00Z"), 3600);
-            workout.addExercise(bench.getId())
-                    .addSet(bench.getExerciseType(), new BigDecimal(weight), reps, null, 60);
+            workout.addExercise(exercise.getId())
+                    .addSet(exercise.getExerciseType(), new BigDecimal(weight), reps, null, 60);
             return workoutRepository.save(workout);
         }
 
-        private Optional<WorkoutExerciseSet> personalRecord() {
+        private UUID setIdOf(Workout workout) {
+            return workout.getExercises().getFirst().getSets().getFirst().getId();
+        }
+
+        private List<UUID> personalRecordIds(Exercise... exercises) {
             em.flush();
             em.clear();
-            return workoutExerciseSetRepository
-                    .findFirstByUserIdAndExerciseIdAndRecordValueIsNotNullAndWorkoutExerciseWorkoutDeletedAtIsNullOrderByRecordValueDescCreatedAtAscIdAsc(
-                            ownerId, bench.getId());
+            return workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(
+                    ownerId, Stream.of(exercises).map(Exercise::getId).toList());
         }
 
         @Test
         @DisplayName("지운 기록과 남의 기록이 더 커도 내 기록에서 고른다")
         void picksMineEvenIfDeletedOrOthersBigger() {
-            UUID mine = oneSetWorkout(ownerId, "60.00", 10).getId();
-            workoutRepository.getByIdAndDeletedAtIsNull(oneSetWorkout(ownerId, "100.00", 10).getId()).delete();
-            oneSetWorkout(UUID.randomUUID(), "120.00", 10);
+            UUID mine = setIdOf(oneSetWorkout(ownerId, bench, "60.00", 10));
+            workoutRepository.getByIdAndDeletedAtIsNull(oneSetWorkout(ownerId, bench, "100.00", 10).getId()).delete();
+            oneSetWorkout(UUID.randomUUID(), bench, "120.00", 10);
 
-            assertThat(personalRecord()).get()
-                    .satisfies(set -> {
-                        assertThat(set.getRecordValue()).isEqualByComparingTo("80.00");
-                        assertThat(set.getWorkoutExercise().getWorkout().getId()).isEqualTo(mine);
-                    });
+            assertThat(personalRecordIds(bench)).containsExactly(mine);
         }
 
         @Test
         @DisplayName("비교값이 같으면 먼저 세운 기록을 고른다")
         void picksEarlierWhenTied() {
-            UUID first = oneSetWorkout(ownerId, "60.00", 10).getId();
-            oneSetWorkout(ownerId, "60.00", 10);
+            UUID first = setIdOf(oneSetWorkout(ownerId, bench, "60.00", 10));
+            oneSetWorkout(ownerId, bench, "60.00", 10);
 
-            assertThat(personalRecord()).get()
-                    .extracting(set -> set.getWorkoutExercise().getWorkout().getId())
-                    .isEqualTo(first);
+            assertThat(personalRecordIds(bench)).containsExactly(first);
+        }
+
+        @Test
+        @DisplayName("종목마다 하나씩 고른다")
+        void picksOnePerExercise() {
+            Exercise squat = exerciseRepository.save(ExerciseFixture.squatEntity(bench.getEquipmentId()));
+            oneSetWorkout(ownerId, bench, "60.00", 10);
+            UUID benchRecord = setIdOf(oneSetWorkout(ownerId, bench, "80.00", 10));
+            UUID squatRecord = setIdOf(oneSetWorkout(ownerId, squat, "100.00", 5));
+
+            assertThat(personalRecordIds(bench, squat)).containsExactlyInAnyOrder(benchRecord, squatRecord);
+        }
+
+        @Test
+        @DisplayName("기록이 없는 종목은 빠진다")
+        void skipsExerciseWithoutRecord() {
+            assertThat(personalRecordIds(bench)).isEmpty();
         }
     }
 }
