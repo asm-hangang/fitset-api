@@ -41,7 +41,6 @@ public class RsaKeyProvider {
             this.publicKey = derivePublicKey(loaded);
             this.keyId = StringUtils.defaultIfBlank(keyId, "fitset");
         } else {
-            // 로컬·테스트: 개인키 주입이 없으면 기동 시 키페어를 생성한다(재시작 시 기존 토큰 무효).
             KeyPair generated = generateKeyPair();
             this.privateKey = (RSAPrivateKey) generated.getPrivate();
             this.publicKey = (RSAPublicKey) generated.getPublic();
@@ -73,7 +72,6 @@ public class RsaKeyProvider {
         }
     }
 
-    // PKCS#8 RSA 개인키(CRT)는 공개 지수를 포함하므로 공개키를 파생할 수 있다.
     private static RSAPublicKey derivePublicKey(RSAPrivateCrtKey privateKey) {
         try {
             return (RSAPublicKey) KeyFactory.getInstance("RSA")

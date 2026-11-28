@@ -36,7 +36,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     request.setAttribute(USER_ID_ATTRIBUTE, jwtProvider.parseUserId(token));
                 }
             } catch (FitsetErrorResponseException ignored) {
-                // 유효하지 않은 토큰이면 인증 컨텍스트를 세우지 않고, 리졸버가 401로 처리하게 둔다.
             }
         }
         filterChain.doFilter(request, response);
