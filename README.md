@@ -79,12 +79,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
   <img src="docs/images/architecture-ec2.png" width="100%" alt="EC2 한 대로 옮긴 FitSet 시스템 구성도">
 </p>
 
-- **인프라 비용을 줄이기 위해 EC2 한 대로 옮겼습니다.** ALB, EKS, RDS, ElastiCache를 쓰던 구성을 t4g.medium 한 대의 docker compose로 합쳤습니다. nginx가 HTTPS와 라우팅을 맡고, API 서버(prod, dev), MySQL, Redis를 컨테이너로 실행합니다. SQS와 S3는 그대로 사용합니다.
-- **앱 API와 관리자 API를 한 서버로 운영합니다.** prod와 dev에 같은 이미지를 배포합니다.
-- **원본 데이터는 MySQL에 저장하고, Redis에는 언제든 다시 만들 수 있는 사본을 저장합니다.** 타임라인, 캐시, 카운터, 랭킹은 Redis가 비어 있거나 장애가 발생해도 DB를 조회해 같은 응답을 반환합니다.
-- **팔로워 수에 비례하는 쓰기 작업은 SQS를 통해 처리합니다.** 글을 저장하는 요청은 팔로워가 몇 명이든 바로 끝납니다.
-- **주기 작업은 서버 밖에서 내부 API를 호출해 처리합니다.** `@Scheduled`를 쓰면 배포 중에 새 인스턴스와 옛 인스턴스가 같은 작업을 두 번 실행하기 때문입니다. EKS에서는 CronJob으로, EC2에서는 cron으로 호출합니다.
-
 <br>
 
 ## 🔧 주요 기능과 구조
