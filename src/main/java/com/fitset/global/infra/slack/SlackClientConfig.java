@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-@Import({SlackErrorNotifier.class, SlackReportNotifier.class, SlackSignupNotifier.class})
+@Import({SlackWebhookClient.class, SlackErrorNotifier.class})
 @EnableConfigurationProperties(SlackProperties.class)
 @Configuration(proxyBeanMethods = false)
 public class SlackClientConfig {

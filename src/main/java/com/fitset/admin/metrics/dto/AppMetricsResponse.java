@@ -4,7 +4,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 import com.fitset.admin.metrics.domain.MetricsPeriod;
-import com.fitset.global.infra.analytics.AppUsage;
+import com.fitset.admin.metrics.infra.AppUsage;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;

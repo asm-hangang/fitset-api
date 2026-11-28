@@ -1,5 +1,6 @@
 package com.fitset;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -15,9 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 @DisplayName("계층 규칙")
 class LayerArchitectureTest {
 
-    private static final JavaClasses CLASSES = new ClassFileImporter()
+    private static final JavaClasses ALL_CLASSES = new ClassFileImporter()
             .withImportOption(new ImportOption.DoNotIncludeTests())
-            .importPackages("com.fitset.core", "com.fitset.admin");
+            .importPackages("com.fitset");
+
+    private static final JavaClasses CLASSES =
+            ALL_CLASSES.that(resideInAnyPackage("com.fitset.core..", "com.fitset.admin.."));
 
     @Test
     @DisplayName("controller 패키지에는 이름이 Controller 로 끝나는 @RestController 만 둔다")
@@ -121,14 +125,39 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("엔티티와 값 객체는 바깥 계층(controller·service·dto·listener)을 모른다")
+    @DisplayName("엔티티와 값 객체는 바깥 계층(controller·service·dto·listener·infra)을 모른다")
     void domainDoesNotDependOnOuterLayers() {
         noClasses()
                 .that()
                 .resideInAPackage("..domain..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAnyPackage("..controller..", "..service..", "..dto..", "..listener..")
+                .resideInAnyPackage("..controller..", "..service..", "..dto..", "..listener..", "..infra..")
                 .check(CLASSES);
+    }
+
+    @Test
+    @DisplayName("외부 SDK 는 infra 패키지에서만 쓴다")
+    void externalSdksStayInInfra() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage("..infra..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "com.google.firebase..", "com.google.auth..", "software.amazon.awssdk..", "io.awspring..")
+                .check(ALL_CLASSES);
+    }
+
+    @Test
+    @DisplayName("jjwt 는 global/security 와 infra 패키지에서만 쓴다")
+    void jjwtStaysInSecurityAndInfra() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackages("com.fitset.global.security..", "..infra..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("io.jsonwebtoken..")
+                .check(ALL_CLASSES);
     }
 }

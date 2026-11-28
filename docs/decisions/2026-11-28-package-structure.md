@@ -24,4 +24,4 @@
 
 ## 상태
 
-유지. 컨트롤러·DTO 는 옮기기 전 컨텍스트 규칙 밖(`api`)에 있었으므로, `BoundedContextArchitectureTest` 는 `controller`·`dto` 에서 나가는 의존을 검사하지 않는다.
+유지. 2026-11-29 계층 폴더에 `infra/` 를 더했다([외부 연동은 쓰는 도메인의 `infra/` 에 둔다](2026-11-29-infra-in-domain.md)). 컨트롤러·DTO 는 옮기기 전 컨텍스트 규칙 밖(`api`)에 있었으므로, `BoundedContextArchitectureTest` 는 `controller`·`dto` 에서 나가는 의존을 검사하지 않는다.

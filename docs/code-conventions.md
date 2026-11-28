@@ -16,9 +16,9 @@
 | --- | --- |
 | `com.fitset.core.{도메인}` | 앱 API. 도메인은 바운디드 컨텍스트 아홉 — `exercise`·`training`·`social`·`user`·`notification`·`auth`·`ranking`·`report`·`app` |
 | `com.fitset.admin.{도메인}` | 관리자 웹이 부르는 `/api/v1/admin/**` 전부. 도메인은 `auth`·`user`·`exercise`·`social`·`report`·`app` 과 관리자에만 있는 `metrics` |
-| `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 컨텍스트 공통 이벤트, 외부 연동 |
+| `com.fitset.global` | `config/`·`security/`·`error/`·`common/`·`event/`·`infra/` — 설정, 인증, 예외, 공통 타입, 컨텍스트 공통 이벤트, 여러 도메인이 함께 쓰는 외부 연동 |
 
-도메인 아래 계층 폴더는 아래 일곱이고, 클래스가 있는 폴더만 만든다. 어느 폴더에 둘지는 클래스 이름의 접미어가 정하고, `LayerArchitectureTest`(ArchUnit)가 이름과 위치를 검사한다.
+도메인 아래 계층 폴더는 아래 여덟이고, 클래스가 있는 폴더만 만든다. 어느 폴더에 둘지는 클래스 이름의 접미어가 정하고, `LayerArchitectureTest`(ArchUnit)가 이름과 위치를 검사한다.
 
 | 폴더 | 담는 것 |
 | --- | --- |
@@ -29,6 +29,7 @@
 | `domain/` | JPA 엔티티·enum·값 객체·집계 결과를 담는 작은 record |
 | `repository/` | JPA·QueryDSL(`XxxQueryDslRepository`)·Redis(`XxxRedisRepository`) 리포지토리 |
 | `event/` | 이 도메인이 발행하는 이벤트 record(`{대상}{과거분사}Event`) |
+| `infra/` | 이 도메인만 쓰는 외부 연동(SDK·외부 API 호출)과 그 설정·프로퍼티 record. 이름 접미어 규칙은 없다(`KakaoTokenVerifier`·`FcmClient`·`ModelUrlSigner`·`FeedFanOutQueue`) |
 
 ```
 src/main/java/com/fitset
@@ -52,7 +53,7 @@ src/main/java/com/fitset
     ├── error/          ErrorCode 계열 · Fitset*Exception 계열 · GlobalExceptionHandler
     ├── common/         BaseEntity · ListApiResponse · PageQuery
     ├── event/          UserWithdrawnEvent · UserLoggedOutEvent — 여러 컨텍스트가 함께 받는 이벤트
-    └── infra/          oauth/ · firebase/ · analytics/ · mlmodel/ · media/ · slack/ · sqs/ · client/ — 외부 연동과 그 설정
+    └── infra/          media/ · firebase/ · slack/ · client/ — 여러 도메인이 함께 쓰는 외부 연동
 ```
 
 도메인 안의 클래스 목록은 코드를 본다(문서에 나열하면 코드보다 먼저 낡는다). 한 도메인은 아래처럼 생겼다.
@@ -70,15 +71,15 @@ core/training/
 
 - **도메인을 먼저 나누고, 그 아래는 계층으로 나눈다.** 한 기능의 컨트롤러·서비스·DTO·리스너·엔티티가 `core/{도메인}/` 한 곳에 모여, 한 기능을 고치려고 최상위 폴더 여럿을 오가지 않는다. 도메인 이름은 API 리소스·에러 코드와 같은 말을 쓴다(`/routines`·`ROUTINE_*` → `core.training`).
 - **도메인은 한 단계뿐이다.** `core/` 의 도메인은 바운디드 컨텍스트 아홉이고, 그 아래를 `feed/like`·`training/workout` 같은 하위 도메인으로 다시 나누지 않는다([결정 기록](decisions/2026-11-28-package-structure.md)). 한 도메인에 서비스가 여럿이면 `service/` 에 나란히 둔다(`social/service/` 의 `FeedService`·`FeedLikeService`·`CommentService` …). 컨텍스트 사이 의존 규칙(`BoundedContextArchitectureTest`, 컨트롤러·DTO 에서 나가는 의존은 진입점이라 제외한다)이 이 아홉 단위로 걸린다.
-- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service`·Reader·Remover 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
+- **계층 폴더는 클래스 이름의 접미어를 따른다.** `{대상}Controller` 는 `controller/`, `{대상}Service`·Reader·Remover 는 `service/`, `{대상}Repository` 는 `repository/`, `{대상}Event` 는 `event/`, `{대상}EventListener` 는 `listener/`, `Request`·`Response` 는 `dto/`, 외부 기술을 감싼 클래스는 `infra/`, 나머지 엔티티·enum·값 객체는 `domain/` 이다. `mapper/`·`usecase/`·`component/` 폴더는 두지 않는다. 이름과 위치가 맞지 않으면 `LayerArchitectureTest` 가 빌드를 막는다.
 - **컨트롤러·리스너·DTO 는 그것이 위임하는 서비스의 도메인에 둔다.** 리스너는 받는 이벤트가 아니라 위임하는 서비스를 따른다 — `NotificationEventListener` 는 소셜 이벤트를 받지만 `NotificationService` 에 위임하므로 `core/notification/listener/` 에 있다. 기록 상세처럼 다른 도메인의 서비스도 부르는 컨트롤러(`WorkoutController` → 소셜의 `WorkoutDetailService`)는 URL 의 리소스를 따른다. 서비스가 같은 도메인의 `dto/` 를 import 하는 것은 허용한다 — DTO 가 자기 변환을 가지므로 서비스에는 흐름만 남는다.
 - **관리자 쪽은 `admin/{도메인}/` 에 둔다.** 관리자 컨트롤러·서비스·관리자 전용 엔티티·리포지토리·DTO 를 `admin/` 아래 도메인별 계층 폴더로 둔다. 도메인 이름은 `core/` 와 같은 말을 쓰고(`AdminContentService` → `admin/social`, `AdminAppConfigService` → `admin/app`), 지표(대시보드·운동·사용자·소셜·앱 이용)는 관리자에만 있는 `admin/metrics` 다. 관리자 서비스는 앱 쪽 엔티티·리포지토리(`core/{도메인}/domain`·`repository`)를 직접 주입하고, `core/` 는 `admin/` 을 참조하지 않는다. `admin/` 밖에서 관리자 서비스를 부르는 곳은 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`)뿐이고, cron 진입점 `InternalReportController` 는 `admin/report/controller/` 에 있다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다.
 - **액터가 다르면 서비스를 따로 둔다.** 여러 리포지토리를 순서대로 부르는 흐름은 도메인 규칙이 아니라 애플리케이션 흐름이라, 앱과 관리자가 같은 일을 하더라도 각자 둔다(우발적 중복). 종목·장비·앱 설정 조회는 앱 쪽(`ExerciseService.getExercises` …)과 관리자 쪽(`AdminExerciseService.getExercises` …)이 따로 있고 `dto/` 도 각자라, 한쪽 응답을 바꿔도 다른 쪽은 그대로다. 순서를 지켜야 하는 연쇄 삭제는 흐름이 아니라 규칙이므로 Remover(§3)에 두고 앱·관리자 서비스가 함께 쓴다. 연쇄 삭제는 이벤트로 다른 도메인에 미루지 않는다 — `notification` 외래 키 때문에 삭제가 실패한다. 규칙이 엔티티 하나의 값에 달려 있으면 그 엔티티 메서드로 둔다.
 - **`domain/` 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이다(§4). 같은 값을 담은 record 를 따로 두지 않는다.
 - **흐름과 규칙을 다른 자리에 둔다.** 이 API 가 어떤 순서로 무엇을 하는지는 서비스 메서드 하나를 읽으면 전부 보이고, 무엇이 허용·거부되고 값이 어떻게 계산되는지는 엔티티에 몰려 있다. `XxxWriter`·`XxxManager`·`XxxValidator` 같은 구현 역할을 서비스 아래 계층으로 두지 않는다. 규칙 없이 위임만 하는 계층은 고칠 자리를 늘릴 뿐이다. 서비스가 함께 쓰는 단위는 Reader·Remover·`TokenIssuer` 세 종류뿐이다(§3).
-- **같은 조각은 우선 각 서비스에 적는다.** 둘 이상의 서비스가 같은 판단·같은 묶음을 쓰더라도 각 서비스에 적고, 실제 문제가 난 부분만 Reader·Remover 로 뗀다(§3). `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 `global/infra/<기술>/` 이다.
-- **공통 설정은 `global/` 에 두고 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고(`JwtConfig`·`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`), 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
-- **외부 기술(SDK·외부 API 호출)은 `global/infra/<기술>/` 에 둔다.** 외부 연동은 입출력에 가까운 저수준 세부사항이라 서비스와 다른 속도로 바뀐다. infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 도메인에 남긴다(`core/notification/domain/PushMessage`).
+- **같은 조각은 우선 각 서비스에 적는다.** 둘 이상의 서비스가 같은 판단·같은 묶음을 쓰더라도 각 서비스에 적고, 실제 문제가 난 부분만 Reader·Remover 로 뗀다(§3). `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 그 기술을 쓰는 도메인의 `infra/` 다.
+- **설정 클래스는 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고, 공통 설정은 `global/`(`JwtConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`)에, 한 도메인만 쓰는 외부 연동의 설정은 그 도메인의 `infra/`(`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`FeedFanOutQueueConfig`·`AnalyticsClientConfig`)에 둔다. 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 설정 없이 공용 빈만 쓰는 도메인 `infra/` 클래스는 `@Component` 다(`SlackReportNotifier`·`SlackSignupNotifier`). 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
+- **외부 기술(SDK·외부 API 호출)은 그 기술을 쓰는 도메인의 `infra/` 에 둔다**([결정 기록](decisions/2026-11-29-infra-in-domain.md)). 소셜 로그인은 `core/auth/infra/`, 푸시는 `core/notification/infra/`, 홈 피드 fan-out 큐는 `core/social/infra/` 에 있어, 한 기능을 보려고 `global/` 을 따로 열지 않는다. 여러 도메인이 함께 쓰는 것만 `global/infra/<기술>/` 에 둔다 — 미디어(`MediaProperties`·`MediaStorage`), Firebase 자격증명(`FirebaseProperties`, 푸시와 앱 이용 지표가 함께 씀), Slack 웹훅 전송(`SlackWebhookClient`)과 오류 알림, 외부 호출 로그(`ClientLoggingInterceptor`). 외부 연동은 입출력에 가까운 저수준 세부사항이라 서비스와 다른 속도로 바뀐다. 그래서 도메인 안에서도 `infra/` 로 떼어 두고, `domain/` 은 `infra/` 를 모른다(`LayerArchitectureTest`). infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 도메인에 남긴다(`core/notification/domain/PushMessage`). Slack 알림도 전송은 `global` 의 `SlackWebhookClient` 가 하고, 문구는 각 도메인의 알림(`core/report/infra/SlackReportNotifier`·`core/user/infra/SlackSignupNotifier`)이 만든다.
 - **인증·인가 장치는 `global/security/` 에 모은다.** 토큰 기술(jjwt)·`JwtAuthenticationFilter`·로그인 사용자 리졸버(`LoginUser`)·관리자 리졸버(`LoginAdmin`)·관리자 인터셉터가 여기 있고, `AuthConfig` 하나가 리졸버·인터셉터·`PasswordEncoder` 를 등록한다.
 - **`@ConfigurationProperties` record 는 그 값을 쓰는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`, `TestLoginConfig` → `TestLoginProperties`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`global/common` 은 어느 도메인에도 속하지 않는 것만.** 특정 도메인의 예외·DTO 를 여기 두지 않는다.
@@ -92,7 +93,7 @@ core/training/
 
 - **엔티티는 서비스·설정·`Request`·`Response` 를 참조하지 않는다.** 와이어 포맷은 서비스와 진입점의 `dto/` 에서 끝난다.
 - **`XxxService`·`dto/`·엔티티는 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지. `Request` 의 `jakarta.validation` 애너테이션은 웹이 아니라 검증 API 라 허용한다(§7).
-- **같은 대상이 jjwt·외부 SDK 도 참조하지 않는다.** `io.jsonwebtoken..` 은 `global/security/` 와 `global/infra/oauth/` 안에서만, firebase-admin·AWS SDK 는 `global/infra/` 안에서만 import 한다.
+- **외부 SDK 는 `infra/` 안에서만 쓴다.** `io.jsonwebtoken..` 은 `global/security/` 와 `infra/` 안에서만, firebase-admin·Google 인증·AWS SDK·Spring Cloud AWS 는 `infra/` 안에서만 import 한다. 이 줄은 `LayerArchitectureTest` 가 검사한다.
 - **`ErrorCode`는 `ErrorType`(에러의 종류)을 갖는다**(`INVALID_INPUT`·`UNAUTHENTICATED`·`FORBIDDEN`·`NOT_FOUND`·`CONFLICT`·`INTERNAL`). 엔티티·서비스는 HTTP 상태를 모르고, `global/error/GlobalExceptionHandler` 가 `toHttpStatus` switch 로 HTTP 상태를 정한다. switch 에 `default` 를 두지 않아 `ErrorType` 을 늘리고 매핑을 빠뜨리면 컴파일이 막는다. 다른 진입점(배치 등)이 생기면 그쪽이 제 매핑을 둔다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). 서비스·클라이언트 모두 구체 클래스다. **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
@@ -190,7 +191,7 @@ public class RoutineController {
   - **`Response` 를 돌려준다.** 응답이 없는 API 는 `void`. 생성은 `{동작}{대상}Response`(식별자만), 상세는 `{대상}DetailResponse`, 목록은 `{대상}ListResponse`(§7).
   - **변환은 DTO 가 한다.** 요청 → 엔티티는 `request.toRoutine(loginUserId)`, 요청에서 뽑는 조회 키는 `request.exerciseIds()`, 조회 결과 → 응답은 `RoutineDetailResponse.of(routine, exercises)`·`CreateRoutineResponse.from(routine)`(§7). 서비스에는 `new XxxResponse(...)` 가 남지 않는다. 그래서 서비스에는 흐름과 조회 키 가공만 남는다.
   - **트랜잭션 경계다.** DB 를 읽는 메서드는 `@Transactional(readOnly = true)`, DB 에 쓰는 메서드는 `@Transactional`. Redis·외부 호출만 하는 메서드에는 달지 않는다(`FeedService.invalidateCards`·`FeedReactionCountService.addDelta`). 클래스가 아니라 메서드에 붙여 메서드를 읽을 때 경계가 함께 보이게 한다. 리포지토리에는 두지 않는다.
-  - **이벤트 리스너는 `{대상}EventListener` 에 두고 서비스에 위임한다.** 리스너는 컨트롤러처럼 프레임워크가 부르는 진입점이다 — `@Component` + `@RequiredArgsConstructor`, 위임하는 서비스가 있는 도메인의 `listener/` 에 둔다. 도메인의 `listener/` 를 열면 그 도메인이 어떤 이벤트를 언제·어떤 순서로 처리하는지(탈퇴 `@Order` 포함) 보인다. 리스너는 리포지토리를 주입하지 않는다 — `BoundedContextArchitectureTest.listenersDelegateToServices` 가 막는다. SQS 메시지를 받는 `FeedFanOutListener` 는 큐 설정이 `@Import` 하는 infra 구성요소라 `global/infra/sqs/` 에 그대로 둔다.
+  - **이벤트 리스너는 `{대상}EventListener` 에 두고 서비스에 위임한다.** 리스너는 컨트롤러처럼 프레임워크가 부르는 진입점이다 — `@Component` + `@RequiredArgsConstructor`, 위임하는 서비스가 있는 도메인의 `listener/` 에 둔다. 도메인의 `listener/` 를 열면 그 도메인이 어떤 이벤트를 언제·어떤 순서로 처리하는지(탈퇴 `@Order` 포함) 보인다. 리스너는 리포지토리를 주입하지 않는다 — `BoundedContextArchitectureTest.listenersDelegateToServices` 가 막는다. SQS 메시지를 받는 `FeedFanOutListener` 는 이벤트 리스너가 아니라 큐 설정이 `@Import` 하는 `@SqsListener` 구성요소라 `core/social/infra/` 에 둔다.
     - **리스너가 갖는 것**: 언제·어떤 순서로 불리는지다. 같은 트랜잭션 안에서 처리하면 `@EventListener`, 커밋 뒤에 외부로 내보내면 `@TransactionalEventListener`(롤백 뒤는 `phase = AFTER_ROLLBACK`), 요청 스레드를 붙잡지 않으려면 `@Async`, 탈퇴 순서는 `@Order(UserWithdrawnEvent.*_ORDER)`. 메서드 하나가 이벤트에서 값을 꺼내 서비스 메서드 하나를 부른다 — 분기·조회·저장을 두지 않는다.
     - **서비스가 갖는 것**: 흐름과 `@Transactional`. 이벤트 record 가 아니라 값을 받는다 — `NotificationService.notifyFeedLiked(Feed feed, UUID likerId)`·`PushService.sendPushNotification(Notification notification)`·`FeedReactionCountService.addDelta(feedId, reaction, delta)`. 그래서 `FollowedEvent`·`UnfollowedEvent` 두 리스너가 `FeedTimelineService.resetFollowerTimeline(followerId)` 하나를 부른다. 서비스에는 이벤트 애너테이션을 달지 않는다.
     - 리스너 하나는 서비스 하나에 대응한다(`PushEventListener` → `PushService`, `FeedReactionCountEventListener` → `FeedReactionCountService`). 서비스 하나를 두 리스너가 부르는 것은 받는 이벤트의 출처가 달라 리스너를 나눠 둔 경우다(`FeedWorkoutEventListener`·`FeedCacheEventListener` → `FeedService`).

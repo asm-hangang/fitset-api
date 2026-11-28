@@ -11,9 +11,9 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWit
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.epages.restdocs.apispec.ResourceSnippetParameters;
+import com.fitset.core.app.domain.Platform;
 import com.fitset.core.app.dto.LatestModelsResponse;
 import com.fitset.core.support.ApiDocumentTestSupport;
-import com.fitset.global.infra.mlmodel.Platform;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

@@ -6,11 +6,11 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
+import com.fitset.core.app.domain.Platform;
 import com.fitset.core.app.dto.LatestModelsResponse;
-import com.fitset.global.infra.mlmodel.LatestModels;
-import com.fitset.global.infra.mlmodel.ModelManifestClient;
-import com.fitset.global.infra.mlmodel.ModelUrlSigner;
-import com.fitset.global.infra.mlmodel.Platform;
+import com.fitset.core.app.infra.LatestModels;
+import com.fitset.core.app.infra.ModelManifestClient;
+import com.fitset.core.app.infra.ModelUrlSigner;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

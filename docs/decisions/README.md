@@ -10,6 +10,7 @@
 | 2026-11-24 | [feature 마다 서비스 하나](2026-11-24-one-service-per-feature.md) | 유지(하위 패키지 부분은 2026-11-28 대체) |
 | 2026-11-24 | [이벤트 리스너를 서비스에서 뗀다](2026-11-24-event-listeners.md) | 유지(위치는 2026-11-28 대체) |
 | 2026-11-25 | [서비스가 함께 쓰는 단위는 Reader·Remover 뿐](2026-11-25-reader-remover.md) | 유지 |
-| 2026-11-28 | [패키지는 `core`·`admin`·`global` 아래 도메인 한 단계 + 계층 폴더](2026-11-28-package-structure.md) | 유지 |
+| 2026-11-28 | [패키지는 `core`·`admin`·`global` 아래 도메인 한 단계 + 계층 폴더](2026-11-28-package-structure.md) | 유지(계층 폴더에 `infra/` 를 2026-11-29 추가) |
 | 2026-11-28 | [규칙을 도구로 지킨다 — 계층 규칙 ArchUnit](2026-11-28-layer-rules-by-archunit.md) | 유지 |
 | 2026-11-29 | [코드 모양은 Palantir Java Format 이 맞춘다](2026-11-29-palantir-java-format.md) | 유지 |
+| 2026-11-29 | [외부 연동은 쓰는 도메인의 `infra/` 에 둔다](2026-11-29-infra-in-domain.md) | 유지 |
