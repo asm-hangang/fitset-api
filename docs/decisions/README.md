@@ -15,3 +15,4 @@
 | 2026-11-29 | [코드 모양은 Palantir Java Format 이 맞춘다](2026-11-29-palantir-java-format.md) | 유지 |
 | 2026-11-29 | [외부 연동은 쓰는 도메인의 `infra/` 에 둔다](2026-11-29-infra-in-domain.md) | 유지 |
 | 2026-11-29 | [예외 처리 코드는 `global/exception` 아래 예외·`code/`·`handler/` 로 나눈다](2026-11-29-exception-package.md) | 유지 |
+| 2026-11-29 | [`global/security` 는 `token/`·`web/` 으로 나눈다](2026-11-29-security-subpackages.md) | 유지 |

@@ -267,7 +267,7 @@ src/test/java/com/fitset
 ├── admin/                                           // 관리자 — support/ 와 <도메인>/controller·service·domain·repository·dto
 ├── fixture/training/
 │   └── WorkoutFixture.java                          // 요청 record·엔티티를 만드는 픽스처 — EntityManager·리포지토리를 받지 않는다
-└── global/security/
+└── global/security/token/
     └── JwtProviderTest.java                         // 설정·인증·외부 연동 단위
 ```
 

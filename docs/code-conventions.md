@@ -49,7 +49,7 @@ src/main/java/com/fitset
 │   └── metrics/        대시보드 · 운동·사용자·소셜 지표 · 앱 이용 지표(BigQuery)
 └── global/
     ├── config/         WebConfig · QuerydslConfig · 필터
-    ├── security/       JWT · 로그인 사용자·관리자 리졸버 · 관리자 인터셉터 · AuthConfig
+    ├── security/       token/(JWT · 리프레시 토큰 · 키) · web/(인증 필터 · 로그인 사용자·관리자 리졸버 · 관리자 인터셉터 · AuthConfig)
     ├── exception/      Fitset*Exception 계열 · code/(ErrorCode 계열) · handler/(GlobalExceptionHandler · 응답 본문)
     ├── common/         BaseEntity · PageQuery
     ├── event/          UserWithdrawnEvent · UserLoggedOutEvent — 여러 컨텍스트가 함께 받는 이벤트
@@ -80,7 +80,7 @@ core/training/
 - **같은 조각은 우선 각 서비스에 적는다.** 둘 이상의 서비스가 같은 판단·같은 묶음을 쓰더라도 각 서비스에 적고, 실제 문제가 난 부분만 Reader·Remover 로 뗀다(§3). `component/` 폴더는 두지 않는다 — 외부 기술을 감싼 것은 그 기술을 쓰는 도메인의 `infra/` 다.
 - **설정 클래스는 컴포넌트 스캔으로 켠다.** 설정 클래스는 `@Configuration(proxyBeanMethods = false)` 이고, 공통 설정은 `global/`(`JwtConfig`·`MediaStorageConfig`·`SlackClientConfig`·`QuerydslConfig`·`WebConfig`)에, 한 도메인만 쓰는 외부 연동의 설정은 그 도메인의 `infra/`(`OAuthClientConfig`·`FcmConfig`·`MlModelClientConfig`·`FeedFanOutQueueConfig`·`AnalyticsClientConfig`)에 둔다. 소셜 로그인 대신 dev 프로필에서만 쓰는 테스트 로그인 설정도 `core/auth/infra/`(`TestLoginConfig`·`TestLoginProperties`)다. 그 설정이 쓰는 빈 클래스는 `@Component` 없이 설정이 `@Import` 한다. 설정 없이 공용 빈만 쓰는 도메인 `infra/` 클래스는 `@Component` 다(`SlackReportNotifier`·`SlackSignupNotifier`). 엔티티·JPA 리포지토리는 `FitsetApplication` 이 `com.fitset` 전체를 스캔해 등록한다.
 - **외부 기술(SDK·외부 API 호출)은 그 기술을 쓰는 도메인의 `infra/` 에 둔다**([결정 기록](decisions/2026-11-29-infra-in-domain.md)). 소셜 로그인은 `core/auth/infra/`, 푸시는 `core/notification/infra/`, 홈 피드 fan-out 큐는 `core/social/infra/` 에 있어, 한 기능을 보려고 `global/` 을 따로 열지 않는다. 여러 도메인이 함께 쓰는 것만 `global/infra/<기술>/` 에 둔다 — 미디어(`MediaProperties`·`MediaStorage`), Firebase 자격증명(`FirebaseProperties`, 푸시와 앱 이용 지표가 함께 씀), Slack 웹훅 전송(`SlackWebhookClient`)과 오류 알림, 외부 호출 로그(`ClientLoggingInterceptor`). 외부 연동은 입출력에 가까운 저수준 세부사항이라 서비스와 다른 속도로 바뀐다. 그래서 도메인 안에서도 `infra/` 로 떼어 두고, `domain/` 은 `infra/` 를 모른다(`LayerArchitectureTest`). infra 클래스의 공개 메서드는 SDK 타입 대신 우리 타입·문자열만 주고받는다(`FcmClient.send(tokens, title, body, data)`). 사용자에게 보이는 문구처럼 제품 규칙인 것은 도메인에 남긴다(`core/notification/domain/PushMessage`). Slack 알림도 전송은 `global` 의 `SlackWebhookClient` 가 하고, 문구는 각 도메인의 알림(`core/report/infra/SlackReportNotifier`·`core/user/infra/SlackSignupNotifier`)이 만든다.
-- **인증·인가 장치는 `global/security/` 에 모은다.** 토큰 기술(jjwt)·`JwtAuthenticationFilter`·로그인 사용자 리졸버(`LoginUser`)·관리자 리졸버(`LoginAdmin`)·관리자 인터셉터가 여기 있고, `AuthConfig` 하나가 리졸버·인터셉터·`PasswordEncoder` 를 등록한다.
+- **인증·인가 장치는 `global/security/` 에 모으고 `token/`·`web/` 으로 나눈다**([결정 기록](decisions/2026-11-29-security-subpackages.md)). `token/` 은 토큰을 만들고 검증하는 기술이다 — `JwtProvider`(jjwt)·`RsaKeyProvider`·`RefreshTokenGenerator`·`TokenProperties` 를 `JwtConfig` 가 등록하고, `core/auth`·`admin/auth` 의 서비스가 쓴다. `web/` 은 요청에 인증을 세우고 꺼내 쓰는 장치다 — `JwtAuthenticationFilter`·로그인 사용자 리졸버(`LoginUser`)·관리자 리졸버(`LoginAdmin`)·관리자 인터셉터가 여기 있고, `AuthConfig` 하나가 리졸버·인터셉터·`PasswordEncoder` 를 등록한다.
 - **`@ConfigurationProperties` record 는 그 값을 쓰는 설정 클래스가 `@EnableConfigurationProperties` 로 직접 등록한다**(`OAuthClientConfig` → `OAuthProperties`, `JwtConfig` → `TokenProperties`, `MediaStorageConfig` → `MediaProperties`, `TestLoginConfig` → `TestLoginProperties`). 전체 스캔(`@ConfigurationPropertiesScan`)을 쓰지 않는다 — 새 record 의 등록이 리뷰에서 드러나고, 한 record 를 두 곳에서 등록하지 않는다.
 - **`global` 은 `core`·`admin` 을 모른다.** 특정 도메인만 쓰는 것은 그 도메인에 두고, `global/common` 에는 어느 도메인에도 속하지 않는 것만 둔다. 예외는 관리자 접속기록 인터셉터(`AdminAccessLogInterceptor` → `AdminAccessLogService`) 하나다. `BoundedContextArchitectureTest.globalDependsOnNoDomain` 이 막는다.
 - **관리자 API 는 `admin/` 진입점과 `Admin{대상}Service` 다.** 경로는 `/api/v1/admin/**` 이고, 관리자 토큰(`scope=admin`)이 없으면 `AdminAuthInterceptor` 가 401 로 막는다(로그인 제외). **앱 서비스를 가져다 쓰지 않는다** — 같은 조회라도 액터가 다르면 따로 둔다(§2). 관리자 영역(인증·신고·사용자 …)마다 컨트롤러·서비스를 하나씩 둔다.
@@ -93,7 +93,7 @@ core/training/
 
 - **엔티티는 서비스·설정·`Request`·`Response` 를 참조하지 않는다.** 와이어 포맷은 서비스와 진입점의 `dto/` 에서 끝난다.
 - **`XxxService`·`dto/`·엔티티는 스프링 웹을 참조하지 않는다.** `org.springframework.web..`·`http..` 금지. `Request` 의 `jakarta.validation` 애너테이션은 웹이 아니라 검증 API 라 허용한다(§7).
-- **외부 SDK 는 `infra/` 안에서만 쓴다.** `io.jsonwebtoken..` 은 `global/security/` 와 `infra/` 안에서만, firebase-admin·Google 인증·AWS SDK·Spring Cloud AWS 는 `infra/` 안에서만 import 한다. 이 줄은 `LayerArchitectureTest` 가 검사한다.
+- **외부 SDK 는 `infra/` 안에서만 쓴다.** `io.jsonwebtoken..` 은 `global/security/token/` 과 `infra/` 안에서만, firebase-admin·Google 인증·AWS SDK·Spring Cloud AWS 는 `infra/` 안에서만 import 한다. 이 줄은 `LayerArchitectureTest` 가 검사한다.
 - **`ErrorCode`는 `ErrorType`(에러의 종류)을 갖는다**(`INVALID_INPUT`·`UNAUTHENTICATED`·`FORBIDDEN`·`NOT_FOUND`·`CONFLICT`·`INTERNAL`). 엔티티·서비스는 HTTP 상태를 모르고, `global/exception/handler/GlobalExceptionHandler` 가 `toHttpStatus` switch 로 HTTP 상태를 정한다. switch 에 `default` 를 두지 않아 `ErrorType` 을 늘리고 매핑을 빠뜨리면 컴파일이 막는다. 다른 진입점(배치 등)이 생기면 그쪽이 제 매핑을 둔다.
 - **구현이 하나뿐이면 인터페이스를 두지 않는다.** 인터페이스는 구현이 여럿이라 골라 써야 할 때만 둔다(`OAuthTokenVerifier`는 `supports()`로 공급자별 구현을 고른다). 서비스·클라이언트 모두 구체 클래스다. **테스트는 이유가 되지 않는다** — Mockito는 구체 클래스도 목으로 만든다.
 - **생성자는 하나만 둔다.** 생성자가 여럿이면 스프링이 어느 것을 쓸지 몰라 `@Autowired` 명시가 필요해진다. **테스트용 생성자를 따로 만들지 않는다.**
