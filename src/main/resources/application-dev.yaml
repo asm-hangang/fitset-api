@@ -23,6 +23,8 @@ fitset:
   test-login:
     # 테스트 계정(social_user.provider_user_id). dev 프로필에서만 테스트 로그인 API 가 뜬다.
     provider-user-id: seed-00
+    # 요청 헤더 X-Test-Login-Key 가 이 값과 같아야 토큰을 준다. 비면 기동을 막는다.
+    key: ${TEST_LOGIN_KEY:}
 
 management:
   statsd:

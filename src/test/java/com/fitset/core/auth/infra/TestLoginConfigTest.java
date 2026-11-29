@@ -32,7 +32,7 @@ class TestLoginConfigTest {
         @DisplayName("dev 면 설정과 서비스와 컨트롤러가 뜬다")
         void loadsBeansOnDev() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
-                    .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
+                    .withPropertyValues("fitset.test-login.provider-user-id=seed-00", "fitset.test-login.key=test-key")
                     .run(context -> assertThat(context)
                             .hasNotFailed()
                             .hasSingleBean(TestLoginProperties.class)
@@ -44,12 +44,23 @@ class TestLoginConfigTest {
         @DisplayName("dev 가 아니면 아무것도 뜨지 않는다")
         void loadsNothingWhenNotDev() {
             runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("prod"))
-                    .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
+                    .withPropertyValues("fitset.test-login.provider-user-id=seed-00", "fitset.test-login.key=test-key")
                     .run(context -> assertThat(context)
                             .hasNotFailed()
                             .doesNotHaveBean(TestLoginProperties.class)
                             .doesNotHaveBean(TestLoginService.class)
                             .doesNotHaveBean(TestLoginController.class));
+        }
+
+        @Test
+        @DisplayName("dev 인데 키가 비면 기동을 막는다")
+        void failsOnDevWithoutKey() {
+            runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
+                    .withPropertyValues("fitset.test-login.provider-user-id=seed-00")
+                    .run(context -> assertThat(context)
+                            .hasFailed()
+                            .getFailure()
+                            .hasRootCauseInstanceOf(FitsetInitializationException.class));
         }
 
         @Test
