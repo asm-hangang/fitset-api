@@ -34,7 +34,7 @@ class TestLoginServiceTest {
     TokenIssuer tokenIssuer;
 
     private TestLoginService testLoginService() {
-        return new TestLoginService(new TestLoginProperties("seed-00"), userRepository, tokenIssuer);
+        return new TestLoginService(new TestLoginProperties("seed-00", "test-key"), userRepository, tokenIssuer);
     }
 
     @Nested
@@ -51,11 +51,29 @@ class TestLoginServiceTest {
                     .willReturn(Optional.of(user));
             given(tokenIssuer.issue(userId)).willReturn(new AuthToken("access", "refresh", 900));
 
-            TokenResponse response = testLoginService().login();
+            TokenResponse response = testLoginService().login("test-key");
 
             assertThat(response.accessToken()).isEqualTo("access");
             assertThat(response.refreshToken()).isEqualTo("refresh");
             assertThat(response.tokenType()).isEqualTo("Bearer");
+        }
+
+        @Test
+        @DisplayName("키가 다르면 UNAUTHORIZED 예외가 발생한다")
+        void unauthorizedWhenKeyMismatched() {
+            assertThatThrownBy(() -> testLoginService().login("wrong-key"))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.UNAUTHORIZED);
+        }
+
+        @Test
+        @DisplayName("키가 없으면 UNAUTHORIZED 예외가 발생한다")
+        void unauthorizedWhenKeyMissing() {
+            assertThatThrownBy(() -> testLoginService().login(null))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.UNAUTHORIZED);
         }
 
         @Test
@@ -64,7 +82,7 @@ class TestLoginServiceTest {
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.KAKAO, "seed-00"))
                     .willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> testLoginService().login())
+            assertThatThrownBy(() -> testLoginService().login("test-key"))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);

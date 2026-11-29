@@ -17,7 +17,7 @@ class TestLoginPropertiesTest {
         @Test
         @DisplayName("provider-user-id 가 없으면 예외가 발생한다")
         void throwsWhenProviderUserIdMissing() {
-            assertThatThrownBy(() -> new TestLoginProperties(null))
+            assertThatThrownBy(() -> new TestLoginProperties(null, "test-key"))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("테스트 로그인 provider-user-id 가 입력되지 않았습니다");
         }
@@ -25,9 +25,25 @@ class TestLoginPropertiesTest {
         @Test
         @DisplayName("provider-user-id 가 공백이면 예외가 발생한다")
         void throwsWhenProviderUserIdBlank() {
-            assertThatThrownBy(() -> new TestLoginProperties(" "))
+            assertThatThrownBy(() -> new TestLoginProperties(" ", "test-key"))
                     .isInstanceOf(FitsetInitializationException.class)
                     .hasMessage("테스트 로그인 provider-user-id 가 입력되지 않았습니다");
+        }
+
+        @Test
+        @DisplayName("key 가 없으면 예외가 발생한다")
+        void throwsWhenKeyMissing() {
+            assertThatThrownBy(() -> new TestLoginProperties("seed-00", null))
+                    .isInstanceOf(FitsetInitializationException.class)
+                    .hasMessage("테스트 로그인 key 가 입력되지 않았습니다");
+        }
+
+        @Test
+        @DisplayName("key 가 공백이면 예외가 발생한다")
+        void throwsWhenKeyBlank() {
+            assertThatThrownBy(() -> new TestLoginProperties("seed-00", " "))
+                    .isInstanceOf(FitsetInitializationException.class)
+                    .hasMessage("테스트 로그인 key 가 입력되지 않았습니다");
         }
     }
 }
