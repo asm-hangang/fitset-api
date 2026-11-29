@@ -3,8 +3,8 @@ package com.fitset.global.infra.media;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.global.error.ClientErrorCode;
-import com.fitset.global.error.FitsetErrorResponseException;
+import com.fitset.global.exception.FitsetErrorResponseException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,12 +19,7 @@ class ImageTypeTest {
     class FromContentType {
 
         @ParameterizedTest
-        @CsvSource({
-                "image/webp, WEBP",
-                "image/png, PNG",
-                "image/jpeg, JPEG",
-                "IMAGE/PNG, PNG"
-        })
+        @CsvSource({"image/webp, WEBP", "image/png, PNG", "image/jpeg, JPEG", "IMAGE/PNG, PNG"})
         @DisplayName("콘텐츠 타입으로 이미지 종류를 정한다")
         void resolvesFromContentType(String contentType, ImageType expected) {
             assertThat(ImageType.fromContentType(contentType)).isEqualTo(expected);

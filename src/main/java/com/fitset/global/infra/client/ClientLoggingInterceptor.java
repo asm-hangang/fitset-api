@@ -16,13 +16,20 @@ public class ClientLoggingInterceptor implements ClientHttpRequestInterceptor {
         long startedAt = System.currentTimeMillis();
         try {
             ClientHttpResponse response = execution.execute(request, body);
-            log.info("client {} {} {} {}ms",
-                    request.getMethod(), request.getURI(), response.getStatusCode().value(),
+            log.info(
+                    "client {} {} {} {}ms",
+                    request.getMethod(),
+                    request.getURI(),
+                    response.getStatusCode().value(),
                     System.currentTimeMillis() - startedAt);
             return response;
         } catch (IOException e) {
-            log.warn("client {} {} failed {}ms: {}",
-                    request.getMethod(), request.getURI(), System.currentTimeMillis() - startedAt, e.getMessage());
+            log.warn(
+                    "client {} {} failed {}ms: {}",
+                    request.getMethod(),
+                    request.getURI(),
+                    System.currentTimeMillis() - startedAt,
+                    e.getMessage());
             throw e;
         }
     }

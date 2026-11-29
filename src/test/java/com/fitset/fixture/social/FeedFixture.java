@@ -1,12 +1,12 @@
 package com.fitset.fixture.social;
 
-import com.fitset.api.dto.CreateCommentRequest;
-import com.fitset.api.dto.CreateWorkoutRequest;
-import com.fitset.domain.social.feed.Feed;
-import com.fitset.domain.social.feed.FeedSharing;
-import com.fitset.domain.social.feed.FeedVisibility;
-import com.fitset.domain.training.workout.Workout;
-import com.fitset.fixture.training.workout.WorkoutFixture;
+import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedSharing;
+import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.dto.CreateCommentRequest;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.dto.CreateWorkoutRequest;
+import com.fitset.fixture.training.WorkoutFixture;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -43,7 +43,10 @@ public final class FeedFixture {
 
     /** 저장된 것처럼 id 가 심긴, 주어진 기록의 공개 피드. */
     public static Feed benchFeed(Workout workout) {
-        Feed feed = Feed.of(workout, WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false).toShare());
+        Feed feed = Feed.of(
+                workout,
+                WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
+                        .toShare());
         ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
 
         return feed;
@@ -51,7 +54,8 @@ public final class FeedFixture {
 
     /** 워치 심박 요약까지 붙은 기록과 함께 만든 공개 피드. */
     public static Feed benchFeedWithHeartRate(UUID userId, boolean hideHeartRate) {
-        CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
+        CreateWorkoutRequest request =
+                WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
 
         return Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
     }

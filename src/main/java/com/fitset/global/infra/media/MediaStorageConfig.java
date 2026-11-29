@@ -14,8 +14,6 @@ public class MediaStorageConfig {
 
     @Bean(destroyMethod = "close")
     public S3Client mediaS3Client() {
-        return S3Client.builder()
-                .region(Region.AP_NORTHEAST_2)
-                .build();
+        return S3Client.builder().region(Region.AP_NORTHEAST_2).build();
     }
 }

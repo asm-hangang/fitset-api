@@ -1,215 +1,348 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="96" alt="FitSet 로고">
+
 # FitSet API
 
-갤럭시·애플 워치 IMU 센서로 운동을 자동 기록·코칭하는 AI 운동 코칭 앱의 백엔드.
+**스마트워치가 세트와 횟수를 알아서 세는 운동 기록 앱, FitSet의 백엔드 서버입니다.**
 
-**Spring Boot 4.1 · Java 25 · JPA · Gradle 단일 모듈** · base package `com.fitset`
+[![Google Play](https://img.shields.io/badge/Google_Play-414141?style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.teamhangang.fitset&hl=ko)
+[![App Store](https://img.shields.io/badge/App_Store-0D96F6?style=for-the-badge&logo=appstore&logoColor=white)](https://apps.apple.com/kr/app/%ED%94%BC%ED%8A%B8%EC%85%8B-%ED%97%AC%EC%8A%A4-%EC%9A%B4%EB%8F%99%EC%9D%BC%EC%A7%80-%ED%9A%9F%EC%88%98-%EC%9E%90%EB%8F%99-%EA%B8%B0%EB%A1%9D-ai-%EB%A3%A8%ED%8B%B4/id6827933616)
+[![Website](https://img.shields.io/badge/fitset.co.kr-C8F52E?style=for-the-badge)](https://fitset.co.kr/)
 
----
+[기획 의도](#-기획-의도) · [서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [시스템 구성](#-시스템-구성) · [주요 기능과 구조](#-주요-기능과-구조) · [부하 테스트](#-부하-테스트) · [배포와 운영](#-배포와-운영) · [코드 구조](#-코드-구조) · [기술 스택](#-기술-스택) · [팀](#-팀)
 
-## 1. 패키지 구조
+</div>
 
-**단일 모듈이다.** 진입점(`api`·`admin`)은 평평하게, 서비스·엔티티·리포지토리는 `domain/{도메인}/` 에 모으고, 도메인과 무관한 공통은 `global/` 에 둔다.
+<br>
 
-| 패키지 | 담는 것 |
+## 💡 기획 의도
+
+운동 기록 앱을 쓰려면 세트가 끝날 때마다 폰을 꺼내 종목, 무게, 횟수를 직접 입력해야 합니다. 이 수동 기록이 귀찮아서 기록을 그만두는 사용자가 많습니다.
+
+FitSet은 워치를 차고 운동만 하면 됩니다. 운동 중인지 쉬는 중인지, 어떤 종목인지를 워치가 자동으로 구분하고 횟수까지 세어 줍니다.
+
+<br>
+
+## 📱 서비스 소개
+
+FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박을 자동으로 기록하고, 이 기록을 피드로 공유할 수 있는 앱입니다. AI·SW마에스트로 17기 팀 프로젝트로 개발해 2026년 11월 3일 Google Play, 11월 5일 App Store에 출시했습니다.
+
+이 저장소에는 앱 API와 관리자 API를 함께 제공하는 백엔드 서버 코드가 있습니다. 운동 기록, 루틴, 소셜 피드, 랭킹, 알림 기능을 담당합니다.
+
+### 주요 화면
+
+<p align="center">
+  <img src="docs/images/demo-watch-record.gif" width="49%" alt="워치가 덤벨 컬 세트를 감지해 10회를 기록하는 화면">
+  <img src="docs/images/demo-workout-save.gif" width="49%" alt="폰에서 무게를 고치면 워치에 반영되고, 운동을 마쳐 기록을 저장하는 화면">
+</p>
+
+<p align="center"><sub>왼쪽은 워치가 세트를 감지해 횟수를 세는 장면, 오른쪽은 폰에서 고친 무게가 워치에 반영되고 기록을 저장하는 장면입니다.</sub></p>
+
+| 피드 | 좋아요·댓글 | 기록 공유 | 랭킹 |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/images/demo-home-feed.gif" width="200" alt="피드를 스크롤하는 화면"> | <img src="docs/images/demo-like-comment.gif" width="200" alt="피드에 좋아요를 누르고 댓글을 남기는 화면"> | <img src="docs/images/demo-feed-delivery.gif" width="200" alt="기록을 전체 공개로 저장하면 피드 맨 위에 나타나는 화면"> | <img src="docs/images/demo-ranking.gif" width="200" alt="운동 시간과 볼륨, 주간과 월간 랭킹을 바꿔 보는 화면"> |
+
+<br>
+
+## 🚀 출시 성과
+
+<div align="center">
+
+| Google Play 설치 | 가입자 | 운동 세트 기록 | 워치가 자동으로 기록한 세트 | Google Play 건강/피트니스 |
+| :-: | :-: | :-: | :-: | :-: |
+| **2,600+** | **660명** | **1,300건** | **82%** | **인기 무료 32위** |
+
+</div>
+
+- **출시 10일 만에 Google Play 인기 무료 건강/피트니스 앱 32위에 올랐습니다.** (2026년 11월 13일 기준)
+- **워치 사용자가 남긴 세트 446개 중 364개를 워치가 자동으로 기록했습니다.** 이 가운데 348개(96%)는 수정이나 삭제 없이 그대로 저장됐습니다.
+- **AI 루틴 생성 804건, AI 채팅 157건을 기록했습니다.**
+
+<sub>설치 수는 Google Play 기준입니다. 가입자와 기록 수는 2026년 11월 2일부터 13일까지 GA와 운영 DB 기준입니다. 워치 세트 비율은 11월 2일부터 14일까지 워치 사용자 21명 기준입니다.</sub>
+
+<br>
+
+## 🌐 시스템 구성
+
+출시와 부하 테스트는 EKS에서 진행했고, 지금은 인프라 비용을 줄이기 위해 EC2 한 대로 옮겨 운영하고 있습니다.
+
+**이전: EKS (출시, 부하 테스트)**
+
+<p align="center">
+  <img src="docs/images/architecture.png" width="100%" alt="EKS 기반 FitSet 시스템 구성도">
+</p>
+
+**현재: EC2 t4g.medium 1대 (docker compose)**
+
+<p align="center">
+  <img src="docs/images/architecture-ec2.png" width="100%" alt="EC2 한 대로 옮긴 FitSet 시스템 구성도">
+</p>
+
+<br>
+
+## 🔧 주요 기능과 구조
+
+### 1. 피드
+
+운동 기록을 공유하면 팔로워의 피드에 바로 나타나고, 최신순으로 쌓입니다. 서버가 도중에 내려가도 공유한 기록이 누락되지 않습니다.
+
+<p align="center">
+  <img src="docs/images/home-feed.png" width="100%" alt="피드 저장, 팔로워 타임라인 전달, 전송 실패 시 복구, 조회 구조">
+</p>
+
+<p align="center"><sub>위에서부터 글 저장과 전달, SQS 전송에 실패했을 때의 복구 경로, 피드 조회입니다.</sub></p>
+
+#### 글 저장과 전달
+
+- **Fan-out on write**: 글이 저장되면 작성자와 팔로워의 Redis 타임라인(ZSET, 최신 100개)에 피드 id를 미리 넣어 둡니다. 피드는 조회가 쓰기보다 약 100배 많기 때문입니다.
+- **트랜잭셔널 아웃박스**: 피드와 아웃박스 행을 한 트랜잭션에 저장하고, 커밋 뒤 SQS로 메시지를 보낸 다음 아웃박스 행을 지웁니다. DB 저장과 메시지 발행은 한 트랜잭션으로 묶을 수 없기 때문입니다.
+- **멱등한 전달**: 타임라인에는 같은 점수로 `ZADD`하므로 같은 메시지가 여러 번 와도 결과가 같습니다. 다섯 번 실패한 메시지는 DLQ로 이동합니다.
+
+#### 전송 실패 시 복구
+
+- **1분마다 재전송**: 커밋 직후 파드가 내려가 메시지를 보내지 못하면 아웃박스 행이 남습니다. CronJob이 10초 넘게 남은 행을 골라 다시 보냅니다. 중복 전송을 허용하므로 재전송할 행을 잠그지 않습니다.
+- **CDC 대신 주기 재전송**: CDC(Debezium)도 검토했지만 커넥터와 Kafka를 따로 운영해야 해서 택하지 않았습니다.
+
+#### 피드 조회
+
+- **타임라인 재구축**: 타임라인이 없는 사용자(첫 접속, 7일 만료, 팔로우 변경)가 조회하면 DB에서 최신 글 100개를 모아 타임라인을 만듭니다. 만드는 동안 올라온 글도 빠지지 않도록 결과에 합칩니다.
+- **카드 cache-aside**: 제목, 운동 요약, 작성자처럼 누가 보든 같은 내용만 캐시합니다. 공개 범위와 무게 숨김은 응답을 만들 때 적용합니다.
+- **수정 시 30초 빈 값**: 글을 고치면 캐시 키를 지우는 대신 30초 동안 빈 값을 둡니다. 수정 전에 시작된 조회가 옛 내용을 다시 캐시에 넣는 일을 막기 위해서입니다.
+
+### 2. 좋아요·댓글 수
+
+좋아요와 댓글을 남기면 피드의 좋아요·댓글 수가 바로 갱신됩니다.
+
+<p align="center">
+  <img src="docs/images/reaction-count.png" width="100%" alt="좋아요 수 write-back 구조">
+</p>
+
+- **기록과 개수 분리**: 좋아요 행은 바로 DB에 저장해 중복을 막고, 개수는 커밋 뒤 Redis에서 `HINCRBY`로 바꿉니다. 인기 글 한 행에 쓰기가 몰려 행 잠금을 기다리는 일이 사라집니다.
+- **1분마다 write-back**: 좋아요·댓글 수가 바뀐 피드만 DB에 반영합니다. 반영할 피드 목록을 먼저 분리한 뒤 현재 수를 그대로 쓰기 때문에, 중간에 실패해 다시 돌려도 결과가 같습니다.
+- **하루 한 번 보정**: 어긋난 수는 좋아요, 댓글 행을 다시 세어 바로잡습니다.
+
+### 3. 랭킹
+
+주간·월간 운동 볼륨과 운동 시간 순위를 전체 사용자 기준과 팔로잉 기준으로 보여 줍니다.
+
+<p align="center">
+  <img src="docs/images/ranking.png" width="100%" alt="랭킹 보드 갱신, 재구축, 조회 흐름">
+</p>
+
+- **증분 갱신**: 이번 주, 이번 달 보드를 Redis ZSET으로 두고, 기록이 저장, 수정, 삭제되면 커밋 뒤 그 사용자의 점수만 갱신합니다. 기간 안의 모든 세트를 매번 집계하지 않아도 됩니다.
+- **5분마다 통째로 교체**: DB 집계로 임시 키에 새 보드를 채운 뒤 `RENAME`으로 바꿉니다. 교체하는 동안에도 비어 있거나 반쯤 찬 보드가 조회되지 않습니다.
+- **팔로잉 랭킹**: 보드를 따로 만들지 않고, 전체 보드에서 내 점수와 내가 팔로잉한 사용자의 점수만 꺼내 순위를 매깁니다.
+- **DB 폴백**: 보드가 없거나 Redis에 연결할 수 없으면 QueryDSL로 집계해 같은 순위를 반환합니다.
+
+<br>
+
+## 📈 부하 테스트
+
+목표는 **1,400 TPS 이상, p95 200ms 이하**로 잡았습니다. 일일 활성 사용자 100만 명이 하루 30번씩 요청하면 평균 초당 약 300건이고, 피크를 평균의 3배로 보면 초당 약 1,000건입니다. 피크에서도 사용률이 70% 정도에 머물도록 목표를 정했습니다. 실제 트래픽이 아니라 부하 테스트 목표를 정하려고 세운 가정입니다.
+
+<p align="center">
+  <img src="docs/images/loadtest-env.png" width="620" alt="부하 테스트 환경">
+</p>
+
+| 항목 | 내용 |
 | --- | --- |
-| `com.fitset.api` | 앱이 부르는 `{대상}Controller` 와 `dto/` — 하위 폴더 없이 평평하게 |
-| `com.fitset.admin` | 관리자 웹이 부르는 `/api/v1/admin/**` 의 `Admin{대상}Controller` 와 `dto/` — 평평하게 |
-| `com.fitset.domain` | 도메인마다 서비스 · 엔티티 · 리포지토리 · 이벤트 · 값 객체 |
-| `com.fitset.global` | `config/`(웹·QueryDSL·ETag·요청 로그·테스트 로그인) · `security/`(JWT·인증 리졸버·관리자 인터셉터) · `error/`(에러 코드·예외·전역 핸들러) · `common/`(BaseEntity·페이지 DTO) · `infra/`(OAuth·FCM·ML 모델 배포 정보·미디어 S3·슬랙) |
+| 환경 | EKS m7i.large 노드 4대(API 파드 3개, k6 1개), RDS db.m7g.large, ElastiCache cache.m7g.large |
+| 데이터 | 1년치 데이터(운동 기록 718만 건, 세트 1.25억 건, 팔로우 472만 건) |
+| 시나리오 | 사용자 1만 명의 토큰으로 피드 조회 100번에 기록 저장 1번 비율, 초당 요청 수를 점점 늘림(k6 ramping arrival rate) |
+| 한계 TPS 기준 | 10초 구간의 p95가 200ms를 넘거나 오류가 난 구간이 두 번 이어지기 직전의 도착률 |
+
+| 단계 | 한계 TPS | 요청당 DB CPU 시간 | 다음 병목 |
+| --- | ---: | ---: | --- |
+| 개선 전: 조회할 때마다 DB 쿼리(fan-out on read) | 200 | 8.7ms | 타임라인 쿼리 |
+| [피드](#1-피드): 타임라인 + 카드 캐시 | 1,377 | 1.16ms | 좋아요·댓글 수 |
+| [좋아요·댓글 수](#2-좋아요댓글-수): write-back | 1,632 | 0.92ms | API 파드 CPU |
+| [피드](#1-피드): 아웃박스로 전달 보장 | **1,479** | 0.94ms | API 파드 CPU |
+
+아웃박스는 처리량을 높이기 위해서가 아니라 메시지 유실을 막기 위해 도입했습니다. 처리량은 9% 줄었지만 목표는 넘겼습니다.
+
+<br>
+
+## 🚢 배포와 운영
+
+- **GitHub Actions로 배포합니다.** 이미지를 ECR에 올린 뒤 서버에 배포합니다. EKS에서는 dev, prod 네임스페이스에 롤아웃했고 새 파드가 뜨지 못하면 이전 버전으로 자동 롤백했습니다. EC2에서는 새 컨테이너가 헬스체크를 통과한 뒤에 이전 컨테이너를 내리므로, 배포 중에도 서비스가 끊기지 않습니다.
+- **Datadog, Sentry, Slack으로 모니터링합니다.** Datadog으로 APM, 로그, 메트릭을 모으고 Sentry로 오류를 추적합니다. p95 지연, 5xx 비율, 파드 메모리, 노드 CPU가 기준을 넘거나 파드가 내려가면 슬랙으로 알림이 옵니다.
+- **스토어 심사에 맞춰 출시를 준비했습니다.** 회원 탈퇴(데이터 즉시 삭제), 양방향 차단, 신고 기능을 만들었습니다. 애플 로그인 사용자가 탈퇴하면 애플 토큰도 철회하고, 가입 동의는 항목별로 남깁니다.
+- **주기 작업 6개는 cron으로 내부 API(`/internal/v1/**`)를 호출해 처리합니다.** EKS에서는 k8s CronJob을 사용했습니다.
+
+| 작업 | 주기 |
+| --- | --- |
+| 남은 fan-out 아웃박스 다시 보내기 | 1분 |
+| 좋아요·댓글 수를 DB에 반영 | 1분 |
+| 랭킹 보드 재구축 | 5분 |
+| 좋아요·댓글 수 다시 세어 보정 | 하루 |
+| 팔로워 수 보정 | 하루 |
+| 접수한 지 1년이 지난 신고 삭제 | 하루 |
+
+### 운영 중 장애 대응: 가입 API 400 급증
+
+<p align="center">
+  <img src="docs/images/incident-signup.png" width="520" alt="Datadog에서 가입 API 400 응답이 급증한 그래프와 핫픽스 커밋">
+</p>
+
+- **Datadog 대시보드에서 이상을 먼저 발견했습니다.** 2026년 11월 5일 13시쯤 가입 단계의 프로필 등록 API(`POST /api/v1/users/me/profile`)에서 400 응답이 갑자기 늘었습니다.
+- **원인은 구버전 앱이었습니다.** 구버전 앱이 보내는 닉네임이 새로 추가한 형식 검증에 걸리고 있었습니다.
+- **당일 핫픽스로 약 1시간 만에 정상화했습니다.** 닉네임 형식 검증을 빼서 구버전 앱과 호환되게 한 핫픽스(#552)를 배포했고, 14시 이후 가입 요청은 다시 정상 처리됐습니다.
+
+<br>
+
+## 🧱 코드 구조
+
+Gradle 단일 모듈이고 최상위 패키지는 세 개입니다. `core`와 `admin` 바로 아래가 도메인이고, 도메인 아래에는 계층 폴더만 둡니다. 도메인 안에 하위 도메인을 다시 두지 않습니다.
 
 ```
 src/main/java/com/fitset
-├── FitsetApplication   @EnableAsync · @EnableScheduling — 앱 API 와 관리자 API 가 한 프로세스에서 뜬다
-├── api/                RoutineController · WorkoutController · FeedController … 앱 API 진입점 22개
-│   └── dto/            CreateRoutineRequest · RoutineDetailResponse … 앱 API 의 요청·응답 record
-├── listener/           NotificationEventListener · FeedTimelineEventListener … 이벤트 진입점 11개 — 서비스에 위임만 한다
-├── admin/              AdminExerciseController · AdminReportController … 관리자 API 진입점 7개
-│   └── dto/            관리자 API 의 요청·응답 record
-├── domain/
-│   ├── routine/        RoutineService · Routine · RoutineExercise · RoutineSet · RoutineRepository
-│   ├── workout/        WorkoutService · Workout · WorkoutExercise · WorkoutExerciseSet · WorkoutHeartRate · 리포지토리 · WorkoutQueryDslRepository
-│   ├── exercise/       ExerciseService · AdminExerciseService · Exercise · ExerciseMuscle · MuscleCategory · EquipmentCategory · 리포지토리
-│   ├── auth/           account/(AccountService · TestLoginService · SocialUser · UserRepository) · token/(TokenIssueService · RefreshToken · AppleToken)
-│   │                   · consent/(ConsentService · UserConsent) · admin/(AdminAuthService · AdminAccessLogService · AdminAccount · AdminAccessLog)
-│   ├── user/           AdminUserService · profile/(ProfileService · UserProfile) · body/(BodyWeightService · BodyWeightHistory) · option/(OptionService · UserSetting · UserAvoidedMuscle)
-│   ├── social/         AdminContentService · feed/(FeedService · FeedVisibilityService · FeedDeletionService · Feed · FeedLike) · comment/(CommentService · FeedComment · FeedCommentLike)
-│   │                   · follow/(FollowService · Follow) · block/(BlockService · Block) · member/(MemberService · UserReachabilityService — 제 엔티티 없이 읽기만)
-│   ├── notification/   NotificationService · Notification · 리포지토리 · push/(PushService · PushMessage · PushToken)
-│   ├── report/         ReportService · AdminReportService · Report · ReportRepository
-│   ├── ranking/        RankingService · RankingAudienceService · XxxRankingQueryDslRepository · 값 객체
-│   ├── recovery/       MuscleRecoveryService · 회복 계산 값 객체 — 제 테이블이 없다
-│   ├── stats/          AdminDashboardService · 집계 값 객체
-│   ├── appconfig/      AppConfigService · AdminAppConfigService · AppConfig · AppConfigRepository
-│   └── mlmodel/        MlModelService · Platform — 제 테이블 없이 ML 서버가 S3 에 쓴 배포 정보 파일을 읽는다
-└── global/
-    ├── config/         WebConfig · QuerydslConfig · ReferenceDataEtagFilter · RequestLoggingFilter · TestLoginConfig · TestLoginProperties
-    ├── security/       AuthConfig · JwtConfig · JwtProvider · RsaKeyProvider · RefreshTokenGenerator · TokenProperties · JwtAuthenticationFilter
-    │                   · LoginUser · LoginUserArgumentResolver · LoginAdmin · LoginAdminArgumentResolver · AdminAuthInterceptor · AdminAccessLogInterceptor
-    ├── error/          ErrorCode · ClientErrorCode · ServerErrorCode · InitializationErrorCode · FitsetErrorResponseException 계열 · GlobalExceptionHandler · ApiError · FieldErrorDetail
-    ├── common/         BaseEntity · ListApiResponse · PaginationResponse · PageQuery
-    └── infra/          oauth/ · firebase/ · mlmodel/ · media/ · slack/ · client/ — 외부 연동과 그 설정
+├── core/                 앱 API (/api/v1/**)
+│   ├── exercise/         종목 카탈로그: 종목, 근육, 장비
+│   ├── training/         운동 기록, 루틴, 근육 회복도
+│   ├── social/           피드, 좋아요, 댓글, 홈 타임라인, 팔로우, 차단
+│   ├── user/             프로필, 체중, 설정
+│   ├── notification/     알림, FCM 푸시
+│   ├── auth/             소셜 로그인, 토큰, 가입 동의, 탈퇴
+│   ├── ranking/          랭킹 조회, Redis 랭킹 보드
+│   ├── report/           신고
+│   └── app/              앱 설정, 운동 인식 모델 배포 정보
+├── admin/                관리자 API (/api/v1/admin/**)
+│   └── auth · user · exercise · social · report · app · metrics
+└── global/               설정, 인증(JWT), 예외, 공통 타입, 여러 도메인이 함께 쓰는 외부 연동
 ```
 
-**도메인 하나는 `domain/{도메인}/` 한 폴더에 서비스·엔티티·리포지토리가 함께 산다.** 폴더를 열면 `{대상}Service` 의 공개 메서드가 곧 그 도메인의 API 목록이고, 요청·응답 record 는 진입점의 `dto/` 에 있다. 공유 규칙 서비스(`{대상}{목적}Service`)도 같은 폴더에 두고, 따로 `service/` 폴더를 만들지 않는다.
+한 기능의 컨트롤러, 서비스, DTO, 엔티티, 리스너를 한 도메인 폴더에 모아 둡니다. 계층 폴더 이름은 클래스 이름의 접미어에 맞춥니다.
 
 ```
-api/
-├── RoutineController                                                   @RestController  HTTP 진입점 — 서비스 하나에 위임
-└── dto/         CreateRoutineRequest · UpdateRoutineRequest                           요청 — toRoutine(userId) · exerciseIds()
-                 CreateRoutineResponse · RoutineDetailResponse · RoutineListResponse   응답 — from(routine) · of(routine, exercises)
-
-domain/routine/
-├── RoutineService                                                      @Service     getRoutines · getRoutine · createRoutine · updateRoutine · deleteRoutine
-│                                                                                    메서드 하나가 API 하나 · 흐름 · 트랜잭션 경계
-├── Routine · RoutineExercise · RoutineSet                              @Entity     규칙을 가진 모델
-└── RoutineRepository                                                               DB 접근 — 엔티티 옆, repository/ 폴더 없음
+core/training/
+├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
+├── service/      RoutineService · WorkoutService · MuscleRecoveryService
+├── dto/          CreateRoutineRequest · RoutineDetailResponse · CreateWorkoutRequest …
+├── domain/       Routine · Workout · WorkoutExerciseSet · MuscleFatigue …
+├── repository/   RoutineRepository · WorkoutRepository · WorkoutQueryDslRepository …
+├── event/        WorkoutRecordedEvent · WorkoutChangedEvent · WorkoutDeletedEvent …
+└── listener/     WorkoutEventListener
 ```
 
-- **진입점은 평평하다.** `api/`·`admin/` 바로 아래에 컨트롤러가 전부 있고 하위 폴더는 `dto/` 하나다. 컨트롤러는 자기 도메인의 서비스 하나를 주입해 위임만 한다
-- **서비스는 도메인 폴더에 둔다.** 액터가 다르면 비슷한 조회라도 서비스를 따로 둔다(`ExerciseService` 와 `AdminExerciseService` 가 `domain/exercise/` 에 나란히). 서비스가 `api.dto`·`admin.dto` 의 `Request`·`Response` 를 쓰는 것은 허용한다
-- **계층은 `{대상}Controller` → `{대상}Service` → (`{대상}{목적}Service`) → `repository`(또는 `XxxQueryDslRepository`) 다.** 서비스가 리포지토리·클라이언트를 직접 주입하고, 다른 도메인의 리포지토리도 직접 본다. 구현 역할(`XxxReader`·`XxxManager`·`XxxFinder`·`XxxValidator`)·유스케이스·매퍼·`component/` 를 두지 않는다
-- **서비스의 공개 메서드 하나가 요구사항 하나다.** 메서드마다 `@Transactional` 을 붙인다. 인자는 로그인 사용자·경로 변수·쿼리 파라미터를 각각, 본문은 `Request` 하나로 받고 `Response` 를 돌려준다. 주기 작업도 서비스 메서드다. 이벤트 리스너는 `listener/` 의 `{대상}EventListener` 가 받아 서비스 메서드에 값을 넘긴다. 액터가 다르면 코드가 비슷해도 서비스를 따로 둔다(`MemberService.getUsers` 와 `AdminUserService.getUsers`)
-- **도메인 폴더에 JPA 엔티티를 둔다.** 엔티티가 곧 도메인 모델이라 `Entity` 접미어를 붙이지 않고, 같은 값을 담은 record 사본도 두지 않는다. 값 범위·개수 규칙은 엔티티 생성자가 막는다
-- **DTO 가 자기 변환을 가진다.** 진입점의 `dto/` 에 `{동작}{대상}Request`·`{대상}DetailResponse`·`{대상}ListResponse` 를 두고, 요청은 `toRoutine(userId)`·`exerciseIds()` 로 엔티티와 조회 키를, 응답은 `from(routine)`(하나에서)·`of(routine, exercises)`(여럿을 맞물려) 로 자신을 만든다. 중첩 record 는 `{내용}Request`·`{내용}Response`(`RoutineDetailResponse.ExerciseResponse`). 서비스에는 흐름만 남는다
-- **엔티티가 많은 도메인만 하위 패키지로 나눈다.** `auth`(`account`·`token`·`consent`·`admin`)·`user`(`profile`·`body`·`option`)·`social`(`feed`·`comment`·`follow`·`block`·`member`)가 그렇다. 서비스는 제 엔티티가 사는 하위 패키지에 두고, 하위 패키지를 가로지르는 서비스(`AdminUserService`·`AdminContentService`)는 도메인 바로 아래에 둔다
-- **공통 설정과 외부 기술은 `global/` 에 둔다.** 설정 클래스는 `@Configuration` 이고 컴포넌트 스캔으로 켜진다. 설정이 쓰는 빈(`JwtProvider`·`FcmClient`·`MediaStorage` …)은 `@Component` 없이 그 설정이 `@Import` 한다. `global/infra/oauth/` 에 `RestClient`·jjwt, `global/security/` 에 jjwt, `global/infra/firebase/` 에 firebase-admin, `global/infra/mlmodel/`·`global/infra/media/` 에 AWS SDK 가 산다
+### 계층
 
-### 기술 격리
+<p align="center">
+  <img src="docs/images/layers.png" width="88%" alt="Controller와 EventListener, Service, Entity와 Repository, 데이터 저장소로 이어지는 계층 구조">
+</p>
 
-한 모듈이라 **도구가 막아 주지 않는다.** 아래는 리뷰에서 지키는 약속이다.
+### 컨텍스트 사이 의존
 
-- 엔티티는 서비스·설정·`Request`·`Response` 를 참조하지 않는다
-- `XxxService`·`dto/`·엔티티는 `org.springframework.web..`·`http..`·`io.jsonwebtoken..` 을 참조하지 않는다
-- 외부 SDK(jjwt·firebase-admin·AWS SDK)는 `global/security/`·`global/infra/` 안에서만 import 하고, 공개 메서드는 우리 타입·문자열만 주고받는다
+<p align="center">
+  <img src="docs/images/contexts.png" width="88%" alt="바운디드 컨텍스트 9개의 참조 방향">
+</p>
 
----
+컨텍스트 간 참조는 한 방향으로만 허용하고, 빌드 시 ArchUnit 테스트로 검증합니다. 반대 방향으로 알려야 할 작업은 이벤트로 전달합니다.
 
-## 2. 레이어 구조와 규칙
-
-```mermaid
-graph LR;
-    C["Controller<br/>@RestController<br/>{대상}Controller"];
-    U["Service<br/>@Service<br/>{대상}Service — API 하나 = 메서드 하나 · 트랜잭션 경계"];
-    T["DTO<br/>dto/ record<br/>Request.toXxx · Response.from/of"];
-    S["공유 규칙 Service<br/>@Service · service/<br/>{대상}{목적}Service"];
-    D["Port<br/>XxxRepository · XxxQueryDslRepository · XxxClient"];
-    M["Domain<br/>@Entity — 규칙 · 불변식"];
-    C --> U;
-    C --> T;
-    U --> T;
-    U --> S;
-    U --> D;
-    S --> D;
-    U --> M;
-    T --> M;
-    S --> M;
-```
-
-| 계층 | 자리 | 하는 일 | 개수 |
-| --- | --- | --- | --- |
-| Controller | `api/`·`admin/` 바로 아래 · `{대상}Controller` `@RestController` | HTTP ↔ `Request`/`Response`, 입력값 비었는지 검증, 서비스 하나에 위임 | 29 |
-| Service | `domain/{도메인}/` · `{대상}Service` `@Service` | 도메인의 API 마다 공개 메서드 하나 — 흐름, 트랜잭션 경계, 이벤트 수신·스케줄 | 31 |
-| 공유 규칙 Service | `domain/{도메인}/` · `{대상}{목적}Service` `@Service` | 둘 이상의 API 가 함께 지키는 규칙. 필요할 때만 생긴다 | 5 |
-| DTO | `api/dto/`·`admin/dto/` · `{동작}{대상}Request` · `{대상}Response` record | 바깥과 주고받는 형태와 그 변환(`toXxx`·`from`·`of`) | 69 |
-| Port | `domain/{도메인}/` · `XxxRepository` · `XxxQueryDslRepository` / `global/infra/` · `XxxClient` | DB·외부 공급자·토큰 기술 | 리포지토리 28 · QueryDSL 3 |
-
-### 무엇이 어디에 사나
-
-| 하는 일 | 자리 |
-| --- | --- |
-| 말이 안 되는 상태 막기, 값 범위·개수 규칙 | 엔티티 생성자 — `Workout` 의 `verifyPeriod`, `Routine` 의 종목 개수 |
-| 비었는지만 검사 | 요청 record 의 `@NotBlank`·`@NotNull` |
-| 소유권·상태 검증 | 엔티티 메서드 — `workout.verifyOwner(loginUserId)` |
-| 전체 교체 | 엔티티 메서드 — `workout.replaceWith(source)` |
-| 요청 → 엔티티 | `Request` 의 `toXxx(...)` — `CreateRoutineRequest.toRoutine(userId)`·`CreateWorkoutRequest.toWorkout(userId, clientId)` |
-| 조회 결과 → 응답 (맵·집합 조립 포함) | `Response` 의 정적 팩토리 — 하나에서 `from(routine)`, 여럿을 맞물려 `of(routines, lastPerformed, exercises)` |
-| 어떤 순서로 무엇을 읽고 쓰는지 | 서비스 공개 메서드 — 같은 높이의 문장만 |
-| 조회 키 뽑기·쿼리 고르기·대상별 조립 같은 세부 | 서비스 private 메서드 — `referencedFeedIdsOf(notifications)`·`findRoutines(...)`·`reportOnFeed(loginUserId, request)`. 요청에서 뽑는 키는 `request.exerciseIds()` |
-| 둘 이상의 API 가 지키는 규칙 | 공유 규칙 서비스 — `FeedVisibilityService.getVisibleFeed(loginUserId, feedId)` |
-| 없으면 예외인 조회·존재 확인 | 리포지토리 `default` — `getByIdAndDeletedAtIsNull(id)`·`getByTokenValue(token)`·`verifyAllExistByIdIn(ids)` |
-| 동적 조건·집계 쿼리 | `XxxQueryDslRepository` — 나머지는 Spring Data 메서드·JPQL |
-
-### 지키는 규칙
-
-아래 참조는 **전부 금지**다.
-
-```mermaid
-graph LR;
-    C[Controller] -.->|건너뛰기| D[Port];
-    U1[Service A] -.->|서로 참조| U2[Service B];
-    S1[공유 규칙 Service] -.->|서로 참조| S2[공유 규칙 Service];
-    M[domain 엔티티] -.->|역류| IO[Request · Response];
-```
-
-- **컨트롤러는 자기 도메인의 서비스 하나만 부른다.** 리포지토리·공유 규칙 서비스를 주입하지 않는다. 두 메서드의 결과를 합치는 것은 생성 응답(식별자 → 상세)뿐이다
-- **서비스는 다른 도메인의 서비스를, 공유 규칙 서비스는 서비스를 부르지 않는다.** 조합은 `{대상}Service` 의 메서드 한 곳에서만 한다
-- **서비스 메서드엔 판단이 없다.** 허용·거부·계산은 엔티티와 공유 규칙 서비스·리포지토리 `default` 에 있다. 서비스는 흐름·트랜잭션 경계만 가지고, 조립은 DTO 에 맡긴다
-- **나를 읽는 도메인의 데이터는 직접 쓰지 않고 이벤트를 발행한다.** social 이 발행한 좋아요·댓글·팔로우 이벤트를 `listener/` 의 `NotificationEventListener` 가 `@EventListener` 로 받아 `NotificationService` 에 위임한다
-- **엔티티는 `Request`·`Response` 를 모른다.** 와이어 포맷은 서비스와 진입점의 `dto/` 에서 끝난다
-- **도메인·서비스·DTO 는 웹·토큰 기술을 모른다.** `org.springframework.web..`·`io.jsonwebtoken..` 참조 금지
-
-### 호출 흐름
-
-```mermaid
-graph LR;
-    WC["WorkoutController"];
-    WS["WorkoutService<br/>createWorkout @Transactional · getWorkout @Transactional(readOnly)"];
-    WR["WorkoutRepository · WorkoutQueryDslRepository · FeedRepository …"];
-    DB[(MySQL)];
-    WC -->|POST → createWorkout| WS;
-    WC -->|GET → getWorkout| WS;
-    WC -. 생성 응답은 id 로 getWorkout .-> WS;
-    WS --> WR;
-    WR --> DB;
-```
-
-운동 기록 생성은 `WorkoutService.createWorkout` 이 식별자만 돌려주고, 컨트롤러가 그 식별자로 같은 서비스의 `getWorkout` 을 불러 상세를 응답한다. 서비스 안에서 쓰기 메서드가 읽기 메서드를 부르지 않는다.
-
----
-
-## 3. 테스트 구조
-
-**테스트는 대상 클래스와 같은 패키지에 둔다.** `unit`·`integration`으로 먼저 나누지 않는다 — 종류는 클래스 이름이 이미 말해준다.
+### 테스트
 
 ```
 src/test/java/com/fitset
-├── api/                   인수 — @SpringBootTest + MockMvc, @Nested 없음  {기능}AcceptanceTest · AcceptanceTestSupport
-│                          문서 — 서비스 목 + REST Docs                  {대상}ApiDocumentTest · ApiDocumentTestSupport
-│   └── dto/               단위 — 요청 계약(Validator)                   XxxRequestTest
-├── admin/                 관리자 API — 위와 같은 모양(AcceptanceTestSupport·ApiDocumentTestSupport 를 따로 가진다)
-├── domain/<도메인>/        단위 — 엔티티 규칙 · 리포지토리 슬라이스(@DataJpaTest, RepositoryTestSupport)   XxxTest · XxxRepositoryTest
-│                          단위 — 리포지토리·공유 규칙 서비스 목 + 서비스   {대상}ServiceTest (API 마다 @Nested "~할 때") · {대상}{목적}ServiceTest
-├── fixture/<도메인>/       요청 record·엔티티를 만드는 픽스처               XxxFixture
-└── global/                단위 — JWT · 슬랙 · 필터 · OAuth · ML 모델 배포 정보 · 전역 예외 핸들러
+├── BoundedContextArchitectureTest   컨텍스트 의존 규칙
+├── LayerArchitectureTest            계층 이름, 위치, 주입 규칙
+├── core/<도메인>/
+│   ├── controller/   인수 테스트(@SpringBootTest + MockMvc), 문서 테스트(REST Docs)
+│   ├── service/      서비스 단위 테스트(리포지토리 목)
+│   ├── domain/       엔티티, 값 객체 단위 테스트
+│   ├── dto/          요청 검증 테스트
+│   └── repository/   리포지토리 슬라이스(@DataJpaTest), Redis 저장소 테스트
+├── admin/<도메인>/   관리자 API 테스트
+└── fixture/          요청과 엔티티를 만드는 픽스처
 ```
 
-- 리포지토리 쿼리는 `XxxRepositoryTest`(`@DataJpaTest`·MySQL 컨테이너)가, API 흐름은 인수 테스트가 같은 MySQL 컨테이너로 검증한다
+- **로직은 단위 테스트로 상세히 검증하고, 흐름은 인수 테스트로 필요한 부분만 검증합니다.** 실패 분기는 단위 테스트로 검증하고, 인수 테스트에는 인증, 검증 연결, 롤백처럼 스프링을 실행해야 확인할 수 있는 항목만 포함합니다.
+- **DB를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돌립니다.** 내장 DB로 바꾸지 않습니다.
+- **API 문서는 테스트를 통해 생성합니다.** 문서 테스트에서 응답 필드 목록과 실제 응답을 대조하므로, 스펙이 코드와 달라지면 빌드가 실패합니다.
 
-- 서비스마다 `{대상}ServiceTest` 가 하나씩 있고 공개 메서드마다 `@Nested`("~할 때")를 둔다. 클래스·메서드 이름은 영어, 설명은 `@DisplayName` 한글 문장이다. `@Mock` 리포지토리·공유 규칙 서비스 + `@InjectMocks` 서비스로 분기(소유권·중복·조건부 저장)와 `Response` 조립을 검증한다
-- `XxxFixture`는 `EntityManager`를 받지 않는다. 엔티티나 요청 record 를 만들어 단위·인수 어느 쪽에서도 쓴다
-- 시드는 리포지토리 `save` 로 심는다(`followRepository.save(new Follow(a, b))`). 여러 애그리거트 묶음만 기반 클래스 헬퍼(`saveBenchPress()`·`saveBenchFeed(...)`)로 둔다
-- 인수 테스트는 대상 컨트롤러와 같은 패키지에 두고, `AcceptanceTestSupport`를 상속해 스프링 셋업·`MockMvc`·`bearer()`를 물려받는다. `@Nested` 없이 메서드 하나가 시나리오 하나다
-- 실패 분기는 단위 테스트가 덮고, 인수 테스트에는 인증·검증 연결·롤백·여러 API 시나리오처럼 컨텍스트를 띄워야 보이는 실패만 둔다
-- 문서 테스트는 `ApiDocumentTestSupport`를 상속해 모든 서비스를 `@MockitoBean` 으로 받고, 통과하면 OpenAPI 스펙을 만든다. `bootJar` 가 스펙을 jar 에 담는다(커밋하지 않음, Swagger UI `/api/swagger-ui.html`)
+<br>
 
----
+## 🧰 기술 스택
 
-## 4. 규약 문서
-
-| 문서 | 내용 |
+| 분류 | 기술 |
 | --- | --- |
-| [API 기본 규약](docs/api-conventions.md) | 응답 포맷·데이터 표기·리소스 URL·HTTP 메서드/상태 코드·오류 응답 |
-| [코드 컨벤션](docs/code-conventions.md) | Controller/Service/Port/Domain 규칙, Request·Response DTO, 예외·에러코드 |
-| [테스트 컨벤션](docs/test-conventions.md) | 서비스·도메인 단위, 인수·문서 테스트, 영문 식별자·`@DisplayName` 한글, 리포지토리 슬라이스, 픽스처·시드 |
-| [Git 컨벤션](docs/git-conventions.md) | 브랜치 전략·커밋 메시지·PR 규칙 |
+| Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
+| Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
+| Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
+| Infra · DevOps | ![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
+| Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
 
----
+<br>
 
-## 5. 실행
+## 👥 팀
+
+<div align="center">
+
+| <img src="https://github.com/kih1015.png" width="100" alt="강인화"> | <img src="https://github.com/ItzTree.png" width="100" alt="강준형"> | <img src="https://github.com/LeeJuhan0.png" width="100" alt="이주한"> |
+| :-: | :-: | :-: |
+| [**강인화**](https://github.com/kih1015) | [**강준형**](https://github.com/ItzTree) | [**이주한**](https://github.com/LeeJuhan0) |
+| Backend, Infra | Mobile | AI, ML |
+| Spring Boot API와 DB 설계<br>AWS EKS, CI/CD<br>부하 테스트와 성능 개선 | Android, iOS 앱(KMP)<br>Wear OS, watchOS 앱<br>온디바이스 추론과 연동 | 운동 분류, 반복 횟수 모델<br>FastAPI AI 채팅 서버<br>ML 서버와 배포 파이프라인 |
+
+</div>
+
+<br>
+
+## 💻 로컬 실행
+
+<details>
+<summary>필요한 것, 설정, 명령 보기</summary>
+
+<br>
+
+**필요한 것**
+
+| 대상 | 용도 | 비고 |
+| --- | --- | --- |
+| JDK 25 | 빌드, 실행 | Gradle 툴체인(Amazon Corretto)이 없으면 내려받습니다 |
+| MySQL 8.4 | 주 저장소 | `localhost:3306`의 `fitset` 데이터베이스 |
+| Redis | 닉네임 선점, 홈 타임라인, 피드 캐시, 랭킹 보드 | `localhost:6379` |
+| Docker | 테스트 | Testcontainers가 MySQL, Redis 컨테이너를 띄웁니다 |
+
+아래 값이 비어 있어도 로컬에서 서버를 실행할 수 있습니다. 비어 있으면 그 기능만 건너뜁니다.
+
+- JWT 서명 키가 없으면 기동할 때 키 쌍을 만듭니다.
+- SQS 큐 주소(`FEED_FAN_OUT_QUEUE_URL`)가 없으면 큐 없이 같은 프로세스에서 타임라인에 피드 id를 넣습니다.
+- FCM 서비스 계정과 슬랙 웹훅이 없으면 푸시와 알림을 보내지 않습니다.
+- 구글, 애플 클라이언트 id가 없으면 토큰의 `aud` 검증을 건너뜁니다.
+
+AWS 자격 증명은 운동 인식 모델 URL 발급과 관리자 썸네일 업로드에만 씁니다.
+
+**설정**
+
+기본 프로필은 `local`입니다(`SPRING_PROFILES_ACTIVE`). 로컬 설정은 `src/main/resources/application-local.yaml`에 있고, 템플릿은 `application-local.yaml.example`입니다. DB 접속 정보는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경변수로 바꿀 수 있습니다.
+
+`local` 프로필에서는 엔티티로 스키마를 만들고(`ddl-auto: update`), 기동할 때 종목, 근육, 장비 시드(`db/seed.sql`)를 넣습니다. dev와 prod는 스키마를 자동으로 바꾸지 않고 `ddl-auto: validate`로 확인만 합니다. `db/schema.sql`은 현재 스키마를 적어 둔 참고 파일입니다.
+
+**명령**
 
 ```bash
-./gradlew test          # 전체 테스트
-./gradlew jacocoTestReport  # 커버리지 (build/reports/jacoco/test/html) — test 가 끝나면 함께 만든다
-./gradlew bootRun       # 로컬 실행
-./gradlew bootJar       # 실행 가능 jar
+./gradlew bootRun           # 로컬 실행 (http://localhost:8080)
+./gradlew test              # 전체 테스트 (Docker가 켜져 있어야 함)
+./gradlew jacocoTestReport  # 커버리지 리포트 (build/reports/jacoco/test/html)
+./gradlew bootJar           # 실행 가능한 jar (테스트와 OpenAPI 스펙 생성 포함)
 ```
+
+로그인할 때 카카오, 구글, 애플이 발급한 토큰을 검증하므로, 로컬에서 인증이 필요한 API를 호출하려면 실제 공급자 토큰이 필요합니다.
+
+API 스펙은 문서 테스트를 통해 생성합니다. `bootJar` 실행 시 `build/api-spec/openapi3.yaml`을 jar에 포함하며, jar를 실행한 뒤 Swagger UI(`/api/swagger-ui.html`)에서 스펙을 확인하면 됩니다.
+
+</details>
+
+<br>
+
+---
+
+<div align="center">
+
+<a href="https://www.swmaestro.ai/"><img src="docs/images/swmaestro.png" width="170" alt="AI·SW마에스트로"></a>
+
+<sub>AI·SW마에스트로 17기 · 팀 한강 · 2026</sub>
+
+<sub>이 저장소는 열람용으로 공개하며 라이선스를 부여하지 않습니다. 코드의 복제, 수정, 배포는 허용하지 않습니다.</sub>
+
+</div>

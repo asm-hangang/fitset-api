@@ -1,0 +1,38 @@
+package com.fitset.core.auth.repository;
+
+import com.fitset.core.auth.domain.AuthProvider;
+import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface UserRepository extends JpaRepository<SocialUser, UUID> {
+
+    default SocialUser getById(UUID id) {
+        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
+
+    @Query(
+            """
+            select u
+            from SocialUser u left join UserProfile p on p.userId = u.id
+            where :keyword is null
+               or p.nickname.value like concat('%', :keyword, '%')
+               or u.email like concat('%', :keyword, '%')
+            order by u.createdAt desc, u.id desc""")
+    Slice<SocialUser> findPageByKeyword(@Param("keyword") @Nullable String keyword, Pageable pageable);
+
+    Optional<SocialUser> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
+
+    default SocialUser getByProviderAndProviderUserId(AuthProvider provider, String providerUserId) {
+        return findByProviderAndProviderUserId(provider, providerUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
+}

@@ -13,5 +13,4 @@ public class FitsetApplication {
     static void main(String[] args) {
         SpringApplication.run(FitsetApplication.class, args);
     }
-
 }

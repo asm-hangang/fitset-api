@@ -1,0 +1,25 @@
+package com.fitset.global.security.token;
+
+import com.fitset.global.exception.FitsetInitializationException;
+import com.fitset.global.exception.code.InitializationErrorCode;
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "fitset.jwt")
+public record TokenProperties(String privateKey, String keyId, Duration accessTokenTtl, Duration refreshTokenTtl) {
+
+    public TokenProperties {
+        if (accessTokenTtl == null) {
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_ACCESS_TOKEN_TTL_EMPTY);
+        }
+        if (!accessTokenTtl.isPositive()) {
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_ACCESS_TOKEN_TTL_INVALID);
+        }
+        if (refreshTokenTtl == null) {
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_REFRESH_TOKEN_TTL_EMPTY);
+        }
+        if (!refreshTokenTtl.isPositive()) {
+            throw new FitsetInitializationException(InitializationErrorCode.JWT_REFRESH_TOKEN_TTL_INVALID);
+        }
+    }
+}

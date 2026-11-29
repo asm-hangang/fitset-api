@@ -1,11 +1,11 @@
 package com.fitset.fixture.user;
 
-import com.fitset.domain.user.profile.Gender;
-import com.fitset.domain.user.profile.Level;
-import com.fitset.domain.user.profile.Nickname;
-import com.fitset.domain.user.profile.ProfileImageUrl;
-import com.fitset.domain.user.profile.UserProfile;
-import com.fitset.domain.user.profile.WorkoutGoal;
+import com.fitset.core.user.domain.Gender;
+import com.fitset.core.user.domain.Level;
+import com.fitset.core.user.domain.Nickname;
+import com.fitset.core.user.domain.ProfileImageUrl;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.domain.WorkoutGoal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -30,8 +30,15 @@ public final class UserProfileFixture {
     }
 
     public static UserProfile profile(UUID userId, String nickname) {
-        return new UserProfile(userId, new Nickname(nickname), new ProfileImageUrl(PROFILE_IMAGE_URL), Gender.MALE,
-                BIRTH_DATE, HEIGHT, WorkoutGoal.HYPERTROPHY, Level.INTERMEDIATE);
+        return new UserProfile(
+                userId,
+                new Nickname(nickname),
+                new ProfileImageUrl(PROFILE_IMAGE_URL),
+                Gender.MALE,
+                BIRTH_DATE,
+                HEIGHT,
+                WorkoutGoal.HYPERTROPHY,
+                Level.INTERMEDIATE);
     }
 
     /** 팔로워 수는 팔로우 때 DB 에서만 바뀌는 컬럼이라, 저장 없이 그 값이 필요한 단위 테스트가 심는다. */

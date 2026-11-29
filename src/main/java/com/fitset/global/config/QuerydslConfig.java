@@ -1,19 +1,10 @@
 package com.fitset.global.config;
 
-import com.fitset.domain.ranking.WorkoutDurationRankingQueryDslRepository;
-import com.fitset.domain.ranking.WorkoutVolumeRankingQueryDslRepository;
-import com.fitset.domain.training.workout.WorkoutQueryDslRepository;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
 
-@Import({
-        WorkoutQueryDslRepository.class,
-        WorkoutDurationRankingQueryDslRepository.class,
-        WorkoutVolumeRankingQueryDslRepository.class,
-})
 @Configuration(proxyBeanMethods = false)
 public class QuerydslConfig {
 

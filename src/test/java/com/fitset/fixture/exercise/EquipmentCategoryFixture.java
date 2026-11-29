@@ -1,6 +1,6 @@
 package com.fitset.fixture.exercise;
 
-import com.fitset.domain.exercise.EquipmentCategory;
+import com.fitset.core.exercise.domain.EquipmentCategory;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -28,7 +28,6 @@ public final class EquipmentCategoryFixture {
     }
 
     public static List<EquipmentCategory> defaultEntities() {
-        return List.of(barbellEntity(),
-                new EquipmentCategory("equipments/dumbbell.webp", "덤벨", DUMBBELL_DESCRIPTION));
+        return List.of(barbellEntity(), new EquipmentCategory("equipments/dumbbell.webp", "덤벨", DUMBBELL_DESCRIPTION));
     }
 }
