@@ -10,7 +10,7 @@
 [![App Store](https://img.shields.io/badge/App_Store-0D96F6?style=for-the-badge&logo=appstore&logoColor=white)](https://apps.apple.com/kr/app/%ED%94%BC%ED%8A%B8%EC%85%8B-%ED%97%AC%EC%8A%A4-%EC%9A%B4%EB%8F%99%EC%9D%BC%EC%A7%80-%ED%9A%9F%EC%88%98-%EC%9E%90%EB%8F%99-%EA%B8%B0%EB%A1%9D-ai-%EB%A3%A8%ED%8B%B4/id6827933616)
 [![Website](https://img.shields.io/badge/fitset.co.kr-C8F52E?style=for-the-badge)](https://fitset.co.kr/)
 
-[서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [시스템 구성](#-시스템-구성) · [주요 기능과 구조](#-주요-기능과-구조) · [부하 테스트](#-부하-테스트) · [배포와 운영](#-배포와-운영) · [코드 구조](#-코드-구조) · [기술 스택](#-기술-스택) · [팀](#-팀)
+[서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [기술 스택](#-기술-스택) · [시스템 구성](#-시스템-구성) · [기능별 설계](#-기능별-설계) · [부하 테스트](#-부하-테스트) · [배포와 운영](#-배포와-운영) · [코드 구조](#-코드-구조) · [팀](#-팀)
 
 </div>
 
@@ -57,6 +57,18 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 
 <br>
 
+## 🧰 기술 스택
+
+| 분류 | 기술 |
+| --- | --- |
+| Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
+| Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
+| Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
+| Infra · DevOps | ![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
+| Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
+
+<br>
+
 ## 🌐 시스템 구성
 
 출시와 부하 테스트는 EKS에서 진행했고, 지금은 인프라 비용을 줄이기 위해 EC2 한 대로 옮겨 운영하고 있습니다.
@@ -75,7 +87,7 @@ FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인�
 
 <br>
 
-## 🔧 주요 기능과 구조
+## 🔧 기능별 설계
 
 ### 1. 피드
 
@@ -240,18 +252,6 @@ src
 - **로직은 단위 테스트로 상세히 검증하고, 흐름은 인수 테스트로 필요한 부분만 검증합니다.** 실패 분기는 단위 테스트로 검증하고, 인수 테스트에는 인증, 검증 연결, 롤백처럼 스프링을 실행해야 확인할 수 있는 항목만 포함합니다.
 - **DB를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돌립니다.** 내장 DB로 바꾸지 않습니다.
 - **API 문서는 테스트를 통해 생성합니다.** 문서 테스트에서 응답 필드 목록과 실제 응답을 대조하므로, 스펙이 코드와 달라지면 빌드가 실패합니다.
-
-<br>
-
-## 🧰 기술 스택
-
-| 분류 | 기술 |
-| --- | --- |
-| Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
-| Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
-| Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
-| Infra · DevOps | ![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
-| Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
 
 <br>
 
