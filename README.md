@@ -253,6 +253,8 @@ src
 
 <sub>AI·SW마에스트로 17기 · 팀 한강 · 2026</sub>
 
+<a href="https://github.com/asm-hangang/fitset-api/releases/download/final-presentation/fitset-final-presentation.pdf">최종 발표 자료 (PDF)</a>
+
 <sub>이 저장소는 열람용으로 공개하며 라이선스를 부여하지 않습니다. 코드의 복제, 수정, 배포는 허용하지 않습니다.</sub>
 
 </div>
