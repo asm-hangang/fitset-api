@@ -10,25 +10,19 @@
 [![App Store](https://img.shields.io/badge/App_Store-0D96F6?style=for-the-badge&logo=appstore&logoColor=white)](https://apps.apple.com/kr/app/%ED%94%BC%ED%8A%B8%EC%85%8B-%ED%97%AC%EC%8A%A4-%EC%9A%B4%EB%8F%99%EC%9D%BC%EC%A7%80-%ED%9A%9F%EC%88%98-%EC%9E%90%EB%8F%99-%EA%B8%B0%EB%A1%9D-ai-%EB%A3%A8%ED%8B%B4/id6827933616)
 [![Website](https://img.shields.io/badge/fitset.co.kr-C8F52E?style=for-the-badge)](https://fitset.co.kr/)
 
-[기획 의도](#-기획-의도) · [서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [시스템 구성](#-시스템-구성) · [주요 기능과 구조](#-주요-기능과-구조) · [부하 테스트](#-부하-테스트) · [배포와 운영](#-배포와-운영) · [코드 구조](#-코드-구조) · [기술 스택](#-기술-스택) · [팀](#-팀)
+[서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [기술 스택](#-기술-스택) · [시스템 구성](#-시스템-구성) · [주요 기능 설계](#-주요-기능-설계) · [부하 테스트](#-부하-테스트) · [패키지 구조](#-패키지-구조) · [팀](#-팀)
 
 </div>
 
 <br>
 
-## 💡 기획 의도
+## 📱 서비스 소개
 
 운동 기록 앱을 쓰려면 세트가 끝날 때마다 폰을 꺼내 종목, 무게, 횟수를 직접 입력해야 합니다. 이 수동 기록이 귀찮아서 기록을 그만두는 사용자가 많습니다.
 
-FitSet은 워치를 차고 운동만 하면 됩니다. 운동 중인지 쉬는 중인지, 어떤 종목인지를 워치가 자동으로 구분하고 횟수까지 세어 줍니다.
+FitSet은 갤럭시 워치를 차고 운동만 하면 됩니다. 운동 중인지 쉬는 중인지, 어떤 종목인지를 워치가 자동으로 구분해 세트, 횟수, 심박을 기록하고, 이 기록을 피드로 공유할 수 있습니다. AI·SW마에스트로 17기 팀 프로젝트로 개발해 2026년 11월 3일 Google Play, 11월 5일 App Store에 출시했습니다.
 
-<br>
-
-## 📱 서비스 소개
-
-FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박을 자동으로 기록하고, 이 기록을 피드로 공유할 수 있는 앱입니다. AI·SW마에스트로 17기 팀 프로젝트로 개발해 2026년 11월 3일 Google Play, 11월 5일 App Store에 출시했습니다.
-
-이 저장소에는 앱 API와 관리자 API를 함께 제공하는 백엔드 서버 코드가 있습니다. 운동 기록, 루틴, 소셜 피드, 랭킹, 알림 기능을 담당합니다.
+이 저장소는 운동 기록, 루틴, 피드, 랭킹, 알림을 담당하는 백엔드 서버이며, 앱 API와 관리자 API를 함께 제공합니다.
 
 ### 주요 화면
 
@@ -37,7 +31,7 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
   <img src="docs/images/demo-workout-save.gif" width="49%" alt="폰에서 무게를 고치면 워치에 반영되고, 운동을 마쳐 기록을 저장하는 화면">
 </p>
 
-<p align="center"><sub>왼쪽은 워치가 세트를 감지해 횟수를 세는 장면, 오른쪽은 폰에서 고친 무게가 워치에 반영되고 기록을 저장하는 장면입니다.</sub></p>
+<p align="center"><sub>워치가 세트를 감지해 횟수를 세고(왼쪽), 폰에서 고친 무게가 워치에 반영됩니다(오른쪽).</sub></p>
 
 | 피드 | 좋아요·댓글 | 기록 공유 | 랭킹 |
 | :-: | :-: | :-: | :-: |
@@ -63,6 +57,18 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 <br>
 
+## 🧰 기술 스택
+
+| 분류 | 기술 |
+| --- | --- |
+| Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
+| Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
+| Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
+| Infra · DevOps | ![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
+| Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
+
+<br>
+
 ## 🌐 시스템 구성
 
 출시와 부하 테스트는 EKS에서 진행했고, 지금은 인프라 비용을 줄이기 위해 EC2 한 대로 옮겨 운영하고 있습니다.
@@ -81,7 +87,7 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 <br>
 
-## 🔧 주요 기능과 구조
+## 🔧 주요 기능 설계
 
 ### 1. 피드
 
@@ -90,8 +96,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 <p align="center">
   <img src="docs/images/home-feed.png" width="100%" alt="피드 저장, 팔로워 타임라인 전달, 전송 실패 시 복구, 조회 구조">
 </p>
-
-<p align="center"><sub>위에서부터 글 저장과 전달, SQS 전송에 실패했을 때의 복구 경로, 피드 조회입니다.</sub></p>
 
 #### 글 저장과 전달
 
@@ -111,8 +115,6 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 - **수정 시 30초 빈 값**: 글을 고치면 캐시 키를 지우는 대신 30초 동안 빈 값을 둡니다. 수정 전에 시작된 조회가 옛 내용을 다시 캐시에 넣는 일을 막기 위해서입니다.
 
 ### 2. 좋아요·댓글 수
-
-좋아요와 댓글을 남기면 피드의 좋아요·댓글 수가 바로 갱신됩니다.
 
 <p align="center">
   <img src="docs/images/reaction-count.png" width="100%" alt="좋아요 수 write-back 구조">
@@ -163,66 +165,48 @@ FitSet은 갤럭시 워치를 차고 운동하면 종목, 세트, 횟수, 심박
 
 <br>
 
-## 🚢 배포와 운영
+## 🧱 패키지 구조
 
-- **GitHub Actions로 배포합니다.** 이미지를 ECR에 올린 뒤 서버에 배포합니다. EKS에서는 dev, prod 네임스페이스에 롤아웃했고 새 파드가 뜨지 못하면 이전 버전으로 자동 롤백했습니다. EC2에서는 새 컨테이너가 헬스체크를 통과한 뒤에 이전 컨테이너를 내리므로, 배포 중에도 서비스가 끊기지 않습니다.
-- **Datadog, Sentry, Slack으로 모니터링합니다.** Datadog으로 APM, 로그, 메트릭을 모으고 Sentry로 오류를 추적합니다. p95 지연, 5xx 비율, 파드 메모리, 노드 CPU가 기준을 넘거나 파드가 내려가면 슬랙으로 알림이 옵니다.
-- **스토어 심사에 맞춰 출시를 준비했습니다.** 회원 탈퇴(데이터 즉시 삭제), 양방향 차단, 신고 기능을 만들었습니다. 애플 로그인 사용자가 탈퇴하면 애플 토큰도 철회하고, 가입 동의는 항목별로 남깁니다.
-- **주기 작업 6개는 cron으로 내부 API(`/internal/v1/**`)를 호출해 처리합니다.** EKS에서는 k8s CronJob을 사용했습니다.
-
-| 작업 | 주기 |
-| --- | --- |
-| 남은 fan-out 아웃박스 다시 보내기 | 1분 |
-| 좋아요·댓글 수를 DB에 반영 | 1분 |
-| 랭킹 보드 재구축 | 5분 |
-| 좋아요·댓글 수 다시 세어 보정 | 하루 |
-| 팔로워 수 보정 | 하루 |
-| 접수한 지 1년이 지난 신고 삭제 | 하루 |
-
-### 운영 중 장애 대응: 가입 API 400 급증
-
-<p align="center">
-  <img src="docs/images/incident-signup.png" width="520" alt="Datadog에서 가입 API 400 응답이 급증한 그래프와 핫픽스 커밋">
-</p>
-
-- **Datadog 대시보드에서 이상을 먼저 발견했습니다.** 2026년 11월 5일 13시쯤 가입 단계의 프로필 등록 API(`POST /api/v1/users/me/profile`)에서 400 응답이 갑자기 늘었습니다.
-- **원인은 구버전 앱이었습니다.** 구버전 앱이 보내는 닉네임이 새로 추가한 형식 검증에 걸리고 있었습니다.
-- **당일 핫픽스로 약 1시간 만에 정상화했습니다.** 닉네임 형식 검증을 빼서 구버전 앱과 호환되게 한 핫픽스(#552)를 배포했고, 14시 이후 가입 요청은 다시 정상 처리됐습니다.
-
-<br>
-
-## 🧱 코드 구조
-
-Gradle 단일 모듈이고 최상위 패키지는 세 개입니다. `core`와 `admin` 바로 아래가 도메인이고, 도메인 아래에는 계층 폴더만 둡니다. 도메인 안에 하위 도메인을 다시 두지 않습니다.
+Gradle 단일 모듈이고 최상위 패키지는 세 개입니다. `core`와 `admin` 바로 아래가 도메인이고, 도메인 아래에는 계층 폴더만 둡니다.
 
 ```
-src/main/java/com/fitset
-├── core/                 앱 API (/api/v1/**)
-│   ├── exercise/         종목 카탈로그: 종목, 근육, 장비
-│   ├── training/         운동 기록, 루틴, 근육 회복도
-│   ├── social/           피드, 좋아요, 댓글, 홈 타임라인, 팔로우, 차단
-│   ├── user/             프로필, 체중, 설정
-│   ├── notification/     알림, FCM 푸시
-│   ├── auth/             소셜 로그인, 토큰, 가입 동의, 탈퇴
-│   ├── ranking/          랭킹 조회, Redis 랭킹 보드
-│   ├── report/           신고
-│   └── app/              앱 설정, 운동 인식 모델 배포 정보
-├── admin/                관리자 API (/api/v1/admin/**)
-│   └── auth · user · exercise · social · report · app · metrics
-└── global/               설정, 인증(JWT), 예외, 공통 타입, 여러 도메인이 함께 쓰는 외부 연동
-```
-
-한 기능의 컨트롤러, 서비스, DTO, 엔티티, 리스너를 한 도메인 폴더에 모아 둡니다. 계층 폴더 이름은 클래스 이름의 접미어에 맞춥니다.
-
-```
-core/training/
-├── controller/   RoutineController · WorkoutController · MuscleRecoveryController
-├── service/      RoutineService · WorkoutService · MuscleRecoveryService
-├── dto/          CreateRoutineRequest · RoutineDetailResponse · CreateWorkoutRequest …
-├── domain/       Routine · Workout · WorkoutExerciseSet · MuscleFatigue …
-├── repository/   RoutineRepository · WorkoutRepository · WorkoutQueryDslRepository …
-├── event/        WorkoutRecordedEvent · WorkoutChangedEvent · WorkoutDeletedEvent …
-└── listener/     WorkoutEventListener
+src
+├── main
+│   ├── java
+│   │   └── com.fitset
+│   │       ├── core                  # 앱 API (/api/v1/**)
+│   │       │   ├── training          # 운동 기록, 루틴, 근육 회복도
+│   │       │   │   ├── controller
+│   │       │   │   ├── service
+│   │       │   │   ├── dto
+│   │       │   │   ├── domain
+│   │       │   │   ├── repository
+│   │       │   │   ├── event
+│   │       │   │   └── listener
+│   │       │   ├── exercise          # 종목 카탈로그: 종목, 근육, 장비
+│   │       │   ├── social            # 피드, 좋아요, 댓글, 홈 타임라인, 팔로우, 차단
+│   │       │   ├── user              # 프로필, 체중, 설정
+│   │       │   ├── notification      # 알림, FCM 푸시
+│   │       │   ├── auth              # 소셜 로그인, 토큰, 가입 동의, 탈퇴
+│   │       │   ├── ranking           # 랭킹 조회, Redis 랭킹 보드
+│   │       │   ├── report            # 신고
+│   │       │   └── app               # 앱 설정, 운동 인식 모델 배포 정보
+│   │       ├── admin                 # 관리자 API (/api/v1/admin/**)
+│   │       ├── global                # 설정, 인증(JWT), 예외, 공통 타입, 외부 연동
+│   │       └── FitsetApplication.java
+│   └── resources
+│       ├── db                        # 스키마 참고 파일, 종목 시드
+│       └── application.yaml          # 환경 설정 (local, dev, prod 프로필)
+└── test
+    ├── java
+    │   └── com.fitset
+    │       ├── core                  # 도메인별 단위, 인수, 문서 테스트
+    │       ├── admin                 # 관리자 API 테스트
+    │       ├── global                # 공통 설정, 인증 테스트
+    │       ├── fixture               # 요청과 엔티티를 만드는 픽스처
+    │       ├── BoundedContextArchitectureTest.java   # 컨텍스트 의존 규칙
+    │       └── LayerArchitectureTest.java            # 계층 이름, 위치, 주입 규칙
+    └── resources
 ```
 
 ### 계층
@@ -241,35 +225,9 @@ core/training/
 
 ### 테스트
 
-```
-src/test/java/com/fitset
-├── BoundedContextArchitectureTest   컨텍스트 의존 규칙
-├── LayerArchitectureTest            계층 이름, 위치, 주입 규칙
-├── core/<도메인>/
-│   ├── controller/   인수 테스트(@SpringBootTest + MockMvc), 문서 테스트(REST Docs)
-│   ├── service/      서비스 단위 테스트(리포지토리 목)
-│   ├── domain/       엔티티, 값 객체 단위 테스트
-│   ├── dto/          요청 검증 테스트
-│   └── repository/   리포지토리 슬라이스(@DataJpaTest), Redis 저장소 테스트
-├── admin/<도메인>/   관리자 API 테스트
-└── fixture/          요청과 엔티티를 만드는 픽스처
-```
-
-- **로직은 단위 테스트로 상세히 검증하고, 흐름은 인수 테스트로 필요한 부분만 검증합니다.** 실패 분기는 단위 테스트로 검증하고, 인수 테스트에는 인증, 검증 연결, 롤백처럼 스프링을 실행해야 확인할 수 있는 항목만 포함합니다.
-- **DB를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돌립니다.** 내장 DB로 바꾸지 않습니다.
+- **로직은 단위 테스트로, 흐름은 인수 테스트로 검증합니다.** 인수 테스트에는 인증, 검증 연결, 롤백처럼 스프링을 실행해야 확인할 수 있는 항목만 포함합니다.
+- **DB를 쓰는 테스트는 운영과 같은 MySQL 8.4 컨테이너에서 돌립니다.**
 - **API 문서는 테스트를 통해 생성합니다.** 문서 테스트에서 응답 필드 목록과 실제 응답을 대조하므로, 스펙이 코드와 달라지면 빌드가 실패합니다.
-
-<br>
-
-## 🧰 기술 스택
-
-| 분류 | 기술 |
-| --- | --- |
-| Language · Framework | ![Java](https://img.shields.io/badge/Java_25-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white) |
-| Data | ![MySQL](https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white) ![QueryDSL](https://img.shields.io/badge/QueryDSL_7.0-0769AD?style=flat-square) |
-| Messaging · Storage | ![Amazon SQS](https://img.shields.io/badge/Amazon_SQS-FF4F8B?style=flat-square&logo=amazonsqs&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white) ![FCM](https://img.shields.io/badge/FCM-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
-| Infra · DevOps | ![Amazon EC2](https://img.shields.io/badge/Amazon_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white) ![Amazon EKS](https://img.shields.io/badge/Amazon_EKS-FF9900?style=flat-square&logo=amazoneks&logoColor=white) ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![Datadog](https://img.shields.io/badge/Datadog-632CA6?style=flat-square&logo=datadog&logoColor=white) ![Sentry](https://img.shields.io/badge/Sentry-362D59?style=flat-square&logo=sentry&logoColor=white) |
-| Test · Quality | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square&logo=testcontainers&logoColor=white) ![k6](https://img.shields.io/badge/k6-7D64FF?style=flat-square&logo=k6&logoColor=white) ![ArchUnit](https://img.shields.io/badge/ArchUnit-555555?style=flat-square) ![NullAway](https://img.shields.io/badge/NullAway-555555?style=flat-square) ![REST Docs](https://img.shields.io/badge/REST_Docs-6DB33F?style=flat-square&logo=spring&logoColor=white) |
 
 <br>
 
@@ -284,54 +242,6 @@ src/test/java/com/fitset
 | Spring Boot API와 DB 설계<br>AWS EKS, CI/CD<br>부하 테스트와 성능 개선 | Android, iOS 앱(KMP)<br>Wear OS, watchOS 앱<br>온디바이스 추론과 연동 | 운동 분류, 반복 횟수 모델<br>FastAPI AI 채팅 서버<br>ML 서버와 배포 파이프라인 |
 
 </div>
-
-<br>
-
-## 💻 로컬 실행
-
-<details>
-<summary>필요한 것, 설정, 명령 보기</summary>
-
-<br>
-
-**필요한 것**
-
-| 대상 | 용도 | 비고 |
-| --- | --- | --- |
-| JDK 25 | 빌드, 실행 | Gradle 툴체인(Amazon Corretto)이 없으면 내려받습니다 |
-| MySQL 8.4 | 주 저장소 | `localhost:3306`의 `fitset` 데이터베이스 |
-| Redis | 닉네임 선점, 홈 타임라인, 피드 캐시, 랭킹 보드 | `localhost:6379` |
-| Docker | 테스트 | Testcontainers가 MySQL, Redis 컨테이너를 띄웁니다 |
-
-아래 값이 비어 있어도 로컬에서 서버를 실행할 수 있습니다. 비어 있으면 그 기능만 건너뜁니다.
-
-- JWT 서명 키가 없으면 기동할 때 키 쌍을 만듭니다.
-- SQS 큐 주소(`FEED_FAN_OUT_QUEUE_URL`)가 없으면 큐 없이 같은 프로세스에서 타임라인에 피드 id를 넣습니다.
-- FCM 서비스 계정과 슬랙 웹훅이 없으면 푸시와 알림을 보내지 않습니다.
-- 구글, 애플 클라이언트 id가 없으면 토큰의 `aud` 검증을 건너뜁니다.
-
-AWS 자격 증명은 운동 인식 모델 URL 발급과 관리자 썸네일 업로드에만 씁니다.
-
-**설정**
-
-기본 프로필은 `local`입니다(`SPRING_PROFILES_ACTIVE`). 로컬 설정은 `src/main/resources/application-local.yaml`에 있고, 템플릿은 `application-local.yaml.example`입니다. DB 접속 정보는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경변수로 바꿀 수 있습니다.
-
-`local` 프로필에서는 엔티티로 스키마를 만들고(`ddl-auto: update`), 기동할 때 종목, 근육, 장비 시드(`db/seed.sql`)를 넣습니다. dev와 prod는 스키마를 자동으로 바꾸지 않고 `ddl-auto: validate`로 확인만 합니다. `db/schema.sql`은 현재 스키마를 적어 둔 참고 파일입니다.
-
-**명령**
-
-```bash
-./gradlew bootRun           # 로컬 실행 (http://localhost:8080)
-./gradlew test              # 전체 테스트 (Docker가 켜져 있어야 함)
-./gradlew jacocoTestReport  # 커버리지 리포트 (build/reports/jacoco/test/html)
-./gradlew bootJar           # 실행 가능한 jar (테스트와 OpenAPI 스펙 생성 포함)
-```
-
-로그인할 때 카카오, 구글, 애플이 발급한 토큰을 검증하므로, 로컬에서 인증이 필요한 API를 호출하려면 실제 공급자 토큰이 필요합니다.
-
-API 스펙은 문서 테스트를 통해 생성합니다. `bootJar` 실행 시 `build/api-spec/openapi3.yaml`을 jar에 포함하며, jar를 실행한 뒤 Swagger UI(`/api/swagger-ui.html`)에서 스펙을 확인하면 됩니다.
-
-</details>
 
 <br>
 
