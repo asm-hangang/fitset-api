@@ -10,7 +10,7 @@
 [![App Store](https://img.shields.io/badge/App_Store-0D96F6?style=for-the-badge&logo=appstore&logoColor=white)](https://apps.apple.com/kr/app/%ED%94%BC%ED%8A%B8%EC%85%8B-%ED%97%AC%EC%8A%A4-%EC%9A%B4%EB%8F%99%EC%9D%BC%EC%A7%80-%ED%9A%9F%EC%88%98-%EC%9E%90%EB%8F%99-%EA%B8%B0%EB%A1%9D-ai-%EB%A3%A8%ED%8B%B4/id6827933616)
 [![Website](https://img.shields.io/badge/fitset.co.kr-C8F52E?style=for-the-badge)](https://fitset.co.kr/)
 
-[서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [기술 스택](#-기술-스택) · [시스템 구성](#-시스템-구성) · [주요 기능 설계](#-주요-기능-설계) · [부하 테스트](#-부하-테스트) · [패키지 구조](#-패키지-구조) · [팀](#-팀)
+[서비스 소개](#-서비스-소개) · [출시 성과](#-출시-성과) · [기술 스택](#-기술-스택) · [시스템 구성](#-시스템-구성) · [주요 기능 설계](#-주요-기능-설계) · [부하 테스트](#-부하-테스트) · [패키지 구조](#-패키지-구조) · [문서](#-문서) · [팀](#-팀)
 
 </div>
 
@@ -231,6 +231,15 @@ src
 
 <br>
 
+## 📚 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [최종 발표 자료 (PDF)](https://github.com/asm-hangang/fitset-api/releases/download/final-presentation/fitset-final-presentation.pdf) | AI·SW마에스트로 17기 최종 발표 자료입니다. 기획 의도부터 자동 기록 기술, 성능 개선, 출시 성과까지 프로젝트 전체를 다룹니다. |
+| [워치 운동 자동 기록 모델 개발기](https://github.com/asm-hangang/fitset-api/wiki/워치-운동-자동-기록-모델-개발기) | 워치의 IMU 센서로 종목과 반복 횟수를 기록하는 과정과, 모델을 개발하면서 겪은 문제의 해결 기록입니다. |
+
+<br>
+
 ## 👥 팀
 
 <div align="center">
@@ -252,8 +261,6 @@ src
 <a href="https://www.swmaestro.ai/"><img src="docs/images/swmaestro.png" width="170" alt="AI·SW마에스트로"></a>
 
 <sub>AI·SW마에스트로 17기 · 팀 한강 · 2026</sub>
-
-<a href="https://github.com/asm-hangang/fitset-api/releases/download/final-presentation/fitset-final-presentation.pdf">최종 발표 자료 (PDF)</a>
 
 <sub>이 저장소는 열람용으로 공개하며 라이선스를 부여하지 않습니다. 코드의 복제, 수정, 배포는 허용하지 않습니다.</sub>
 
