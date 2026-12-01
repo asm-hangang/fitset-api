@@ -236,6 +236,10 @@ src
 | 문서 | 내용 |
 | --- | --- |
 | [최종 발표 자료 (PDF)](https://github.com/asm-hangang/fitset-api/releases/download/final-presentation/fitset-final-presentation.pdf) | AI·SW마에스트로 17기 최종 발표 자료입니다. 기획 의도부터 자동 기록 기술, 성능 개선, 출시 성과까지 프로젝트 전체를 다룹니다. |
+| [모듈러 모놀리스와 단일 모듈](https://github.com/asm-hangang/fitset-api/wiki/모듈러-모놀리스와-단일-모듈) | 서버와 Gradle 모듈을 나누지 않은 이유와, 나누지 않고도 경계를 지키는 방법을 설명합니다. |
+| [피드 아키텍처](https://github.com/asm-hangang/fitset-api/wiki/피드-아키텍처) | 피드를 타임라인, 카드, 좋아요 수로 나눠 설계한 이유와 그 결과를 설명합니다. |
+| [ERD와 인덱스 설계](https://github.com/asm-hangang/fitset-api/wiki/ERD와-인덱스-설계) | 테이블 구성과, 조회마다 인덱스 전후의 실행 계획을 비교한 기록입니다. |
+| [부하 테스트와 성능 개선](https://github.com/asm-hangang/fitset-api/wiki/부하-테스트와-성능-개선) | 한계 처리량을 초당 200건에서 1,479건으로 올린 과정을 정리한 기록입니다. |
 | [워치 운동 자동 기록 모델 개발기](https://github.com/asm-hangang/fitset-api/wiki/워치-운동-자동-기록-모델-개발기) | 워치의 IMU 센서로 종목과 반복 횟수를 기록하는 과정과, 모델을 개발하면서 겪은 문제의 해결 기록입니다. |
 
 <br>
