@@ -122,6 +122,7 @@ fitset:
     crashlytics-table: firebase_crashlytics.com_teamhangang_fitset_ANDROID
   feed-fan-out:
     queue-url: ${FEED_FAN_OUT_QUEUE_URL:}   # 새 피드를 팔로워 타임라인에 넣는 작업 큐(SQS). 미설정 시(로컬·테스트) 큐 없이 같은 프로세스에서 바로 넣는다.
+    dead-letter-queue-url: ${FEED_FAN_OUT_DLQ_URL:}   # 위 큐에서 다섯 번 실패한 메시지가 옮겨지는 큐(DLQ). 관리자 화면이 건수·목록을 읽고 재처리한다. 미설정 시(로컬·테스트) 0건으로 응답한다.
   ml-model:
     env: ${ML_MODEL_ENV:}   # 받을 모델 배포 환경(dev|prod). 미설정 시 기동을 막는다(로컬은 application-local.yaml).
     classifier-bucket: fitset-models   # 분류 모델과 ML 서버가 쓰는 배포 정보 파일(deployments/{env}/{platform}.json)이 있는 버킷
