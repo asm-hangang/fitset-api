@@ -9,6 +9,8 @@ import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -24,6 +26,16 @@ public class FeedLikeService {
     private final UserProfileRepository userProfileRepository;
     private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional(readOnly = true)
+    public List<UUID> findFeedIdsLikedBy(UUID userId, Collection<UUID> feedIds) {
+        return feedLikeRepository.findFeedIdsLikedBy(userId, feedIds);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isLikedBy(UUID feedId, UUID userId) {
+        return feedLikeRepository.existsByFeedIdAndUserId(feedId, userId);
+    }
 
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {

@@ -15,6 +15,8 @@ import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.core.user.repository.UserSettingRepository;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,6 +44,16 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public UserProfile getMyProfile(UUID loginUserId) {
         return userProfileRepository.getMyProfile(loginUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public UserProfile getByUserId(UUID userId) {
+        return userProfileRepository.getByUserId(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserProfile> getProfilesByUserIds(Collection<UUID> userIds) {
+        return userProfileRepository.findAllByUserIdIn(userIds);
     }
 
     @Transactional(readOnly = true)
