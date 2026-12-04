@@ -27,8 +27,7 @@ public class CommentFacade {
     @Transactional(readOnly = true)
     public CommentListResponse getComments(UUID loginUserId, UUID feedId) {
         List<FeedComment> comments = commentService.getFeedComments(loginUserId, feedId);
-        Set<UUID> commenterIds = comments.stream().map(FeedComment::getUserId).collect(toUnmodifiableSet());
-        List<UserProfile> commenters = profileService.getProfilesByUserIds(commenterIds);
+        List<UserProfile> commenters = profileService.getProfilesByUserIds(commenterIdsOf(comments));
         CommentLikeCounts likeCounts = commentService.getCommentLikeCounts(feedId);
         List<UUID> likedCommentIds = commentService.getLikedCommentIds(feedId, loginUserId);
 
@@ -54,5 +53,9 @@ public class CommentFacade {
 
     public void unlikeComment(UUID loginUserId, UUID feedId, UUID commentId) {
         commentService.unlikeComment(loginUserId, feedId, commentId);
+    }
+
+    private static Set<UUID> commenterIdsOf(List<FeedComment> comments) {
+        return comments.stream().map(FeedComment::getUserId).collect(toUnmodifiableSet());
     }
 }

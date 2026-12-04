@@ -23,10 +23,7 @@ public class BlockFacade {
     @Transactional(readOnly = true)
     public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
         Slice<Block> blocks = blockService.getBlocks(loginUserId, pageQuery);
-
-        List<UUID> blockedIds =
-                blocks.getContent().stream().map(Block::getBlockedId).toList();
-        List<UserProfile> profiles = profileService.getProfilesByUserIds(blockedIds);
+        List<UserProfile> profiles = profileService.getProfilesByUserIds(blockedIdsOf(blocks));
 
         return BlockListResponse.of(blocks, profiles);
     }
@@ -42,5 +39,9 @@ public class BlockFacade {
 
     public void deleteBlock(UUID loginUserId, UUID userId) {
         blockService.deleteBlock(loginUserId, userId);
+    }
+
+    private static List<UUID> blockedIdsOf(Slice<Block> blocks) {
+        return blocks.getContent().stream().map(Block::getBlockedId).toList();
     }
 }

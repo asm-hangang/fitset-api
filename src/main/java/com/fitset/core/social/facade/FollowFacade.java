@@ -44,8 +44,7 @@ public class FollowFacade {
         profileService.verifyExistsByUserId(userId);
         Slice<Follow> follows = followService.getFollowerPage(loginUserId, userId, pageQuery);
 
-        List<UUID> followerIds =
-                follows.getContent().stream().map(Follow::getFollowerId).toList();
+        List<UUID> followerIds = followerIdsOf(follows);
         List<UserProfile> profiles = profileService.getProfilesByUserIds(followerIds);
         List<UUID> followedUserIds = followService.findFolloweeIdsFollowedBy(loginUserId, followerIds);
 
@@ -57,8 +56,7 @@ public class FollowFacade {
         profileService.verifyExistsByUserId(userId);
         Slice<Follow> follows = followService.getFollowingPage(loginUserId, userId, pageQuery);
 
-        List<UUID> followeeIds =
-                follows.getContent().stream().map(Follow::getFolloweeId).toList();
+        List<UUID> followeeIds = followeeIdsOf(follows);
         List<UserProfile> profiles = profileService.getProfilesByUserIds(followeeIds);
         List<UUID> followedUserIds = followService.findFolloweeIdsFollowedBy(loginUserId, followeeIds);
 
@@ -67,5 +65,13 @@ public class FollowFacade {
 
     public void reconcileFollowerCounts() {
         profileService.reconcileFollowerCounts();
+    }
+
+    private static List<UUID> followerIdsOf(Slice<Follow> follows) {
+        return follows.getContent().stream().map(Follow::getFollowerId).toList();
+    }
+
+    private static List<UUID> followeeIdsOf(Slice<Follow> follows) {
+        return follows.getContent().stream().map(Follow::getFolloweeId).toList();
     }
 }

@@ -44,10 +44,7 @@ public class MemberFacade {
         List<UUID> unreachableUserIds = memberService.getUnreachableUserIds(loginUserId);
         Slice<UserProfile> profiles = profileService.findPageByNicknameStartingWith(
                 nickname.strip(), loginUserId, unreachableUserIds, pageQuery);
-
-        List<UUID> userIds =
-                profiles.getContent().stream().map(UserProfile::getUserId).toList();
-        List<UUID> followedUserIds = memberService.getFollowedUserIds(loginUserId, userIds);
+        List<UUID> followedUserIds = memberService.getFollowedUserIds(loginUserId, userIdsOf(profiles));
 
         return UserListResponse.of(profiles.getContent(), followedUserIds, profiles.hasNext());
     }
@@ -64,5 +61,9 @@ public class MemberFacade {
     public void deleteAllOf(UUID userId) {
         profileService.subtractFollowerCountOfFolloweesOf(userId);
         memberService.deleteAllOf(userId);
+    }
+
+    private static List<UUID> userIdsOf(Slice<UserProfile> profiles) {
+        return profiles.getContent().stream().map(UserProfile::getUserId).toList();
     }
 }

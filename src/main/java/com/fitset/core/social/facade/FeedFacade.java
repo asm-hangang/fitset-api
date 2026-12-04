@@ -53,17 +53,8 @@ public class FeedFacade {
 
     public FeedListResponse getFeeds(UUID loginUserId, PageQuery pageQuery) {
         HomeTimelineSlice timeline = feedTimelineService.readHomeTimeline(loginUserId, pageQuery);
-        List<FeedCard> timelineCards = readFeedCards(timeline.feedIds());
-        if (timelineCards.stream().anyMatch(card -> !timeline.authorIds().contains(card.userId()))) {
-            feedTimelineService.resetFollowerTimeline(loginUserId);
-        }
-        List<FeedCard> cards = timelineCards.stream()
-                .filter(card -> card.isOnTimelineOf(loginUserId, timeline.authorIds()))
-                .toList();
-
-        List<UUID> cardAuthorIds =
-                cards.stream().map(FeedCard::userId).distinct().toList();
-        List<FeedAuthor> authors = readFeedAuthors(cardAuthorIds);
+        List<FeedCard> cards = readTimelineCards(loginUserId, timeline);
+        List<FeedAuthor> authors = readFeedAuthors(authorIdsOf(cards));
 
         List<UUID> visibleFeedIds = feedIdsOf(cards);
         FeedReactionCounts reactionCounts = feedReactionCountService.readAll(visibleFeedIds);
@@ -102,6 +93,21 @@ public class FeedFacade {
 
     public void invalidateAuthor(UUID userId) {
         feedAuthorService.invalidate(userId);
+    }
+
+    private List<FeedCard> readTimelineCards(UUID loginUserId, HomeTimelineSlice timeline) {
+        List<FeedCard> timelineCards = readFeedCards(timeline.feedIds());
+        if (hasStaleAuthor(timelineCards, timeline.authorIds())) {
+            feedTimelineService.resetFollowerTimeline(loginUserId);
+        }
+
+        return timelineCards.stream()
+                .filter(card -> card.isOnTimelineOf(loginUserId, timeline.authorIds()))
+                .toList();
+    }
+
+    private static boolean hasStaleAuthor(List<FeedCard> cards, Set<UUID> authorIds) {
+        return cards.stream().anyMatch(card -> !authorIds.contains(card.userId()));
     }
 
     private List<FeedCard> readFeedCards(List<UUID> feedIds) {
@@ -155,6 +161,10 @@ public class FeedFacade {
         feedAuthorService.cacheIfAbsent(loadedAuthors);
 
         return Stream.concat(cachedAuthors.stream(), loadedAuthors.stream()).toList();
+    }
+
+    private static List<UUID> authorIdsOf(List<FeedCard> cards) {
+        return cards.stream().map(FeedCard::userId).distinct().toList();
     }
 
     private static List<UUID> feedIdsOf(List<FeedCard> cards) {
