@@ -1,7 +1,6 @@
-package com.fitset.admin.user.service;
+package com.fitset.admin.user.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
@@ -9,25 +8,21 @@ import com.fitset.admin.user.dto.UserDetailResponse;
 import com.fitset.admin.user.dto.UserListResponse;
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.SocialUser;
-import com.fitset.core.auth.repository.UserRepository;
-import com.fitset.core.report.repository.ReportRepository;
-import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.repository.FollowRepository;
-import com.fitset.core.training.repository.WorkoutRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.report.service.ReportService;
+import com.fitset.core.social.service.FeedService;
+import com.fitset.core.social.service.FollowService;
+import com.fitset.core.training.service.WorkoutService;
+import com.fitset.core.user.service.ProfileService;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.exception.FitsetErrorResponseException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,29 +31,29 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("관리자 사용자 서비스")
-class AdminUserServiceTest {
-
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    UserRepository userRepository;
+@DisplayName("관리자 사용자 파사드")
+class AdminUserFacadeTest {
 
     @Mock
-    UserProfileRepository userProfileRepository;
+    AccountService accountService;
 
     @Mock
-    WorkoutRepository workoutRepository;
+    ProfileService profileService;
 
     @Mock
-    FeedRepository feedRepository;
+    WorkoutService workoutService;
 
     @Mock
-    FollowRepository followRepository;
+    FeedService feedService;
 
     @Mock
-    ReportRepository reportRepository;
+    FollowService followService;
+
+    @Mock
+    ReportService reportService;
 
     @InjectMocks
-    AdminUserService adminUserService;
+    AdminUserFacade adminUserFacade;
 
     private SocialUser userOf(UUID userId, String email) {
         SocialUser user = UserFixture.userEntity(email);
@@ -74,41 +69,36 @@ class AdminUserServiceTest {
         @Test
         @DisplayName("프로필이 있는 사용자는 닉네임이 붙고 없는 사용자는 비어 있다")
         void attachesNicknameOnlyWhenProfileExists() {
-            // given
             UUID withProfile = UUID.randomUUID();
             UUID withoutProfile = UUID.randomUUID();
-            given(userRepository.findPageByKeyword(null, PageRequest.of(0, 20)))
+            PageQuery pageQuery = PageQuery.of(0, 20);
+            given(accountService.getUserPage(null, pageQuery))
                     .willReturn(new SliceImpl<>(
                             List.of(userOf(withProfile, "a@fitset.app"), userOf(withoutProfile, "b@fitset.app")),
                             PageRequest.of(0, 20),
                             true));
-            given(userProfileRepository.findAllByUserIdIn(List.of(withProfile, withoutProfile)))
+            given(profileService.getProfilesByUserIds(List.of(withProfile, withoutProfile)))
                     .willReturn(List.of(UserProfileFixture.profile(withProfile, "헬창러")));
 
-            // when
-            UserListResponse response = adminUserService.getUsers(null, PageQuery.of(0, 20));
+            UserListResponse response = adminUserFacade.getUsers(null, pageQuery);
 
-            // then
             assertThat(response.items())
                     .extracting(UserListResponse.UserResponse::id)
                     .containsExactly(withProfile, withoutProfile);
             assertThat(response.items())
                     .extracting(UserListResponse.UserResponse::nickname)
                     .containsExactly("헬창러", null);
-            assertThat(response.items())
-                    .extracting(UserListResponse.UserResponse::email)
-                    .containsExactly("a@fitset.app", "b@fitset.app");
             assertThat(response.hasNext()).isTrue();
         }
 
         @Test
         @DisplayName("조회된 사용자가 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoUser() {
-            given(userRepository.findPageByKeyword(any(), any()))
+            given(accountService.getUserPage(any(), any()))
                     .willReturn(new SliceImpl<>(List.of(), PageRequest.of(0, 20), false));
-            given(userProfileRepository.findAllByUserIdIn(List.of())).willReturn(List.of());
+            given(profileService.getProfilesByUserIds(List.of())).willReturn(List.of());
 
-            UserListResponse response = adminUserService.getUsers("없는", PageQuery.of(0, 20));
+            UserListResponse response = adminUserFacade.getUsers("없는", PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -121,38 +111,19 @@ class AdminUserServiceTest {
 
         private final UUID userId = UUID.randomUUID();
 
-        private void userExists() {
-            given(userRepository.findById(userId)).willReturn(Optional.of(userOf(userId, "tester@fitset.app")));
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 사용자면 USER_NOT_FOUND 예외가 발생한다")
-        void notFoundWhenMissing() {
-            given(userRepository.findById(userId)).willReturn(Optional.empty());
-
-            assertThatThrownBy(() -> adminUserService.getUser(userId))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
-        }
-
         @Test
         @DisplayName("계정 정보에 프로필과 활동 집계가 붙는다")
         void attachesProfileAndActivityCounts() {
-            // given
-            userExists();
-            given(userProfileRepository.findByUserId(userId))
-                    .willReturn(Optional.of(UserProfileFixture.profile(userId)));
-            given(workoutRepository.countByUserIdAndDeletedAtIsNull(userId)).willReturn(12L);
-            given(feedRepository.countByUserId(userId)).willReturn(5L);
-            given(followRepository.countByFolloweeId(userId)).willReturn(30L);
-            given(followRepository.countByFollowerId(userId)).willReturn(7L);
-            given(reportRepository.countByTargetUserId(userId)).willReturn(2L);
+            given(accountService.getById(userId)).willReturn(userOf(userId, "tester@fitset.app"));
+            given(profileService.findByUserId(userId)).willReturn(UserProfileFixture.profile(userId));
+            given(workoutService.countByUserId(userId)).willReturn(12L);
+            given(feedService.countByUserId(userId)).willReturn(5L);
+            given(followService.countFollowers(userId)).willReturn(30L);
+            given(followService.countFollowing(userId)).willReturn(7L);
+            given(reportService.countByTargetUserId(userId)).willReturn(2L);
 
-            // when
-            UserDetailResponse response = adminUserService.getUser(userId);
+            UserDetailResponse response = adminUserFacade.getUser(userId);
 
-            // then
             assertThat(response.id()).isEqualTo(userId);
             assertThat(response.provider()).isEqualTo(AuthProvider.KAKAO);
             assertThat(response.email()).isEqualTo("tester@fitset.app");
@@ -167,10 +138,10 @@ class AdminUserServiceTest {
         @Test
         @DisplayName("프로필이 없으면 프로필은 비어 있다")
         void emptyProfileWhenMissing() {
-            userExists();
-            given(userProfileRepository.findByUserId(userId)).willReturn(Optional.empty());
+            given(accountService.getById(userId)).willReturn(userOf(userId, "tester@fitset.app"));
+            given(profileService.findByUserId(userId)).willReturn(null);
 
-            UserDetailResponse response = adminUserService.getUser(userId);
+            UserDetailResponse response = adminUserFacade.getUser(userId);
 
             assertThat(response.profile()).isNull();
         }

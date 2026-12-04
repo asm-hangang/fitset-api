@@ -8,6 +8,8 @@ import com.fitset.admin.auth.repository.AdminAccountRepository;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.security.token.JwtProvider;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,5 +39,10 @@ public class AdminAuthService {
         AdminAccount admin = adminAccountRepository.getById(adminId);
 
         return AdminMeResponse.from(admin);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminAccount> getAdminsByIds(Collection<UUID> adminIds) {
+        return adminAccountRepository.findAllByIdIn(adminIds);
     }
 }

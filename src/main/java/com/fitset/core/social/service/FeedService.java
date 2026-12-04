@@ -5,8 +5,12 @@ import com.fitset.core.social.domain.FeedFanOutOutbox;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedCreatedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
 import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
+import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutShare;
@@ -26,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class FeedService {
 
     private final FeedRepository feedRepository;
+    private final FeedLikeRepository feedLikeRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final BlockRepository blockRepository;
     private final FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-    private final FeedRemover feedRemover;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -76,6 +82,16 @@ public class FeedService {
         return feedRepository.findAllByIdIn(feedIds);
     }
 
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return feedRepository.count();
+    }
+
+    @Transactional(readOnly = true)
+    public long countByUserId(UUID userId) {
+        return feedRepository.countByUserId(userId);
+    }
+
     @Transactional
     public void createFeed(Workout workout, WorkoutShare share) {
         Feed feed = feedRepository.save(Feed.of(workout, share));
@@ -92,6 +108,25 @@ public class FeedService {
 
     @Transactional
     public void deleteFeed(UUID workoutId) {
-        feedRepository.findByWorkoutId(workoutId).ifPresent(feedRemover::remove);
+        feedRepository.findByWorkoutId(workoutId).ifPresent(this::removeFeed);
+    }
+
+    @Transactional
+    public void deleteFeedById(UUID feedId) {
+        removeFeed(feedRepository.getById(feedId));
+    }
+
+    @Transactional
+    public void deleteFeedIfPresent(UUID feedId) {
+        feedRepository.findById(feedId).ifPresent(this::removeFeed);
+    }
+
+    private void removeFeed(Feed feed) {
+        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
+        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
+        feedCommentRepository.deleteAllByFeedId(feed.getId());
+        feedLikeRepository.deleteAllByFeedId(feed.getId());
+        feedRepository.delete(feed);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 }

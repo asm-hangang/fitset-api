@@ -64,7 +64,6 @@ class LayerArchitectureTest {
                 .beAnnotatedWith(Component.class)
                 .andShould()
                 .haveSimpleNameEndingWith("Facade")
-                .allowEmptyShould(true)
                 .check(classes);
         classes()
                 .that()
@@ -73,7 +72,6 @@ class LayerArchitectureTest {
                 .areTopLevelClasses()
                 .should()
                 .resideInAPackage("..facade..")
-                .allowEmptyShould(true)
                 .check(classes);
     }
 
@@ -86,7 +84,6 @@ class LayerArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage("..repository..", "..controller..")
-                .allowEmptyShould(true)
                 .check(classes);
         noFields()
                 .that()
@@ -94,12 +91,11 @@ class LayerArchitectureTest {
                 .resideInAPackage("..facade..")
                 .should()
                 .haveRawType(resideInAPackage("..facade.."))
-                .allowEmptyShould(true)
                 .check(classes);
     }
 
     @Test
-    @DisplayName("service 패키지에는 @Service 와 서비스가 함께 쓰는 @Component 만 두고, @Service 의 이름은 Service 로 끝난다")
+    @DisplayName("service 패키지에는 이름이 Service 로 끝나는 @Service 만 둔다")
     void servicesLiveInServicePackage() {
         classes()
                 .that()
@@ -108,8 +104,8 @@ class LayerArchitectureTest {
                 .areTopLevelClasses()
                 .should()
                 .beAnnotatedWith(Service.class)
-                .orShould()
-                .beAnnotatedWith(Component.class)
+                .andShould()
+                .haveSimpleNameEndingWith("Service")
                 .check(classes);
         classes()
                 .that()
@@ -161,7 +157,7 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("서비스와 서비스가 함께 쓰는 컴포넌트는 다른 서비스나 파사드를 주입하지 않는다")
+    @DisplayName("서비스는 다른 서비스나 파사드를 주입하지 않는다")
     void servicesDoNotDependOnOtherServicesOrFacades() {
         noClasses()
                 .that()
@@ -176,7 +172,7 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("컨트롤러는 리포지토리를 쓰지 않고 서비스에 위임한다")
+    @DisplayName("컨트롤러는 리포지토리를 쓰지 않고 서비스나 파사드에 위임한다")
     void controllersDoNotUseRepositories() {
         noClasses()
                 .that()

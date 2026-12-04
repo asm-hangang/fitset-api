@@ -120,8 +120,8 @@ class BoundedContextArchitectureTest {
     }
 
     @Test
-    @DisplayName("알림과 신고는 트레이닝·카탈로그를 직접 읽지 않는다")
-    void notificationAndReportReadFeedSummaryOnly() {
+    @DisplayName("알림과 신고의 서비스·도메인은 트레이닝·카탈로그를 직접 읽지 않는다")
+    void notificationAndReportServicesDoNotDependOnTrainingOrExercise() {
         verifyNoDependency("notification", "com.fitset.core.training..", "com.fitset.core.exercise..");
         verifyNoDependency("report", "com.fitset.core.training..", "com.fitset.core.exercise..");
     }
@@ -142,8 +142,24 @@ class BoundedContextArchitectureTest {
     }
 
     @Test
-    @DisplayName("이벤트 리스너는 리포지토리를 직접 쓰지 않고 서비스에 위임한다")
-    void listenersDelegateToServices() {
+    @DisplayName("모든 admin 도메인의 서비스는 자기 도메인(admin·core) 리포지토리만 주입한다")
+    void adminServicesDependOnlyOnOwnRepositories() {
+        for (String context : List.of("app", "auth", "exercise", "social", "report", "user", "metrics")) {
+            noClasses()
+                    .that()
+                    .resideInAPackage("com.fitset.admin." + context + ".service..")
+                    .should()
+                    .dependOnClassesThat(resideInAPackage("com.fitset..repository..")
+                            .and(resideOutsideOfPackage("com.fitset.admin." + context + ".repository.."))
+                            .and(resideOutsideOfPackage("com.fitset.core." + context + ".repository..")))
+                    .allowEmptyShould(true)
+                    .check(classes);
+        }
+    }
+
+    @Test
+    @DisplayName("이벤트 리스너는 리포지토리를 직접 쓰지 않고 서비스나 파사드에 위임한다")
+    void listenersDelegateToServicesOrFacades() {
         noClasses()
                 .that()
                 .resideInAPackage("com.fitset.core..listener..")

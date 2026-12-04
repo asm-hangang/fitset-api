@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,11 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public UserProfile getByUserId(UUID userId) {
         return userProfileRepository.getByUserId(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public @Nullable UserProfile findByUserId(UUID userId) {
+        return userProfileRepository.findByUserId(userId).orElse(null);
     }
 
     @Transactional(readOnly = true)
