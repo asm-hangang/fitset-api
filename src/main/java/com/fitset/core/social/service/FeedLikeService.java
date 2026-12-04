@@ -8,7 +8,6 @@ import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +22,6 @@ public class FeedLikeService {
 
     private final FeedRepository feedRepository;
     private final FeedLikeRepository feedLikeRepository;
-    private final UserProfileRepository userProfileRepository;
     private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -39,7 +37,6 @@ public class FeedLikeService {
 
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {
-        userProfileRepository.verifyMyProfileExists(loginUserId);
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);

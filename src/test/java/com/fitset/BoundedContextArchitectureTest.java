@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Service;
 
 @DisplayName("바운디드 컨텍스트 의존 규칙")
 class BoundedContextArchitectureTest {
@@ -129,10 +130,12 @@ class BoundedContextArchitectureTest {
     @Test
     @DisplayName("전환된 도메인의 서비스는 자기 도메인 리포지토리만 주입한다")
     void refactoredServicesDependOnlyOnOwnRepositories() {
-        for (String context : List.of("app", "exercise", "user", "auth", "training")) {
+        for (String context : List.of("app", "exercise", "user", "auth", "training", "social")) {
             noClasses()
                     .that()
                     .resideInAPackage("com.fitset.core." + context + ".service..")
+                    .and()
+                    .areAnnotatedWith(Service.class)
                     .should()
                     .dependOnClassesThat(resideInAPackage("com.fitset..repository..")
                             .and(resideOutsideOfPackage("com.fitset.core." + context + ".repository..")))

@@ -37,7 +37,7 @@ class CommentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("댓글 목록 조회")
     void getComments() throws Exception {
-        given(commentService.getComments(LOGIN_USER_ID, FEED_ID))
+        given(commentFacade.getComments(LOGIN_USER_ID, FEED_ID))
                 .willReturn(new CommentListResponse(List.of(new CommentListResponse.CommentResponse(
                         COMMENT_ID,
                         new CommentListResponse.AuthorResponse(
@@ -93,7 +93,7 @@ class CommentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("댓글 작성")
     void createComment() throws Exception {
-        given(commentService.createComment(eq(LOGIN_USER_ID), eq(FEED_ID), any()))
+        given(commentFacade.createComment(eq(LOGIN_USER_ID), eq(FEED_ID), any()))
                 .willReturn(new CreateCommentResponse(COMMENT_ID));
 
         mockMvc.perform(

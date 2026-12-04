@@ -1,6 +1,6 @@
 package com.fitset.core.social.controller;
 
-import com.fitset.core.social.service.FeedLikeService;
+import com.fitset.core.social.facade.FeedLikeFacade;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,17 +15,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FeedLikeController {
 
-    private final FeedLikeService feedLikeService;
+    private final FeedLikeFacade feedLikeFacade;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/feeds/{feedId}/likes")
     public void likeFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
-        feedLikeService.likeFeed(loginUserId, feedId);
+        feedLikeFacade.likeFeed(loginUserId, feedId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/feeds/{feedId}/likes")
     public void unlikeFeed(@LoginUser UUID loginUserId, @PathVariable UUID feedId) {
-        feedLikeService.unlikeFeed(loginUserId, feedId);
+        feedLikeFacade.unlikeFeed(loginUserId, feedId);
     }
 }

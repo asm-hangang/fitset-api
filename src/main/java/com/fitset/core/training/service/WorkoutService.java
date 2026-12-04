@@ -85,6 +85,11 @@ public class WorkoutService {
     }
 
     @Transactional(readOnly = true)
+    public List<Instant> getStartedAtsByUserId(UUID userId) {
+        return workoutRepository.findStartedAtByUserId(userId);
+    }
+
+    @Transactional(readOnly = true)
     public @Nullable WorkoutHeartRate findHeartRate(UUID workoutId) {
         return workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
     }
