@@ -14,9 +14,11 @@ import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,21 @@ public class CommentService {
     private final CommentRemover commentRemover;
     private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional(readOnly = true)
+    public FeedComment getById(UUID commentId) {
+        return feedCommentRepository.getById(commentId);
+    }
+
+    @Transactional(readOnly = true)
+    public @Nullable FeedComment findById(UUID commentId) {
+        return feedCommentRepository.findById(commentId).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FeedComment> getCommentsByIds(Collection<UUID> commentIds) {
+        return feedCommentRepository.findAllByIdIn(commentIds);
+    }
 
     @Transactional(readOnly = true)
     public List<FeedComment> getVisibleComments(UUID feedId, UUID loginUserId) {

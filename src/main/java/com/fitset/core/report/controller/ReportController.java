@@ -1,7 +1,7 @@
 package com.fitset.core.report.controller;
 
 import com.fitset.core.report.dto.CreateReportRequest;
-import com.fitset.core.report.service.ReportService;
+import com.fitset.core.report.facade.ReportFacade;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -16,11 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ReportController {
 
-    private final ReportService reportService;
+    private final ReportFacade reportFacade;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/reports")
     public void createReport(@LoginUser UUID loginUserId, @Valid @RequestBody CreateReportRequest request) {
-        reportService.createReport(loginUserId, request);
+        reportFacade.createReport(loginUserId, request);
     }
 }

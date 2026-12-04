@@ -61,7 +61,7 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기간별 운동 볼륨 랭킹 조회")
     void getWorkoutVolumeRanking() throws Exception {
-        given(rankingService.getWorkoutVolumeRanking(
+        given(rankingFacade.getWorkoutVolumeRanking(
                         LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL, PageQuery.of(0, 20)))
                 .willReturn(new WorkoutVolumeRankingResponse(
                         List.of(
@@ -121,7 +121,7 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기간별 운동 볼륨 내 순위 조회")
     void getMyWorkoutVolumeRank() throws Exception {
-        given(rankingService.getMyWorkoutVolumeRank(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL))
+        given(rankingFacade.getMyWorkoutVolumeRank(LOGIN_USER_ID, RankingPeriod.WEEKLY, RankingScope.ALL))
                 .willReturn(new MyWorkoutVolumeRankResponse(2, new BigDecimal("18750.50"), 37));
 
         mockMvc.perform(get("/api/v1/rankings/workout-volume/me")
@@ -156,7 +156,7 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기간별 운동 시간 랭킹 조회")
     void getWorkoutDurationRanking() throws Exception {
-        given(rankingService.getWorkoutDurationRanking(
+        given(rankingFacade.getWorkoutDurationRanking(
                         LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING, PageQuery.of(0, 20)))
                 .willReturn(new WorkoutDurationRankingResponse(
                         List.of(
@@ -208,7 +208,7 @@ class RankingApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기간별 운동 시간 내 순위 조회")
     void getMyWorkoutDurationRank() throws Exception {
-        given(rankingService.getMyWorkoutDurationRank(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING))
+        given(rankingFacade.getMyWorkoutDurationRank(LOGIN_USER_ID, RankingPeriod.MONTHLY, RankingScope.FOLLOWING))
                 .willReturn(new MyWorkoutDurationRankResponse(2, 43200, 8));
 
         mockMvc.perform(get("/api/v1/rankings/workout-duration/me")
