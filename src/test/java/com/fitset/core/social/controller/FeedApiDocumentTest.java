@@ -129,7 +129,7 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("피드 목록 조회")
     void getFeeds() throws Exception {
-        given(feedService.getFeeds(LOGIN_USER_ID, PageQuery.of(0, 20)))
+        given(feedFacade.getFeeds(LOGIN_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(List.of(FEED), false));
 
         mockMvc.perform(get("/api/v1/feeds")
@@ -152,7 +152,7 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("사용자 피드 목록 조회")
     void getUserFeeds() throws Exception {
-        given(feedService.getUserFeeds(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
+        given(feedFacade.getUserFeeds(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(List.of(FEED), false));
 
         mockMvc.perform(get("/api/v1/users/{userId}/feeds", OTHER_USER_ID)
@@ -176,7 +176,7 @@ class FeedApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("피드 조회")
     void getFeed() throws Exception {
-        given(feedService.getFeed(LOGIN_USER_ID, FEED_ID))
+        given(feedFacade.getFeed(LOGIN_USER_ID, FEED_ID))
                 .willReturn(new FeedDetailResponse(
                         FEED_ID,
                         WORKOUT_ID,

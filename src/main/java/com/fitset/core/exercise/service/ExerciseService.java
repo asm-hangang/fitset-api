@@ -100,4 +100,9 @@ public class ExerciseService {
     public ExerciseMuscles getExerciseMusclesByExerciseIds(Collection<UUID> exerciseIds) {
         return exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
     }
+
+    @Transactional(readOnly = true)
+    public List<MuscleCategory> getMusclesByExerciseIds(Collection<UUID> exerciseIds) {
+        return muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+    }
 }

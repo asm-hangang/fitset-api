@@ -40,6 +40,23 @@ public class CommentService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
+    public List<FeedComment> getVisibleComments(UUID feedId, UUID loginUserId) {
+        List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
+
+        return feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, unreachableUserIds);
+    }
+
+    @Transactional(readOnly = true)
+    public CommentLikeCounts getCommentLikeCounts(UUID feedId) {
+        return feedCommentLikeRepository.countAllByFeedId(feedId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> getLikedCommentIds(UUID feedId, UUID loginUserId) {
+        return feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId);
+    }
+
+    @Transactional(readOnly = true)
     public CommentListResponse getComments(UUID loginUserId, UUID feedId) {
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());

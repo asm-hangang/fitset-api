@@ -3,6 +3,7 @@ package com.fitset.core.training.service;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.domain.WorkoutMonth;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
@@ -13,12 +14,14 @@ import com.fitset.core.training.event.WorkoutDeletedEvent;
 import com.fitset.core.training.event.WorkoutRecordedEvent;
 import com.fitset.core.training.event.WorkoutUpdatedEvent;
 import com.fitset.core.training.repository.RoutineRepository;
+import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
 import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -35,6 +38,7 @@ public class WorkoutService {
 
     private final WorkoutRepository workoutRepository;
     private final WorkoutQueryDslRepository workoutQueryDslRepository;
+    private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final RoutineRepository routineRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -57,6 +61,32 @@ public class WorkoutService {
         List<Routine> routines = routineRepository.findAllByIdIn(linkedRoutineIds);
 
         return WorkoutListResponse.of(workouts, routines);
+    }
+
+    @Transactional(readOnly = true)
+    public Workout getWorkoutById(UUID workoutId) {
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        workout.setCount();
+
+        return workout;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Workout> getWorkoutsByIds(Collection<UUID> workoutIds) {
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIds);
+        workouts.forEach(Workout::setCount);
+
+        return workouts;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> getPersonalRecordIds(UUID userId, Collection<UUID> exerciseIds) {
+        return workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(userId, exerciseIds);
+    }
+
+    @Transactional(readOnly = true)
+    public @Nullable WorkoutHeartRate findHeartRate(UUID workoutId) {
+        return workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
     }
 
     @Transactional(readOnly = true)
