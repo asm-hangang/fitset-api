@@ -1,13 +1,11 @@
 package com.fitset.core.social.service;
 
 import com.fitset.core.social.domain.Block;
-import com.fitset.core.social.dto.BlockListResponse;
 import com.fitset.core.social.event.UnfollowedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FollowRepository;
-import com.fitset.core.user.domain.UserProfile;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,31 +20,29 @@ public class BlockService {
 
     private final BlockRepository blockRepository;
     private final FollowRepository followRepository;
-    private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    public BlockListResponse getBlocks(UUID loginUserId, PageQuery pageQuery) {
-        Slice<Block> blocks = blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
-
-        List<UUID> blockedIds =
-                blocks.getContent().stream().map(Block::getBlockedId).toList();
-        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(blockedIds);
-
-        return BlockListResponse.of(blocks, profiles);
+    public Slice<Block> getBlocks(UUID loginUserId, PageQuery pageQuery) {
+        return blockRepository.findPageByBlockerId(loginUserId, pageQuery.toPageRequest());
     }
 
     @Transactional
-    public void createBlock(UUID loginUserId, UUID userId) {
-        userProfileRepository.verifyExistsByUserId(userId);
-
+    public List<UUID> createBlock(UUID loginUserId, UUID userId) {
         if (blockRepository.existsByBlockerIdAndBlockedId(loginUserId, userId)) {
-            return;
+            return List.of();
         }
 
         blockRepository.save(new Block(loginUserId, userId));
-        unfollow(loginUserId, userId);
-        unfollow(userId, loginUserId);
+        List<UUID> unfollowedFolloweeIds = new ArrayList<>(2);
+        if (unfollow(loginUserId, userId)) {
+            unfollowedFolloweeIds.add(userId);
+        }
+        if (unfollow(userId, loginUserId)) {
+            unfollowedFolloweeIds.add(loginUserId);
+        }
+
+        return unfollowedFolloweeIds;
     }
 
     @Transactional
@@ -54,10 +50,12 @@ public class BlockService {
         blockRepository.deleteByBlockerIdAndBlockedId(loginUserId, userId);
     }
 
-    private void unfollow(UUID followerId, UUID followeeId) {
+    private boolean unfollow(UUID followerId, UUID followeeId) {
         if (followRepository.deleteByFollowerIdAndFolloweeId(followerId, followeeId) > 0) {
-            userProfileRepository.addFollowerCount(followeeId, -1);
             eventPublisher.publishEvent(new UnfollowedEvent(followerId, followeeId));
+            return true;
         }
+
+        return false;
     }
 }

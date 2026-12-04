@@ -58,7 +58,7 @@ class MemberApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("사용자 프로필 조회")
     void getProfile() throws Exception {
-        given(memberService.getProfile(LOGIN_USER_ID, OTHER_USER_ID))
+        given(memberFacade.getProfile(LOGIN_USER_ID, OTHER_USER_ID))
                 .willReturn(new SocialProfileResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 58, 6, 42, 17, true));
 
         mockMvc.perform(get("/api/v1/users/{userId}/profile", OTHER_USER_ID)
@@ -100,7 +100,7 @@ class MemberApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("사용자 검색")
     void getUsers() throws Exception {
-        given(memberService.getUsers(LOGIN_USER_ID, "헬린", PageQuery.of(0, 20)))
+        given(memberFacade.getUsers(LOGIN_USER_ID, "헬린", PageQuery.of(0, 20)))
                 .willReturn(new UserListResponse(
                         List.of(new UserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)),
                         false));
@@ -129,7 +129,7 @@ class MemberApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("추천 친구")
     void getRecommendedUsers() throws Exception {
-        given(memberService.getRecommendedUsers(LOGIN_USER_ID, PageQuery.of(0, 20)))
+        given(memberFacade.getRecommendedUsers(LOGIN_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new UserListResponse(
                         List.of(new UserListResponse.UserResponse(OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, false)),
                         true));

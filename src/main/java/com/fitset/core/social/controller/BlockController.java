@@ -1,7 +1,7 @@
 package com.fitset.core.social.controller;
 
 import com.fitset.core.social.dto.BlockListResponse;
-import com.fitset.core.social.service.BlockService;
+import com.fitset.core.social.facade.BlockFacade;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class BlockController {
 
-    private final BlockService blockService;
+    private final BlockFacade blockFacade;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/blocks")
@@ -27,18 +27,18 @@ public class BlockController {
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return blockService.getBlocks(loginUserId, PageQuery.of(page, limit));
+        return blockFacade.getBlocks(loginUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/blocks/{userId}")
     public void createBlock(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
-        blockService.createBlock(loginUserId, userId);
+        blockFacade.createBlock(loginUserId, userId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/me/blocks/{userId}")
     public void deleteBlock(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
-        blockService.deleteBlock(loginUserId, userId);
+        blockFacade.deleteBlock(loginUserId, userId);
     }
 }

@@ -4,19 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.social.domain.CommentLikeCount;
-import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCommentLike;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.social.dto.CommentListResponse;
 import com.fitset.core.social.dto.CreateCommentResponse;
 import com.fitset.core.social.event.CommentCreatedEvent;
 import com.fitset.core.social.event.CommentLikedEvent;
@@ -25,15 +21,11 @@ import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
-import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -64,9 +56,6 @@ class CommentServiceTest {
     CommentRemover commentRemover;
 
     @Mock
-    UserProfileRepository userProfileRepository;
-
-    @Mock
     BlockRepository blockRepository;
 
     @Mock
@@ -79,8 +68,8 @@ class CommentServiceTest {
     private final UUID commentId = UUID.randomUUID();
 
     @Nested
-    @DisplayName("댓글 목록을 조회할 때")
-    class GetComments {
+    @DisplayName("피드 댓글 목록을 조회할 때")
+    class GetFeedComments {
 
         private final UUID viewer = UUID.randomUUID();
         private final UUID commenter = UUID.randomUUID();
@@ -100,36 +89,20 @@ class CommentServiceTest {
         }
 
         @Test
-        @DisplayName("댓글마다 작성자 프로필과 좋아요 수, 내가 좋아요했는지를 붙여 돌려준다")
-        void returnsCommentsWithAuthorAndLikes() {
+        @DisplayName("공개 피드의 댓글을 오래된 순으로 돌려준다")
+        void returnsCommentsForVisibleFeed() {
             // given
             feedExists(FeedVisibility.PUBLIC);
-            FeedComment liked = commentBy(commenter);
-            FeedComment plain = commentBy(commenter);
+            FeedComment first = commentBy(commenter);
+            FeedComment second = commentBy(commenter);
             given(feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of()))
-                    .willReturn(List.of(liked, plain));
-            given(userProfileRepository.findAllByUserIdIn(Set.of(commenter)))
-                    .willReturn(List.of(UserProfileFixture.profile(commenter)));
-            given(feedCommentLikeRepository.countAllByFeedId(feedId))
-                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(liked.getId(), 2))));
-            given(feedCommentLikeRepository.findCommentIdsLikedBy(feedId, viewer))
-                    .willReturn(List.of(liked.getId()));
+                    .willReturn(List.of(first, second));
 
             // when
-            CommentListResponse response = commentService.getComments(viewer, feedId);
+            List<FeedComment> comments = commentService.getFeedComments(viewer, feedId);
 
             // then
-            assertThat(response.items())
-                    .extracting(CommentListResponse.CommentResponse::id)
-                    .containsExactly(liked.getId(), plain.getId());
-            assertThat(response.items())
-                    .extracting(CommentListResponse.CommentResponse::likeCount)
-                    .containsExactly(2L, 0L);
-            assertThat(response.items())
-                    .extracting(CommentListResponse.CommentResponse::likedByMe)
-                    .containsExactly(true, false);
-            assertThat(response.items().getFirst().author().nickname())
-                    .isEqualTo(UserProfileFixture.nicknameOf(commenter));
+            assertThat(comments).containsExactly(first, second);
         }
 
         @Test
@@ -139,13 +112,12 @@ class CommentServiceTest {
             feedExists(FeedVisibility.PUBLIC);
             UUID blockedUser = UUID.randomUUID();
             given(blockRepository.findUnreachableUserIds(viewer)).willReturn(List.of(blockedUser));
-            given(feedCommentLikeRepository.countAllByFeedId(feedId)).willReturn(new CommentLikeCounts(List.of()));
 
             // when
-            CommentListResponse response = commentService.getComments(viewer, feedId);
+            List<FeedComment> comments = commentService.getFeedComments(viewer, feedId);
 
             // then
-            assertThat(response.items()).isEmpty();
+            assertThat(comments).isEmpty();
             verify(feedCommentRepository)
                     .findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, List.of(blockedUser));
         }
@@ -156,7 +128,7 @@ class CommentServiceTest {
             Feed feed = feedExists(FeedVisibility.PUBLIC);
             given(blockRepository.existsBetween(viewer, feed.getUserId())).willReturn(true);
 
-            assertThatThrownBy(() -> commentService.getComments(viewer, feedId))
+            assertThatThrownBy(() -> commentService.getFeedComments(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
@@ -168,7 +140,7 @@ class CommentServiceTest {
         void forbiddenWhenPrivate() {
             feedExists(FeedVisibility.PRIVATE);
 
-            assertThatThrownBy(() -> commentService.getComments(viewer, feedId))
+            assertThatThrownBy(() -> commentService.getFeedComments(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
@@ -236,20 +208,6 @@ class CommentServiceTest {
             commentService.createComment(writer, feedId, FeedFixture.commentRequest());
 
             verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, 1));
-        }
-
-        @Test
-        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
-        void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(writer);
-
-            assertThatThrownBy(() -> commentService.createComment(writer, feedId, FeedFixture.commentRequest()))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
-            verify(feedCommentRepository, never()).save(any());
         }
 
         @Test
@@ -408,20 +366,6 @@ class CommentServiceTest {
             // then
             verify(feedCommentLikeRepository, never()).save(any());
             verify(eventPublisher, never()).publishEvent(any());
-        }
-
-        @Test
-        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
-        void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(liker);
-
-            assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
-            verify(feedCommentLikeRepository, never()).save(any());
         }
 
         @Test
