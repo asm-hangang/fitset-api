@@ -94,7 +94,7 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("루틴 목록 조회")
     void getRoutines() throws Exception {
-        given(routineService.getRoutines(LOGIN_USER_ID, null, PageQuery.of(0, 20)))
+        given(routineFacade.getRoutines(LOGIN_USER_ID, null, PageQuery.of(0, 20)))
                 .willReturn(new RoutineListResponse(
                         List.of(new RoutineListResponse.RoutineResponse(
                                 ROUTINE_ID,
@@ -175,7 +175,7 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("루틴 상세 조회")
     void getRoutine() throws Exception {
-        given(routineService.getRoutine(LOGIN_USER_ID, ROUTINE_ID))
+        given(routineFacade.getRoutine(LOGIN_USER_ID, ROUTINE_ID))
                 .willReturn(new RoutineDetailResponse(
                         ROUTINE_ID,
                         "가슴·삼두 루틴 A",
@@ -248,7 +248,7 @@ class RoutineApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("루틴 생성")
     void createRoutine() throws Exception {
-        given(routineService.createRoutine(any(), any())).willReturn(new CreateRoutineResponse(ROUTINE_ID));
+        given(routineFacade.createRoutine(any(), any())).willReturn(new CreateRoutineResponse(ROUTINE_ID));
 
         mockMvc.perform(post("/api/v1/routines")
                         .header(HttpHeaders.AUTHORIZATION, bearer())

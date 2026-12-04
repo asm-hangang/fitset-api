@@ -9,7 +9,7 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
@@ -23,7 +23,6 @@ import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.RoutineFixture;
 import com.fitset.fixture.training.WorkoutFixture;
@@ -35,7 +34,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -66,12 +64,6 @@ class WorkoutServiceTest {
     @Mock
     RoutineRepository routineRepository;
 
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    ExerciseRepository exerciseRepository;
-
-    @Mock
-    UserProfileRepository userProfileRepository;
-
     @Mock
     ApplicationEventPublisher eventPublisher;
 
@@ -79,14 +71,12 @@ class WorkoutServiceTest {
     WorkoutService workoutService;
 
     private final UUID owner = UUID.randomUUID();
-    private final UUID stranger = UUID.randomUUID();
     private final UUID workoutId = UUID.randomUUID();
     private final UUID routineId = UUID.randomUUID();
     private final UUID exerciseId = UUID.randomUUID();
 
-    private void exercisesExist(UUID exerciseId) {
-        given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
-                .willReturn(List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID())));
+    private List<Exercise> exercisesOf(UUID exerciseId) {
+        return List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID()));
     }
 
     private Workout workoutExists(Workout workout) {
@@ -151,10 +141,7 @@ class WorkoutServiceTest {
 
         private final CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(routineId, exerciseId);
 
-        private void firstRequest(CreateWorkoutRequest request) {
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
-                    .willReturn(Optional.empty());
-            exercisesExist(exerciseId);
+        private void saveSucceeds() {
             given(workoutRepository.save(any())).willAnswer(invocation -> {
                 Workout workout = invocation.getArgument(0);
                 ReflectionTestUtils.setField(workout, "id", workoutId);
@@ -162,42 +149,24 @@ class WorkoutServiceTest {
             });
         }
 
-        private Workout savedWorkoutWithSameClientId() {
-            Workout saved = WorkoutFixture.benchWorkout(owner, workoutId, routineId, exerciseId);
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
-                    .willReturn(Optional.of(saved));
-
-            return saved;
-        }
-
         @Test
-        @DisplayName("처음 요청이면 저장하고 기록 이벤트를 발행하고 id 를 돌려준다")
-        void savesPublishesRecordedAndReturnsIdOnFirstRequest() {
-            firstRequest(request);
+        @DisplayName("저장하고 기록 이벤트를 발행하고 id 를 돌려준다")
+        void savesPublishesRecordedAndReturnsId() {
+            saveSucceeds();
 
-            CreateWorkoutResponse response = workoutService.createWorkout(owner, request);
+            CreateWorkoutResponse response = workoutService.createWorkout(owner, request, exercisesOf(exerciseId));
 
             assertThat(response.workoutId()).isEqualTo(workoutId);
-            verify(eventPublisher).publishEvent(any(WorkoutRecordedEvent.class));
-        }
-
-        @Test
-        @DisplayName("저장 전에 루틴과 종목이 있는지 확인한다")
-        void verifiesRoutineAndExercisesBeforeSave() {
-            firstRequest(request);
-
-            workoutService.createWorkout(owner, request);
-
             verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
-            verify(exerciseRepository).getAllByIdIn(Set.of(exerciseId));
+            verify(eventPublisher).publishEvent(any(WorkoutRecordedEvent.class));
         }
 
         @Test
         @DisplayName("심박 요약이 없으면 심박을 저장하지 않는다")
         void doesNotSaveHeartRateWhenMissing() {
-            firstRequest(request);
+            saveSucceeds();
 
-            workoutService.createWorkout(owner, request);
+            workoutService.createWorkout(owner, request, exercisesOf(exerciseId));
 
             verify(workoutHeartRateRepository, never()).save(any());
         }
@@ -206,9 +175,9 @@ class WorkoutServiceTest {
         @DisplayName("심박 요약이 있으면 심박도 함께 저장한다")
         void savesHeartRateWhenPresent() {
             CreateWorkoutRequest withHeartRate = WorkoutFixture.benchWorkoutRequestWithHeartRate(exerciseId, false);
-            firstRequest(withHeartRate);
+            saveSucceeds();
 
-            workoutService.createWorkout(owner, withHeartRate);
+            workoutService.createWorkout(owner, withHeartRate, exercisesOf(exerciseId));
 
             verify(workoutHeartRateRepository).save(any());
         }
@@ -216,54 +185,14 @@ class WorkoutServiceTest {
         @Test
         @DisplayName("없는 루틴이면 ROUTINE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void routineNotFoundAndNotSaved() {
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
-                    .willReturn(Optional.empty());
             willThrow(new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND))
                     .given(routineRepository)
                     .verifyExistsByIdAndDeletedAtIsNull(routineId);
 
-            assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
+            assertThatThrownBy(() -> workoutService.createWorkout(owner, request, exercisesOf(exerciseId)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
-            verify(workoutRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("없는 종목이 있으면 EXERCISE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
-        void exerciseNotFoundAndNotSaved() {
-            given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
-                    .willReturn(Optional.empty());
-            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).willReturn(List.of());
-
-            assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
-            verify(workoutRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("같은 clientId 가 있으면 저장하지 않고 기존 id 를 돌려준다")
-        void returnsExistingIdWhenSameClientId() {
-            savedWorkoutWithSameClientId();
-
-            CreateWorkoutResponse response = workoutService.createWorkout(owner, request);
-
-            assertThat(response.workoutId()).isEqualTo(workoutId);
-            verify(workoutRepository, never()).save(any());
-            verify(eventPublisher, never()).publishEvent(any(WorkoutRecordedEvent.class));
-        }
-
-        @Test
-        @DisplayName("같은 clientId 의 기록이 삭제됐으면 WORKOUT_DELETED 예외가 발생한다")
-        void workoutDeletedWhenSameClientIdDeleted() {
-            savedWorkoutWithSameClientId().delete();
-
-            assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.WORKOUT_DELETED);
             verify(workoutRepository, never()).save(any());
         }
     }
@@ -294,10 +223,10 @@ class WorkoutServiceTest {
         @DisplayName("소유한 기록을 새 내용으로 교체한다")
         void replacesWithNewContent() {
             workoutExists(workout);
-            exercisesExist(newExerciseId);
             UUID clientId = workout.getClientId();
 
-            workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
+            workoutService.updateWorkout(
+                    owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT), exercisesOf(newExerciseId));
 
             assertThat(workout.getRoutineId()).isEqualTo(newRoutineId);
             assertThat(workout.getStartedAt()).isEqualTo(NEW_STARTED_AT);
@@ -310,36 +239,24 @@ class WorkoutServiceTest {
         }
 
         @Test
-        @DisplayName("수정 이벤트를 발행한다")
-        void publishesUpdated() {
+        @DisplayName("수정 이벤트를 발행하고 루틴 존재를 확인한다")
+        void publishesUpdatedAndVerifiesRoutine() {
             workoutExists(workout);
-            exercisesExist(newExerciseId);
 
-            workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
-
-            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId));
-        }
-
-        @Test
-        @DisplayName("교체 전에 루틴과 종목이 있는지 확인한다")
-        void verifiesRoutineAndExercisesBeforeReplace() {
-            workoutExists(workout);
-            exercisesExist(newExerciseId);
-
-            workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
+            workoutService.updateWorkout(
+                    owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT), exercisesOf(newExerciseId));
 
             verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(newRoutineId);
-            verify(exerciseRepository).getAllByIdIn(Set.of(newExerciseId));
+            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId));
         }
 
         @Test
         @DisplayName("종료가 시작보다 앞서면 INVALID_REQUEST 예외가 발생하고 기록은 그대로다")
         void invalidRequestWhenEndedBeforeStartedAndUnchanged() {
             workoutExists(workout);
-            exercisesExist(newExerciseId);
 
-            assertThatThrownBy(() ->
-                            workoutService.updateWorkout(owner, workoutId, newContent(NEW_ENDED_AT, NEW_STARTED_AT)))
+            assertThatThrownBy(() -> workoutService.updateWorkout(
+                            owner, workoutId, newContent(NEW_ENDED_AT, NEW_STARTED_AT), exercisesOf(newExerciseId)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -352,8 +269,8 @@ class WorkoutServiceTest {
         void notFoundWhenMissing() {
             noWorkout();
 
-            assertThatThrownBy(() ->
-                            workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT)))
+            assertThatThrownBy(() -> workoutService.updateWorkout(
+                            owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT), exercisesOf(newExerciseId)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_NOT_FOUND);
@@ -365,7 +282,10 @@ class WorkoutServiceTest {
             workoutExists(workout);
 
             assertThatThrownBy(() -> workoutService.updateWorkout(
-                            UUID.randomUUID(), workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT)))
+                            UUID.randomUUID(),
+                            workoutId,
+                            newContent(NEW_STARTED_AT, NEW_ENDED_AT),
+                            exercisesOf(newExerciseId)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);

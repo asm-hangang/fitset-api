@@ -413,7 +413,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 목록 조회")
     void getWorkouts() throws Exception {
-        given(workoutService.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), eq(PageQuery.of(0, 20))))
+        given(workoutFacade.getWorkouts(eq(LOGIN_USER_ID), any(), any(), any(), eq(PageQuery.of(0, 20))))
                 .willReturn(new WorkoutListResponse(
                         List.of(new WorkoutListResponse.WorkoutResponse(
                                 WORKOUT_ID,
@@ -547,7 +547,7 @@ class WorkoutApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 기록 저장")
     void createWorkout() throws Exception {
-        given(workoutService.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(new CreateWorkoutResponse(WORKOUT_ID));
+        given(workoutFacade.createWorkout(eq(LOGIN_USER_ID), any())).willReturn(new CreateWorkoutResponse(WORKOUT_ID));
         given(workoutDetailService.getWorkout(LOGIN_USER_ID, WORKOUT_ID)).willReturn(workoutDetail());
 
         mockMvc.perform(post("/api/v1/workouts")
