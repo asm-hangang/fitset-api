@@ -75,4 +75,29 @@ public class ExerciseService {
     public void verifyAllMusclesExist(Collection<UUID> muscleIds) {
         muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
     }
+
+    @Transactional(readOnly = true)
+    public List<Exercise> getExercisesByIds(Collection<UUID> exerciseIds) {
+        return exerciseRepository.findAllByIdIn(exerciseIds);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Exercise> getRequiredExercisesByIds(Collection<UUID> exerciseIds) {
+        return exerciseRepository.getAllByIdIn(exerciseIds);
+    }
+
+    @Transactional(readOnly = true)
+    public void verifyAllExercisesExist(Collection<UUID> exerciseIds) {
+        exerciseRepository.verifyAllExistByIdIn(exerciseIds);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MuscleCategory> getAllMuscles() {
+        return muscleCategoryRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public ExerciseMuscles getExerciseMusclesByExerciseIds(Collection<UUID> exerciseIds) {
+        return exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+    }
 }

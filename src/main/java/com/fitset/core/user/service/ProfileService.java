@@ -40,6 +40,16 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
+    public UserProfile getMyProfile(UUID loginUserId) {
+        return userProfileRepository.getMyProfile(loginUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public void verifyMyProfileExists(UUID loginUserId) {
+        userProfileRepository.verifyMyProfileExists(loginUserId);
+    }
+
+    @Transactional(readOnly = true)
     public boolean existsByUserId(UUID userId) {
         return userProfileRepository.existsByUserId(userId);
     }

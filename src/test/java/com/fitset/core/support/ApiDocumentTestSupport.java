@@ -25,9 +25,9 @@ import com.fitset.core.social.service.FeedService;
 import com.fitset.core.social.service.FollowService;
 import com.fitset.core.social.service.MemberService;
 import com.fitset.core.social.service.WorkoutDetailService;
-import com.fitset.core.training.service.MuscleRecoveryService;
-import com.fitset.core.training.service.RoutineService;
-import com.fitset.core.training.service.WorkoutService;
+import com.fitset.core.training.facade.MuscleRecoveryFacade;
+import com.fitset.core.training.facade.RoutineFacade;
+import com.fitset.core.training.facade.WorkoutFacade;
 import com.fitset.core.user.facade.OptionFacade;
 import com.fitset.core.user.facade.ProfileFacade;
 import com.fitset.core.user.service.BodyWeightService;
@@ -90,7 +90,7 @@ public abstract class ApiDocumentTestSupport {
     protected RankingService rankingService;
 
     @MockitoBean
-    protected MuscleRecoveryService muscleRecoveryService;
+    protected MuscleRecoveryFacade muscleRecoveryFacade;
 
     @MockitoBean
     protected ReportService reportService;
@@ -126,10 +126,10 @@ public abstract class ApiDocumentTestSupport {
     protected OptionFacade optionFacade;
 
     @MockitoBean
-    protected WorkoutService workoutService;
+    protected WorkoutFacade workoutFacade;
 
     @MockitoBean
-    protected RoutineService routineService;
+    protected RoutineFacade routineFacade;
 
     protected MockMvc mockMvc;
 

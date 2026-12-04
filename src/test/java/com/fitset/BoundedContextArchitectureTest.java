@@ -129,12 +129,12 @@ class BoundedContextArchitectureTest {
     @Test
     @DisplayName("전환된 도메인의 서비스는 자기 도메인 리포지토리만 주입한다")
     void refactoredServicesDependOnlyOnOwnRepositories() {
-        for (String context : List.of("app", "exercise", "user", "auth")) {
+        for (String context : List.of("app", "exercise", "user", "auth", "training")) {
             noClasses()
                     .that()
                     .resideInAPackage("com.fitset.core." + context + ".service..")
                     .should()
-                    .dependOnClassesThat(resideInAPackage("..repository..")
+                    .dependOnClassesThat(resideInAPackage("com.fitset..repository..")
                             .and(resideOutsideOfPackage("com.fitset.core." + context + ".repository..")))
                     .check(classes);
         }

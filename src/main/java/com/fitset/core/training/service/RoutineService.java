@@ -1,23 +1,17 @@
 package com.fitset.core.training.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
-import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateRoutineRequest;
 import com.fitset.core.training.dto.CreateRoutineResponse;
-import com.fitset.core.training.dto.RoutineDetailResponse;
-import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.core.training.dto.UpdateRoutineRequest;
 import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -32,50 +26,37 @@ public class RoutineService {
 
     private final RoutineRepository routineRepository;
     private final WorkoutRepository workoutRepository;
-    private final ExerciseRepository exerciseRepository;
 
     @Transactional(readOnly = true)
-    public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
+    public Slice<Routine> getRoutinePage(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
         PageRequest pageRequest = pageQuery.toPageRequest();
-        Slice<Routine> routines = updatedSince == null
+        return updatedSince == null
                 ? routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
                         loginUserId, pageRequest)
                 : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
                         loginUserId, updatedSince, pageRequest);
-
-        List<UUID> routineIds =
-                routines.getContent().stream().map(Routine::getId).toList();
-        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
-
-        Set<UUID> exerciseIds = routines.getContent().stream()
-                .flatMap(routine -> routine.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
-
-        return RoutineListResponse.of(routines, lastPerformed, exercises);
     }
 
     @Transactional(readOnly = true)
-    public RoutineDetailResponse getRoutine(UUID loginUserId, UUID routineId) {
+    public List<RoutineLastPerformed> getLastPerformedByRoutineIds(Collection<UUID> routineIds) {
+        return workoutRepository.findLastPerformedByRoutineIdIn(routineIds);
+    }
+
+    @Transactional(readOnly = true)
+    public Routine getOwnedRoutine(UUID loginUserId, UUID routineId) {
         Routine routine = routineRepository.getByIdAndDeletedAtIsNull(routineId);
         routine.verifyOwner(loginUserId);
 
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
+        return routine;
+    }
 
-        return RoutineDetailResponse.of(routine, exercises);
+    @Transactional(readOnly = true)
+    public @Nullable Routine findByUserIdAndClientId(UUID loginUserId, UUID clientId) {
+        return routineRepository.findByUserIdAndClientId(loginUserId, clientId).orElse(null);
     }
 
     @Transactional
     public CreateRoutineResponse createRoutine(UUID loginUserId, CreateRoutineRequest request) {
-        Routine created = routineRepository
-                .findByUserIdAndClientId(loginUserId, request.clientId())
-                .orElse(null);
-        if (created != null) {
-            created.verifyNotDeleted();
-            return CreateRoutineResponse.from(created);
-        }
-
-        exerciseRepository.verifyAllExistByIdIn(request.exerciseIds());
         Routine routine = routineRepository.save(request.toRoutine(loginUserId));
 
         return CreateRoutineResponse.from(routine);
@@ -85,8 +66,6 @@ public class RoutineService {
     public void updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request) {
         Routine routine = routineRepository.getByIdAndDeletedAtIsNull(routineId);
         routine.verifyOwner(loginUserId);
-
-        exerciseRepository.verifyAllExistByIdIn(request.exerciseIds());
 
         Routine replacement = request.toRoutine(routine.getUserId(), routine.getClientId());
 

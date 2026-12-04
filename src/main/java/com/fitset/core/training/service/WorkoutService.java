@@ -1,7 +1,6 @@
 package com.fitset.core.training.service;
 
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutMonth;
@@ -17,7 +16,6 @@ import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.time.YearMonth;
@@ -39,8 +37,6 @@ public class WorkoutService {
     private final WorkoutQueryDslRepository workoutQueryDslRepository;
     private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final RoutineRepository routineRepository;
-    private final ExerciseRepository exerciseRepository;
-    private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -63,19 +59,30 @@ public class WorkoutService {
         return WorkoutListResponse.of(workouts, routines);
     }
 
-    @Transactional
-    public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
-        Workout created = workoutRepository
-                .findByUserIdAndClientId(loginUserId, request.clientId())
-                .orElse(null);
-        if (created != null) {
-            created.verifyNotDeleted();
-            return CreateWorkoutResponse.from(created);
-        }
+    @Transactional(readOnly = true)
+    public @Nullable Workout findByUserIdAndClientId(UUID loginUserId, UUID clientId) {
+        return workoutRepository.findByUserIdAndClientId(loginUserId, clientId).orElse(null);
+    }
 
-        userProfileRepository.verifyMyProfileExists(loginUserId);
+    @Transactional(readOnly = true)
+    public Workout getOwnedWorkout(UUID loginUserId, UUID workoutId) {
+        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        workout.verifyOwner(loginUserId);
+
+        return workout;
+    }
+
+    @Transactional(readOnly = true)
+    public void verifyLinkedRoutineExists(@Nullable UUID routineId) {
+        if (routineId != null) {
+            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
+        }
+    }
+
+    @Transactional
+    public CreateWorkoutResponse createWorkout(
+            UUID loginUserId, CreateWorkoutRequest request, List<Exercise> exercises) {
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
         request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
@@ -87,12 +94,12 @@ public class WorkoutService {
     }
 
     @Transactional
-    public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
+    public void updateWorkout(
+            UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request, List<Exercise> exercises) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
         workout.verifyOwner(loginUserId);
 
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
 
         Workout replacement = request.toWorkout(workout.getUserId(), workout.getClientId(), exercises);
 
@@ -118,11 +125,5 @@ public class WorkoutService {
         workoutRepository.deleteAllByUserId(userId);
         routineRepository.deleteAllByUserId(userId);
         eventPublisher.publishEvent(new WorkoutChangedEvent(userId));
-    }
-
-    private void verifyLinkedRoutineExists(@Nullable UUID routineId) {
-        if (routineId != null) {
-            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
-        }
     }
 }
