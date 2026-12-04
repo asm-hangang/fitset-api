@@ -43,6 +43,11 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
+    public boolean existsByUserId(UUID userId) {
+        return userProfileRepository.existsByUserId(userId);
+    }
+
+    @Transactional(readOnly = true)
     public NicknameAvailabilityResponse getNicknameAvailability(UUID loginUserId, String nickname) {
         Nickname candidate = new Nickname(nickname);
         boolean taken = userProfileRepository.existsByNicknameAndUserIdNot(candidate, loginUserId)

@@ -1,17 +1,13 @@
 package com.fitset.core.auth.service;
 
 import com.fitset.core.app.domain.AppConfig;
-import com.fitset.core.app.repository.AppConfigRepository;
 import com.fitset.core.auth.domain.AppleToken;
 import com.fitset.core.auth.domain.AuthProvider;
-import com.fitset.core.auth.domain.AuthToken;
 import com.fitset.core.auth.domain.RegisteredUser;
 import com.fitset.core.auth.domain.SocialIdentity;
 import com.fitset.core.auth.domain.SocialUser;
-import com.fitset.core.auth.domain.UserConsents;
 import com.fitset.core.auth.dto.ConsentRequest;
 import com.fitset.core.auth.dto.LoginRequest;
-import com.fitset.core.auth.dto.LoginResponse;
 import com.fitset.core.auth.infra.AppleTokenClient;
 import com.fitset.core.auth.infra.KakaoUnlinkClient;
 import com.fitset.core.auth.infra.OAuthTokenVerifiers;
@@ -19,7 +15,6 @@ import com.fitset.core.auth.repository.AppleTokenRepository;
 import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.core.auth.repository.UserRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
@@ -39,21 +34,17 @@ public class AccountService {
     private final OAuthTokenVerifiers oauthTokenVerifiers;
     private final AppleTokenClient appleTokenClient;
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
     private final UserConsentRepository userConsentRepository;
     private final AppleTokenRepository appleTokenRepository;
-    private final TokenIssuer tokenIssuer;
-    private final AppConfigRepository appConfigRepository;
     private final MeterRegistry meterRegistry;
     private final RefreshTokenRepository refreshTokenRepository;
     private final KakaoUnlinkClient kakaoUnlinkClient;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public LoginResponse login(LoginRequest request) {
+    public RegisteredUser login(LoginRequest request, AppConfig appConfig) {
         AuthProvider provider = AuthProvider.from(request.provider());
         SocialIdentity identity = oauthTokenVerifiers.verify(provider, request.providerToken());
-        AppConfig appConfig = appConfigRepository.getCurrent();
         RegisteredUser registeredUser = userRepository
                 .findByProviderAndProviderUserId(provider, identity.providerUserId())
                 .map(user -> new RegisteredUser(user, false))
@@ -65,15 +56,11 @@ public class AccountService {
                 .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
                 .apply(refreshToken));
 
-        AuthToken token = tokenIssuer.issue(userId);
-        boolean hasProfile = userProfileRepository.existsByUserId(userId);
-        UserConsents latestConsents = userConsentRepository.findLatestByUserId(userId);
-        boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
         if (registeredUser.isNew()) {
             meterRegistry.counter("fitset.account.created").increment();
         }
 
-        return LoginResponse.of(token, registeredUser, hasProfile, consentRequired);
+        return registeredUser;
     }
 
     @Transactional

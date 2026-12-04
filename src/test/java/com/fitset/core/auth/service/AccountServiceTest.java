@@ -9,17 +9,15 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.app.repository.AppConfigRepository;
+import com.fitset.core.app.domain.AppConfig;
 import com.fitset.core.auth.domain.AppleToken;
 import com.fitset.core.auth.domain.AuthProvider;
-import com.fitset.core.auth.domain.AuthToken;
 import com.fitset.core.auth.domain.ConsentType;
+import com.fitset.core.auth.domain.RegisteredUser;
 import com.fitset.core.auth.domain.SocialIdentity;
 import com.fitset.core.auth.domain.SocialUser;
 import com.fitset.core.auth.domain.UserConsent;
-import com.fitset.core.auth.domain.UserConsents;
 import com.fitset.core.auth.dto.LoginRequest;
-import com.fitset.core.auth.dto.LoginResponse;
 import com.fitset.core.auth.infra.AppleTokenClient;
 import com.fitset.core.auth.infra.KakaoUnlinkClient;
 import com.fitset.core.auth.infra.OAuthTokenVerifiers;
@@ -27,7 +25,6 @@ import com.fitset.core.auth.repository.AppleTokenRepository;
 import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.core.auth.repository.UserRepository;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.fixture.user.UserFixture;
 import com.fitset.global.event.UserWithdrawnEvent;
@@ -42,7 +39,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
@@ -69,19 +65,10 @@ class AccountServiceTest {
     UserRepository userRepository;
 
     @Mock
-    UserProfileRepository userProfileRepository;
-
-    @Mock
     UserConsentRepository userConsentRepository;
 
     @Mock
     AppleTokenRepository appleTokenRepository;
-
-    @Mock
-    TokenIssuer tokenIssuer;
-
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    AppConfigRepository appConfigRepository;
 
     @Mock
     RefreshTokenRepository refreshTokenRepository;
@@ -99,13 +86,12 @@ class AccountServiceTest {
     AccountService accountService;
 
     private final UUID userId = UUID.randomUUID();
+    private final AppConfig appConfig = AppConfig.initial();
 
     @BeforeEach
     void setUp() {
         given(oauthTokenVerifiers.verify(AuthProvider.KAKAO, "token"))
                 .willReturn(new SocialIdentity("kakao-123", "user@example.com"));
-        given(tokenIssuer.issue(userId)).willReturn(new AuthToken("access-jwt", "refresh-opaque", 900L));
-        given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
         given(oauthTokenVerifiers.verify(AuthProvider.APPLE, "identity-token"))
                 .willReturn(new SocialIdentity("apple-123", "user@privaterelay.appleid.com"));
     }
@@ -156,7 +142,7 @@ class AccountServiceTest {
         void consentRequiredAndNotRegisteredWhenNoConsent() {
             unknownUser();
 
-            assertThatThrownBy(() -> accountService.login(kakaoLoginRequest()))
+            assertThatThrownBy(() -> accountService.login(kakaoLoginRequest(), appConfig))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -168,15 +154,12 @@ class AccountServiceTest {
         void registersRecordsConsentAndMarksNew() {
             unknownUser();
 
-            LoginResponse response =
-                    accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+            RegisteredUser registeredUser = accountService.login(
+                    new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()), appConfig);
 
-            assertThat(response.isNewUser()).isTrue();
-            assertThat(response.user().id()).isEqualTo(userId);
-            assertThat(response.user().email()).isEqualTo("user@example.com");
-            assertThat(response.accessToken()).isEqualTo("access-jwt");
-            assertThat(response.refreshToken()).isEqualTo("refresh-opaque");
-            assertThat(response.accessTokenExpiresIn()).isEqualTo(900L);
+            assertThat(registeredUser.isNew()).isTrue();
+            assertThat(registeredUser.userId()).isEqualTo(userId);
+            assertThat(registeredUser.user().getEmail()).isEqualTo("user@example.com");
             assertThat(savedConsents())
                     .extracting(UserConsent::getUserId, UserConsent::getType, UserConsent::isAgreed)
                     .containsExactly(
@@ -191,7 +174,7 @@ class AccountServiceTest {
         void countsAccountCreated() {
             unknownUser();
 
-            accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()));
+            accountService.login(new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed()), appConfig);
 
             assertThat(accountCreatedCount()).isEqualTo(1);
         }
@@ -201,7 +184,7 @@ class AccountServiceTest {
         void notCountedWhenConsentRequired() {
             unknownUser();
 
-            assertThatThrownBy(() -> accountService.login(kakaoLoginRequest()))
+            assertThatThrownBy(() -> accountService.login(kakaoLoginRequest(), appConfig))
                     .isInstanceOf(FitsetErrorResponseException.class);
 
             assertThat(accountCreatedCount()).isZero();
@@ -213,7 +196,7 @@ class AccountServiceTest {
             unknownUser();
             LoginRequest request = new LoginRequest("kakao", "token", null, ConsentFixture.allAgreed("2026-01-01"));
 
-            assertThatThrownBy(() -> accountService.login(request))
+            assertThatThrownBy(() -> accountService.login(request, appConfig))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
@@ -226,7 +209,7 @@ class AccountServiceTest {
             unknownUser();
             LoginRequest request = new LoginRequest("kakao", "token", null, ConsentFixture.withoutSensitiveHealth());
 
-            assertThatThrownBy(() -> accountService.login(request))
+            assertThatThrownBy(() -> accountService.login(request, appConfig))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -251,9 +234,9 @@ class AccountServiceTest {
         void logsInWithoutConsentAndNotNew() {
             registeredUser();
 
-            LoginResponse response = accountService.login(kakaoLoginRequest());
+            RegisteredUser registeredUser = accountService.login(kakaoLoginRequest(), appConfig);
 
-            assertThat(response.isNewUser()).isFalse();
+            assertThat(registeredUser.isNew()).isFalse();
             verify(userRepository, never()).save(any());
             verify(userConsentRepository, never()).saveAll(any());
         }
@@ -263,40 +246,9 @@ class AccountServiceTest {
         void notCountedForRegisteredUser() {
             registeredUser();
 
-            accountService.login(kakaoLoginRequest());
+            accountService.login(kakaoLoginRequest(), appConfig);
 
             assertThat(accountCreatedCount()).isZero();
-        }
-
-        @Test
-        @DisplayName("프로필 보유 여부를 함께 알려준다")
-        void tellsHasProfile() {
-            registeredUser();
-            given(userProfileRepository.existsByUserId(userId)).willReturn(true);
-
-            assertThat(accountService.login(kakaoLoginRequest()).hasProfile()).isTrue();
-        }
-
-        @Test
-        @DisplayName("현재 버전에 동의한 기록이 없으면 재동의가 필요하다고 알려준다")
-        void requiresConsentWhenNotAgreedToCurrentVersion() {
-            registeredUser();
-            given(userConsentRepository.findLatestByUserId(userId)).willReturn(new UserConsents(List.of()));
-
-            assertThat(accountService.login(kakaoLoginRequest()).consentRequired())
-                    .isTrue();
-        }
-
-        @Test
-        @DisplayName("현재 버전에 동의했으면 재동의가 필요하지 않다")
-        void noConsentRequiredWhenAgreedToCurrentVersion() {
-            registeredUser();
-            given(userConsentRepository.findLatestByUserId(userId))
-                    .willReturn(new UserConsents(
-                            List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION))));
-
-            assertThat(accountService.login(kakaoLoginRequest()).consentRequired())
-                    .isFalse();
         }
     }
 
@@ -314,7 +266,7 @@ class AccountServiceTest {
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.empty());
             given(appleTokenRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
 
-            accountService.login(appleRequest);
+            accountService.login(appleRequest, appConfig);
 
             ArgumentCaptor<AppleToken> captor = ArgumentCaptor.forClass(AppleToken.class);
             verify(appleTokenRepository).save(captor.capture());
@@ -330,7 +282,7 @@ class AccountServiceTest {
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.of("new-refresh"));
             given(appleTokenRepository.findByUserId(userId)).willReturn(Optional.of(existing));
 
-            accountService.login(appleRequest);
+            accountService.login(appleRequest, appConfig);
 
             assertThat(existing.getRefreshToken()).isEqualTo("new-refresh");
             verify(appleTokenRepository, never()).save(any());
@@ -342,9 +294,9 @@ class AccountServiceTest {
             registeredAppleUser();
             given(appleTokenClient.exchange(AuthProvider.APPLE, "auth-code")).willReturn(Optional.empty());
 
-            LoginResponse response = accountService.login(appleRequest);
+            RegisteredUser registeredUser = accountService.login(appleRequest, appConfig);
 
-            assertThat(response.accessToken()).isEqualTo("access-jwt");
+            assertThat(registeredUser.userId()).isEqualTo(userId);
             verify(appleTokenRepository, never()).save(any());
         }
 
@@ -354,7 +306,7 @@ class AccountServiceTest {
             given(userRepository.findByProviderAndProviderUserId(AuthProvider.APPLE, "apple-123"))
                     .willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> accountService.login(appleRequest))
+            assertThatThrownBy(() -> accountService.login(appleRequest, appConfig))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);

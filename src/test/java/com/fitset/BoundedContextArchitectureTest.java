@@ -1,13 +1,16 @@
 package com.fitset;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +33,7 @@ class BoundedContextArchitectureTest {
         classes = null;
     }
 
-    private static final String[] ENTRY_POINTS = {"..controller..", "..dto.."};
+    private static final String[] ENTRY_POINTS = {"..controller..", "..facade..", "..dto.."};
 
     private void verifyNoDependency(String context, String... forbidden) {
         noClasses()
@@ -121,6 +124,20 @@ class BoundedContextArchitectureTest {
     void notificationAndReportReadFeedSummaryOnly() {
         verifyNoDependency("notification", "com.fitset.core.training..", "com.fitset.core.exercise..");
         verifyNoDependency("report", "com.fitset.core.training..", "com.fitset.core.exercise..");
+    }
+
+    @Test
+    @DisplayName("전환된 도메인의 서비스는 자기 도메인 리포지토리만 주입한다")
+    void refactoredServicesDependOnlyOnOwnRepositories() {
+        for (String context : List.of("app", "exercise", "user", "auth")) {
+            noClasses()
+                    .that()
+                    .resideInAPackage("com.fitset.core." + context + ".service..")
+                    .should()
+                    .dependOnClassesThat(resideInAPackage("..repository..")
+                            .and(resideOutsideOfPackage("com.fitset.core." + context + ".repository..")))
+                    .check(classes);
+        }
     }
 
     @Test
