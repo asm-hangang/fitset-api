@@ -33,15 +33,8 @@ public class RoutineFacade {
     @Transactional(readOnly = true)
     public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
         Slice<Routine> routines = routineService.getRoutinePage(loginUserId, updatedSince, pageQuery);
-
-        List<UUID> routineIds =
-                routines.getContent().stream().map(Routine::getId).toList();
-        List<RoutineLastPerformed> lastPerformed = routineService.getLastPerformedByRoutineIds(routineIds);
-
-        Set<UUID> exerciseIds = routines.getContent().stream()
-                .flatMap(routine -> routine.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
-        List<Exercise> exercises = exerciseService.getExercisesByIds(exerciseIds);
+        List<RoutineLastPerformed> lastPerformed = routineService.getLastPerformedByRoutineIds(routineIdsOf(routines));
+        List<Exercise> exercises = exerciseService.getExercisesByIds(exerciseIdsOf(routines));
 
         return RoutineListResponse.of(routines, lastPerformed, exercises);
     }
@@ -78,5 +71,15 @@ public class RoutineFacade {
     @Transactional
     public void deleteRoutine(UUID loginUserId, UUID routineId) {
         routineService.deleteRoutine(loginUserId, routineId);
+    }
+
+    private static List<UUID> routineIdsOf(Slice<Routine> routines) {
+        return routines.getContent().stream().map(Routine::getId).toList();
+    }
+
+    private static Set<UUID> exerciseIdsOf(Slice<Routine> routines) {
+        return routines.getContent().stream()
+                .flatMap(routine -> routine.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
     }
 }

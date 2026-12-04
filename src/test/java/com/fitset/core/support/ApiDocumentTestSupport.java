@@ -14,10 +14,10 @@ import com.fitset.core.auth.facade.AccountFacade;
 import com.fitset.core.auth.facade.ConsentFacade;
 import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.exercise.service.ExerciseService;
-import com.fitset.core.notification.service.NotificationService;
+import com.fitset.core.notification.facade.NotificationFacade;
 import com.fitset.core.notification.service.PushService;
-import com.fitset.core.ranking.service.RankingService;
-import com.fitset.core.report.service.ReportService;
+import com.fitset.core.ranking.facade.RankingFacade;
+import com.fitset.core.report.facade.ReportFacade;
 import com.fitset.core.social.facade.BlockFacade;
 import com.fitset.core.social.facade.CommentFacade;
 import com.fitset.core.social.facade.FeedFacade;
@@ -83,16 +83,16 @@ public abstract class ApiDocumentTestSupport {
     protected PushService pushService;
 
     @MockitoBean
-    protected NotificationService notificationService;
+    protected NotificationFacade notificationFacade;
 
     @MockitoBean
-    protected RankingService rankingService;
+    protected RankingFacade rankingFacade;
 
     @MockitoBean
     protected MuscleRecoveryFacade muscleRecoveryFacade;
 
     @MockitoBean
-    protected ReportService reportService;
+    protected ReportFacade reportFacade;
 
     @MockitoBean
     protected FeedFacade feedFacade;

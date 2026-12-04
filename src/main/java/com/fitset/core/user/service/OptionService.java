@@ -35,10 +35,12 @@ public class OptionService {
 
     @Transactional(readOnly = true)
     public UserSettingResponse getSetting(UUID loginUserId) {
-        UserSetting userSetting =
-                userSettingRepository.findByUserId(loginUserId).orElseGet(() -> UserSetting.defaultOf(loginUserId));
+        return UserSettingResponse.from(getUserSettingOrDefault(loginUserId));
+    }
 
-        return UserSettingResponse.from(userSetting);
+    @Transactional(readOnly = true)
+    public UserSetting getUserSettingOrDefault(UUID userId) {
+        return userSettingRepository.findByUserId(userId).orElseGet(() -> UserSetting.defaultOf(userId));
     }
 
     @Transactional

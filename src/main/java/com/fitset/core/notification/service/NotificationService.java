@@ -1,23 +1,14 @@
 package com.fitset.core.notification.service;
 
 import com.fitset.core.notification.domain.Notification;
-import com.fitset.core.notification.dto.NotificationListResponse;
 import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
 import com.fitset.core.notification.event.NotificationCreatedEvent;
 import com.fitset.core.notification.repository.NotificationRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedSummary;
 import com.fitset.core.social.domain.Follow;
-import com.fitset.core.social.repository.FeedCommentRepository;
-import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.social.service.FeedSummaryReader;
-import com.fitset.core.user.domain.UserProfile;
-import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
-import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,39 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
-    private final UserProfileRepository userProfileRepository;
-    private final FeedCommentRepository feedCommentRepository;
-    private final FeedRepository feedRepository;
-    private final FeedSummaryReader feedSummaryReader;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    public NotificationListResponse getNotifications(UUID loginUserId, PageQuery pageQuery) {
-        Slice<Notification> notifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
+    public Slice<Notification> getNotificationPage(UUID loginUserId, PageQuery pageQuery) {
+        return notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
                 loginUserId, pageQuery.toPageRequest());
-
-        List<UUID> feedIds = notifications.getContent().stream()
-                .map(Notification::getFeedId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
-        List<FeedSummary> feedSummaries = feedSummaryReader.readAll(feeds);
-
-        List<UUID> actorIds = notifications.getContent().stream()
-                .map(Notification::getActorId)
-                .distinct()
-                .toList();
-        List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIds);
-
-        List<UUID> commentIds = notifications.getContent().stream()
-                .map(Notification::getCommentId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        List<FeedComment> comments = feedCommentRepository.findAllByIdIn(commentIds);
-
-        return NotificationListResponse.of(notifications, actors, feedSummaries, comments);
     }
 
     @Transactional(readOnly = true)

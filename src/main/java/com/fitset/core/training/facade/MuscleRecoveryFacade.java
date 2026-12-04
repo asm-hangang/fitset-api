@@ -34,8 +34,7 @@ public class MuscleRecoveryFacade {
         RecoveryWindow window = RecoveryWindow.of(muscles, now);
 
         List<ExerciseLoad> loads = muscleRecoveryService.getExerciseLoads(loginUserId, window.from(), window.to());
-        List<UUID> exerciseIds = loads.stream().map(ExerciseLoad::exerciseId).toList();
-        ExerciseMuscles exerciseMuscles = exerciseService.getExerciseMusclesByExerciseIds(exerciseIds);
+        ExerciseMuscles exerciseMuscles = exerciseService.getExerciseMusclesByExerciseIds(exerciseIdsOf(loads));
 
         UserProfile profile = profileService.getMyProfile(loginUserId);
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
@@ -44,5 +43,9 @@ public class MuscleRecoveryFacade {
         List<MuscleRecovery> recoveries = MuscleRecovery.ofAll(fatigues, capacity, now);
 
         return MuscleRecoveryListResponse.of(recoveries, muscles);
+    }
+
+    private static List<UUID> exerciseIdsOf(List<ExerciseLoad> loads) {
+        return loads.stream().map(ExerciseLoad::exerciseId).toList();
     }
 }

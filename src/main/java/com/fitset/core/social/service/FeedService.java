@@ -62,6 +62,16 @@ public class FeedService {
     }
 
     @Transactional(readOnly = true)
+    public Feed getById(UUID feedId) {
+        return feedRepository.getById(feedId);
+    }
+
+    @Transactional(readOnly = true)
+    public @Nullable Feed findById(UUID feedId) {
+        return feedRepository.findById(feedId).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
     public List<Feed> getFeedsByIds(Collection<UUID> feedIds) {
         return feedRepository.findAllByIdIn(feedIds);
     }
