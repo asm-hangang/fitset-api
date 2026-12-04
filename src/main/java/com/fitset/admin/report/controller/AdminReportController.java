@@ -2,7 +2,7 @@ package com.fitset.admin.report.controller;
 
 import com.fitset.admin.report.dto.ReportListResponse;
 import com.fitset.admin.report.dto.UpdateReportRequest;
-import com.fitset.admin.report.service.AdminReportService;
+import com.fitset.admin.report.facade.AdminReportFacade;
 import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginAdmin;
@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AdminReportController {
 
-    private final AdminReportService adminReportService;
+    private final AdminReportFacade adminReportFacade;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/admin/reports")
@@ -32,7 +32,7 @@ public class AdminReportController {
             @RequestParam @Nullable UUID targetUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return adminReportService.getReports(status, targetUserId, PageQuery.of(page, limit));
+        return adminReportFacade.getReports(status, targetUserId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -41,6 +41,6 @@ public class AdminReportController {
             @LoginAdmin UUID loginAdminId,
             @PathVariable UUID reportId,
             @Valid @RequestBody UpdateReportRequest request) {
-        adminReportService.updateReport(loginAdminId, reportId, request);
+        adminReportFacade.updateReport(loginAdminId, reportId, request);
     }
 }

@@ -1,6 +1,7 @@
 package com.fitset.core.report.service;
 
 import com.fitset.core.report.domain.Report;
+import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.core.report.domain.ReportTargetType;
 import com.fitset.core.report.event.ReportCreatedEvent;
 import com.fitset.core.report.infra.SlackReportNotifier;
@@ -22,6 +23,16 @@ public class ReportService {
     @Transactional(readOnly = true)
     public boolean exists(UUID reporterId, ReportTargetType targetType, UUID targetId) {
         return reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporterId, targetType, targetId);
+    }
+
+    @Transactional(readOnly = true)
+    public long countByStatus(ReportStatus status) {
+        return reportRepository.countByStatus(status);
+    }
+
+    @Transactional(readOnly = true)
+    public long countByTargetUserId(UUID targetUserId) {
+        return reportRepository.countByTargetUserId(targetUserId);
     }
 
     @Transactional

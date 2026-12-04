@@ -74,4 +74,14 @@ public class FollowService {
     public List<UUID> findFolloweeIdsByFollowerId(UUID followerId) {
         return followRepository.findFolloweeIdsByFollowerId(followerId);
     }
+
+    @Transactional(readOnly = true)
+    public long countFollowers(UUID userId) {
+        return followRepository.countByFolloweeId(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public long countFollowing(UUID userId) {
+        return followRepository.countByFollowerId(userId);
+    }
 }

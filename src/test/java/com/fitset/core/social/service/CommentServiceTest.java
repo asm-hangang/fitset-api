@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,6 +16,7 @@ import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.dto.CreateCommentResponse;
 import com.fitset.core.social.event.CommentCreatedEvent;
+import com.fitset.core.social.event.CommentDeletingEvent;
 import com.fitset.core.social.event.CommentLikedEvent;
 import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
@@ -33,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -51,9 +54,6 @@ class CommentServiceTest {
 
     @Mock
     FeedCommentLikeRepository feedCommentLikeRepository;
-
-    @Mock
-    CommentRemover commentRemover;
 
     @Mock
     BlockRepository blockRepository;
@@ -275,29 +275,57 @@ class CommentServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.COMMENT_FORBIDDEN);
-            verify(commentRemover, never()).remove(any());
+            verify(feedCommentRepository, never()).delete(any());
         }
 
         @Test
-        @DisplayName("댓글 작성자가 요청하면 댓글을 지운다")
+        @DisplayName("댓글 작성자가 요청하면 댓글 좋아요 삭제·삭제 예고 이벤트·댓글 삭제·댓글 수 감소 순서로 지운다")
         void deletesCommentWhenCommenter() {
+            ReflectionTestUtils.setField(comment, "id", commentId);
             feedExists();
             commentExists();
 
             commentService.deleteComment(commenter, feedId, commentId);
 
-            verify(commentRemover).remove(comment);
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
+            order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
+            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(commentId));
+            order.verify(feedCommentRepository).delete(comment);
+            order.verify(eventPublisher).publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, -1));
         }
 
         @Test
         @DisplayName("피드 주인이 요청하면 남의 댓글도 삭제한다")
         void deletesOthersCommentWhenFeedOwner() {
+            ReflectionTestUtils.setField(comment, "id", commentId);
             feedExists();
             commentExists();
 
             commentService.deleteComment(feedOwner, feedId, commentId);
 
-            verify(commentRemover).remove(comment);
+            verify(feedCommentRepository).delete(comment);
+        }
+
+        @Test
+        @DisplayName("식별자로 삭제할 때 댓글이 없으면 COMMENT_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenDeletingMissingCommentById() {
+            given(feedCommentRepository.findById(commentId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> commentService.deleteCommentById(commentId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.COMMENT_NOT_FOUND);
+            verify(feedCommentRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("있으면 삭제할 때 댓글이 이미 없으면 아무것도 하지 않는다")
+        void skipsWhenDeleteCommentIfPresentAndMissing() {
+            given(feedCommentRepository.findById(commentId)).willReturn(Optional.empty());
+
+            commentService.deleteCommentIfPresent(commentId);
+
+            verify(feedCommentRepository, never()).delete(any());
         }
     }
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -12,8 +13,12 @@ import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedCreatedEvent;
+import com.fitset.core.social.event.FeedDeletingEvent;
 import com.fitset.core.social.repository.BlockRepository;
+import com.fitset.core.social.repository.FeedCommentLikeRepository;
+import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
+import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutShare;
@@ -30,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -46,14 +52,20 @@ class FeedServiceTest {
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedRepository feedRepository;
 
+    @Mock
+    FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedCommentLikeRepository feedCommentLikeRepository;
+
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     BlockRepository blockRepository;
 
     @Mock
     FeedFanOutOutboxRepository feedFanOutOutboxRepository;
-
-    @Mock
-    FeedRemover feedRemover;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -265,18 +277,29 @@ class FeedServiceTest {
     }
 
     @Nested
-    @DisplayName("기록이 삭제됐을 때")
+    @DisplayName("피드를 삭제할 때")
     class DeleteFeed {
 
         @Test
-        @DisplayName("피드가 있으면 딸린 댓글·좋아요와 함께 지운다")
-        void removesFeedWhenFeedExists() {
+        @DisplayName("기록이 삭제돼 피드가 있으면 삭제 예고 이벤트를 먼저 발행하고 딸린 댓글·좋아요를 지운 뒤 피드를 지우고 캐시 무효화 이벤트를 발행한다")
+        void removesDependentsBeforeFeed() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
             feedService.deleteFeed(workout.getId());
 
-            verify(feedRemover).remove(feed);
+            InOrder order = inOrder(
+                    eventPublisher,
+                    feedCommentLikeRepository,
+                    feedCommentRepository,
+                    feedLikeRepository,
+                    feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
 
         @Test
@@ -286,7 +309,31 @@ class FeedServiceTest {
 
             feedService.deleteFeed(workout.getId());
 
-            verify(feedRemover, never()).remove(any());
+            verify(feedRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("식별자로 삭제할 때 피드가 없으면 FEED_NOT_FOUND 예외가 발생한다")
+        void notFoundWhenDeletingMissingFeedById() {
+            UUID feedId = UUID.randomUUID();
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> feedService.deleteFeedById(feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
+            verify(feedRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("있으면 삭제할 때 피드가 이미 없으면 아무것도 하지 않는다")
+        void skipsWhenDeleteFeedIfPresentAndMissing() {
+            UUID feedId = UUID.randomUUID();
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            feedService.deleteFeedIfPresent(feedId);
+
+            verify(feedRepository, never()).delete(any());
         }
     }
 }

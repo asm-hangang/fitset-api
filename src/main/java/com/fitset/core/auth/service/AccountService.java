@@ -15,6 +15,7 @@ import com.fitset.core.auth.repository.AppleTokenRepository;
 import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.core.auth.repository.UserRepository;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.event.UserWithdrawnEvent;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +45,21 @@ public class AccountService {
 
     public SocialIdentity verifyOAuth(AuthProvider provider, String providerToken) {
         return oauthTokenVerifiers.verify(provider, providerToken);
+    }
+
+    @Transactional(readOnly = true)
+    public Slice<SocialUser> getUserPage(@Nullable String keyword, PageQuery pageQuery) {
+        return userRepository.findPageByKeyword(keyword, pageQuery.toPageRequest());
+    }
+
+    @Transactional(readOnly = true)
+    public SocialUser getById(UUID userId) {
+        return userRepository.getById(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return userRepository.count();
     }
 
     @Transactional

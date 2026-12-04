@@ -4,10 +4,12 @@ import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCommentLike;
+import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.dto.CreateCommentRequest;
 import com.fitset.core.social.dto.CreateCommentResponse;
 import com.fitset.core.social.event.CommentCreatedEvent;
+import com.fitset.core.social.event.CommentDeletingEvent;
 import com.fitset.core.social.event.CommentLikedEvent;
 import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
@@ -30,7 +32,6 @@ public class CommentService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
-    private final CommentRemover commentRemover;
     private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -47,6 +48,11 @@ public class CommentService {
     @Transactional(readOnly = true)
     public List<FeedComment> getCommentsByIds(Collection<UUID> commentIds) {
         return feedCommentRepository.findAllByIdIn(commentIds);
+    }
+
+    @Transactional(readOnly = true)
+    public FeedCounts countByFeedIds(Collection<UUID> feedIds) {
+        return feedCommentRepository.countAllByFeedIdIn(feedIds);
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +102,17 @@ public class CommentService {
         FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
         comment.verifyRemovableBy(loginUserId, feed);
 
-        commentRemover.remove(comment);
+        removeComment(comment);
+    }
+
+    @Transactional
+    public void deleteCommentById(UUID commentId) {
+        removeComment(feedCommentRepository.getById(commentId));
+    }
+
+    @Transactional
+    public void deleteCommentIfPresent(UUID commentId) {
+        feedCommentRepository.findById(commentId).ifPresent(this::removeComment);
     }
 
     @Transactional
@@ -119,5 +135,12 @@ public class CommentService {
         feedCommentRepository.verifyExistsByIdAndFeedId(commentId, feedId);
 
         feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
+    }
+
+    private void removeComment(FeedComment comment) {
+        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
+        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
+        feedCommentRepository.delete(comment);
+        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
     }
 }

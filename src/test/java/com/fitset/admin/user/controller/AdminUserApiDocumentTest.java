@@ -39,7 +39,7 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 사용자 목록 조회")
     void getUsers() throws Exception {
-        given(adminUserService.getUsers("진호", PageQuery.of(0, 20)))
+        given(adminUserFacade.getUsers("진호", PageQuery.of(0, 20)))
                 .willReturn(new UserListResponse(
                         List.of(new UserListResponse.UserResponse(
                                 USER_ID,
@@ -97,7 +97,7 @@ class AdminUserApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 사용자 상세 조회")
     void getUser() throws Exception {
-        given(adminUserService.getUser(USER_ID))
+        given(adminUserFacade.getUser(USER_ID))
                 .willReturn(new UserDetailResponse(
                         USER_ID,
                         AuthProvider.KAKAO,

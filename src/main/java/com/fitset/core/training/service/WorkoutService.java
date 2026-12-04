@@ -90,6 +90,16 @@ public class WorkoutService {
     }
 
     @Transactional(readOnly = true)
+    public long countAll() {
+        return workoutRepository.countByDeletedAtIsNull();
+    }
+
+    @Transactional(readOnly = true)
+    public long countByUserId(UUID userId) {
+        return workoutRepository.countByUserIdAndDeletedAtIsNull(userId);
+    }
+
+    @Transactional(readOnly = true)
     public @Nullable WorkoutHeartRate findHeartRate(UUID workoutId) {
         return workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
     }
