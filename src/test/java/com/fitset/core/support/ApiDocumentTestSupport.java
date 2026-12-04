@@ -12,7 +12,6 @@ import com.fitset.core.app.service.AppConfigService;
 import com.fitset.core.app.service.MlModelService;
 import com.fitset.core.auth.facade.AccountFacade;
 import com.fitset.core.auth.facade.ConsentFacade;
-import com.fitset.core.auth.service.AccountService;
 import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.notification.service.NotificationService;
@@ -30,8 +29,8 @@ import com.fitset.core.training.service.MuscleRecoveryService;
 import com.fitset.core.training.service.RoutineService;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.facade.OptionFacade;
+import com.fitset.core.user.facade.ProfileFacade;
 import com.fitset.core.user.service.BodyWeightService;
-import com.fitset.core.user.service.ProfileService;
 import com.fitset.global.security.token.JwtProvider;
 import com.fitset.global.security.web.JwtAuthenticationFilter;
 import java.util.UUID;
@@ -68,9 +67,6 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected AccountFacade accountFacade;
-
-    @MockitoBean
-    protected AccountService accountService;
 
     @MockitoBean
     protected TokenService tokenService;
@@ -121,7 +117,7 @@ public abstract class ApiDocumentTestSupport {
     protected BlockService blockService;
 
     @MockitoBean
-    protected ProfileService profileService;
+    protected ProfileFacade profileFacade;
 
     @MockitoBean
     protected BodyWeightService bodyWeightService;

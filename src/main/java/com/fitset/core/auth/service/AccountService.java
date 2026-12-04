@@ -6,8 +6,8 @@ import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.auth.domain.RegisteredUser;
 import com.fitset.core.auth.domain.SocialIdentity;
 import com.fitset.core.auth.domain.SocialUser;
+import com.fitset.core.auth.domain.WithdrawnExternalAccount;
 import com.fitset.core.auth.dto.ConsentRequest;
-import com.fitset.core.auth.dto.LoginRequest;
 import com.fitset.core.auth.infra.AppleTokenClient;
 import com.fitset.core.auth.infra.KakaoUnlinkClient;
 import com.fitset.core.auth.infra.OAuthTokenVerifiers;
@@ -41,20 +41,17 @@ public class AccountService {
     private final KakaoUnlinkClient kakaoUnlinkClient;
     private final ApplicationEventPublisher eventPublisher;
 
+    public SocialIdentity verifyOAuth(AuthProvider provider, String providerToken) {
+        return oauthTokenVerifiers.verify(provider, providerToken);
+    }
+
     @Transactional
-    public RegisteredUser login(LoginRequest request, AppConfig appConfig) {
-        AuthProvider provider = AuthProvider.from(request.provider());
-        SocialIdentity identity = oauthTokenVerifiers.verify(provider, request.providerToken());
+    public RegisteredUser loginOrRegister(
+            AuthProvider provider, SocialIdentity identity, @Nullable ConsentRequest consent, AppConfig appConfig) {
         RegisteredUser registeredUser = userRepository
                 .findByProviderAndProviderUserId(provider, identity.providerUserId())
                 .map(user -> new RegisteredUser(user, false))
-                .orElseGet(() -> new RegisteredUser(register(provider, identity, request.consent(), appConfig), true));
-        UUID userId = registeredUser.userId();
-
-        appleTokenClient.exchange(provider, request.authorizationCode()).ifPresent(refreshToken -> appleTokenRepository
-                .findByUserId(userId)
-                .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
-                .apply(refreshToken));
+                .orElseGet(() -> new RegisteredUser(register(provider, identity, consent, appConfig), true));
 
         if (registeredUser.isNew()) {
             meterRegistry.counter("fitset.account.created").increment();
@@ -63,10 +60,22 @@ public class AccountService {
         return registeredUser;
     }
 
+    public Optional<String> exchangeAppleToken(AuthProvider provider, @Nullable String authorizationCode) {
+        return appleTokenClient.exchange(provider, authorizationCode);
+    }
+
     @Transactional
-    public void withdraw(UUID loginUserId) {
-        Optional<SocialUser> user = userRepository.findById(loginUserId);
-        Optional<AppleToken> appleToken = appleTokenRepository.findByUserId(loginUserId);
+    public void saveAppleToken(UUID userId, String refreshToken) {
+        appleTokenRepository
+                .findByUserId(userId)
+                .orElseGet(() -> appleTokenRepository.save(new AppleToken(userId, refreshToken)))
+                .apply(refreshToken);
+    }
+
+    @Transactional
+    public WithdrawnExternalAccount deleteAccount(UUID loginUserId) {
+        SocialUser user = userRepository.findById(loginUserId).orElse(null);
+        AppleToken appleToken = appleTokenRepository.findByUserId(loginUserId).orElse(null);
 
         eventPublisher.publishEvent(new UserWithdrawnEvent(loginUserId));
         refreshTokenRepository.deleteByUserId(loginUserId);
@@ -74,9 +83,16 @@ public class AccountService {
         userConsentRepository.deleteAllByUserId(loginUserId);
         userRepository.deleteById(loginUserId);
 
-        user.filter(found -> found.getProvider() == AuthProvider.KAKAO)
-                .ifPresent(kakaoUser -> kakaoUnlinkClient.unlink(kakaoUser.getProviderUserId()));
-        appleToken.ifPresent(token -> appleTokenClient.revoke(token.getRefreshToken()));
+        return WithdrawnExternalAccount.of(user, appleToken);
+    }
+
+    public void unlinkExternalAccount(WithdrawnExternalAccount externalAccount) {
+        if (externalAccount.kakaoProviderUserId() != null) {
+            kakaoUnlinkClient.unlink(externalAccount.kakaoProviderUserId());
+        }
+        if (externalAccount.appleRefreshToken() != null) {
+            appleTokenClient.revoke(externalAccount.appleRefreshToken());
+        }
     }
 
     private SocialUser register(
