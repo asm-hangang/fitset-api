@@ -4,7 +4,7 @@ import com.fitset.core.user.dto.AvoidedMuscleListResponse;
 import com.fitset.core.user.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.core.user.dto.UpdateUserSettingRequest;
 import com.fitset.core.user.dto.UserSettingResponse;
-import com.fitset.core.user.service.OptionService;
+import com.fitset.core.user.facade.OptionFacade;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -20,30 +20,30 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class OptionController {
 
-    private final OptionService optionService;
+    private final OptionFacade optionFacade;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/avoided-muscles")
     public AvoidedMuscleListResponse getAvoidedMuscles(@LoginUser UUID loginUserId) {
-        return optionService.getAvoidedMuscles(loginUserId);
+        return optionFacade.getAvoidedMuscles(loginUserId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/avoided-muscles")
     public void updateAvoidedMuscles(
             @LoginUser UUID loginUserId, @Valid @RequestBody UpdateAvoidedMusclesRequest request) {
-        optionService.updateAvoidedMuscles(loginUserId, request);
+        optionFacade.updateAvoidedMuscles(loginUserId, request);
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/settings")
     public UserSettingResponse getSetting(@LoginUser UUID loginUserId) {
-        return optionService.getSetting(loginUserId);
+        return optionFacade.getSetting(loginUserId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/settings")
     public void updateSetting(@LoginUser UUID loginUserId, @Valid @RequestBody UpdateUserSettingRequest request) {
-        optionService.updateSetting(loginUserId, request);
+        optionFacade.updateSetting(loginUserId, request);
     }
 }

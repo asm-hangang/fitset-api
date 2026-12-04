@@ -1,6 +1,6 @@
 package com.fitset.core.auth.controller;
 
-import com.fitset.core.auth.service.AccountService;
+import com.fitset.core.auth.facade.AccountFacade;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -13,11 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class WithdrawalController {
 
-    private final AccountService accountService;
+    private final AccountFacade accountFacade;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/me")
     public void withdraw(@LoginUser UUID loginUserId) {
-        accountService.withdraw(loginUserId);
+        accountFacade.withdraw(loginUserId);
     }
 }

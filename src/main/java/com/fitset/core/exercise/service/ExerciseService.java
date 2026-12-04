@@ -13,6 +13,7 @@ import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.global.infra.media.MediaProperties;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -63,5 +64,15 @@ public class ExerciseService {
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
         return EquipmentListResponse.of(equipments, mediaProperties);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MuscleCategory> getMusclesByIds(Collection<UUID> muscleIds) {
+        return muscleCategoryRepository.findAllByIdIn(muscleIds);
+    }
+
+    @Transactional(readOnly = true)
+    public void verifyAllMusclesExist(Collection<UUID> muscleIds) {
+        muscleCategoryRepository.verifyAllExistByIdIn(muscleIds);
     }
 }
