@@ -8,6 +8,7 @@ import com.fitset.core.social.domain.FeedAuthor;
 import com.fitset.core.social.domain.FeedAuthors;
 import com.fitset.core.social.domain.FeedCards;
 import com.fitset.core.social.domain.FeedReactionCounts;
+import com.fitset.core.social.domain.Feeds;
 import com.fitset.core.social.domain.HomeTimelineSlice;
 import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
@@ -117,7 +118,7 @@ public class FeedFacade {
 
     private FeedCards buildFeedCards(List<UUID> feedIds) {
         List<Feed> feeds = feedService.getFeedsByIds(feedIds);
-        List<Workout> workouts = workoutService.getWorkoutsByIds(workoutIdsOf(feeds));
+        List<Workout> workouts = workoutService.getWorkoutsByIds(new Feeds(feeds).workoutIds());
         Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
         ExerciseMuscles exerciseMuscles = exerciseService.getExerciseMusclesByExerciseIds(exerciseIds);
         List<MuscleCategory> muscles = exerciseService.getMusclesByExerciseIds(exerciseIds);
@@ -135,9 +136,5 @@ public class FeedFacade {
         feedAuthorService.cacheIfAbsent(loadedAuthors.values());
 
         return cachedAuthors.mergedWith(loadedAuthors);
-    }
-
-    private static List<UUID> workoutIdsOf(List<Feed> feeds) {
-        return feeds.stream().map(Feed::getWorkoutId).toList();
     }
 }

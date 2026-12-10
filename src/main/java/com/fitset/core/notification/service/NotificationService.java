@@ -5,6 +5,7 @@ import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.notification.domain.Notifications;
 import com.fitset.core.notification.dto.NotificationListResponse;
 import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
 import com.fitset.core.notification.event.NotificationCreatedEvent;
@@ -12,6 +13,7 @@ import com.fitset.core.notification.repository.NotificationRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedSummary;
+import com.fitset.core.social.domain.Feeds;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
@@ -23,7 +25,6 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -49,9 +50,10 @@ public class NotificationService {
     public NotificationListResponse getNotifications(UUID loginUserId, PageQuery pageQuery) {
         Slice<Notification> notifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
                 loginUserId, pageQuery.toPageRequest());
-        List<FeedSummary> feedSummaries = readFeedSummaries(feedIdsOf(notifications));
-        List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(actorIdsOf(notifications));
-        List<FeedComment> comments = feedCommentRepository.findAllByIdIn(commentIdsOf(notifications));
+        Notifications listed = new Notifications(notifications.getContent());
+        List<FeedSummary> feedSummaries = readFeedSummaries(listed.feedIds());
+        List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(listed.actorIds());
+        List<FeedComment> comments = feedCommentRepository.findAllByIdIn(listed.commentIds());
 
         return NotificationListResponse.of(notifications, actors, feedSummaries, comments);
     }
@@ -136,38 +138,11 @@ public class NotificationService {
         }
 
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
+        List<Workout> workouts = workoutRepository.findAllByIdIn(new Feeds(feeds).workoutIds());
         Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles);
-    }
-
-    private static List<UUID> feedIdsOf(Slice<Notification> notifications) {
-        return notifications.getContent().stream()
-                .map(Notification::getFeedId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-    }
-
-    private static List<UUID> actorIdsOf(Slice<Notification> notifications) {
-        return notifications.getContent().stream()
-                .map(Notification::getActorId)
-                .distinct()
-                .toList();
-    }
-
-    private static List<UUID> commentIdsOf(Slice<Notification> notifications) {
-        return notifications.getContent().stream()
-                .map(Notification::getCommentId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-    }
-
-    private static List<UUID> workoutIdsOf(List<Feed> feeds) {
-        return feeds.stream().map(Feed::getWorkoutId).toList();
     }
 }

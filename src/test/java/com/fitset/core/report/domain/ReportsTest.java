@@ -61,4 +61,24 @@ class ReportsTest {
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
         }
     }
+
+    @Nested
+    @DisplayName("신고자와 처리자를 답할 때")
+    class ReporterAndHandlerIds {
+
+        @Test
+        @DisplayName("처리되지 않은 신고는 처리자에서 빼고 겹치지 않게 돌려준다")
+        void distinctHandlersWithoutUnhandled() {
+            Report received = reportOnSameTarget();
+            Report first = reportOnSameTarget();
+            Report second = reportOnSameTarget();
+            first.handle(ReportStatus.DISMISSED, adminId, null, Instant.now());
+            second.handle(ReportStatus.DISMISSED, adminId, null, Instant.now());
+            Reports reports = new Reports(List.of(received, first, second));
+
+            assertThat(reports.handlerIds()).containsExactly(adminId);
+            assertThat(reports.reporterIds())
+                    .containsExactly(received.getReporterId(), first.getReporterId(), second.getReporterId());
+        }
+    }
 }
