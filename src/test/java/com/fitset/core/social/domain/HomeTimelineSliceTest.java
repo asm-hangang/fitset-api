@@ -33,8 +33,8 @@ class HomeTimelineSliceTest {
         @Test
         @DisplayName("나와 팔로잉의 카드뿐이면 섞이지 않았다")
         void falseWhenAllAuthorsOnTimeline() {
-            List<FeedCard> cards =
-                    List.of(cardOf(owner, FeedVisibility.PUBLIC), cardOf(followee, FeedVisibility.PUBLIC));
+            FeedCards cards = new FeedCards(
+                    List.of(cardOf(owner, FeedVisibility.PUBLIC), cardOf(followee, FeedVisibility.PUBLIC)));
 
             assertThat(timeline.hasStaleAuthorIn(cards)).isFalse();
         }
@@ -42,8 +42,8 @@ class HomeTimelineSliceTest {
         @Test
         @DisplayName("팔로우를 끊은 작성자의 카드가 있으면 섞였다")
         void trueWhenUnfollowedAuthorIncluded() {
-            List<FeedCard> cards =
-                    List.of(cardOf(followee, FeedVisibility.PUBLIC), cardOf(unfollowed, FeedVisibility.PUBLIC));
+            FeedCards cards = new FeedCards(
+                    List.of(cardOf(followee, FeedVisibility.PUBLIC), cardOf(unfollowed, FeedVisibility.PUBLIC)));
 
             assertThat(timeline.hasStaleAuthorIn(cards)).isTrue();
         }
@@ -58,13 +58,44 @@ class HomeTimelineSliceTest {
         void excludesUnfollowedAndPrivateKeepingOrder() {
             FeedCard followeePublic = cardOf(followee, FeedVisibility.PUBLIC);
             FeedCard ownPrivate = cardOf(owner, FeedVisibility.PRIVATE);
-            List<FeedCard> cards = List.of(
+            FeedCards cards = new FeedCards(List.of(
                     followeePublic,
                     cardOf(unfollowed, FeedVisibility.PUBLIC),
                     cardOf(followee, FeedVisibility.PRIVATE),
-                    ownPrivate);
+                    ownPrivate));
 
-            assertThat(timeline.cardsVisibleTo(owner, cards)).containsExactly(followeePublic, ownPrivate);
+            assertThat(timeline.cardsVisibleTo(owner, cards).values()).containsExactly(followeePublic, ownPrivate);
+        }
+    }
+
+    @Nested
+    @DisplayName("타임라인 조각을 만들 때")
+    class OfExisting {
+
+        @Test
+        @DisplayName("지워진 피드를 빼고 순서를 지킨다")
+        void excludesDeletedFeedsKeepingOrder() {
+            UUID first = UUID.randomUUID();
+            UUID deleted = UUID.randomUUID();
+            UUID last = UUID.randomUUID();
+
+            HomeTimelineSlice slice = HomeTimelineSlice.ofExisting(
+                    List.of(first, deleted, last), List.of(last, first), List.of(owner, followee), true);
+
+            assertThat(slice.feedIds()).containsExactly(first, last);
+            assertThat(slice.authorIds()).containsExactlyInAnyOrder(owner, followee);
+            assertThat(slice.hasNext()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("타임라인에 오를 작성자를 정할 때")
+    class AuthorIdsOf {
+
+        @Test
+        @DisplayName("나와 내가 팔로우하는 사람들이다")
+        void ownerAndFollowees() {
+            assertThat(HomeTimelineSlice.authorIdsOf(owner, List.of(followee))).containsExactly(owner, followee);
         }
     }
 }
