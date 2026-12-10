@@ -89,6 +89,14 @@ public class FollowService {
         }
     }
 
+    @Transactional
+    public void deleteAllOf(UUID userId) {
+        userProfileRepository.subtractFollowerCountOfFolloweesOf(userId);
+
+        followRepository.deleteAllInvolvingUser(userId);
+        blockRepository.deleteAllInvolvingUser(userId);
+    }
+
     @Transactional(readOnly = true)
     public List<UUID> findFolloweeIdsByFollowerId(UUID followerId) {
         return followRepository.findFolloweeIdsByFollowerId(followerId);

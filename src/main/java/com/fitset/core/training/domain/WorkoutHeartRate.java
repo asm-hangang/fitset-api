@@ -5,6 +5,9 @@ import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.List;
 import java.util.UUID;
@@ -23,8 +26,9 @@ public class WorkoutHeartRate extends BaseEntity {
     private static final int BAR_COUNT = 40;
     private static final int ZONE_COUNT = 5;
 
-    @Column(name = "workout_id", nullable = false, unique = true)
-    private UUID workoutId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "workout_id", nullable = false, unique = true)
+    private Workout workout;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -48,7 +52,7 @@ public class WorkoutHeartRate extends BaseEntity {
         verifyBpm(averageBpm, maxBpm);
         verifyBarCount(bars);
         verifyZoneSeconds(zoneSeconds);
-        this.workoutId = workout.getId();
+        this.workout = workout;
         this.userId = workout.getUserId();
         this.averageBpm = averageBpm;
         this.maxBpm = maxBpm;

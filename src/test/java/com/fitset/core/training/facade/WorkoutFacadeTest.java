@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.core.exercise.domain.Exercise;
@@ -141,7 +139,7 @@ class WorkoutFacadeTest {
                     workout.getExercises().getFirst().getSets().getFirst();
             given(workoutService.getPersonalRecordIds(owner, Set.of(exerciseId)))
                     .willReturn(List.of(firstSet.getId()));
-            given(workoutService.findHeartRate(workoutId)).willReturn(WorkoutFixture.heartRate(workout));
+            WorkoutFixture.heartRate(workout);
 
             WorkoutDetailResponse response = workoutFacade.getWorkout(owner, workoutId);
 
@@ -153,7 +151,7 @@ class WorkoutFacadeTest {
         }
 
         @Test
-        @DisplayName("무게와 심박을 숨긴 피드는 남에게 무게·1RM 을 가리고 심박은 조회하지 않는다")
+        @DisplayName("무게와 심박을 숨긴 피드는 남에게 무게·1RM 을 가리고 심박을 돌려주지 않는다")
         void hidesWeightAndHeartRateForStranger() {
             workoutExists();
             feedExists(stranger, FeedVisibility.PUBLIC, true, true);
@@ -165,7 +163,6 @@ class WorkoutFacadeTest {
                 assertThat(set.oneRepMax()).isNull();
             });
             assertThat(response.heartRate()).isNull();
-            verify(workoutService, never()).findHeartRate(any());
         }
 
         @Test
@@ -173,7 +170,7 @@ class WorkoutFacadeTest {
         void hidesMaxHeartRateFromStranger() {
             workoutExists();
             feedExists(stranger, FeedVisibility.PUBLIC, false, false);
-            given(workoutService.findHeartRate(workoutId)).willReturn(WorkoutFixture.heartRate(workout));
+            WorkoutFixture.heartRate(workout);
 
             WorkoutDetailResponse response = workoutFacade.getWorkout(stranger, workoutId);
 
@@ -205,7 +202,7 @@ class WorkoutFacadeTest {
         }
 
         @Test
-        @DisplayName("무게와 심박을 숨긴 피드는 남에게 가리고 심박은 조회하지 않는다")
+        @DisplayName("무게와 심박을 숨긴 피드는 남에게 가리고 심박을 돌려주지 않는다")
         void hidesWeightAndHeartRateForStranger() {
             Feed feed = new Feed(workout, null, new FeedSharing(FeedVisibility.PUBLIC, true, true));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
@@ -220,7 +217,6 @@ class WorkoutFacadeTest {
                 assertThat(set.oneRepMax()).isNull();
             });
             assertThat(response.heartRate()).isNull();
-            verify(workoutService, never()).findHeartRate(any());
         }
     }
 }

@@ -10,7 +10,6 @@ import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExercise;
-import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.domain.WorkoutShare;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -19,7 +18,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -72,18 +70,12 @@ public record CreateWorkoutRequest(
                             set.duration(),
                             set.rest() == null ? 0 : set.rest()));
         }
+        if (heartRate != null) {
+            workout.recordHeartRate(
+                    heartRate.averageBpm(), heartRate.maxBpm(), toBars(heartRate.bars()), heartRate.zoneSeconds());
+        }
 
         return workout;
-    }
-
-    public Optional<WorkoutHeartRate> toHeartRate(Workout workout) {
-        return Optional.ofNullable(heartRate)
-                .map(heartRate -> new WorkoutHeartRate(
-                        workout,
-                        heartRate.averageBpm(),
-                        heartRate.maxBpm(),
-                        toBars(heartRate.bars()),
-                        heartRate.zoneSeconds()));
     }
 
     public WorkoutShare toShare() {

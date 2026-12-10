@@ -1257,7 +1257,7 @@ class WorkoutAcceptanceTest extends AcceptanceTestSupport {
         em.flush();
         em.clear();
         assertThat(em.find(Workout.class, workoutId).getDeletedAt()).isNotNull();
-        assertThat(em.createQuery("select count(h) from WorkoutHeartRate h where h.workoutId = :workoutId", Long.class)
+        assertThat(em.createQuery("select count(h) from WorkoutHeartRate h where h.workout.id = :workoutId", Long.class)
                         .setParameter("workoutId", workoutId)
                         .getSingleResult())
                 .isZero();

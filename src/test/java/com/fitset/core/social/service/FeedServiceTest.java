@@ -10,10 +10,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.social.domain.Feed;
+import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedCreatedEvent;
 import com.fitset.core.social.event.FeedDeletingEvent;
+import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
@@ -310,6 +312,84 @@ class FeedServiceTest {
             feedService.deleteFeed(workout.getId());
 
             verify(feedRepository, never()).delete(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("신고가 해결돼 피드를 지울 때")
+    class DeleteReportedFeed {
+
+        private final UUID feedId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("피드가 있으면 딸린 댓글·좋아요와 함께 지운다")
+        void removesFeedWithDependents() {
+            Feed feed = FeedFixture.benchFeed(workout);
+            given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
+
+            feedService.deleteReportedFeed(feedId);
+
+            InOrder order = inOrder(eventPublisher, feedCommentRepository, feedRepository);
+            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
+            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
+            order.verify(feedRepository).delete(feed);
+            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+        }
+
+        @Test
+        @DisplayName("피드가 이미 없으면 아무것도 지우지 않는다")
+        void skipsWhenFeedAlreadyGone() {
+            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
+
+            feedService.deleteReportedFeed(feedId);
+
+            verify(feedRepository, never()).delete(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("탈퇴 이벤트를 받을 때")
+    class DeleteAllOf {
+
+        private final UUID userId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("댓글 좋아요·댓글·좋아요를 지운 뒤 피드를 지운다")
+        void deletesReactionsBeforeFeeds() {
+            feedService.deleteAllOf(userId);
+
+            InOrder order =
+                    inOrder(feedCommentLikeRepository, feedCommentRepository, feedLikeRepository, feedRepository);
+            order.verify(feedCommentLikeRepository).deleteAllInvolvingUser(userId);
+            order.verify(feedCommentRepository).deleteAllInvolvingUser(userId);
+            order.verify(feedLikeRepository).deleteAllInvolvingUser(userId);
+            order.verify(feedRepository).deleteAllByUserId(userId);
+        }
+
+        @Test
+        @DisplayName("지운 피드의 카드 캐시를 무효화하는 이벤트를 발행한다")
+        void publishesFeedChanged() {
+            List<UUID> feedIds = List.of(UUID.randomUUID());
+            given(feedRepository.findIdsByUserId(userId)).willReturn(feedIds);
+
+            feedService.deleteAllOf(userId);
+
+            verify(eventPublisher).publishEvent(new FeedChangedEvent(feedIds));
+        }
+
+        @Test
+        @DisplayName("남의 피드에 남긴 좋아요·댓글만큼 그 피드의 반응 수를 줄이는 이벤트를 발행한다")
+        void publishesReactionDecrements() {
+            UUID likedFeed = UUID.randomUUID();
+            UUID commentedFeed = UUID.randomUUID();
+            given(feedLikeRepository.findFeedIdsLikedBy(userId)).willReturn(List.of(likedFeed));
+            given(feedCommentRepository.countAllByUserIdGroupByFeedId(userId))
+                    .willReturn(List.of(new FeedCount(commentedFeed, 3)));
+
+            feedService.deleteAllOf(userId);
+
+            verify(eventPublisher).publishEvent(FeedReactionChangedEvent.unliked(likedFeed));
+            verify(eventPublisher).publishEvent(FeedReactionChangedEvent.commentsRemoved(commentedFeed, 3));
         }
     }
 }

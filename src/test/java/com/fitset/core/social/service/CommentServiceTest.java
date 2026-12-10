@@ -494,4 +494,37 @@ class CommentServiceTest {
             verify(feedCommentLikeRepository).deleteByCommentIdAndUserId(commentId, liker);
         }
     }
+
+    @Nested
+    @DisplayName("신고가 해결돼 댓글을 지울 때")
+    class DeleteReportedComment {
+
+        private final UUID commentId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("댓글이 있으면 댓글 좋아요를 지우고 삭제 예고 이벤트를 발행한 뒤 댓글을 지운다")
+        void removesCommentWithLikes() {
+            FeedComment comment = new FeedComment(feedId, UUID.randomUUID(), FeedFixture.COMMENT_CONTENT);
+            ReflectionTestUtils.setField(comment, "id", commentId);
+            given(feedCommentRepository.findById(commentId)).willReturn(Optional.of(comment));
+
+            commentService.deleteReportedComment(commentId);
+
+            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
+            order.verify(feedCommentLikeRepository).deleteAllByCommentId(commentId);
+            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(commentId));
+            order.verify(feedCommentRepository).delete(comment);
+            order.verify(eventPublisher).publishEvent(FeedReactionChangedEvent.commentsRemoved(feedId, 1));
+        }
+
+        @Test
+        @DisplayName("댓글이 이미 없으면 아무것도 지우지 않는다")
+        void skipsWhenCommentAlreadyGone() {
+            given(feedCommentRepository.findById(commentId)).willReturn(Optional.empty());
+
+            commentService.deleteReportedComment(commentId);
+
+            verify(feedCommentRepository, never()).delete(any());
+        }
+    }
 }

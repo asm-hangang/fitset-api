@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -39,7 +40,9 @@ public final class WorkoutFixture {
         List<HeartRateBar> bars = new ArrayList<>(Collections.nCopies(40, new HeartRateBar(120, 150)));
         bars.set(39, null);
 
-        return new WorkoutHeartRate(workout, AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+        workout.recordHeartRate(AVERAGE_BPM, MAX_BPM, bars, ZONE_SECONDS);
+
+        return Objects.requireNonNull(workout.heartRate());
     }
 
     public static CreateWorkoutRequest benchWorkoutRequest(UUID routineId, UUID exerciseId) {
