@@ -97,17 +97,11 @@ public class FeedFacade {
 
     private List<FeedCard> readTimelineCards(UUID loginUserId, HomeTimelineSlice timeline) {
         List<FeedCard> timelineCards = readFeedCards(timeline.feedIds());
-        if (hasStaleAuthor(timelineCards, timeline.authorIds())) {
+        if (timeline.hasStaleAuthorIn(timelineCards)) {
             feedTimelineService.resetFollowerTimeline(loginUserId);
         }
 
-        return timelineCards.stream()
-                .filter(card -> card.isOnTimelineOf(loginUserId, timeline.authorIds()))
-                .toList();
-    }
-
-    private static boolean hasStaleAuthor(List<FeedCard> cards, Set<UUID> authorIds) {
-        return cards.stream().anyMatch(card -> !authorIds.contains(card.userId()));
+        return timeline.cardsVisibleTo(loginUserId, timelineCards);
     }
 
     private List<FeedCard> readFeedCards(List<UUID> feedIds) {

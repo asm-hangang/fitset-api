@@ -67,7 +67,7 @@ public class AdminReportService {
         sameTargetReports.forEach(
                 sameTargetReport -> sameTargetReport.handle(request.status(), loginAdminId, request.memo(), now));
 
-        if (request.status() == ReportStatus.RESOLVED) {
+        if (request.status().removesTarget()) {
             deleteTargetOf(report);
         }
     }
