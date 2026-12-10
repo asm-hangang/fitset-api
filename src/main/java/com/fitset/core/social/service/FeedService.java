@@ -3,6 +3,7 @@ package com.fitset.core.social.service;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedFanOutOutbox;
 import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedCreatedEvent;
 import com.fitset.core.social.event.FeedDeletingEvent;
@@ -55,16 +56,14 @@ public class FeedService {
     }
 
     @Transactional(readOnly = true)
-    public @Nullable Feed getVisibleFeedForWorkout(Workout workout, UUID loginUserId) {
+    public SharedWorkout getSharedWorkout(Workout workout, UUID loginUserId) {
         Feed feed = feedRepository.findByWorkoutId(workout.getId()).orElse(null);
-        if (feed == null) {
-            workout.verifyOwner(loginUserId);
-            return null;
-        }
-
         boolean blocked = blockRepository.existsBetween(loginUserId, workout.getUserId());
-        feed.verifyVisibleTo(loginUserId, blocked);
-        return feed;
+
+        SharedWorkout sharedWorkout = new SharedWorkout(workout, feed);
+        sharedWorkout.verifyVisibleTo(loginUserId, blocked);
+
+        return sharedWorkout;
     }
 
     @Transactional(readOnly = true)

@@ -9,6 +9,7 @@ import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.dto.WorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
 import com.fitset.core.social.service.CommentService;
@@ -63,7 +64,7 @@ public class WorkoutFacade {
 
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutService.getWorkoutById(workoutId);
-        Feed feed = feedService.getVisibleFeedForWorkout(workout, loginUserId);
+        SharedWorkout sharedWorkout = feedService.getSharedWorkout(workout, loginUserId);
         List<Exercise> exercises = exerciseService.getExercisesByIds(workout.exerciseIds());
         List<UUID> personalRecordIds = workoutService.getPersonalRecordIds(workout.getUserId(), workout.exerciseIds());
         BigDecimal bodyWeight = bodyWeightService.findWeightAt(workout.getUserId(), workout.getStartedAt());
@@ -73,15 +74,15 @@ public class WorkoutFacade {
                 exercises,
                 personalRecordIds,
                 bodyWeight,
-                heartRateOf(workout, feed, loginUserId),
-                feed == null ? null : feedOf(feed, workout, loginUserId),
-                feed != null && feed.isWeightHiddenFrom(loginUserId),
+                heartRateOf(sharedWorkout, loginUserId),
+                feedOf(sharedWorkout.feed(), workout, loginUserId),
+                sharedWorkout.isWeightHiddenFrom(loginUserId),
                 loginUserId);
     }
 
     public WorkoutDetailV2Response getWorkoutV2(UUID loginUserId, UUID workoutId) {
         Workout workout = workoutService.getWorkoutById(workoutId);
-        Feed feed = feedService.getVisibleFeedForWorkout(workout, loginUserId);
+        SharedWorkout sharedWorkout = feedService.getSharedWorkout(workout, loginUserId);
         List<Exercise> exercises = exerciseService.getExercisesByIds(workout.exerciseIds());
         List<UUID> personalRecordIds = workoutService.getPersonalRecordIds(workout.getUserId(), workout.exerciseIds());
         BigDecimal bodyWeight = bodyWeightService.findWeightAt(workout.getUserId(), workout.getStartedAt());
@@ -91,9 +92,9 @@ public class WorkoutFacade {
                 exercises,
                 personalRecordIds,
                 bodyWeight,
-                heartRateOf(workout, feed, loginUserId),
-                feed == null ? null : feed.getId(),
-                feed != null && feed.isWeightHiddenFrom(loginUserId),
+                heartRateOf(sharedWorkout, loginUserId),
+                sharedWorkout.feedId(),
+                sharedWorkout.isWeightHiddenFrom(loginUserId),
                 loginUserId);
     }
 
@@ -112,14 +113,19 @@ public class WorkoutFacade {
         workoutService.deleteWorkout(loginUserId, workoutId);
     }
 
-    private @Nullable WorkoutHeartRate heartRateOf(Workout workout, @Nullable Feed feed, UUID loginUserId) {
-        if (feed != null && feed.isHeartRateHiddenFrom(loginUserId)) {
+    private @Nullable WorkoutHeartRate heartRateOf(SharedWorkout sharedWorkout, UUID loginUserId) {
+        if (sharedWorkout.isHeartRateHiddenFrom(loginUserId)) {
             return null;
         }
-        return workoutService.findHeartRate(workout.getId());
+        return workoutService.findHeartRate(sharedWorkout.workout().getId());
     }
 
-    private WorkoutDetailResponse.FeedResponse feedOf(Feed feed, Workout workout, UUID loginUserId) {
+    private WorkoutDetailResponse.@Nullable FeedResponse feedOf(
+            @Nullable Feed feed, Workout workout, UUID loginUserId) {
+        if (feed == null) {
+            return null;
+        }
+
         List<FeedComment> comments = commentService.getVisibleComments(feed.getId(), loginUserId);
         Set<UUID> participantIds = Stream.concat(
                         Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))

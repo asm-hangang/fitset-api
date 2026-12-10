@@ -2,7 +2,6 @@ package com.fitset.core.social.service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
-import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.dto.SocialProfileResponse;
 import com.fitset.core.social.dto.UserListResponse;
 import com.fitset.core.social.event.FeedChangedEvent;
@@ -107,11 +106,9 @@ public class MemberService {
 
     private List<FeedReactionChangedEvent> withdrawnReactionEventsOf(UUID userId) {
         return Stream.concat(
-                        feedLikeRepository.findFeedIdsLikedBy(userId).stream()
-                                .map(feedId -> new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1)),
+                        feedLikeRepository.findFeedIdsLikedBy(userId).stream().map(FeedReactionChangedEvent::unliked),
                         feedCommentRepository.countAllByUserIdGroupByFeedId(userId).stream()
-                                .map(count -> new FeedReactionChangedEvent(
-                                        count.feedId(), FeedReaction.COMMENT, -count.count())))
+                                .map(count -> FeedReactionChangedEvent.commentsRemoved(count.feedId(), count.count())))
                 .toList();
     }
 }

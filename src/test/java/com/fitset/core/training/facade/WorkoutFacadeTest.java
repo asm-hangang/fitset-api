@@ -15,6 +15,7 @@ import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedReactionCounts;
 import com.fitset.core.social.domain.FeedSharing;
 import com.fitset.core.social.domain.FeedVisibility;
+import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.dto.WorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
 import com.fitset.core.social.service.CommentService;
@@ -99,7 +100,7 @@ class WorkoutFacadeTest {
         private Feed feedExists(UUID viewer, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
             Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
-            given(feedService.getVisibleFeedForWorkout(workout, viewer)).willReturn(feed);
+            given(feedService.getSharedWorkout(workout, viewer)).willReturn(new SharedWorkout(workout, feed));
             lenient()
                     .when(feedReactionCountService.readAll(List.of(feed.getId())))
                     .thenReturn(FeedReactionCounts.of(List.of(), List.of()));
@@ -114,7 +115,7 @@ class WorkoutFacadeTest {
         @DisplayName("피드가 없는 자기 기록이면 종목 이름이 붙은 기록을 숨김 없이 피드 없이 돌려준다")
         void returnsNothingHiddenWithoutFeedToOwner() {
             workoutExists();
-            given(feedService.getVisibleFeedForWorkout(workout, owner)).willReturn(null);
+            given(feedService.getSharedWorkout(workout, owner)).willReturn(new SharedWorkout(workout, null));
 
             WorkoutDetailResponse response = workoutFacade.getWorkout(owner, workoutId);
 
@@ -133,7 +134,7 @@ class WorkoutFacadeTest {
         @DisplayName("체중 기록과 최고 기록 세트와 심박을 함께 계산해 붙인다")
         void attachesCaloriesPersonalRecordAndHeartRate() {
             workoutExists();
-            given(feedService.getVisibleFeedForWorkout(workout, owner)).willReturn(null);
+            given(feedService.getSharedWorkout(workout, owner)).willReturn(new SharedWorkout(workout, null));
             given(bodyWeightService.findWeightAt(owner, WorkoutFixture.STARTED_AT))
                     .willReturn(new BigDecimal("70"));
             WorkoutExerciseSet firstSet =
@@ -194,7 +195,7 @@ class WorkoutFacadeTest {
             Feed feed = new Feed(workout, null, new FeedSharing(FeedVisibility.PUBLIC, false, false));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(workoutService.getWorkoutById(workoutId)).willReturn(workout);
-            given(feedService.getVisibleFeedForWorkout(workout, stranger)).willReturn(feed);
+            given(feedService.getSharedWorkout(workout, stranger)).willReturn(new SharedWorkout(workout, feed));
             given(exerciseService.getExercisesByIds(Set.of(exerciseId))).willReturn(List.of(bench));
 
             WorkoutDetailV2Response response = workoutFacade.getWorkoutV2(stranger, workoutId);
@@ -209,7 +210,7 @@ class WorkoutFacadeTest {
             Feed feed = new Feed(workout, null, new FeedSharing(FeedVisibility.PUBLIC, true, true));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(workoutService.getWorkoutById(workoutId)).willReturn(workout);
-            given(feedService.getVisibleFeedForWorkout(workout, stranger)).willReturn(feed);
+            given(feedService.getSharedWorkout(workout, stranger)).willReturn(new SharedWorkout(workout, feed));
             given(exerciseService.getExercisesByIds(Set.of(exerciseId))).willReturn(List.of(bench));
 
             WorkoutDetailV2Response response = workoutFacade.getWorkoutV2(stranger, workoutId);

@@ -10,7 +10,6 @@ import com.fitset.core.report.domain.Reports;
 import com.fitset.core.report.repository.ReportRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.event.CommentDeletingEvent;
 import com.fitset.core.social.event.FeedChangedEvent;
 import com.fitset.core.social.event.FeedDeletingEvent;
@@ -97,7 +96,7 @@ public class AdminReportService {
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
+        eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
     }
 
     private static List<UUID> reporterIdsOf(Slice<Report> reports) {

@@ -1,7 +1,5 @@
 package com.fitset.admin.metrics.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.admin.metrics.domain.DailyCounts;
 import com.fitset.admin.metrics.domain.DailyWorkout;
 import com.fitset.admin.metrics.domain.ExerciseStats;
@@ -32,6 +30,7 @@ import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.Workouts;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
@@ -115,7 +114,7 @@ public class AdminMetricsService {
         List<Feed> topFeeds = feedRepository.findAllByIdIn(topFeedIds);
         FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(topFeedIds));
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(topFeeds));
-        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
+        Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(topFeeds));
@@ -225,12 +224,6 @@ public class AdminMetricsService {
 
     private static List<UUID> workoutIdsOf(List<Feed> feeds) {
         return feeds.stream().map(Feed::getWorkoutId).toList();
-    }
-
-    private static Set<UUID> exerciseIdsOf(List<Workout> workouts) {
-        return workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
     }
 
     private static List<UUID> authorIdsOf(List<Feed> feeds) {
