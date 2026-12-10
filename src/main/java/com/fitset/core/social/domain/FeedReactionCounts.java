@@ -19,6 +19,16 @@ public record FeedReactionCounts(Map<UUID, FeedReactionCount> countByFeedId) {
                 .collect(toMap(FeedReactionCount::feedId, identity())));
     }
 
+    public List<UUID> missingFeedIdsAmong(List<UUID> feedIds) {
+        return feedIds.stream()
+                .filter(feedId -> !countByFeedId.containsKey(feedId))
+                .toList();
+    }
+
+    public FeedReactionCounts mergedWith(List<FeedReactionCount> others) {
+        return of(List.copyOf(countByFeedId.values()), others);
+    }
+
     public long likeCountOf(UUID feedId) {
         FeedReactionCount count = countByFeedId.get(feedId);
         return count == null ? 0 : Math.max(count.likeCount(), 0);

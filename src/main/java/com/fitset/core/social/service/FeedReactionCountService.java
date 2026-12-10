@@ -1,7 +1,5 @@
 package com.fitset.core.social.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
@@ -15,7 +13,6 @@ import com.fitset.global.exception.FitsetServerErrorException;
 import com.fitset.global.exception.code.ServerErrorCode;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -40,19 +37,16 @@ public class FeedReactionCountService {
     private final TransactionTemplate transactionTemplate;
 
     public FeedReactionCounts readAll(List<UUID> feedIds) {
-        List<FeedReactionCount> cachedCounts = feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds);
-        Set<UUID> cachedFeedIds =
-                cachedCounts.stream().map(FeedReactionCount::feedId).collect(toUnmodifiableSet());
-        List<UUID> missingFeedIds = feedIds.stream()
-                .filter(feedId -> !cachedFeedIds.contains(feedId))
-                .toList();
+        FeedReactionCounts cachedCounts =
+                FeedReactionCounts.of(feedReactionCountRedisRepository.findAllByFeedIdIn(feedIds), List.of());
+        List<UUID> missingFeedIds = cachedCounts.missingFeedIdsAmong(feedIds);
         if (missingFeedIds.isEmpty()) {
-            return FeedReactionCounts.of(cachedCounts, List.of());
+            return cachedCounts;
         }
         List<FeedReactionCount> persistedCounts = feedRepository.findReactionCountsByIdIn(missingFeedIds);
         feedReactionCountRedisRepository.saveAllIfAbsent(persistedCounts);
 
-        return FeedReactionCounts.of(cachedCounts, persistedCounts);
+        return cachedCounts.mergedWith(persistedCounts);
     }
 
     public void addDelta(UUID feedId, FeedReaction reaction, long delta) {

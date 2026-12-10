@@ -15,7 +15,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -46,15 +45,12 @@ public class FeedTimelineService {
         TimelineSource source = prepareTimeline(loginUserId, pageQuery);
 
         List<UUID> followeeIds = followRepository.findFolloweeIdsByFollowerId(loginUserId);
-        List<UUID> authorIds =
-                Stream.concat(Stream.of(loginUserId), followeeIds.stream()).toList();
+        List<UUID> authorIds = HomeTimelineSlice.authorIdsOf(loginUserId, followeeIds);
         Slice<UUID> feedIds = feedIdPageOf(loginUserId, authorIds, pageQuery, source);
 
-        Set<UUID> existingIds = Set.copyOf(feedRepository.findIdsByIdIn(feedIds.getContent()));
-        List<UUID> existingFeedIds =
-                feedIds.getContent().stream().filter(existingIds::contains).toList();
+        List<UUID> existingFeedIds = feedRepository.findIdsByIdIn(feedIds.getContent());
 
-        return new HomeTimelineSlice(existingFeedIds, Set.copyOf(authorIds), feedIds.hasNext());
+        return HomeTimelineSlice.ofExisting(feedIds.getContent(), existingFeedIds, authorIds, feedIds.hasNext());
     }
 
     public void relayFanOut(UUID feedId) {
