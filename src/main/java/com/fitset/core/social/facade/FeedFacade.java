@@ -1,7 +1,5 @@
 package com.fitset.core.social.facade;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.service.ExerciseService;
@@ -20,6 +18,7 @@ import com.fitset.core.social.service.FeedReactionCountService;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.core.social.service.FeedTimelineService;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.Workouts;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.service.ProfileService;
@@ -119,7 +118,7 @@ public class FeedFacade {
     private FeedCards buildFeedCards(List<UUID> feedIds) {
         List<Feed> feeds = feedService.getFeedsByIds(feedIds);
         List<Workout> workouts = workoutService.getWorkoutsByIds(workoutIdsOf(feeds));
-        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
+        Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
         ExerciseMuscles exerciseMuscles = exerciseService.getExerciseMusclesByExerciseIds(exerciseIds);
         List<MuscleCategory> muscles = exerciseService.getMusclesByExerciseIds(exerciseIds);
 
@@ -140,11 +139,5 @@ public class FeedFacade {
 
     private static List<UUID> workoutIdsOf(List<Feed> feeds) {
         return feeds.stream().map(Feed::getWorkoutId).toList();
-    }
-
-    private static Set<UUID> exerciseIdsOf(List<Workout> workouts) {
-        return workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
     }
 }

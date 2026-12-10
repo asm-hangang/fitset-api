@@ -1,7 +1,5 @@
 package com.fitset.core.notification.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.ExerciseRepository;
@@ -18,6 +16,7 @@ import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.Workouts;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
@@ -138,7 +137,7 @@ public class NotificationService {
 
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
-        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
+        Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
@@ -170,11 +169,5 @@ public class NotificationService {
 
     private static List<UUID> workoutIdsOf(List<Feed> feeds) {
         return feeds.stream().map(Feed::getWorkoutId).toList();
-    }
-
-    private static Set<UUID> exerciseIdsOf(List<Workout> workouts) {
-        return workouts.stream()
-                .flatMap(workout -> workout.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
     }
 }

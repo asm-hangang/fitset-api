@@ -166,7 +166,7 @@ class FeedServiceTest {
         void forbiddenWhenStrangerViewsWithoutFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> feedService.getVisibleFeedForWorkout(workout, viewer))
+            assertThatThrownBy(() -> feedService.getSharedWorkout(workout, viewer))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
@@ -177,7 +177,7 @@ class FeedServiceTest {
         void returnsNullWhenOwnerViewsWithoutFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            assertThat(feedService.getVisibleFeedForWorkout(workout, author)).isNull();
+            assertThat(feedService.getSharedWorkout(workout, author).feed()).isNull();
         }
 
         @Test
@@ -186,7 +186,7 @@ class FeedServiceTest {
             Feed feed = FeedFixture.feedOf(workout, FeedVisibility.PRIVATE, false);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            assertThatThrownBy(() -> feedService.getVisibleFeedForWorkout(workout, viewer))
+            assertThatThrownBy(() -> feedService.getSharedWorkout(workout, viewer))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
@@ -199,7 +199,7 @@ class FeedServiceTest {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
             given(blockRepository.existsBetween(viewer, author)).willReturn(true);
 
-            assertThatThrownBy(() -> feedService.getVisibleFeedForWorkout(workout, viewer))
+            assertThatThrownBy(() -> feedService.getSharedWorkout(workout, viewer))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);

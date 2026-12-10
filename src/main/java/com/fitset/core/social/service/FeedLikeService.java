@@ -2,7 +2,6 @@ package com.fitset.core.social.service;
 
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedLike;
-import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.event.FeedLikedEvent;
 import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
@@ -51,7 +50,7 @@ public class FeedLikeService {
 
         feedLikeRepository.save(like);
         eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
-        eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
+        eventPublisher.publishEvent(FeedReactionChangedEvent.liked(feedId));
     }
 
     @Transactional
@@ -59,7 +58,7 @@ public class FeedLikeService {
         feedRepository.verifyExistsById(feedId);
 
         if (feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId) > 0) {
-            eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, -1));
+            eventPublisher.publishEvent(FeedReactionChangedEvent.unliked(feedId));
         }
     }
 }
