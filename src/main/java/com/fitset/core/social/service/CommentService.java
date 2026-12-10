@@ -1,11 +1,13 @@
 package com.fitset.core.social.service;
 
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCommentLike;
-import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
+import com.fitset.core.social.dto.CommentListResponse;
 import com.fitset.core.social.dto.CreateCommentRequest;
 import com.fitset.core.social.dto.CreateCommentResponse;
 import com.fitset.core.social.event.CommentCreatedEvent;
@@ -16,8 +18,10 @@ import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import java.util.Collection;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -33,26 +37,12 @@ public class CommentService {
     private final FeedCommentRepository feedCommentRepository;
     private final FeedCommentLikeRepository feedCommentLikeRepository;
     private final BlockRepository blockRepository;
+    private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
-
-    @Transactional(readOnly = true)
-    public FeedComment getById(UUID commentId) {
-        return feedCommentRepository.getById(commentId);
-    }
 
     @Transactional(readOnly = true)
     public @Nullable FeedComment findById(UUID commentId) {
         return feedCommentRepository.findById(commentId).orElse(null);
-    }
-
-    @Transactional(readOnly = true)
-    public List<FeedComment> getCommentsByIds(Collection<UUID> commentIds) {
-        return feedCommentRepository.findAllByIdIn(commentIds);
-    }
-
-    @Transactional(readOnly = true)
-    public FeedCounts countByFeedIds(Collection<UUID> feedIds) {
-        return feedCommentRepository.countAllByFeedIdIn(feedIds);
     }
 
     @Transactional(readOnly = true)
@@ -73,18 +63,25 @@ public class CommentService {
     }
 
     @Transactional(readOnly = true)
-    public List<FeedComment> getFeedComments(UUID loginUserId, UUID feedId) {
+    public CommentListResponse getComments(UUID loginUserId, UUID feedId) {
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
+        List<FeedComment> comments =
+                feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, unreachableUserIds);
+        List<UserProfile> commenters = userProfileRepository.findAllByUserIdIn(commenterIdsOf(comments));
+        CommentLikeCounts likeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);
+        List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId);
 
-        return feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, unreachableUserIds);
+        return CommentListResponse.of(comments, commenters, likeCounts, likedCommentIds);
     }
 
     @Transactional
     public CreateCommentResponse createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {
+        userProfileRepository.verifyMyProfileExists(loginUserId);
+
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
@@ -106,17 +103,9 @@ public class CommentService {
     }
 
     @Transactional
-    public void deleteCommentById(UUID commentId) {
-        removeComment(feedCommentRepository.getById(commentId));
-    }
-
-    @Transactional
-    public void deleteCommentIfPresent(UUID commentId) {
-        feedCommentRepository.findById(commentId).ifPresent(this::removeComment);
-    }
-
-    @Transactional
     public void likeComment(UUID loginUserId, UUID feedId, UUID commentId) {
+        userProfileRepository.verifyMyProfileExists(loginUserId);
+
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
@@ -142,5 +131,9 @@ public class CommentService {
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
         eventPublisher.publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
+    }
+
+    private static Set<UUID> commenterIdsOf(List<FeedComment> comments) {
+        return comments.stream().map(FeedComment::getUserId).collect(toUnmodifiableSet());
     }
 }

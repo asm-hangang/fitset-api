@@ -2,7 +2,7 @@ package com.fitset.core.social.controller;
 
 import com.fitset.core.social.dto.SocialProfileResponse;
 import com.fitset.core.social.dto.UserListResponse;
-import com.fitset.core.social.facade.MemberFacade;
+import com.fitset.core.social.service.MemberService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.constraints.NotBlank;
@@ -19,12 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MemberController {
 
-    private final MemberFacade memberFacade;
+    private final MemberService memberService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/{userId}/profile")
     public SocialProfileResponse getProfile(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
-        return memberFacade.getProfile(loginUserId, userId);
+        return memberService.getProfile(loginUserId, userId);
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -34,7 +34,7 @@ public class MemberController {
             @RequestParam @NotBlank String nickname,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return memberFacade.getUsers(loginUserId, nickname, PageQuery.of(page, limit));
+        return memberService.getUsers(loginUserId, nickname, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -43,6 +43,6 @@ public class MemberController {
             @LoginUser UUID loginUserId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return memberFacade.getRecommendedUsers(loginUserId, PageQuery.of(page, limit));
+        return memberService.getRecommendedUsers(loginUserId, PageQuery.of(page, limit));
     }
 }

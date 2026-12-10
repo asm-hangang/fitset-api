@@ -5,7 +5,7 @@ import com.fitset.core.training.dto.CreateRoutineResponse;
 import com.fitset.core.training.dto.RoutineDetailResponse;
 import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.core.training.dto.UpdateRoutineRequest;
-import com.fitset.core.training.facade.RoutineFacade;
+import com.fitset.core.training.service.RoutineService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class RoutineController {
 
-    private final RoutineFacade routineFacade;
+    private final RoutineService routineService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines")
@@ -39,13 +39,13 @@ public class RoutineController {
             @RequestParam @Nullable Instant updatedSince,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return routineFacade.getRoutines(loginUserId, updatedSince, PageQuery.of(page, limit));
+        return routineService.getRoutines(loginUserId, updatedSince, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/routines/{routineId}")
     public RoutineDetailResponse getRoutine(@LoginUser UUID loginUserId, @PathVariable UUID routineId) {
-        return routineFacade.getRoutine(loginUserId, routineId);
+        return routineService.getRoutine(loginUserId, routineId);
     }
 
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 1, delay = 0)
@@ -53,7 +53,7 @@ public class RoutineController {
     @PostMapping("/api/v1/routines")
     public CreateRoutineResponse createRoutine(
             @LoginUser UUID loginUserId, @Valid @RequestBody CreateRoutineRequest request) {
-        return routineFacade.createRoutine(loginUserId, request);
+        return routineService.createRoutine(loginUserId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -62,12 +62,12 @@ public class RoutineController {
             @LoginUser UUID loginUserId,
             @PathVariable UUID routineId,
             @Valid @RequestBody UpdateRoutineRequest request) {
-        routineFacade.updateRoutine(loginUserId, routineId, request);
+        routineService.updateRoutine(loginUserId, routineId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/routines/{routineId}")
     public void deleteRoutine(@LoginUser UUID loginUserId, @PathVariable UUID routineId) {
-        routineFacade.deleteRoutine(loginUserId, routineId);
+        routineService.deleteRoutine(loginUserId, routineId);
     }
 }

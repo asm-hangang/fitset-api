@@ -8,15 +8,19 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.app.domain.AppConfig;
+import com.fitset.core.app.repository.AppConfigRepository;
 import com.fitset.core.auth.domain.ConsentType;
 import com.fitset.core.auth.domain.UserConsent;
 import com.fitset.core.auth.domain.UserConsents;
+import com.fitset.core.auth.dto.ConsentResponse;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -35,12 +39,62 @@ class ConsentServiceTest {
     @Mock
     UserConsentRepository userConsentRepository;
 
+    @Mock
+    AppConfigRepository appConfigRepository;
+
     @InjectMocks
     ConsentService consentService;
+
+    @BeforeEach
+    void setUp() {
+        given(appConfigRepository.getCurrent()).willReturn(AppConfig.initial());
+    }
+
+    @Nested
+    @DisplayName("동의 현황을 조회할 때")
+    class GetConsents {
+
+        @Test
+        @DisplayName("기록이 없는 항목은 거짓이다")
+        void falseWhenNoRecord() {
+            given(userConsentRepository.findLatestByUserId(USER_ID))
+                    .willReturn(new UserConsents(
+                            List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION))));
+
+            ConsentResponse response = consentService.getConsents(USER_ID);
+
+            assertThat(response.terms()).isTrue();
+            assertThat(response.ageOver14()).isFalse();
+            assertThat(response.sensitiveHealth()).isFalse();
+            assertThat(response.analytics()).isFalse();
+        }
+
+        @Test
+        @DisplayName("현재 버전과 재동의 필요 여부를 그대로 담는다")
+        void containsCurrentVersionAndConsentRequired() {
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
+
+            ConsentResponse response = consentService.getConsents(USER_ID);
+
+            assertThat(response.version()).isEqualTo(ConsentFixture.VERSION);
+            assertThat(response.consentRequired()).isTrue();
+        }
+    }
 
     @Nested
     @DisplayName("동의를 갱신할 때")
     class UpdateConsents {
+
+        @Test
+        @DisplayName("버전이 현재와 다르면 CONSENT_VERSION_OUTDATED 예외가 발생하고 저장하지 않는다")
+        void consentVersionOutdatedWhenDifferent() {
+            assertThatThrownBy(() -> consentService.updateConsents(USER_ID, ConsentFixture.allAgreed("2026-01-01")))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.CONSENT_VERSION_OUTDATED);
+
+            verify(userConsentRepository, never()).saveAll(any());
+        }
 
         @Test
         @DisplayName("필수 항목을 거부하면 CONSENT_REQUIRED 예외가 발생한다")

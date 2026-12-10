@@ -24,7 +24,7 @@ class ConsentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("동의 상태 조회")
     void getConsents() throws Exception {
-        given(consentFacade.getConsents(LOGIN_USER_ID))
+        given(consentService.getConsents(LOGIN_USER_ID))
                 .willReturn(new ConsentResponse("2026-10-23", false, true, true, true, false));
 
         mockMvc.perform(get("/api/v1/users/me/consents").header(HttpHeaders.AUTHORIZATION, bearer()))

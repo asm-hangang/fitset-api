@@ -30,7 +30,7 @@ class OptionApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("기피 근육 조회")
     void getAvoidedMuscles() throws Exception {
-        given(optionFacade.getAvoidedMuscles(LOGIN_USER_ID))
+        given(optionService.getAvoidedMuscles(LOGIN_USER_ID))
                 .willReturn(new AvoidedMuscleListResponse(
                         List.of(new AvoidedMuscleListResponse.MuscleResponse(CHEST_ID, "대흉근"))));
 
@@ -81,7 +81,7 @@ class OptionApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("내 설정 조회")
     void getSetting() throws Exception {
-        given(optionFacade.getSetting(LOGIN_USER_ID)).willReturn(new UserSettingResponse(true, true, true, true, 90));
+        given(optionService.getSetting(LOGIN_USER_ID)).willReturn(new UserSettingResponse(true, true, true, true, 90));
 
         mockMvc.perform(get("/api/v1/users/me/settings").header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isOk())

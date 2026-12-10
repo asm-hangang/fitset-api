@@ -68,11 +68,6 @@ public class FeedService {
     }
 
     @Transactional(readOnly = true)
-    public Feed getById(UUID feedId) {
-        return feedRepository.getById(feedId);
-    }
-
-    @Transactional(readOnly = true)
     public @Nullable Feed findById(UUID feedId) {
         return feedRepository.findById(feedId).orElse(null);
     }
@@ -80,16 +75,6 @@ public class FeedService {
     @Transactional(readOnly = true)
     public List<Feed> getFeedsByIds(Collection<UUID> feedIds) {
         return feedRepository.findAllByIdIn(feedIds);
-    }
-
-    @Transactional(readOnly = true)
-    public long countAll() {
-        return feedRepository.count();
-    }
-
-    @Transactional(readOnly = true)
-    public long countByUserId(UUID userId) {
-        return feedRepository.countByUserId(userId);
     }
 
     @Transactional
@@ -109,16 +94,6 @@ public class FeedService {
     @Transactional
     public void deleteFeed(UUID workoutId) {
         feedRepository.findByWorkoutId(workoutId).ifPresent(this::removeFeed);
-    }
-
-    @Transactional
-    public void deleteFeedById(UUID feedId) {
-        removeFeed(feedRepository.getById(feedId));
-    }
-
-    @Transactional
-    public void deleteFeedIfPresent(UUID feedId) {
-        feedRepository.findById(feedId).ifPresent(this::removeFeed);
     }
 
     private void removeFeed(Feed feed) {

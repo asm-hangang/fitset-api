@@ -25,7 +25,7 @@ class AdminDashboardApiDocumentTest extends ApiDocumentTestSupport {
     @DisplayName("관리자 대시보드 조회")
     void getDashboard() throws Exception {
         LocalDate today = LocalDate.parse("2026-10-01");
-        given(adminDashboardFacade.getDashboard())
+        given(adminDashboardService.getDashboard())
                 .willReturn(new DashboardResponse(
                         1280,
                         12,

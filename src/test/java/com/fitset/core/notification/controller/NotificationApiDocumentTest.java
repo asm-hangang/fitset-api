@@ -45,7 +45,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("알림 목록 조회")
     void getNotifications() throws Exception {
-        given(notificationFacade.getNotifications(LOGIN_USER_ID, PageQuery.of(0, 20)))
+        given(notificationService.getNotifications(LOGIN_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new NotificationListResponse(
                         List.of(new NotificationListResponse.NotificationResponse(
                                 NOTIFICATION_ID,
@@ -134,7 +134,7 @@ class NotificationApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("안 읽은 알림 개수 조회")
     void getUnreadNotificationCount() throws Exception {
-        given(notificationFacade.getUnreadNotificationCount(LOGIN_USER_ID))
+        given(notificationService.getUnreadNotificationCount(LOGIN_USER_ID))
                 .willReturn(new UnreadNotificationCountResponse(3));
 
         mockMvc.perform(get("/api/v1/notifications/unread-count").header(HttpHeaders.AUTHORIZATION, bearer()))

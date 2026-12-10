@@ -2,21 +2,30 @@ package com.fitset.core.training.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
+import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateRoutineRequest;
 import com.fitset.core.training.dto.CreateRoutineResponse;
+import com.fitset.core.training.dto.RoutineDetailResponse;
+import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.core.training.dto.UpdateRoutineRequest;
 import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.RoutineFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
@@ -24,6 +33,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -34,7 +44,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -42,6 +51,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @DisplayName("루틴 서비스")
 class RoutineServiceTest {
 
+    private static final Instant LAST_PERFORMED_AT = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant UPDATED_SINCE = Instant.parse("2026-07-01T00:00:00Z");
     private static final PageRequest FIRST_PAGE = PageRequest.of(0, 20);
     private static final String NEW_NAME = "하체 루틴 B";
@@ -52,12 +62,20 @@ class RoutineServiceTest {
     @Mock
     WorkoutRepository workoutRepository;
 
+    @Mock
+    ExerciseRepository exerciseRepository;
+
     @InjectMocks
     RoutineService routineService;
 
     private final UUID owner = UUID.randomUUID();
     private final UUID routineId = UUID.randomUUID();
     private final UUID exerciseId = UUID.randomUUID();
+
+    private void exercisesExist() {
+        given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
+                .willReturn(List.of(ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID())));
+    }
 
     private Routine savedRoutine() {
         Routine routine = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
@@ -71,49 +89,107 @@ class RoutineServiceTest {
     }
 
     @Nested
-    @DisplayName("루틴 페이지를 조회할 때")
-    class GetRoutinePage {
+    @DisplayName("루틴 목록을 조회할 때")
+    class GetRoutines {
+
+        private final UUID performedRoutineId = UUID.randomUUID();
+        private final UUID neverPerformedRoutineId = UUID.randomUUID();
 
         @Test
-        @DisplayName("updatedSince 가 없으면 삭제되지 않은 루틴만 최신 수정 순으로 조회한다")
-        void queriesActiveWhenNoUpdatedSince() {
-            Slice<Routine> page = new SliceImpl<>(List.of(), FIRST_PAGE, false);
+        @DisplayName("루틴이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoRoutine() {
             given(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner, FIRST_PAGE))
-                    .willReturn(page);
+                    .willReturn(new SliceImpl<>(List.of(), FIRST_PAGE, false));
 
-            assertThat(routineService.getRoutinePage(owner, null, PageQuery.of(0, 20)))
-                    .isSameAs(page);
+            RoutineListResponse response = routineService.getRoutines(owner, null, PageQuery.of(0, 20));
+
+            assertThat(response.items()).isEmpty();
+            assertThat(response.hasNext()).isFalse();
         }
 
         @Test
-        @DisplayName("updatedSince 가 있으면 그 이후 변경분을 삭제된 루틴까지 조회한다")
-        void queriesChangesSinceIncludingDeleted() {
-            Routine deleted = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
+        @DisplayName("마지막 수행일과 종목 이름이 붙고 hasNext 가 전달된다")
+        void attachesLastPerformedAndExerciseNames() {
+            Routine performed = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
+            Routine neverPerformed = RoutineFixture.chestTemplate(owner, neverPerformedRoutineId, exerciseId);
+            given(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner, FIRST_PAGE))
+                    .willReturn(new SliceImpl<>(List.of(performed, neverPerformed), FIRST_PAGE, true));
+            given(workoutRepository.findLastPerformedByRoutineIdIn(
+                            List.of(performedRoutineId, neverPerformedRoutineId)))
+                    .willReturn(List.of(new RoutineLastPerformed(performedRoutineId, LAST_PERFORMED_AT)));
+            exercisesExist();
+
+            RoutineListResponse response = routineService.getRoutines(owner, null, PageQuery.of(0, 20));
+
+            assertThat(response.items())
+                    .extracting(RoutineListResponse.RoutineResponse::lastPerformedAt)
+                    .containsExactly(LAST_PERFORMED_AT, null);
+            assertThat(response.items())
+                    .extracting(
+                            RoutineListResponse.RoutineResponse::exerciseCount,
+                            RoutineListResponse.RoutineResponse::setCount)
+                    .containsOnly(tuple(1, 2));
+            assertThat(response.items().getFirst().exercises())
+                    .extracting(RoutineListResponse.ExerciseResponse::exerciseName)
+                    .containsExactly(ExerciseFixture.BENCH_PRESS_NAME);
+            assertThat(response.hasNext()).isTrue();
+        }
+
+        @Test
+        @DisplayName("updatedSince 가 있으면 그 이후 변경분을 삭제된 루틴까지 돌려준다")
+        void returnsChangesSinceIncludingDeleted() {
+            Routine deleted = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
             deleted.delete();
-            Slice<Routine> page = new SliceImpl<>(List.of(deleted), FIRST_PAGE, false);
             given(routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
                             owner, UPDATED_SINCE, FIRST_PAGE))
-                    .willReturn(page);
+                    .willReturn(new SliceImpl<>(List.of(deleted), FIRST_PAGE, false));
+            exercisesExist();
 
-            Slice<Routine> result = routineService.getRoutinePage(owner, UPDATED_SINCE, PageQuery.of(0, 20));
+            RoutineListResponse response = routineService.getRoutines(owner, UPDATED_SINCE, PageQuery.of(0, 20));
 
-            assertThat(result.getContent()).singleElement().satisfies(item -> {
-                assertThat(item.getId()).isEqualTo(routineId);
-                assertThat(item.getDeletedAt()).isNotNull();
+            assertThat(response.items()).singleElement().satisfies(item -> {
+                assertThat(item.id()).isEqualTo(performedRoutineId);
+                assertThat(item.deletedAt()).isNotNull();
             });
         }
     }
 
     @Nested
-    @DisplayName("소유한 루틴을 조회할 때")
-    class GetOwnedRoutine {
+    @DisplayName("루틴 상세를 조회할 때")
+    class GetRoutine {
+
+        @Test
+        @DisplayName("종목 이름과 종류, 세트가 순서대로 붙는다")
+        void assemblesExercisesInOrder() {
+            savedRoutine();
+            exercisesExist();
+
+            RoutineDetailResponse response = routineService.getRoutine(owner, routineId);
+
+            assertThat(response.id()).isEqualTo(routineId);
+            assertThat(response.name()).isEqualTo(RoutineFixture.CHEST_TEMPLATE_NAME);
+            assertThat(response.isAiGenerated()).isFalse();
+            assertThat(response.exercises()).singleElement().satisfies(exercise -> {
+                assertThat(exercise.exerciseId()).isEqualTo(exerciseId);
+                assertThat(exercise.exerciseName()).isEqualTo(ExerciseFixture.BENCH_PRESS_NAME);
+                assertThat(exercise.exerciseType()).isEqualTo(ExerciseType.WEIGHT_AND_REPS);
+                assertThat(exercise.sets())
+                        .extracting(
+                                RoutineDetailResponse.SetResponse::sortOrder,
+                                RoutineDetailResponse.SetResponse::targetReps)
+                        .containsExactly(tuple(0, 10), tuple(1, 8));
+                assertThat(exercise.sets())
+                        .extracting(RoutineDetailResponse.SetResponse::defaultWeight)
+                        .containsOnly(new BigDecimal("60.00"));
+            });
+        }
 
         @Test
         @DisplayName("존재하지 않는 루틴이면 ROUTINE_NOT_FOUND 예외가 발생한다")
         void notFoundWhenMissing() {
             noRoutine();
 
-            assertThatThrownBy(() -> routineService.getOwnedRoutine(owner, routineId))
+            assertThatThrownBy(() -> routineService.getRoutine(owner, routineId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_NOT_FOUND);
@@ -124,7 +200,7 @@ class RoutineServiceTest {
         void forbiddenWhenNotOwner() {
             savedRoutine();
 
-            assertThatThrownBy(() -> routineService.getOwnedRoutine(UUID.randomUUID(), routineId))
+            assertThatThrownBy(() -> routineService.getRoutine(UUID.randomUUID(), routineId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
@@ -135,19 +211,83 @@ class RoutineServiceTest {
     @DisplayName("루틴을 만들 때")
     class CreateRoutine {
 
-        @Test
-        @DisplayName("저장하고 id 를 돌려준다")
-        void savesAndReturnsId() {
-            CreateRoutineRequest request = RoutineFixture.chestTemplateRequest(exerciseId);
+        private final CreateRoutineRequest request = RoutineFixture.chestTemplateRequest(exerciseId);
+
+        private void firstRequest() {
+            given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
             given(routineRepository.save(any())).willAnswer(invocation -> {
                 Routine routine = invocation.getArgument(0);
                 ReflectionTestUtils.setField(routine, "id", routineId);
                 return routine;
             });
+        }
+
+        private Routine savedRoutineWithSameClientId() {
+            Routine saved = RoutineFixture.chestTemplate(owner, routineId, exerciseId);
+            given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.of(saved));
+
+            return saved;
+        }
+
+        @Test
+        @DisplayName("처음 요청이면 저장하고 id 를 돌려준다")
+        void savesAndReturnsIdOnFirstRequest() {
+            firstRequest();
 
             CreateRoutineResponse response = routineService.createRoutine(owner, request);
 
             assertThat(response.routineId()).isEqualTo(routineId);
+        }
+
+        @Test
+        @DisplayName("저장 전에 종목이 있는지 확인한다")
+        void verifiesExercisesBeforeSave() {
+            firstRequest();
+
+            routineService.createRoutine(owner, request);
+
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
+        }
+
+        @Test
+        @DisplayName("없는 종목이 있으면 EXERCISE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void exerciseNotFoundAndNotSaved() {
+            given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
+                    .willReturn(Optional.empty());
+            willThrow(new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND))
+                    .given(exerciseRepository)
+                    .verifyAllExistByIdIn(Set.of(exerciseId));
+
+            assertThatThrownBy(() -> routineService.createRoutine(owner, request))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
+            verify(routineRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("같은 clientId 가 있으면 저장하지 않고 기존 id 를 돌려준다")
+        void returnsExistingIdWhenSameClientId() {
+            savedRoutineWithSameClientId();
+
+            CreateRoutineResponse response = routineService.createRoutine(owner, request);
+
+            assertThat(response.routineId()).isEqualTo(routineId);
+            verify(routineRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("같은 clientId 의 루틴이 삭제됐으면 ROUTINE_DELETED 예외가 발생한다")
+        void routineDeletedWhenSameClientIdDeleted() {
+            savedRoutineWithSameClientId().delete();
+
+            assertThatThrownBy(() -> routineService.createRoutine(owner, request))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.ROUTINE_DELETED);
+            verify(routineRepository, never()).save(any());
         }
     }
 
@@ -180,6 +320,16 @@ class RoutineServiceTest {
             assertThat(routine.setCount()).isEqualTo(1);
             assertThat(routine.getUserId()).isEqualTo(owner);
             assertThat(routine.getClientId()).isEqualTo(clientId);
+        }
+
+        @Test
+        @DisplayName("교체 전에 종목이 있는지 확인한다")
+        void verifiesExercisesBeforeReplace() {
+            savedRoutine();
+
+            routineService.updateRoutine(owner, routineId, newContent(List.of(exerciseWithOneSet(newExerciseId))));
+
+            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(newExerciseId));
         }
 
         @Test

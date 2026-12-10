@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -16,7 +17,9 @@ import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Optional;
@@ -41,6 +44,9 @@ class FeedLikeServiceTest {
 
     @Mock
     FeedLikeRepository feedLikeRepository;
+
+    @Mock
+    UserProfileRepository userProfileRepository;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     BlockRepository blockRepository;
@@ -96,6 +102,20 @@ class FeedLikeServiceTest {
             // then
             verify(feedLikeRepository, never()).save(any());
             verify(eventPublisher, never()).publishEvent(any());
+        }
+
+        @Test
+        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
+        void profileNotFoundAndNotSaved() {
+            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
+                    .given(userProfileRepository)
+                    .verifyMyProfileExists(liker);
+
+            assertThatThrownBy(() -> feedLikeService.likeFeed(liker, feedId))
+                    .isInstanceOf(FitsetErrorResponseException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            verify(feedLikeRepository, never()).save(any());
         }
 
         @Test

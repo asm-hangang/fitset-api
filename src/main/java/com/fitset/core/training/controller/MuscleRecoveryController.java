@@ -1,7 +1,7 @@
 package com.fitset.core.training.controller;
 
 import com.fitset.core.training.dto.MuscleRecoveryListResponse;
-import com.fitset.core.training.facade.MuscleRecoveryFacade;
+import com.fitset.core.training.service.MuscleRecoveryService;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MuscleRecoveryController {
 
-    private final MuscleRecoveryFacade muscleRecoveryFacade;
+    private final MuscleRecoveryService muscleRecoveryService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/muscles/recovery")
     public MuscleRecoveryListResponse getMuscleRecoveries(@LoginUser UUID loginUserId) {
-        return muscleRecoveryFacade.getMuscleRecoveries(loginUserId);
+        return muscleRecoveryService.getMuscleRecoveries(loginUserId);
     }
 }

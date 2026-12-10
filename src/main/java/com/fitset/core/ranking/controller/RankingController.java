@@ -6,7 +6,7 @@ import com.fitset.core.ranking.dto.MyWorkoutDurationRankResponse;
 import com.fitset.core.ranking.dto.MyWorkoutVolumeRankResponse;
 import com.fitset.core.ranking.dto.WorkoutDurationRankingResponse;
 import com.fitset.core.ranking.dto.WorkoutVolumeRankingResponse;
-import com.fitset.core.ranking.facade.RankingFacade;
+import com.fitset.core.ranking.service.RankingService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class RankingController {
 
-    private final RankingFacade rankingFacade;
+    private final RankingService rankingService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/rankings/workout-volume")
@@ -31,7 +31,7 @@ public class RankingController {
             @RequestParam(defaultValue = "ALL") RankingScope scope,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return rankingFacade.getWorkoutVolumeRanking(loginUserId, period, scope, PageQuery.of(page, limit));
+        return rankingService.getWorkoutVolumeRanking(loginUserId, period, scope, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -40,7 +40,7 @@ public class RankingController {
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
             @RequestParam(defaultValue = "ALL") RankingScope scope) {
-        return rankingFacade.getMyWorkoutVolumeRank(loginUserId, period, scope);
+        return rankingService.getMyWorkoutVolumeRank(loginUserId, period, scope);
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -51,7 +51,7 @@ public class RankingController {
             @RequestParam(defaultValue = "ALL") RankingScope scope,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return rankingFacade.getWorkoutDurationRanking(loginUserId, period, scope, PageQuery.of(page, limit));
+        return rankingService.getWorkoutDurationRanking(loginUserId, period, scope, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -60,6 +60,6 @@ public class RankingController {
             @LoginUser UUID loginUserId,
             @RequestParam RankingPeriod period,
             @RequestParam(defaultValue = "ALL") RankingScope scope) {
-        return rankingFacade.getMyWorkoutDurationRank(loginUserId, period, scope);
+        return rankingService.getMyWorkoutDurationRank(loginUserId, period, scope);
     }
 }

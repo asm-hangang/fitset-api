@@ -26,4 +26,4 @@
 
 ## 상태
 
-유지. `LayerArchitectureTest` 와 `BoundedContextArchitectureTest` 로 강제한다.
+보조 컴포넌트 제거와 계층 제약은 유지. 교차 도메인 조합을 파사드가 맡는 부분과 도메인 리포지토리 소유권은 [2026-12-10 결정](2026-12-10-facade-only-for-io-separation.md)으로 대체됨.

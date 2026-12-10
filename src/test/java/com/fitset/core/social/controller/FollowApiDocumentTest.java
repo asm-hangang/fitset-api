@@ -92,7 +92,7 @@ class FollowApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("팔로워 목록")
     void getFollowers() throws Exception {
-        given(followFacade.getFollowers(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
+        given(followService.getFollowers(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new FollowUserListResponse(
                         List.of(new FollowUserListResponse.UserResponse(
                                 OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)),
@@ -119,7 +119,7 @@ class FollowApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("팔로잉 목록")
     void getFollowings() throws Exception {
-        given(followFacade.getFollowings(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
+        given(followService.getFollowings(LOGIN_USER_ID, OTHER_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new FollowUserListResponse(
                         List.of(new FollowUserListResponse.UserResponse(
                                 OTHER_USER_ID, "헬린이", PROFILE_IMAGE_URL, 42, true)),

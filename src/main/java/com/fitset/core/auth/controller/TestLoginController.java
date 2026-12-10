@@ -1,7 +1,7 @@
 package com.fitset.core.auth.controller;
 
 import com.fitset.core.auth.dto.TokenResponse;
-import com.fitset.core.auth.facade.TestLoginFacade;
+import com.fitset.core.auth.service.TestLoginService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Profile;
@@ -16,11 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TestLoginController {
 
-    private final TestLoginFacade testLoginFacade;
+    private final TestLoginService testLoginService;
 
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/api/v1/auth/test-login")
     public TokenResponse login(@RequestHeader(name = "X-Test-Login-Key", required = false) @Nullable String key) {
-        return testLoginFacade.login(key);
+        return testLoginService.login(key);
     }
 }
