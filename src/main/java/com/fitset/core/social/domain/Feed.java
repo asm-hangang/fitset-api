@@ -77,6 +77,18 @@ public class Feed extends BaseEntity {
         }
     }
 
+    public FeedLike likeBy(UUID userId, boolean blocked) {
+        verifyVisibleTo(userId, blocked);
+
+        return new FeedLike(getId(), userId);
+    }
+
+    public FeedComment commentBy(UUID userId, boolean blocked, String content) {
+        verifyVisibleTo(userId, blocked);
+
+        return new FeedComment(getId(), userId, content);
+    }
+
     public boolean isVisibleToFollowers() {
         return sharing.isVisibleTo(false);
     }

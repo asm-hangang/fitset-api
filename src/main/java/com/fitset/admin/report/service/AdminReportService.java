@@ -6,6 +6,7 @@ import com.fitset.admin.report.dto.ReportListResponse;
 import com.fitset.admin.report.dto.UpdateReportRequest;
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.domain.ReportStatus;
+import com.fitset.core.report.domain.Reports;
 import com.fitset.core.report.repository.ReportRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
@@ -61,11 +62,9 @@ public class AdminReportService {
         Report report = reportRepository.getById(reportId);
         report.verifyReceived();
 
-        List<Report> sameTargetReports = reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
-                report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED);
-        Instant now = Instant.now();
-        sameTargetReports.forEach(
-                sameTargetReport -> sameTargetReport.handle(request.status(), loginAdminId, request.memo(), now));
+        Reports sameTargetReports = new Reports(reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
+                report.getTargetType(), report.getTargetId(), ReportStatus.RECEIVED));
+        sameTargetReports.handle(request.status(), loginAdminId, request.memo(), Instant.now());
 
         if (request.status().removesTarget()) {
             deleteTargetOf(report);

@@ -5,7 +5,6 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedCommentLike;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.dto.CommentListResponse;
 import com.fitset.core.social.dto.CreateCommentRequest;
@@ -84,9 +83,8 @@ public class CommentService {
 
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
-        feed.verifyVisibleTo(loginUserId, blocked);
 
-        FeedComment comment = feedCommentRepository.save(request.toComment(feedId, loginUserId));
+        FeedComment comment = feedCommentRepository.save(feed.commentBy(loginUserId, blocked, request.content()));
         eventPublisher.publishEvent(new CommentCreatedEvent(feed, comment));
         eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.COMMENT, 1));
 
@@ -115,7 +113,7 @@ public class CommentService {
             return;
         }
 
-        feedCommentLikeRepository.save(new FeedCommentLike(comment, loginUserId));
+        feedCommentLikeRepository.save(comment.likeBy(loginUserId));
         eventPublisher.publishEvent(new CommentLikedEvent(comment, loginUserId));
     }
 

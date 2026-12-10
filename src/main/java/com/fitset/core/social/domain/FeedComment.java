@@ -37,6 +37,10 @@ public class FeedComment extends BaseEntity {
         this.content = content;
     }
 
+    public FeedCommentLike likeBy(UUID userId) {
+        return new FeedCommentLike(this, userId);
+    }
+
     public void verifyRemovableBy(UUID userId, Feed feed) {
         if (!this.userId.equals(userId) && !feed.getUserId().equals(userId)) {
             throw new FitsetClientErrorException(ClientErrorCode.COMMENT_FORBIDDEN);

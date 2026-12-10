@@ -34,6 +34,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("피드 좋아요 서비스")
@@ -67,6 +68,7 @@ class FeedLikeServiceTest {
         private final Feed feed = FeedFixture.benchFeed(author);
 
         private void feedVisible() {
+            ReflectionTestUtils.setField(feed, "id", feedId);
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 
