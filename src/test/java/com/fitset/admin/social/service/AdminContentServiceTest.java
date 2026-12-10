@@ -38,6 +38,7 @@ import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -119,7 +120,7 @@ class AdminContentServiceTest {
                     .willReturn(new SliceImpl<>(List.of(popularFeed, quietFeed), pageable, true));
             given(workoutRepository.findAllByIdIn(List.of(popularWorkout.getId(), quietWorkout.getId())))
                     .willReturn(List.of(popularWorkout, quietWorkout));
-            given(userProfileRepository.findAllByUserIdIn(List.of(author, author)))
+            given(userProfileRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));
             given(feedLikeRepository.countAllByFeedIdIn(feedIds))
                     .willReturn(List.of(new FeedCount(popularFeed.getId(), 7)));
@@ -181,7 +182,7 @@ class AdminContentServiceTest {
                     .willReturn(List.of(comment));
             given(feedCommentLikeRepository.countAllByFeedId(feed.getId()))
                     .willReturn(List.of(new CommentLikeCount(commentId, 2)));
-            given(userProfileRepository.findAllByUserIdIn(List.of(author, commenter)))
+            given(userProfileRepository.findAllByUserIdIn(Set.of(author, commenter)))
                     .willReturn(
                             List.of(UserProfileFixture.profile(author), UserProfileFixture.profile(commenter, "댓글러")));
 
@@ -267,7 +268,7 @@ class AdminContentServiceTest {
             FeedComment orphaned = new FeedComment(UUID.randomUUID(), withdrawn, FeedFixture.COMMENT_CONTENT);
             given(feedCommentRepository.findLatestPage(pageable))
                     .willReturn(new SliceImpl<>(List.of(written, orphaned), pageable, true));
-            given(userProfileRepository.findAllByUserIdIn(List.of(writer, withdrawn)))
+            given(userProfileRepository.findAllByUserIdIn(Set.of(writer, withdrawn)))
                     .willReturn(List.of(UserProfileFixture.profile(writer)));
 
             // when

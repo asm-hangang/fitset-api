@@ -1,7 +1,5 @@
 package com.fitset.core.training.facade;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -9,6 +7,7 @@ import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedComments;
 import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.social.dto.WorkoutDetailResponse;
 import com.fitset.core.social.dto.WorkoutDetailV2Response;
@@ -33,7 +32,6 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -127,9 +125,7 @@ public class WorkoutFacade {
         }
 
         List<FeedComment> comments = commentService.getVisibleComments(feed.getId(), loginUserId);
-        Set<UUID> participantIds = Stream.concat(
-                        Stream.of(feed.getUserId()), comments.stream().map(FeedComment::getUserId))
-                .collect(toUnmodifiableSet());
+        Set<UUID> participantIds = new FeedComments(comments).participantIdsOf(feed);
         List<UserProfile> participants = profileService.getProfilesByUserIds(participantIds);
         ExerciseMuscles exerciseMuscles = exerciseService.getExerciseMusclesByExerciseIds(workout.exerciseIds());
         List<MuscleCategory> muscles = exerciseService.getMusclesByExerciseIds(workout.exerciseIds());

@@ -1,10 +1,9 @@
 package com.fitset.core.social.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedComments;
 import com.fitset.core.social.dto.CommentListResponse;
 import com.fitset.core.social.dto.CreateCommentRequest;
 import com.fitset.core.social.dto.CreateCommentResponse;
@@ -19,7 +18,6 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -69,7 +67,7 @@ public class CommentService {
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         List<FeedComment> comments =
                 feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, unreachableUserIds);
-        List<UserProfile> commenters = userProfileRepository.findAllByUserIdIn(commenterIdsOf(comments));
+        List<UserProfile> commenters = userProfileRepository.findAllByUserIdIn(new FeedComments(comments).authorIds());
         CommentLikeCounts likeCounts = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feedId));
         List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId);
 
@@ -128,9 +126,5 @@ public class CommentService {
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
         eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
-    }
-
-    private static Set<UUID> commenterIdsOf(List<FeedComment> comments) {
-        return comments.stream().map(FeedComment::getUserId).collect(toUnmodifiableSet());
     }
 }

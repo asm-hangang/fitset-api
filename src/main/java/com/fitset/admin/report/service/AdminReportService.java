@@ -23,7 +23,6 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -50,8 +49,9 @@ public class AdminReportService {
             @Nullable ReportStatus status, @Nullable UUID targetUserId, PageQuery pageQuery) {
         Slice<Report> reports =
                 reportRepository.findPageByStatusAndTargetUserId(status, targetUserId, pageQuery.toPageRequest());
-        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(reporterIdsOf(reports));
-        List<AdminAccount> handlers = adminAccountRepository.findAllByIdIn(handlerIdsOf(reports));
+        Reports listed = new Reports(reports.getContent());
+        List<UserProfile> reporterProfiles = userProfileRepository.findAllByUserIdIn(listed.reporterIds());
+        List<AdminAccount> handlers = adminAccountRepository.findAllByIdIn(listed.handlerIds());
 
         return ReportListResponse.of(reports, reporterProfiles, handlers);
     }
@@ -97,17 +97,5 @@ public class AdminReportService {
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
         eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
-    }
-
-    private static List<UUID> reporterIdsOf(Slice<Report> reports) {
-        return reports.getContent().stream().map(Report::getReporterId).toList();
-    }
-
-    private static List<UUID> handlerIdsOf(Slice<Report> reports) {
-        return reports.getContent().stream()
-                .map(Report::getHandledBy)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
     }
 }

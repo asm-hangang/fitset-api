@@ -1,11 +1,10 @@
 package com.fitset.core.training.service;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.RoutineLastPerformed;
+import com.fitset.core.training.domain.Routines;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateRoutineRequest;
 import com.fitset.core.training.dto.CreateRoutineResponse;
@@ -17,7 +16,6 @@ import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -37,9 +35,9 @@ public class RoutineService {
     @Transactional(readOnly = true)
     public RoutineListResponse getRoutines(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
         Slice<Routine> routines = findRoutinePage(loginUserId, updatedSince, pageQuery);
-        List<RoutineLastPerformed> lastPerformed =
-                workoutRepository.findLastPerformedByRoutineIdIn(routineIdsOf(routines));
-        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIdsOf(routines));
+        Routines listed = new Routines(routines.getContent());
+        List<RoutineLastPerformed> lastPerformed = workoutRepository.findLastPerformedByRoutineIdIn(listed.ids());
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(listed.exerciseIds());
 
         return RoutineListResponse.of(routines, lastPerformed, exercises);
     }
@@ -97,15 +95,5 @@ public class RoutineService {
                         loginUserId, pageRequest)
                 : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
                         loginUserId, updatedSince, pageRequest);
-    }
-
-    private static List<UUID> routineIdsOf(Slice<Routine> routines) {
-        return routines.getContent().stream().map(Routine::getId).toList();
-    }
-
-    private static Set<UUID> exerciseIdsOf(Slice<Routine> routines) {
-        return routines.getContent().stream()
-                .flatMap(routine -> routine.exerciseIds().stream())
-                .collect(toUnmodifiableSet());
     }
 }

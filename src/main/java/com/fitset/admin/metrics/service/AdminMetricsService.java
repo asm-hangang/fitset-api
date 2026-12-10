@@ -27,6 +27,7 @@ import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedCounts;
+import com.fitset.core.social.domain.Feeds;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
@@ -113,11 +114,11 @@ public class AdminMetricsService {
         List<UUID> topFeedIds = stats.topFeedIds();
         List<Feed> topFeeds = feedRepository.findAllByIdIn(topFeedIds);
         FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(topFeedIds));
-        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(topFeeds));
+        List<Workout> workouts = workoutRepository.findAllByIdIn(new Feeds(topFeeds).workoutIds());
         Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(topFeeds));
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(new Feeds(topFeeds).authorIds());
 
         return SocialMetricsResponse.of(
                 stats.period(),
@@ -220,13 +221,5 @@ public class AdminMetricsService {
                 adminStatsRepository.findMostLikedFeedsBetween(since, until, Limit.of(TOP_FEEDS));
 
         return new SocialMetricsSnapshot(period, feeds, comments, likes, follows, visibilities, mostLikedFeeds);
-    }
-
-    private static List<UUID> workoutIdsOf(List<Feed> feeds) {
-        return feeds.stream().map(Feed::getWorkoutId).toList();
-    }
-
-    private static List<UUID> authorIdsOf(List<Feed> feeds) {
-        return feeds.stream().map(Feed::getUserId).toList();
     }
 }
