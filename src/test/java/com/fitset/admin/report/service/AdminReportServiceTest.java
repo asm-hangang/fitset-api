@@ -5,10 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fitset.admin.auth.domain.AdminAccount;
 import com.fitset.admin.auth.repository.AdminAccountRepository;
@@ -18,23 +16,13 @@ import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.domain.ReportStatus;
 import com.fitset.core.report.domain.ReportTargetType;
 import com.fitset.core.report.repository.ReportRepository;
-import com.fitset.core.social.domain.Feed;
-import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedReaction;
-import com.fitset.core.social.event.CommentDeletingEvent;
-import com.fitset.core.social.event.FeedChangedEvent;
-import com.fitset.core.social.event.FeedDeletingEvent;
-import com.fitset.core.social.event.FeedReactionChangedEvent;
-import com.fitset.core.social.repository.FeedCommentLikeRepository;
-import com.fitset.core.social.repository.FeedCommentRepository;
-import com.fitset.core.social.repository.FeedLikeRepository;
-import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
-import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.event.CommentReportResolvedEvent;
+import com.fitset.global.event.FeedReportResolvedEvent;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Duration;
@@ -50,7 +38,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -71,18 +58,6 @@ class AdminReportServiceTest {
 
     @Mock
     UserProfileRepository userProfileRepository;
-
-    @Mock
-    FeedRepository feedRepository;
-
-    @Mock
-    FeedCommentRepository feedCommentRepository;
-
-    @Mock
-    FeedLikeRepository feedLikeRepository;
-
-    @Mock
-    FeedCommentLikeRepository feedCommentLikeRepository;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -221,7 +196,7 @@ class AdminReportServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.REPORT_ALREADY_HANDLED);
-            verifyNoInteractions(feedRepository, feedCommentRepository);
+            verify(eventPublisher, never()).publishEvent(any());
         }
 
         @Test
@@ -254,82 +229,49 @@ class AdminReportServiceTest {
         }
 
         @Test
-        @DisplayName("기각하면 대상을 삭제하지 않는다")
+        @DisplayName("기각하면 대상 삭제 이벤트를 발행하지 않는다")
         void keepsTargetWhenDismissed() {
             Report report = receivedReport(reporter, ReportTargetType.FEED);
             receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
 
             handle(report, ReportStatus.DISMISSED);
 
-            verifyNoInteractions(feedRepository, feedCommentRepository);
+            verify(eventPublisher, never()).publishEvent(any());
         }
 
         @Test
-        @DisplayName("피드 신고를 해결하면 피드를 삭제한다")
-        void deletesFeedWhenFeedReportResolved() {
+        @DisplayName("피드 신고를 해결하면 그 피드의 신고 해결 이벤트를 발행한다")
+        void publishesFeedReportResolved() {
             Report report = receivedReport(reporter, ReportTargetType.FEED);
             receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
-            Feed feed = FeedFixture.benchFeed(FeedFixture.benchWorkout(targetUser));
-            given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
 
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            InOrder order = inOrder(
-                    eventPublisher,
-                    feedCommentLikeRepository,
-                    feedCommentRepository,
-                    feedLikeRepository,
-                    feedRepository);
-            order.verify(eventPublisher).publishEvent(new FeedDeletingEvent(feed.getId()));
-            order.verify(feedCommentLikeRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedCommentRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedLikeRepository).deleteAllByFeedId(feed.getId());
-            order.verify(feedRepository).delete(feed);
-            order.verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
+            verify(eventPublisher).publishEvent(new FeedReportResolvedEvent(targetId));
         }
 
         @Test
-        @DisplayName("피드 신고를 해결할 때 피드가 이미 없으면 상태만 바꾼다")
-        void updatesStatusOnlyWhenFeedAlreadyGone() {
-            Report report = receivedReport(reporter, ReportTargetType.FEED);
-            receivedReportsOfSameTarget(ReportTargetType.FEED, List.of(report));
-            given(feedRepository.findById(targetId)).willReturn(Optional.empty());
-
-            handle(report, ReportStatus.RESOLVED);
-
-            assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verify(feedRepository, never()).delete(any());
-        }
-
-        @Test
-        @DisplayName("댓글 신고를 해결하면 댓글을 삭제한다")
-        void deletesCommentWhenCommentReportResolved() {
+        @DisplayName("댓글 신고를 해결하면 그 댓글의 신고 해결 이벤트를 발행한다")
+        void publishesCommentReportResolved() {
             Report report = receivedReport(reporter, ReportTargetType.COMMENT);
             receivedReportsOfSameTarget(ReportTargetType.COMMENT, List.of(report));
-            FeedComment comment = new FeedComment(UUID.randomUUID(), targetUser, FeedFixture.COMMENT_CONTENT);
-            given(feedCommentRepository.findById(targetId)).willReturn(Optional.of(comment));
 
             handle(report, ReportStatus.RESOLVED);
 
-            InOrder order = inOrder(feedCommentLikeRepository, eventPublisher, feedCommentRepository);
-            order.verify(feedCommentLikeRepository).deleteAllByCommentId(comment.getId());
-            order.verify(eventPublisher).publishEvent(new CommentDeletingEvent(comment.getId()));
-            order.verify(feedCommentRepository).delete(comment);
-            order.verify(eventPublisher)
-                    .publishEvent(new FeedReactionChangedEvent(comment.getFeedId(), FeedReaction.COMMENT, -1));
+            verify(eventPublisher).publishEvent(new CommentReportResolvedEvent(targetId));
         }
 
         @Test
-        @DisplayName("사용자 신고를 해결하면 아무것도 삭제하지 않는다")
-        void deletesNothingWhenUserReportResolved() {
+        @DisplayName("사용자 신고를 해결하면 대상 삭제 이벤트를 발행하지 않는다")
+        void publishesNothingWhenUserReportResolved() {
             Report report = receivedReport(reporter, ReportTargetType.USER);
             receivedReportsOfSameTarget(ReportTargetType.USER, List.of(report));
 
             handle(report, ReportStatus.RESOLVED);
 
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
-            verifyNoInteractions(feedRepository, feedCommentRepository);
+            verify(eventPublisher, never()).publishEvent(any());
         }
     }
 

@@ -20,7 +20,6 @@ import com.fitset.core.training.event.WorkoutDeletedEvent;
 import com.fitset.core.training.event.WorkoutRecordedEvent;
 import com.fitset.core.training.event.WorkoutUpdatedEvent;
 import com.fitset.core.training.repository.RoutineRepository;
-import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
@@ -42,6 +41,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -59,9 +59,6 @@ class WorkoutServiceTest {
 
     @Mock
     WorkoutQueryDslRepository workoutQueryDslRepository;
-
-    @Mock
-    WorkoutHeartRateRepository workoutHeartRateRepository;
 
     @Mock
     RoutineRepository routineRepository;
@@ -199,7 +196,9 @@ class WorkoutServiceTest {
 
             workoutService.createWorkout(owner, request);
 
-            verify(workoutHeartRateRepository, never()).save(any());
+            ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
+            verify(workoutRepository).save(captor.capture());
+            assertThat(captor.getValue().heartRate()).isNull();
         }
 
         @Test
@@ -210,7 +209,9 @@ class WorkoutServiceTest {
 
             workoutService.createWorkout(owner, withHeartRate);
 
-            verify(workoutHeartRateRepository).save(any());
+            ArgumentCaptor<Workout> captor = ArgumentCaptor.forClass(Workout.class);
+            verify(workoutRepository).save(captor.capture());
+            assertThat(captor.getValue().heartRate()).isNotNull();
         }
 
         @Test
@@ -383,11 +384,12 @@ class WorkoutServiceTest {
         @DisplayName("삭제하면 deletedAt 이 찍히고 심박 요약을 지운다")
         void marksDeletedAtAndDeletesHeartRate() {
             workoutExists(workout);
+            WorkoutFixture.heartRate(workout);
 
             workoutService.deleteWorkout(owner, workoutId);
 
             assertThat(workout.getDeletedAt()).isNotNull();
-            verify(workoutHeartRateRepository).deleteByWorkoutId(workoutId);
+            assertThat(workout.heartRate()).isNull();
         }
 
         @Test
@@ -421,7 +423,6 @@ class WorkoutServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.WORKOUT_FORBIDDEN);
             assertThat(workout.getDeletedAt()).isNull();
-            verify(workoutHeartRateRepository, never()).deleteByWorkoutId(workoutId);
         }
     }
 
@@ -430,13 +431,12 @@ class WorkoutServiceTest {
     class DeleteAllOf {
 
         @Test
-        @DisplayName("심박·운동 기록·루틴을 지우고 기록 변경 이벤트를 발행한다")
+        @DisplayName("운동 기록·루틴을 지우고 기록 변경 이벤트를 발행한다")
         void deletesTrainingDataAndPublishesChanged() {
             UUID userId = UUID.randomUUID();
 
             workoutService.deleteAllOf(userId);
 
-            verify(workoutHeartRateRepository).deleteAllByUserId(userId);
             verify(workoutRepository).deleteAllByUserId(userId);
             verify(routineRepository).deleteAllByUserId(userId);
             verify(eventPublisher).publishEvent(new WorkoutChangedEvent(userId));

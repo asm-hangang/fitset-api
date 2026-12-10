@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -336,6 +338,24 @@ class FollowServiceTest {
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
+    @Nested
+    @DisplayName("탈퇴 이벤트를 받을 때")
+    class DeleteAllOf {
+
+        @Test
+        @DisplayName("팔로우를 지우기 전에 팔로워 수를 줄이고 차단도 지운다")
+        void subtractsFollowerCountBeforeDeletingFollows() {
+            UUID userId = UUID.randomUUID();
+
+            followService.deleteAllOf(userId);
+
+            InOrder order = inOrder(userProfileRepository, followRepository);
+            order.verify(userProfileRepository).subtractFollowerCountOfFolloweesOf(userId);
+            order.verify(followRepository).deleteAllInvolvingUser(userId);
+            verify(blockRepository).deleteAllInvolvingUser(userId);
         }
     }
 }

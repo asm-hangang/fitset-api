@@ -27,7 +27,6 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.repository.RoutineRepository;
-import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.BodyWeightHistoryRepository;
 import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
@@ -119,9 +118,6 @@ public abstract class AcceptanceTestSupport {
     protected WorkoutRepository workoutRepository;
 
     @Autowired
-    protected WorkoutHeartRateRepository workoutHeartRateRepository;
-
-    @Autowired
     protected ExerciseRepository exerciseRepository;
 
     @Autowired
@@ -196,7 +192,6 @@ public abstract class AcceptanceTestSupport {
     protected UUID saveBenchWorkoutWithHeartRate(UUID userId, Exercise exercise, boolean hideHeartRate) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequestWithHeartRate(exercise.getId(), hideHeartRate);
         Workout workout = workoutRepository.save(WorkoutFixture.toWorkout(userId, request));
-        request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
         feedRepository.save(Feed.of(workout, request.toShare()));
         return workout.getId();
     }

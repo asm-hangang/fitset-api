@@ -87,6 +87,10 @@ public class Workout extends BaseEntity {
     @BatchSize(size = 100)
     private final List<WorkoutExercise> exercises = new ArrayList<>();
 
+    @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 100)
+    private final List<WorkoutHeartRate> heartRates = new ArrayList<>();
+
     public Workout(
             UUID userId,
             UUID clientId,
@@ -132,6 +136,15 @@ public class Workout extends BaseEntity {
 
     public void delete() {
         this.deletedAt = Instant.now();
+        heartRates.clear();
+    }
+
+    public void recordHeartRate(int averageBpm, int maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+        heartRates.add(new WorkoutHeartRate(this, averageBpm, maxBpm, bars, zoneSeconds));
+    }
+
+    public @Nullable WorkoutHeartRate heartRate() {
+        return heartRates.isEmpty() ? null : heartRates.getFirst();
     }
 
     public void unlinkRoutine() {

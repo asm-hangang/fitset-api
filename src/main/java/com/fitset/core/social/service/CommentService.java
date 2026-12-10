@@ -121,6 +121,11 @@ public class CommentService {
         feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
     }
 
+    @Transactional
+    public void deleteReportedComment(UUID commentId) {
+        feedCommentRepository.findById(commentId).ifPresent(this::removeComment);
+    }
+
     private void removeComment(FeedComment comment) {
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));

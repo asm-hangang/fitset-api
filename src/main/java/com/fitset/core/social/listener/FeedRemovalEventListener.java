@@ -1,6 +1,7 @@
 package com.fitset.core.social.listener;
 
-import com.fitset.core.social.service.MemberService;
+import com.fitset.core.social.service.FeedService;
+import com.fitset.global.event.FeedReportResolvedEvent;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -9,13 +10,18 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class MemberEventListener {
+public class FeedRemovalEventListener {
 
-    private final MemberService memberService;
+    private final FeedService feedService;
 
     @EventListener
     @Order(UserWithdrawnEvent.SOCIAL_ORDER)
     public void deleteAllOf(UserWithdrawnEvent event) {
-        memberService.deleteAllOf(event.userId());
+        feedService.deleteAllOf(event.userId());
+    }
+
+    @EventListener
+    public void deleteReportedFeed(FeedReportResolvedEvent event) {
+        feedService.deleteReportedFeed(event.feedId());
     }
 }

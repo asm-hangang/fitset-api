@@ -4,7 +4,6 @@ import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.domain.WorkoutMonth;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
@@ -16,7 +15,6 @@ import com.fitset.core.training.event.WorkoutRecordedEvent;
 import com.fitset.core.training.event.WorkoutUpdatedEvent;
 import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
-import com.fitset.core.training.repository.WorkoutHeartRateRepository;
 import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
@@ -41,7 +39,6 @@ public class WorkoutService {
     private final WorkoutRepository workoutRepository;
     private final WorkoutQueryDslRepository workoutQueryDslRepository;
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
-    private final WorkoutHeartRateRepository workoutHeartRateRepository;
     private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
     private final UserProfileRepository userProfileRepository;
@@ -71,6 +68,7 @@ public class WorkoutService {
     public Workout getWorkoutById(UUID workoutId) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
         workout.setCount();
+        workout.heartRate();
 
         return workout;
     }
@@ -88,11 +86,6 @@ public class WorkoutService {
         return workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(userId, exerciseIds);
     }
 
-    @Transactional(readOnly = true)
-    public @Nullable WorkoutHeartRate findHeartRate(UUID workoutId) {
-        return workoutHeartRateRepository.findByWorkoutId(workoutId).orElse(null);
-    }
-
     @Transactional
     public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
         Workout created = workoutRepository
@@ -108,7 +101,6 @@ public class WorkoutService {
         List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
-        request.toHeartRate(workout).ifPresent(workoutHeartRateRepository::save);
 
         eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, request.toShare()));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
@@ -137,14 +129,12 @@ public class WorkoutService {
         workout.verifyOwner(loginUserId);
 
         workout.delete();
-        workoutHeartRateRepository.deleteByWorkoutId(workoutId);
         eventPublisher.publishEvent(new WorkoutDeletedEvent(workoutId));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
     @Transactional
     public void deleteAllOf(UUID userId) {
-        workoutHeartRateRepository.deleteAllByUserId(userId);
         workoutRepository.deleteAllByUserId(userId);
         routineRepository.deleteAllByUserId(userId);
         eventPublisher.publishEvent(new WorkoutChangedEvent(userId));

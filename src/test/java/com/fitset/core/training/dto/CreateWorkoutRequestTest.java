@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.fixture.training.WorkoutFixture;
 import jakarta.validation.Validation;
@@ -231,10 +230,10 @@ class CreateWorkoutRequestTest {
             UUID userId = UUID.randomUUID();
             CreateWorkoutRequest request =
                     requestWithHeartRate(heartRate(135, 190, bars, List.of(0, 600, 1800, 900, 300)));
-            Workout workout = WorkoutFixture.toWorkout(userId, request);
 
             // when
-            WorkoutHeartRate heartRate = request.toHeartRate(workout).orElseThrow();
+            WorkoutHeartRate heartRate =
+                    WorkoutFixture.toWorkout(userId, request).heartRate();
 
             // then
             assertThat(heartRate.getUserId()).isEqualTo(userId);
@@ -250,8 +249,8 @@ class CreateWorkoutRequestTest {
         void emptyWhenNoWatch() {
             CreateWorkoutRequest request = requestWithHeartRate(null);
 
-            assertThat(request.toHeartRate(WorkoutFixture.toWorkout(UUID.randomUUID(), request)))
-                    .isEmpty();
+            assertThat(WorkoutFixture.toWorkout(UUID.randomUUID(), request).heartRate())
+                    .isNull();
         }
     }
 

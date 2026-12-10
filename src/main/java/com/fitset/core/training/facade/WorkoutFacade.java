@@ -16,7 +16,6 @@ import com.fitset.core.social.service.FeedLikeService;
 import com.fitset.core.social.service.FeedReactionCountService;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.UpdateWorkoutRequest;
@@ -72,7 +71,7 @@ public class WorkoutFacade {
                 exercises,
                 personalRecordIds,
                 bodyWeight,
-                heartRateOf(sharedWorkout, loginUserId),
+                sharedWorkout.heartRateVisibleTo(loginUserId),
                 feedOf(sharedWorkout.feed(), workout, loginUserId),
                 sharedWorkout.isWeightHiddenFrom(loginUserId),
                 loginUserId);
@@ -90,7 +89,7 @@ public class WorkoutFacade {
                 exercises,
                 personalRecordIds,
                 bodyWeight,
-                heartRateOf(sharedWorkout, loginUserId),
+                sharedWorkout.heartRateVisibleTo(loginUserId),
                 sharedWorkout.feedId(),
                 sharedWorkout.isWeightHiddenFrom(loginUserId),
                 loginUserId);
@@ -109,13 +108,6 @@ public class WorkoutFacade {
     @Transactional
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
         workoutService.deleteWorkout(loginUserId, workoutId);
-    }
-
-    private @Nullable WorkoutHeartRate heartRateOf(SharedWorkout sharedWorkout, UUID loginUserId) {
-        if (sharedWorkout.isHeartRateHiddenFrom(loginUserId)) {
-            return null;
-        }
-        return workoutService.findHeartRate(sharedWorkout.workout().getId());
     }
 
     private WorkoutDetailResponse.@Nullable FeedResponse feedOf(
