@@ -73,9 +73,8 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         barbell = equipmentCategoryRepository.save(EquipmentCategoryFixture.barbellEntity());
         chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
-        bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(
-                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
+        bench = exerciseRepository.save(
+                ExerciseFixture.benchPressWithMuscles(barbell.getId(), chest.getId(), triceps.getId()));
     }
 
     @AfterEach
@@ -84,9 +83,6 @@ class FeedTimelineIntegrationTest extends AcceptanceTestSupport {
         accountFacade.withdraw(author);
         accountFacade.withdraw(follower);
         transactionTemplate.executeWithoutResult(status -> {
-            exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
-                    .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))
-                    .toList());
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(List.of(chest, triceps));
             equipmentCategoryRepository.delete(barbell);

@@ -10,7 +10,6 @@ import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.repository.NotificationRepository;
@@ -126,9 +125,6 @@ public abstract class AcceptanceTestSupport {
     protected ExerciseRepository exerciseRepository;
 
     @Autowired
-    protected ExerciseMuscleRepository exerciseMuscleRepository;
-
-    @Autowired
     protected EquipmentCategoryRepository equipmentCategoryRepository;
 
     @Autowired
@@ -176,10 +172,8 @@ public abstract class AcceptanceTestSupport {
         EquipmentCategory barbell = equipmentCategoryRepository.save(EquipmentCategoryFixture.barbellEntity());
         MuscleCategory chest = muscleCategoryRepository.save(MuscleCategoryFixture.chestEntity());
         MuscleCategory triceps = muscleCategoryRepository.save(MuscleCategoryFixture.tricepsEntity());
-        Exercise bench = exerciseRepository.save(ExerciseFixture.benchPressEntity(barbell.getId()));
-        exerciseMuscleRepository.saveAll(
-                ExerciseFixture.benchPressMuscles(bench.getId(), chest.getId(), triceps.getId()));
-        return bench;
+        return exerciseRepository.save(
+                ExerciseFixture.benchPressWithMuscles(barbell.getId(), chest.getId(), triceps.getId()));
     }
 
     /** 벤치프레스 종목·기록을 새로 심고 그 기록과 함께 만든 공개 피드. 한 테스트에서 피드를 여럿 심으면 종목을 받는 쪽을 쓴다. */

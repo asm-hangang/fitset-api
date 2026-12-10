@@ -4,7 +4,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.dto.NotificationListResponse;
@@ -42,7 +42,7 @@ public class NotificationService {
     private final FeedCommentRepository feedCommentRepository;
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final ExerciseRepository exerciseRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -139,7 +139,7 @@ public class NotificationService {
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles);

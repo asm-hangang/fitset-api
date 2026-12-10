@@ -5,8 +5,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.Collection;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -23,8 +27,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ExerciseMuscle extends BaseEntity {
 
-    @Column(name = "exercise_id", nullable = false)
-    private UUID exerciseId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "exercise_id", nullable = false)
+    private Exercise exercise;
 
     @Column(name = "muscle_id", nullable = false)
     private UUID muscleId;
@@ -33,9 +38,20 @@ public class ExerciseMuscle extends BaseEntity {
     @Column(nullable = false)
     private MuscleRole role;
 
-    public ExerciseMuscle(UUID exerciseId, UUID muscleId, MuscleRole role) {
-        this.exerciseId = exerciseId;
+    ExerciseMuscle(Exercise exercise, UUID muscleId, MuscleRole role) {
+        this.exercise = exercise;
         this.muscleId = muscleId;
         this.role = role;
+    }
+
+    public UUID getExerciseId() {
+        return exercise.getId();
+    }
+
+    boolean isAmong(Collection<UUID> primaryMuscleIds, Collection<UUID> secondaryMuscleIds) {
+        return switch (role) {
+            case PRIMARY -> primaryMuscleIds.contains(muscleId);
+            case SECONDARY -> secondaryMuscleIds.contains(muscleId);
+        };
     }
 }

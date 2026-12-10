@@ -9,9 +9,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.domain.ReportReason;
@@ -65,7 +66,7 @@ class ReportServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
+    ExerciseRepository exerciseRepository;
 
     @Mock
     MuscleCategoryRepository muscleCategoryRepository;
@@ -168,12 +169,10 @@ class ReportServiceTest {
             UUID exerciseId = workout.exerciseIds().iterator().next();
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
             MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
-            ExerciseMuscles exerciseMuscles =
-                    new ExerciseMuscles(ExerciseFixture.benchPressMuscles(exerciseId, chest.getId(), triceps.getId()));
+            Exercise bench = ExerciseFixture.withMuscles(exerciseId, List.of(chest.getId()), List.of(triceps.getId()));
             given(userProfileRepository.findByUserId(author))
                     .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
-            given(exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()))
-                    .willReturn(exerciseMuscles.values());
+            given(exerciseRepository.findAllByIdIn(workout.exerciseIds())).willReturn(List.of(bench));
             given(muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()))
                     .willReturn(List.of(chest, triceps));
 
@@ -185,7 +184,8 @@ class ReportServiceTest {
             assertThat(saved.getTargetId()).isEqualTo(targetId);
             assertThat(saved.getTargetUserId()).isEqualTo(author);
             assertThat(saved.getTargetNickname()).isEqualTo("작성자");
-            assertThat(saved.getTargetTitle()).isEqualTo(workout.title(exerciseMuscles, List.of(chest, triceps)));
+            assertThat(saved.getTargetTitle())
+                    .isEqualTo(workout.title(ExerciseMuscles.from(List.of(bench)), List.of(chest, triceps)));
             assertThat(saved.getTargetContent()).isEqualTo(feed.getContent());
             assertThat(saved.getReason()).isEqualTo(ReportReason.SPAM);
             assertThat(saved.getDetail()).isEqualTo(DETAIL);

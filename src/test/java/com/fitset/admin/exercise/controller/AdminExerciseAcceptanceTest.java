@@ -218,7 +218,7 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
         assertThat(updated.getDifficulty()).isEqualTo(Difficulty.ADVANCED);
         assertThat(updated.getInstructions()).hasSize(1);
         List<ExerciseMuscle> mappings = em.createQuery(
-                        "select em from ExerciseMuscle em where em.exerciseId = :id", ExerciseMuscle.class)
+                        "select em from ExerciseMuscle em where em.exercise.id = :id", ExerciseMuscle.class)
                 .setParameter("id", bench.getId())
                 .getResultList();
         assertThat(mappings).hasSize(2);
@@ -309,7 +309,7 @@ class AdminExerciseAcceptanceTest extends AcceptanceTestSupport {
                 .andExpect(jsonPath("$.code").value("MUSCLE_NOT_FOUND"));
 
         // then
-        assertThat(em.createQuery("select count(em) from ExerciseMuscle em where em.exerciseId = :id", Long.class)
+        assertThat(em.createQuery("select count(em) from ExerciseMuscle em where em.exercise.id = :id", Long.class)
                         .setParameter("id", bench.getId())
                         .getSingleResult())
                 .isEqualTo(2);

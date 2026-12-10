@@ -3,9 +3,8 @@ package com.fitset.admin.metrics.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleRole;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -56,12 +55,10 @@ class ExerciseStatsTest {
         @DisplayName("협력근은 빼고 주동근마다 그 종목의 세트를 더한다")
         void sumsSetsOfPrimaryMusclesOnly() {
             // given
-            ExerciseMuscles muscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(bench, chest, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(bench, triceps, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(dip, chest, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dip, triceps, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(squat, legs, MuscleRole.PRIMARY)));
+            ExerciseMuscles muscles = ExerciseMuscles.from(List.of(
+                    ExerciseFixture.withMuscles(bench, List.of(chest), List.of(triceps)),
+                    ExerciseFixture.withMuscles(dip, List.of(chest, triceps), List.of()),
+                    ExerciseFixture.withMuscles(squat, List.of(legs), List.of())));
 
             // when & then
             assertThat(stats.setCountByPrimaryMuscle(muscles))

@@ -3,16 +3,16 @@ package com.fitset.core.training.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
+import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.domain.MuscleRole;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -25,10 +25,16 @@ class MuscleFatigueTest {
     private final MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
     private final MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
+    private Exercise exercise(UUID exerciseId, MuscleRole chestRole, MuscleRole tricepsRole) {
+        Exercise exercise = ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID());
+        exercise.addMuscle(chest.getId(), chestRole);
+        exercise.addMuscle(triceps.getId(), tricepsRole);
+
+        return exercise;
+    }
+
     private ExerciseMuscles exerciseMuscles(UUID exerciseId, MuscleRole chestRole, MuscleRole tricepsRole) {
-        return new ExerciseMuscles(List.of(
-                new ExerciseMuscle(exerciseId, chest.getId(), chestRole),
-                new ExerciseMuscle(exerciseId, triceps.getId(), tricepsRole)));
+        return ExerciseMuscles.from(List.of(exercise(exerciseId, chestRole, tricepsRole)));
     }
 
     private ExerciseLoad load(UUID exerciseId, int setCount, Duration elapsed) {
@@ -70,12 +76,9 @@ class MuscleFatigueTest {
 
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
                     List.of(load(benchId, 4, Duration.ZERO), load(flyId, 3, Duration.ZERO)),
-                    new ExerciseMuscles(Stream.concat(
-                                    exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY)
-                                            .values()
-                                            .stream(),
-                                    exerciseMuscles(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY).values().stream())
-                            .toList()),
+                    ExerciseMuscles.from(List.of(
+                            exercise(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY),
+                            exercise(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY))),
                     List.of(chest, triceps),
                     NOW);
 
