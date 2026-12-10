@@ -29,7 +29,7 @@ public final class FeedFixture {
     public static Feed benchFeed(UUID userId, FeedVisibility visibility, boolean hideWeight) {
         CreateWorkoutRequest request = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), visibility, hideWeight);
 
-        return Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
+        return Feed.of(WorkoutFixture.toWorkout(userId, request), BENCH_FEED_TITLE, request.toShare());
     }
 
     /** 저장된 것처럼 id 가 심긴 벤치프레스 기록. 피드 목록 조립 테스트에서 {@link #benchFeed(Workout)} 와 짝지어 쓴다. */
@@ -45,6 +45,7 @@ public final class FeedFixture {
     public static Feed benchFeed(Workout workout) {
         Feed feed = Feed.of(
                 workout,
+                BENCH_FEED_TITLE,
                 WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), FeedVisibility.PUBLIC, false)
                         .toShare());
         ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
@@ -57,11 +58,11 @@ public final class FeedFixture {
         CreateWorkoutRequest request =
                 WorkoutFixture.benchWorkoutRequestWithHeartRate(UUID.randomUUID(), hideHeartRate);
 
-        return Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
+        return Feed.of(WorkoutFixture.toWorkout(userId, request), BENCH_FEED_TITLE, request.toShare());
     }
 
     /** 저장된 기록에 붙는 피드. 앱이 기록을 저장할 때처럼 심박은 숨긴다. */
     public static Feed feedOf(Workout workout, FeedVisibility visibility, boolean hideWeight) {
-        return new Feed(workout, null, new FeedSharing(visibility, hideWeight, true));
+        return new Feed(workout, BENCH_FEED_TITLE, null, new FeedSharing(visibility, hideWeight, true));
     }
 }

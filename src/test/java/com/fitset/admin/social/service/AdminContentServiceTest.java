@@ -13,7 +13,6 @@ import com.fitset.admin.social.dto.CommentListResponse;
 import com.fitset.admin.social.dto.FeedDetailResponse;
 import com.fitset.admin.social.dto.FeedListResponse;
 import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.CommentLikeCount;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
@@ -72,9 +71,6 @@ class AdminContentServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     WorkoutRepository workoutRepository;
-
-    @Mock
-    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
     ExerciseRepository exerciseRepository;
@@ -139,7 +135,7 @@ class AdminContentServiceTest {
                 assertThat(item.userId()).isEqualTo(author);
                 assertThat(item.nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
                 assertThat(item.visibility()).isEqualTo(FeedVisibility.PUBLIC);
-                assertThat(item.title()).isEqualTo("금요일 저녁 운동");
+                assertThat(item.title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             });
             assertThat(response.items().get(0).likeCount()).isEqualTo(7);
             assertThat(response.items().get(0).commentCount()).isEqualTo(4);

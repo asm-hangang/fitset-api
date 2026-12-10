@@ -1,14 +1,10 @@
 package com.fitset.admin.social.dto;
 
-import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.training.domain.Workout;
 import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.util.List;
@@ -29,18 +25,9 @@ public record CommentListResponse(List<CommentResponse> items, boolean hasNext) 
             String content,
             Instant createdAt) {}
 
-    public static CommentListResponse of(
-            Slice<FeedComment> comments,
-            List<UserProfile> authors,
-            List<Feed> feeds,
-            List<Workout> workouts,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles) {
+    public static CommentListResponse of(Slice<FeedComment> comments, List<UserProfile> authors, List<Feed> feeds) {
         Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
-        Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
-        Map<UUID, String> titleByFeedId = feeds.stream()
-                .collect(toMap(Feed::getId, feed -> requireNonNull(workoutById.get(feed.getWorkoutId()))
-                        .title(exerciseMuscles, muscles)));
+        Map<UUID, String> titleByFeedId = feeds.stream().collect(toMap(Feed::getId, Feed::getTitle));
 
         return new CommentListResponse(
                 comments.getContent().stream()

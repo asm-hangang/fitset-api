@@ -9,7 +9,9 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
@@ -24,6 +26,8 @@ import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.RoutineFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
@@ -59,6 +63,9 @@ class WorkoutServiceTest {
 
     @Mock
     WorkoutQueryDslRepository workoutQueryDslRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
     RoutineRepository routineRepository;
@@ -190,6 +197,23 @@ class WorkoutServiceTest {
         }
 
         @Test
+        @DisplayName("시작 시각과 주동근으로 만든 제목을 기록 이벤트에 싣는다")
+        void publishesRecordedWithTitle() {
+            UUID chestId = UUID.randomUUID();
+            firstRequest(request);
+            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(ExerciseFixture.withMuscles(exerciseId, List.of(chestId), List.of())));
+            given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
+
+            workoutService.createWorkout(owner, request);
+
+            ArgumentCaptor<WorkoutRecordedEvent> captor = ArgumentCaptor.forClass(WorkoutRecordedEvent.class);
+            verify(eventPublisher).publishEvent(captor.capture());
+            assertThat(captor.getValue().title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
+        }
+
+        @Test
         @DisplayName("심박 요약이 없으면 심박을 저장하지 않는다")
         void doesNotSaveHeartRateWhenMissing() {
             firstRequest(request);
@@ -318,7 +342,8 @@ class WorkoutServiceTest {
 
             workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId));
+            String retitled = workout.title(new ExerciseMuscles(List.of()), List.of());
+            verify(eventPublisher).publishEvent(new WorkoutUpdatedEvent(workoutId, retitled));
         }
 
         @Test

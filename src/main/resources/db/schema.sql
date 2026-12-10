@@ -407,6 +407,7 @@ CREATE TABLE IF NOT EXISTS feed (
     id          BINARY(16)   NOT NULL,
     user_id     BINARY(16)   NOT NULL,
     workout_id  BINARY(16)   NOT NULL,
+    title       VARCHAR(200) NOT NULL DEFAULT '',
     content     VARCHAR(500),
     visibility  VARCHAR(20)  NOT NULL,
     hide_weight BIT(1)       NOT NULL,

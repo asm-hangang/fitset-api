@@ -4,16 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.domain.ReportReason;
 import com.fitset.core.report.domain.ReportStatus;
@@ -27,16 +21,12 @@ import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -61,15 +51,6 @@ class ReportServiceTest {
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedRepository feedRepository;
-
-    @Mock(answer = Answers.CALLS_REAL_METHODS)
-    WorkoutRepository workoutRepository;
-
-    @Mock
-    ExerciseRepository exerciseRepository;
-
-    @Mock
-    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedCommentRepository feedCommentRepository;
@@ -116,9 +97,6 @@ class ReportServiceTest {
         private Feed feedExists() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findById(targetId)).willReturn(Optional.of(feed));
-            lenient()
-                    .when(workoutRepository.findByIdAndDeletedAtIsNull(workout.getId()))
-                    .thenReturn(Optional.of(workout));
 
             return feed;
         }
@@ -166,15 +144,8 @@ class ReportServiceTest {
         void savesAsReceivedWithFeedTitleAndContent() {
             notReportedYet(ReportTargetType.FEED);
             Feed feed = feedExists();
-            UUID exerciseId = workout.exerciseIds().iterator().next();
-            MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
-            MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
-            Exercise bench = ExerciseFixture.withMuscles(exerciseId, List.of(chest.getId()), List.of(triceps.getId()));
             given(userProfileRepository.findByUserId(author))
                     .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
-            given(exerciseRepository.findAllByIdIn(workout.exerciseIds())).willReturn(List.of(bench));
-            given(muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()))
-                    .willReturn(List.of(chest, triceps));
 
             report(ReportTargetType.FEED);
 
@@ -184,8 +155,7 @@ class ReportServiceTest {
             assertThat(saved.getTargetId()).isEqualTo(targetId);
             assertThat(saved.getTargetUserId()).isEqualTo(author);
             assertThat(saved.getTargetNickname()).isEqualTo("작성자");
-            assertThat(saved.getTargetTitle())
-                    .isEqualTo(workout.title(ExerciseMuscles.from(List.of(bench)), List.of(chest, triceps)));
+            assertThat(saved.getTargetTitle()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(saved.getTargetContent()).isEqualTo(feed.getContent());
             assertThat(saved.getReason()).isEqualTo(ReportReason.SPAM);
             assertThat(saved.getDetail()).isEqualTo(DETAIL);

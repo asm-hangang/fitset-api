@@ -26,6 +26,7 @@ import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.BodyWeightService;
 import com.fitset.core.user.service.ProfileService;
 import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
 import java.math.BigDecimal;
@@ -96,7 +97,11 @@ class WorkoutFacadeTest {
         }
 
         private Feed feedExists(UUID viewer, FeedVisibility visibility, boolean hideWeight, boolean hideHeartRate) {
-            Feed feed = new Feed(workout, null, new FeedSharing(visibility, hideWeight, hideHeartRate));
+            Feed feed = new Feed(
+                    workout,
+                    FeedFixture.BENCH_FEED_TITLE,
+                    null,
+                    new FeedSharing(visibility, hideWeight, hideHeartRate));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(feedService.getSharedWorkout(workout, viewer)).willReturn(new SharedWorkout(workout, feed));
             lenient()
@@ -189,7 +194,8 @@ class WorkoutFacadeTest {
         @Test
         @DisplayName("공개 피드면 피드 식별자만 돌려주고 댓글·좋아요·프로필은 조회하지 않는다")
         void returnsFeedIdOnlyWithoutReadingFeedContent() {
-            Feed feed = new Feed(workout, null, new FeedSharing(FeedVisibility.PUBLIC, false, false));
+            Feed feed = new Feed(
+                    workout, FeedFixture.BENCH_FEED_TITLE, null, new FeedSharing(FeedVisibility.PUBLIC, false, false));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(workoutService.getWorkoutById(workoutId)).willReturn(workout);
             given(feedService.getSharedWorkout(workout, stranger)).willReturn(new SharedWorkout(workout, feed));
@@ -204,7 +210,8 @@ class WorkoutFacadeTest {
         @Test
         @DisplayName("무게와 심박을 숨긴 피드는 남에게 가리고 심박을 돌려주지 않는다")
         void hidesWeightAndHeartRateForStranger() {
-            Feed feed = new Feed(workout, null, new FeedSharing(FeedVisibility.PUBLIC, true, true));
+            Feed feed = new Feed(
+                    workout, FeedFixture.BENCH_FEED_TITLE, null, new FeedSharing(FeedVisibility.PUBLIC, true, true));
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             given(workoutService.getWorkoutById(workoutId)).willReturn(workout);
             given(feedService.getSharedWorkout(workout, stranger)).willReturn(new SharedWorkout(workout, feed));

@@ -7,13 +7,10 @@ import static java.util.stream.Collectors.toMap;
 import com.fitset.admin.metrics.domain.DailyCounts;
 import com.fitset.admin.metrics.domain.MetricsPeriod;
 import com.fitset.admin.metrics.domain.VisibilityCount;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedVisibility;
-import com.fitset.core.training.domain.Workout;
 import com.fitset.core.user.domain.UserProfile;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -58,15 +55,11 @@ public record SocialMetricsResponse(
             List<VisibilityCount> visibilities,
             List<FeedCount> mostLikedFeeds,
             List<Feed> topFeeds,
-            List<Workout> workouts,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
             List<UserProfile> authors,
             FeedCounts commentCounts) {
         Map<FeedVisibility, Long> feedCountByVisibility =
                 visibilities.stream().collect(toMap(VisibilityCount::visibility, VisibilityCount::feedCount));
         Map<UUID, Feed> feedById = topFeeds.stream().collect(toMap(Feed::getId, identity()));
-        Map<UUID, Workout> workoutById = workouts.stream().collect(toMap(Workout::getId, identity()));
         Map<UUID, UserProfile> authorByUserId = authors.stream().collect(toMap(UserProfile::getUserId, identity()));
 
         return new SocialMetricsResponse(
@@ -97,8 +90,7 @@ public record SocialMetricsResponse(
                                             .map(profile ->
                                                     profile.getNickname().getValue())
                                             .orElse(null),
-                                    requireNonNull(workoutById.get(feed.getWorkoutId()))
-                                            .title(exerciseMuscles, muscles),
+                                    feed.getTitle(),
                                     feed.getContent(),
                                     liked.count(),
                                     commentCounts.countOf(feed.getId()),

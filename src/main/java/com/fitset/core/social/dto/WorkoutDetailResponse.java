@@ -96,7 +96,7 @@ public record WorkoutDetailResponse(
             return new FeedResponse(
                     feed.getId(),
                     AuthorResponse.from(author),
-                    workout.title(exerciseMuscles, muscles),
+                    feed.getTitle(),
                     feed.getContent(),
                     feed.getSharing().getVisibility(),
                     feed.getSharing().isHideWeight(),

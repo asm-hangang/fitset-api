@@ -79,17 +79,21 @@ public class FeedService {
     }
 
     @Transactional
-    public void createFeed(Workout workout, WorkoutShare share) {
-        Feed feed = feedRepository.save(Feed.of(workout, share));
+    public void createFeed(Workout workout, String title, WorkoutShare share) {
+        Feed feed = feedRepository.save(Feed.of(workout, title, share));
         feedFanOutOutboxRepository.save(new FeedFanOutOutbox(feed.getId()));
         eventPublisher.publishEvent(new FeedCreatedEvent(feed.getId()));
     }
 
     @Transactional
-    public void notifyFeedChanged(UUID workoutId) {
-        feedRepository
-                .findByWorkoutId(workoutId)
-                .ifPresent(feed -> eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId())));
+    public void retitleFeed(UUID workoutId, String title) {
+        Feed feed = feedRepository.findByWorkoutId(workoutId).orElse(null);
+        if (feed == null) {
+            return;
+        }
+
+        feed.retitle(title);
+        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
     }
 
     @Transactional

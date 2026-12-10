@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.WorkoutHeartRate;
+import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -267,7 +268,8 @@ class CreateWorkoutRequestTest {
                     request(List.of(exercise(List.of(defaultSet()))), feed("오운완", FeedVisibility.PRIVATE, true));
 
             // when
-            Feed feed = Feed.of(WorkoutFixture.toWorkout(userId, request), request.toShare());
+            Feed feed =
+                    Feed.of(WorkoutFixture.toWorkout(userId, request), FeedFixture.BENCH_FEED_TITLE, request.toShare());
 
             // then
             assertThat(feed.getUserId()).isEqualTo(userId);
@@ -282,7 +284,10 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request =
                     request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+            assertThat(Feed.of(
+                                    WorkoutFixture.toWorkout(UUID.randomUUID(), request),
+                                    FeedFixture.BENCH_FEED_TITLE,
+                                    request.toShare())
                             .getSharing()
                             .isHideWeight())
                     .isFalse();
@@ -294,7 +299,10 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request =
                     request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, null));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+            assertThat(Feed.of(
+                                    WorkoutFixture.toWorkout(UUID.randomUUID(), request),
+                                    FeedFixture.BENCH_FEED_TITLE,
+                                    request.toShare())
                             .getSharing()
                             .isHideHeartRate())
                     .isTrue();
@@ -306,7 +314,10 @@ class CreateWorkoutRequestTest {
             CreateWorkoutRequest request =
                     request(List.of(exercise(List.of(defaultSet()))), feed(null, FeedVisibility.PUBLIC, null, false));
 
-            assertThat(Feed.of(WorkoutFixture.toWorkout(UUID.randomUUID(), request), request.toShare())
+            assertThat(Feed.of(
+                                    WorkoutFixture.toWorkout(UUID.randomUUID(), request),
+                                    FeedFixture.BENCH_FEED_TITLE,
+                                    request.toShare())
                             .getSharing()
                             .isHideHeartRate())
                     .isFalse();

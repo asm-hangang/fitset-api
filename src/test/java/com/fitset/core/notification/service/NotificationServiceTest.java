@@ -9,11 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.NotificationType;
 import com.fitset.core.notification.dto.NotificationListResponse;
@@ -27,10 +22,7 @@ import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
-import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.WorkoutFixture;
@@ -41,7 +33,6 @@ import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -72,15 +63,6 @@ class NotificationServiceTest {
 
     @Mock
     FeedRepository feedRepository;
-
-    @Mock
-    WorkoutRepository workoutRepository;
-
-    @Mock
-    ExerciseRepository exerciseRepository;
-
-    @Mock
-    MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
     ApplicationEventPublisher eventPublisher;
@@ -147,16 +129,13 @@ class NotificationServiceTest {
         }
 
         @Test
-        @DisplayName("댓글 알림에는 운동 기록으로 만든 피드 제목과 댓글 내용이 붙는다")
+        @DisplayName("댓글 알림에는 피드 제목과 댓글 내용이 붙는다")
         void attachesFeedTitleAndCommentForComment() {
             UUID exerciseId = UUID.randomUUID();
-            MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
-            MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
-            Exercise bench = ExerciseFixture.withMuscles(exerciseId, List.of(chest.getId()), List.of(triceps.getId()));
             CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), exerciseId);
             Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
-            Feed feed = Feed.of(workout, workoutRequest.toShare());
+            Feed feed = Feed.of(workout, FeedFixture.BENCH_FEED_TITLE, workoutRequest.toShare());
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
             ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
@@ -165,10 +144,6 @@ class NotificationServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
                     .willReturn(List.of(UserProfileFixture.profile(actor)));
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
-            given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).willReturn(List.of(bench));
-            given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(List.of(chest, triceps));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
 
             NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
@@ -178,8 +153,7 @@ class NotificationServiceTest {
             assertThat(item.type()).isEqualTo(NotificationType.COMMENT);
             assertThat(item.feedId()).isEqualTo(feed.getId());
             assertThat(item.workoutId()).isEqualTo(workout.getId());
-            assertThat(item.feedTitle())
-                    .isEqualTo(workout.title(ExerciseMuscles.from(List.of(bench)), List.of(chest, triceps)));
+            assertThat(item.feedTitle()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(item.commentId()).isEqualTo(comment.getId());
             assertThat(item.commentContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
         }

@@ -30,15 +30,11 @@ import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.Feeds;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.domain.Workouts;
-import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.infra.media.MediaProperties;
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -59,7 +55,6 @@ public class AdminMetricsService {
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
-    private final WorkoutRepository workoutRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final MediaProperties mediaProperties;
 
@@ -114,10 +109,6 @@ public class AdminMetricsService {
         List<UUID> topFeedIds = stats.topFeedIds();
         List<Feed> topFeeds = feedRepository.findAllByIdIn(topFeedIds);
         FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(topFeedIds));
-        List<Workout> workouts = workoutRepository.findAllByIdIn(new Feeds(topFeeds).workoutIds());
-        Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
-        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(new Feeds(topFeeds).authorIds());
 
         return SocialMetricsResponse.of(
@@ -129,9 +120,6 @@ public class AdminMetricsService {
                 stats.visibilities(),
                 stats.mostLikedFeeds(),
                 topFeeds,
-                workouts,
-                exerciseMuscles,
-                muscles,
                 authors,
                 commentCounts);
     }

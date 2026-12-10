@@ -30,6 +30,9 @@ public class Feed extends BaseEntity {
     @Column(name = "workout_id", nullable = false, unique = true)
     private UUID workoutId;
 
+    @Column(nullable = false, length = 200)
+    private String title;
+
     @Column(length = 500)
     private @Nullable String content;
 
@@ -46,14 +49,15 @@ public class Feed extends BaseEntity {
     @Column(name = "comment_count", nullable = false, insertable = false, updatable = false)
     private long commentCount;
 
-    public static Feed of(Workout workout, WorkoutShare share) {
-        return new Feed(workout, share.content(), FeedSharing.from(share));
+    public static Feed of(Workout workout, String title, WorkoutShare share) {
+        return new Feed(workout, title, share.content(), FeedSharing.from(share));
     }
 
-    public Feed(Workout workout, @Nullable String content, FeedSharing sharing) {
+    public Feed(Workout workout, String title, @Nullable String content, FeedSharing sharing) {
         verifyContentLength(content);
         this.userId = workout.getUserId();
         this.workoutId = workout.getId();
+        this.title = title;
         this.content = blankToNull(content);
         this.sharing = sharing;
     }
@@ -66,6 +70,10 @@ public class Feed extends BaseEntity {
         if (content != null && content.length() > MAX_CONTENT_LENGTH) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
+    }
+
+    public void retitle(String title) {
+        this.title = title;
     }
 
     public void verifyVisibleTo(UUID viewerId, boolean blocked) {

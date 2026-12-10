@@ -147,8 +147,11 @@ class FeedTest {
         void createdWithFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatCode(() ->
-                            new Feed(workout, "가".repeat(500), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+            assertThatCode(() -> new Feed(
+                            workout,
+                            FeedFixture.BENCH_FEED_TITLE,
+                            "가".repeat(500),
+                            new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .doesNotThrowAnyException();
         }
 
@@ -157,7 +160,8 @@ class FeedTest {
         void storesNullWhenContentBlank() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            Feed feed = new Feed(workout, "   ", new FeedSharing(FeedVisibility.PUBLIC, false, false));
+            Feed feed = new Feed(
+                    workout, FeedFixture.BENCH_FEED_TITLE, "   ", new FeedSharing(FeedVisibility.PUBLIC, false, false));
 
             assertThat(feed.getContent()).isNull();
         }
@@ -167,8 +171,11 @@ class FeedTest {
         void invalidRequestWhenOverFiveHundredChars() {
             Workout workout = WorkoutFixture.benchWorkoutEntity(UUID.randomUUID(), null, UUID.randomUUID());
 
-            assertThatThrownBy(() ->
-                            new Feed(workout, "가".repeat(501), new FeedSharing(FeedVisibility.PUBLIC, false, false)))
+            assertThatThrownBy(() -> new Feed(
+                            workout,
+                            FeedFixture.BENCH_FEED_TITLE,
+                            "가".repeat(501),
+                            new FeedSharing(FeedVisibility.PUBLIC, false, false)))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
