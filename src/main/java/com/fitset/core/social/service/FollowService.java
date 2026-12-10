@@ -1,73 +1,92 @@
 package com.fitset.core.social.service;
 
 import com.fitset.core.social.domain.Follow;
+import com.fitset.core.social.dto.FollowUserListResponse;
 import com.fitset.core.social.event.FollowedEvent;
 import com.fitset.core.social.event.UnfollowedEvent;
 import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FollowRepository;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FollowService {
 
     private final FollowRepository followRepository;
     private final BlockRepository blockRepository;
+    private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public boolean createFollow(UUID loginUserId, UUID userId) {
+    public void createFollow(UUID loginUserId, UUID userId) {
+        userProfileRepository.verifyMyProfileExists(loginUserId);
+        userProfileRepository.verifyExistsByUserId(userId);
         blockRepository.verifyNotBlockedBetween(loginUserId, userId);
-
         if (followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId)) {
-            return false;
+            return;
         }
 
         Follow follow = followRepository.save(new Follow(loginUserId, userId));
         eventPublisher.publishEvent(new FollowedEvent(follow));
-
-        return true;
+        userProfileRepository.addFollowerCount(userId, 1);
     }
 
     @Transactional
-    public boolean deleteFollow(UUID loginUserId, UUID userId) {
+    public void deleteFollow(UUID loginUserId, UUID userId) {
+        userProfileRepository.verifyExistsByUserId(userId);
         if (followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId) > 0) {
             eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
-            return true;
+            userProfileRepository.addFollowerCount(userId, -1);
         }
-
-        return false;
     }
 
     @Transactional(readOnly = true)
-    public Slice<Follow> getFollowerPage(UUID loginUserId, UUID userId, PageQuery pageQuery) {
+    public FollowUserListResponse getFollowers(UUID loginUserId, UUID userId, PageQuery pageQuery) {
+        userProfileRepository.verifyExistsByUserId(userId);
         blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
+        Slice<Follow> follows =
+                followRepository.findFollowerPage(userId, unreachableUserIds, pageQuery.toPageRequest());
+        List<UUID> followerIds = followerIdsOf(follows);
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followerIds);
+        List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followerIds);
 
-        return followRepository.findFollowerPage(userId, unreachableUserIds, pageQuery.toPageRequest());
+        return FollowUserListResponse.of(followerIds, profiles, followedUserIds, follows.hasNext());
     }
 
     @Transactional(readOnly = true)
-    public Slice<Follow> getFollowingPage(UUID loginUserId, UUID userId, PageQuery pageQuery) {
+    public FollowUserListResponse getFollowings(UUID loginUserId, UUID userId, PageQuery pageQuery) {
+        userProfileRepository.verifyExistsByUserId(userId);
         blockRepository.verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
+        Slice<Follow> follows =
+                followRepository.findFollowingPage(userId, unreachableUserIds, pageQuery.toPageRequest());
+        List<UUID> followeeIds = followeeIdsOf(follows);
+        List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(followeeIds);
+        List<UUID> followedUserIds = followRepository.findFolloweeIdsFollowedBy(loginUserId, followeeIds);
 
-        return followRepository.findFollowingPage(userId, unreachableUserIds, pageQuery.toPageRequest());
+        return FollowUserListResponse.of(followeeIds, profiles, followedUserIds, follows.hasNext());
     }
 
-    @Transactional(readOnly = true)
-    public List<UUID> findFolloweeIdsFollowedBy(UUID followerId, Collection<UUID> userIds) {
-        return followRepository.findFolloweeIdsFollowedBy(followerId, userIds);
+    @Transactional
+    public void reconcileFollowerCounts() {
+        int reconciledCount = userProfileRepository.reconcileFollowerCounts();
+        if (reconciledCount > 0) {
+            log.warn("팔로워 수가 follow 와 어긋난 프로필 {}개를 맞췄다", reconciledCount);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -75,13 +94,11 @@ public class FollowService {
         return followRepository.findFolloweeIdsByFollowerId(followerId);
     }
 
-    @Transactional(readOnly = true)
-    public long countFollowers(UUID userId) {
-        return followRepository.countByFolloweeId(userId);
+    private static List<UUID> followerIdsOf(Slice<Follow> follows) {
+        return follows.getContent().stream().map(Follow::getFollowerId).toList();
     }
 
-    @Transactional(readOnly = true)
-    public long countFollowing(UUID userId) {
-        return followRepository.countByFollowerId(userId);
+    private static List<UUID> followeeIdsOf(Slice<Follow> follows) {
+        return follows.getContent().stream().map(Follow::getFolloweeId).toList();
     }
 }

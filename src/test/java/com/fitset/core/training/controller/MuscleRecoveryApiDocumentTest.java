@@ -26,7 +26,7 @@ class MuscleRecoveryApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("부위별 근육 회복도 조회")
     void getMuscleRecoveries() throws Exception {
-        given(muscleRecoveryFacade.getMuscleRecoveries(LOGIN_USER_ID))
+        given(muscleRecoveryService.getMuscleRecoveries(LOGIN_USER_ID))
                 .willReturn(new MuscleRecoveryListResponse(List.of(
                         new MuscleRecoveryListResponse.MuscleRecoveryResponse(
                                 UUID.fromString("0199a1b2-0000-7000-8000-000000000501"),

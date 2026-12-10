@@ -39,7 +39,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 최근 피드 조회")
     void getFeeds() throws Exception {
-        given(adminContentFacade.getFeeds(AUTHOR_ID, PageQuery.of(0, 20)))
+        given(adminContentService.getFeeds(AUTHOR_ID, PageQuery.of(0, 20)))
                 .willReturn(new FeedListResponse(
                         List.of(new FeedListResponse.FeedResponse(
                                 FEED_ID,
@@ -130,7 +130,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 피드 상세 조회")
     void getFeed() throws Exception {
-        given(adminContentFacade.getFeed(FEED_ID))
+        given(adminContentService.getFeed(FEED_ID))
                 .willReturn(new FeedDetailResponse(
                         FEED_ID,
                         AUTHOR_ID,
@@ -292,7 +292,7 @@ class AdminContentApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 최근 댓글 조회")
     void getComments() throws Exception {
-        given(adminContentFacade.getComments(PageQuery.of(0, 20)))
+        given(adminContentService.getComments(PageQuery.of(0, 20)))
                 .willReturn(new CommentListResponse(
                         List.of(new CommentListResponse.CommentResponse(
                                 COMMENT_ID,

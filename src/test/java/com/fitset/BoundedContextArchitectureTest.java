@@ -1,16 +1,13 @@
 package com.fitset;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -117,44 +114,6 @@ class BoundedContextArchitectureTest {
                 "com.fitset.core.notification..",
                 "com.fitset.core.ranking..",
                 "com.fitset.core.report..");
-    }
-
-    @Test
-    @DisplayName("알림과 신고의 서비스·도메인은 트레이닝·카탈로그를 직접 읽지 않는다")
-    void notificationAndReportServicesDoNotDependOnTrainingOrExercise() {
-        verifyNoDependency("notification", "com.fitset.core.training..", "com.fitset.core.exercise..");
-        verifyNoDependency("report", "com.fitset.core.training..", "com.fitset.core.exercise..");
-    }
-
-    @Test
-    @DisplayName("모든 core 도메인의 서비스는 자기 도메인 리포지토리만 주입한다")
-    void coreServicesDependOnlyOnOwnRepositories() {
-        for (String context :
-                List.of("app", "exercise", "user", "auth", "training", "social", "ranking", "notification", "report")) {
-            noClasses()
-                    .that()
-                    .resideInAPackage("com.fitset.core." + context + ".service..")
-                    .should()
-                    .dependOnClassesThat(resideInAPackage("com.fitset..repository..")
-                            .and(resideOutsideOfPackage("com.fitset.core." + context + ".repository..")))
-                    .check(classes);
-        }
-    }
-
-    @Test
-    @DisplayName("모든 admin 도메인의 서비스는 자기 도메인(admin·core) 리포지토리만 주입한다")
-    void adminServicesDependOnlyOnOwnRepositories() {
-        for (String context : List.of("app", "auth", "exercise", "social", "report", "user", "metrics")) {
-            noClasses()
-                    .that()
-                    .resideInAPackage("com.fitset.admin." + context + ".service..")
-                    .should()
-                    .dependOnClassesThat(resideInAPackage("com.fitset..repository..")
-                            .and(resideOutsideOfPackage("com.fitset.admin." + context + ".repository.."))
-                            .and(resideOutsideOfPackage("com.fitset.core." + context + ".repository..")))
-                    .allowEmptyShould(true)
-                    .check(classes);
-        }
     }
 
     @Test

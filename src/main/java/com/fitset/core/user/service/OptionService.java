@@ -1,7 +1,10 @@
 package com.fitset.core.user.service;
 
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.user.domain.UserAvoidedMuscle;
 import com.fitset.core.user.domain.UserSetting;
+import com.fitset.core.user.dto.AvoidedMuscleListResponse;
 import com.fitset.core.user.dto.UpdateAvoidedMusclesRequest;
 import com.fitset.core.user.dto.UpdateUserSettingRequest;
 import com.fitset.core.user.dto.UserSettingResponse;
@@ -19,16 +22,22 @@ public class OptionService {
 
     private final UserAvoidedMuscleRepository userAvoidedMuscleRepository;
     private final UserSettingRepository userSettingRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
 
     @Transactional(readOnly = true)
-    public List<UUID> getAvoidedMuscleIds(UUID loginUserId) {
-        return userAvoidedMuscleRepository.findAllByUserId(loginUserId).stream()
+    public AvoidedMuscleListResponse getAvoidedMuscles(UUID loginUserId) {
+        List<UUID> muscleIds = userAvoidedMuscleRepository.findAllByUserId(loginUserId).stream()
                 .map(UserAvoidedMuscle::getMuscleId)
                 .toList();
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(muscleIds);
+
+        return AvoidedMuscleListResponse.from(muscles);
     }
 
     @Transactional
-    public void replaceAvoidedMuscles(UUID loginUserId, UpdateAvoidedMusclesRequest request) {
+    public void updateAvoidedMuscles(UUID loginUserId, UpdateAvoidedMusclesRequest request) {
+        muscleCategoryRepository.verifyAllExistByIdIn(request.distinctMuscleIds());
+
         userAvoidedMuscleRepository.deleteAllByUserId(loginUserId);
         userAvoidedMuscleRepository.saveAll(request.toAvoidedMuscles(loginUserId));
     }

@@ -43,7 +43,7 @@ class AdminMetricsApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("운동 지표 조회")
     void getWorkoutMetrics() throws Exception {
-        given(adminMetricsFacade.getWorkoutMetrics(7))
+        given(adminMetricsService.getWorkoutMetrics(7))
                 .willReturn(new WorkoutMetricsResponse(
                         START,
                         END,
@@ -184,7 +184,7 @@ class AdminMetricsApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("사용자 지표 조회")
     void getUserMetrics() throws Exception {
-        given(adminMetricsFacade.getUserMetrics(30))
+        given(adminMetricsService.getUserMetrics(30))
                 .willReturn(new UserMetricsResponse(
                         START,
                         END,
@@ -344,7 +344,7 @@ class AdminMetricsApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("소셜 지표 조회")
     void getSocialMetrics() throws Exception {
-        given(adminMetricsFacade.getSocialMetrics(30))
+        given(adminMetricsService.getSocialMetrics(30))
                 .willReturn(new SocialMetricsResponse(
                         START,
                         END,

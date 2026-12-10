@@ -311,29 +311,5 @@ class FeedServiceTest {
 
             verify(feedRepository, never()).delete(any());
         }
-
-        @Test
-        @DisplayName("식별자로 삭제할 때 피드가 없으면 FEED_NOT_FOUND 예외가 발생한다")
-        void notFoundWhenDeletingMissingFeedById() {
-            UUID feedId = UUID.randomUUID();
-            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
-
-            assertThatThrownBy(() -> feedService.deleteFeedById(feedId))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.FEED_NOT_FOUND);
-            verify(feedRepository, never()).delete(any());
-        }
-
-        @Test
-        @DisplayName("있으면 삭제할 때 피드가 이미 없으면 아무것도 하지 않는다")
-        void skipsWhenDeleteFeedIfPresentAndMissing() {
-            UUID feedId = UUID.randomUUID();
-            given(feedRepository.findById(feedId)).willReturn(Optional.empty());
-
-            feedService.deleteFeedIfPresent(feedId);
-
-            verify(feedRepository, never()).delete(any());
-        }
     }
 }

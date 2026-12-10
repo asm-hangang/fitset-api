@@ -9,20 +9,38 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.NotificationType;
+import com.fitset.core.notification.dto.NotificationListResponse;
 import com.fitset.core.notification.dto.UnreadNotificationCountResponse;
 import com.fitset.core.notification.event.NotificationCreatedEvent;
 import com.fitset.core.notification.repository.NotificationRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.Follow;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.dto.CreateWorkoutRequest;
+import com.fitset.core.training.repository.WorkoutRepository;
+import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.fixture.exercise.ExerciseFixture;
+import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
+import com.fitset.fixture.training.WorkoutFixture;
+import com.fitset.fixture.user.UserProfileFixture;
+import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -34,6 +52,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,6 +64,24 @@ class NotificationServiceTest {
     NotificationRepository notificationRepository;
 
     @Mock
+    UserProfileRepository userProfileRepository;
+
+    @Mock
+    FeedCommentRepository feedCommentRepository;
+
+    @Mock
+    FeedRepository feedRepository;
+
+    @Mock
+    WorkoutRepository workoutRepository;
+
+    @Mock
+    ExerciseMuscleRepository exerciseMuscleRepository;
+
+    @Mock
+    MuscleCategoryRepository muscleCategoryRepository;
+
+    @Mock
     ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -51,6 +89,7 @@ class NotificationServiceTest {
 
     private final UUID recipient = UUID.randomUUID();
     private final UUID actor = UUID.randomUUID();
+
     private final UUID author = UUID.randomUUID();
 
     private Notification savedNotification() {
@@ -59,6 +98,91 @@ class NotificationServiceTest {
         verify(eventPublisher).publishEvent(new NotificationCreatedEvent(captor.getValue()));
 
         return captor.getValue();
+    }
+
+    @Nested
+    @DisplayName("알림 목록을 조회할 때")
+    class GetNotifications {
+
+        private void notificationsExist(List<Notification> notifications, boolean hasNext) {
+            given(notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(eq(recipient), any()))
+                    .willReturn(new SliceImpl<>(notifications, PageRequest.of(0, 20), hasNext));
+        }
+
+        @Test
+        @DisplayName("알림이 없으면 빈 목록을 돌려준다")
+        void returnsEmptyWhenNoNotification() {
+            notificationsExist(List.of(), false);
+
+            NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
+
+            assertThat(response.items()).isEmpty();
+            assertThat(response.hasNext()).isFalse();
+        }
+
+        @Test
+        @DisplayName("팔로우 알림에는 행위자 프로필이 붙고 피드 정보는 비어 있다")
+        void attachesActorProfileWithoutFeedForFollow() {
+            Notification notification = NotificationFixture.withId(Notification.follow(new Follow(actor, recipient)));
+            notificationsExist(List.of(notification), true);
+            given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
+                    .willReturn(List.of(UserProfileFixture.profile(actor, "팔로워")));
+
+            NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
+
+            NotificationListResponse.NotificationResponse item =
+                    response.items().getFirst();
+            assertThat(item.id()).isEqualTo(notification.getId());
+            assertThat(item.type()).isEqualTo(NotificationType.FOLLOW);
+            assertThat(item.actor().userId()).isEqualTo(actor);
+            assertThat(item.actor().nickname()).isEqualTo("팔로워");
+            assertThat(item.actor().profileImageUrl()).isEqualTo(UserProfileFixture.PROFILE_IMAGE_URL);
+            assertThat(item.feedId()).isNull();
+            assertThat(item.workoutId()).isNull();
+            assertThat(item.feedTitle()).isNull();
+            assertThat(item.commentContent()).isNull();
+            assertThat(item.read()).isFalse();
+            assertThat(response.hasNext()).isTrue();
+        }
+
+        @Test
+        @DisplayName("댓글 알림에는 운동 기록으로 만든 피드 제목과 댓글 내용이 붙는다")
+        void attachesFeedTitleAndCommentForComment() {
+            UUID exerciseId = UUID.randomUUID();
+            MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
+            MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
+            ExerciseMuscles exerciseMuscles =
+                    new ExerciseMuscles(ExerciseFixture.benchPressMuscles(exerciseId, chest.getId(), triceps.getId()));
+            CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), exerciseId);
+            Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
+            ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
+            Feed feed = Feed.of(workout, workoutRequest.toShare());
+            ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
+            FeedComment comment = new FeedComment(feed.getId(), actor, FeedFixture.COMMENT_CONTENT);
+            ReflectionTestUtils.setField(comment, "id", UUID.randomUUID());
+            Notification notification = NotificationFixture.withId(Notification.comment(feed, comment));
+            notificationsExist(List.of(notification), false);
+            given(userProfileRepository.findAllByUserIdIn(List.of(actor)))
+                    .willReturn(List.of(UserProfileFixture.profile(actor)));
+            given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
+            given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
+            given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
+                    .willReturn(exerciseMuscles);
+            given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
+                    .willReturn(List.of(chest, triceps));
+            given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
+
+            NotificationListResponse response = notificationService.getNotifications(recipient, PageQuery.of(0, 20));
+
+            NotificationListResponse.NotificationResponse item =
+                    response.items().getFirst();
+            assertThat(item.type()).isEqualTo(NotificationType.COMMENT);
+            assertThat(item.feedId()).isEqualTo(feed.getId());
+            assertThat(item.workoutId()).isEqualTo(workout.getId());
+            assertThat(item.feedTitle()).isEqualTo(workout.title(exerciseMuscles, List.of(chest, triceps)));
+            assertThat(item.commentId()).isEqualTo(comment.getId());
+            assertThat(item.commentContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
+        }
     }
 
     @Nested

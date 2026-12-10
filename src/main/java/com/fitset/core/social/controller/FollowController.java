@@ -1,7 +1,7 @@
 package com.fitset.core.social.controller;
 
 import com.fitset.core.social.dto.FollowUserListResponse;
-import com.fitset.core.social.facade.FollowFacade;
+import com.fitset.core.social.service.FollowService;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.security.web.LoginUser;
 import java.util.UUID;
@@ -19,18 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class FollowController {
 
-    private final FollowFacade followFacade;
+    private final FollowService followService;
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/api/v1/users/{userId}/followers")
     public void createFollow(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
-        followFacade.createFollow(loginUserId, userId);
+        followService.createFollow(loginUserId, userId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/api/v1/users/{userId}/followers")
     public void deleteFollow(@LoginUser UUID loginUserId, @PathVariable UUID userId) {
-        followFacade.deleteFollow(loginUserId, userId);
+        followService.deleteFollow(loginUserId, userId);
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -40,7 +40,7 @@ public class FollowController {
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return followFacade.getFollowers(loginUserId, userId, PageQuery.of(page, limit));
+        return followService.getFollowers(loginUserId, userId, PageQuery.of(page, limit));
     }
 
     @ResponseStatus(HttpStatus.OK)
@@ -50,6 +50,6 @@ public class FollowController {
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return followFacade.getFollowings(loginUserId, userId, PageQuery.of(page, limit));
+        return followService.getFollowings(loginUserId, userId, PageQuery.of(page, limit));
     }
 }

@@ -16,4 +16,5 @@
 | 2026-11-29 | [외부 연동은 쓰는 도메인의 `infra/` 에 둔다](2026-11-29-infra-in-domain.md) | 유지 |
 | 2026-11-29 | [예외 처리 코드는 `global/exception` 아래 예외·`code/`·`handler/` 로 나눈다](2026-11-29-exception-package.md) | 유지 |
 | 2026-11-29 | [`global/security` 는 `token/`·`web/` 으로 나눈다](2026-11-29-security-subpackages.md) | 유지 |
-| 2026-12-04 | [선택적 파사드와 도메인 리포지토리 소유권](2026-12-04-selective-facade.md) | 유지 |
+| 2026-12-04 | [선택적 파사드와 도메인 리포지토리 소유권](2026-12-04-selective-facade.md) | 유지(교차 도메인 조합 파사드·리포지토리 소유권은 2026-12-10 대체) |
+| 2026-12-10 | [파사드는 외부 I/O 분리에만 쓴다](2026-12-10-facade-only-for-io-separation.md) | 유지 |

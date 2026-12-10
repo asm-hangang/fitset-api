@@ -11,25 +11,25 @@ import com.fitset.FitsetApplication;
 import com.fitset.core.app.service.AppConfigService;
 import com.fitset.core.app.service.MlModelService;
 import com.fitset.core.auth.facade.AccountFacade;
-import com.fitset.core.auth.facade.ConsentFacade;
+import com.fitset.core.auth.service.ConsentService;
 import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.exercise.service.ExerciseService;
-import com.fitset.core.notification.facade.NotificationFacade;
+import com.fitset.core.notification.service.NotificationService;
 import com.fitset.core.notification.service.PushService;
-import com.fitset.core.ranking.facade.RankingFacade;
-import com.fitset.core.report.facade.ReportFacade;
-import com.fitset.core.social.facade.BlockFacade;
-import com.fitset.core.social.facade.CommentFacade;
+import com.fitset.core.ranking.service.RankingService;
+import com.fitset.core.report.service.ReportService;
 import com.fitset.core.social.facade.FeedFacade;
-import com.fitset.core.social.facade.FeedLikeFacade;
-import com.fitset.core.social.facade.FollowFacade;
-import com.fitset.core.social.facade.MemberFacade;
-import com.fitset.core.training.facade.MuscleRecoveryFacade;
-import com.fitset.core.training.facade.RoutineFacade;
+import com.fitset.core.social.service.BlockService;
+import com.fitset.core.social.service.CommentService;
+import com.fitset.core.social.service.FeedLikeService;
+import com.fitset.core.social.service.FollowService;
+import com.fitset.core.social.service.MemberService;
 import com.fitset.core.training.facade.WorkoutFacade;
-import com.fitset.core.user.facade.OptionFacade;
+import com.fitset.core.training.service.MuscleRecoveryService;
+import com.fitset.core.training.service.RoutineService;
 import com.fitset.core.user.facade.ProfileFacade;
 import com.fitset.core.user.service.BodyWeightService;
+import com.fitset.core.user.service.OptionService;
 import com.fitset.global.security.token.JwtProvider;
 import com.fitset.global.security.web.JwtAuthenticationFilter;
 import java.util.UUID;
@@ -71,7 +71,7 @@ public abstract class ApiDocumentTestSupport {
     protected TokenService tokenService;
 
     @MockitoBean
-    protected ConsentFacade consentFacade;
+    protected ConsentService consentService;
 
     @MockitoBean
     protected ExerciseService exerciseService;
@@ -83,34 +83,34 @@ public abstract class ApiDocumentTestSupport {
     protected PushService pushService;
 
     @MockitoBean
-    protected NotificationFacade notificationFacade;
+    protected NotificationService notificationService;
 
     @MockitoBean
-    protected RankingFacade rankingFacade;
+    protected RankingService rankingService;
 
     @MockitoBean
-    protected MuscleRecoveryFacade muscleRecoveryFacade;
+    protected MuscleRecoveryService muscleRecoveryService;
 
     @MockitoBean
-    protected ReportFacade reportFacade;
+    protected ReportService reportService;
 
     @MockitoBean
     protected FeedFacade feedFacade;
 
     @MockitoBean
-    protected FeedLikeFacade feedLikeFacade;
+    protected FeedLikeService feedLikeService;
 
     @MockitoBean
-    protected CommentFacade commentFacade;
+    protected CommentService commentService;
 
     @MockitoBean
-    protected MemberFacade memberFacade;
+    protected MemberService memberService;
 
     @MockitoBean
-    protected FollowFacade followFacade;
+    protected FollowService followService;
 
     @MockitoBean
-    protected BlockFacade blockFacade;
+    protected BlockService blockService;
 
     @MockitoBean
     protected ProfileFacade profileFacade;
@@ -119,13 +119,13 @@ public abstract class ApiDocumentTestSupport {
     protected BodyWeightService bodyWeightService;
 
     @MockitoBean
-    protected OptionFacade optionFacade;
+    protected OptionService optionService;
 
     @MockitoBean
     protected WorkoutFacade workoutFacade;
 
     @MockitoBean
-    protected RoutineFacade routineFacade;
+    protected RoutineService routineService;
 
     protected MockMvc mockMvc;
 

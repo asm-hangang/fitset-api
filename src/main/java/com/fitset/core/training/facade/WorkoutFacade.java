@@ -99,26 +99,12 @@ public class WorkoutFacade {
 
     @Transactional
     public CreateWorkoutResponse createWorkout(UUID loginUserId, CreateWorkoutRequest request) {
-        Workout created = workoutService.findByUserIdAndClientId(loginUserId, request.clientId());
-        if (created != null) {
-            created.verifyNotDeleted();
-            return CreateWorkoutResponse.from(created);
-        }
-
-        profileService.verifyMyProfileExists(loginUserId);
-        workoutService.verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseService.getRequiredExercisesByIds(request.exerciseIds());
-
-        return workoutService.createWorkout(loginUserId, request, exercises);
+        return workoutService.createWorkout(loginUserId, request);
     }
 
     @Transactional
     public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
-        workoutService.getOwnedWorkout(loginUserId, workoutId);
-        workoutService.verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseService.getRequiredExercisesByIds(request.exerciseIds());
-
-        workoutService.updateWorkout(loginUserId, workoutId, request, exercises);
+        workoutService.updateWorkout(loginUserId, workoutId, request);
     }
 
     @Transactional

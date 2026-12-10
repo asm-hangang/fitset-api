@@ -1,5 +1,7 @@
 package com.fitset.admin.metrics.service;
 
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
 import com.fitset.admin.metrics.domain.DailyCounts;
 import com.fitset.admin.metrics.domain.DailyWorkout;
 import com.fitset.admin.metrics.domain.ExerciseStats;
@@ -15,10 +17,30 @@ import com.fitset.admin.metrics.domain.WorkoutDurationCount;
 import com.fitset.admin.metrics.domain.WorkoutMetricsSnapshot;
 import com.fitset.admin.metrics.domain.WorkoutTimeSlot;
 import com.fitset.admin.metrics.domain.WorkoutTotal;
+import com.fitset.admin.metrics.dto.SocialMetricsResponse;
+import com.fitset.admin.metrics.dto.UserMetricsResponse;
+import com.fitset.admin.metrics.dto.WorkoutMetricsResponse;
 import com.fitset.admin.metrics.repository.AdminStatsRepository;
+import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
+import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedCount;
+import com.fitset.core.social.domain.FeedCounts;
+import com.fitset.core.social.repository.FeedCommentRepository;
+import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.repository.WorkoutRepository;
+import com.fitset.core.user.domain.UserProfile;
+import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.global.infra.media.MediaProperties;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -34,9 +56,89 @@ public class AdminMetricsService {
     private static final int MONTH_DAYS = 30;
 
     private final AdminStatsRepository adminStatsRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
+    private final UserProfileRepository userProfileRepository;
+    private final FeedRepository feedRepository;
+    private final WorkoutRepository workoutRepository;
+    private final FeedCommentRepository feedCommentRepository;
+    private final MediaProperties mediaProperties;
 
     @Transactional(readOnly = true)
-    public WorkoutMetricsSnapshot getWorkoutStats(int days) {
+    public WorkoutMetricsResponse getWorkoutMetrics(int days) {
+        WorkoutMetricsSnapshot stats = readWorkoutStats(days);
+        List<UUID> exerciseIds = stats.exerciseStats().exerciseIds();
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
+
+        return WorkoutMetricsResponse.of(
+                stats.period(),
+                stats.total(),
+                stats.exerciseStats(),
+                stats.previousTotal(),
+                stats.previousExerciseStats(),
+                stats.dailyWorkouts(),
+                stats.dailySets(),
+                stats.timeSlots(),
+                stats.durations(),
+                exercises,
+                exerciseMuscles,
+                muscles,
+                mediaProperties);
+    }
+
+    @Transactional(readOnly = true)
+    public UserMetricsResponse getUserMetrics(int days) {
+        UserMetricsSnapshot stats = readUserStats(days);
+        List<UserProfile> topUserProfiles = userProfileRepository.findAllByUserIdIn(stats.topUserIds());
+
+        return UserMetricsResponse.of(
+                stats.period(),
+                stats.dailySignups(),
+                stats.dailyWorkouts(),
+                stats.activeUserCount(),
+                stats.previousActiveUserCount(),
+                stats.dailyActiveUserCount(),
+                stats.weeklyActiveUserCount(),
+                stats.monthlyActiveUserCount(),
+                stats.funnel(),
+                stats.providers(),
+                stats.profileSegments(),
+                stats.topUsers(),
+                topUserProfiles);
+    }
+
+    @Transactional(readOnly = true)
+    public SocialMetricsResponse getSocialMetrics(int days) {
+        SocialMetricsSnapshot stats = readSocialStats(days);
+        List<UUID> topFeedIds = stats.topFeedIds();
+        List<Feed> topFeeds = feedRepository.findAllByIdIn(topFeedIds);
+        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(topFeedIds);
+        List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(topFeeds));
+        Set<UUID> exerciseIds = exerciseIdsOf(workouts);
+        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+        List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(topFeeds));
+
+        return SocialMetricsResponse.of(
+                stats.period(),
+                stats.feeds(),
+                stats.comments(),
+                stats.likes(),
+                stats.follows(),
+                stats.visibilities(),
+                stats.mostLikedFeeds(),
+                topFeeds,
+                workouts,
+                exerciseMuscles,
+                muscles,
+                authors,
+                commentCounts);
+    }
+
+    private WorkoutMetricsSnapshot readWorkoutStats(int days) {
         MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.now(), days);
         Instant since = period.startInclusive();
         Instant until = period.endExclusive();
@@ -64,8 +166,7 @@ public class AdminMetricsService {
                 durations);
     }
 
-    @Transactional(readOnly = true)
-    public UserMetricsSnapshot getUserStats(int days) {
+    private UserMetricsSnapshot readUserStats(int days) {
         Instant now = Instant.now();
         MetricsPeriod period = MetricsPeriod.recentDaysUntil(now, days);
         Instant since = period.startInclusive();
@@ -107,8 +208,7 @@ public class AdminMetricsService {
                 topUsers);
     }
 
-    @Transactional(readOnly = true)
-    public SocialMetricsSnapshot getSocialStats(int days) {
+    private SocialMetricsSnapshot readSocialStats(int days) {
         MetricsPeriod period = MetricsPeriod.recentDaysUntil(Instant.now(), days);
         Instant since = period.startInclusive();
         Instant until = period.endExclusive();
@@ -123,5 +223,19 @@ public class AdminMetricsService {
                 adminStatsRepository.findMostLikedFeedsBetween(since, until, Limit.of(TOP_FEEDS));
 
         return new SocialMetricsSnapshot(period, feeds, comments, likes, follows, visibilities, mostLikedFeeds);
+    }
+
+    private static List<UUID> workoutIdsOf(List<Feed> feeds) {
+        return feeds.stream().map(Feed::getWorkoutId).toList();
+    }
+
+    private static Set<UUID> exerciseIdsOf(List<Workout> workouts) {
+        return workouts.stream()
+                .flatMap(workout -> workout.exerciseIds().stream())
+                .collect(toUnmodifiableSet());
+    }
+
+    private static List<UUID> authorIdsOf(List<Feed> feeds) {
+        return feeds.stream().map(Feed::getUserId).toList();
     }
 }

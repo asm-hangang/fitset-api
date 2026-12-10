@@ -12,14 +12,13 @@ import com.fitset.admin.app.service.AdminAppConfigService;
 import com.fitset.admin.auth.service.AdminAccessLogService;
 import com.fitset.admin.auth.service.AdminAuthService;
 import com.fitset.admin.exercise.service.AdminExerciseService;
-import com.fitset.admin.metrics.facade.AdminDashboardFacade;
-import com.fitset.admin.metrics.facade.AdminMetricsFacade;
 import com.fitset.admin.metrics.service.AdminAppMetricsService;
-import com.fitset.admin.report.facade.AdminReportFacade;
+import com.fitset.admin.metrics.service.AdminDashboardService;
+import com.fitset.admin.metrics.service.AdminMetricsService;
 import com.fitset.admin.report.service.AdminReportService;
-import com.fitset.admin.social.facade.AdminContentFacade;
+import com.fitset.admin.social.service.AdminContentService;
 import com.fitset.admin.social.service.AdminFanOutDeadLetterService;
-import com.fitset.admin.user.facade.AdminUserFacade;
+import com.fitset.admin.user.service.AdminUserService;
 import com.fitset.global.security.token.JwtProvider;
 import com.fitset.global.security.web.JwtAuthenticationFilter;
 import java.util.UUID;
@@ -67,25 +66,22 @@ public abstract class ApiDocumentTestSupport {
     protected AdminExerciseService adminExerciseService;
 
     @MockitoBean
-    protected AdminReportFacade adminReportFacade;
-
-    @MockitoBean
     protected AdminReportService adminReportService;
 
     @MockitoBean
-    protected AdminContentFacade adminContentFacade;
+    protected AdminContentService adminContentService;
 
     @MockitoBean
     protected AdminFanOutDeadLetterService adminFanOutDeadLetterService;
 
     @MockitoBean
-    protected AdminDashboardFacade adminDashboardFacade;
+    protected AdminDashboardService adminDashboardService;
 
     @MockitoBean
-    protected AdminMetricsFacade adminMetricsFacade;
+    protected AdminMetricsService adminMetricsService;
 
     @MockitoBean
-    protected AdminUserFacade adminUserFacade;
+    protected AdminUserService adminUserService;
 
     protected MockMvc mockMvc;
 

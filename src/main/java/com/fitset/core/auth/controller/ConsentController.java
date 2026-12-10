@@ -2,7 +2,7 @@ package com.fitset.core.auth.controller;
 
 import com.fitset.core.auth.dto.ConsentRequest;
 import com.fitset.core.auth.dto.ConsentResponse;
-import com.fitset.core.auth.facade.ConsentFacade;
+import com.fitset.core.auth.service.ConsentService;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -18,17 +18,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ConsentController {
 
-    private final ConsentFacade consentFacade;
+    private final ConsentService consentService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/consents")
     public ConsentResponse getConsents(@LoginUser UUID loginUserId) {
-        return consentFacade.getConsents(loginUserId);
+        return consentService.getConsents(loginUserId);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/consents")
     public void updateConsents(@LoginUser UUID loginUserId, @Valid @RequestBody ConsentRequest request) {
-        consentFacade.updateConsents(loginUserId, request);
+        consentService.updateConsents(loginUserId, request);
     }
 }

@@ -36,7 +36,7 @@ class AdminReportApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("관리자 신고 목록 조회")
     void getReports() throws Exception {
-        given(adminReportFacade.getReports(ReportStatus.RESOLVED, TARGET_USER_ID, PageQuery.of(0, 20)))
+        given(adminReportService.getReports(ReportStatus.RESOLVED, TARGET_USER_ID, PageQuery.of(0, 20)))
                 .willReturn(new ReportListResponse(
                         List.of(new ReportListResponse.ReportResponse(
                                 REPORT_ID,
