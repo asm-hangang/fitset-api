@@ -13,16 +13,13 @@ import static org.mockito.Mockito.verify;
 import com.fitset.admin.social.dto.CommentListResponse;
 import com.fitset.admin.social.dto.FeedDetailResponse;
 import com.fitset.admin.social.dto.FeedListResponse;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.CommentLikeCount;
-import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCount;
-import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.event.CommentDeletingEvent;
@@ -100,7 +97,7 @@ class AdminContentServiceTest {
 
     @BeforeEach
     void exerciseMusclesEmptyByDefault() {
-        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(new ExerciseMuscles(List.of()));
+        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(List.of());
     }
 
     @Nested
@@ -136,9 +133,9 @@ class AdminContentServiceTest {
             given(userProfileRepository.findAllByUserIdIn(List.of(author, author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));
             given(feedLikeRepository.countAllByFeedIdIn(feedIds))
-                    .willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 7))));
+                    .willReturn(List.of(new FeedCount(popularFeed.getId(), 7)));
             given(feedCommentRepository.countAllByFeedIdIn(feedIds))
-                    .willReturn(new FeedCounts(List.of(new FeedCount(popularFeed.getId(), 4))));
+                    .willReturn(List.of(new FeedCount(popularFeed.getId(), 4)));
 
             // when
             FeedListResponse response = adminContentService.getFeeds(null, PageQuery.of(0, 20));
@@ -194,7 +191,7 @@ class AdminContentServiceTest {
             given(feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feed.getId()))
                     .willReturn(List.of(comment));
             given(feedCommentLikeRepository.countAllByFeedId(feed.getId()))
-                    .willReturn(new CommentLikeCounts(List.of(new CommentLikeCount(commentId, 2))));
+                    .willReturn(List.of(new CommentLikeCount(commentId, 2)));
             given(userProfileRepository.findAllByUserIdIn(List.of(author, commenter)))
                     .willReturn(
                             List.of(UserProfileFixture.profile(author), UserProfileFixture.profile(commenter, "댓글러")));

@@ -34,7 +34,7 @@ public class ExerciseService {
     public ExerciseListResponse getExercises() {
         List<Exercise> exercises = exerciseRepository.findAll();
         List<UUID> exerciseIds = exercises.stream().map(Exercise::getId).toList();
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
@@ -46,7 +46,8 @@ public class ExerciseService {
         Exercise exercise = exerciseRepository.getById(exerciseId);
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
 
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(List.of(exerciseId));
+        ExerciseMuscles exerciseMuscles =
+                new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(List.of(exerciseId)));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
 
         return ExerciseDetailResponse.of(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
@@ -73,7 +74,7 @@ public class ExerciseService {
 
     @Transactional(readOnly = true)
     public ExerciseMuscles getExerciseMusclesByExerciseIds(Collection<UUID> exerciseIds) {
-        return exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        return new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
     }
 
     @Transactional(readOnly = true)

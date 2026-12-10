@@ -116,8 +116,8 @@ public class FeedReactionCountService {
     }
 
     private void reconcile(List<UUID> feedIds) {
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts likeCounts = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(feedIds));
+        FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(feedIds));
         feedIds.forEach(feedId ->
                 feedRepository.updateReactionCounts(feedId, likeCounts.countOf(feedId), commentCounts.countOf(feedId)));
     }

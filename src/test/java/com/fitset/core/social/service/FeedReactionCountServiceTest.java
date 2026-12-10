@@ -11,7 +11,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.social.domain.FeedCount;
-import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedReaction;
 import com.fitset.core.social.domain.FeedReactionCount;
 import com.fitset.core.social.domain.FeedReactionCounts;
@@ -170,10 +169,8 @@ class FeedReactionCountServiceTest {
     void reconcilesTouchedFeedsWithSource() {
         given(feedReactionCountRedisRepository.popTouched(anyInt())).willReturn(List.of(feed), List.of());
         given(feedReactionCountRedisRepository.lock()).willReturn(Optional.of("lock"));
-        given(feedLikeRepository.countAllByFeedIdIn(List.of(feed)))
-                .willReturn(new FeedCounts(List.of(new FeedCount(feed, 10))));
-        given(feedCommentRepository.countAllByFeedIdIn(List.of(feed)))
-                .willReturn(new FeedCounts(List.of(new FeedCount(feed, 4))));
+        given(feedLikeRepository.countAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedCount(feed, 10)));
+        given(feedCommentRepository.countAllByFeedIdIn(List.of(feed))).willReturn(List.of(new FeedCount(feed, 4)));
 
         feedReactionCountService.reconcileReactionCounts(false);
 

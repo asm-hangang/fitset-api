@@ -173,7 +173,7 @@ class ReportServiceTest {
             given(userProfileRepository.findByUserId(author))
                     .willReturn(Optional.of(UserProfileFixture.profile(author, "작성자")));
             given(exerciseMuscleRepository.findByExerciseIdIn(workout.exerciseIds()))
-                    .willReturn(exerciseMuscles);
+                    .willReturn(exerciseMuscles.values());
             given(muscleCategoryRepository.findAllByExerciseIdIn(workout.exerciseIds()))
                     .willReturn(List.of(chest, triceps));
 

@@ -167,7 +167,7 @@ class NotificationServiceTest {
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
             given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(exerciseMuscles);
+                    .willReturn(exerciseMuscles.values());
             given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(chest, triceps));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));

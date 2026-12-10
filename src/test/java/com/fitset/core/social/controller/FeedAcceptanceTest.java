@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
+import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedLike;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.service.FeedReactionCountService;
@@ -334,7 +335,7 @@ class FeedAcceptanceTest extends AcceptanceTestSupport {
         // when & then
         mockMvc.perform(post("/api/v1/feeds/{feedId}/likes", feedId).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
-        assertThat(feedLikeRepository.countAllByFeedIdIn(List.of(feedId)).countOf(feedId))
+        assertThat(new FeedCounts(feedLikeRepository.countAllByFeedIdIn(List.of(feedId))).countOf(feedId))
                 .isEqualTo(1);
     }
 

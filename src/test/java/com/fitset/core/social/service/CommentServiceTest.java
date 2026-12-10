@@ -11,7 +11,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.core.social.domain.CommentLikeCount;
-import com.fitset.core.social.domain.CommentLikeCounts;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCommentLike;
@@ -100,8 +99,7 @@ class CommentServiceTest {
         }
 
         private void likesCounted(CommentLikeCount... counts) {
-            given(feedCommentLikeRepository.countAllByFeedId(feedId))
-                    .willReturn(new CommentLikeCounts(List.of(counts)));
+            given(feedCommentLikeRepository.countAllByFeedId(feedId)).willReturn(List.of(counts));
         }
 
         @Test

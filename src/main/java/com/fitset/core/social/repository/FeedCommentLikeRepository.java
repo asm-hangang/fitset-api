@@ -1,6 +1,6 @@
 package com.fitset.core.social.repository;
 
-import com.fitset.core.social.domain.CommentLikeCounts;
+import com.fitset.core.social.domain.CommentLikeCount;
 import com.fitset.core.social.domain.FeedCommentLike;
 import java.util.List;
 import java.util.UUID;
@@ -19,7 +19,7 @@ public interface FeedCommentLikeRepository extends JpaRepository<FeedCommentLike
             from FeedCommentLike l
             where l.feedId = :feedId
             group by l.commentId""")
-    CommentLikeCounts countAllByFeedId(@Param("feedId") UUID feedId);
+    List<CommentLikeCount> countAllByFeedId(@Param("feedId") UUID feedId);
 
     @Query("select l.commentId from FeedCommentLike l where l.feedId = :feedId and l.userId = :userId")
     List<UUID> findCommentIdsLikedBy(@Param("feedId") UUID feedId, @Param("userId") UUID userId);

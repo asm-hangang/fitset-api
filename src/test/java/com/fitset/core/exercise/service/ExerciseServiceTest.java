@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.exercise.domain.ExerciseMuscle;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.core.exercise.dto.EquipmentListResponse;
@@ -81,9 +80,9 @@ class ExerciseServiceTest {
                             ExerciseFixture.benchPressEntity(benchPressId, barbellId),
                             ExerciseFixture.squatEntity(squatId, barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(any()))
-                    .willReturn(new ExerciseMuscles(List.of(
+                    .willReturn(List.of(
                             new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
+                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY)));
             given(muscleCategoryRepository.findAll())
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -161,9 +160,9 @@ class ExerciseServiceTest {
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId)))
-                    .willReturn(new ExerciseMuscles(List.of(
+                    .willReturn(List.of(
                             new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
-                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
+                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY)));
             given(muscleCategoryRepository.findAllByIdIn(any()))
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
