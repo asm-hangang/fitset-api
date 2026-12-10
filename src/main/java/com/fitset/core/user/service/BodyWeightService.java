@@ -1,5 +1,6 @@
 package com.fitset.core.user.service;
 
+import com.fitset.core.user.domain.BodyWeightHistories;
 import com.fitset.core.user.domain.BodyWeightHistory;
 import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
 import com.fitset.core.user.dto.CreateBodyWeightHistoryRequest;
@@ -38,11 +39,10 @@ public class BodyWeightService {
 
     @Transactional(readOnly = true)
     public @Nullable BigDecimal findWeightAt(UUID userId, Instant measuredAt) {
-        return bodyWeightHistoryRepository
-                .findFirstByUserIdAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(userId, measuredAt)
-                .or(() -> bodyWeightHistoryRepository.findFirstByUserIdOrderByMeasuredAtAsc(userId))
-                .map(BodyWeightHistory::getWeight)
-                .orElse(null);
+        BodyWeightHistories histories =
+                new BodyWeightHistories(bodyWeightHistoryRepository.findAllByUserIdOrderByMeasuredAtDesc(userId));
+
+        return histories.weightAt(measuredAt);
     }
 
     @Transactional

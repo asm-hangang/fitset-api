@@ -43,13 +43,13 @@ public class FeedLikeService {
 
         Feed feed = feedRepository.getById(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
-        feed.verifyVisibleTo(loginUserId, blocked);
+        FeedLike like = feed.likeBy(loginUserId, blocked);
 
         if (feedLikeRepository.existsByFeedIdAndUserId(feedId, loginUserId)) {
             return;
         }
 
-        feedLikeRepository.save(new FeedLike(feedId, loginUserId));
+        feedLikeRepository.save(like);
         eventPublisher.publishEvent(new FeedLikedEvent(feed, loginUserId));
         eventPublisher.publishEvent(new FeedReactionChangedEvent(feedId, FeedReaction.LIKE, 1));
     }

@@ -10,4 +10,14 @@ public record HomeTimelineSlice(List<UUID> feedIds, Set<UUID> authorIds, boolean
         feedIds = List.copyOf(feedIds);
         authorIds = Set.copyOf(authorIds);
     }
+
+    public boolean hasStaleAuthorIn(List<FeedCard> cards) {
+        return cards.stream().anyMatch(card -> !authorIds.contains(card.userId()));
+    }
+
+    public List<FeedCard> cardsVisibleTo(UUID ownerId, List<FeedCard> cards) {
+        return cards.stream()
+                .filter(card -> card.isOnTimelineOf(ownerId, authorIds))
+                .toList();
+    }
 }

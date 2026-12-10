@@ -35,10 +35,9 @@ public class TokenService {
     @Transactional
     public TokenResponse refresh(TokenRefreshRequest request) {
         RefreshToken refreshToken = refreshTokenRepository.getByTokenValue(request.refreshToken());
-        refreshToken.verifyNotExpired(Instant.now());
 
         String rotated = refreshTokenGenerator.generate();
-        refreshToken.apply(rotated, refreshTokenGenerator.expiresAt());
+        refreshToken.rotate(rotated, refreshTokenGenerator.expiresAt(), Instant.now());
         String accessToken = jwtProvider.createAccessToken(refreshToken.getUserId());
 
         return new TokenResponse(accessToken, rotated, jwtProvider.getAccessTokenTtlSeconds());

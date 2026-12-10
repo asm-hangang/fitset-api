@@ -205,6 +205,7 @@ class CommentServiceTest {
         private final Feed feed = FeedFixture.benchFeed(UUID.randomUUID());
 
         private void feedVisible() {
+            ReflectionTestUtils.setField(feed, "id", feedId);
             given(feedRepository.findById(feedId)).willReturn(Optional.of(feed));
         }
 

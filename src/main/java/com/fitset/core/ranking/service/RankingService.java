@@ -134,7 +134,7 @@ public class RankingService {
 
         int aheadCount = workoutVolumeRankingQueryDslRepository.countAhead(loginUserId, volume, window, audience);
 
-        return RankingStanding.ranked(UserVolume.scoreOf(volume), aheadCount + 1, participantCount);
+        return RankingStanding.behind(aheadCount, UserVolume.scoreOf(volume), participantCount);
     }
 
     private RankingStanding countDurationStanding(UUID loginUserId, RankingWindow window, RankingAudience audience) {
@@ -146,7 +146,7 @@ public class RankingService {
 
         int aheadCount = workoutDurationRankingQueryDslRepository.countAhead(loginUserId, duration, window, audience);
 
-        return RankingStanding.ranked(duration, aheadCount + 1, participantCount);
+        return RankingStanding.behind(aheadCount, duration, participantCount);
     }
 
     private void updateBoard(UUID userId, RankingWindow window) {
