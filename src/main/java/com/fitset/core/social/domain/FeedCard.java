@@ -29,7 +29,7 @@ public record FeedCard(
                 feed.getSharing().isHideWeight(),
                 feed.getSharing().isHideHeartRate(),
                 feed.getCreatedAt(),
-                FeedWorkoutCard.of(workout, exerciseMuscles, muscles));
+                FeedWorkoutCard.of(feed.getTitle(), workout, exerciseMuscles, muscles));
     }
 
     public boolean isOnTimelineOf(UUID ownerId, Set<UUID> authorIds) {

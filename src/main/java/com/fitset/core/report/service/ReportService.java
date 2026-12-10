@@ -1,9 +1,5 @@
 package com.fitset.core.report.service;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.dto.CreateReportRequest;
 import com.fitset.core.report.event.ReportCreatedEvent;
@@ -13,12 +9,8 @@ import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
-import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,9 +25,6 @@ public class ReportService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final UserProfileRepository userProfileRepository;
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseRepository exerciseRepository;
-    private final MuscleCategoryRepository muscleCategoryRepository;
     private final SlackReportNotifier slackReportNotifier;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -66,9 +55,8 @@ public class ReportService {
     private Report reportOnFeed(UUID loginUserId, CreateReportRequest request) {
         Feed feed = feedRepository.getById(request.targetId());
         UserProfile author = userProfileRepository.getByUserId(feed.getUserId());
-        String title = readFeedTitle(feed);
 
-        return request.toReport(loginUserId, author, title, feed.getContent());
+        return request.toReport(loginUserId, author, feed.getTitle(), feed.getContent());
     }
 
     private Report reportOnComment(UUID loginUserId, CreateReportRequest request) {
@@ -82,14 +70,5 @@ public class ReportService {
         UserProfile user = userProfileRepository.getByUserId(request.targetId());
 
         return request.toReport(loginUserId, user, null, null);
-    }
-
-    private String readFeedTitle(Feed feed) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
-        Set<UUID> exerciseIds = workout.exerciseIds();
-        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
-        return workout.title(exerciseMuscles, muscles);
     }
 }

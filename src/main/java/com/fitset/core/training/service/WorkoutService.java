@@ -1,7 +1,10 @@
 package com.fitset.core.training.service;
 
 import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseMuscles;
+import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.ExerciseRepository;
+import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutMonth;
@@ -41,6 +44,7 @@ public class WorkoutService {
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final RoutineRepository routineRepository;
     private final ExerciseRepository exerciseRepository;
+    private final MuscleCategoryRepository muscleCategoryRepository;
     private final UserProfileRepository userProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -102,7 +106,8 @@ public class WorkoutService {
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
 
-        eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, request.toShare()));
+        String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
+        eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, title, request.toShare()));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
 
         return CreateWorkoutResponse.from(workout);
@@ -119,7 +124,8 @@ public class WorkoutService {
 
         workout.replaceWith(replacement);
 
-        eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId));
+        String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
+        eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId, title));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }
 
@@ -144,5 +150,9 @@ public class WorkoutService {
         if (routineId != null) {
             routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
         }
+    }
+
+    private List<MuscleCategory> readMuscles(Collection<UUID> exerciseIds) {
+        return muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
     }
 }

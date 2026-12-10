@@ -303,7 +303,7 @@ public class RoutineService {
   - **전체 교체는 한 메서드가 맡는다.** `replaceWith(source)` 하나로 값과 자식을 통째로 갈아 끼운다. 호출부가 "비우고 다시 채우는" 순서를 알 필요가 없다.
   - **애그리거트는 연관관계로 묶는다.** 루트에서 `@OneToMany(mappedBy, cascade = ALL, orphanRemoval = true)` + `@OrderBy("sortOrder asc")`, 자식은 `@ManyToOne(fetch = LAZY)`. 자식을 더하는 일은 루트의 `addXxx` 가 하고 `sortOrder` 는 `size()` 로 매긴다. **다른 애그리거트는 식별자로 가리킨다**(`RoutineExercise.exerciseId`·`Workout.routineId`).
   - **목록에서 자식을 다시 읽는 자리는 `@BatchSize` 로 묶는다.** 루틴 한 페이지를 펼치면 루틴마다 종목을, 종목마다 세트를 묻게 되므로, 한 번에 떠 오도록 한다.
-  - **파생값은 저장하지 않고 계산한다.** 계산이 그 값의 것이면 엔티티에 둔다(`routine.setCount()`·`set.oneRepMax()`). 조회 조건·정렬에 써야 하는 값만 엔티티가 저장할 때 계산해 컬럼에 둔다(세트의 `record_value`) — 쿼리에 계산식을 다시 쓰지 않는다.
+  - **파생값은 저장하지 않고 계산한다.** 계산이 그 값의 것이면 엔티티에 둔다(`routine.setCount()`·`set.oneRepMax()`). 조회 조건·정렬에 써야 하는 값만 엔티티가 저장할 때 계산해 컬럼에 둔다(세트의 `record_value`) — 쿼리에 계산식을 다시 쓰지 않는다. **다른 애그리거트를 여럿 읽어야만 계산되는 표시값은 쓸 때 계산해 저장한다**(2026-12-10 강인화 결정) — 피드 제목(`feed.title`)은 운동 기록의 시작 시각과 주동근 이름으로 만들므로, 읽을 때 계산하면 제목만 필요한 화면도 `Feed`·`Workout`·`Exercise`·`MuscleCategory` 를 모두 읽게 된다. 기록을 저장·수정하는 `WorkoutService` 가 제목을 만들어 `WorkoutRecordedEvent`·`WorkoutUpdatedEvent` 에 싣고, `FeedService.createFeed`·`retitleFeed` 가 피드에 적는다. 저장한 뒤 근육 이름이나 종목의 근육 매핑이 바뀌어도 이미 쓴 제목은 그대로다.
   - **저장 형태 그대로 갖는다.** 미디어는 키(`thumbnails/bench.webp`)를 갖고, 기저 주소를 붙이는 일은 `Response` 가 `MediaProperties` 로 한다.
   - 식별자는 UUID 이며 **JPA 가 자동 생성**한다. 랜덤(v4) 대신 **시퀀셜(시간순) UUID**: `@UuidGenerator(style = UuidGenerator.Style.TIME)`.
   - **클래스 이름은 API 리소스 이름을 따른다.** 테이블 이름이 달라도(`workout_template`) 코드는 `Routine` 이다. 테이블·컬럼 이름은 `@Table`·`@Column` 이 안다.

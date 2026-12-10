@@ -1,5 +1,6 @@
 package com.fitset.core.notification.facade;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -8,22 +9,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.notification.domain.Notification;
+import com.fitset.core.notification.domain.PushMessage;
 import com.fitset.core.notification.service.PushService;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.service.CommentService;
 import com.fitset.core.social.service.FeedService;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.domain.UserSetting;
 import com.fitset.core.user.service.OptionService;
 import com.fitset.core.user.service.ProfileService;
-import com.fitset.fixture.exercise.ExerciseFixture;
-import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.notification.NotificationFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -33,6 +29,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -56,12 +53,6 @@ class PushFacadeTest {
 
     @Mock
     CommentService commentService;
-
-    @Mock
-    WorkoutService workoutService;
-
-    @Mock
-    ExerciseService exerciseService;
 
     @InjectMocks
     PushFacade pushFacade;
@@ -114,31 +105,24 @@ class PushFacadeTest {
         }
 
         @Test
-        @DisplayName("피드 좋아요 알림이면 피드 제목을 만들어 푸시를 보낸다")
-        void buildsFeedTitleForFeedNotification() {
+        @DisplayName("피드 좋아요 알림이면 피드 제목을 담아 푸시를 보낸다")
+        void sendsFeedTitleForFeedNotification() {
             Workout workout = FeedFixture.benchWorkout(followee);
             Feed feed = FeedFixture.benchFeed(workout);
             ReflectionTestUtils.setField(feed, "id", UUID.randomUUID());
             Notification feedLikeNotification = NotificationFixture.withId(Notification.feedLike(feed, follower));
-            UUID exerciseId = workout.exerciseIds().iterator().next();
-            MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
-            MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
 
             given(optionService.getUserSettingOrDefault(followee)).willReturn(UserSetting.defaultOf(followee));
             given(pushService.getTokens(followee)).willReturn(List.of("alive"));
             given(profileService.getByUserId(follower)).willReturn(UserProfileFixture.profile(follower));
             given(feedService.findById(feed.getId())).willReturn(feed);
-            given(workoutService.getWorkoutById(workout.getId())).willReturn(workout);
-            given(exerciseService.getExerciseMusclesByExerciseIds(workout.exerciseIds()))
-                    .willReturn(ExerciseMuscles.from(List.of(ExerciseFixture.withMuscles(
-                            exerciseId, List.of(chest.getId()), List.of(triceps.getId())))));
-            given(exerciseService.getMusclesByExerciseIds(workout.exerciseIds()))
-                    .willReturn(List.of(chest, triceps));
             given(pushService.send(eq(List.of("alive")), any())).willReturn(List.of());
 
             pushFacade.sendPushNotification(feedLikeNotification);
 
-            verify(pushService).send(eq(List.of("alive")), any());
+            ArgumentCaptor<PushMessage> message = ArgumentCaptor.forClass(PushMessage.class);
+            verify(pushService).send(eq(List.of("alive")), message.capture());
+            assertThat(message.getValue().body()).startsWith(FeedFixture.BENCH_FEED_TITLE);
             verify(pushService, never()).deleteTokens(anyList());
         }
     }

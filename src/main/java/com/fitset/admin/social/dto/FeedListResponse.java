@@ -4,8 +4,6 @@ import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedVisibility;
@@ -40,8 +38,6 @@ public record FeedListResponse(List<FeedResponse> items, boolean hasNext) {
     public static FeedListResponse of(
             Slice<Feed> feeds,
             List<Workout> workouts,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
             List<UserProfile> authors,
             FeedCounts likeCounts,
             FeedCounts commentCounts) {
@@ -54,8 +50,6 @@ public record FeedListResponse(List<FeedResponse> items, boolean hasNext) {
                                 feed,
                                 nicknameOf(authorByUserId, feed.getUserId()),
                                 requireNonNull(workoutById.get(feed.getWorkoutId())),
-                                exerciseMuscles,
-                                muscles,
                                 likeCounts.countOf(feed.getId()),
                                 commentCounts.countOf(feed.getId())))
                         .toList(),
@@ -69,18 +63,12 @@ public record FeedListResponse(List<FeedResponse> items, boolean hasNext) {
     }
 
     private static FeedResponse toFeed(
-            Feed feed,
-            @Nullable String nickname,
-            Workout workout,
-            ExerciseMuscles exerciseMuscles,
-            List<MuscleCategory> muscles,
-            long likeCount,
-            long commentCount) {
+            Feed feed, @Nullable String nickname, Workout workout, long likeCount, long commentCount) {
         return new FeedResponse(
                 feed.getId(),
                 feed.getUserId(),
                 nickname,
-                workout.title(exerciseMuscles, muscles),
+                feed.getTitle(),
                 feed.getContent(),
                 feed.getSharing().getVisibility(),
                 likeCount,

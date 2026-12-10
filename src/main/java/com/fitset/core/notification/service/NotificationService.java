@@ -1,9 +1,5 @@
 package com.fitset.core.notification.service;
 
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseRepository;
-import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.Notifications;
 import com.fitset.core.notification.dto.NotificationListResponse;
@@ -12,20 +8,14 @@ import com.fitset.core.notification.event.NotificationCreatedEvent;
 import com.fitset.core.notification.repository.NotificationRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
-import com.fitset.core.social.domain.FeedSummary;
-import com.fitset.core.social.domain.Feeds;
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
-import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.domain.Workouts;
-import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -41,9 +31,6 @@ public class NotificationService {
     private final FeedRepository feedRepository;
     private final FeedCommentRepository feedCommentRepository;
     private final UserProfileRepository userProfileRepository;
-    private final WorkoutRepository workoutRepository;
-    private final ExerciseRepository exerciseRepository;
-    private final MuscleCategoryRepository muscleCategoryRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -51,11 +38,11 @@ public class NotificationService {
         Slice<Notification> notifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDescIdDesc(
                 loginUserId, pageQuery.toPageRequest());
         Notifications listed = new Notifications(notifications.getContent());
-        List<FeedSummary> feedSummaries = readFeedSummaries(listed.feedIds());
+        List<Feed> feeds = feedRepository.findAllByIdIn(listed.feedIds());
         List<UserProfile> actors = userProfileRepository.findAllByUserIdIn(listed.actorIds());
         List<FeedComment> comments = feedCommentRepository.findAllByIdIn(listed.commentIds());
 
-        return NotificationListResponse.of(notifications, actors, feedSummaries, comments);
+        return NotificationListResponse.of(notifications, actors, feeds, comments);
     }
 
     @Transactional(readOnly = true)
@@ -130,19 +117,5 @@ public class NotificationService {
     private void save(Notification notification) {
         notificationRepository.save(notification);
         eventPublisher.publishEvent(new NotificationCreatedEvent(notification));
-    }
-
-    private List<FeedSummary> readFeedSummaries(List<UUID> feedIds) {
-        if (feedIds.isEmpty()) {
-            return List.of();
-        }
-
-        List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
-        List<Workout> workouts = workoutRepository.findAllByIdIn(new Feeds(feeds).workoutIds());
-        Set<UUID> exerciseIds = new Workouts(workouts).exerciseIds();
-        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
-
-        return FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles);
     }
 }

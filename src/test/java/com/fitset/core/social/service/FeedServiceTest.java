@@ -227,12 +227,13 @@ class FeedServiceTest {
         void createsFeedFromShare() {
             feedSaved();
 
-            feedService.createFeed(workout, new WorkoutShare("오운완", false, true, null));
+            feedService.createFeed(workout, FeedFixture.BENCH_FEED_TITLE, new WorkoutShare("오운완", false, true, null));
 
             ArgumentCaptor<Feed> captor = ArgumentCaptor.forClass(Feed.class);
             verify(feedRepository).save(captor.capture());
             Feed feed = captor.getValue();
             assertThat(feed.getWorkoutId()).isEqualTo(workout.getId());
+            assertThat(feed.getTitle()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
             assertThat(feed.getContent()).isEqualTo("오운완");
             assertThat(feed.getSharing().getVisibility()).isEqualTo(FeedVisibility.PRIVATE);
             assertThat(feed.getSharing().isHideWeight()).isTrue();
@@ -244,7 +245,7 @@ class FeedServiceTest {
         void savesOutboxAndPublishesFeedCreated() {
             feedSaved();
 
-            feedService.createFeed(workout, new WorkoutShare(null, true, null, null));
+            feedService.createFeed(workout, FeedFixture.BENCH_FEED_TITLE, new WorkoutShare(null, true, null, null));
 
             verify(feedFanOutOutboxRepository)
                     .save(argThat(outbox -> outbox.getFeedId().equals(feedId)));
@@ -254,16 +255,17 @@ class FeedServiceTest {
 
     @Nested
     @DisplayName("기록이 수정됐을 때")
-    class NotifyFeedChanged {
+    class RetitleFeed {
 
         @Test
-        @DisplayName("피드가 있으면 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
-        void publishesFeedChangedWhenFeedExists() {
+        @DisplayName("피드가 있으면 제목을 바꾸고 그 피드 카드 캐시를 무효화하는 이벤트를 발행한다")
+        void retitlesAndPublishesFeedChangedWhenFeedExists() {
             Feed feed = FeedFixture.benchFeed(workout);
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.of(feed));
 
-            feedService.notifyFeedChanged(workout.getId());
+            feedService.retitleFeed(workout.getId(), "토요일 아침 등 운동");
 
+            assertThat(feed.getTitle()).isEqualTo("토요일 아침 등 운동");
             verify(eventPublisher).publishEvent(FeedChangedEvent.of(feed.getId()));
         }
 
@@ -272,7 +274,7 @@ class FeedServiceTest {
         void skipsWhenNoFeed() {
             given(feedRepository.findByWorkoutId(workout.getId())).willReturn(Optional.empty());
 
-            feedService.notifyFeedChanged(workout.getId());
+            feedService.retitleFeed(workout.getId(), "토요일 아침 등 운동");
 
             verify(eventPublisher, never()).publishEvent(any());
         }

@@ -23,7 +23,6 @@ import com.fitset.core.social.domain.FeedCount;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.Gender;
 import com.fitset.core.user.domain.Level;
 import com.fitset.core.user.domain.WorkoutGoal;
@@ -64,9 +63,6 @@ class AdminMetricsServiceTest {
     FeedRepository feedRepository;
 
     @Mock
-    WorkoutRepository workoutRepository;
-
-    @Mock
     FeedCommentRepository feedCommentRepository;
 
     AdminMetricsService adminMetricsService;
@@ -79,7 +75,6 @@ class AdminMetricsServiceTest {
                 muscleCategoryRepository,
                 userProfileRepository,
                 feedRepository,
-                workoutRepository,
                 feedCommentRepository,
                 new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
     }
@@ -188,8 +183,6 @@ class AdminMetricsServiceTest {
             given(feedRepository.findAllByIdIn(feedIds)).willReturn(List.of(feed));
             given(feedCommentRepository.countAllByFeedIdIn(feedIds))
                     .willReturn(List.of(new FeedCount(feed.getId(), 3)));
-            given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(muscleCategoryRepository.findAllByExerciseIdIn(any())).willReturn(List.of());
             given(userProfileRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));
 
@@ -199,7 +192,7 @@ class AdminMetricsServiceTest {
             // then
             assertThat(response.topFeeds()).singleElement().satisfies(top -> {
                 assertThat(top.nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
-                assertThat(top.title()).isEqualTo("금요일 저녁 운동");
+                assertThat(top.title()).isEqualTo(FeedFixture.BENCH_FEED_TITLE);
                 assertThat(top.likeCount()).isEqualTo(12);
                 assertThat(top.commentCount()).isEqualTo(3);
             });
