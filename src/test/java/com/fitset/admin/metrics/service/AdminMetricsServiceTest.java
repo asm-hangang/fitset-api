@@ -16,8 +16,6 @@ import com.fitset.admin.metrics.dto.WorkoutMetricsResponse;
 import com.fitset.admin.metrics.repository.AdminStatsRepository;
 import com.fitset.core.auth.domain.AuthProvider;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.Feed;
@@ -57,9 +55,6 @@ class AdminMetricsServiceTest {
     ExerciseRepository exerciseRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
-
-    @Mock
     MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
@@ -81,7 +76,6 @@ class AdminMetricsServiceTest {
         adminMetricsService = new AdminMetricsService(
                 adminStatsRepository,
                 exerciseRepository,
-                exerciseMuscleRepository,
                 muscleCategoryRepository,
                 userProfileRepository,
                 feedRepository,
@@ -101,16 +95,13 @@ class AdminMetricsServiceTest {
             UUID benchId = UUID.randomUUID();
             UUID chestId = UUID.randomUUID();
             UUID tricepsId = UUID.randomUUID();
-            Exercise bench = ExerciseFixture.benchPressEntity(benchId, UUID.randomUUID());
-            ExerciseMuscles muscles =
-                    new ExerciseMuscles(ExerciseFixture.benchPressMuscles(benchId, chestId, tricepsId));
+            Exercise bench = ExerciseFixture.benchPressWithMuscles(benchId, UUID.randomUUID(), chestId, tricepsId);
             given(adminStatsRepository.findWorkoutTotalBetween(any(), any()))
                     .willReturn(new WorkoutTotal(4, 2, 14400, new BigDecimal("4320.00")));
             given(adminStatsRepository.findExerciseStatsBetween(any(), any()))
                     .willReturn(List.of(new ExerciseStat(benchId, 4, 2, 8)));
             given(exerciseRepository.findAllByIdIn(List.of(benchId))).willReturn(List.of(bench));
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId))).willReturn(muscles.values());
-            given(muscleCategoryRepository.findAllByIdIn(muscles.muscleIds()))
+            given(muscleCategoryRepository.findAllByIdIn(bench.muscleIds()))
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
                             MuscleCategoryFixture.tricepsEntity(tricepsId)));
@@ -198,7 +189,6 @@ class AdminMetricsServiceTest {
             given(feedCommentRepository.countAllByFeedIdIn(feedIds))
                     .willReturn(List.of(new FeedCount(feed.getId(), 3)));
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(List.of());
             given(muscleCategoryRepository.findAllByExerciseIdIn(any())).willReturn(List.of());
             given(userProfileRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));

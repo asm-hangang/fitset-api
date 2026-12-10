@@ -2,7 +2,7 @@ package com.fitset.core.training.service;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.training.domain.ExerciseLoad;
 import com.fitset.core.training.domain.MuscleFatigue;
@@ -26,7 +26,7 @@ public class MuscleRecoveryService {
 
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final ExerciseRepository exerciseRepository;
     private final UserProfileRepository userProfileRepository;
 
     @Transactional(readOnly = true)
@@ -37,8 +37,7 @@ public class MuscleRecoveryService {
 
         List<ExerciseLoad> loads = workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
                 loginUserId, window.from(), window.to());
-        ExerciseMuscles exerciseMuscles =
-                new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(loads)));
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIdsOf(loads)));
 
         UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());

@@ -2,7 +2,7 @@ package com.fitset.core.report.service;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.report.domain.Report;
 import com.fitset.core.report.dto.CreateReportRequest;
@@ -34,7 +34,7 @@ public class ReportService {
     private final FeedCommentRepository feedCommentRepository;
     private final UserProfileRepository userProfileRepository;
     private final WorkoutRepository workoutRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
+    private final ExerciseRepository exerciseRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final SlackReportNotifier slackReportNotifier;
     private final ApplicationEventPublisher eventPublisher;
@@ -87,7 +87,7 @@ public class ReportService {
     private String readFeedTitle(Feed feed) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
         Set<UUID> exerciseIds = workout.exerciseIds();
-        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return workout.title(exerciseMuscles, muscles);

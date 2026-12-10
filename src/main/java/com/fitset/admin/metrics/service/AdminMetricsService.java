@@ -24,7 +24,6 @@ import com.fitset.admin.metrics.repository.AdminStatsRepository;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.Feed;
@@ -57,7 +56,6 @@ public class AdminMetricsService {
 
     private final AdminStatsRepository adminStatsRepository;
     private final ExerciseRepository exerciseRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final UserProfileRepository userProfileRepository;
     private final FeedRepository feedRepository;
@@ -70,7 +68,7 @@ public class AdminMetricsService {
         WorkoutMetricsSnapshot stats = readWorkoutStats(days);
         List<UUID> exerciseIds = stats.exerciseStats().exerciseIds();
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
-        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exercises);
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
 
         return WorkoutMetricsResponse.of(
@@ -118,7 +116,7 @@ public class AdminMetricsService {
         FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(topFeedIds));
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(topFeeds));
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
+        ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(topFeeds));
 

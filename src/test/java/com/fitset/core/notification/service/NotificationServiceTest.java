@@ -9,9 +9,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
+import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.NotificationType;
@@ -76,7 +77,7 @@ class NotificationServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
+    ExerciseRepository exerciseRepository;
 
     @Mock
     MuscleCategoryRepository muscleCategoryRepository;
@@ -151,8 +152,7 @@ class NotificationServiceTest {
             UUID exerciseId = UUID.randomUUID();
             MuscleCategory chest = MuscleCategoryFixture.chestEntity(UUID.randomUUID());
             MuscleCategory triceps = MuscleCategoryFixture.tricepsEntity(UUID.randomUUID());
-            ExerciseMuscles exerciseMuscles =
-                    new ExerciseMuscles(ExerciseFixture.benchPressMuscles(exerciseId, chest.getId(), triceps.getId()));
+            Exercise bench = ExerciseFixture.withMuscles(exerciseId, List.of(chest.getId()), List.of(triceps.getId()));
             CreateWorkoutRequest workoutRequest = WorkoutFixture.benchWorkoutRequest(UUID.randomUUID(), exerciseId);
             Workout workout = WorkoutFixture.toWorkout(recipient, workoutRequest);
             ReflectionTestUtils.setField(workout, "id", UUID.randomUUID());
@@ -166,8 +166,7 @@ class NotificationServiceTest {
                     .willReturn(List.of(UserProfileFixture.profile(actor)));
             given(feedRepository.findAllByIdIn(List.of(feed.getId()))).willReturn(List.of(feed));
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(exerciseMuscleRepository.findByExerciseIdIn(Set.of(exerciseId)))
-                    .willReturn(exerciseMuscles.values());
+            given(exerciseRepository.findAllByIdIn(Set.of(exerciseId))).willReturn(List.of(bench));
             given(muscleCategoryRepository.findAllByExerciseIdIn(Set.of(exerciseId)))
                     .willReturn(List.of(chest, triceps));
             given(feedCommentRepository.findAllByIdIn(List.of(comment.getId()))).willReturn(List.of(comment));
@@ -179,7 +178,8 @@ class NotificationServiceTest {
             assertThat(item.type()).isEqualTo(NotificationType.COMMENT);
             assertThat(item.feedId()).isEqualTo(feed.getId());
             assertThat(item.workoutId()).isEqualTo(workout.getId());
-            assertThat(item.feedTitle()).isEqualTo(workout.title(exerciseMuscles, List.of(chest, triceps)));
+            assertThat(item.feedTitle())
+                    .isEqualTo(workout.title(ExerciseMuscles.from(List.of(bench)), List.of(chest, triceps)));
             assertThat(item.commentId()).isEqualTo(comment.getId());
             assertThat(item.commentContent()).isEqualTo(FeedFixture.COMMENT_CONTENT);
         }

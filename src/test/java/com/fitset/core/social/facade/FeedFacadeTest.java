@@ -8,9 +8,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
-import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedAuthor;
@@ -30,6 +28,7 @@ import com.fitset.core.social.service.FeedTimelineService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.ProfileService;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
@@ -225,8 +224,8 @@ class FeedFacadeTest {
             given(workoutService.getWorkoutsByIds(List.of(missingWorkout.getId())))
                     .willReturn(List.of(missingWorkout));
             given(exerciseService.getExerciseMusclesByExerciseIds(Set.of(exerciseId)))
-                    .willReturn(
-                            new ExerciseMuscles(List.of(new ExerciseMuscle(exerciseId, chestId, MuscleRole.PRIMARY))));
+                    .willReturn(ExerciseMuscles.from(
+                            List.of(ExerciseFixture.withMuscles(exerciseId, List.of(chestId), List.of()))));
             given(exerciseService.getMusclesByExerciseIds(Set.of(exerciseId)))
                     .willReturn(List.of(MuscleCategoryFixture.chestEntity(chestId)));
 

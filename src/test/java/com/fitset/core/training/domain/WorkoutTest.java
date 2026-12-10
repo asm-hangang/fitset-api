@@ -4,11 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.domain.MuscleRole;
+import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.exception.FitsetErrorResponseException;
@@ -237,12 +236,9 @@ class WorkoutTest {
                     UUID.randomUUID(), UUID.randomUUID(), null, startedAt, startedAt.plusSeconds(3600), 3000);
             workout.addExercise(benchId).addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
-            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY)));
+            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(List.of(
+                    ExerciseFixture.withMuscles(benchId, List.of(chestId), List.of(tricepsId, shoulderId)),
+                    ExerciseFixture.withMuscles(dipsId, List.of(tricepsId), List.of(chestId))));
             List<MuscleCategory> muscles = List.of(
                     MuscleCategoryFixture.chestEntity(chestId),
                     MuscleCategoryFixture.tricepsEntity(tricepsId),
@@ -279,12 +275,9 @@ class WorkoutTest {
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             bench.addSet(ExerciseType.WEIGHT_AND_REPS, new BigDecimal("60.00"), 10, null, 0);
             workout.addExercise(dipsId).addSet(ExerciseType.REPS_ONLY, null, 12, null, 0);
-            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(benchId, shoulderId, MuscleRole.SECONDARY),
-                    new ExerciseMuscle(dipsId, tricepsId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(dipsId, chestId, MuscleRole.SECONDARY)));
+            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(List.of(
+                    ExerciseFixture.withMuscles(benchId, List.of(chestId), List.of(tricepsId, shoulderId)),
+                    ExerciseFixture.withMuscles(dipsId, List.of(tricepsId), List.of(chestId))));
 
             // when
             Map<UUID, Integer> activations = workout.muscleActivations(exerciseMuscles);
@@ -325,9 +318,8 @@ class WorkoutTest {
         })
         @DisplayName("KST 기준 요일과 시간대를 붙인다")
         void attachesKstWeekdayAndTimeOfDay(String startedAt, String expected) {
-            ExerciseMuscles exerciseMuscles = new ExerciseMuscles(List.of(
-                    new ExerciseMuscle(benchId, chestId, MuscleRole.PRIMARY),
-                    new ExerciseMuscle(benchId, tricepsId, MuscleRole.PRIMARY)));
+            ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(
+                    List.of(ExerciseFixture.withMuscles(benchId, List.of(chestId, tricepsId), List.of())));
             List<MuscleCategory> muscles =
                     List.of(MuscleCategoryFixture.chestEntity(chestId), MuscleCategoryFixture.tricepsEntity(tricepsId));
 

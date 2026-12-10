@@ -9,10 +9,8 @@ import com.fitset.admin.exercise.dto.UpdateExerciseRequest;
 import com.fitset.admin.exercise.dto.UpdateMuscleRequest;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.global.infra.media.ImageType;
@@ -34,7 +32,6 @@ public class AdminExerciseService {
     private static final String EXERCISE_THUMBNAIL_DIRECTORY = "thumbnails";
 
     private final ExerciseRepository exerciseRepository;
-    private final ExerciseMuscleRepository exerciseMuscleRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final EquipmentCategoryRepository equipmentCategoryRepository;
     private final MediaProperties mediaProperties;
@@ -97,12 +94,10 @@ public class AdminExerciseService {
     @Transactional(readOnly = true)
     public ExerciseListResponse getExercises() {
         List<Exercise> exercises = exerciseRepository.findAll();
-        List<UUID> exerciseIds = exercises.stream().map(Exercise::getId).toList();
-        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         List<EquipmentCategory> equipments = equipmentCategoryRepository.findAll();
 
-        return ExerciseListResponse.of(exercises, exerciseMuscles, muscles, equipments, mediaProperties);
+        return ExerciseListResponse.of(exercises, muscles, equipments, mediaProperties);
     }
 
     @Transactional(readOnly = true)
@@ -110,11 +105,9 @@ public class AdminExerciseService {
         Exercise exercise = exerciseRepository.getById(exerciseId);
         EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
 
-        ExerciseMuscles exerciseMuscles =
-                new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(List.of(exerciseId)));
-        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
+        List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exercise.muscleIds());
 
-        return ExerciseDetailResponse.of(exercise, exerciseMuscles, muscles, equipment, mediaProperties);
+        return ExerciseDetailResponse.of(exercise, muscles, equipment, mediaProperties);
     }
 
     @Transactional
@@ -124,13 +117,10 @@ public class AdminExerciseService {
         equipmentCategoryRepository.verifyExistsById(request.equipmentId());
         muscleCategoryRepository.verifyAllExistByIdIn(request.targetMuscleIds());
 
-        ExerciseMuscles exerciseMuscles =
-                ExerciseMuscles.of(exerciseId, request.primaryMuscleIds(), request.secondaryMuscleIds());
         exercise.update(request.name(), request.difficulty(), request.equipmentId(), request.toInstructions());
 
+        exercise.replaceMuscles(request.primaryMuscleIds(), request.secondaryMuscleIds());
         exerciseRepository.save(exercise);
-        exerciseMuscleRepository.deleteAllByExerciseId(exerciseId);
-        exerciseMuscleRepository.saveAll(exerciseMuscles.values());
     }
 
     @Transactional

@@ -6,14 +6,12 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.fitset.admin.social.dto.CommentListResponse;
 import com.fitset.admin.social.dto.FeedDetailResponse;
 import com.fitset.admin.social.dto.FeedListResponse;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.CommentLikeCount;
@@ -41,7 +39,6 @@ import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -76,9 +73,6 @@ class AdminContentServiceTest {
     WorkoutRepository workoutRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
-
-    @Mock
     MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock
@@ -94,11 +88,6 @@ class AdminContentServiceTest {
     AdminContentService adminContentService;
 
     private final Pageable pageable = PageQuery.of(0, 20).toPageRequest();
-
-    @BeforeEach
-    void exerciseMusclesEmptyByDefault() {
-        lenient().when(exerciseMuscleRepository.findByExerciseIdIn(any())).thenReturn(List.of());
-    }
 
     @Nested
     @DisplayName("피드 목록을 조회할 때")

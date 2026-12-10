@@ -5,15 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import com.fitset.core.exercise.domain.ExerciseMuscle;
 import com.fitset.core.exercise.domain.MuscleCategory;
-import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.core.exercise.dto.EquipmentListResponse;
 import com.fitset.core.exercise.dto.ExerciseDetailResponse;
 import com.fitset.core.exercise.dto.ExerciseListResponse;
 import com.fitset.core.exercise.dto.MuscleListResponse;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
-import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.fixture.exercise.EquipmentCategoryFixture;
@@ -42,9 +39,6 @@ class ExerciseServiceTest {
     ExerciseRepository exerciseRepository;
 
     @Mock
-    ExerciseMuscleRepository exerciseMuscleRepository;
-
-    @Mock
     MuscleCategoryRepository muscleCategoryRepository;
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
@@ -61,7 +55,6 @@ class ExerciseServiceTest {
     void setUp() {
         exerciseService = new ExerciseService(
                 exerciseRepository,
-                exerciseMuscleRepository,
                 muscleCategoryRepository,
                 equipmentCategoryRepository,
                 new MediaProperties(ExerciseFixture.CDN_BASE_URL, ExerciseFixture.MEDIA_BUCKET));
@@ -77,12 +70,8 @@ class ExerciseServiceTest {
             UUID squatId = UUID.randomUUID();
             given(exerciseRepository.findAll())
                     .willReturn(List.of(
-                            ExerciseFixture.benchPressEntity(benchPressId, barbellId),
+                            ExerciseFixture.benchPressWithMuscles(benchPressId, barbellId, chestId, tricepsId),
                             ExerciseFixture.squatEntity(squatId, barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any()))
-                    .willReturn(List.of(
-                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY)));
             given(muscleCategoryRepository.findAll())
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -126,7 +115,8 @@ class ExerciseServiceTest {
 
         private void benchPressExists() {
             given(exerciseRepository.findById(benchPressId))
-                    .willReturn(Optional.of(ExerciseFixture.benchPressEntity(benchPressId, barbellId)));
+                    .willReturn(Optional.of(
+                            ExerciseFixture.benchPressWithMuscles(benchPressId, barbellId, chestId, tricepsId)));
         }
 
         @Test
@@ -159,10 +149,6 @@ class ExerciseServiceTest {
             benchPressExists();
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId)))
-                    .willReturn(List.of(
-                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
-                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY)));
             given(muscleCategoryRepository.findAllByIdIn(any()))
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),

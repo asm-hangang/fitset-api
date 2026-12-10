@@ -70,9 +70,6 @@ class FeedReactionCountIntegrationTest extends AcceptanceTestSupport {
         accountFacade.withdraw(fan);
         accountFacade.withdraw(other);
         transactionTemplate.executeWithoutResult(status -> {
-            exerciseMuscleRepository.deleteAll(exerciseMuscleRepository.findAll().stream()
-                    .filter(mapping -> mapping.getExerciseId().equals(bench.getId()))
-                    .toList());
             exerciseRepository.delete(bench);
             muscleCategoryRepository.deleteAll(muscleCategoryRepository.findAll().stream()
                     .filter(muscle -> List.of("가슴", "삼두").contains(muscle.getName()))

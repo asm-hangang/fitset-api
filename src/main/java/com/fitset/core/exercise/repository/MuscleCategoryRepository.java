@@ -17,7 +17,7 @@ public interface MuscleCategoryRepository extends JpaRepository<MuscleCategory, 
     @Query(
             """
             select m from MuscleCategory m
-            where m.id in (select em.muscleId from ExerciseMuscle em where em.exerciseId in :exerciseIds)""")
+            where m.id in (select em.muscleId from ExerciseMuscle em where em.exercise.id in :exerciseIds)""")
     List<MuscleCategory> findAllByExerciseIdIn(@Param("exerciseIds") Collection<UUID> exerciseIds);
 
     long countByIdIn(Collection<UUID> ids);

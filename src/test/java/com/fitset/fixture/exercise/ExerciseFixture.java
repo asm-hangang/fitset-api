@@ -2,10 +2,8 @@ package com.fitset.fixture.exercise;
 
 import com.fitset.core.exercise.domain.Difficulty;
 import com.fitset.core.exercise.domain.Exercise;
-import com.fitset.core.exercise.domain.ExerciseMuscle;
 import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.Instruction;
-import com.fitset.core.exercise.domain.MuscleRole;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -85,11 +83,24 @@ public final class ExerciseFixture {
         return CDN_BASE_URL + "/" + key;
     }
 
-    /** 벤치프레스의 주동(가슴)·보조(삼두) 근육 매핑. */
-    public static List<ExerciseMuscle> benchPressMuscles(UUID benchPressId, UUID chestId, UUID tricepsId) {
-        return List.of(
-                new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY));
+    /** 주동(가슴)·보조(삼두) 근육이 매핑된 벤치프레스. */
+    public static Exercise benchPressWithMuscles(UUID equipmentId, UUID chestId, UUID tricepsId) {
+        Exercise bench = benchPressEntity(equipmentId);
+        bench.replaceMuscles(List.of(chestId), List.of(tricepsId));
+
+        return bench;
+    }
+
+    public static Exercise benchPressWithMuscles(UUID id, UUID equipmentId, UUID chestId, UUID tricepsId) {
+        return withId(benchPressWithMuscles(equipmentId, chestId, tricepsId), id);
+    }
+
+    /** 근육 매핑만 정해 주는 종목. 종목의 근육을 읽는 테스트가 쓴다. */
+    public static Exercise withMuscles(UUID id, List<UUID> primaryMuscleIds, List<UUID> secondaryMuscleIds) {
+        Exercise exercise = benchPressEntity(id, UUID.randomUUID());
+        exercise.replaceMuscles(primaryMuscleIds, secondaryMuscleIds);
+
+        return exercise;
     }
 
     public static List<Instruction> instructions() {

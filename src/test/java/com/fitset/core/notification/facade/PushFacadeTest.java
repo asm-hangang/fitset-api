@@ -130,8 +130,8 @@ class PushFacadeTest {
             given(feedService.findById(feed.getId())).willReturn(feed);
             given(workoutService.getWorkoutById(workout.getId())).willReturn(workout);
             given(exerciseService.getExerciseMusclesByExerciseIds(workout.exerciseIds()))
-                    .willReturn(new ExerciseMuscles(
-                            ExerciseFixture.benchPressMuscles(exerciseId, chest.getId(), triceps.getId())));
+                    .willReturn(ExerciseMuscles.from(List.of(ExerciseFixture.withMuscles(
+                            exerciseId, List.of(chest.getId()), List.of(triceps.getId())))));
             given(exerciseService.getMusclesByExerciseIds(workout.exerciseIds()))
                     .willReturn(List.of(chest, triceps));
             given(pushService.send(eq(List.of("alive")), any())).willReturn(List.of());
