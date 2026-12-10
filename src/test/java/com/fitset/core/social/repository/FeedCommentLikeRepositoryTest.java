@@ -49,9 +49,9 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(another), other));
             feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(elsewhere), me));
 
-            CommentLikeCounts counts = feedCommentLikeRepository.countAllByFeedId(feed);
+            CommentLikeCounts counts = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feed));
 
-            assertThat(counts).hasSize(2);
+            assertThat(counts.values()).hasSize(2);
             assertThat(counts.countOf(comment)).isEqualTo(2);
             assertThat(counts.countOf(another)).isEqualTo(1);
         }
@@ -106,8 +106,8 @@ class FeedCommentLikeRepositoryTest extends RepositoryTestSupport {
             feedCommentLikeRepository.deleteAllInvolvingUser(me);
 
             assertThat(feedCommentLikeRepository.countAllByFeedId(myFeed)).isEmpty();
-            CommentLikeCounts left = feedCommentLikeRepository.countAllByFeedId(otherFeed);
-            assertThat(left).hasSize(1);
+            CommentLikeCounts left = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(otherFeed));
+            assertThat(left.values()).hasSize(1);
             assertThat(left.countOf(otherComment)).isEqualTo(1);
         }
     }

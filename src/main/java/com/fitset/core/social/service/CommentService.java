@@ -54,7 +54,7 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public CommentLikeCounts getCommentLikeCounts(UUID feedId) {
-        return feedCommentLikeRepository.countAllByFeedId(feedId);
+        return new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feedId));
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +72,7 @@ public class CommentService {
         List<FeedComment> comments =
                 feedCommentRepository.findAllByFeedIdAndUserIdNotInOrderByCreatedAtAscIdAsc(feedId, unreachableUserIds);
         List<UserProfile> commenters = userProfileRepository.findAllByUserIdIn(commenterIdsOf(comments));
-        CommentLikeCounts likeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);
+        CommentLikeCounts likeCounts = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feedId));
         List<UUID> likedCommentIds = feedCommentLikeRepository.findCommentIdsLikedBy(feedId, loginUserId);
 
         return CommentListResponse.of(comments, commenters, likeCounts, likedCommentIds);

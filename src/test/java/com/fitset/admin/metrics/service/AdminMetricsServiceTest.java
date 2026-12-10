@@ -22,7 +22,6 @@ import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedCount;
-import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
@@ -110,7 +109,7 @@ class AdminMetricsServiceTest {
             given(adminStatsRepository.findExerciseStatsBetween(any(), any()))
                     .willReturn(List.of(new ExerciseStat(benchId, 4, 2, 8)));
             given(exerciseRepository.findAllByIdIn(List.of(benchId))).willReturn(List.of(bench));
-            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId))).willReturn(muscles);
+            given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId))).willReturn(muscles.values());
             given(muscleCategoryRepository.findAllByIdIn(muscles.muscleIds()))
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -197,9 +196,9 @@ class AdminMetricsServiceTest {
                     .willReturn(List.of(new FeedCount(feed.getId(), 12)));
             given(feedRepository.findAllByIdIn(feedIds)).willReturn(List.of(feed));
             given(feedCommentRepository.countAllByFeedIdIn(feedIds))
-                    .willReturn(new FeedCounts(List.of(new FeedCount(feed.getId(), 3))));
+                    .willReturn(List.of(new FeedCount(feed.getId(), 3)));
             given(workoutRepository.findAllByIdIn(List.of(workout.getId()))).willReturn(List.of(workout));
-            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(new ExerciseMuscles(List.of()));
+            given(exerciseMuscleRepository.findByExerciseIdIn(any())).willReturn(List.of());
             given(muscleCategoryRepository.findAllByExerciseIdIn(any())).willReturn(List.of());
             given(userProfileRepository.findAllByUserIdIn(List.of(author)))
                     .willReturn(List.of(UserProfileFixture.profile(author)));

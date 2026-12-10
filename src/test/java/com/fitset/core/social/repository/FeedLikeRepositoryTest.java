@@ -3,6 +3,7 @@ package com.fitset.core.social.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.FeedLike;
 import com.fitset.core.support.RepositoryTestSupport;
 import java.util.List;
@@ -43,9 +44,7 @@ class FeedLikeRepositoryTest extends RepositoryTestSupport {
                         assertThat(count.feedId()).isEqualTo(feed);
                         assertThat(count.count()).isEqualTo(2);
                     });
-            assertThat(feedLikeRepository
-                            .countAllByFeedIdIn(List.of(feed, another))
-                            .countOf(another))
+            assertThat(new FeedCounts(feedLikeRepository.countAllByFeedIdIn(List.of(feed, another))).countOf(another))
                     .isEqualTo(1);
         }
 

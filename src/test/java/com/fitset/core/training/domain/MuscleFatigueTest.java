@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -69,8 +70,12 @@ class MuscleFatigueTest {
 
             List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(
                     List.of(load(benchId, 4, Duration.ZERO), load(flyId, 3, Duration.ZERO)),
-                    ExerciseMuscles.valueOf(exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY)
-                            .and(exerciseMuscles(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY))),
+                    new ExerciseMuscles(Stream.concat(
+                                    exerciseMuscles(benchId, MuscleRole.PRIMARY, MuscleRole.SECONDARY)
+                                            .values()
+                                            .stream(),
+                                    exerciseMuscles(flyId, MuscleRole.PRIMARY, MuscleRole.SECONDARY).values().stream())
+                            .toList()),
                     List.of(chest, triceps),
                     NOW);
 

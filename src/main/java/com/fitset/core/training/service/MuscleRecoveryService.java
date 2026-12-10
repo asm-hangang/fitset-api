@@ -37,7 +37,8 @@ public class MuscleRecoveryService {
 
         List<ExerciseLoad> loads = workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(
                 loginUserId, window.from(), window.to());
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(loads));
+        ExerciseMuscles exerciseMuscles =
+                new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIdsOf(loads)));
 
         UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());

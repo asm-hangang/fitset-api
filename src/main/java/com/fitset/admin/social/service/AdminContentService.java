@@ -60,12 +60,12 @@ public class AdminContentService {
         Slice<Feed> feeds = feedRepository.findLatestPage(userId, pageQuery.toPageRequest());
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds.getContent()));
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(feedAuthorIdsOf(feeds));
         List<UUID> feedIds = feedIdsOf(feeds);
-        FeedCounts likeCounts = feedLikeRepository.countAllByFeedIdIn(feedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(feedIds);
+        FeedCounts likeCounts = new FeedCounts(feedLikeRepository.countAllByFeedIdIn(feedIds));
+        FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(feedIds));
 
         return FeedListResponse.of(feeds, workouts, exerciseMuscles, muscles, authors, likeCounts, commentCounts);
     }
@@ -88,11 +88,11 @@ public class AdminContentService {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
         Set<UUID> exerciseIds = workout.exerciseIds();
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         long likeCount = feedLikeRepository.countByFeedId(feedId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feedId);
-        CommentLikeCounts commentLikeCounts = feedCommentLikeRepository.countAllByFeedId(feedId);
+        CommentLikeCounts commentLikeCounts = new CommentLikeCounts(feedCommentLikeRepository.countAllByFeedId(feedId));
         List<UserProfile> profiles = userProfileRepository.findAllByUserIdIn(participantIdsOf(feed, comments));
 
         return FeedDetailResponse.of(
@@ -106,7 +106,7 @@ public class AdminContentService {
         List<Feed> feeds = feedRepository.findAllByIdIn(commentFeedIdsOf(comments));
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return CommentListResponse.of(comments, authors, feeds, workouts, exerciseMuscles, muscles);

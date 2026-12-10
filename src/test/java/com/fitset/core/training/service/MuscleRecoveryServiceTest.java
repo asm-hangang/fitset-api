@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 import com.fitset.core.exercise.domain.ExerciseMuscle;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.core.exercise.repository.ExerciseMuscleRepository;
@@ -64,16 +63,16 @@ class MuscleRecoveryServiceTest {
     private void noWorkout() {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of());
-        given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(new ExerciseMuscles(List.of()));
+        given(exerciseMuscleRepository.findByExerciseIdIn(List.of())).willReturn(List.of());
     }
 
     private void justFinishedWorkout(UUID benchId, int setCount) {
         given(workoutExerciseSetRepository.findExerciseLoadsByUserIdAndEndedAtBetween(any(), any(), any()))
                 .willReturn(List.of(new ExerciseLoad(benchId, Instant.now(), setCount)));
         given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchId)))
-                .willReturn(new ExerciseMuscles(List.of(
+                .willReturn(List.of(
                         new ExerciseMuscle(benchId, chest.getId(), MuscleRole.PRIMARY),
-                        new ExerciseMuscle(benchId, triceps.getId(), MuscleRole.SECONDARY))));
+                        new ExerciseMuscle(benchId, triceps.getId(), MuscleRole.SECONDARY)));
     }
 
     private void profileExists() {

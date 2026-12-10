@@ -139,7 +139,7 @@ public class NotificationService {
         List<Feed> feeds = feedRepository.findAllByIdIn(feedIds);
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(feeds));
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return FeedSummary.listOf(feeds, workouts, exerciseMuscles, muscles);

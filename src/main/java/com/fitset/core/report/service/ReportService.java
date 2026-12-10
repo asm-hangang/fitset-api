@@ -87,7 +87,7 @@ public class ReportService {
     private String readFeedTitle(Feed feed) {
         Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
         Set<UUID> exerciseIds = workout.exerciseIds();
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
 
         return workout.title(exerciseMuscles, muscles);

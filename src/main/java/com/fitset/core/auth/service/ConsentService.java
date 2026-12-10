@@ -21,7 +21,7 @@ public class ConsentService {
     @Transactional(readOnly = true)
     public ConsentResponse getConsents(UUID loginUserId) {
         AppConfig appConfig = appConfigRepository.getCurrent();
-        UserConsents latestConsents = userConsentRepository.findLatestByUserId(loginUserId);
+        UserConsents latestConsents = new UserConsents(userConsentRepository.findLatestByUserId(loginUserId));
         boolean consentRequired = latestConsents.requiresAgreementTo(appConfig.getConsentVersion());
 
         return ConsentResponse.of(appConfig, latestConsents, consentRequired);
@@ -29,7 +29,7 @@ public class ConsentService {
 
     @Transactional(readOnly = true)
     public UserConsents getLatestConsents(UUID userId) {
-        return userConsentRepository.findLatestByUserId(userId);
+        return new UserConsents(userConsentRepository.findLatestByUserId(userId));
     }
 
     @Transactional
@@ -39,7 +39,7 @@ public class ConsentService {
 
         UserConsents consents = request.toConsents(loginUserId);
 
-        UserConsents latestConsents = userConsentRepository.findLatestByUserId(loginUserId);
+        UserConsents latestConsents = new UserConsents(userConsentRepository.findLatestByUserId(loginUserId));
         UserConsents changedConsents = consents.changedFrom(latestConsents);
 
         userConsentRepository.saveAll(changedConsents.values());

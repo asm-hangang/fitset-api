@@ -12,7 +12,6 @@ import com.fitset.core.app.domain.AppConfig;
 import com.fitset.core.app.repository.AppConfigRepository;
 import com.fitset.core.auth.domain.ConsentType;
 import com.fitset.core.auth.domain.UserConsent;
-import com.fitset.core.auth.domain.UserConsents;
 import com.fitset.core.auth.dto.ConsentResponse;
 import com.fitset.core.auth.repository.UserConsentRepository;
 import com.fitset.fixture.auth.ConsentFixture;
@@ -58,8 +57,7 @@ class ConsentServiceTest {
         @DisplayName("기록이 없는 항목은 거짓이다")
         void falseWhenNoRecord() {
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(new UserConsents(
-                            List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION))));
+                    .willReturn(List.of(new UserConsent(USER_ID, ConsentType.TERMS, true, ConsentFixture.VERSION)));
 
             ConsentResponse response = consentService.getConsents(USER_ID);
 
@@ -72,7 +70,7 @@ class ConsentServiceTest {
         @Test
         @DisplayName("현재 버전과 재동의 필요 여부를 그대로 담는다")
         void containsCurrentVersionAndConsentRequired() {
-            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
             ConsentResponse response = consentService.getConsents(USER_ID);
 
@@ -110,7 +108,7 @@ class ConsentServiceTest {
         @Test
         @DisplayName("동의 기록이 없으면 네 항목을 모두 남긴다")
         void savesAllFourWhenNoRecord() {
-            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(new UserConsents(List.of()));
+            given(userConsentRepository.findLatestByUserId(USER_ID)).willReturn(List.of());
 
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
 
@@ -127,7 +125,7 @@ class ConsentServiceTest {
         @DisplayName("바뀐 항목만 이력에 더한다")
         void appendsOnlyChanged() {
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(new UserConsents(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed())));
+                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed()));
 
             consentService.updateConsents(USER_ID, ConsentFixture.requiredOnly());
 
@@ -140,8 +138,7 @@ class ConsentServiceTest {
         @DisplayName("버전이 올라가면 값이 같아도 모두 다시 남긴다")
         void savesAllAgainWhenVersionBumped() {
             given(userConsentRepository.findLatestByUserId(USER_ID))
-                    .willReturn(
-                            new UserConsents(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01"))));
+                    .willReturn(ConsentFixture.consents(USER_ID, ConsentFixture.allAgreed("2026-01-01")));
 
             consentService.updateConsents(USER_ID, ConsentFixture.allAgreed());
 

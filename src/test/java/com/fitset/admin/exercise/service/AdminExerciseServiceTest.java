@@ -20,7 +20,6 @@ import com.fitset.core.exercise.domain.Difficulty;
 import com.fitset.core.exercise.domain.EquipmentCategory;
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseMuscle;
-import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
 import com.fitset.core.exercise.domain.MuscleRole;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
@@ -297,9 +296,9 @@ class AdminExerciseServiceTest {
                             ExerciseFixture.benchPressEntity(benchPressId, barbellId),
                             ExerciseFixture.squatEntity(squatId, barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(any()))
-                    .willReturn(new ExerciseMuscles(List.of(
+                    .willReturn(List.of(
                             new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY),
-                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY))));
+                            new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY)));
             given(muscleCategoryRepository.findAll())
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -377,9 +376,9 @@ class AdminExerciseServiceTest {
             given(equipmentCategoryRepository.findById(barbellId))
                     .willReturn(Optional.of(EquipmentCategoryFixture.barbellEntity(barbellId)));
             given(exerciseMuscleRepository.findByExerciseIdIn(List.of(benchPressId)))
-                    .willReturn(new ExerciseMuscles(List.of(
+                    .willReturn(List.of(
                             new ExerciseMuscle(benchPressId, tricepsId, MuscleRole.SECONDARY),
-                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY))));
+                            new ExerciseMuscle(benchPressId, chestId, MuscleRole.PRIMARY)));
             given(muscleCategoryRepository.findAllByIdIn(any()))
                     .willReturn(List.of(
                             MuscleCategoryFixture.chestEntity(chestId),
@@ -438,9 +437,9 @@ class AdminExerciseServiceTest {
             assertThat(bench.getDifficulty()).isEqualTo(Difficulty.ADVANCED);
             assertThat(bench.getInstructions()).extracting("content").containsExactly("벤치를 세우고 민다.");
             verify(exerciseMuscleRepository).deleteAllByExerciseId(benchPressId);
-            ArgumentCaptor<ExerciseMuscles> captor = ArgumentCaptor.captor();
+            ArgumentCaptor<List<ExerciseMuscle>> captor = ArgumentCaptor.captor();
             verify(exerciseMuscleRepository).saveAll(captor.capture());
-            assertThat(captor.getValue().values())
+            assertThat(captor.getValue())
                     .extracting(ExerciseMuscle::getMuscleId, ExerciseMuscle::getRole)
                     .containsExactly(tuple(chestId, MuscleRole.PRIMARY), tuple(tricepsId, MuscleRole.SECONDARY));
         }

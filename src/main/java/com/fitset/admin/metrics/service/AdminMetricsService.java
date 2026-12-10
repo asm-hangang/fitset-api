@@ -70,7 +70,7 @@ public class AdminMetricsService {
         WorkoutMetricsSnapshot stats = readWorkoutStats(days);
         List<UUID> exerciseIds = stats.exerciseStats().exerciseIds();
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(exerciseIds);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exerciseMuscles.muscleIds());
 
         return WorkoutMetricsResponse.of(
@@ -115,10 +115,10 @@ public class AdminMetricsService {
         SocialMetricsSnapshot stats = readSocialStats(days);
         List<UUID> topFeedIds = stats.topFeedIds();
         List<Feed> topFeeds = feedRepository.findAllByIdIn(topFeedIds);
-        FeedCounts commentCounts = feedCommentRepository.countAllByFeedIdIn(topFeedIds);
+        FeedCounts commentCounts = new FeedCounts(feedCommentRepository.countAllByFeedIdIn(topFeedIds));
         List<Workout> workouts = workoutRepository.findAllByIdIn(workoutIdsOf(topFeeds));
         Set<UUID> exerciseIds = exerciseIdsOf(workouts);
-        ExerciseMuscles exerciseMuscles = exerciseMuscleRepository.findByExerciseIdIn(exerciseIds);
+        ExerciseMuscles exerciseMuscles = new ExerciseMuscles(exerciseMuscleRepository.findByExerciseIdIn(exerciseIds));
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
         List<UserProfile> authors = userProfileRepository.findAllByUserIdIn(authorIdsOf(topFeeds));
 
