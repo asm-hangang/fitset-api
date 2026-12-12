@@ -198,14 +198,16 @@ class WithdrawalAcceptanceTest extends AcceptanceTestSupport {
                 .getResultList()
                 .getFirst();
         workoutRepository
-                .getByIdAndDeletedAtIsNull(workoutRepository
+                .findByIdAndDeletedAtIsNull(workoutRepository
                         .save(WorkoutFixture.benchWorkoutEntity(me, null, bench.getId()))
                         .getId())
+                .orElseThrow()
                 .delete();
         routineRepository
-                .getByIdAndDeletedAtIsNull(routineRepository
+                .findByIdAndDeletedAtIsNull(routineRepository
                         .save(RoutineFixture.chestTemplateEntity(me, bench.getId()))
                         .getId())
+                .orElseThrow()
                 .delete();
 
         // when

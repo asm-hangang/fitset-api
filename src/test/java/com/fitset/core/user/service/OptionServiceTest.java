@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,7 +18,6 @@ import com.fitset.core.user.dto.UserSettingResponse;
 import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.core.user.repository.UserSettingRepository;
 import com.fitset.fixture.exercise.MuscleCategoryFixture;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
@@ -38,6 +36,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("옵션 서비스")
 class OptionServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(muscleCategoryRepository.countByIdIn(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(i -> (long) ((java.util.Collection<?>) i.getArgument(0)).size());
+    }
 
     @Mock
     UserAvoidedMuscleRepository userAvoidedMuscleRepository;
@@ -107,9 +111,8 @@ class OptionServiceTest {
         @Test
         @DisplayName("존재하지 않는 근육이 섞여 있으면 MUSCLE_NOT_FOUND 예외가 발생하고 기존 목록을 건드리지 않는다")
         void muscleNotFoundAndUnchanged() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND))
-                    .given(muscleCategoryRepository)
-                    .verifyAllExistByIdIn(Set.of(chestId, tricepsId));
+            given(muscleCategoryRepository.countByIdIn(Set.of(chestId, tricepsId)))
+                    .willReturn(0L);
 
             assertThatThrownBy(() -> optionService.updateAvoidedMuscles(
                             loginUserId, new UpdateAvoidedMusclesRequest(List.of(chestId, tricepsId))))

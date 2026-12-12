@@ -5,7 +5,6 @@ import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Routines;
-import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateRoutineRequest;
 import com.fitset.core.training.dto.CreateRoutineResponse;
 import com.fitset.core.training.dto.RoutineDetailResponse;
@@ -14,8 +13,11 @@ import com.fitset.core.training.dto.UpdateRoutineRequest;
 import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -44,7 +46,7 @@ public class RoutineService {
 
     @Transactional(readOnly = true)
     public RoutineDetailResponse getRoutine(UUID loginUserId, UUID routineId) {
-        Routine routine = routineRepository.getByIdAndDeletedAtIsNull(routineId);
+        Routine routine = requireActiveRoutine(routineId);
         routine.verifyOwner(loginUserId);
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(routine.exerciseIds());
 
@@ -61,7 +63,7 @@ public class RoutineService {
             return CreateRoutineResponse.from(created);
         }
 
-        exerciseRepository.verifyAllExistByIdIn(request.exerciseIds());
+        verifyExerciseIds(request.exerciseIds());
         Routine routine = routineRepository.save(request.toRoutine(loginUserId));
 
         return CreateRoutineResponse.from(routine);
@@ -69,31 +71,38 @@ public class RoutineService {
 
     @Transactional
     public void updateRoutine(UUID loginUserId, UUID routineId, UpdateRoutineRequest request) {
-        Routine routine = routineRepository.getByIdAndDeletedAtIsNull(routineId);
+        Routine routine = requireActiveRoutine(routineId);
         routine.verifyOwner(loginUserId);
-        exerciseRepository.verifyAllExistByIdIn(request.exerciseIds());
+        verifyExerciseIds(request.exerciseIds());
 
-        Routine replacement = request.toRoutine(routine.getUserId(), routine.getClientId());
-
-        routine.replaceWith(replacement);
+        request.applyTo(routine);
     }
 
     @Transactional
     public void deleteRoutine(UUID loginUserId, UUID routineId) {
-        Routine routine = routineRepository.getByIdAndDeletedAtIsNull(routineId);
+        Routine routine = requireActiveRoutine(routineId);
         routine.verifyOwner(loginUserId);
 
         routine.delete();
-        List<Workout> workouts = workoutRepository.findAllByRoutineId(routineId);
-        workouts.forEach(Workout::unlinkRoutine);
+        workoutRepository.unlinkRoutine(routineId, Instant.now());
     }
 
     private Slice<Routine> findRoutinePage(UUID loginUserId, @Nullable Instant updatedSince, PageQuery pageQuery) {
         PageRequest pageRequest = pageQuery.toPageRequest();
         return updatedSince == null
-                ? routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(
-                        loginUserId, pageRequest)
-                : routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                        loginUserId, updatedSince, pageRequest);
+                ? routineRepository.findActivePage(loginUserId, pageRequest)
+                : routineRepository.findChangesSince(loginUserId, updatedSince, pageRequest);
+    }
+
+    private Routine requireActiveRoutine(UUID id) {
+        return routineRepository
+                .findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND));
+    }
+
+    private void verifyExerciseIds(Set<UUID> ids) {
+        if (exerciseRepository.countByIdIn(ids) != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+        }
     }
 }

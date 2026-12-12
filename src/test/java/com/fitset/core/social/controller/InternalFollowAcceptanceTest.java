@@ -29,9 +29,9 @@ class InternalFollowAcceptanceTest extends AcceptanceTestSupport {
         mockMvc.perform(put("/internal/v1/follower-counts")).andExpect(status().isNoContent());
 
         // then
-        assertThat(userProfileRepository.getByUserId(follower).getFollowerCount())
+        assertThat(userProfileRepository.findByUserId(follower).orElseThrow().getFollowerCount())
                 .isZero();
-        assertThat(userProfileRepository.getByUserId(followee).getFollowerCount())
+        assertThat(userProfileRepository.findByUserId(followee).orElseThrow().getFollowerCount())
                 .isEqualTo(1);
     }
 }

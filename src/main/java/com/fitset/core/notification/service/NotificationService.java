@@ -14,6 +14,8 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -54,7 +56,7 @@ public class NotificationService {
 
     @Transactional
     public void readNotification(UUID loginUserId, UUID notificationId) {
-        Notification notification = notificationRepository.getById(notificationId);
+        Notification notification = requireNotification(notificationId);
         notification.verifyRecipient(loginUserId);
 
         notification.read(Instant.now());
@@ -117,5 +119,11 @@ public class NotificationService {
     private void save(Notification notification) {
         notificationRepository.save(notification);
         eventPublisher.publishEvent(new NotificationCreatedEvent(notification));
+    }
+
+    private Notification requireNotification(UUID id) {
+        return notificationRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.NOTIFICATION_NOT_FOUND));
     }
 }

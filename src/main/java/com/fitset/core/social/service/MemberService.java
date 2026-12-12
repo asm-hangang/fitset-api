@@ -11,6 +11,8 @@ import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -32,8 +34,8 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public SocialProfileResponse getProfile(UUID loginUserId, UUID userId) {
-        UserProfile profile = userProfileRepository.getByUserId(userId);
-        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
+        UserProfile profile = requireUserProfile(userId);
+        verifyNotBlockedBetween(loginUserId, userId);
 
         List<Instant> workoutStartedAts = workoutRepository.findStartedAtByUserId(userId);
         WeeklyStreak weeklyStreak = WeeklyStreak.of(workoutStartedAts, Instant.now());
@@ -72,5 +74,17 @@ public class MemberService {
         return Stream.of(List.of(userId), followeeIds, unreachableUserIds)
                 .flatMap(List::stream)
                 .collect(toUnmodifiableSet());
+    }
+
+    private UserProfile requireUserProfile(UUID userId) {
+        return userProfileRepository
+                .findByUserId(userId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
+
+    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
+        if (blockRepository.existsBetween(userId, otherUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
     }
 }

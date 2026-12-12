@@ -90,7 +90,8 @@ class NotificationRepositoryTest extends RepositoryTestSupport {
             UUID myFeed = saveBenchFeed(me, bench);
             notificationRepository.save(Notification.follow(new Follow(other, me)));
             notificationRepository.save(Notification.follow(new Follow(me, other)));
-            notificationRepository.save(Notification.feedLike(feedRepository.getById(myFeed), stranger));
+            notificationRepository.save(
+                    Notification.feedLike(feedRepository.findById(myFeed).orElseThrow(), stranger));
             UUID kept = notificationRepository
                     .save(Notification.follow(new Follow(stranger, other)))
                     .getId();

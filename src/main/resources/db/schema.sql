@@ -277,6 +277,7 @@ CREATE TABLE IF NOT EXISTS workout_template (
     deleted_at      DATETIME(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_workout_template_client (user_id, client_id),
+    KEY idx_routine_user_updated (user_id, updated_at, id),
     CONSTRAINT fk_workout_template_user FOREIGN KEY (user_id) REFERENCES social_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -306,7 +307,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_set_template (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- 워크아웃(완료한 운동 기록) 계층: workout_history → workout_exercise_history → workout_exercise_set_history.
--- 세트 weight·reps 는 항상 기록(NOT NULL), duration/rest 는 기본 0.
+-- 세트 weight·reps·duration은 종목에 따라 비워 둔다. rest 기본값은 0이다.
 -- workout_template_id 는 어떤 루틴으로 시작한 운동 기록인지의 참조. 빈 운동이면 NULL.
 -- 루틴이 삭제돼도 운동 기록 자체는 남아야 하므로 ON DELETE SET NULL(루틴 없이 한 운동과 같은 상태가 된다).
 --   루틴은 deleted_at 으로 지우므로 FK 가 돌지 않는다. 루틴을 지울 때 애플리케이션이 workout_template_id 를 NULL 로 비운다.
@@ -329,6 +330,8 @@ CREATE TABLE IF NOT EXISTS workout_history (
     deleted_at              DATETIME(6),
     PRIMARY KEY (id),
     UNIQUE KEY uk_workout_history_client (user_id, client_id),
+    KEY idx_workout_user_timeline (user_id, deleted_at, started_at, id),
+    KEY idx_workout_user_updated (user_id, updated_at, id),
     KEY idx_workout_history_started_at (started_at, user_id, total_volume, deleted_at),
     CONSTRAINT fk_workout_history_user    FOREIGN KEY (user_id)    REFERENCES social_user (id),
     CONSTRAINT fk_workout_history_template FOREIGN KEY (workout_template_id) REFERENCES workout_template (id) ON DELETE SET NULL
@@ -346,7 +349,7 @@ CREATE TABLE IF NOT EXISTS workout_exercise_history (
     CONSTRAINT fk_workout_exercise_history_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록을 조인 없이 한 인덱스로 찾으려고 둔다.
+-- user_id/exercise_id 는 상위 테이블에서 내려온 값이다. 개인 최고 기록 후보를 먼저 좁힌다. 운동 삭제 여부와 달성 시점은 상위 운동을 조인해 확인한다.
 -- record_value 는 종목 유형대로 최고 기록을 비교할 값이다(중량·횟수=Epley 1RM, 맨몸=reps, 시간=duration). 0 이하이거나 없으면 NULL.
 --   세트를 저장할 때 엔티티가 계산해 넣는다. 종목 유형은 바꾸지 않으므로 다시 계산할 일이 없다.
 -- weight/reps/duration 은 그 종목에 해당하는 것만 채운다. 비워 둔 것과 0 을 기록한 것은 다르다.

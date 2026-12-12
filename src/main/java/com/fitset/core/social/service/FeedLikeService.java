@@ -8,6 +8,8 @@ import com.fitset.core.social.repository.BlockRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -38,9 +40,9 @@ public class FeedLikeService {
 
     @Transactional
     public void likeFeed(UUID loginUserId, UUID feedId) {
-        userProfileRepository.verifyMyProfileExists(loginUserId);
+        verifyMyProfileExists(loginUserId);
 
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         FeedLike like = feed.likeBy(loginUserId, blocked);
 
@@ -55,10 +57,28 @@ public class FeedLikeService {
 
     @Transactional
     public void unlikeFeed(UUID loginUserId, UUID feedId) {
-        feedRepository.verifyExistsById(feedId);
+        verifyFeedExists(feedId);
 
         if (feedLikeRepository.deleteByFeedIdAndUserId(feedId, loginUserId) > 0) {
             eventPublisher.publishEvent(FeedReactionChangedEvent.unliked(feedId));
+        }
+    }
+
+    private void verifyMyProfileExists(UUID loginUserId) {
+        if (!userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private void verifyFeedExists(UUID id) {
+        if (!feedRepository.existsById(id)) {
+            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
         }
     }
 }

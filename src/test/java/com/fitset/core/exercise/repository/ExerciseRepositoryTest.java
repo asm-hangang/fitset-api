@@ -1,12 +1,9 @@
 package com.fitset.core.exercise.repository;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.support.RepositoryTestSupport;
-import com.fitset.global.exception.FitsetErrorResponseException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,28 +26,23 @@ class ExerciseRepositoryTest extends RepositoryTestSupport {
     class VerifyAllExistByIdIn {
 
         @Test
-        @DisplayName("모두 있으면 예외 없이 지나간다")
+        @DisplayName("모두 있으면 전체 개수를 반환한다")
         void passesWhenAllExist() {
-            assertThatCode(() -> exerciseRepository.verifyAllExistByIdIn(Set.of(bench.getId())))
-                    .doesNotThrowAnyException();
+            assertThat(exerciseRepository.countByIdIn(Set.of(bench.getId()))).isEqualTo(1);
         }
 
         @Test
-        @DisplayName("없는 종목이 섞이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        @DisplayName("없는 종목이 섞이면 존재하는 종목만 반환한다")
         void notFoundWhenAnyMissing() {
-            assertThatThrownBy(() -> exerciseRepository.verifyAllExistByIdIn(Set.of(bench.getId(), UUID.randomUUID())))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
+            assertThat(exerciseRepository.countByIdIn(Set.of(bench.getId(), UUID.randomUUID())))
+                    .isEqualTo(1);
         }
 
         @Test
-        @DisplayName("엔티티로 받을 때도 없는 종목이 섞이면 EXERCISE_NOT_FOUND 예외가 발생한다")
+        @DisplayName("엔티티로 받을 때도 없는 종목이 섞이면 존재하는 종목만 반환한다")
         void notFoundWhenAnyMissingByEntities() {
-            assertThatThrownBy(() -> exerciseRepository.getAllByIdIn(Set.of(bench.getId(), UUID.randomUUID())))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.EXERCISE_NOT_FOUND);
+            assertThat(exerciseRepository.findAllByIdIn(Set.of(bench.getId(), UUID.randomUUID())))
+                    .hasSize(1);
         }
     }
 }

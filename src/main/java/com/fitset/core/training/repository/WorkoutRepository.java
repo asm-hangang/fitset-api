@@ -2,25 +2,19 @@ package com.fitset.core.training.repository;
 
 import com.fitset.core.training.domain.RoutineLastPerformed;
 import com.fitset.core.training.domain.Workout;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
 
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
-
-    default Workout getByIdAndDeletedAtIsNull(UUID id) {
-        return findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
-    }
 
     @Query("select distinct w from Workout w left join fetch w.exercises where w.id in :ids")
     List<Workout> findAllByIdIn(@Param("ids") Collection<UUID> ids);
@@ -42,7 +36,9 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
             group by w.routineId""")
     List<RoutineLastPerformed> findLastPerformedByRoutineIdIn(@Param("routineIds") Collection<UUID> routineIds);
 
-    List<Workout> findAllByRoutineId(UUID routineId);
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Workout w set w.routineId = null, w.updatedAt = :now where w.routineId = :routineId")
+    int unlinkRoutine(@Param("routineId") UUID routineId, @Param("now") Instant now);
 
     void deleteAllByUserId(UUID userId);
 }

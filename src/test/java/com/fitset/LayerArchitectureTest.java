@@ -31,6 +31,21 @@ class LayerArchitectureTest {
         classes = allClasses.that(resideInAnyPackage("com.fitset.core..", "com.fitset.admin.."));
     }
 
+    @Test
+    @DisplayName("리포지토리는 클라이언트 오류 정책을 결정하지 않는다")
+    void repositoriesDoNotChooseClientErrors() {
+        noClasses()
+                .that()
+                .resideInAPackage("..repository..")
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("com.fitset.global.exception.FitsetClientErrorException")
+                .orShould()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("com.fitset.global.exception.code.ClientErrorCode")
+                .check(classes);
+    }
+
     @AfterAll
     static void releaseClasses() {
         allClasses = null;

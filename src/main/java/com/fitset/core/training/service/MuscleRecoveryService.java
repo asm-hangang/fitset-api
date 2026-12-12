@@ -13,6 +13,8 @@ import com.fitset.core.training.dto.MuscleRecoveryListResponse;
 import com.fitset.core.training.repository.WorkoutExerciseSetRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +41,7 @@ public class MuscleRecoveryService {
                 loginUserId, window.from(), window.to());
         ExerciseMuscles exerciseMuscles = ExerciseMuscles.from(exerciseRepository.findAllByIdIn(exerciseIdsOf(loads)));
 
-        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
+        UserProfile profile = getMyProfile(loginUserId);
         RecoveryCapacity capacity = RecoveryCapacity.of(profile.getLevel());
 
         List<MuscleFatigue> fatigues = MuscleFatigue.foldAll(loads, exerciseMuscles, muscles, now);
@@ -50,5 +52,11 @@ public class MuscleRecoveryService {
 
     private static List<UUID> exerciseIdsOf(List<ExerciseLoad> loads) {
         return loads.stream().map(ExerciseLoad::exerciseId).toList();
+    }
+
+    private UserProfile getMyProfile(UUID loginUserId) {
+        return userProfileRepository
+                .findByUserId(loginUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
     }
 }

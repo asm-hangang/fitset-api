@@ -9,6 +9,8 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,9 +32,9 @@ public class FollowService {
 
     @Transactional
     public void createFollow(UUID loginUserId, UUID userId) {
-        userProfileRepository.verifyMyProfileExists(loginUserId);
-        userProfileRepository.verifyExistsByUserId(userId);
-        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
+        verifyMyProfileExists(loginUserId);
+        verifyUserExists(userId);
+        verifyNotBlockedBetween(loginUserId, userId);
         if (followRepository.existsByFollowerIdAndFolloweeId(loginUserId, userId)) {
             return;
         }
@@ -44,7 +46,7 @@ public class FollowService {
 
     @Transactional
     public void deleteFollow(UUID loginUserId, UUID userId) {
-        userProfileRepository.verifyExistsByUserId(userId);
+        verifyUserExists(userId);
         if (followRepository.deleteByFollowerIdAndFolloweeId(loginUserId, userId) > 0) {
             eventPublisher.publishEvent(new UnfollowedEvent(loginUserId, userId));
             userProfileRepository.addFollowerCount(userId, -1);
@@ -53,8 +55,8 @@ public class FollowService {
 
     @Transactional(readOnly = true)
     public FollowUserListResponse getFollowers(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        userProfileRepository.verifyExistsByUserId(userId);
-        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
+        verifyUserExists(userId);
+        verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<Follow> follows =
@@ -68,8 +70,8 @@ public class FollowService {
 
     @Transactional(readOnly = true)
     public FollowUserListResponse getFollowings(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        userProfileRepository.verifyExistsByUserId(userId);
-        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
+        verifyUserExists(userId);
+        verifyNotBlockedBetween(loginUserId, userId);
 
         List<UUID> unreachableUserIds = blockRepository.findUnreachableUserIds(loginUserId);
         Slice<Follow> follows =
@@ -108,5 +110,23 @@ public class FollowService {
 
     private static List<UUID> followeeIdsOf(Slice<Follow> follows) {
         return follows.getContent().stream().map(Follow::getFolloweeId).toList();
+    }
+
+    private void verifyUserExists(UUID userId) {
+        if (!userProfileRepository.existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
+    }
+
+    private void verifyMyProfileExists(UUID loginUserId) {
+        if (!userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
+
+    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
+        if (blockRepository.existsBetween(userId, otherUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
     }
 }

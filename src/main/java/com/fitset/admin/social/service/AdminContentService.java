@@ -24,6 +24,8 @@ import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -61,7 +63,7 @@ public class AdminContentService {
 
     @Transactional
     public void deleteFeed(UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
 
         eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
         feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
@@ -73,8 +75,8 @@ public class AdminContentService {
 
     @Transactional(readOnly = true)
     public FeedDetailResponse getFeed(UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(feed.getWorkoutId());
+        Feed feed = requireFeed(feedId);
+        Workout workout = requireActiveWorkout(feed.getWorkoutId());
         List<Exercise> exercises = exerciseRepository.findAllByIdIn(workout.exerciseIds());
         long likeCount = feedLikeRepository.countByFeedId(feedId);
         List<FeedComment> comments = feedCommentRepository.findAllByFeedIdOrderByCreatedAtAscIdAsc(feedId);
@@ -97,11 +99,29 @@ public class AdminContentService {
 
     @Transactional
     public void deleteComment(UUID commentId) {
-        FeedComment comment = feedCommentRepository.getById(commentId);
+        FeedComment comment = requireFeedComment(commentId);
 
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
         eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
+    }
+
+    private Workout requireActiveWorkout(UUID id) {
+        return workoutRepository
+                .findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private FeedComment requireFeedComment(UUID id) {
+        return feedCommentRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
     }
 }

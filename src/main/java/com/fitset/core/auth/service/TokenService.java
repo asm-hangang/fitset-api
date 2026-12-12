@@ -6,6 +6,8 @@ import com.fitset.core.auth.dto.TokenRefreshRequest;
 import com.fitset.core.auth.dto.TokenResponse;
 import com.fitset.core.auth.repository.RefreshTokenRepository;
 import com.fitset.global.event.UserLoggedOutEvent;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import com.fitset.global.security.token.JwtProvider;
 import com.fitset.global.security.token.RefreshTokenGenerator;
 import java.time.Instant;
@@ -34,7 +36,7 @@ public class TokenService {
 
     @Transactional
     public TokenResponse refresh(TokenRefreshRequest request) {
-        RefreshToken refreshToken = refreshTokenRepository.getByTokenValue(request.refreshToken());
+        RefreshToken refreshToken = requireRefreshToken(request.refreshToken());
 
         String rotated = refreshTokenGenerator.generate();
         refreshToken.rotate(rotated, refreshTokenGenerator.expiresAt(), Instant.now());
@@ -60,5 +62,11 @@ public class TokenService {
                         () -> refreshTokenRepository.save(new RefreshToken(userId, tokenValue, expiresAt)));
 
         return tokenValue;
+    }
+
+    private RefreshToken requireRefreshToken(String tokenValue) {
+        return refreshTokenRepository
+                .findByTokenValue(tokenValue)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.AUTH_REFRESH_TOKEN_INVALID));
     }
 }

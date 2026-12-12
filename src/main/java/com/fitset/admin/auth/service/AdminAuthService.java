@@ -6,6 +6,7 @@ import com.fitset.admin.auth.dto.AdminLoginResponse;
 import com.fitset.admin.auth.dto.AdminMeResponse;
 import com.fitset.admin.auth.repository.AdminAccountRepository;
 import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import com.fitset.global.security.token.JwtProvider;
 import java.time.Instant;
 import java.util.UUID;
@@ -24,7 +25,7 @@ public class AdminAuthService {
 
     @Transactional(noRollbackFor = FitsetClientErrorException.class)
     public AdminLoginResponse login(AdminLoginRequest request) {
-        AdminAccount admin = adminAccountRepository.getByLoginId(request.loginId());
+        AdminAccount admin = getByLoginId(request.loginId());
         admin.login(request.password(), passwordEncoder, Instant.now());
 
         String accessToken = jwtProvider.createAdminAccessToken(admin.getId());
@@ -34,8 +35,20 @@ public class AdminAuthService {
 
     @Transactional(readOnly = true)
     public AdminMeResponse getMe(UUID adminId) {
-        AdminAccount admin = adminAccountRepository.getById(adminId);
+        AdminAccount admin = requireAdminAccount(adminId);
 
         return AdminMeResponse.from(admin);
+    }
+
+    private AdminAccount requireAdminAccount(UUID id) {
+        return adminAccountRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_NOT_FOUND));
+    }
+
+    private AdminAccount getByLoginId(String loginId) {
+        return adminAccountRepository
+                .findByLoginId(loginId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.ADMIN_LOGIN_FAILED));
     }
 }

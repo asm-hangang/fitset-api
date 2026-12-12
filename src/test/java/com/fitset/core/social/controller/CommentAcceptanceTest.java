@@ -61,7 +61,8 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
                 .save(new FeedComment(feedId, friend, FeedFixture.COMMENT_CONTENT))
                 .getId();
         feedCommentRepository.save(new FeedComment(feedId, blocked, FeedFixture.COMMENT_CONTENT));
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), me));
         mockMvc.perform(put("/api/v1/users/me/blocks/{userId}", blocked).header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(status().isNoContent());
 
@@ -135,7 +136,8 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, other, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), other));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), other));
 
         // when
         mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -159,7 +161,8 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), me));
 
         // when
         mockMvc.perform(post("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -182,7 +185,8 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), me));
 
         // when
         mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}/likes", feedId, commentId)
@@ -206,7 +210,8 @@ class CommentAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, me, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), me));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), me));
 
         // when & then
         mockMvc.perform(delete("/api/v1/feeds/{feedId}/comments/{commentId}", feedId, commentId)

@@ -19,13 +19,13 @@ public interface WorkoutExerciseSetRepository extends JpaRepository<WorkoutExerc
                 select s.id as id,
                        row_number() over (
                            partition by s.exerciseId
-                           order by s.recordValue desc, s.createdAt asc, s.id asc) as recordRank
+                           order by s.recordValue desc, w.startedAt asc, w.createdAt asc, w.id asc, e.sortOrder asc, s.sortOrder asc, s.id asc) as recordRank
                 from WorkoutExerciseSet s join s.workoutExercise e join e.workout w
                 where s.userId = :userId and s.exerciseId in :exerciseIds
                   and s.recordValue is not null and w.deletedAt is null
             ) ranked
             where ranked.recordRank = 1""")
-    List<UUID> findPersonalRecordIdsByUserIdAndExerciseIdIn(
+    List<UUID> findPersonalRecordSetIds(
             @Param("userId") UUID userId, @Param("exerciseIds") Collection<UUID> exerciseIds);
 
     @Query(

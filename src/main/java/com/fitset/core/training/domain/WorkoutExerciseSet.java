@@ -60,8 +60,6 @@ public class WorkoutExerciseSet extends BaseEntity {
 
     WorkoutExerciseSet(
             WorkoutExercise workoutExercise,
-            UUID userId,
-            UUID exerciseId,
             int sortOrder,
             ExerciseType exerciseType,
             @Nullable BigDecimal weight,
@@ -70,27 +68,14 @@ public class WorkoutExerciseSet extends BaseEntity {
             int rest) {
         verifyRange(weight, reps, duration, rest);
         this.workoutExercise = workoutExercise;
-        this.userId = userId;
-        this.exerciseId = exerciseId;
+        this.userId = workoutExercise.getWorkout().getUserId();
+        this.exerciseId = workoutExercise.getExerciseId();
         this.sortOrder = sortOrder;
         this.weight = weight;
         this.reps = reps;
         this.duration = duration;
         this.rest = rest;
         this.recordValue = recordValueOf(exerciseType);
-    }
-
-    WorkoutExerciseSet(
-            WorkoutExercise workoutExercise, UUID userId, UUID exerciseId, int sortOrder, WorkoutExerciseSet source) {
-        this.workoutExercise = workoutExercise;
-        this.userId = userId;
-        this.exerciseId = exerciseId;
-        this.sortOrder = sortOrder;
-        this.weight = source.weight;
-        this.reps = source.reps;
-        this.duration = source.duration;
-        this.rest = source.rest;
-        this.recordValue = source.recordValue;
     }
 
     private static void verifyRange(

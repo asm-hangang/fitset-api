@@ -6,6 +6,7 @@ import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutHeartRate;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
+import com.fitset.core.training.dto.WorkoutExerciseRequest;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -94,11 +95,11 @@ public final class WorkoutFixture {
                 startedAt,
                 endedAt,
                 ACTIVE_DURATION_SECONDS,
-                List.of(new CreateWorkoutRequest.ExerciseRequest(
+                List.of(new WorkoutExerciseRequest(
                         exerciseId,
                         List.of(
-                                new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
-                                new CreateWorkoutRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
+                                new WorkoutExerciseRequest.SetRequest(new BigDecimal("60.00"), 10, 45, 90),
+                                new WorkoutExerciseRequest.SetRequest(new BigDecimal("60.00"), 8, 40, 0)))),
                 heartRate,
                 feed);
     }

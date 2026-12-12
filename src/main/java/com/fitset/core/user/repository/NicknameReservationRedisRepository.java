@@ -1,8 +1,6 @@
 package com.fitset.core.user.repository;
 
 import com.fitset.core.user.domain.Nickname;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
@@ -23,12 +21,6 @@ public class NicknameReservationRedisRepository {
     public boolean existsByNicknameAndUserIdNot(Nickname nickname, UUID userId) {
         String holderId = redisTemplate.opsForValue().get(nicknameKeyOf(nickname));
         return holderId != null && !holderId.equals(userId.toString());
-    }
-
-    public void verifyNotReservedByOther(Nickname nickname, UUID userId) {
-        if (existsByNicknameAndUserIdNot(nickname, userId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED);
-        }
     }
 
     public void reserve(Nickname nickname, UUID userId) {

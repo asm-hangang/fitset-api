@@ -1,16 +1,12 @@
 package com.fitset.core.user.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitset.core.social.domain.Follow;
 import com.fitset.core.support.RepositoryTestSupport;
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.global.exception.FitsetErrorResponseException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -70,33 +66,27 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
     }
 
     @Nested
-    @DisplayName("없으면 예외를 던지는 조회를 할 때")
+    @DisplayName("프로필 존재 여부를 조회할 때")
     class GetAndVerify {
 
         @Test
-        @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생한다")
+        @DisplayName("프로필이 없으면 빈 값을 반환한다")
         void profileNotFoundWhenMineMissing() {
-            assertThatThrownBy(() -> userProfileRepository.getMyProfile(me))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.PROFILE_NOT_FOUND);
+            assertThat(userProfileRepository.findByUserId(me)).isEmpty();
         }
 
         @Test
-        @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생한다")
+        @DisplayName("상대가 없으면 false를 반환한다")
         void userNotFoundWhenOtherMissing() {
-            assertThatThrownBy(() -> userProfileRepository.verifyExistsByUserId(UUID.randomUUID()))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.USER_NOT_FOUND);
+            assertThat(userProfileRepository.existsByUserId(UUID.randomUUID())).isFalse();
         }
 
         @Test
-        @DisplayName("있으면 예외 없이 지나간다")
+        @DisplayName("있으면 true를 반환한다")
         void passesWhenExists() {
             userProfileRepository.save(UserProfileFixture.profile(me, "득근왕"));
 
-            assertThatCode(() -> userProfileRepository.verifyExistsByUserId(me)).doesNotThrowAnyException();
+            assertThat(userProfileRepository.existsByUserId(me)).isTrue();
         }
     }
 
@@ -134,14 +124,12 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         }
 
         @Test
-        @DisplayName("다른 사람이 쓰는 닉네임이면 NICKNAME_DUPLICATED 예외가 발생한다")
+        @DisplayName("다른 사람이 쓰는 닉네임이면 true를 반환한다")
         void duplicatedWhenOtherUsesNickname() {
             userProfileRepository.save(UserProfileFixture.profile(UUID.randomUUID(), "득근왕"));
 
-            assertThatThrownBy(() -> userProfileRepository.verifyNicknameNotTaken(new Nickname("득근왕"), me))
-                    .isInstanceOf(FitsetErrorResponseException.class)
-                    .extracting("errorCode")
-                    .isEqualTo(ClientErrorCode.NICKNAME_DUPLICATED);
+            assertThat(userProfileRepository.existsByNicknameAndUserIdNot(new Nickname("득근왕"), me))
+                    .isTrue();
         }
     }
 
@@ -175,7 +163,7 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         private long followerCountOf(UUID userId) {
             em.flush();
             em.clear();
-            return userProfileRepository.getByUserId(userId).getFollowerCount();
+            return userProfileRepository.findByUserId(userId).orElseThrow().getFollowerCount();
         }
 
         @Test
@@ -194,7 +182,7 @@ class UserProfileRepositoryTest extends RepositoryTestSupport {
         @DisplayName("읽어 둔 프로필을 고쳐 저장해도 그사이 바뀐 팔로워 수를 덮어쓰지 않는다")
         void profileUpdateKeepsFollowerCount() {
             userProfileRepository.saveAndFlush(UserProfileFixture.profile(me, "본인"));
-            UserProfile loaded = userProfileRepository.getByUserId(me);
+            UserProfile loaded = userProfileRepository.findByUserId(me).orElseThrow();
 
             userProfileRepository.addFollowerCount(me, 3);
             loaded.apply(

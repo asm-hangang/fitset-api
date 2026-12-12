@@ -14,6 +14,8 @@ import com.fitset.core.user.repository.BodyWeightHistoryRepository;
 import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.core.user.repository.UserSettingRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -36,14 +38,14 @@ public class ProfileService {
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID loginUserId) {
-        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
+        UserProfile profile = getMyProfile(loginUserId);
 
         return UserProfileResponse.from(profile);
     }
 
     @Transactional(readOnly = true)
     public UserProfile getByUserId(UUID userId) {
-        return userProfileRepository.getByUserId(userId);
+        return requireUserProfile(userId);
     }
 
     @Transactional(readOnly = true)
@@ -63,9 +65,9 @@ public class ProfileService {
 
     @Transactional
     public CreateUserProfileResponse createProfile(UUID loginUserId, CreateUserProfileRequest request) {
-        userProfileRepository.verifyMyProfileNotExists(loginUserId);
+        verifyMyProfileNotExists(loginUserId);
         Nickname nickname = request.toNickname();
-        userProfileRepository.verifyNicknameNotTaken(nickname, loginUserId);
+        verifyNicknameNotTaken(nickname, loginUserId);
 
         bodyWeightHistoryRepository.save(new BodyWeightHistory(loginUserId, request.weight(), Instant.now()));
         UserProfile newProfile = request.toProfile(loginUserId);
@@ -82,8 +84,8 @@ public class ProfileService {
     @Transactional
     public void updateProfile(UUID loginUserId, UpdateUserProfileRequest request) {
         Nickname nickname = request.toNickname();
-        userProfileRepository.verifyNicknameNotTaken(nickname, loginUserId);
-        UserProfile profile = userProfileRepository.getMyProfile(loginUserId);
+        verifyNicknameNotTaken(nickname, loginUserId);
+        UserProfile profile = getMyProfile(loginUserId);
 
         profile.apply(
                 nickname,
@@ -103,5 +105,29 @@ public class ProfileService {
         userSettingRepository.deleteByUserId(userId);
         userProfileRepository.deleteByUserId(userId);
         eventPublisher.publishEvent(new UserProfileChangedEvent(userId));
+    }
+
+    private UserProfile requireUserProfile(UUID userId) {
+        return userProfileRepository
+                .findByUserId(userId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
+    }
+
+    private UserProfile getMyProfile(UUID loginUserId) {
+        return userProfileRepository
+                .findByUserId(loginUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND));
+    }
+
+    private void verifyNicknameNotTaken(Nickname nickname, UUID loginUserId) {
+        if (userProfileRepository.existsByNicknameAndUserIdNot(nickname, loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.NICKNAME_DUPLICATED);
+        }
+    }
+
+    private void verifyMyProfileNotExists(UUID loginUserId) {
+        if (userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_ALREADY_EXISTS);
+        }
     }
 }

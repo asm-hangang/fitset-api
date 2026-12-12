@@ -13,6 +13,8 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.event.CommentReportResolvedEvent;
 import com.fitset.global.event.FeedReportResolvedEvent;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -46,7 +48,7 @@ public class AdminReportService {
 
     @Transactional
     public void updateReport(UUID loginAdminId, UUID reportId, UpdateReportRequest request) {
-        Report report = reportRepository.getById(reportId);
+        Report report = requireReport(reportId);
         report.verifyReceived();
 
         Reports sameTargetReports = new Reports(reportRepository.findAllByTargetTypeAndTargetIdAndStatus(
@@ -69,5 +71,11 @@ public class AdminReportService {
             case COMMENT -> eventPublisher.publishEvent(new CommentReportResolvedEvent(report.getTargetId()));
             case USER -> {}
         }
+    }
+
+    private Report requireReport(UUID id) {
+        return reportRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.REPORT_NOT_FOUND));
     }
 }

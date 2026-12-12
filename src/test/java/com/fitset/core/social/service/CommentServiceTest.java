@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -29,7 +28,6 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.user.UserProfileFixture;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
@@ -52,6 +50,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("댓글 서비스")
 class CommentServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+    }
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     FeedRepository feedRepository;
@@ -220,9 +224,7 @@ class CommentServiceTest {
         @Test
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(writer);
+            given(userProfileRepository.existsByUserId(writer)).willReturn(false);
 
             assertThatThrownBy(() -> commentService.createComment(writer, feedId, FeedFixture.commentRequest()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -393,9 +395,7 @@ class CommentServiceTest {
         @Test
         @DisplayName("내 프로필이 없으면 PROFILE_NOT_FOUND 예외가 발생하고 좋아요하지 않는다")
         void profileNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyMyProfileExists(liker);
+            given(userProfileRepository.existsByUserId(liker)).willReturn(false);
 
             assertThatThrownBy(() -> commentService.likeComment(liker, feedId, commentId))
                     .isInstanceOf(FitsetErrorResponseException.class)

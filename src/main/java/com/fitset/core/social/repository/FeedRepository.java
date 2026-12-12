@@ -4,8 +4,6 @@ import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedReactionCount;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.domain.TimelineEntry;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -61,19 +59,9 @@ public interface FeedRepository extends JpaRepository<Feed, UUID> {
             order by f.createdAt desc, f.id desc""")
     Slice<Feed> findLatestPage(@Param("userId") @Nullable UUID userId, Pageable pageable);
 
-    default Feed getById(UUID id) {
-        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
-    }
-
     List<Feed> findAllByIdIn(Collection<UUID> ids);
 
     long countByUserId(UUID userId);
-
-    default void verifyExistsById(UUID id) {
-        if (!existsById(id)) {
-            throw new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND);
-        }
-    }
 
     Optional<Feed> findByWorkoutId(UUID workoutId);
 

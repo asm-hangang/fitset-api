@@ -11,6 +11,8 @@ import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +42,7 @@ public class AdminUserService {
 
     @Transactional(readOnly = true)
     public UserDetailResponse getUser(UUID userId) {
-        SocialUser user = userRepository.getById(userId);
+        SocialUser user = requireUser(userId);
         @Nullable
         UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
         long workoutCount = workoutRepository.countByUserIdAndDeletedAtIsNull(userId);
@@ -55,5 +57,11 @@ public class AdminUserService {
 
     private static List<UUID> userIdsOf(Slice<SocialUser> users) {
         return users.getContent().stream().map(SocialUser::getId).toList();
+    }
+
+    private SocialUser requireUser(UUID id) {
+        return userRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
     }
 }

@@ -8,6 +8,8 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +37,7 @@ public class BlockService {
 
     @Transactional
     public void createBlock(UUID loginUserId, UUID userId) {
-        userProfileRepository.verifyExistsByUserId(userId);
+        verifyUserExists(userId);
         if (blockRepository.existsByBlockerIdAndBlockedId(loginUserId, userId)) {
             return;
         }
@@ -60,5 +62,11 @@ public class BlockService {
 
     private static List<UUID> blockedIdsOf(Slice<Block> blocks) {
         return blocks.getContent().stream().map(Block::getBlockedId).toList();
+    }
+
+    private void verifyUserExists(UUID userId) {
+        if (!userProfileRepository.existsByUserId(userId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
     }
 }

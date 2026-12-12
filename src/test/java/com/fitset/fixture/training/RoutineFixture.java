@@ -2,6 +2,7 @@ package com.fitset.fixture.training;
 
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.dto.CreateRoutineRequest;
+import com.fitset.core.training.dto.RoutineExerciseRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -26,11 +27,11 @@ public final class RoutineFixture {
                 UUID.randomUUID(),
                 name,
                 false,
-                List.of(new CreateRoutineRequest.ExerciseRequest(
+                List.of(new RoutineExerciseRequest(
                         exerciseId,
                         List.of(
-                                new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 10, 0),
-                                new CreateRoutineRequest.SetRequest(new BigDecimal("60.00"), 8, 0)))));
+                                new RoutineExerciseRequest.SetRequest(new BigDecimal("60.00"), 10, 0),
+                                new RoutineExerciseRequest.SetRequest(new BigDecimal("60.00"), 8, 0)))));
     }
 
     public static Routine chestTemplateEntity(UUID userId, UUID exerciseId) {
