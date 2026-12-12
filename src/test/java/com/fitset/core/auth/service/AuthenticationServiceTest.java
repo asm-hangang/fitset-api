@@ -1,4 +1,4 @@
-package com.fitset.core.auth.facade;
+package com.fitset.core.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,9 +21,6 @@ import com.fitset.core.auth.domain.UserConsents;
 import com.fitset.core.auth.domain.WithdrawnExternalAccount;
 import com.fitset.core.auth.dto.LoginRequest;
 import com.fitset.core.auth.dto.LoginResponse;
-import com.fitset.core.auth.service.AccountService;
-import com.fitset.core.auth.service.ConsentService;
-import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.user.service.ProfileService;
 import com.fitset.fixture.auth.ConsentFixture;
 import com.fitset.global.exception.FitsetClientErrorException;
@@ -43,8 +40,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("계정 파사드")
-class AccountFacadeTest {
+@DisplayName("계정 서비스")
+class AuthenticationServiceTest {
 
     @Mock
     AccountService accountService;
@@ -62,7 +59,7 @@ class AccountFacadeTest {
     ProfileService profileService;
 
     @InjectMocks
-    AccountFacade accountFacade;
+    AuthenticationService authenticationService;
 
     private final UUID userId = UUID.randomUUID();
     private final AppConfig appConfig = AppConfig.initial();
@@ -93,7 +90,7 @@ class AccountFacadeTest {
             given(profileService.existsByUserId(userId)).willReturn(true);
             given(consentService.getLatestConsents(userId)).willReturn(new UserConsents(List.of()));
 
-            LoginResponse response = accountFacade.login(kakaoRequest);
+            LoginResponse response = authenticationService.login(kakaoRequest);
 
             assertThat(response.accessToken()).isEqualTo("access-jwt");
             assertThat(response.refreshToken()).isEqualTo("refresh-opaque");
@@ -118,7 +115,7 @@ class AccountFacadeTest {
                     .willReturn(new UserConsents(
                             List.of(new UserConsent(userId, ConsentType.TERMS, true, ConsentFixture.VERSION))));
 
-            LoginResponse response = accountFacade.login(kakaoRequest);
+            LoginResponse response = authenticationService.login(kakaoRequest);
 
             assertThat(response.hasProfile()).isFalse();
             assertThat(response.consentRequired()).isFalse();
@@ -140,7 +137,7 @@ class AccountFacadeTest {
             given(profileService.existsByUserId(userId)).willReturn(true);
             given(consentService.getLatestConsents(userId)).willReturn(new UserConsents(List.of()));
 
-            accountFacade.login(appleRequest);
+            authenticationService.login(appleRequest);
 
             verify(accountService).saveAppleToken(userId, "apple-refresh");
         }
@@ -156,7 +153,7 @@ class AccountFacadeTest {
             given(accountService.loginOrRegister(AuthProvider.APPLE, appleIdentity, null, appConfig))
                     .willThrow(new FitsetClientErrorException(ClientErrorCode.CONSENT_REQUIRED));
 
-            assertThatThrownBy(() -> accountFacade.login(appleRequest))
+            assertThatThrownBy(() -> authenticationService.login(appleRequest))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.CONSENT_REQUIRED);
@@ -175,7 +172,7 @@ class AccountFacadeTest {
             WithdrawnExternalAccount externalAccount = new WithdrawnExternalAccount("kakao-123", null);
             given(accountService.deleteAccount(userId)).willReturn(externalAccount);
 
-            accountFacade.withdraw(userId);
+            authenticationService.withdraw(userId);
 
             InOrder order = inOrder(accountService);
             order.verify(accountService).deleteAccount(userId);

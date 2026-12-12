@@ -5,7 +5,8 @@ import com.fitset.core.user.dto.CreateUserProfileResponse;
 import com.fitset.core.user.dto.NicknameAvailabilityResponse;
 import com.fitset.core.user.dto.UpdateUserProfileRequest;
 import com.fitset.core.user.dto.UserProfileResponse;
-import com.fitset.core.user.facade.ProfileFacade;
+import com.fitset.core.user.service.ProfileRegistrationService;
+import com.fitset.core.user.service.ProfileService;
 import com.fitset.global.security.web.LoginUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -24,31 +25,32 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ProfileController {
 
-    private final ProfileFacade profileFacade;
+    private final ProfileService profileService;
+    private final ProfileRegistrationService profileRegistrationService;
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/me/profile")
     public UserProfileResponse getProfile(@LoginUser UUID loginUserId) {
-        return profileFacade.getProfile(loginUserId);
+        return profileService.getProfile(loginUserId);
     }
 
     @ResponseStatus(HttpStatus.OK)
     @GetMapping("/api/v1/users/nickname-availability")
     public NicknameAvailabilityResponse getNicknameAvailability(
             @LoginUser UUID loginUserId, @RequestParam @NotBlank String nickname) {
-        return profileFacade.getNicknameAvailability(loginUserId, nickname);
+        return profileRegistrationService.getNicknameAvailability(loginUserId, nickname);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/api/v1/users/me/profile")
     public CreateUserProfileResponse createProfile(
             @LoginUser UUID loginUserId, @Valid @RequestBody CreateUserProfileRequest request) {
-        return profileFacade.createProfile(loginUserId, request);
+        return profileRegistrationService.createProfile(loginUserId, request);
     }
 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/api/v1/users/me/profile")
     public void updateProfile(@LoginUser UUID loginUserId, @Valid @RequestBody UpdateUserProfileRequest request) {
-        profileFacade.updateProfile(loginUserId, request);
+        profileRegistrationService.updateProfile(loginUserId, request);
     }
 }

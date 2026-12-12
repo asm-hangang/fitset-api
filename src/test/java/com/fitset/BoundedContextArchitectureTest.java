@@ -30,7 +30,7 @@ class BoundedContextArchitectureTest {
         classes = null;
     }
 
-    private static final String[] ENTRY_POINTS = {"..controller..", "..facade..", "..dto.."};
+    private static final String[] ENTRY_POINTS = {"..controller..", "..dto.."};
 
     private void verifyNoDependency(String context, String... forbidden) {
         noClasses()
@@ -117,8 +117,8 @@ class BoundedContextArchitectureTest {
     }
 
     @Test
-    @DisplayName("이벤트 리스너는 리포지토리를 직접 쓰지 않고 서비스나 파사드에 위임한다")
-    void listenersDelegateToServicesOrFacades() {
+    @DisplayName("이벤트 리스너는 리포지토리를 직접 쓰지 않고 서비스에 위임한다")
+    void listenersDelegateToServices() {
         noClasses()
                 .that()
                 .resideInAPackage("com.fitset.core..listener..")

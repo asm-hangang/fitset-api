@@ -11,14 +11,12 @@ import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedComments;
 import com.fitset.core.social.domain.FeedCounts;
 import com.fitset.core.social.domain.Feeds;
-import com.fitset.core.social.event.CommentDeletingEvent;
-import com.fitset.core.social.event.FeedChangedEvent;
-import com.fitset.core.social.event.FeedDeletingEvent;
-import com.fitset.core.social.event.FeedReactionChangedEvent;
 import com.fitset.core.social.repository.FeedCommentLikeRepository;
 import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedLikeRepository;
 import com.fitset.core.social.repository.FeedRepository;
+import com.fitset.core.social.service.CommentService;
+import com.fitset.core.social.service.FeedService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.domain.UserProfile;
@@ -30,7 +28,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +43,8 @@ public class AdminContentService {
     private final WorkoutRepository workoutRepository;
     private final ExerciseRepository exerciseRepository;
     private final UserProfileRepository userProfileRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final FeedService feedService;
+    private final CommentService commentService;
 
     @Transactional(readOnly = true)
     public FeedListResponse getFeeds(@Nullable UUID userId, PageQuery pageQuery) {
@@ -64,13 +62,7 @@ public class AdminContentService {
     @Transactional
     public void deleteFeed(UUID feedId) {
         Feed feed = requireFeed(feedId);
-
-        eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
-        feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
-        feedCommentRepository.deleteAllByFeedId(feed.getId());
-        feedLikeRepository.deleteAllByFeedId(feed.getId());
-        feedRepository.delete(feed);
-        eventPublisher.publishEvent(FeedChangedEvent.of(feed.getId()));
+        feedService.removeFeed(feed);
     }
 
     @Transactional(readOnly = true)
@@ -100,11 +92,7 @@ public class AdminContentService {
     @Transactional
     public void deleteComment(UUID commentId) {
         FeedComment comment = requireFeedComment(commentId);
-
-        feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
-        eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
-        feedCommentRepository.delete(comment);
-        eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
+        commentService.removeComment(comment);
     }
 
     private Workout requireActiveWorkout(UUID id) {

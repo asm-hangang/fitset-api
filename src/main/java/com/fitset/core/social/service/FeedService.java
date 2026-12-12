@@ -122,7 +122,8 @@ public class FeedService {
         withdrawnReactions.forEach(eventPublisher::publishEvent);
     }
 
-    private void removeFeed(Feed feed) {
+    @Transactional
+    public void removeFeed(Feed feed) {
         eventPublisher.publishEvent(new FeedDeletingEvent(feed.getId()));
         feedCommentLikeRepository.deleteAllByFeedId(feed.getId());
         feedCommentRepository.deleteAllByFeedId(feed.getId());

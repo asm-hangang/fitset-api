@@ -44,7 +44,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("내 프로필 조회")
     void getProfile() throws Exception {
-        given(profileFacade.getProfile(LOGIN_USER_ID))
+        given(profileService.getProfile(LOGIN_USER_ID))
                 .willReturn(new UserProfileResponse(
                         PROFILE_ID,
                         "인화",
@@ -82,7 +82,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("닉네임 중복확인")
     void getNicknameAvailability() throws Exception {
-        given(profileFacade.getNicknameAvailability(LOGIN_USER_ID, "인화"))
+        given(profileRegistrationService.getNicknameAvailability(LOGIN_USER_ID, "인화"))
                 .willReturn(NicknameAvailabilityResponse.of(true));
 
         mockMvc.perform(get("/api/v1/users/nickname-availability")
@@ -109,7 +109,7 @@ class ProfileApiDocumentTest extends ApiDocumentTestSupport {
     @Test
     @DisplayName("프로필 생성")
     void createProfile() throws Exception {
-        given(profileFacade.createProfile(eq(LOGIN_USER_ID), any()))
+        given(profileRegistrationService.createProfile(eq(LOGIN_USER_ID), any()))
                 .willReturn(new CreateUserProfileResponse(PROFILE_ID));
 
         mockMvc.perform(

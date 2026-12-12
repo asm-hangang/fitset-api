@@ -1,19 +1,20 @@
 package com.fitset;
 
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.library.dependencies.SliceAssignment;
+import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -64,48 +65,6 @@ class LayerArchitectureTest {
                 .beAnnotatedWith(RestController.class)
                 .andShould()
                 .haveSimpleNameEndingWith("Controller")
-                .check(classes);
-    }
-
-    @Test
-    @DisplayName("facade 패키지에는 이름이 Facade 로 끝나는 @Component 만 둔다")
-    void facadesLiveInFacadePackage() {
-        classes()
-                .that()
-                .resideInAPackage("..facade..")
-                .and()
-                .areTopLevelClasses()
-                .should()
-                .beAnnotatedWith(Component.class)
-                .andShould()
-                .haveSimpleNameEndingWith("Facade")
-                .check(classes);
-        classes()
-                .that()
-                .haveSimpleNameEndingWith("Facade")
-                .and()
-                .areTopLevelClasses()
-                .should()
-                .resideInAPackage("..facade..")
-                .check(classes);
-    }
-
-    @Test
-    @DisplayName("파사드는 리포지토리·컨트롤러·다른 파사드를 주입하지 않는다")
-    void facadesDoNotDependOnRepositoriesControllersOrOtherFacades() {
-        noClasses()
-                .that()
-                .resideInAPackage("..facade..")
-                .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage("..repository..", "..controller..")
-                .check(classes);
-        noFields()
-                .that()
-                .areDeclaredInClassesThat()
-                .resideInAPackage("..facade..")
-                .should()
-                .haveRawType(resideInAPackage("..facade.."))
                 .check(classes);
     }
 
@@ -172,22 +131,28 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("서비스는 다른 서비스나 파사드를 주입하지 않는다")
-    void servicesDoNotDependOnOtherServicesOrFacades() {
-        noClasses()
-                .that()
-                .resideInAPackage("..service..")
+    @DisplayName("서비스 사이에 순환 의존이 없다")
+    void servicesAreFreeOfCycles() {
+        slices().assignedFrom(new SliceAssignment() {
+                    @Override
+                    public SliceIdentifier getIdentifierOf(JavaClass type) {
+                        return type.isAnnotatedWith(Service.class)
+                                ? SliceIdentifier.of(type.getName())
+                                : SliceIdentifier.ignore();
+                    }
+
+                    @Override
+                    public String getDescription() {
+                        return "각 서비스 클래스";
+                    }
+                })
                 .should()
-                .dependOnClassesThat()
-                .areAnnotatedWith(Service.class)
-                .orShould()
-                .dependOnClassesThat()
-                .resideInAPackage("..facade..")
+                .beFreeOfCycles()
                 .check(classes);
     }
 
     @Test
-    @DisplayName("컨트롤러는 리포지토리를 쓰지 않고 서비스나 파사드에 위임한다")
+    @DisplayName("컨트롤러는 리포지토리를 쓰지 않고 서비스에 위임한다")
     void controllersDoNotUseRepositories() {
         noClasses()
                 .that()
@@ -199,15 +164,14 @@ class LayerArchitectureTest {
     }
 
     @Test
-    @DisplayName("엔티티와 값 객체는 바깥 계층(controller·facade·service·dto·listener·infra)을 모른다")
+    @DisplayName("엔티티와 값 객체는 바깥 계층(controller·service·dto·listener·infra)을 모른다")
     void domainDoesNotDependOnOuterLayers() {
         noClasses()
                 .that()
                 .resideInAPackage("..domain..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAnyPackage(
-                        "..controller..", "..facade..", "..service..", "..dto..", "..listener..", "..infra..")
+                .resideInAnyPackage("..controller..", "..service..", "..dto..", "..listener..", "..infra..")
                 .check(classes);
     }
 

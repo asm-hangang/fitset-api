@@ -1,4 +1,4 @@
-package com.fitset.core.social.facade;
+package com.fitset.core.social.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,12 +19,6 @@ import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.social.domain.HomeTimelineSlice;
 import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
-import com.fitset.core.social.service.FeedAuthorService;
-import com.fitset.core.social.service.FeedCardService;
-import com.fitset.core.social.service.FeedLikeService;
-import com.fitset.core.social.service.FeedReactionCountService;
-import com.fitset.core.social.service.FeedService;
-import com.fitset.core.social.service.FeedTimelineService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.service.ProfileService;
@@ -52,8 +46,8 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("피드 파사드")
-class FeedFacadeTest {
+@DisplayName("피드 서비스")
+class FeedQueryServiceTest {
 
     @Mock
     FeedService feedService;
@@ -83,7 +77,7 @@ class FeedFacadeTest {
     ProfileService profileService;
 
     @InjectMocks
-    FeedFacade feedFacade;
+    FeedQueryService feedQueryService;
 
     private final UUID viewer = UUID.randomUUID();
     private final UUID followee = UUID.randomUUID();
@@ -120,7 +114,7 @@ class FeedFacadeTest {
         void returnsEmptyWhenTimelineIsEmpty() {
             timelineOf(false);
 
-            FeedListResponse response = feedFacade.getFeeds(viewer, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items()).isEmpty();
             assertThat(response.hasNext()).isFalse();
@@ -137,7 +131,7 @@ class FeedFacadeTest {
                             FeedAuthor.from(UserProfileFixture.profile(followee)),
                             FeedAuthor.from(UserProfileFixture.profile(viewer))));
 
-            FeedListResponse response = feedFacade.getFeeds(viewer, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.hasNext()).isTrue();
             assertThat(response.items())
@@ -160,7 +154,7 @@ class FeedFacadeTest {
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
             reactionCounts(List.of(kept.feedId()));
 
-            FeedListResponse response = feedFacade.getFeeds(viewer, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items())
                     .extracting(FeedListResponse.FeedResponse::id)
@@ -181,7 +175,7 @@ class FeedFacadeTest {
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(followee))));
             reactionCounts(List.of(kept.feedId()));
 
-            FeedListResponse response = feedFacade.getFeeds(viewer, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items())
                     .extracting(FeedListResponse.FeedResponse::id)
@@ -197,7 +191,7 @@ class FeedFacadeTest {
             given(feedAuthorService.findCached(List.of(viewer)))
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(viewer))));
 
-            FeedListResponse response = feedFacade.getFeeds(viewer, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items())
                     .extracting(FeedListResponse.FeedResponse::id)
@@ -236,7 +230,7 @@ class FeedFacadeTest {
             reactionCounts(feedIds, new FeedReactionCount(missingFeed.getId(), 3, 2));
             given(feedLikeService.findFeedIdsLikedBy(viewer, feedIds)).willReturn(List.of(missingFeed.getId()));
 
-            FeedListResponse response = feedFacade.getFeeds(viewer, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getFeeds(viewer, PageQuery.of(0, 20));
 
             assertThat(response.items())
                     .extracting(FeedListResponse.FeedResponse::id)
@@ -267,7 +261,7 @@ class FeedFacadeTest {
             reactionCounts(feedIds, new FeedReactionCount(card.feedId(), 5, 1));
             given(feedLikeService.findFeedIdsLikedBy(viewer, feedIds)).willReturn(feedIds);
 
-            FeedListResponse response = feedFacade.getUserFeeds(viewer, author, PageQuery.of(0, 20));
+            FeedListResponse response = feedQueryService.getUserFeeds(viewer, author, PageQuery.of(0, 20));
 
             assertThat(response.hasNext()).isTrue();
             assertThat(response.items()).singleElement().satisfies(item -> {
@@ -300,7 +294,7 @@ class FeedFacadeTest {
             reactionCounts(List.of(feed.getId()), new FeedReactionCount(feed.getId(), 5, 1));
             given(feedLikeService.isLikedBy(feed.getId(), viewer)).willReturn(true);
 
-            FeedDetailResponse response = feedFacade.getFeed(viewer, feed.getId());
+            FeedDetailResponse response = feedQueryService.getFeed(viewer, feed.getId());
 
             assertThat(response.id()).isEqualTo(feed.getId());
             assertThat(response.author().nickname()).isEqualTo(UserProfileFixture.nicknameOf(author));
@@ -321,7 +315,7 @@ class FeedFacadeTest {
                     .willReturn(List.of(FeedAuthor.from(UserProfileFixture.profile(author))));
             reactionCounts(List.of(feed.getId()));
 
-            FeedDetailResponse response = feedFacade.getFeed(viewer, feed.getId());
+            FeedDetailResponse response = feedQueryService.getFeed(viewer, feed.getId());
 
             assertThat(response.hideWeight()).isTrue();
             assertThat(response.totalVolume()).isNull();
@@ -335,29 +329,11 @@ class FeedFacadeTest {
             given(feedService.getVisibleFeed(viewer, feedId))
                     .willThrow(new FitsetClientErrorException(ClientErrorCode.FEED_FORBIDDEN));
 
-            assertThatThrownBy(() -> feedFacade.getFeed(viewer, feedId))
+            assertThatThrownBy(() -> feedQueryService.getFeed(viewer, feedId))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.FEED_FORBIDDEN);
             verify(feedCardService, never()).findCached(any());
-        }
-    }
-
-    @Nested
-    @DisplayName("캐시를 무효화할 때")
-    class Invalidate {
-
-        @Test
-        @DisplayName("피드 카드와 작성자 캐시를 각각 무효화한다")
-        void invalidatesCardsAndAuthor() {
-            List<UUID> feedIds = List.of(UUID.randomUUID(), UUID.randomUUID());
-            UUID userId = UUID.randomUUID();
-
-            feedFacade.invalidateCards(feedIds);
-            feedFacade.invalidateAuthor(userId);
-
-            verify(feedCardService).invalidateAll(feedIds);
-            verify(feedAuthorService).invalidate(userId);
         }
     }
 }

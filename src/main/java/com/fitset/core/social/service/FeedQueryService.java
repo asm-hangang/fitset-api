@@ -1,4 +1,4 @@
-package com.fitset.core.social.facade;
+package com.fitset.core.social.service;
 
 import com.fitset.core.exercise.domain.ExerciseMuscles;
 import com.fitset.core.exercise.domain.MuscleCategory;
@@ -12,29 +12,22 @@ import com.fitset.core.social.domain.Feeds;
 import com.fitset.core.social.domain.HomeTimelineSlice;
 import com.fitset.core.social.dto.FeedDetailResponse;
 import com.fitset.core.social.dto.FeedListResponse;
-import com.fitset.core.social.service.FeedAuthorService;
-import com.fitset.core.social.service.FeedCardService;
-import com.fitset.core.social.service.FeedLikeService;
-import com.fitset.core.social.service.FeedReactionCountService;
-import com.fitset.core.social.service.FeedService;
-import com.fitset.core.social.service.FeedTimelineService;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.Workouts;
 import com.fitset.core.training.service.WorkoutService;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.service.ProfileService;
 import com.fitset.global.common.PageQuery;
-import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Slice;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
 @RequiredArgsConstructor
-public class FeedFacade {
+public class FeedQueryService {
 
     private final FeedService feedService;
     private final FeedTimelineService feedTimelineService;
@@ -85,14 +78,6 @@ public class FeedFacade {
 
         return FeedDetailResponse.of(
                 loginUserId, cards.values().getFirst(), authors.values().getFirst(), reactionCounts, likedByMe);
-    }
-
-    public void invalidateCards(Collection<UUID> feedIds) {
-        feedCardService.invalidateAll(feedIds);
-    }
-
-    public void invalidateAuthor(UUID userId) {
-        feedAuthorService.invalidate(userId);
     }
 
     private FeedCards readTimelineCards(UUID loginUserId, HomeTimelineSlice timeline) {

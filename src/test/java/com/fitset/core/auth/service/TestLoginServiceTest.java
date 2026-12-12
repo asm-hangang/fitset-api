@@ -31,6 +31,7 @@ import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,15 +50,16 @@ class TestLoginServiceTest {
     @Mock
     RefreshTokenGenerator refreshTokenGenerator;
 
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
     private final UUID userId = UUID.randomUUID();
 
     private TestLoginService testLoginService() {
         return new TestLoginService(
                 new TestLoginProperties("seed-00", "test-key"),
                 userRepository,
-                refreshTokenRepository,
-                jwtProvider,
-                refreshTokenGenerator);
+                new TokenService(jwtProvider, refreshTokenGenerator, refreshTokenRepository, eventPublisher));
     }
 
     private void testAccountExists() {

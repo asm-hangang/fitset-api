@@ -128,7 +128,8 @@ public class CommentService {
         feedCommentRepository.findById(commentId).ifPresent(this::removeComment);
     }
 
-    private void removeComment(FeedComment comment) {
+    @Transactional
+    public void removeComment(FeedComment comment) {
         feedCommentLikeRepository.deleteAllByCommentId(comment.getId());
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);

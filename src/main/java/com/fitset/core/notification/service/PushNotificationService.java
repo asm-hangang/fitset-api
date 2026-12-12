@@ -1,8 +1,7 @@
-package com.fitset.core.notification.facade;
+package com.fitset.core.notification.service;
 
 import com.fitset.core.notification.domain.Notification;
 import com.fitset.core.notification.domain.PushMessage;
-import com.fitset.core.notification.service.PushService;
 import com.fitset.core.social.domain.Feed;
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.service.CommentService;
@@ -15,11 +14,11 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
+@Service
 @RequiredArgsConstructor
-public class PushFacade {
+public class PushNotificationService {
 
     private final PushService pushService;
     private final OptionService optionService;
@@ -43,10 +42,6 @@ public class PushFacade {
         if (!invalidTokens.isEmpty()) {
             pushService.deleteTokens(invalidTokens);
         }
-    }
-
-    public void deletePushTokens(UUID userId) {
-        pushService.deletePushTokens(userId);
     }
 
     private PushMessage buildPushMessage(Notification notification) {

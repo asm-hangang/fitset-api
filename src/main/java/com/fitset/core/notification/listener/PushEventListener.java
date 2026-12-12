@@ -1,7 +1,8 @@
 package com.fitset.core.notification.listener;
 
 import com.fitset.core.notification.event.NotificationCreatedEvent;
-import com.fitset.core.notification.facade.PushFacade;
+import com.fitset.core.notification.service.PushNotificationService;
+import com.fitset.core.notification.service.PushService;
 import com.fitset.global.event.UserLoggedOutEvent;
 import com.fitset.global.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
@@ -15,22 +16,23 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class PushEventListener {
 
-    private final PushFacade pushFacade;
+    private final PushService pushService;
+    private final PushNotificationService pushNotificationService;
 
     @Async
     @TransactionalEventListener
     public void sendPushNotification(NotificationCreatedEvent event) {
-        pushFacade.sendPushNotification(event.notification());
+        pushNotificationService.sendPushNotification(event.notification());
     }
 
     @EventListener
     public void deletePushTokens(UserLoggedOutEvent event) {
-        pushFacade.deletePushTokens(event.userId());
+        pushService.deletePushTokens(event.userId());
     }
 
     @EventListener
     @Order(UserWithdrawnEvent.NOTIFICATION_ORDER)
     public void deleteAllOf(UserWithdrawnEvent event) {
-        pushFacade.deletePushTokens(event.userId());
+        pushService.deletePushTokens(event.userId());
     }
 }
