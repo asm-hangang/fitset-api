@@ -13,25 +13,25 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@RequiredArgsConstructor
-public class WorkoutVolumeRankingQueryDslRepository {
+public class WorkoutVolumeRankingQueryDslRepository extends WorkoutRankingQueryDslRepository {
 
     private static final NumberExpression<BigDecimal> VOLUME = workout.totalVolume.sumBigDecimal();
 
-    private final JPAQueryFactory queryFactory;
+    public WorkoutVolumeRankingQueryDslRepository(JPAQueryFactory queryFactory) {
+        super(queryFactory);
+    }
 
     public Slice<UserVolume> findPage(RankingWindow window, RankingAudience audience, PageQuery pageQuery) {
         List<Tuple> rows = queryFactory
                 .select(workout.userId, VOLUME)
                 .from(workout)
-                .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
+                .where(eligibleFor(window, audience))
                 .groupBy(workout.userId)
                 .orderBy(VOLUME.desc(), workout.userId.asc())
                 .offset(pageQuery.offset())
@@ -48,7 +48,7 @@ public class WorkoutVolumeRankingQueryDslRepository {
         return queryFactory
                 .select(workout.userId, VOLUME)
                 .from(workout)
-                .where(startedIn(window), workout.deletedAt.isNull(), weighted())
+                .where(eligibleIn(window))
                 .groupBy(workout.userId)
                 .fetch()
                 .stream()
@@ -60,25 +60,15 @@ public class WorkoutVolumeRankingQueryDslRepository {
         return queryFactory
                 .select(VOLUME)
                 .from(workout)
-                .where(workout.userId.eq(userId), startedIn(window), workout.deletedAt.isNull(), weighted())
+                .where(workout.userId.eq(userId), eligibleIn(window))
                 .fetchOne();
-    }
-
-    public int countParticipants(RankingWindow window, RankingAudience audience) {
-        Long count = queryFactory
-                .select(workout.userId.countDistinct())
-                .from(workout)
-                .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
-                .fetchOne();
-
-        return count == null ? 0 : count.intValue();
     }
 
     public int countAhead(UUID userId, BigDecimal volume, RankingWindow window, RankingAudience audience) {
         return queryFactory
                 .select(workout.userId)
                 .from(workout)
-                .where(startedIn(window), workout.deletedAt.isNull(), weighted(), within(audience))
+                .where(eligibleFor(window, audience))
                 .groupBy(workout.userId)
                 .having(VOLUME.gt(volume).or(VOLUME.eq(volume).and(workout.userId.lt(userId))))
                 .fetch()
@@ -89,15 +79,8 @@ public class WorkoutVolumeRankingQueryDslRepository {
         return new UserVolume(row.get(workout.userId), row.get(VOLUME));
     }
 
-    private BooleanExpression startedIn(RankingWindow window) {
-        return workout.startedAt.goe(window.startInclusive()).and(workout.startedAt.lt(window.endExclusive()));
-    }
-
-    private @Nullable BooleanExpression within(RankingAudience audience) {
-        return audience.restricted() ? workout.userId.in(audience.userIds()) : null;
-    }
-
-    private BooleanExpression weighted() {
-        return workout.totalVolume.gt(BigDecimal.ZERO);
+    @Override
+    protected BooleanExpression eligibleIn(RankingWindow window) {
+        return super.eligibleIn(window).and(workout.totalVolume.gt(BigDecimal.ZERO));
     }
 }

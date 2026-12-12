@@ -26,6 +26,7 @@ import com.fitset.core.auth.service.TokenService;
 import com.fitset.core.exercise.service.ExerciseService;
 import com.fitset.core.notification.service.NotificationService;
 import com.fitset.core.notification.service.PushService;
+import com.fitset.core.ranking.service.RankingBoardService;
 import com.fitset.core.ranking.service.RankingService;
 import com.fitset.core.report.service.ReportService;
 import com.fitset.core.social.legacy.service.LegacyWorkoutFeedService;
@@ -110,6 +111,9 @@ public abstract class ApiDocumentTestSupport {
 
     @MockitoBean
     protected RankingService rankingService;
+
+    @MockitoBean
+    protected RankingBoardService rankingBoardService;
 
     @MockitoBean
     protected MuscleRecoveryService muscleRecoveryService;

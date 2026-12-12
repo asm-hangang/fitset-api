@@ -3,7 +3,6 @@ package com.fitset.core.ranking.service;
 import com.fitset.core.ranking.cache.RedisRankingBoardCache;
 import com.fitset.core.ranking.domain.RankingAudience;
 import com.fitset.core.ranking.domain.RankingBoard;
-import com.fitset.core.ranking.domain.RankingEntry;
 import com.fitset.core.ranking.domain.RankingPeriod;
 import com.fitset.core.ranking.domain.RankingScope;
 import com.fitset.core.ranking.domain.RankingStanding;
@@ -25,7 +24,6 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 
@@ -80,18 +78,6 @@ public class RankingService {
         RankingStanding standing = readDurationStanding(loginUserId, window, audience);
 
         return MyWorkoutDurationRankResponse.from(standing);
-    }
-
-    public void updateBoards(UUID userId) {
-        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
-            updateBoard(userId, window);
-        }
-    }
-
-    public void rebuildBoards() {
-        for (RankingWindow window : RankingWindow.allOf(clock.instant())) {
-            rebuildBoard(window);
-        }
     }
 
     private RankingAudience audienceOf(RankingScope scope, UUID loginUserId) {
@@ -152,26 +138,5 @@ public class RankingService {
         int aheadCount = workoutDurationRankingQueryDslRepository.countAhead(loginUserId, duration, window, audience);
 
         return RankingStanding.behind(aheadCount, duration, participantCount);
-    }
-
-    private void updateBoard(UUID userId, RankingWindow window) {
-        BigDecimal volume = workoutVolumeRankingQueryDslRepository.findVolumeOwnedBy(userId, window);
-        @Nullable Long volumeScore = volume == null ? null : UserVolume.scoreOf(volume);
-        @Nullable Long durationScore = workoutDurationRankingQueryDslRepository.findDurationOwnedBy(userId, window);
-
-        redisRankingBoardCache.save(RankingBoard.WORKOUT_VOLUME, window, userId, volumeScore);
-        redisRankingBoardCache.save(RankingBoard.WORKOUT_DURATION, window, userId, durationScore);
-    }
-
-    private void rebuildBoard(RankingWindow window) {
-        List<RankingEntry> volumeEntries = workoutVolumeRankingQueryDslRepository.findAll(window).stream()
-                .map(UserVolume::toEntry)
-                .toList();
-        List<RankingEntry> durationEntries = workoutDurationRankingQueryDslRepository.findAll(window).stream()
-                .map(UserDuration::toEntry)
-                .toList();
-
-        redisRankingBoardCache.replaceAll(RankingBoard.WORKOUT_VOLUME, window, volumeEntries);
-        redisRankingBoardCache.replaceAll(RankingBoard.WORKOUT_DURATION, window, durationEntries);
     }
 }
