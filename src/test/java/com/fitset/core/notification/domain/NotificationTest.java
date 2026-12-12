@@ -120,7 +120,7 @@ class NotificationTest {
             Instant now = Instant.parse("2026-09-24T10:00:00Z");
 
             // when
-            notification.read(now);
+            notification.readBy(notification.getRecipientId(), now);
 
             // then
             assertThat(notification.isRead()).isTrue();
@@ -133,10 +133,10 @@ class NotificationTest {
             // given
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
             Instant first = Instant.parse("2026-09-24T10:00:00Z");
-            notification.read(first);
+            notification.readBy(notification.getRecipientId(), first);
 
             // when
-            notification.read(first.plusSeconds(60));
+            notification.readBy(notification.getRecipientId(), first.plusSeconds(60));
 
             // then
             assertThat(notification.getReadAt()).isEqualTo(first);
@@ -156,7 +156,7 @@ class NotificationTest {
             UUID followeeId = UUID.randomUUID();
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), followeeId));
 
-            assertThatCode(() -> notification.verifyRecipient(followeeId)).doesNotThrowAnyException();
+            assertThatCode(() -> notification.readBy(followeeId, Instant.EPOCH)).doesNotThrowAnyException();
         }
 
         @Test
@@ -164,10 +164,11 @@ class NotificationTest {
         void forbiddenWhenNotRecipient() {
             Notification notification = Notification.follow(new Follow(UUID.randomUUID(), UUID.randomUUID()));
 
-            assertThatThrownBy(() -> notification.verifyRecipient(UUID.randomUUID()))
+            assertThatThrownBy(() -> notification.readBy(UUID.randomUUID(), Instant.EPOCH))
                     .isInstanceOf(FitsetErrorResponseException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.NOTIFICATION_FORBIDDEN);
+            assertThat(notification.getReadAt()).isNull();
         }
     }
 }

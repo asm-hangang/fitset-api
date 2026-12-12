@@ -36,7 +36,7 @@ public class LegacyWorkoutFeedService {
     private final CommentService commentService;
 
     public WorkoutDetailResponse getWorkout(UUID loginUserId, UUID workoutId) {
-        SharedWorkoutDetailResponse detail = workoutDetailService.load(loginUserId, workoutId);
+        SharedWorkoutDetailResponse detail = workoutDetailService.getSharedWorkoutDetail(loginUserId, workoutId);
         SharedWorkout shared = detail.shared();
         return WorkoutDetailResponse.of(detail.response(), feedOf(shared.feed(), shared.workout(), loginUserId));
     }

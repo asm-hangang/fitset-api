@@ -30,6 +30,7 @@ import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -66,6 +67,11 @@ class NotificationServiceTest {
 
     @Mock
     ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    Clock clock;
+
+    private final Instant now = Instant.parse("2026-09-24T10:00:00Z");
 
     @InjectMocks
     NotificationService notificationService;
@@ -203,6 +209,7 @@ class NotificationServiceTest {
         @DisplayName("수신자가 아니면 NOTIFICATION_FORBIDDEN 예외가 발생하고 읽음으로 바뀌지 않는다")
         void forbiddenAndUnchangedWhenNotRecipient() {
             notificationExists();
+            given(clock.instant()).willReturn(now);
 
             assertThatThrownBy(() -> notificationService.readNotification(stranger, notification.getId()))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -215,18 +222,20 @@ class NotificationServiceTest {
         @DisplayName("수신자가 요청하면 읽음으로 바뀐다")
         void marksReadWhenRecipient() {
             notificationExists();
+            given(clock.instant()).willReturn(now);
 
             notificationService.readNotification(recipient, notification.getId());
 
-            assertThat(notification.isRead()).isTrue();
+            assertThat(notification.getReadAt()).isEqualTo(now);
         }
 
         @Test
         @DisplayName("이미 읽은 알림은 처음 읽은 시각을 유지한다")
         void keepsFirstReadAt() {
             Instant firstReadAt = Instant.parse("2026-07-03T09:00:00Z");
-            notification.read(firstReadAt);
+            notification.readBy(recipient, firstReadAt);
             notificationExists();
+            given(clock.instant()).willReturn(now);
 
             notificationService.readNotification(recipient, notification.getId());
 
@@ -241,9 +250,10 @@ class NotificationServiceTest {
         @Test
         @DisplayName("본인 앞으로 온 알림을 모두 읽음으로 바꾼다")
         void marksAllReadForRecipient() {
+            given(clock.instant()).willReturn(now);
             notificationService.readAllNotifications(recipient);
 
-            verify(notificationRepository).readAllByRecipientId(eq(recipient), any());
+            verify(notificationRepository).readAllByRecipientId(recipient, now);
         }
     }
 

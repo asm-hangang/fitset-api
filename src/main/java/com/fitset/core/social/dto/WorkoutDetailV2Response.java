@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toMap;
 
 import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.exercise.domain.ExerciseType;
+import com.fitset.core.social.domain.SharedWorkout;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExercise;
@@ -55,14 +56,14 @@ public record WorkoutDetailV2Response(
     public record BarResponse(int min, int max) {}
 
     public static WorkoutDetailV2Response of(
-            Workout workout,
+            SharedWorkout shared,
             List<Exercise> exercises,
             List<UUID> personalRecordIds,
             @Nullable BigDecimal bodyWeight,
-            @Nullable WorkoutHeartRate heartRate,
-            @Nullable UUID feedId,
-            boolean weightHidden,
             UUID viewerId) {
+        Workout workout = shared.workout();
+        WorkoutHeartRate heartRate = shared.heartRateVisibleTo(viewerId);
+        boolean weightHidden = shared.isWeightHiddenFrom(viewerId);
         Map<UUID, Exercise> exerciseById = exercises.stream().collect(toMap(Exercise::getId, identity()));
         Set<UUID> personalRecordSetIds = Set.copyOf(personalRecordIds);
 
@@ -82,7 +83,7 @@ public record WorkoutDetailV2Response(
                                 weightHidden))
                         .toList(),
                 heartRate == null ? null : toHeartRate(heartRate, viewerId),
-                feedId);
+                shared.feedId());
     }
 
     private static ExerciseResponse toExercise(
