@@ -4,6 +4,7 @@ import com.fitset.core.user.domain.Gender;
 import com.fitset.core.user.domain.Level;
 import com.fitset.core.user.domain.Nickname;
 import com.fitset.core.user.domain.ProfileImageUrl;
+import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.domain.WorkoutGoal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +24,11 @@ public record UpdateUserProfileRequest(
         return new Nickname(nickname);
     }
 
-    public ProfileImageUrl toProfileImageUrl() {
+    private ProfileImageUrl toProfileImageUrl() {
         return new ProfileImageUrl(profileImageUrl);
+    }
+
+    public UserProfile.Details toDetails(Nickname nickname) {
+        return new UserProfile.Details(nickname, toProfileImageUrl(), gender, birthDate, height, workoutGoal, level);
     }
 }

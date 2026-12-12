@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("사용자 프로필")
 class UserProfileTest {
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
 
     @Nested
     @DisplayName("나이 제한을 검사할 때")
@@ -25,7 +26,7 @@ class UserProfileTest {
         @DisplayName("생일이 14년 전 오늘이면 만든다")
         void createdWhenBirthdayFourteenYearsAgoToday() {
             // given
-            LocalDate birthDate = LocalDate.now().minusYears(14);
+            LocalDate birthDate = TODAY.minusYears(14);
 
             // when & then
             assertThatCode(() -> profileOf(birthDate)).doesNotThrowAnyException();
@@ -35,7 +36,7 @@ class UserProfileTest {
         @DisplayName("생일이 14년 전 내일이면 PROFILE_UNDER_AGE 예외가 발생한다")
         void underAgeWhenBirthdayFourteenYearsAgoTomorrow() {
             // given
-            LocalDate birthDate = LocalDate.now().minusYears(14).plusDays(1);
+            LocalDate birthDate = TODAY.minusYears(14).plusDays(1);
 
             // when & then
             assertThatThrownBy(() -> profileOf(birthDate))
@@ -47,8 +48,8 @@ class UserProfileTest {
         @Test
         @DisplayName("만 120세까지는 만들고 121세면 INVALID_REQUEST 예외가 발생한다")
         void invalidRequestWhenOlderThanHundredTwenty() {
-            assertThatCode(() -> profileOf(LocalDate.now().minusYears(120))).doesNotThrowAnyException();
-            assertThatThrownBy(() -> profileOf(LocalDate.now().minusYears(121)))
+            assertThatCode(() -> profileOf(TODAY.minusYears(120))).doesNotThrowAnyException();
+            assertThatThrownBy(() -> profileOf(TODAY.minusYears(121)))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -59,17 +60,19 @@ class UserProfileTest {
         void underAgeOnUpdateToo() {
             // given
             UserProfile profile = profileOf(UserProfileFixture.BIRTH_DATE);
-            LocalDate underAge = LocalDate.now().minusYears(13);
+            LocalDate underAge = TODAY.minusYears(13);
 
             // when & then
             assertThatThrownBy(() -> profile.updateProfile(
-                            new Nickname("헬린이"),
-                            new ProfileImageUrl("https://placehold.co/200x200?text=P"),
-                            Gender.MALE,
-                            underAge,
-                            new BigDecimal("175.0"),
-                            WorkoutGoal.STRENGTH,
-                            Level.BEGINNER))
+                            new UserProfile.Details(
+                                    new Nickname("헬린이"),
+                                    new ProfileImageUrl("https://placehold.co/200x200?text=P"),
+                                    Gender.MALE,
+                                    underAge,
+                                    new BigDecimal("175.0"),
+                                    WorkoutGoal.STRENGTH,
+                                    Level.BEGINNER),
+                            TODAY))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.PROFILE_UNDER_AGE);
@@ -80,17 +83,19 @@ class UserProfileTest {
         void appliesNewValuesOnUpdate() {
             // given
             UserProfile profile = profileOf(UserProfileFixture.BIRTH_DATE);
-            LocalDate birthDate = LocalDate.now().minusYears(20);
+            LocalDate birthDate = TODAY.minusYears(20);
 
             // when
             profile.updateProfile(
-                    new Nickname("득근러"),
-                    new ProfileImageUrl("https://placehold.co/200x200?text=Q"),
-                    Gender.FEMALE,
-                    birthDate,
-                    new BigDecimal("162.5"),
-                    WorkoutGoal.STRENGTH,
-                    Level.INTERMEDIATE);
+                    new UserProfile.Details(
+                            new Nickname("득근러"),
+                            new ProfileImageUrl("https://placehold.co/200x200?text=Q"),
+                            Gender.FEMALE,
+                            birthDate,
+                            new BigDecimal("162.5"),
+                            WorkoutGoal.STRENGTH,
+                            Level.INTERMEDIATE),
+                    TODAY);
 
             // then
             assertThat(profile.getNickname().getValue()).isEqualTo("득근러");
@@ -103,13 +108,15 @@ class UserProfileTest {
         private UserProfile profileOf(LocalDate birthDate) {
             return new UserProfile(
                     UUID.randomUUID(),
-                    new Nickname("헬린이"),
-                    new ProfileImageUrl("https://placehold.co/200x200?text=P"),
-                    Gender.MALE,
-                    birthDate,
-                    new BigDecimal("175.0"),
-                    WorkoutGoal.STRENGTH,
-                    Level.BEGINNER);
+                    new UserProfile.Details(
+                            new Nickname("헬린이"),
+                            new ProfileImageUrl("https://placehold.co/200x200?text=P"),
+                            Gender.MALE,
+                            birthDate,
+                            new BigDecimal("175.0"),
+                            WorkoutGoal.STRENGTH,
+                            Level.BEGINNER),
+                    TODAY);
         }
     }
 
@@ -143,13 +150,15 @@ class UserProfileTest {
             UserProfile profile = profileOf(new BigDecimal("175.0"));
 
             assertThatThrownBy(() -> profile.updateProfile(
-                            new Nickname("헬린이"),
-                            new ProfileImageUrl("https://placehold.co/200x200?text=P"),
-                            Gender.MALE,
-                            UserProfileFixture.BIRTH_DATE,
-                            new BigDecimal("99.9"),
-                            WorkoutGoal.STRENGTH,
-                            Level.BEGINNER))
+                            new UserProfile.Details(
+                                    new Nickname("헬린이"),
+                                    new ProfileImageUrl("https://placehold.co/200x200?text=P"),
+                                    Gender.MALE,
+                                    UserProfileFixture.BIRTH_DATE,
+                                    new BigDecimal("99.9"),
+                                    WorkoutGoal.STRENGTH,
+                                    Level.BEGINNER),
+                            TODAY))
                     .isInstanceOf(FitsetClientErrorException.class)
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.INVALID_REQUEST);
@@ -158,13 +167,15 @@ class UserProfileTest {
         private UserProfile profileOf(BigDecimal height) {
             return new UserProfile(
                     UUID.randomUUID(),
-                    new Nickname("헬린이"),
-                    new ProfileImageUrl("https://placehold.co/200x200?text=P"),
-                    Gender.MALE,
-                    UserProfileFixture.BIRTH_DATE,
-                    height,
-                    WorkoutGoal.STRENGTH,
-                    Level.BEGINNER);
+                    new UserProfile.Details(
+                            new Nickname("헬린이"),
+                            new ProfileImageUrl("https://placehold.co/200x200?text=P"),
+                            Gender.MALE,
+                            UserProfileFixture.BIRTH_DATE,
+                            height,
+                            WorkoutGoal.STRENGTH,
+                            Level.BEGINNER),
+                    TODAY);
         }
     }
 }

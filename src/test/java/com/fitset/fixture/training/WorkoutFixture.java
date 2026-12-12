@@ -1,12 +1,14 @@
 package com.fitset.fixture.training;
 
 import com.fitset.core.exercise.domain.Exercise;
+import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExercise;
 import com.fitset.core.training.domain.WorkoutHeartRate;
+import com.fitset.core.training.domain.WorkoutPeriod;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.WorkoutExerciseRequest;
 import com.fitset.fixture.exercise.ExerciseFixture;
@@ -29,6 +31,24 @@ public final class WorkoutFixture {
     public static final List<Integer> ZONE_SECONDS = List.of(0, 600, 1800, 900, 300);
 
     private WorkoutFixture() {}
+
+    public static WorkoutPeriod period() {
+        return new WorkoutPeriod(STARTED_AT, ENDED_AT, ACTIVE_DURATION_SECONDS, ENDED_AT);
+    }
+
+    public static WorkoutExercise.Spec weightedExercise(UUID exerciseId, String weight, int reps, int sets) {
+        var set = new WorkoutExercise.SetSpec(new BigDecimal(weight), reps, null, 90);
+        return new WorkoutExercise.Spec(exerciseId, ExerciseType.WEIGHT_AND_REPS, Collections.nCopies(sets, set));
+    }
+
+    public static Workout workoutWith(WorkoutExercise.Spec... exercises) {
+        return new Workout(UUID.randomUUID(), UUID.randomUUID(), null, period(), List.of(exercises));
+    }
+
+    public static WorkoutExercise.Spec dips(UUID exerciseId) {
+        return new WorkoutExercise.Spec(
+                exerciseId, ExerciseType.REPS_ONLY, List.of(new WorkoutExercise.SetSpec(null, 12, null, 60)));
+    }
 
     /** 막대 40개 중 마지막 칸은 잰 값이 없어 비어 있다. */
     public static CreateWorkoutRequest.HeartRateRequest heartRateRequest() {
@@ -122,9 +142,7 @@ public final class WorkoutFixture {
                 userId,
                 UUID.randomUUID(),
                 null,
-                startedAt,
-                endedAt,
-                ACTIVE_DURATION_SECONDS,
+                new WorkoutPeriod(startedAt, endedAt, ACTIVE_DURATION_SECONDS, endedAt),
                 List.of(new WorkoutExercise.Spec(
                         exercise.getId(),
                         exercise.getExerciseType(),
@@ -149,6 +167,6 @@ public final class WorkoutFixture {
                 .map(exerciseId -> ExerciseFixture.benchPressEntity(exerciseId, UUID.randomUUID()))
                 .toList();
 
-        return request.toWorkout(userId, new Exercises(exercises));
+        return request.toWorkout(userId, new Exercises(exercises), request.endedAt());
     }
 }

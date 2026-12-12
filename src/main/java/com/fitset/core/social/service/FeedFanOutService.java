@@ -8,8 +8,8 @@ import com.fitset.core.social.infra.FeedFanOutQueue;
 import com.fitset.core.social.repository.FeedFanOutOutboxRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.social.repository.FollowRepository;
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +22,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @RequiredArgsConstructor
 public class FeedFanOutService {
+
+    private final Clock clock;
 
     private static final Duration RELAY_DELAY = Duration.ofSeconds(10);
     private static final int RELAY_BATCH_SIZE = 1000;
@@ -40,7 +42,7 @@ public class FeedFanOutService {
 
     public void retryPendingFanOuts() {
         List<FeedFanOutOutbox> pendingOutboxes = feedFanOutOutboxRepository.findAllByCreatedAtBeforeOrderByCreatedAt(
-                Instant.now().minus(RELAY_DELAY), PageRequest.of(0, RELAY_BATCH_SIZE));
+                clock.instant().minus(RELAY_DELAY), PageRequest.of(0, RELAY_BATCH_SIZE));
         List<UUID> relayedIds = new ArrayList<>();
         try {
             pendingOutboxes.forEach(outbox -> {

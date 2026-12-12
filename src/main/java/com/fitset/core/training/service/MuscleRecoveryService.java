@@ -15,6 +15,7 @@ import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MuscleRecoveryService {
 
+    private final Clock clock;
+
     private final WorkoutExerciseSetRepository workoutExerciseSetRepository;
     private final MuscleCategoryRepository muscleCategoryRepository;
     private final ExerciseRepository exerciseRepository;
@@ -33,7 +36,7 @@ public class MuscleRecoveryService {
 
     @Transactional(readOnly = true)
     public MuscleRecoveryListResponse getMuscleRecoveries(UUID loginUserId) {
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         List<MuscleCategory> muscles = muscleCategoryRepository.findAll();
         RecoveryWindow window = RecoveryWindow.of(muscles, now);
 

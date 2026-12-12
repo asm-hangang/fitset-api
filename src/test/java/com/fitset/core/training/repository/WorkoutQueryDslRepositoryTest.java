@@ -73,7 +73,7 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
             workoutRepository
                     .findByIdAndDeletedAtIsNull(workoutOf(me, null, "2026-07-06T09:00:00Z"))
                     .orElseThrow()
-                    .deleteBy(me);
+                    .deleteBy(me, Instant.now());
             workoutOf(UUID.randomUUID(), null, "2026-07-07T09:00:00Z");
 
             assertThat(findPage(null, null, null, 20))
@@ -151,7 +151,7 @@ class WorkoutQueryDslRepositoryTest extends RepositoryTestSupport {
             Instant since = workoutRepository.findById(boundary).orElseThrow().getUpdatedAt();
             UUID changed = workoutOf(me, null, "2026-07-01T09:00:00Z");
             UUID deleted = workoutOf(me, null, "2026-07-02T09:00:00Z");
-            workoutRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().deleteBy(me);
+            workoutRepository.findByIdAndDeletedAtIsNull(deleted).orElseThrow().deleteBy(me, Instant.now());
 
             assertThat(findPage(null, null, since, 20))
                     .extracting(Workout::getId)

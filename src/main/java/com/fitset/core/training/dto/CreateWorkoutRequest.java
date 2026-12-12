@@ -6,6 +6,7 @@ import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.social.domain.FeedVisibility;
 import com.fitset.core.training.domain.HeartRateBar;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutPeriod;
 import com.fitset.core.training.domain.WorkoutShare;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -44,14 +45,12 @@ public record CreateWorkoutRequest(
         return exercises.stream().map(WorkoutExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public Workout toWorkout(UUID userId, Exercises exercises) {
+    public Workout toWorkout(UUID userId, Exercises exercises, Instant now) {
         Workout workout = new Workout(
                 userId,
                 clientId,
                 routineId,
-                startedAt,
-                endedAt,
-                activeDuration,
+                new WorkoutPeriod(startedAt, endedAt, activeDuration, now),
                 WorkoutExerciseRequest.toSpecs(this.exercises, exercises));
         if (heartRate != null) {
             workout.recordHeartRate(

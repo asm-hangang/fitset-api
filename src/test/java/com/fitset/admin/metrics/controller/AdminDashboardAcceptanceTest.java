@@ -9,6 +9,7 @@ import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.report.domain.ReportTargetType;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExercise;
+import com.fitset.core.training.domain.WorkoutPeriod;
 import com.fitset.fixture.auth.AdminAccountFixture;
 import com.fitset.fixture.report.ReportFixture;
 import com.fitset.fixture.user.UserFixture;
@@ -37,9 +38,7 @@ class AdminDashboardAcceptanceTest extends AcceptanceTestSupport {
                 reporter,
                 UUID.randomUUID(),
                 null,
-                now,
-                now,
-                0,
+                new WorkoutPeriod(now, now, 0, now),
                 List.of(new WorkoutExercise.Spec(
                         bench.getId(),
                         bench.getExerciseType(),

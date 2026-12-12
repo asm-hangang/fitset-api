@@ -33,7 +33,9 @@ import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +48,7 @@ import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -85,6 +88,9 @@ class WorkoutServiceTest {
 
     @Mock
     ApplicationEventPublisher eventPublisher;
+
+    @Spy
+    Clock clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     WorkoutService workoutService;
@@ -288,7 +294,7 @@ class WorkoutServiceTest {
         @Test
         @DisplayName("같은 clientId 의 기록이 삭제됐으면 WORKOUT_DELETED 예외가 발생한다")
         void workoutDeletedWhenSameClientIdDeleted() {
-            savedWorkoutWithSameClientId().deleteBy(owner);
+            savedWorkoutWithSameClientId().deleteBy(owner, clock.instant());
 
             assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -418,7 +424,7 @@ class WorkoutServiceTest {
 
             workoutService.deleteWorkout(owner, workoutId);
 
-            assertThat(workout.getDeletedAt()).isNotNull();
+            assertThat(workout.getDeletedAt()).isEqualTo(clock.instant());
             assertThat(workout.heartRate()).isNull();
         }
 

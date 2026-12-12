@@ -85,9 +85,9 @@ public class Routine extends BaseEntity {
         }
     }
 
-    public void deleteBy(UUID actorId) {
+    public void deleteBy(UUID actorId, Instant now) {
         verifyOwner(actorId);
-        this.deletedAt = Instant.now();
+        this.deletedAt = now;
     }
 
     public Editor editBy(UUID actorId) {

@@ -8,6 +8,7 @@ import com.fitset.core.exercise.domain.Exercise;
 import com.fitset.core.ranking.RankingAcceptanceSupport;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.fixture.user.UserProfileFixture;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +44,7 @@ class WorkoutDurationRankingAcceptanceTest extends RankingAcceptanceSupport {
         UUID workoutId = workoutRepository
                 .save(WorkoutFixture.benchWorkoutEntity(ownerId, null, bench.getId(), clock.instant(), workoutEnd()))
                 .getId();
-        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(ownerId);
+        workoutRepository.findByIdAndDeletedAtIsNull(workoutId).orElseThrow().deleteBy(ownerId, Instant.now());
 
         // when & then
         mockMvc.perform(get("/api/v1/rankings/workout-duration")

@@ -25,6 +25,7 @@ import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
 import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.code.ClientErrorCode;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.Collection;
@@ -42,6 +43,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class WorkoutService {
+
+    private final Clock clock;
 
     private final WorkoutRepository workoutRepository;
     private final WorkoutQueryDslRepository workoutQueryDslRepository;
@@ -104,7 +107,7 @@ public class WorkoutService {
         Set<UUID> exerciseIds = request.exerciseIds();
         Exercises exercises = requireExercises(exerciseIds);
 
-        Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
+        Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises, clock.instant()));
 
         String title = titleOf(workout, exercises, exerciseIds);
         eventPublisher.publishEvent(new WorkoutRecordedEvent(workout, title, request.toShare()));
@@ -121,7 +124,7 @@ public class WorkoutService {
         Set<UUID> exerciseIds = request.exerciseIds();
         Exercises exercises = requireExercises(exerciseIds);
 
-        request.applyTo(editor, exercises);
+        request.applyTo(editor, exercises, clock.instant());
 
         String title = titleOf(workout, exercises, exerciseIds);
         eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId, title));
@@ -131,7 +134,7 @@ public class WorkoutService {
     @Transactional
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
         Workout workout = requireActiveWorkout(workoutId);
-        workout.deleteBy(loginUserId);
+        workout.deleteBy(loginUserId, clock.instant());
         eventPublisher.publishEvent(new WorkoutDeletedEvent(workoutId));
         eventPublisher.publishEvent(new WorkoutChangedEvent(loginUserId));
     }

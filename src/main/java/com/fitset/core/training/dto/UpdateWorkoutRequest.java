@@ -4,6 +4,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.fitset.core.exercise.domain.Exercises;
 import com.fitset.core.training.domain.Workout;
+import com.fitset.core.training.domain.WorkoutPeriod;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -24,12 +25,10 @@ public record UpdateWorkoutRequest(
         return exercises.stream().map(WorkoutExerciseRequest::exerciseId).collect(toUnmodifiableSet());
     }
 
-    public void applyTo(Workout.Editor editor, Exercises exercises) {
+    public void applyTo(Workout.Editor editor, Exercises exercises, Instant now) {
         editor.update(
                 routineId,
-                startedAt,
-                endedAt,
-                activeDuration,
+                new WorkoutPeriod(startedAt, endedAt, activeDuration, now),
                 WorkoutExerciseRequest.toSpecs(this.exercises, exercises));
     }
 }

@@ -8,6 +8,6 @@ import org.springframework.context.annotation.Configuration;
 public class ClockConfig {
     @Bean
     Clock clock() {
-        return Clock.systemUTC();
+        return Clock.systemDefaultZone();
     }
 }

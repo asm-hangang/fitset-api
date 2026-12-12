@@ -8,6 +8,7 @@ import com.fitset.core.training.domain.ExerciseLoad;
 import com.fitset.core.training.domain.RecoveryWindow;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutExercise;
+import com.fitset.core.training.domain.WorkoutPeriod;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import java.math.BigDecimal;
@@ -124,9 +125,11 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
                     userId,
                     UUID.randomUUID(),
                     null,
-                    Instant.parse("2026-09-19T09:00:00Z"),
-                    Instant.parse("2026-09-19T10:05:00Z"),
-                    3600,
+                    new WorkoutPeriod(
+                            Instant.parse("2026-09-19T09:00:00Z"),
+                            Instant.parse("2026-09-19T10:05:00Z"),
+                            3600,
+                            Instant.parse("2026-12-01T09:00:00Z")),
                     List.of(new WorkoutExercise.Spec(
                             exercise.getId(),
                             exercise.getExerciseType(),
@@ -153,7 +156,7 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
                     .findByIdAndDeletedAtIsNull(
                             oneSetWorkout(ownerId, bench, "100.00", 10).getId())
                     .orElseThrow()
-                    .deleteBy(ownerId);
+                    .deleteBy(ownerId, Instant.now());
             oneSetWorkout(UUID.randomUUID(), bench, "120.00", 10);
 
             assertThat(personalRecordIds(bench)).containsExactly(mine);

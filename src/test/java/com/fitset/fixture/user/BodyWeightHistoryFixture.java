@@ -12,6 +12,6 @@ public final class BodyWeightHistoryFixture {
     private BodyWeightHistoryFixture() {}
 
     public static BodyWeightHistory bodyWeightHistory(UUID userId, String weight, String measuredAt) {
-        return new BodyWeightHistory(userId, new BigDecimal(weight), Instant.parse(measuredAt));
+        return BodyWeightHistory.measuredNow(userId, new BigDecimal(weight), Instant.parse(measuredAt));
     }
 }
