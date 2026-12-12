@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -13,19 +12,17 @@ import com.fitset.core.exercise.domain.ExerciseType;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.training.domain.Routine;
 import com.fitset.core.training.domain.RoutineLastPerformed;
-import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateRoutineRequest;
 import com.fitset.core.training.dto.CreateRoutineResponse;
 import com.fitset.core.training.dto.RoutineDetailResponse;
+import com.fitset.core.training.dto.RoutineExerciseRequest;
 import com.fitset.core.training.dto.RoutineListResponse;
 import com.fitset.core.training.dto.UpdateRoutineRequest;
 import com.fitset.core.training.repository.RoutineRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.fixture.exercise.ExerciseFixture;
 import com.fitset.fixture.training.RoutineFixture;
-import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
@@ -50,6 +47,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("루틴 서비스")
 class RoutineServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(exerciseRepository.countByIdIn(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(i -> (long) ((java.util.Collection<?>) i.getArgument(0)).size());
+    }
 
     private static final Instant LAST_PERFORMED_AT = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant UPDATED_SINCE = Instant.parse("2026-07-01T00:00:00Z");
@@ -98,7 +101,7 @@ class RoutineServiceTest {
         @Test
         @DisplayName("루틴이 없으면 빈 목록을 돌려준다")
         void returnsEmptyWhenNoRoutine() {
-            given(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner, FIRST_PAGE))
+            given(routineRepository.findActivePage(owner, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(), FIRST_PAGE, false));
 
             RoutineListResponse response = routineService.getRoutines(owner, null, PageQuery.of(0, 20));
@@ -112,7 +115,7 @@ class RoutineServiceTest {
         void attachesLastPerformedAndExerciseNames() {
             Routine performed = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
             Routine neverPerformed = RoutineFixture.chestTemplate(owner, neverPerformedRoutineId, exerciseId);
-            given(routineRepository.findAllByUserIdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner, FIRST_PAGE))
+            given(routineRepository.findActivePage(owner, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(performed, neverPerformed), FIRST_PAGE, true));
             given(workoutRepository.findLastPerformedByRoutineIdIn(
                             List.of(performedRoutineId, neverPerformedRoutineId)))
@@ -140,8 +143,7 @@ class RoutineServiceTest {
         void returnsChangesSinceIncludingDeleted() {
             Routine deleted = RoutineFixture.chestTemplate(owner, performedRoutineId, exerciseId);
             deleted.delete();
-            given(routineRepository.findAllByUserIdAndUpdatedAtGreaterThanOrderByUpdatedAtAscIdAsc(
-                            owner, UPDATED_SINCE, FIRST_PAGE))
+            given(routineRepository.findChangesSince(owner, UPDATED_SINCE, FIRST_PAGE))
                     .willReturn(new SliceImpl<>(List.of(deleted), FIRST_PAGE, false));
             exercisesExist();
 
@@ -248,7 +250,7 @@ class RoutineServiceTest {
 
             routineService.createRoutine(owner, request);
 
-            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(exerciseId));
+            verify(exerciseRepository).countByIdIn(Set.of(exerciseId));
         }
 
         @Test
@@ -256,9 +258,7 @@ class RoutineServiceTest {
         void exerciseNotFoundAndNotSaved() {
             given(routineRepository.findByUserIdAndClientId(owner, request.clientId()))
                     .willReturn(Optional.empty());
-            willThrow(new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND))
-                    .given(exerciseRepository)
-                    .verifyAllExistByIdIn(Set.of(exerciseId));
+            given(exerciseRepository.countByIdIn(Set.of(exerciseId))).willReturn(0L);
 
             assertThatThrownBy(() -> routineService.createRoutine(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -297,13 +297,13 @@ class RoutineServiceTest {
 
         private final UUID newExerciseId = UUID.randomUUID();
 
-        private UpdateRoutineRequest newContent(List<UpdateRoutineRequest.ExerciseRequest> exercises) {
+        private UpdateRoutineRequest newContent(List<RoutineExerciseRequest> exercises) {
             return new UpdateRoutineRequest(NEW_NAME, true, exercises);
         }
 
-        private UpdateRoutineRequest.ExerciseRequest exerciseWithOneSet(UUID exerciseId) {
-            return new UpdateRoutineRequest.ExerciseRequest(
-                    exerciseId, List.of(new UpdateRoutineRequest.SetRequest(new BigDecimal("100.00"), 5, null)));
+        private RoutineExerciseRequest exerciseWithOneSet(UUID exerciseId) {
+            return new RoutineExerciseRequest(
+                    exerciseId, List.of(new RoutineExerciseRequest.SetRequest(new BigDecimal("100.00"), 5, null)));
         }
 
         @Test
@@ -329,15 +329,14 @@ class RoutineServiceTest {
 
             routineService.updateRoutine(owner, routineId, newContent(List.of(exerciseWithOneSet(newExerciseId))));
 
-            verify(exerciseRepository).verifyAllExistByIdIn(Set.of(newExerciseId));
+            verify(exerciseRepository).countByIdIn(Set.of(newExerciseId));
         }
 
         @Test
         @DisplayName("종목이 백 개를 넘으면 INVALID_REQUEST 예외가 발생하고 루틴은 그대로다")
         void invalidRequestWhenOverHundredExercises() {
             Routine routine = savedRoutine();
-            List<UpdateRoutineRequest.ExerciseRequest> tooMany =
-                    Collections.nCopies(101, exerciseWithOneSet(newExerciseId));
+            List<RoutineExerciseRequest> tooMany = Collections.nCopies(101, exerciseWithOneSet(newExerciseId));
 
             assertThatThrownBy(() -> routineService.updateRoutine(owner, routineId, newContent(tooMany)))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -377,13 +376,6 @@ class RoutineServiceTest {
     @DisplayName("루틴을 삭제할 때")
     class DeleteRoutine {
 
-        private Workout workoutWithThisRoutine() {
-            Workout workout = WorkoutFixture.benchWorkoutEntity(owner, routineId, UUID.randomUUID());
-            given(workoutRepository.findAllByRoutineId(routineId)).willReturn(List.of(workout));
-
-            return workout;
-        }
-
         @Test
         @DisplayName("삭제하면 deletedAt 이 찍힌다")
         void marksDeletedAt() {
@@ -398,11 +390,9 @@ class RoutineServiceTest {
         @DisplayName("이 루틴으로 한 기록들의 루틴 참조를 지운다")
         void unlinksWorkouts() {
             savedRoutine();
-            Workout workout = workoutWithThisRoutine();
-
             routineService.deleteRoutine(owner, routineId);
-
-            assertThat(workout.getRoutineId()).isNull();
+            verify(workoutRepository)
+                    .unlinkRoutine(org.mockito.ArgumentMatchers.eq(routineId), org.mockito.ArgumentMatchers.any());
         }
 
         @Test
@@ -426,7 +416,8 @@ class RoutineServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ClientErrorCode.ROUTINE_FORBIDDEN);
             assertThat(routine.getDeletedAt()).isNull();
-            verify(workoutRepository, never()).findAllByRoutineId(routineId);
+            verify(workoutRepository, never())
+                    .unlinkRoutine(org.mockito.ArgumentMatchers.eq(routineId), org.mockito.ArgumentMatchers.any());
         }
     }
 }

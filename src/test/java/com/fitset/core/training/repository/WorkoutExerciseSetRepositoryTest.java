@@ -138,7 +138,7 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         private List<UUID> personalRecordIds(Exercise... exercises) {
             em.flush();
             em.clear();
-            return workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(
+            return workoutExerciseSetRepository.findPersonalRecordSetIds(
                     ownerId, Stream.of(exercises).map(Exercise::getId).toList());
         }
 
@@ -147,8 +147,9 @@ class WorkoutExerciseSetRepositoryTest extends RepositoryTestSupport {
         void picksMineEvenIfDeletedOrOthersBigger() {
             UUID mine = setIdOf(oneSetWorkout(ownerId, bench, "60.00", 10));
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(
+                    .findByIdAndDeletedAtIsNull(
                             oneSetWorkout(ownerId, bench, "100.00", 10).getId())
+                    .orElseThrow()
                     .delete();
             oneSetWorkout(UUID.randomUUID(), bench, "120.00", 10);
 

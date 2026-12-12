@@ -93,7 +93,8 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             workoutOf(other, "2026-07-03T14:59:00Z");
             workoutOf(other, "2026-07-03T15:00:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z"))
+                    .findByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T10:00:00Z"))
+                    .orElseThrow()
                     .delete();
             workoutOf(me, "2026-06-30T09:00:00Z");
 
@@ -114,7 +115,8 @@ class AdminStatsRepositoryTest extends RepositoryTestSupport {
             workoutOf(me, "2026-07-03T09:00:00Z");
             workoutOf(other, "2026-07-03T10:00:00Z");
             workoutRepository
-                    .getByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T11:00:00Z"))
+                    .findByIdAndDeletedAtIsNull(workoutOf(other, "2026-07-03T11:00:00Z"))
+                    .orElseThrow()
                     .delete();
             workoutOf(me, "2026-07-05T09:00:00Z");
 

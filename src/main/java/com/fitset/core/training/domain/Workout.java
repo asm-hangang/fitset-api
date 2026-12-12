@@ -140,6 +140,9 @@ public class Workout extends BaseEntity {
     }
 
     public void recordHeartRate(int averageBpm, int maxBpm, List<HeartRateBar> bars, List<Integer> zoneSeconds) {
+        if (!heartRates.isEmpty()) {
+            throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        }
         heartRates.add(new WorkoutHeartRate(this, averageBpm, maxBpm, bars, zoneSeconds));
     }
 
@@ -147,25 +150,17 @@ public class Workout extends BaseEntity {
         return heartRates.isEmpty() ? null : heartRates.getFirst();
     }
 
-    public void unlinkRoutine() {
-        this.routineId = null;
-        markUpdated();
-    }
-
-    public void replaceWith(Workout source) {
-        this.routineId = source.routineId;
-        this.startedAt = source.startedAt;
-        this.endedAt = source.endedAt;
-        this.activeDuration = source.activeDuration;
-        this.totalVolume = BigDecimal.ZERO;
+    public void reset(
+            @Nullable UUID routineId, Instant startedAt, Instant endedAt, int activeDuration, int exerciseCount) {
+        if (exerciseCount > MAX_EXERCISES) throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
+        verifyPeriod(startedAt, endedAt, activeDuration);
+        this.routineId = routineId;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.activeDuration = activeDuration;
+        totalVolume = BigDecimal.ZERO;
         exercises.clear();
-        source.exercises.forEach(this::copy);
         markUpdated();
-    }
-
-    private void copy(WorkoutExercise source) {
-        WorkoutExercise added = addExercise(source.getExerciseId());
-        source.getSets().forEach(added::copySet);
     }
 
     public WorkoutExercise addExercise(UUID exerciseId) {

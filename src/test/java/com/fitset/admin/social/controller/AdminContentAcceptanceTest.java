@@ -108,7 +108,8 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
                 .save(new FeedComment(feedId, viewer, "첫 댓글"))
                 .getId();
         feedCommentRepository.save(new FeedComment(feedId, author, "답글"));
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(first), author));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(first).orElseThrow(), author));
         feedLikeRepository.save(new FeedLike(feedId, viewer));
 
         // when & then
@@ -147,7 +148,8 @@ class AdminContentAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, viewer, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), author));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), author));
 
         // when
         mockMvc.perform(delete("/api/v1/admin/feeds/{feedId}", feedId)

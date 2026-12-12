@@ -36,12 +36,12 @@ class CreateWorkoutRequestTest {
     private static final Instant STARTED = Instant.parse("2026-07-03T09:00:00Z");
     private static final Instant ENDED = Instant.parse("2026-07-03T10:05:00Z");
 
-    private static CreateWorkoutRequest request(List<CreateWorkoutRequest.ExerciseRequest> exercises) {
+    private static CreateWorkoutRequest request(List<WorkoutExerciseRequest> exercises) {
         return request(exercises, feed(null, FeedVisibility.PUBLIC, false));
     }
 
     private static CreateWorkoutRequest request(
-            List<CreateWorkoutRequest.ExerciseRequest> exercises, CreateWorkoutRequest.FeedRequest feed) {
+            List<WorkoutExerciseRequest> exercises, CreateWorkoutRequest.FeedRequest feed) {
         return new CreateWorkoutRequest(UUID.randomUUID(), null, STARTED, ENDED, 3600, exercises, null, feed);
     }
 
@@ -76,16 +76,16 @@ class CreateWorkoutRequestTest {
         return new CreateWorkoutRequest.FeedRequest(content, visibility, hideWeight, hideHeartRate);
     }
 
-    private static CreateWorkoutRequest.ExerciseRequest exercise(List<CreateWorkoutRequest.SetRequest> sets) {
-        return new CreateWorkoutRequest.ExerciseRequest(UUID.randomUUID(), sets);
+    private static WorkoutExerciseRequest exercise(List<WorkoutExerciseRequest.SetRequest> sets) {
+        return new WorkoutExerciseRequest(UUID.randomUUID(), sets);
     }
 
-    private static CreateWorkoutRequest.SetRequest set(String weight, Integer reps, Integer duration, Integer rest) {
-        return new CreateWorkoutRequest.SetRequest(
+    private static WorkoutExerciseRequest.SetRequest set(String weight, Integer reps, Integer duration, Integer rest) {
+        return new WorkoutExerciseRequest.SetRequest(
                 weight == null ? null : new BigDecimal(weight), reps, duration, rest);
     }
 
-    private static CreateWorkoutRequest.SetRequest defaultSet() {
+    private static WorkoutExerciseRequest.SetRequest defaultSet() {
         return set("60.00", 10, 45, 90);
     }
 
@@ -121,8 +121,7 @@ class CreateWorkoutRequestTest {
         @Test
         @DisplayName("종목 ID 가 없으면 거른다")
         void rejectsMissingExerciseId() {
-            assertThat(VALIDATOR.validate(
-                            request(List.of(new CreateWorkoutRequest.ExerciseRequest(null, List.of(defaultSet()))))))
+            assertThat(VALIDATOR.validate(request(List.of(new WorkoutExerciseRequest(null, List.of(defaultSet()))))))
                     .isNotEmpty();
         }
 

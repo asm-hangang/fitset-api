@@ -22,11 +22,14 @@ import com.fitset.core.training.repository.WorkoutQueryDslRepository;
 import com.fitset.core.training.repository.WorkoutRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -70,7 +73,7 @@ public class WorkoutService {
 
     @Transactional(readOnly = true)
     public Workout getWorkoutById(UUID workoutId) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Workout workout = requireActiveWorkout(workoutId);
         workout.setCount();
         workout.heartRate();
 
@@ -87,7 +90,7 @@ public class WorkoutService {
 
     @Transactional(readOnly = true)
     public List<UUID> getPersonalRecordIds(UUID userId, Collection<UUID> exerciseIds) {
-        return workoutExerciseSetRepository.findPersonalRecordIdsByUserIdAndExerciseIdIn(userId, exerciseIds);
+        return workoutExerciseSetRepository.findPersonalRecordSetIds(userId, exerciseIds);
     }
 
     @Transactional
@@ -100,9 +103,9 @@ public class WorkoutService {
             return CreateWorkoutResponse.from(created);
         }
 
-        userProfileRepository.verifyMyProfileExists(loginUserId);
+        verifyMyProfileExists(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
+        List<Exercise> exercises = requireExercises(request.exerciseIds());
 
         Workout workout = workoutRepository.save(request.toWorkout(loginUserId, exercises));
 
@@ -115,14 +118,12 @@ public class WorkoutService {
 
     @Transactional
     public void updateWorkout(UUID loginUserId, UUID workoutId, UpdateWorkoutRequest request) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Workout workout = requireActiveWorkout(workoutId);
         workout.verifyOwner(loginUserId);
         verifyLinkedRoutineExists(request.routineId());
-        List<Exercise> exercises = exerciseRepository.getAllByIdIn(request.exerciseIds());
+        List<Exercise> exercises = requireExercises(request.exerciseIds());
 
-        Workout replacement = request.toWorkout(workout.getUserId(), workout.getClientId(), exercises);
-
-        workout.replaceWith(replacement);
+        request.applyTo(workout, exercises);
 
         String title = workout.title(ExerciseMuscles.from(exercises), readMuscles(request.exerciseIds()));
         eventPublisher.publishEvent(new WorkoutUpdatedEvent(workoutId, title));
@@ -131,7 +132,7 @@ public class WorkoutService {
 
     @Transactional
     public void deleteWorkout(UUID loginUserId, UUID workoutId) {
-        Workout workout = workoutRepository.getByIdAndDeletedAtIsNull(workoutId);
+        Workout workout = requireActiveWorkout(workoutId);
         workout.verifyOwner(loginUserId);
 
         workout.delete();
@@ -147,12 +148,33 @@ public class WorkoutService {
     }
 
     private void verifyLinkedRoutineExists(@Nullable UUID routineId) {
-        if (routineId != null) {
-            routineRepository.verifyExistsByIdAndDeletedAtIsNull(routineId);
+        if (routineId != null && !routineRepository.existsByIdAndDeletedAtIsNull(routineId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND);
         }
     }
 
     private List<MuscleCategory> readMuscles(Collection<UUID> exerciseIds) {
         return muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+    }
+
+    private Workout requireActiveWorkout(UUID id) {
+        return workoutRepository
+                .findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.WORKOUT_NOT_FOUND));
+    }
+
+    private void verifyMyProfileExists(UUID loginUserId) {
+        if (!userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
+
+    private List<Exercise> requireExercises(Set<UUID> ids) {
+        List<Exercise> exercises = exerciseRepository.findAllByIdIn(ids);
+        if (exercises.size() != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND);
+        }
+
+        return exercises;
     }
 }

@@ -1,8 +1,6 @@
 package com.fitset.core.social.repository;
 
 import com.fitset.core.social.domain.Block;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -33,12 +31,6 @@ public interface BlockRepository extends JpaRepository<Block, UUID> {
             where (b.blockerId = :userId and b.blockedId = :otherUserId)
                or (b.blockerId = :otherUserId and b.blockedId = :userId)""")
     boolean existsBetween(@Param("userId") UUID userId, @Param("otherUserId") UUID otherUserId);
-
-    default void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
-        if (existsBetween(userId, otherUserId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
-        }
-    }
 
     void deleteByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 

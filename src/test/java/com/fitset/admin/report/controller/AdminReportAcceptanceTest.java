@@ -160,7 +160,8 @@ class AdminReportAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, author, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        feedCommentLikeRepository.save(new FeedCommentLike(feedCommentRepository.getById(commentId), reporter));
+        feedCommentLikeRepository.save(
+                new FeedCommentLike(feedCommentRepository.findById(commentId).orElseThrow(), reporter));
         UUID reportId = reportRepository
                 .save(ReportFixture.report(reporter, ReportTargetType.COMMENT, commentId, author))
                 .getId();

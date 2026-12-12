@@ -6,6 +6,8 @@ import com.fitset.core.user.dto.BodyWeightHistoryListResponse;
 import com.fitset.core.user.dto.CreateBodyWeightHistoryRequest;
 import com.fitset.core.user.dto.CreateBodyWeightHistoryResponse;
 import com.fitset.core.user.repository.BodyWeightHistoryRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -47,9 +49,15 @@ public class BodyWeightService {
 
     @Transactional
     public void deleteBodyWeightHistory(UUID loginUserId, UUID bodyWeightHistoryId) {
-        BodyWeightHistory bodyWeightHistory = bodyWeightHistoryRepository.getById(bodyWeightHistoryId);
+        BodyWeightHistory bodyWeightHistory = requireBodyWeightHistory(bodyWeightHistoryId);
         bodyWeightHistory.verifyOwner(loginUserId);
 
         bodyWeightHistoryRepository.delete(bodyWeightHistory);
+    }
+
+    private BodyWeightHistory requireBodyWeightHistory(UUID id) {
+        return bodyWeightHistoryRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.BODY_WEIGHT_LOG_NOT_FOUND));
     }
 }

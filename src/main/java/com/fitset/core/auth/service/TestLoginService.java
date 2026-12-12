@@ -36,8 +36,7 @@ public class TestLoginService {
             throw new FitsetClientErrorException(ClientErrorCode.UNAUTHORIZED);
         }
 
-        SocialUser user =
-                userRepository.getByProviderAndProviderUserId(AuthProvider.KAKAO, testLoginProperties.providerUserId());
+        SocialUser user = getByProviderAndProviderUserId(AuthProvider.KAKAO, testLoginProperties.providerUserId());
         String accessToken = jwtProvider.createAccessToken(user.getId());
         String refreshToken = issueRefreshToken(user.getId());
 
@@ -55,5 +54,11 @@ public class TestLoginService {
                         () -> refreshTokenRepository.save(new RefreshToken(userId, tokenValue, expiresAt)));
 
         return tokenValue;
+    }
+
+    private SocialUser getByProviderAndProviderUserId(AuthProvider provider, String providerUserId) {
+        return userRepository
+                .findByProviderAndProviderUserId(provider, providerUserId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND));
     }
 }

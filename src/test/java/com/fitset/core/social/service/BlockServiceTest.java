@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -20,7 +19,6 @@ import com.fitset.core.social.repository.FollowRepository;
 import com.fitset.core.user.repository.UserProfileRepository;
 import com.fitset.fixture.user.UserProfileFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.time.Instant;
@@ -41,6 +39,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("차단 서비스")
 class BlockServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+    }
 
     @Mock
     BlockRepository blockRepository;
@@ -170,9 +174,7 @@ class BlockServiceTest {
         @Test
         @DisplayName("상대가 없으면 USER_NOT_FOUND 예외가 발생하고 저장하지 않는다")
         void userNotFoundAndNotSaved() {
-            willThrow(new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND))
-                    .given(userProfileRepository)
-                    .verifyExistsByUserId(target);
+            given(userProfileRepository.existsByUserId(target)).willReturn(false);
 
             assertThatThrownBy(() -> blockService.createBlock(me, target))
                     .isInstanceOf(FitsetErrorResponseException.class)

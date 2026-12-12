@@ -17,6 +17,8 @@ import com.fitset.core.social.repository.FeedCommentRepository;
 import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.user.domain.UserProfile;
 import com.fitset.core.user.repository.UserProfileRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +62,7 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public CommentListResponse getComments(UUID loginUserId, UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
 
@@ -76,9 +78,9 @@ public class CommentService {
 
     @Transactional
     public CreateCommentResponse createComment(UUID loginUserId, UUID feedId, CreateCommentRequest request) {
-        userProfileRepository.verifyMyProfileExists(loginUserId);
+        verifyMyProfileExists(loginUserId);
 
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
 
         FeedComment comment = feedCommentRepository.save(feed.commentBy(loginUserId, blocked, request.content()));
@@ -90,8 +92,8 @@ public class CommentService {
 
     @Transactional
     public void deleteComment(UUID loginUserId, UUID feedId, UUID commentId) {
-        Feed feed = feedRepository.getById(feedId);
-        FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
+        Feed feed = requireFeed(feedId);
+        FeedComment comment = requireFeedComment(commentId, feedId);
         comment.verifyRemovableBy(loginUserId, feed);
 
         removeComment(comment);
@@ -99,12 +101,12 @@ public class CommentService {
 
     @Transactional
     public void likeComment(UUID loginUserId, UUID feedId, UUID commentId) {
-        userProfileRepository.verifyMyProfileExists(loginUserId);
+        verifyMyProfileExists(loginUserId);
 
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
-        FeedComment comment = feedCommentRepository.getByIdAndFeedId(commentId, feedId);
+        FeedComment comment = requireFeedComment(commentId, feedId);
 
         if (feedCommentLikeRepository.existsByCommentIdAndUserId(commentId, loginUserId)) {
             return;
@@ -116,7 +118,7 @@ public class CommentService {
 
     @Transactional
     public void unlikeComment(UUID loginUserId, UUID feedId, UUID commentId) {
-        feedCommentRepository.verifyExistsByIdAndFeedId(commentId, feedId);
+        verifyCommentExists(commentId, feedId);
 
         feedCommentLikeRepository.deleteByCommentIdAndUserId(commentId, loginUserId);
     }
@@ -131,5 +133,29 @@ public class CommentService {
         eventPublisher.publishEvent(new CommentDeletingEvent(comment.getId()));
         feedCommentRepository.delete(comment);
         eventPublisher.publishEvent(FeedReactionChangedEvent.commentsRemoved(comment.getFeedId(), 1));
+    }
+
+    private void verifyMyProfileExists(UUID loginUserId) {
+        if (!userProfileRepository.existsByUserId(loginUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.PROFILE_NOT_FOUND);
+        }
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private FeedComment requireFeedComment(UUID id, UUID feedId) {
+        return feedCommentRepository
+                .findByIdAndFeedId(id, feedId)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
+    }
+
+    private void verifyCommentExists(UUID id, UUID feedId) {
+        if (!feedCommentRepository.existsByIdAndFeedId(id, feedId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
+        }
     }
 }

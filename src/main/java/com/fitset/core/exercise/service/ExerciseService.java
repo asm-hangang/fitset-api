@@ -11,6 +11,8 @@ import com.fitset.core.exercise.dto.MuscleListResponse;
 import com.fitset.core.exercise.repository.EquipmentCategoryRepository;
 import com.fitset.core.exercise.repository.ExerciseRepository;
 import com.fitset.core.exercise.repository.MuscleCategoryRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import com.fitset.global.infra.media.MediaProperties;
 import java.util.Collection;
 import java.util.List;
@@ -39,8 +41,8 @@ public class ExerciseService {
 
     @Transactional(readOnly = true)
     public ExerciseDetailResponse getExercise(UUID exerciseId) {
-        Exercise exercise = exerciseRepository.getById(exerciseId);
-        EquipmentCategory equipment = equipmentCategoryRepository.getById(exercise.getEquipmentId());
+        Exercise exercise = requireExercise(exerciseId);
+        EquipmentCategory equipment = requireEquipmentCategory(exercise.getEquipmentId());
 
         List<MuscleCategory> muscles = muscleCategoryRepository.findAllByIdIn(exercise.muscleIds());
 
@@ -74,5 +76,17 @@ public class ExerciseService {
     @Transactional(readOnly = true)
     public List<MuscleCategory> getMusclesByExerciseIds(Collection<UUID> exerciseIds) {
         return muscleCategoryRepository.findAllByExerciseIdIn(exerciseIds);
+    }
+
+    private Exercise requireExercise(UUID id) {
+        return exerciseRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EXERCISE_NOT_FOUND));
+    }
+
+    private EquipmentCategory requireEquipmentCategory(UUID id) {
+        return equipmentCategoryRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.EQUIPMENT_NOT_FOUND));
     }
 }

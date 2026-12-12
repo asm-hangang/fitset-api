@@ -65,8 +65,8 @@ class MemberServiceTest {
         void assemblesProfileWorkoutCountFollowCountsAndFollowing() {
             // given
             UUID other = UUID.randomUUID();
-            given(userProfileRepository.getByUserId(other))
-                    .willReturn(UserProfileFixture.profileWithFollowers(other, "헬창", 12L));
+            given(userProfileRepository.findByUserId(other))
+                    .willReturn(java.util.Optional.of(UserProfileFixture.profileWithFollowers(other, "헬창", 12L)));
             given(workoutRepository.findStartedAtByUserId(other))
                     .willReturn(List.of(Instant.parse("2026-06-17T09:00:00Z"), Instant.parse("2026-06-10T09:00:00Z")));
             given(followRepository.countByFollowerId(other)).willReturn(3L);
@@ -88,7 +88,8 @@ class MemberServiceTest {
         @DisplayName("나와 차단 관계면 USER_NOT_FOUND 예외가 발생한다")
         void userNotFoundWhenBlocked() {
             UUID other = UUID.randomUUID();
-            given(userProfileRepository.getByUserId(other)).willReturn(UserProfileFixture.profile(other));
+            given(userProfileRepository.findByUserId(other))
+                    .willReturn(java.util.Optional.of(UserProfileFixture.profile(other)));
             given(blockRepository.existsBetween(me, other)).willReturn(true);
 
             assertThatThrownBy(() -> memberService.getProfile(me, other))

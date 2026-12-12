@@ -17,6 +17,8 @@ import com.fitset.core.social.repository.FeedRepository;
 import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.domain.WorkoutShare;
 import com.fitset.global.common.PageQuery;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +44,7 @@ public class FeedService {
 
     @Transactional(readOnly = true)
     public Slice<UUID> getUserFeedIdPage(UUID loginUserId, UUID userId, PageQuery pageQuery) {
-        blockRepository.verifyNotBlockedBetween(loginUserId, userId);
+        verifyNotBlockedBetween(loginUserId, userId);
 
         return feedRepository.findIdPageByUserId(
                 userId, FeedVisibility.visibleTo(userId.equals(loginUserId)), pageQuery.toPageRequest());
@@ -50,7 +52,7 @@ public class FeedService {
 
     @Transactional(readOnly = true)
     public Feed getVisibleFeed(UUID loginUserId, UUID feedId) {
-        Feed feed = feedRepository.getById(feedId);
+        Feed feed = requireFeed(feedId);
         boolean blocked = blockRepository.existsBetween(loginUserId, feed.getUserId());
         feed.verifyVisibleTo(loginUserId, blocked);
 
@@ -135,5 +137,17 @@ public class FeedService {
                         feedCommentRepository.countAllByUserIdGroupByFeedId(userId).stream()
                                 .map(count -> FeedReactionChangedEvent.commentsRemoved(count.feedId(), count.count())))
                 .toList();
+    }
+
+    private Feed requireFeed(UUID id) {
+        return feedRepository
+                .findById(id)
+                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.FEED_NOT_FOUND));
+    }
+
+    private void verifyNotBlockedBetween(UUID userId, UUID otherUserId) {
+        if (blockRepository.existsBetween(userId, otherUserId)) {
+            throw new FitsetClientErrorException(ClientErrorCode.USER_NOT_FOUND);
+        }
     }
 }

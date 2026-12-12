@@ -10,7 +10,10 @@ import com.fitset.core.user.dto.UpdateUserSettingRequest;
 import com.fitset.core.user.dto.UserSettingResponse;
 import com.fitset.core.user.repository.UserAvoidedMuscleRepository;
 import com.fitset.core.user.repository.UserSettingRepository;
+import com.fitset.global.exception.FitsetClientErrorException;
+import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,7 +39,7 @@ public class OptionService {
 
     @Transactional
     public void updateAvoidedMuscles(UUID loginUserId, UpdateAvoidedMusclesRequest request) {
-        muscleCategoryRepository.verifyAllExistByIdIn(request.distinctMuscleIds());
+        verifyMuscleCategoryIds(request.distinctMuscleIds());
 
         userAvoidedMuscleRepository.deleteAllByUserId(loginUserId);
         userAvoidedMuscleRepository.saveAll(request.toAvoidedMuscles(loginUserId));
@@ -64,5 +67,11 @@ public class OptionService {
                 request.commentNotificationEnabled(),
                 request.followNotificationEnabled(),
                 request.defaultRest());
+    }
+
+    private void verifyMuscleCategoryIds(Set<UUID> ids) {
+        if (muscleCategoryRepository.countByIdIn(ids) != ids.size()) {
+            throw new FitsetClientErrorException(ClientErrorCode.MUSCLE_NOT_FOUND);
+        }
     }
 }

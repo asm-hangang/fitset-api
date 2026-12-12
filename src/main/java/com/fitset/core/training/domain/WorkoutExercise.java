@@ -61,17 +61,10 @@ public class WorkoutExercise extends BaseEntity {
         if (sets.size() >= MAX_SETS) {
             throw new FitsetClientErrorException(ClientErrorCode.INVALID_REQUEST);
         }
-        WorkoutExerciseSet set = new WorkoutExerciseSet(
-                this, workout.getUserId(), exerciseId, sets.size(), exerciseType, weight, reps, duration, rest);
+        WorkoutExerciseSet set = new WorkoutExerciseSet(this, sets.size(), exerciseType, weight, reps, duration, rest);
         sets.add(set);
         workout.addVolume(set.volume());
 
         return set;
-    }
-
-    void copySet(WorkoutExerciseSet source) {
-        WorkoutExerciseSet set = new WorkoutExerciseSet(this, workout.getUserId(), exerciseId, sets.size(), source);
-        sets.add(set);
-        workout.addVolume(set.volume());
     }
 }

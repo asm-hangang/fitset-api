@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -16,6 +15,7 @@ import com.fitset.core.training.domain.Workout;
 import com.fitset.core.training.dto.CreateWorkoutRequest;
 import com.fitset.core.training.dto.CreateWorkoutResponse;
 import com.fitset.core.training.dto.UpdateWorkoutRequest;
+import com.fitset.core.training.dto.WorkoutExerciseRequest;
 import com.fitset.core.training.dto.WorkoutListResponse;
 import com.fitset.core.training.event.WorkoutChangedEvent;
 import com.fitset.core.training.event.WorkoutDeletedEvent;
@@ -31,7 +31,6 @@ import com.fitset.fixture.social.FeedFixture;
 import com.fitset.fixture.training.RoutineFixture;
 import com.fitset.fixture.training.WorkoutFixture;
 import com.fitset.global.common.PageQuery;
-import com.fitset.global.exception.FitsetClientErrorException;
 import com.fitset.global.exception.FitsetErrorResponseException;
 import com.fitset.global.exception.code.ClientErrorCode;
 import java.math.BigDecimal;
@@ -57,6 +56,15 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("운동 기록 서비스")
 class WorkoutServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void existingReferences() {
+        org.mockito.Mockito.lenient()
+                .when(userProfileRepository.existsByUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true);
+        org.mockito.Mockito.lenient()
+                .when(routineRepository.existsByIdAndDeletedAtIsNull(any()))
+                .thenReturn(true);
+    }
 
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     WorkoutRepository workoutRepository;
@@ -192,8 +200,8 @@ class WorkoutServiceTest {
 
             workoutService.createWorkout(owner, request);
 
-            verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(routineId);
-            verify(exerciseRepository).getAllByIdIn(Set.of(exerciseId));
+            verify(routineRepository).existsByIdAndDeletedAtIsNull(routineId);
+            verify(exerciseRepository).findAllByIdIn(Set.of(exerciseId));
         }
 
         @Test
@@ -243,9 +251,7 @@ class WorkoutServiceTest {
         void routineNotFoundAndNotSaved() {
             given(workoutRepository.findByUserIdAndClientId(owner, request.clientId()))
                     .willReturn(Optional.empty());
-            willThrow(new FitsetClientErrorException(ClientErrorCode.ROUTINE_NOT_FOUND))
-                    .given(routineRepository)
-                    .verifyExistsByIdAndDeletedAtIsNull(routineId);
+            given(routineRepository.existsByIdAndDeletedAtIsNull(routineId)).willReturn(false);
 
             assertThatThrownBy(() -> workoutService.createWorkout(owner, request))
                     .isInstanceOf(FitsetErrorResponseException.class)
@@ -310,9 +316,9 @@ class WorkoutServiceTest {
                     startedAt,
                     endedAt,
                     1200,
-                    List.of(new UpdateWorkoutRequest.ExerciseRequest(
+                    List.of(new WorkoutExerciseRequest(
                             newExerciseId,
-                            List.of(new UpdateWorkoutRequest.SetRequest(new BigDecimal("100.00"), 5, null, 60)))));
+                            List.of(new WorkoutExerciseRequest.SetRequest(new BigDecimal("100.00"), 5, null, 60)))));
         }
 
         @Test
@@ -354,8 +360,8 @@ class WorkoutServiceTest {
 
             workoutService.updateWorkout(owner, workoutId, newContent(NEW_STARTED_AT, NEW_ENDED_AT));
 
-            verify(routineRepository).verifyExistsByIdAndDeletedAtIsNull(newRoutineId);
-            verify(exerciseRepository).getAllByIdIn(Set.of(newExerciseId));
+            verify(routineRepository).existsByIdAndDeletedAtIsNull(newRoutineId);
+            verify(exerciseRepository).findAllByIdIn(Set.of(newExerciseId));
         }
 
         @Test

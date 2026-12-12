@@ -176,8 +176,9 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        notificationRepository.save(
-                Notification.comment(feedRepository.getById(feedId), feedCommentRepository.getById(commentId)));
+        notificationRepository.save(Notification.comment(
+                feedRepository.findById(feedId).orElseThrow(),
+                feedCommentRepository.findById(commentId).orElseThrow()));
         em.flush();
         em.clear();
 
@@ -206,8 +207,9 @@ class NotificationAcceptanceTest extends AcceptanceTestSupport {
         UUID commentId = feedCommentRepository
                 .save(new FeedComment(feedId, actor, FeedFixture.COMMENT_CONTENT))
                 .getId();
-        notificationRepository.save(
-                Notification.comment(feedRepository.getById(feedId), feedCommentRepository.getById(commentId)));
+        notificationRepository.save(Notification.comment(
+                feedRepository.findById(feedId).orElseThrow(),
+                feedCommentRepository.findById(commentId).orElseThrow()));
         em.flush();
         em.clear();
 

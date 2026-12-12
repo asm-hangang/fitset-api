@@ -2,8 +2,6 @@ package com.fitset.core.social.repository;
 
 import com.fitset.core.social.domain.FeedComment;
 import com.fitset.core.social.domain.FeedCount;
-import com.fitset.global.exception.FitsetClientErrorException;
-import com.fitset.global.exception.code.ClientErrorCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -26,24 +24,9 @@ public interface FeedCommentRepository extends JpaRepository<FeedComment, UUID> 
             order by c.createdAt desc, c.id desc""")
     Slice<FeedComment> findLatestPage(Pageable pageable);
 
-    default FeedComment getById(UUID id) {
-        return findById(id).orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-    }
-
     Optional<FeedComment> findByIdAndFeedId(UUID id, UUID feedId);
 
-    default FeedComment getByIdAndFeedId(UUID id, UUID feedId) {
-        return findByIdAndFeedId(id, feedId)
-                .orElseThrow(() -> new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND));
-    }
-
     boolean existsByIdAndFeedId(UUID id, UUID feedId);
-
-    default void verifyExistsByIdAndFeedId(UUID id, UUID feedId) {
-        if (!existsByIdAndFeedId(id, feedId)) {
-            throw new FitsetClientErrorException(ClientErrorCode.COMMENT_NOT_FOUND);
-        }
-    }
 
     List<FeedComment> findAllByIdIn(Collection<UUID> ids);
 
